@@ -114,6 +114,22 @@ and covers both platforms. On top of that, macOS needs `MAC_PROVISIONPROFILE` an
 `social.colibri.app` and `social.colibri.app.NotificationService`. The `ios` job decodes them to
 files and passes their paths to the export script as `IOS_APP_PROFILE` and `IOS_NSE_PROFILE`.
 
+## Nix
+
+You can run colibri without installing it permanently by using `nix run github:colibri-social/colibri.social`
+
+### Building the executable
+
+Build the executable with `nix build .#default`. You can also add this flake as a input
+to your system flake: `inputs.url = "github:colibri-social/colibri.social"` and then adding
+`inputs.packages.${pkgs.stdenv.hostPlatform.system}.default` to your `system.environmentPackages`
+or `home.packages`. You can also pin a specific version by setting `inputs.url` to `github:colibri-social/colibri.social/v0.6.0`.
+
+### Using the binary cache
+
+The `build` github workflow builds the executable and pushes it to the binary cache hosted by cachix.
+You can use the binary cache with `https://colibri-social.cachix.org` and `colibri-social.cachix.org-1:KYhrIJSEvn9u5QnWIRADiWKAY8pFv9rDBC0qTgMdLcU=`. 
+
 ## Layout
 
 - `scripts/`: the wrappers around the frontend build and the Tauri CLI, plus the versioning, icon and store packaging scripts

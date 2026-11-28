@@ -3,7 +3,8 @@ dist/
 *.tsbuildinfo
 # generated types
 .astro/
-result/
+result
+.envrc
 
 # dependencies
 node_modules/
