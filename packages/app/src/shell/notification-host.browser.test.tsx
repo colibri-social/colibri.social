@@ -581,3 +581,61 @@ it("applies Mark as read actions taken from the notification shade", async () =>
 		delete actions.__colibriNotificationActions;
 	}
 });
+
+const hiddenAlert = async (
+	setup: (mounted: ReturnType<typeof mount>) => void | Promise<unknown>,
+	overrides: Partial<NotificationView>,
+) => {
+	const mounted = mount();
+
+	await until(() => !!mounted.store.communities.value());
+	await setup(mounted);
+	await wait(50);
+	setAppActive(false);
+	mounted.source.emit({
+		$type: "notificationEvent",
+		notification: notification(mounted.channel.space, overrides),
+	});
+	await wait(200);
+
+	return mounted;
+};
+
+it("stays quiet for plain messages in a mentions-only Space", async () => {
+	const { os, play } = await hiddenAlert(
+		({ store }) => store.spaceNotifications.setLevel(HQ, "mentionsAndReplies"),
+		{ kind: "message" },
+	);
+
+	expect(os.shown).toHaveLength(0);
+	expect(play).not.toHaveBeenCalled();
+});
+
+it("still alerts for mentions in a mentions-only Space", async () => {
+	const { os } = await hiddenAlert(
+		({ store }) => store.spaceNotifications.setLevel(HQ, "mentionsAndReplies"),
+		{ kind: "mention" },
+	);
+
+	expect(os.shown).toHaveLength(1);
+});
+
+it("stays quiet for plain messages in a muted Space", async () => {
+	const { os, play } = await hiddenAlert(
+		({ store }) => store.spaceNotifications.setMuted(HQ, true),
+		{ kind: "message" },
+	);
+
+	expect(os.shown).toHaveLength(0);
+	expect(play).not.toHaveBeenCalled();
+});
+
+it("stays quiet for plain messages in a muted channel", async () => {
+	const { os, play } = await hiddenAlert(
+		({ store, channel }) => store.setMuted(channel.space, true),
+		{ kind: "message" },
+	);
+
+	expect(os.shown).toHaveLength(0);
+	expect(play).not.toHaveBeenCalled();
+});

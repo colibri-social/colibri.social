@@ -761,6 +761,11 @@ export const SpaceMenu: Story = {
 		});
 		await userEvent.click(mute);
 		await waitFor(() => expect(mute).toHaveAttribute("aria-checked", "true"));
+		await userEvent.hover(
+			within(menu).getByRole("menuitem", { name: "Developer mode" }),
+		);
+		const submenu = await screen.findByRole("menu", { name: "Developer mode" });
+		await expect(itemNames(submenu)).toEqual(["Copy DID", "Show on PDSls"]);
 		await closeWithEscape();
 	},
 };
@@ -980,7 +985,12 @@ export const DeveloperModeOff: Story = {
 		for (const [trigger, name] of targets) {
 			const menu = await openMenu(trigger, name);
 			const names = itemNames(menu);
-			for (const hidden of ["Developer mode", "Copy AT-URI", "Show on PDSls"])
+			for (const hidden of [
+				"Developer mode",
+				"Copy AT-URI",
+				"Copy DID",
+				"Show on PDSls",
+			])
 				await expect(names).not.toContain(hidden);
 			await closeWithEscape();
 		}

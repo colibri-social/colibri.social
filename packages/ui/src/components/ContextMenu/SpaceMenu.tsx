@@ -96,7 +96,7 @@ export const spaceContextMenuEntries = (
 				},
 			],
 		},
-		{ items: [developerEntry(actions)] },
+		{ items: [developerEntry(actions, "Copy DID")] },
 		{
 			items: [
 				actions.onLeave && {
