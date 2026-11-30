@@ -729,11 +729,21 @@ export const createDataStore = (
 			return `${community} ${slug}`;
 		};
 
+		const messageKey = (ref: SpaceRef, rkey: string) => {
+			return `${ref} ${rkey}`;
+		};
+
 		const summaries = createRecordStore<ChannelSummary>();
 		const lastMessages = summaries.state;
+		const deletedMessages = new Set<string>();
+
+		const isDeletedSummary = (summary: ChannelSummary) => {
+			return deletedMessages.has(messageKey(summary.channel, summary.rkey));
+		};
 
 		const putSummary = (summary: ChannelSummary, own = false) => {
 			if (!own && isFutureDated(summary)) return;
+			if (isDeletedSummary(summary)) return;
 
 			if (newerSummary(lastMessages[summary.channel], summary)) {
 				summaries.put(summary.channel, summary);
@@ -761,6 +771,7 @@ export const createDataStore = (
 
 						if (only && summary.channel !== only) continue;
 						if (isFutureDated(summary)) continue;
+						if (isDeletedSummary(summary)) continue;
 
 						anchorSummary(summary, epoch);
 
@@ -4027,6 +4038,8 @@ export const createDataStore = (
 						else summaries.remove(ref);
 					}
 
+					deletedMessages.add(messageKey(ref, rkey));
+
 					const issued = outbox.enqueue({ t: "delete", channel: ref, rkey });
 
 					void issued.settled.then(
@@ -4034,6 +4047,8 @@ export const createDataStore = (
 							if (wasLatest) void loadSummaries(community, ref);
 						},
 						(thrown: unknown) => {
+							deletedMessages.delete(messageKey(ref, rkey));
+
 							if (previous) upsert(previous);
 
 							if (wasLatest && previous) putSummary(summarizeMessage(previous));
@@ -4386,12 +4401,8 @@ export const createDataStore = (
 			notifiedCopies.clear();
 		});
 
-		const notifiedKey = (ref: SpaceRef, rkey: string) => {
-			return `${ref} ${rkey}`;
-		};
-
 		const refetchNotified = (ref: SpaceRef, rkey: string) => {
-			const key = notifiedKey(ref, rkey);
+			const key = messageKey(ref, rkey);
 
 			clearTimeout(notifiedCopies.get(key));
 
@@ -4438,7 +4449,7 @@ export const createDataStore = (
 		const forgetNotified = (ref: SpaceRef, rkey: string | undefined) => {
 			if (!rkey) return;
 
-			const key = notifiedKey(ref, rkey);
+			const key = messageKey(ref, rkey);
 
 			clearTimeout(notifiedCopies.get(key));
 			notifiedCopies.delete(key);

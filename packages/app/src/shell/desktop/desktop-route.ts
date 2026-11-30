@@ -11,7 +11,7 @@ import {
 	type ThreadsLayer,
 } from "../layers";
 
-export type PaneLayer = ThreadLayer | ThreadDraftLayer;
+type PaneLayer = ThreadLayer | ThreadDraftLayer;
 
 export type DesktopRoute = {
 	root: Root;

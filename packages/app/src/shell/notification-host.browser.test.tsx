@@ -695,7 +695,7 @@ it("applies Mark as read actions taken from the notification shade", async () =>
 });
 
 const hiddenAlert = async (
-	setup: (mounted: ReturnType<typeof mount>) => void | Promise<unknown>,
+	setup: (mounted: ReturnType<typeof mount>) => unknown,
 	overrides: Partial<NotificationView>,
 ) => {
 	const mounted = mount();

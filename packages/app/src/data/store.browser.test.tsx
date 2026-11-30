@@ -3037,6 +3037,69 @@ describe("channel preview", () => {
 		await channel.remove(latest.rkey);
 		expect(preview()?.text).toBe("keep me");
 	});
+
+	const staleSummaries = async (
+		source: DataSource,
+		community: Parameters<DataSource["listChannelSummaries"]>[0],
+	) => {
+		const snapshot = await source.listChannelSummaries(community);
+		let refetches = 0;
+
+		source.listChannelSummaries = async () => {
+			refetches++;
+
+			return snapshot;
+		};
+
+		return () => refetches;
+	};
+
+	it("keeps a deleted message out of the preview while the server catches up", async () => {
+		const { store, channel, source, hq } = await setup();
+		const preview = previewOf(store, channel);
+
+		await channel.send({ text: "keep me" });
+		await channel.send({ text: "delete me" });
+
+		const latest = channel.messages().at(-1);
+
+		if (latest?.text !== "delete me") throw new Error("send order");
+
+		await until(() => preview()?.text === "delete me");
+
+		const refetches = await staleSummaries(source, hq.did);
+
+		await channel.remove(latest.rkey);
+		await until(() => refetches() > 0);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(preview()?.text).toBe("keep me");
+	});
+
+	it("brings the preview back when its delete fails for good", async () => {
+		const { store, channel, source } = await setup();
+		const preview = previewOf(store, channel);
+		const failures: WriteFailure[] = [];
+
+		store.onWriteFailed((failure) => failures.push(failure));
+
+		await channel.send({ text: "keep me" });
+		await channel.send({ text: "delete me" });
+
+		const latest = channel.messages().at(-1);
+
+		if (latest?.text !== "delete me") throw new Error("send order");
+
+		await until(() => preview()?.text === "delete me");
+
+		source.deleteMessage = async () => {
+			throw new Error("rejected");
+		};
+
+		await channel.remove(latest.rkey);
+		expect(preview()?.text).toBe("keep me");
+		await until(() => failures.length === 1);
+		expect(preview()?.text).toBe("delete me");
+	});
 });
 
 describe("stale queued messages", () => {
