@@ -4,7 +4,7 @@
 
 - id: 02-account
   question: Do I need to make a new account?
-  answer: Not if you already use Bluesky or another app built on the AT Protocol. Sign in with the account you already have. If you don't have one yet, you can create one when you sign up.
+  answer: Not if you already use Bluesky or another app built on the AT Protocol. Sign in with the account you already have.
 
 - id: 03-devices
   question: Which devices can I use Colibri on?

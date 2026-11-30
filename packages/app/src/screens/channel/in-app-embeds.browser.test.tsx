@@ -69,3 +69,67 @@ it("drops link embeds for links that open inside the app", async () => {
 	expect(cards[0]?.textContent).toContain("An article");
 	expect(row.textContent).not.toContain("The app itself.");
 });
+
+it("shows link embeds inside a forwarded message", async () => {
+	const { store, source } = await mount();
+	const feed = devFeed(store);
+	const other = feed
+		.messages()
+		.find((entry) => entry.author.did !== store.viewer.did)?.author.did;
+
+	if (!other) throw new Error("no other author");
+
+	const article = "https://example.com/forwarded";
+	const created = source.simulateMessage({
+		author: other,
+		channel: feed.channel,
+		text: "Look at this",
+	});
+
+	source.emit({
+		$type: "messageEvent",
+		event: "update",
+		channel: feed.channel,
+		message: {
+			...created,
+			forward: {
+				source: { space: feed.channel, did: other, rkey: "3aaa" },
+				sourceName: "dev",
+				createdAt: created.createdAt,
+				text: article,
+				facets: [
+					{
+						index: { byteStart: 0, byteEnd: article.length },
+						features: [
+							{
+								$type: "social.colibri.beta.richtext.facet#link",
+								uri: article,
+							},
+						],
+					},
+				],
+				attachments: [],
+				embeds: [
+					{
+						uri: article,
+						title: "A forwarded article",
+						description: "Something to read.",
+					},
+				],
+			},
+		} as typeof created,
+	});
+
+	await until(
+		() =>
+			!!articleWithText(main(), "Look at this")?.querySelector(
+				"[data-link-embed]",
+			),
+	);
+
+	const row = articleWithText(main(), "Look at this") as HTMLElement;
+	const cards = [...row.querySelectorAll("[data-link-embed]")];
+
+	expect(cards).toHaveLength(1);
+	expect(cards[0]?.textContent).toContain("A forwarded article");
+});

@@ -22,13 +22,17 @@ export type ChannelView = social.colibri.beta.community.defs.ChannelView;
 export type RoleView = social.colibri.beta.community.defs.RoleView;
 export type MemberView = social.colibri.beta.community.defs.MemberView;
 
-export type MessageView = social.colibri.beta.channel.defs.MessageView;
+export type MessageView = social.colibri.beta.channel.defs.MessageView & {
+	forward?: ForwardView;
+};
 export type DeletedMessageView =
 	social.colibri.beta.channel.defs.DeletedMessageView;
 export type AttachmentView = social.colibri.beta.channel.defs.AttachmentView;
 export type ReactionEmojiRef = social.colibri.beta.richtext.facet.CustomEmoji;
 export type ReactionView = social.colibri.beta.channel.defs.ReactionView;
-export type ForwardView = social.colibri.beta.channel.defs.ForwardView;
+export type ForwardView = social.colibri.beta.channel.defs.ForwardView & {
+	embeds?: LinkEmbed[];
+};
 export type UnreadStatus = social.colibri.beta.channel.defs.UnreadStatus;
 
 export type BridgeRegistrationView =
