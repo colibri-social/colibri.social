@@ -87,7 +87,7 @@ import {
 	blueskyUrlRewriter,
 } from "../../../data/bluesky-client";
 import { useData } from "../../../data/store";
-import type { ProfileView } from "../../../data/types";
+import type { LinkEmbed, ProfileView } from "../../../data/types";
 import { routeFromLink } from "../../../native/deep-links";
 import { openExternalUrl } from "../../../native/open-external";
 import { handlerWhen } from "../../../screen/handler-when";
@@ -121,7 +121,16 @@ import {
 	isVisibleParent,
 } from "./types";
 
+type ForwardLinks = {
+	embeds: LinkEmbed[];
+	blueskyLinks: string[];
+	inviteLinks: InviteLink[];
+	packLinks: string[];
+};
+
 const DEFAULT_QUICK_REACTIONS = ["👍", "❤️", "😂", "😮"];
+
+const EMPTY_SPLIT: SplitAttachments = { media: [], audio: [], files: [] };
 
 const HIDE_CONFIRM_COPY = {
 	title: "Hide message?",
@@ -372,6 +381,65 @@ export const MessageItem = (props: MessageItemProps) => {
 			media: splitAttachments(value.attachments).media,
 		};
 	});
+	const forwardLinks = createMemo((): ForwardLinks => {
+		const value = view()?.forward;
+		const inviteLinks: InviteLink[] = [];
+		const packLinks: string[] = [];
+		const cards = new Set<string>();
+
+		if (!value) return { embeds: [], blueskyLinks: [], inviteLinks, packLinks };
+
+		const spoilered = spoileredLinkUris(value.facets);
+		const links = linkUris(value.facets).filter((uri) => !spoilered.has(uri));
+
+		for (const url of links) {
+			const invite = inviteOf(url);
+			const share = packLinkOf(url);
+
+			if (invite || share) cards.add(url);
+
+			if (invite && !inviteLinks.some((link) => link.code === invite.code)) {
+				inviteLinks.push({ url, ...invite });
+			}
+
+			if (share && !packLinks.includes(share)) packLinks.push(share);
+		}
+
+		if (!embedsOn()) {
+			return { embeds: [], blueskyLinks: [], inviteLinks, packLinks };
+		}
+
+		const resolved = value.embeds ?? [];
+		const covered = new Set<string>(resolved.map((embed) => embed.uri));
+
+		const embeds = resolved.filter(
+			(embed) =>
+				!spoilered.has(embed.uri) &&
+				!cards.has(embed.uri) &&
+				!routeFromLink(embed.uri),
+		);
+
+		const blueskyLinks = chat.loadBlueskyPost
+			? links.filter(
+					(uri) =>
+						!covered.has(uri) && !!parseBlueskyPostUrl(uri, blueskyHost()),
+				)
+			: [];
+
+		return { embeds, blueskyLinks, inviteLinks, packLinks };
+	});
+
+	const forwardHasLinks = () => {
+		const links = forwardLinks();
+
+		return (
+			links.embeds.length > 0 ||
+			links.blueskyLinks.length > 0 ||
+			links.inviteLinks.length > 0 ||
+			links.packLinks.length > 0
+		);
+	};
+
 	const forwardSource = (display: ForwardDisplay) => {
 		const source = display.source;
 		const target = display.target;
@@ -566,6 +634,22 @@ export const MessageItem = (props: MessageItemProps) => {
 								items={value().media}
 								timestamp={value().display.createdAt}
 								locale={chat.locale}
+							/>
+						</Show>
+						<Show when={forwardHasLinks()}>
+							<MessageAttachments
+								split={EMPTY_SPLIT}
+								embeds={forwardLinks().embeds}
+								blueskyLinks={forwardLinks().blueskyLinks}
+								loadBlueskyPost={chat.loadBlueskyPost}
+								blueskyHost={blueskyHost()}
+								inviteLinks={forwardLinks().inviteLinks}
+								onOpenSpace={chat.onOpenSpace}
+								packLinks={forwardLinks().packLinks}
+								platform={chat.platform?.()}
+								timestamp={value().display.createdAt}
+								locale={chat.locale}
+								onExternalLink={chat.onExternalLink}
 							/>
 						</Show>
 					</ForwardedMessage>
