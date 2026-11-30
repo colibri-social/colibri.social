@@ -10,7 +10,9 @@ describe("thread names", () => {
 	it("suggests a name from the anchor text like the current client", () => {
 		expect(suggestThreadName("  release   plan  ")).toBe("release plan");
 		expect(suggestThreadName(undefined)).toBe(FALLBACK_THREAD_NAME);
+
 		const long = "x".repeat(80);
+
 		expect(suggestThreadName(long)).toBe(`${"x".repeat(59)}...`);
 	});
 

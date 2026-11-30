@@ -10,12 +10,15 @@ import {
 	until,
 } from "./desktop-test-kit";
 
-const replyBar = () =>
-	main().querySelector<HTMLElement>('[data-composer-bar="reply"]');
+const replyBar = () => {
+	return main().querySelector<HTMLElement>('[data-composer-bar="reply"]');
+};
 
 it("dismisses the reply on Escape and keeps the composer text", async () => {
 	await mount();
+
 	const target = await send("Reply escape target");
+
 	rightClick(target);
 	await until(() => !!menuItem("Reply"));
 	await userEvent.click(menuItem("Reply") as HTMLElement);
@@ -29,17 +32,22 @@ it("dismisses the reply on Escape and keeps the composer text", async () => {
 	expect(mainEditor().textContent).toBe("Draft stays");
 });
 
-const tray = () => main().querySelector("[data-attachment-draft]");
+const tray = () => {
+	return main().querySelector("[data-attachment-draft]");
+};
 
 const dropFile = async () => {
 	const zone = main().querySelector(
 		"[data-attachment-dropzone]",
 	) as HTMLElement;
+
 	const area = zone.querySelector("[data-message-list-scroller]") ?? zone;
 	const transfer = new DataTransfer();
+
 	transfer.items.add(
 		new File(["notes"], "crow-notes.pdf", { type: "application/pdf" }),
 	);
+
 	for (const type of ["dragenter", "dragover", "drop"]) {
 		area.dispatchEvent(
 			new DragEvent(type, {
@@ -49,6 +57,7 @@ const dropFile = async () => {
 			}),
 		);
 	}
+
 	await until(() => !!tray());
 };
 
@@ -66,7 +75,9 @@ it("clears attachments on Escape and keeps the composer text", async () => {
 
 it("cancels the reply and clears attachments with one Escape", async () => {
 	await mount();
+
 	const target = await send("Reply and attachment target");
+
 	rightClick(target);
 	await until(() => !!menuItem("Reply"));
 	await userEvent.click(menuItem("Reply") as HTMLElement);

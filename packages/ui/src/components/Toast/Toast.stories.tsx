@@ -29,6 +29,7 @@ const meta = {
 		(Story, context) => {
 			clearToasts();
 			onCleanup(clearToasts);
+
 			return (
 				<div class="min-h-[480px] bg-background p-4">
 					<Toaster platform={(context.args as ToastStoryArgs).platform} />
@@ -40,15 +41,24 @@ const meta = {
 } satisfies Meta<typeof Toaster>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const items = () =>
-	Array.from(document.querySelectorAll<HTMLElement>("li[data-toast]"));
-const activeItems = () =>
-	items().filter((item) => !item.hasAttribute("data-dismissed"));
-const list = () => document.querySelector<HTMLElement>("[data-toaster] ol");
+const items = () => {
+	return Array.from(document.querySelectorAll<HTMLElement>("li[data-toast]"));
+};
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const activeItems = () => {
+	return items().filter((item) => !item.hasAttribute("data-dismissed"));
+};
+
+const list = () => {
+	return document.querySelector<HTMLElement>("[data-toaster] ol");
+};
+
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 const drag = async (
 	element: HTMLElement,
@@ -60,10 +70,13 @@ const drag = async (
 	const x = rect.left + rect.width / 2;
 	const y = rect.top + rect.height / 2;
 	const init = { pointerId: 7, pointerType, button: 0, bubbles: true };
+
 	element.dispatchEvent(
 		new PointerEvent("pointerdown", { ...init, clientX: x, clientY: y }),
 	);
+
 	const steps = 6;
+
 	for (let step = 1; step <= steps; step++) {
 		element.dispatchEvent(
 			new PointerEvent("pointermove", {
@@ -72,8 +85,10 @@ const drag = async (
 				clientY: y + (dy * step) / steps,
 			}),
 		);
+
 		await wait(16);
 	}
+
 	element.dispatchEvent(
 		new PointerEvent("pointerup", {
 			...init,
@@ -85,6 +100,7 @@ const drag = async (
 
 const Playground = () => {
 	let loadingId: ToastId | undefined;
+
 	return (
 		<div class="flex max-w-md flex-wrap gap-2">
 			<Button variant="secondary" onClick={() => toast("Copied DID")}>
@@ -128,7 +144,9 @@ const Playground = () => {
 				variant="secondary"
 				onClick={() => {
 					loadingId = toast.loading("Verifying AppView");
+
 					const id = loadingId;
+
 					setTimeout(() => toast.success("AppView verified", { id }), 1600);
 				}}
 			>
@@ -191,31 +209,44 @@ export const Mobile: Story = {
 
 const FakePanel = () => {
 	let panel: HTMLDivElement | undefined;
+
 	onMount(() => {
 		const root = document.documentElement;
+
 		const sync = () => {
 			const rect = panel?.getBoundingClientRect();
+
 			if (!rect) return;
+
 			root.style.setProperty("--toast-left", `${Math.round(rect.left)}px`);
+
 			root.style.setProperty(
 				"--toast-bottom",
 				`${Math.round(window.innerHeight - rect.top + 8)}px`,
 			);
+
 			root.style.setProperty("--toast-width", `${Math.round(rect.width)}px`);
 		};
+
 		const observer = new ResizeObserver(sync);
+
 		if (panel) observer.observe(panel);
+
 		sync();
+
 		onCleanup(() => {
 			observer.disconnect();
+
 			for (const property of [
 				"--toast-left",
 				"--toast-bottom",
 				"--toast-width",
-			])
+			]) {
 				root.style.removeProperty(property);
+			}
 		});
 	});
+
 	return (
 		<div
 			ref={panel}
@@ -233,23 +264,29 @@ export const AboveUserPanel: Story = {
 	play: async () => {
 		toast("Forwarded to #general");
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
+
 		const panel = document.querySelector(
 			"[data-testid='fake-panel']",
 		) as HTMLElement;
+
 		const region = document.querySelector("[data-toaster]") as HTMLElement;
+
 		await waitFor(() =>
 			expect(region.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 				panel.getBoundingClientRect().top - 7,
 			),
 		);
+
 		await expect(
 			Math.round(
 				region.getBoundingClientRect().left -
 					panel.getBoundingClientRect().left,
 			),
 		).toBe(0);
+
 		await expect(Math.round(region.getBoundingClientRect().width)).toBe(300);
 		panel.style.height = "160px";
+
 		await waitFor(() =>
 			expect(region.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 				panel.getBoundingClientRect().top - 7,
@@ -266,26 +303,35 @@ export const Stacking: Story = {
 		toast("Third");
 		toast.success("Fourth");
 		await waitFor(() => expect(activeItems()).toHaveLength(4));
+
 		await waitFor(() =>
 			expect(document.querySelector("li[data-front]")).toHaveAttribute(
 				"data-type",
 				"success",
 			),
 		);
+
 		const hidden = activeItems().filter(
 			(item) => item.getAttribute("aria-hidden") === "true",
 		);
+
 		await expect(hidden).toHaveLength(1);
+
 		const ol = list() as HTMLElement;
+
 		await expect(ol).not.toHaveAttribute("data-expanded");
+
 		const collapsedHeight = ol.getBoundingClientRect().height;
+
 		await userEvent.hover(activeItems()[0]);
 		await waitFor(() => expect(ol).toHaveAttribute("data-expanded"));
+
 		await waitFor(() =>
 			expect(ol.getBoundingClientRect().height).toBeGreaterThan(
 				collapsedHeight + 40,
 			),
 		);
+
 		await userEvent.unhover(activeItems()[0]);
 		await waitFor(() => expect(ol).not.toHaveAttribute("data-expanded"));
 	},
@@ -295,18 +341,23 @@ export const UpdateById: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		const id = toast.loading("Verifying AppView");
+
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
 		await expect(activeItems()[0]).toHaveAttribute("data-type", "loading");
+
 		toast.success("AppView verified", {
 			id,
 			description: "Requests now go to appview.example.",
 		});
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-type", "success"),
 		);
+
 		await expect(activeItems()).toHaveLength(1);
 		await expect(activeItems()[0]).toHaveTextContent("AppView verified");
 		await waitFor(() => expect(activeItems()[0]).toHaveAttribute("data-card"));
+
 		await waitFor(() =>
 			expect(document.querySelector("[role='status']")).toHaveTextContent(
 				"AppView verified. Requests now go to appview.example.",
@@ -319,6 +370,7 @@ export const Dismiss: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		const id = toast("Copied DID");
+
 		toast("Copied handle");
 		await waitFor(() => expect(activeItems()).toHaveLength(2));
 		toast.dismiss(id);
@@ -334,15 +386,18 @@ export const AutoCloseAndPause: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		const onAutoClose = fn();
+
 		toast("Short lived", { duration: 400, onAutoClose });
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
 		await userEvent.hover(activeItems()[0]);
 		await wait(700);
 		await expect(activeItems()).toHaveLength(1);
 		await userEvent.unhover(activeItems()[0]);
+
 		await waitFor(() => expect(onAutoClose).toHaveBeenCalledOnce(), {
 			timeout: 2000,
 		});
+
 		await waitFor(() => expect(items()).toHaveLength(0));
 	},
 };
@@ -351,16 +406,22 @@ export const Action: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		const onUndo = fn();
+
 		toast("Message deleted", { action: { label: "Undo", onClick: onUndo } });
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
+
 		const button = activeItems()[0].querySelector(
 			"[data-toast-action]",
 		) as HTMLButtonElement;
+
 		await expect(button).toHaveTextContent("Undo");
+
 		const title = activeItems()[0].querySelector("p") as HTMLElement;
+
 		await expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			title.getBoundingClientRect().bottom,
 		);
+
 		await userEvent.click(button);
 		await expect(onUndo).toHaveBeenCalledOnce();
 		await waitFor(() => expect(items()).toHaveLength(0));
@@ -371,9 +432,11 @@ export const SwipeDesktop: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		toast("Swipe me away");
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		await drag(activeItems()[0], 60, 0);
 		await wait(450);
 		await expect(activeItems()).toHaveLength(1);
@@ -387,12 +450,15 @@ export const CloseButtonDesktop: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		toast("Copied DID");
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		const close = activeItems()[0].querySelector<HTMLElement>(
 			"[data-toast-close]",
 		) as HTMLElement;
+
 		await expect(close).toHaveAccessibleName("Dismiss notification");
 		await expect(close).toHaveClass("opacity-0");
 		await userEvent.hover(activeItems()[0]);
@@ -400,12 +466,15 @@ export const CloseButtonDesktop: Story = {
 		await userEvent.click(close);
 		await waitFor(() => expect(activeItems()).toHaveLength(0));
 		toast("Copied handle");
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		const next = activeItems()[0].querySelector<HTMLElement>(
 			"[data-toast-close]",
 		) as HTMLElement;
+
 		await userEvent.unhover(activeItems()[0]);
 		await userEvent.keyboard("{Alt>}t{/Alt}");
 		await userEvent.tab();
@@ -421,6 +490,7 @@ export const NoCloseButtonMobile: Story = {
 	play: async () => {
 		toast("Copied DID");
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
+
 		await expect(
 			activeItems()[0].querySelector("[data-toast-close]"),
 		).not.toBeInTheDocument();
@@ -433,24 +503,30 @@ export const SwipeMobile: Story = {
 	render: () => <Playground />,
 	play: async () => {
 		toast("Swipe up to dismiss");
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		await drag(activeItems()[0], 0, 40, "touch");
 		await wait(450);
 		await expect(activeItems()).toHaveLength(1);
 		await drag(activeItems()[0], 0, -70, "touch");
 		await waitFor(() => expect(activeItems()).toHaveLength(0));
 		toast("Swipe left to dismiss");
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		await drag(activeItems()[0], -80, 0, "touch");
 		await waitFor(() => expect(activeItems()).toHaveLength(0));
 		toast("Swipe right to dismiss");
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		await drag(activeItems()[0], 80, 0, "touch");
 		await waitFor(() => expect(activeItems()).toHaveLength(0));
 	},
@@ -464,7 +540,9 @@ export const TapToExpandMobile: Story = {
 		toast("Copied DID");
 		toast.success("Profile saved");
 		await waitFor(() => expect(activeItems()).toHaveLength(2));
+
 		const ol = list() as HTMLElement;
+
 		await userEvent.pointer({ keys: "[TouchA]", target: activeItems()[0] });
 		await waitFor(() => expect(ol).toHaveAttribute("data-expanded"));
 		await userEvent.pointer({ keys: "[TouchA]", target: document.body });
@@ -495,8 +573,8 @@ const showMessageToast = (
 	sample: MessageSample,
 	onOpen: () => void = () => {},
 	duration?: number,
-) =>
-	toast.custom(
+) => {
+	return toast.custom(
 		(id) => (
 			<MessageToast
 				{...sample}
@@ -512,32 +590,39 @@ const showMessageToast = (
 			announce: messageToastAnnouncement(sample),
 		},
 	);
+};
 
-const MessagePlayground = () => (
-	<div class="flex max-w-md flex-wrap gap-2">
-		<Button variant="secondary" onClick={() => showMessageToast(shortMessage)}>
-			Short message
-		</Button>
-		<Button variant="secondary" onClick={() => showMessageToast(longMessage)}>
-			Long message in another Space
-		</Button>
-		<Button
-			variant="secondary"
-			onClick={() =>
-				showMessageToast({
-					...shortMessage,
-					location: "Release checklist",
-					text: "Sent an image",
-				})
-			}
-		>
-			Thread message
-		</Button>
-	</div>
-);
+const MessagePlayground = () => {
+	return (
+		<div class="flex max-w-md flex-wrap gap-2">
+			<Button
+				variant="secondary"
+				onClick={() => showMessageToast(shortMessage)}
+			>
+				Short message
+			</Button>
+			<Button variant="secondary" onClick={() => showMessageToast(longMessage)}>
+				Long message in another Space
+			</Button>
+			<Button
+				variant="secondary"
+				onClick={() =>
+					showMessageToast({
+						...shortMessage,
+						location: "Release checklist",
+						text: "Sent an image",
+					})
+				}
+			>
+				Thread message
+			</Button>
+		</div>
+	);
+};
 
-const messageSurface = () =>
-	document.querySelector<HTMLElement>("[data-message-toast]");
+const messageSurface = () => {
+	return document.querySelector<HTMLElement>("[data-message-toast]");
+};
 
 export const MessageMobile: Story = {
 	name: "Message (mobile)",
@@ -546,35 +631,47 @@ export const MessageMobile: Story = {
 	render: () => <MessagePlayground />,
 	play: async () => {
 		const onOpen = fn();
+
 		showMessageToast(longMessage, onOpen);
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		const item = activeItems()[0];
 		const button = messageSurface() as HTMLElement;
+
 		await waitFor(() =>
 			expect(item.getBoundingClientRect().top).toBeGreaterThanOrEqual(8),
 		);
+
 		await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
 			window.innerWidth - 16 + 0.5,
 		);
+
 		await expectNoLayoutIssues(item);
+
 		for (const part of ["author", "location", "text"]) {
 			const element = button.querySelector(
 				`[data-message-toast-${part}]`,
 			) as HTMLElement;
+
 			await expect(getComputedStyle(element).textOverflow).toBe("ellipsis");
 			await expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
 		}
+
 		const text = button.querySelector(
 			"[data-message-toast-text]",
 		) as HTMLElement;
+
 		await expect(text.getBoundingClientRect().height).toBeLessThanOrEqual(21);
+
 		await waitFor(() =>
 			expect(document.querySelector("[role='status']")).toHaveTextContent(
 				messageToastAnnouncement(longMessage),
 			),
 		);
+
 		await userEvent.click(button);
 		await expect(onOpen).toHaveBeenCalledOnce();
 		await waitFor(() => expect(items()).toHaveLength(0));
@@ -590,10 +687,13 @@ export const MessageReplacesPrevious: Story = {
 		showMessageToast(shortMessage);
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
 		showMessageToast(longMessage);
+
 		await waitFor(() =>
 			expect(messageSurface()).toHaveTextContent(longMessage.authorName),
 		);
+
 		await expect(activeItems()).toHaveLength(1);
+
 		await expect(
 			document.querySelectorAll("[data-message-toast]"),
 		).toHaveLength(1);
@@ -607,10 +707,13 @@ export const MessageSwipeUp: Story = {
 	render: () => <MessagePlayground />,
 	play: async () => {
 		const onOpen = fn();
+
 		showMessageToast(shortMessage, onOpen);
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		await drag(messageSurface() as HTMLElement, 0, -70, "touch");
 		await waitFor(() => expect(activeItems()).toHaveLength(0));
 		await expect(onOpen).not.toHaveBeenCalled();
@@ -625,8 +728,10 @@ export const MessagePausesWhileTouched: Story = {
 	play: async () => {
 		showMessageToast(shortMessage, () => {}, 400);
 		await waitFor(() => expect(activeItems()).toHaveLength(1));
+
 		const surface = messageSurface() as HTMLElement;
 		const rect = surface.getBoundingClientRect();
+
 		const init = {
 			pointerId: 11,
 			pointerType: "touch",
@@ -635,10 +740,12 @@ export const MessagePausesWhileTouched: Story = {
 			clientX: rect.left + 20,
 			clientY: rect.top + 20,
 		};
+
 		surface.dispatchEvent(new PointerEvent("pointerdown", init));
 		await wait(800);
 		await expect(activeItems()).toHaveLength(1);
 		document.dispatchEvent(new PointerEvent("pointercancel", init));
+
 		await waitFor(() => expect(activeItems()).toHaveLength(0), {
 			timeout: 2000,
 		});
@@ -651,13 +758,16 @@ export const MessageClearsWindowChrome: Story = {
 	parameters: { viewport: { defaultViewport: "iphone" } },
 	render: () => {
 		onCleanup(emulateWindowChrome());
+
 		return <MessagePlayground />;
 	},
 	play: async () => {
 		showMessageToast(shortMessage);
+
 		await waitFor(() =>
 			expect(activeItems()[0]).toHaveAttribute("data-mounted"),
 		);
+
 		await waitFor(() =>
 			expectClearOfWindowChrome(
 				document.querySelector("[data-toaster]") as HTMLElement,

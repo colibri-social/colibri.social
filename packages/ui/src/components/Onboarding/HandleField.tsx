@@ -24,8 +24,9 @@ export type HandleSuggestion = {
 
 export const HANDLE_QUERY_DEBOUNCE_MS = 120;
 
-export const normalizeHandleQuery = (value: string) =>
-	value.trim().replace(/^@/, "");
+export const normalizeHandleQuery = (value: string) => {
+	return value.trim().replace(/^@/, "");
+};
 
 const fieldShell = cx(
 	"flex h-10 w-full items-center gap-2 rounded-control border border-border bg-secondary px-3",
@@ -50,30 +51,49 @@ export type HandleFieldProps = {
 
 const HighlightFirstSuggestion = () => {
 	const context = useComboboxContext();
-	const manager = () => context.listState().selectionManager();
-	const collection = () => context.listState().collection();
+
+	const manager = () => {
+		return context.listState().selectionManager();
+	};
+
+	const collection = () => {
+		return context.listState().collection();
+	};
+
 	const focusAfterRender = (resolve: () => string | undefined) => {
 		const frame = requestAnimationFrame(() => {
 			const target = resolve();
+
 			manager().setFocusedKey(undefined);
 			manager().setFocusedKey(target);
 		});
+
 		onCleanup(() => cancelAnimationFrame(frame));
 	};
-	const first = () => collection().getFirstKey() ?? undefined;
+
+	const first = () => {
+		return collection().getFirstKey() ?? undefined;
+	};
+
 	createEffect(() => {
 		const items = collection();
+
 		if (!context.isOpen() || items.getFirstKey() == null) return;
+
 		focusAfterRender(() => {
 			const focused = untrack(() => manager().focusedKey());
+
 			return focused != null && items.getItem(focused) ? focused : first();
 		});
 	});
+
 	createEffect(() => {
 		if (!context.isOpen() || first() == null) return;
 		if (manager().focusedKey() != null) return;
+
 		focusAfterRender(first);
 	});
+
 	return null;
 };
 
@@ -83,10 +103,20 @@ export const HandleField = (props: HandleFieldProps) => {
 	const [raw, setRaw] = createSignal("");
 	const [open, setOpen] = createSignal(false);
 	const [selected, setSelected] = createSignal<HandleSuggestion | null>(null);
-	const suggestions = () => [...(props.suggestions ?? [])];
-	const hasQuery = () =>
-		props.onQuery !== undefined && normalizeHandleQuery(raw()).length > 0;
-	const showSuggestions = () => hasQuery() && suggestions().length > 0;
+
+	const suggestions = () => {
+		return [...(props.suggestions ?? [])];
+	};
+
+	const hasQuery = () => {
+		return (
+			props.onQuery !== undefined && normalizeHandleQuery(raw()).length > 0
+		);
+	};
+
+	const showSuggestions = () => {
+		return hasQuery() && suggestions().length > 0;
+	};
 
 	const accept = (suggestion: HandleSuggestion) => {
 		setSelected(suggestion);
@@ -97,10 +127,13 @@ export const HandleField = (props: HandleFieldProps) => {
 
 	const activeSuggestion = (input: HTMLInputElement) => {
 		const id = input.getAttribute("aria-activedescendant");
+
 		if (!id) return undefined;
+
 		const did = document
 			.getElementById(id)
 			?.getAttribute("data-handle-suggestion");
+
 		return suggestions().find((suggestion) => suggestion.did === did);
 	};
 
@@ -109,14 +142,20 @@ export const HandleField = (props: HandleFieldProps) => {
 	) => {
 		if (event.key !== "Enter" && event.key !== "Tab") return;
 		if (event.key === "Tab" && event.shiftKey) return;
+
 		const active = open() ? activeSuggestion(event.currentTarget) : undefined;
+
 		if (event.key === "Tab") {
 			if (!active) return;
+
 			event.preventDefault();
 			accept(active);
+
 			return;
 		}
+
 		if (active) return;
+
 		event.preventDefault();
 		event.currentTarget.form?.requestSubmit();
 	};
@@ -197,8 +236,11 @@ export const HandleField = (props: HandleFieldProps) => {
 					inputMode="url"
 					onInput={(event) => {
 						const value = event.currentTarget.value;
+
 						setRaw(value);
+
 						if (selected() && value !== selected()?.handle) setSelected(null);
+
 						props.onInput(value);
 					}}
 					onKeyDown={onKeyDown}

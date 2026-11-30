@@ -26,12 +26,15 @@ type BlockEntry = { subject: string; createdAt: string };
 
 export default function BlockedUsersPage(_props: { platform: Platform }) {
 	const data = useData();
+
 	const [profiles, setProfiles] = createSignal<
 		ReadonlyMap<string, ProfileView>
 	>(new Map());
+
 	const [unblocking, setUnblocking] = createSignal<
 		ReadonlyMap<string, BlockEntry>
 	>(new Map());
+
 	const requested = new Set<string>();
 
 	const load = async (did: string) => {
@@ -41,6 +44,7 @@ export default function BlockedUsersPage(_props: { platform: Platform }) {
 			setProfiles((current) => new Map(current).set(did, profile));
 		} catch (error) {
 			requested.delete(did);
+
 			log.warn("loading a blocked profile failed", {
 				code: classifyThrown(error, { method: "actor.getProfile" }).code,
 			});
@@ -58,12 +62,14 @@ export default function BlockedUsersPage(_props: { platform: Platform }) {
 
 	const nameOf = (did: string) => {
 		const profile = profiles().get(did);
+
 		return profile ? displayNameOf(profile) : did;
 	};
 
 	const entries = () => {
 		const blocks: BlockEntry[] = data.preferences.blocks();
 		const listed = new Set(blocks.map((block) => block.subject));
+
 		const leaving = [...unblocking().values()].filter(
 			(block) => !listed.has(block.subject),
 		);
@@ -92,14 +98,17 @@ export default function BlockedUsersPage(_props: { platform: Platform }) {
 	const setPending = (block: BlockEntry, pending: boolean) => {
 		setUnblocking((current) => {
 			const next = new Map(current);
+
 			if (pending) next.set(block.subject, block);
 			else next.delete(block.subject);
+
 			return next;
 		});
 	};
 
 	const unblock = async (did: string) => {
 		const block = entries().find((entry) => entry.subject === did);
+
 		if (!block || unblocking().has(did)) return;
 
 		const name = nameOf(did);
@@ -112,6 +121,7 @@ export default function BlockedUsersPage(_props: { platform: Platform }) {
 
 		if (!saved) {
 			toast.error(BLOCK_TOAST_COPY.unblockFailed(name));
+
 			return;
 		}
 

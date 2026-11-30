@@ -28,7 +28,11 @@ const labelClass = "text-sm font-medium text-muted-foreground";
 export const ownerCandidates = (
 	members: readonly MemberIdentityData[],
 	currentOwnerId?: string,
-) => members.filter((member) => !member.bot && member.id !== currentOwnerId);
+) => {
+	return members.filter(
+		(member) => !member.bot && member.id !== currentOwnerId,
+	);
+};
 
 export type OwnerPickerProps = {
 	members: readonly MemberIdentityData[];
@@ -45,14 +49,22 @@ export const OwnerPicker = (props: OwnerPickerProps) => {
 	const overflowPadding = usePopperOverflowPadding();
 	const [query, setQuery] = createSignal("");
 	let input: HTMLInputElement | undefined;
+
 	const candidates = createMemo(() =>
 		ownerCandidates(props.members, props.currentOwnerId),
 	);
-	const selected = () =>
-		candidates().find((member) => member.id === props.value);
-	const matches = () =>
-		candidates().filter((member) => matchesMember(member, query()));
-	const label = () => props.label ?? "New owner";
+
+	const selected = () => {
+		return candidates().find((member) => member.id === props.value);
+	};
+
+	const matches = () => {
+		return candidates().filter((member) => matchesMember(member, query()));
+	};
+
+	const label = () => {
+		return props.label ?? "New owner";
+	};
 
 	const change = () => {
 		setQuery("");

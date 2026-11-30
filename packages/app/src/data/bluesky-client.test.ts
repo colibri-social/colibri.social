@@ -53,6 +53,7 @@ describe("rewriteBskyUrl", () => {
 		expect(
 			rewriteBskyUrl("https://bsky.app/profile/lou.gg/post/3abc?x=1", deer),
 		).toBe("https://deer.social/profile/lou.gg/post/3abc?x=1");
+
 		expect(rewriteBskyUrl("https://witchsky.app/profile/lou.gg", deer)).toBe(
 			"https://deer.social/profile/lou.gg",
 		);
@@ -64,8 +65,9 @@ describe("rewriteBskyUrl", () => {
 			"https://deer.social/profile/lou.gg",
 			"not a url",
 			"mailto:hi@bsky.app",
-		])
+		]) {
 			expect(rewriteBskyUrl(uri, deer)).toBe(uri);
+		}
 	});
 
 	it("reads the preferred client from preferences", () => {
@@ -75,6 +77,7 @@ describe("rewriteBskyUrl", () => {
 				customBlueskyClientBase: "sky.example.com",
 			}),
 		} as unknown as Pick<PreferenceStore, "client">;
+
 		expect(
 			blueskyUrlRewriter(preferences)("https://bsky.app/profile/lou.gg"),
 		).toBe("https://sky.example.com/profile/lou.gg");

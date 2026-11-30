@@ -21,6 +21,7 @@ if (import.meta.env.PROD) {
 		release: import.meta.env.VITE_APP_VERSION,
 	});
 }
+
 configureLogger({ dev: import.meta.env.DEV, breadcrumb: logBreadcrumb });
 captureWebLinkOutcome();
 captureHostReturn();
@@ -32,5 +33,7 @@ syncFixedFrame();
 markChromeMode();
 
 const root = document.getElementById("root");
+
 if (root) render(() => <App />, root);
+
 dismissDocumentLaunchScreen();

@@ -13,8 +13,11 @@ export const createAndroidRestart = (
 ): NativeTouchKeyboardRestart => {
 	return () => {
 		const target = bridge();
+
 		if (typeof target?.restartInput !== "function") return false;
+
 		target.restartInput();
+
 		return true;
 	};
 };
@@ -23,5 +26,6 @@ export const resolveTouchKeyboardRestart = (
 	platform: string = currentReleasePlatform(),
 ): NativeTouchKeyboardRestart | undefined => {
 	if (platform === "android") return createAndroidRestart();
+
 	return undefined;
 };

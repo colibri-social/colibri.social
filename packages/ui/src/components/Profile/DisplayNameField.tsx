@@ -26,7 +26,9 @@ export type DisplayNameFieldProps = {
 };
 
 export const DisplayNameField = (props: DisplayNameFieldProps) => {
-	const color = () => themedColor(props.nameColor);
+	const color = () => {
+		return themedColor(props.nameColor);
+	};
 
 	return (
 		<div

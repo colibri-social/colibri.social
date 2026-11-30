@@ -45,7 +45,9 @@ const onlineFormat = new Intl.NumberFormat("en");
 
 export const spaceInviteCardMeta = (space: SpaceInviteCardSpace) => {
 	const members = formatMemberCount(space.memberCount);
+
 	if (space.onlineCount === undefined) return { members };
+
 	return {
 		members,
 		online: `${onlineFormat.format(space.onlineCount)} online`,
@@ -54,8 +56,11 @@ export const spaceInviteCardMeta = (space: SpaceInviteCardSpace) => {
 
 export const isSpaceInviteCardProblem = (
 	state: SpaceInviteCardState,
-): state is SpaceInviteCardProblem =>
-	state === "invalid" ||
-	state === "expired" ||
-	state === "used-up" ||
-	state === "banned";
+): state is SpaceInviteCardProblem => {
+	return (
+		state === "invalid" ||
+		state === "expired" ||
+		state === "used-up" ||
+		state === "banned"
+	);
+};

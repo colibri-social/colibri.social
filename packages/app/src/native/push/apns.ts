@@ -42,6 +42,7 @@ export const createApnsProvider = (options: {
 					code: classifyThrown(thrown, { method: "apns_register" }).code,
 				},
 			);
+
 			return undefined;
 		}
 	};
@@ -50,28 +51,36 @@ export const createApnsProvider = (options: {
 		kind: "apns",
 		subscribe: async (api) => {
 			const registration = await acquire();
+
 			if (!registration) return false;
+
 			await retirePrevious(cached, registration.token, (token) =>
 				api.unregisterPush({ provider: "apns", token }),
 			);
+
 			await api.registerPush({
 				provider: "apns",
 				platform: options.platform,
 				token: registration.token,
 				environment: registration.environment,
 			});
+
 			cached.set(registration.token);
+
 			return true;
 		},
 		unsubscribe: async (api) => {
 			const token = cached.get();
+
 			cached.set(undefined);
+
 			if (token && api) await api.unregisterPush({ provider: "apns", token });
 		},
 		hasLeftover: async () => cached.get() !== undefined,
 		watch: () => () => {},
 		dismiss: async (target) => {
 			if (!target) return;
+
 			await options.port
 				.invoke("apns_remove_delivered", { channelUri: target })
 				.catch(() => undefined);
@@ -89,17 +98,24 @@ export const listenForApnsActivations = (
 
 	const deliver = (payload: ApnsActivation | null | undefined) => {
 		if (!payload || isActivationKey(payload.messageUri)) return;
+
 		const key = `${payload.channelUri ?? ""} ${payload.messageUri ?? ""}`;
+
 		if (key === lastKey) return;
+
 		lastKey = key;
+
 		const activation = parsePushActivation(payload);
+
 		if (activation) emit(activation);
 	};
 
-	const warn = (method: string) => (thrown: unknown) => {
-		log.warn("listening for push taps failed", {
-			code: classifyThrown(thrown, { method }).code,
-		});
+	const warn = (method: string) => {
+		return (thrown: unknown) => {
+			log.warn("listening for push taps failed", {
+				code: classifyThrown(thrown, { method }).code,
+			});
+		};
 	};
 
 	void port
@@ -110,6 +126,7 @@ export const listenForApnsActivations = (
 			if (stopped) stop();
 			else unlisten = stop;
 		}, warn("apns.listen"));
+
 	void port
 		.invoke<ApnsActivation | null>("apns_take_activation")
 		.then((payload) => {

@@ -17,7 +17,9 @@ import { SearchField } from "../TextField/TextField";
 
 export const matchesMember = (member: MemberIdentityData, query: string) => {
 	const needle = foldText(query.trim().replace(/^@/, ""));
+
 	if (!needle) return true;
+
 	return (
 		foldText(member.name).includes(needle) ||
 		foldText(member.handle ?? "").includes(needle)
@@ -35,11 +37,14 @@ export type MemberPickerProps = {
 
 export const MemberPicker = (props: MemberPickerProps) => {
 	const [query, setQuery] = createSignal("");
+
 	const visible = createMemo(() =>
 		props.candidates.filter((member) => matchesMember(member, query())),
 	);
+
 	const toggle = (id: string, on: boolean) => {
 		const rest = props.selected.filter((entry) => entry !== id);
+
 		props.onChange(on ? [...rest, id] : rest);
 	};
 
@@ -93,10 +98,15 @@ export const RoleMembers = (props: RoleMembersProps) => {
 	const [picked, setPicked] = createSignal<string[]>([]);
 	const [adding, setAdding] = createSignal(false);
 	const [removing, setRemoving] = createSignal<string[]>([]);
-	const canManage = () => props.canManage ?? true;
+
+	const canManage = () => {
+		return props.canManage ?? true;
+	};
+
 	const memberIds = createMemo(
 		() => new Set(props.members.map((member) => member.id)),
 	);
+
 	const available = createMemo(() =>
 		props.candidates.filter((member) => !memberIds().has(member.id)),
 	);
@@ -108,8 +118,11 @@ export const RoleMembers = (props: RoleMembersProps) => {
 
 	const add = async () => {
 		const ids = picked();
+
 		if (ids.length === 0) return;
+
 		setAdding(true);
+
 		try {
 			await props.onAdd?.(ids);
 			setOpen(false);
@@ -120,6 +133,7 @@ export const RoleMembers = (props: RoleMembersProps) => {
 
 	const remove = async (member: MemberIdentityData) => {
 		setRemoving((current) => [...current, member.id]);
+
 		try {
 			await props.onRemove?.(member);
 		} finally {
@@ -127,31 +141,40 @@ export const RoleMembers = (props: RoleMembersProps) => {
 		}
 	};
 
-	const addLabel = () =>
-		picked().length > 1
+	const addLabel = () => {
+		return picked().length > 1
 			? `Add ${picked().length} members`
 			: picked().length === 1
 				? "Add 1 member"
 				: "Add members";
+	};
 
-	const picker = (): JSX.Element => (
-		<MemberPicker
-			candidates={available()}
-			selected={picked()}
-			onChange={setPicked}
-		/>
-	);
+	const picker = (): JSX.Element => {
+		return (
+			<MemberPicker
+				candidates={available()}
+				selected={picked()}
+				onChange={setPicked}
+			/>
+		);
+	};
 
-	const footer = () => (
-		<>
-			<Button variant="secondary" onClick={() => setOpen(false)}>
-				Cancel
-			</Button>
-			<Button onClick={add} loading={adding()} disabled={picked().length === 0}>
-				{addLabel()}
-			</Button>
-		</>
-	);
+	const footer = () => {
+		return (
+			<>
+				<Button variant="secondary" onClick={() => setOpen(false)}>
+					Cancel
+				</Button>
+				<Button
+					onClick={add}
+					loading={adding()}
+					disabled={picked().length === 0}
+				>
+					{addLabel()}
+				</Button>
+			</>
+		);
+	};
 
 	return (
 		<section

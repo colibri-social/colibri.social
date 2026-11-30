@@ -7,6 +7,7 @@ export const createVelocityTracker = () => {
 
 	const add = (x: number, t: number) => {
 		samples.push({ x, t });
+
 		while (samples.length > 2 && t - (samples[0] as Sample).t > WINDOW_MS * 2) {
 			samples.shift();
 		}
@@ -16,9 +17,13 @@ export const createVelocityTracker = () => {
 		const recent = samples.filter((sample) => now - sample.t <= WINDOW_MS);
 		const first = recent[0];
 		const last = recent[recent.length - 1];
+
 		if (!first || !last || first === last) return 0;
+
 		const elapsed = last.t - first.t;
+
 		if (elapsed <= 0) return 0;
+
 		return ((last.x - first.x) / elapsed) * 1000;
 	};
 

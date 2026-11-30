@@ -18,19 +18,22 @@ type ParsedMessage =
 	  }
 	| { kind: "audio"; frames: number; planes: Float32Array[] };
 
-const loadParser = (): ((buffer: ArrayBuffer) => ParsedMessage) =>
-	new Function(`${WIRE_PARSER_SOURCE}\nreturn parseMessage;`)();
+const loadParser = (): ((buffer: ArrayBuffer) => ParsedMessage) => {
+	return new Function(`${WIRE_PARSER_SOURCE}\nreturn parseMessage;`)();
+};
 
-const loadBase64 = (): ((value: string) => Uint8Array) =>
-	new Function(`${WIRE_PARSER_SOURCE}\nreturn decodeBase64;`)();
+const loadBase64 = (): ((value: string) => Uint8Array) => {
+	return new Function(`${WIRE_PARSER_SOURCE}\nreturn decodeBase64;`)();
+};
 
 const loadDecoderConfig = (): ((config: {
 	codec: string;
 	description: string;
 	codedWidth: number;
 	codedHeight: number;
-}) => VideoDecoderConfig) =>
-	new Function(`${WIRE_PARSER_SOURCE}\nreturn decoderConfig;`)();
+}) => VideoDecoderConfig) => {
+	return new Function(`${WIRE_PARSER_SOURCE}\nreturn decoderConfig;`)();
+};
 
 const videoFrame = (
 	keyframe: boolean,
@@ -39,10 +42,12 @@ const videoFrame = (
 ): ArrayBuffer => {
 	const buffer = new ArrayBuffer(10 + payload.length);
 	const view = new DataView(buffer);
+
 	view.setUint8(0, 0);
 	view.setUint8(1, keyframe ? 1 : 0);
 	view.setBigInt64(2, timestamp, false);
 	new Uint8Array(buffer, 10).set(payload);
+
 	return buffer;
 };
 
@@ -50,11 +55,15 @@ const audioFrame = (planes: number[][]): ArrayBuffer => {
 	const frames = planes[0].length;
 	const buffer = new ArrayBuffer(6 + planes.length * frames * 4);
 	const view = new DataView(buffer);
+
 	view.setUint8(0, 1);
 	view.setUint8(1, planes.length);
 	view.setUint32(2, frames, false);
+
 	const samples = new Float32Array(planes.flat());
+
 	new Uint8Array(buffer, 6).set(new Uint8Array(samples.buffer));
+
 	return buffer;
 };
 
@@ -63,7 +72,9 @@ describe("the worker wire parser", () => {
 		const parsed = loadParser()(videoFrame(true, 1_234_567n, [7, 8, 9]));
 
 		expect(parsed.kind).toBe("video");
+
 		if (parsed.kind !== "video") return;
+
 		expect(parsed.type).toBe("key");
 		expect(parsed.timestamp).toBe(1_234_567);
 		expect(Array.from(parsed.data)).toEqual([7, 8, 9]);
@@ -71,11 +82,13 @@ describe("the worker wire parser", () => {
 
 	it("reads a delta frame", () => {
 		const parsed = loadParser()(videoFrame(false, 0n, [1]));
+
 		expect(parsed.kind === "video" && parsed.type).toBe("delta");
 	});
 
 	it("agrees with the server on the ten byte video header", () => {
 		const parsed = loadParser()(videoFrame(true, 42n, [5, 5, 5, 5]));
+
 		expect(parsed.kind === "video" && parsed.data.length).toBe(4);
 	});
 
@@ -88,7 +101,9 @@ describe("the worker wire parser", () => {
 		);
 
 		expect(parsed.kind).toBe("audio");
+
 		if (parsed.kind !== "audio") return;
+
 		expect(parsed.frames).toBe(2);
 		expect(parsed.planes.length).toBe(2);
 		expect(Array.from(parsed.planes[0])).toEqual([0.25, 0.5]);
@@ -120,6 +135,7 @@ describe("the worker decoder config", () => {
 			codedWidth: 1920,
 			codedHeight: 1080,
 		});
+
 		expect(config).toEqual({
 			codec: "vp8",
 			codedWidth: 1920,
@@ -135,6 +151,7 @@ describe("the worker decoder config", () => {
 			codedWidth: 1280,
 			codedHeight: 720,
 		});
+
 		expect(Array.from(config.description as Uint8Array)).toEqual([1, 2, 3]);
 	});
 });
@@ -218,6 +235,7 @@ describe("nativeCaptureQuality", () => {
 describe("createCaptureCleanup", () => {
 	const spyTargets = () => {
 		const calls = { terminate: 0, revoke: 0, audio: 0, close: 0 };
+
 		const cleanup = createCaptureCleanup({
 			worker: {
 				terminate: () => {
@@ -235,15 +253,18 @@ describe("createCaptureCleanup", () => {
 			writer: {
 				close: () => {
 					calls.close += 1;
+
 					return Promise.resolve();
 				},
 			},
 		});
+
 		return { calls, cleanup };
 	};
 
 	it("tears the worker, the object url, the audio bridge and the writer down", () => {
 		const { calls, cleanup } = spyTargets();
+
 		cleanup();
 
 		expect(calls).toEqual({ terminate: 1, revoke: 1, audio: 1, close: 1 });
@@ -251,6 +272,7 @@ describe("createCaptureCleanup", () => {
 
 	it("closes the writer once when the ended track and the stop button both fire", () => {
 		const { calls, cleanup } = spyTargets();
+
 		cleanup();
 		cleanup();
 		cleanup();
@@ -261,9 +283,11 @@ describe("createCaptureCleanup", () => {
 
 	it("does not leave an unhandled rejection when the writer is already closing", async () => {
 		const seen: Array<unknown> = [];
+
 		const onUnhandled = (reason: unknown): void => {
 			seen.push(reason);
 		};
+
 		process.on("unhandledRejection", onUnhandled);
 
 		createCaptureCleanup({
@@ -288,6 +312,7 @@ describe("createCaptureCleanup", () => {
 
 	it("still tears everything down when the writer throws on close", () => {
 		const calls = { terminate: 0, revoke: 0 };
+
 		const cleanup = createCaptureCleanup({
 			worker: {
 				terminate: () => {
@@ -311,6 +336,7 @@ describe("createCaptureCleanup", () => {
 
 	it("works without an audio bridge or a writer", () => {
 		const calls = { terminate: 0 };
+
 		const cleanup = createCaptureCleanup({
 			worker: {
 				terminate: () => {
@@ -336,17 +362,20 @@ describe("previewAspectRatio", () => {
 
 	it("keeps an ultrawide display wide rather than forcing 16:9", () => {
 		const ratio = Number(previewAspectRatio({ width: 5120, height: 1440 }));
+
 		expect(ratio).toBeGreaterThan(16 / 9);
 	});
 
 	it("keeps a portrait window taller than it is wide", () => {
 		const ratio = Number(previewAspectRatio({ width: 700, height: 1200 }));
+
 		expect(ratio).toBeLessThan(1);
 		expect(ratio).toBeCloseTo(700 / 1200, 4);
 	});
 
 	it("clamps a pathologically tall window so one tile cannot dominate", () => {
 		const ratio = Number(previewAspectRatio({ width: 100, height: 4000 }));
+
 		expect(ratio).toBe(0.5);
 	});
 
@@ -388,6 +417,7 @@ describe("createNativeCaptureTrack", () => {
 
 	const stubWorker = () => {
 		vi.stubGlobal("Worker", FakeWorker);
+
 		vi.stubGlobal("URL", {
 			createObjectURL: () => "blob:capture",
 			revokeObjectURL: () => {},
@@ -396,33 +426,45 @@ describe("createNativeCaptureTrack", () => {
 
 	it("rejects with the failing stage before the capture starts", async () => {
 		stubWorker();
+
 		const pending = createNativeCaptureTrack(SESSION, false);
+
 		await vi.waitFor(() => expect(FakeWorker.last).toBeDefined());
+
 		FakeWorker.last?.emit({
 			type: "error",
 			stage: "connection",
 			message: "the capture connection failed",
 		});
+
 		const error = await pending.catch((thrown: unknown) => thrown);
+
 		expect(error).toBeInstanceOf(CaptureBridgeError);
 		expect((error as CaptureBridgeError).stage).toBe("connection");
 	});
 
 	it("reports a failure after the capture started", async () => {
 		stubWorker();
+
 		const failures: string[] = [];
+
 		const pending = createNativeCaptureTrack(SESSION, false, (stage) =>
 			failures.push(stage),
 		);
+
 		await vi.waitFor(() => expect(FakeWorker.last).toBeDefined());
+
 		const worker = FakeWorker.last as FakeWorker;
+
 		worker.emit({ type: "track", track: { kind: "video" } });
 		await pending;
+
 		worker.emit({
 			type: "error",
 			stage: "connection",
 			message: "the capture connection failed",
 		});
+
 		expect(failures).toEqual(["connection"]);
 		expect(worker.terminated).toBe(true);
 	});

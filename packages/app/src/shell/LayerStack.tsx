@@ -15,13 +15,18 @@ const LayerFrame = (props: {
 
 	onMount(() => {
 		if (!frame) return;
+
 		const entry = { frame, scrim, edge };
+
 		props.stack.registerFrame(index, entry);
 		onCleanup(() => props.stack.unregisterFrame(index, entry));
+
 		if (sheet) onCleanup(props.stack.bindSheet(frame, index));
 	});
 
-	const inactive = () => props.stack.activeDepth() !== index;
+	const inactive = () => {
+		return props.stack.activeDepth() !== index;
+	};
 
 	return (
 		<>
@@ -65,23 +70,25 @@ export const LayerStack = (props: {
 	stack: Stack;
 	base: JSX.Element;
 	renderLayer: (layer: Layer) => JSX.Element;
-}) => (
-	<StackContext.Provider value={props.stack}>
-		<div
-			ref={(node) => props.stack.attach(node)}
-			data-pane-stack=""
-			class="relative h-full w-full overflow-hidden overscroll-none"
-		>
-			<LayerFrame stack={props.stack} index={0}>
-				{props.base}
-			</LayerFrame>
-			<For each={props.stack.mounted()}>
-				{(layer, index) => (
-					<LayerFrame stack={props.stack} index={index() + 1}>
-						{props.renderLayer(layer)}
-					</LayerFrame>
-				)}
-			</For>
-		</div>
-	</StackContext.Provider>
-);
+}) => {
+	return (
+		<StackContext.Provider value={props.stack}>
+			<div
+				ref={(node) => props.stack.attach(node)}
+				data-pane-stack=""
+				class="relative h-full w-full overflow-hidden overscroll-none"
+			>
+				<LayerFrame stack={props.stack} index={0}>
+					{props.base}
+				</LayerFrame>
+				<For each={props.stack.mounted()}>
+					{(layer, index) => (
+						<LayerFrame stack={props.stack} index={index() + 1}>
+							{props.renderLayer(layer)}
+						</LayerFrame>
+					)}
+				</For>
+			</div>
+		</StackContext.Provider>
+	);
+};

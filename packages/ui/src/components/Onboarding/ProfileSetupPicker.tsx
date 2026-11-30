@@ -28,31 +28,34 @@ export type ProfileSetupRecords = {
 
 export const profileSetupOptions = (
 	records: ProfileSetupRecords,
-): ProfileSetupOption[] => [
-	{
-		value: "existing",
-		label: "Use existing profile",
-		description: "Keep your Colibri name, picture and theme.",
-		icon: () => <ColibriLogo size={24} />,
-		visible: records.colibriProfile,
-	},
-	{
-		value: "bluesky",
-		label: "Import from Bluesky",
-		description: "Bring over your Bluesky name and picture.",
-		icon: () => <BlueskyLogo />,
-		visible: records.blueskyProfile,
-	},
-	{
-		value: "scratch",
-		label: "Start from scratch",
-		description: "Pick a name and picture yourself.",
-		icon: () => <PenNewSquareIcon />,
-	},
-];
+): ProfileSetupOption[] => {
+	return [
+		{
+			value: "existing",
+			label: "Use existing profile",
+			description: "Keep your Colibri name, picture and theme.",
+			icon: () => <ColibriLogo size={24} />,
+			visible: records.colibriProfile,
+		},
+		{
+			value: "bluesky",
+			label: "Import from Bluesky",
+			description: "Bring over your Bluesky name and picture.",
+			icon: () => <BlueskyLogo />,
+			visible: records.blueskyProfile,
+		},
+		{
+			value: "scratch",
+			label: "Start from scratch",
+			description: "Pick a name and picture yourself.",
+			icon: () => <PenNewSquareIcon />,
+		},
+	];
+};
 
-export const visibleProfileSetupOptions = (options: ProfileSetupOption[]) =>
-	options.filter((option) => option.visible !== false);
+export const visibleProfileSetupOptions = (options: ProfileSetupOption[]) => {
+	return options.filter((option) => option.visible !== false);
+};
 
 export type ProfileSetupPickerProps = {
 	options: ProfileSetupOption[];
@@ -66,22 +69,35 @@ const ROW_LAYOUT_FROM = 3;
 
 export const ProfileSetupPicker = (props: ProfileSetupPickerProps) => {
 	const visible = createMemo(() => visibleProfileSetupOptions(props.options));
-	const stacked = () => visible().length >= ROW_LAYOUT_FROM;
+
+	const stacked = () => {
+		return visible().length >= ROW_LAYOUT_FROM;
+	};
+
 	const [internal, setInternal] = createSignal<ProfileSetupSource>();
-	const requested = () => props.value ?? internal();
+
+	const requested = () => {
+		return props.value ?? internal();
+	};
+
 	const value = createMemo(() => {
 		const options = visible();
 		const wanted = requested();
-		if (wanted && options.some((option) => option.value === wanted))
+
+		if (wanted && options.some((option) => option.value === wanted)) {
 			return wanted;
+		}
+
 		return options[0]?.value;
 	});
 
 	createEffect(() => {
 		const current = value();
 		const wanted = requested();
-		if (current && wanted !== undefined && current !== wanted)
+
+		if (current && wanted !== undefined && current !== wanted) {
 			props.onChange?.(current);
+		}
 	});
 
 	return (
@@ -92,6 +108,7 @@ export const ProfileSetupPicker = (props: ProfileSetupPickerProps) => {
 				orientation={stacked() ? "vertical" : "horizontal"}
 				onChange={(next) => {
 					const source = next as ProfileSetupSource;
+
 					setInternal(source);
 					props.onChange?.(source);
 				}}

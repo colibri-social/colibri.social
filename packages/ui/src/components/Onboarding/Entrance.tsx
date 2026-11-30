@@ -6,8 +6,9 @@ export const ENTRANCE_GROUP_GAP_MS = 90;
 export const ENTRANCE_WORD_GAP_MS = 30;
 const MAX_WORD_SPREAD_MS = 360;
 
-export const entranceDelay = (group: number, offset = 0) =>
-	group * ENTRANCE_GROUP_GAP_MS + offset;
+export const entranceDelay = (group: number, offset = 0) => {
+	return group * ENTRANCE_GROUP_GAP_MS + offset;
+};
 
 type TextTag = "h1" | "h2" | "p" | "span" | "div";
 
@@ -21,31 +22,39 @@ export type EntranceTextProps = {
 	id?: string;
 };
 
-const toLines = (lines: EntranceTextLine | EntranceTextLine[]) =>
-	(Array.isArray(lines) ? lines : [lines]).map((line) =>
+const toLines = (lines: EntranceTextLine | EntranceTextLine[]) => {
+	return (Array.isArray(lines) ? lines : [lines]).map((line) =>
 		typeof line === "string" ? { text: line } : line,
 	);
+};
 
 export const EntranceText = (props: EntranceTextProps) => {
-	const lines = () => toLines(props.lines);
-	const totalWords = () =>
-		lines().reduce(
+	const lines = () => {
+		return toLines(props.lines);
+	};
+
+	const totalWords = () => {
+		return lines().reduce(
 			(sum, line) => sum + line.text.split(/\s+/).filter(Boolean).length,
 			0,
 		);
-	const wordGap = () =>
-		Math.min(
+	};
+
+	const wordGap = () => {
+		return Math.min(
 			ENTRANCE_WORD_GAP_MS,
 			MAX_WORD_SPREAD_MS / Math.max(1, totalWords() - 1),
 		);
+	};
 
-	const wordsBefore = (lineIndex: number) =>
-		lines()
+	const wordsBefore = (lineIndex: number) => {
+		return lines()
 			.slice(0, lineIndex)
 			.reduce(
 				(sum, line) => sum + line.text.split(/\s+/).filter(Boolean).length,
 				0,
 			);
+	};
 
 	return (
 		<Dynamic
@@ -57,6 +66,7 @@ export const EntranceText = (props: EntranceTextProps) => {
 			<For each={lines()}>
 				{(line, lineIndex) => {
 					const words = line.text.split(/\s+/).filter(Boolean);
+
 					return (
 						<>
 							{lineIndex() > 0 ? " " : ""}
@@ -96,6 +106,7 @@ export type EntranceProps = JSX.HTMLAttributes<HTMLDivElement> & {
 
 export const Entrance = (props: EntranceProps) => {
 	const [local, rest] = splitProps(props, ["group", "offset", "style"]);
+
 	return (
 		<div
 			{...rest}

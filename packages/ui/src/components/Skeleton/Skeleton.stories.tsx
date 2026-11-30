@@ -52,6 +52,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const DESCRIPTION =
@@ -61,12 +62,14 @@ const emoji = `data:image/svg+xml,${encodeURIComponent(
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#ffd857"/></svg>`,
 )}`;
 
-const Section = (props: { title: string; children: JSX.Element }) => (
-	<section class="flex flex-col gap-2">
-		<h2 class="text-sm font-medium text-muted-foreground">{props.title}</h2>
-		{props.children}
-	</section>
-);
+const Section = (props: { title: string; children: JSX.Element }) => {
+	return (
+		<section class="flex flex-col gap-2">
+			<h2 class="text-sm font-medium text-muted-foreground">{props.title}</h2>
+			{props.children}
+		</section>
+	);
+};
 
 const Swap = (props: {
 	title: string;
@@ -74,6 +77,7 @@ const Swap = (props: {
 	children: JSX.Element;
 }) => {
 	const [loaded, setLoaded] = createSignal(false);
+
 	return (
 		<Section title={props.title}>
 			<Switch
@@ -280,6 +284,7 @@ export const InviteLinksLoading: Story = {
 
 const LoadableHarness = () => {
 	const [loading, setLoading] = createSignal(true);
+
 	return (
 		<div class="flex min-h-dvh flex-col gap-4 bg-background p-4 text-foreground">
 			<button type="button" onClick={() => setLoading(false)}>
@@ -305,27 +310,39 @@ export const LoadableHandover: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const root = canvasElement.querySelector<HTMLElement>("[data-loadable]");
+
 		await expect(root).toHaveAttribute("aria-busy", "true");
 		await expect(root).toHaveAttribute("data-phase", "waiting");
-		const skeleton = () =>
-			canvasElement.querySelector<HTMLElement>("[data-loadable-skeleton]");
+
+		const skeleton = () => {
+			return canvasElement.querySelector<HTMLElement>(
+				"[data-loadable-skeleton]",
+			);
+		};
+
 		await expect(skeleton()?.style.opacity).toBe("0");
 		await waitFor(() => expect(root).toHaveAttribute("data-phase", "skeleton"));
 		await expect(skeleton()?.style.opacity).toBe("1");
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Finish loading" }),
 		);
+
 		await expect(root).not.toHaveAttribute("aria-busy");
+
 		await expect(
 			canvas.getByText("Colibri Social Flock", { selector: "span" }),
 		).toBeInTheDocument();
+
 		await waitFor(() => expect(skeleton()).toBeNull());
 	},
 };
 
 const FastHarness = () => {
 	const [loading, setLoading] = createSignal(true);
+
 	setTimeout(() => setLoading(false), 40);
+
 	return (
 		<div class="bg-background p-4 text-foreground">
 			<Loadable loading={loading()} skeleton={<NavRowSkeleton />}>
@@ -339,33 +356,44 @@ export const FastLoadNeverFlashes: Story = {
 	render: () => <FastHarness />,
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector<HTMLElement>("[data-loadable]");
+
 		await waitFor(() => expect(root).toHaveAttribute("data-phase", "content"));
+
 		await expect(
 			canvasElement.querySelector("[data-loadable-skeleton]"),
 		).toBeNull();
+
 		await expect(
 			canvasElement.querySelector("[data-loadable-content]"),
 		).not.toHaveAttribute("data-entering");
 	},
 };
 
-const Pair = (props: { real: JSX.Element; skeleton: JSX.Element }) => (
-	<div class="flex flex-col gap-4">
-		<div data-pair="real">{props.real}</div>
-		<div data-pair="skeleton">{props.skeleton}</div>
-	</div>
-);
+const Pair = (props: { real: JSX.Element; skeleton: JSX.Element }) => {
+	return (
+		<div class="flex flex-col gap-4">
+			<div data-pair="real">{props.real}</div>
+			<div data-pair="skeleton">{props.skeleton}</div>
+		</div>
+	);
+};
 
 const expectSameBox = async (root: HTMLElement, pair: number) => {
 	const group = root.querySelectorAll<HTMLElement>("[data-pair-group]")[pair];
-	const box = (kind: string) =>
-		group
+
+	const box = (kind: string) => {
+		return group
 			?.querySelector(`[data-pair=${kind}]`)
 			?.firstElementChild?.getBoundingClientRect();
+	};
+
 	const real = box("real");
 	const skeleton = box("skeleton");
+
 	await expect(real && skeleton).toBeTruthy();
+
 	if (!real || !skeleton) return;
+
 	await expect({
 		pair,
 		width: Math.round(skeleton.width),
@@ -536,6 +564,7 @@ export const SizeParity: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const groups = canvasElement.querySelectorAll("[data-pair-group]").length;
+
 		for (let index = 0; index < groups; index += 1) {
 			await expectSameBox(canvasElement, index);
 		}

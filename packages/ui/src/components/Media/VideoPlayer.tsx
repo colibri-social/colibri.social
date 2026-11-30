@@ -71,8 +71,9 @@ const HIDE_DELAY_MS = 2500;
 const SEEK_STEP = 5;
 const JUMP_STEP = 10;
 
-const matches = (query: string) =>
-	typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+const matches = (query: string) => {
+	return typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+};
 
 const fadeClass =
 	"transition-opacity duration-[calc(160ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none";
@@ -84,8 +85,11 @@ const controlButton =
 
 const bufferedRanges = (video: HTMLVideoElement): [number, number][] => {
 	const ranges: [number, number][] = [];
-	for (let index = 0; index < video.buffered.length; index += 1)
+
+	for (let index = 0; index < video.buffered.length; index += 1) {
 		ranges.push([video.buffered.start(index), video.buffered.end(index)]);
+	}
+
 	return ranges;
 };
 
@@ -104,6 +108,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	const [scrubbing, setScrubbing] = createSignal(false);
 	const [fullscreen, setFullscreen] = createSignal(false);
 	const [volumeHover, setVolumeHover] = createSignal(false);
+
 	const [fineHover] = createSignal(
 		matches("(hover: hover) and (pointer: fine)"),
 	);
@@ -118,22 +123,35 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	let pendingPlay = !!props.autoPlay;
 
 	const handoffKey = createMemo(() => mediaSourceKey(props.src));
-	const interactive = () => props.interactive !== false;
-	const label = () => props.label ?? "Video";
+
+	const interactive = () => {
+		return props.interactive !== false;
+	};
+
+	const label = () => {
+		return props.label ?? "Video";
+	};
+
 	const volumeLevel = (): VolumeLevel => {
 		if (muted() || volume() === 0) return "off";
+
 		return volume() < 0.5 ? "low" : "high";
 	};
 
-	const clearHide = () => clearTimeout(hideTimer);
+	const clearHide = () => {
+		return clearTimeout(hideTimer);
+	};
 
 	const scheduleHide = () => {
 		clearHide();
+
 		if (!playing() || scrubbing()) return;
+
 		hideTimer = setTimeout(
 			() => {
 				if (!playing() || scrubbing()) return;
 				if (root?.querySelector("[data-video-controls]:focus-within")) return;
+
 				setControls(false);
 			},
 			(props.controlsHideDelay ?? HIDE_DELAY_MS) * motionScale(),
@@ -147,6 +165,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 
 	const play = async () => {
 		if (!video) return;
+
 		try {
 			await video.play();
 		} catch {
@@ -154,40 +173,53 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 		}
 	};
 
-	const pause = () => video?.pause();
+	const pause = () => {
+		return video?.pause();
+	};
 
 	const toggle = () => {
 		if (!video || failed()) return;
+
 		if (video.paused || video.ended) void play();
 		else pause();
 	};
 
 	const seek = (next: number) => {
 		if (!video) return;
+
 		const bounded = Math.min(Math.max(next, 0), duration() || next);
+
 		video.currentTime = bounded;
 		setTime(bounded);
 	};
 
 	const toggleMute = () => {
 		if (!video) return;
+
 		const next = !video.muted;
+
 		video.muted = next;
+
 		if (!next && video.volume === 0) video.volume = 1;
 	};
 
 	const toggleFullscreen = async () => {
 		if (!root || !video) return;
+
 		if (document.fullscreenElement) {
 			await document.exitFullscreen().catch(() => {});
+
 			return;
 		}
+
 		if (root.requestFullscreen) {
 			await root.requestFullscreen().catch(() => {
 				video?.webkitEnterFullscreen?.();
 			});
+
 			return;
 		}
+
 		video.webkitEnterFullscreen?.();
 	};
 
@@ -203,6 +235,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	createEffect(
 		on(playing, (isPlaying) => {
 			props.onPlayingChange?.(isPlaying);
+
 			if (isPlaying) scheduleHide();
 			else {
 				clearHide();
@@ -216,13 +249,17 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	);
 
 	let shownSrc = props.src;
+
 	createEffect(
 		on(
 			() => props.src,
 			(src) => {
 				const same = sameMediaSource(shownSrc, src);
+
 				shownSrc = src;
+
 				if (same && !failed()) return;
+
 				setFailed(false);
 				setStarted(false);
 				setDuration(0);
@@ -234,11 +271,14 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 
 	const applyStart = () => {
 		if (!video) return;
+
 		if (pendingStart > 0) {
 			video.currentTime = pendingStart;
 			setTime(pendingStart);
 		}
+
 		pendingStart = 0;
+
 		if (pendingPlay) {
 			pendingPlay = false;
 			void play();
@@ -247,11 +287,14 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 
 	const onLoadedMetadata = () => {
 		if (!video) return;
+
 		if (video.duration === Number.POSITIVE_INFINITY) {
 			fixingDuration = true;
 			video.currentTime = Number.MAX_SAFE_INTEGER;
+
 			return;
 		}
+
 		setDuration(video.duration || 0);
 		props.onReady?.(video);
 		applyStart();
@@ -260,7 +303,9 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	const onDurationChange = () => {
 		if (!video) return;
 		if (!Number.isFinite(video.duration)) return;
+
 		setDuration(video.duration);
+
 		if (fixingDuration) {
 			fixingDuration = false;
 			video.currentTime = 0;
@@ -271,47 +316,61 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 
 	const onTimeUpdate = () => {
 		if (!video || fixingDuration || scrubbing()) return;
+
 		setTime(video.currentTime);
 		props.onTimeUpdate?.(video.currentTime);
 	};
 
 	const fail = () => {
 		if (failed()) return;
+
 		setFailed(true);
 		setWaiting(false);
+
 		log.warn("video playback failed", {
 			code: video?.error?.code ?? null,
 			networkState: video?.networkState ?? null,
 			mimeType: props.mimeType ?? null,
 		});
+
 		if (video) props.onReady?.(video);
+
 		props.onError?.();
 	};
 
-	const onFullscreenChange = () =>
-		setFullscreen(document.fullscreenElement === root);
+	const onFullscreenChange = () => {
+		return setFullscreen(document.fullscreenElement === root);
+	};
 
 	const onSurfaceClick = (event: MouseEvent) => {
 		if (!interactive() || failed()) return;
 		if ((event.target as Element).closest("[data-video-controls]")) return;
+
 		const touch =
 			(event as PointerEvent).pointerType === "touch" ||
 			(event as PointerEvent).pointerType === "pen";
+
 		if (touch && playing() && !controls()) {
 			reveal();
+
 			return;
 		}
+
 		toggle();
 		reveal();
 	};
 
 	const onKeyDown: JSX.EventHandler<HTMLElement, KeyboardEvent> = (event) => {
 		if (!interactive() || !video) return;
+
 		const target = event.target as Element;
+
 		const onControl =
 			target !== root && !!target.closest("button, a, [role='slider']");
+
 		const key = event.key.toLowerCase();
 		const now = video.currentTime;
+
 		const actions: Record<string, () => void> = {
 			k: toggle,
 			j: () => seek(now - JUMP_STEP),
@@ -321,10 +380,14 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 			m: toggleMute,
 			f: () => void toggleFullscreen(),
 		};
+
 		if (key === " " && !onControl) actions[" "] = toggle;
+
 		const action = actions[key];
+
 		if (!action) return;
 		if (onControl && (key === "arrowleft" || key === "arrowright")) return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		action();
@@ -335,17 +398,22 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 		props.ref?.(handle);
 		surface?.addEventListener("click", onSurfaceClick);
 		document.addEventListener("fullscreenchange", onFullscreenChange);
+
 		if (props.handoff === "viewer") claimPlayback(handoffKey());
 		if (video && video.readyState >= 1) onLoadedMetadata();
+
 		onCleanup(() => {
 			surface?.removeEventListener("click", onSurfaceClick);
 			document.removeEventListener("fullscreenchange", onFullscreenChange);
 			clearHide();
-			if (props.handoff === "viewer" && video)
+
+			if (props.handoff === "viewer" && video) {
 				releasePlayback(handoffKey(), {
 					time: video.currentTime,
 					playing: !video.paused && !video.ended,
 				});
+			}
+
 			video?.pause();
 		});
 	});
@@ -353,26 +421,34 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	createEffect(
 		on(handoffKey, (key) => {
 			if (props.handoff !== "inline") return;
+
 			onCleanup(
 				onPlaybackHandoff(key, (event) => {
 					if (!video) return;
+
 					if (event.kind === "claim") {
 						video.pause();
+
 						return;
 					}
+
 					seek(event.time);
+
 					if (event.playing) void play();
 				}),
 			);
 		}),
 	);
 
-	const aspect = () =>
-		props.width && props.height
+	const aspect = () => {
+		return props.width && props.height
 			? `${props.width} / ${props.height}`
 			: undefined;
+	};
 
-	const showControls = () => interactive() && (controls() || !playing());
+	const showControls = () => {
+		return interactive() && (controls() || !playing());
+	};
 
 	return (
 		<section
@@ -507,16 +583,20 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 							setScrubbing(true);
 							clearHide();
 							resumeAfterScrub = playing();
+
 							if (resumeAfterScrub) video?.pause();
 						}}
 						onSeek={(next) => {
 							setTime(next);
+
 							if (video) video.currentTime = next;
 						}}
 						onSeekEnd={(next) => {
 							seek(next);
 							setScrubbing(false);
+
 							if (resumeAfterScrub) void play();
+
 							resumeAfterScrub = false;
 							scheduleHide();
 						}}
@@ -570,6 +650,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 										class="mx-1.5"
 										onSeek={(next) => {
 											if (!video) return;
+
 											video.volume = next;
 											video.muted = next === 0;
 										}}

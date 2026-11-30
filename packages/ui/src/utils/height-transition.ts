@@ -20,6 +20,7 @@ const attachHeightTransition = (
 
 	const scheduleArm = () => {
 		if (armFrame !== undefined) cancelAnimationFrame(armFrame);
+
 		armFrame = requestAnimationFrame(() => {
 			armFrame = requestAnimationFrame(() => {
 				armFrame = undefined;
@@ -28,10 +29,13 @@ const attachHeightTransition = (
 			});
 		});
 	};
+
 	let fallback: ReturnType<typeof setTimeout> | undefined;
 	let cancelRun: (() => void) | undefined;
 
-	const measure = () => element.offsetHeight;
+	const measure = () => {
+		return element.offsetHeight;
+	};
 
 	const clear = () => {
 		element.style.removeProperty("height");
@@ -50,10 +54,12 @@ const attachHeightTransition = (
 		const durations = getComputedStyle(element)
 			.transitionDuration.split(",")
 			.map((value) => Number.parseFloat(value) * 1000);
+
 		const duration = Math.max(0, ...durations.filter(Number.isFinite));
 
 		const onEnd = (event: TransitionEvent) => {
 			if (event.target !== element || event.propertyName !== "height") return;
+
 			finish();
 		};
 
@@ -67,15 +73,20 @@ const attachHeightTransition = (
 
 		const finish = () => {
 			stop();
+
 			const natural = measure();
+
 			const chain =
 				Math.abs(natural - to) >= 0.5 &&
 				!prefersReducedMotion() &&
 				!options.isBusy?.();
+
 			if (chain) {
 				run(to, natural);
+
 				return;
 			}
+
 			settled = natural;
 			animating = false;
 		};
@@ -89,9 +100,12 @@ const attachHeightTransition = (
 		if (!armed) {
 			settled = measure();
 			scheduleArm();
+
 			return;
 		}
+
 		if (animating) return;
+
 		const external = records.some(
 			(record) =>
 				!(
@@ -99,20 +113,27 @@ const attachHeightTransition = (
 					OWN_ATTRIBUTES.has(record.attributeName ?? "")
 				),
 		);
+
 		if (!external) return;
+
 		const next = measure();
+
 		const skip =
 			Math.abs(next - settled) < 0.5 ||
 			prefersReducedMotion() ||
 			options.isBusy?.();
+
 		if (skip) {
 			settled = next;
+
 			return;
 		}
+
 		run(settled, next);
 	};
 
 	const mutations = new MutationObserver(onContentChange);
+
 	mutations.observe(element, {
 		subtree: true,
 		childList: true,
@@ -124,13 +145,16 @@ const attachHeightTransition = (
 	const sizes = new ResizeObserver(() => {
 		if (!animating) settled = measure();
 	});
+
 	sizes.observe(element);
 	scheduleArm();
 
 	return () => {
 		mutations.disconnect();
 		sizes.disconnect();
+
 		if (armFrame !== undefined) cancelAnimationFrame(armFrame);
+
 		cancelRun?.();
 		animating = false;
 	};
@@ -140,7 +164,9 @@ export const createHeightTransition = (
 	options: HeightTransitionOptions = {},
 ) => {
 	let dispose: (() => void) | undefined;
+
 	onCleanup(() => dispose?.());
+
 	return (element: HTMLElement) => {
 		dispose?.();
 		dispose = attachHeightTransition(element, options);

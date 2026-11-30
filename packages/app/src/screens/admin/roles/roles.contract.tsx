@@ -27,6 +27,7 @@ export const adminRoles = defineContract({
 	model: (args: AdminArgs) => {
 		const stack = useStack();
 		const access = useRoleAccess(() => args.space);
+
 		const listed = createMemo(() =>
 			access
 				.roles()
@@ -34,23 +35,41 @@ export const adminRoles = defineContract({
 				.sort(compareRoles)
 				.map((role) => spaceRoleOf(role, access.editable(role))),
 		);
-		const editableCount = () =>
-			access.roles().filter((role) => access.editable(role)).length;
-		const open = (rkey: string) =>
-			stack.push({ kind: "admin", space: args.space, page: "role", id: rkey });
+
+		const editableCount = () => {
+			return access.roles().filter((role) => access.editable(role)).length;
+		};
+
+		const open = (rkey: string) => {
+			return stack.push({
+				kind: "admin",
+				space: args.space,
+				page: "role",
+				id: rkey,
+			});
+		};
+
 		const canManageSpace = () => {
 			const viewer = access.community()?.viewer;
+
 			return (
 				!!viewer?.isOwner || !!viewer?.permissions?.includes("community.manage")
 			);
 		};
+
 		const [overridePending, setOverridePending] = createSignal<boolean>();
-		const overrideColors = () =>
-			overridePending() ?? !!access.community()?.overrideUserNameColors;
+
+		const overrideColors = () => {
+			return overridePending() ?? !!access.community()?.overrideUserNameColors;
+		};
+
 		const setOverrideColors = async (on: boolean) => {
 			const community = access.community();
+
 			if (!community) return;
+
 			setOverridePending(on);
+
 			try {
 				await access.data.community.update({
 					community: community.did,
@@ -62,13 +81,20 @@ export const adminRoles = defineContract({
 				setOverridePending(undefined);
 			}
 		};
+
 		const [crownPending, setCrownPending] = createSignal<boolean>();
-		const showOwnerCrown = () =>
-			crownPending() ?? !access.community()?.hideOwnerBadge;
+
+		const showOwnerCrown = () => {
+			return crownPending() ?? !access.community()?.hideOwnerBadge;
+		};
+
 		const setShowOwnerCrown = async (on: boolean) => {
 			const community = access.community();
+
 			if (!community) return;
+
 			setCrownPending(on);
+
 			try {
 				await access.data.community.update({
 					community: community.did,
@@ -78,19 +104,23 @@ export const adminRoles = defineContract({
 				log.warn("updating the owner crown setting failed", {
 					code: classifyThrown(error, { method: "updateCommunity" }).code,
 				});
+
 				toast.error("Couldn't update the owner crown");
 			} finally {
 				setCrownPending(undefined);
 			}
 		};
+
 		const reorder = async (ids: string[]) => {
 			try {
 				await access.space()?.reorderRoles(ids);
 			} catch (error) {
 				toast.error("Couldn't reorder roles");
+
 				throw error;
 			}
 		};
+
 		return {
 			...access,
 			stack,

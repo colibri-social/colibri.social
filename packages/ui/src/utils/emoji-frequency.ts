@@ -203,8 +203,9 @@ const EMOJI_FREQUENCY: readonly string[] = [
 
 const VARIATION_SELECTOR = "️";
 
-const withoutVariation = (emoji: string) =>
-	emoji.replaceAll(VARIATION_SELECTOR, "");
+const withoutVariation = (emoji: string) => {
+	return emoji.replaceAll(VARIATION_SELECTOR, "");
+};
 
 const RANK_BY_EMOJI = new Map<string, number>(
 	EMOJI_FREQUENCY.map((emoji, rank) => [withoutVariation(emoji), rank]),
@@ -212,5 +213,6 @@ const RANK_BY_EMOJI = new Map<string, number>(
 
 export const UNRANKED_EMOJI = EMOJI_FREQUENCY.length;
 
-export const emojiFrequencyRank = (emoji: string): number =>
-	RANK_BY_EMOJI.get(withoutVariation(emoji)) ?? UNRANKED_EMOJI;
+export const emojiFrequencyRank = (emoji: string): number => {
+	return RANK_BY_EMOJI.get(withoutVariation(emoji)) ?? UNRANKED_EMOJI;
+};

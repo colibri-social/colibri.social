@@ -26,22 +26,27 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const onSend = fn();
 const onCancel = fn();
 
-const MobileScreen = (props: { children: JSX.Element }) => (
-	<div class="flex min-h-screen flex-col justify-end bg-background pt-16 pb-6">
-		{props.children}
-	</div>
-);
+const MobileScreen = (props: { children: JSX.Element }) => {
+	return (
+		<div class="flex min-h-screen flex-col justify-end bg-background pt-16 pb-6">
+			{props.children}
+		</div>
+	);
+};
 
-const DesktopScreen = (props: { children: JSX.Element }) => (
-	<div class="flex min-h-[420px] w-full flex-col justify-end bg-card pt-16">
-		{props.children}
-	</div>
-);
+const DesktopScreen = (props: { children: JSX.Element }) => {
+	return (
+		<div class="flex min-h-[420px] w-full flex-col justify-end bg-card pt-16">
+			{props.children}
+		</div>
+	);
+};
 
 const typists: TypingUser[] = [
 	{ name: "Username", color: "#4ade80" },
@@ -50,17 +55,23 @@ const typists: TypingUser[] = [
 	{ name: "Tim", avatarSrc: storyImages.tealIcon() },
 ];
 
-const textarea = (canvasElement: HTMLElement) =>
-	within(canvasElement).getByRole("textbox") as HTMLElement;
+const textarea = (canvasElement: HTMLElement) => {
+	return within(canvasElement).getByRole("textbox") as HTMLElement;
+};
 
-const scroller = (canvasElement: HTMLElement) =>
-	textarea(canvasElement).parentElement as HTMLElement;
+const scroller = (canvasElement: HTMLElement) => {
+	return textarea(canvasElement).parentElement as HTMLElement;
+};
 
-const isEmpty = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector("[data-rich-editor]")?.hasAttribute("data-empty");
+const isEmpty = (canvasElement: HTMLElement) => {
+	return canvasElement
+		.querySelector("[data-rich-editor]")
+		?.hasAttribute("data-empty");
+};
 
-const lineBreaks = (canvasElement: HTMLElement) =>
-	textarea(canvasElement).querySelectorAll("p").length - 1;
+const lineBreaks = (canvasElement: HTMLElement) => {
+	return textarea(canvasElement).querySelectorAll("p").length - 1;
+};
 
 export const MobileEmpty: Story = {
 	render: () => (
@@ -70,23 +81,30 @@ export const MobileEmpty: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onSend.mockClear();
+
 		const canvas = within(canvasElement);
 		const send = canvas.getByRole("button", { name: "Send message" });
+
 		await expect(send).toBeDisabled();
 		await userEvent.type(textarea(canvasElement), "   ");
 		await expect(send).toBeDisabled();
 		await userEvent.type(textarea(canvasElement), "Hi there");
 		await expect(send).toBeEnabled();
+
 		const icon = send.querySelector("svg");
+
 		await userEvent.click(send);
+
 		await expect(onSend).toHaveBeenCalledWith({
 			text: "Hi there",
 			facets: [],
 			suppressedEmbeds: [],
 		});
+
 		await expect(icon).toHaveAttribute("data-attention");
 		await waitFor(() => expect(isEmpty(canvasElement)).toBe(true));
 		await expect(send).toBeDisabled();
+
 		await waitFor(() => expect(icon).not.toHaveAttribute("data-attention"), {
 			timeout: 4000,
 		});
@@ -103,14 +121,22 @@ export const FocusedBorder: Story = {
 		const box = canvasElement.querySelector(
 			"[data-composer-box]",
 		) as HTMLElement;
+
 		const field = textarea(canvasElement);
-		const border = () => getComputedStyle(box).borderTopColor;
+
+		const border = () => {
+			return getComputedStyle(box).borderTopColor;
+		};
+
 		const resting = border();
+
 		await userEvent.click(field);
 		await waitFor(() => expect(border()).not.toBe(resting));
 		field.blur();
 		await waitFor(() => expect(border()).toBe(resting));
+
 		const button = within(box).getByRole("button", { name: "Add an emoji" });
+
 		button.focus();
 		await expect(document.activeElement).toBe(button);
 		await expect(border()).toBe(resting);
@@ -121,6 +147,7 @@ export const EmojiPanelSwapsKeyboard: Story = {
 	render: () => {
 		const [open, setOpen] = createSignal<MediaPickerKind | null>(null);
 		let editor: RichEditorHandle | undefined;
+
 		return (
 			<MobileScreen>
 				<Composer
@@ -134,8 +161,10 @@ export const EmojiPanelSwapsKeyboard: Story = {
 						if (open()) {
 							editor?.focus(null);
 							setOpen(null);
+
 							return;
 						}
+
 						setOpen("emoji");
 						editor?.blur();
 					}}
@@ -160,36 +189,50 @@ export const EmojiPanelSwapsKeyboard: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const field = textarea(canvasElement);
+
 		await userEvent.click(field);
 		await waitFor(() => expect(field).toHaveFocus());
+
 		const canvas = within(canvasElement);
 		const losses: string[] = [];
+
 		const onFocusIn = (event: FocusEvent) => {
 			const target = event.target as HTMLElement;
+
 			if (target !== field) losses.push(target.tagName);
 		};
+
 		document.addEventListener("focusin", onFocusIn);
 		await userEvent.click(canvas.getByRole("button", { name: "Add an emoji" }));
+
 		const panel = await waitFor(() => {
 			const element = document.querySelector<HTMLElement>(
 				"[data-media-picker-panel]",
 			);
+
 			expect(element).not.toBeNull();
+
 			return element as HTMLElement;
 		});
+
 		document.removeEventListener("focusin", onFocusIn);
 		await expect(losses).toEqual([]);
 		await expect(field).not.toHaveFocus();
+
 		await expect(
 			within(panel).getByRole("searchbox", { name: "Search emoji" }),
 		).not.toHaveFocus();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Show keyboard" }),
 		);
+
 		await waitFor(() => expect(field).toHaveFocus());
+
 		await waitFor(() =>
 			expect(document.querySelector("[data-media-picker-panel]")).toBeNull(),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Add an emoji" }),
 		).toBeInTheDocument();
@@ -208,7 +251,9 @@ export const MobileTyping: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onSend.mockClear();
+
 		const field = textarea(canvasElement);
+
 		await userEvent.click(field);
 		await userEvent.keyboard("{Enter}");
 		await expect(onSend).not.toHaveBeenCalled();
@@ -238,19 +283,25 @@ export const MobileOverflow: Story = {
 	play: async ({ canvasElement }) => {
 		const field = textarea(canvasElement);
 		const box = scroller(canvasElement);
+
 		await expect(box.getBoundingClientRect().height).toBe(MESSAGE_LINE_HEIGHT);
 		await userEvent.click(field);
 		await userEvent.keyboard("1{Enter}2{Enter}3");
+
 		await waitFor(() =>
 			expect(box.getBoundingClientRect().height).toBe(MESSAGE_LINE_HEIGHT * 3),
 		);
+
 		await userEvent.keyboard("{Enter}");
 		await userEvent.paste(eightPlusLines);
+
 		await waitFor(() =>
 			expect(box.getBoundingClientRect().height).toBe(MESSAGE_LINE_HEIGHT * 8),
 		);
+
 		await expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
 		await userEvent.paste("\n11\n12");
+
 		await expect(box.getBoundingClientRect().height).toBe(
 			MESSAGE_LINE_HEIGHT * 8,
 		);
@@ -265,29 +316,39 @@ export const DesktopSend: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onSend.mockClear();
+
 		const canvas = within(canvasElement);
+
 		const box = canvasElement.querySelector(
 			"[data-composer-box]",
 		) as HTMLElement;
+
 		await expect(box.getBoundingClientRect().height).toBeCloseTo(56, 0);
+
 		await expect(
 			canvas.queryByRole("button", { name: "Send message" }),
 		).toBeNull();
+
 		const field = textarea(canvasElement);
+
 		await userEvent.click(field);
 		await userEvent.keyboard("First line{Shift>}{Enter}{/Shift}second line");
 		await expect(lineBreaks(canvasElement)).toBe(1);
 		await expect(onSend).not.toHaveBeenCalled();
 		await userEvent.keyboard("{Enter}");
+
 		await expect(onSend).toHaveBeenCalledWith({
 			text: "First line\nsecond line",
 			facets: [],
 			suppressedEmbeds: [],
 		});
+
 		await waitFor(() => expect(isEmpty(canvasElement)).toBe(true));
+
 		await waitFor(() =>
 			expect(box.getBoundingClientRect().height).toBeCloseTo(56, 0),
 		);
+
 		await userEvent.keyboard("{Enter}");
 		await expect(onSend).toHaveBeenCalledTimes(1);
 	},
@@ -332,30 +393,38 @@ const suggestionSources: RichEditorSources = {
 
 const expectSuggestionsAnchored = async (canvasElement: HTMLElement) => {
 	const field = textarea(canvasElement);
+
 	await userEvent.click(field);
 	await userEvent.keyboard("Hey @l");
+
 	const list = await within(canvasElement).findByRole("listbox", {
 		name: "Suggestions",
 	});
+
 	const panel = list.closest("[data-suggestions]");
 	const box = canvasElement.querySelector("[data-composer-box]");
 
 	await expect(
 		list.querySelectorAll("[data-suggestion-kind='member']"),
 	).toHaveLength(3);
+
 	await expect(list.querySelector("[data-owner-badge]")).not.toBeNull();
 	await expect(list.querySelector("[data-user-badge='bot']")).not.toBeNull();
 	await expectNoLayoutIssues(list);
 
 	const panelRect = rect(panel);
 	const boxRect = rect(box);
+
 	await expect(Math.abs(panelRect.left - boxRect.left)).toBeLessThanOrEqual(1);
+
 	await expect(Math.abs(panelRect.width - boxRect.width)).toBeLessThanOrEqual(
 		1,
 	);
+
 	await expect(boxRect.top - panelRect.bottom).toBeGreaterThanOrEqual(7);
 	await expect(boxRect.top - panelRect.bottom).toBeLessThanOrEqual(9);
 	await userEvent.keyboard("{Enter}");
+
 	await waitFor(() =>
 		expect(
 			field.querySelector("[data-mention-type='member']"),
@@ -403,6 +472,7 @@ const nearLimit = "Crows remember faces. ".repeat(100).slice(0, 1990);
 export const DesktopNearLimit: Story = {
 	render: () => {
 		const [threshold, setThreshold] = createSignal(0.8);
+
 		return (
 			<DesktopScreen>
 				<label class="flex items-center gap-3 px-4 pb-6 text-sm text-muted-foreground">
@@ -431,6 +501,7 @@ export const DesktopNearLimit: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const ring = canvasElement.querySelector("[data-character-ring]");
+
 		await expect(ring).toHaveAttribute("data-visible");
 		await expect(ring).toHaveAttribute("data-tone", "warning");
 		await expect(ring).toHaveAccessibleName("58 characters remaining");
@@ -448,20 +519,25 @@ export const RingThreshold: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByTestId("low")).not.toHaveAttribute("data-visible");
 		await expect(canvas.getByTestId("above")).toHaveAttribute("data-visible");
+
 		await expect(canvas.getByTestId("above")).toHaveAttribute(
 			"data-tone",
 			"default",
 		);
+
 		await expect(canvas.getByTestId("warning")).toHaveAttribute(
 			"data-tone",
 			"warning",
 		);
+
 		await expect(canvas.getByTestId("over")).toHaveAttribute(
 			"data-tone",
 			"destructive",
 		);
+
 		await expect(canvas.getByTestId("over")).toHaveAccessibleName(
 			"12 characters over the limit",
 		);
@@ -481,6 +557,7 @@ export const MobileRing: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const slot = canvasElement.querySelector("[data-ring-slot]");
+
 		await expect(slot).toHaveAttribute("data-visible");
 	},
 };
@@ -499,6 +576,7 @@ export const Editing: Story = {
 					preview: "The heron left at dawn",
 					onSave: (value) => {
 						onEditSave(value);
+
 						return true;
 					},
 					onCancel: onEditCancel,
@@ -509,24 +587,31 @@ export const Editing: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const bar = canvasElement.querySelector('[data-composer-bar="edit"]');
+
 		await expect(bar).toHaveAttribute("data-open");
+
 		const editor = canvasElement.querySelector(
 			"[data-composer] .ProseMirror",
 		) as HTMLElement;
+
 		await waitFor(() =>
 			expect(editor).toHaveTextContent("The heron left at dawn"),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Upload a file" }),
 		).toHaveAttribute("aria-disabled", "true");
+
 		await waitFor(() => expect(editor).toHaveFocus());
 		await userEvent.keyboard(" again");
 		await userEvent.click(canvas.getByRole("button", { name: "Save edit" }));
+
 		await waitFor(() =>
 			expect(onEditSave).toHaveBeenCalledWith(
 				expect.objectContaining({ text: "The heron left at dawn again" }),
 			),
 		);
+
 		await expect(onSend).not.toHaveBeenCalled();
 	},
 };
@@ -534,6 +619,7 @@ export const Editing: Story = {
 export const EditingCancelHoldsPreview: Story = {
 	render: () => {
 		const [editing, setEditing] = createSignal(true);
+
 		return (
 			<MobileScreen>
 				<div class="px-4 pb-4">
@@ -561,29 +647,38 @@ export const EditingCancelHoldsPreview: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const bar = canvasElement.querySelector<HTMLElement>(
 			'[data-composer-bar="edit"]',
 		);
+
 		if (!bar) throw new Error("Missing edit bar");
-		const running = () =>
-			bar
+
+		const running = () => {
+			return bar
 				.getAnimations()
 				.some((animation) => animation.playState === "running");
+		};
+
 		const closes = async () => {
 			await expect(bar).toHaveAttribute("data-open");
 			await waitFor(() => expect(running()).toBe(false), { timeout: 3000 });
 			await expect(bar).toHaveTextContent("The heron left at dawn");
+
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Cancel editing" }),
 			);
+
 			await expect(bar).not.toHaveAttribute("data-open");
 			await expect(running()).toBe(true);
 			await expect(bar).toHaveTextContent("The heron left at dawn");
+
 			await waitFor(
 				() => expect(bar).not.toHaveTextContent("The heron left at dawn"),
 				{ timeout: 3000 },
 			);
 		};
+
 		await closes();
 		await userEvent.click(canvas.getByRole("button", { name: "Edit message" }));
 		await closes();
@@ -593,6 +688,7 @@ export const EditingCancelHoldsPreview: Story = {
 export const ReplyCancelHoldsName: Story = {
 	render: () => {
 		const [replyTo, setReplyTo] = createSignal<string | undefined>("Lou");
+
 		return (
 			<MobileScreen>
 				<Composer
@@ -612,14 +708,18 @@ export const ReplyCancelHoldsName: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const bar = canvasElement.querySelector<HTMLElement>(
 			'[data-composer-bar="reply"]',
 		);
+
 		if (!bar) throw new Error("Missing reply bar");
+
 		await expect(bar).toHaveTextContent("Replying to Lou");
 		await userEvent.click(canvas.getByRole("button", { name: "Cancel reply" }));
 		await expect(bar).not.toHaveAttribute("data-open");
 		await expect(bar).toHaveTextContent("Replying to Lou");
+
 		await waitFor(() => expect(bar).not.toHaveTextContent("Lou"), {
 			timeout: 3000,
 		});
@@ -629,6 +729,7 @@ export const ReplyCancelHoldsName: Story = {
 export const Replying: Story = {
 	render: () => {
 		const [replying, setReplying] = createSignal(true);
+
 		return (
 			<MobileScreen>
 				<div class="px-4 pb-4">
@@ -656,8 +757,10 @@ export const Replying: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		onCancel.mockClear();
+
 		const canvas = within(canvasElement);
 		const bar = canvasElement.querySelector('[data-composer-bar="reply"]');
+
 		await expect(bar).toHaveAttribute("data-open");
 		await expect(canvas.getByText("Lou")).toBeInTheDocument();
 		await userEvent.click(canvas.getByRole("button", { name: "Cancel reply" }));
@@ -672,6 +775,7 @@ const onJumpToReply = fn();
 export const ReplyCancelKeepsEditorFocus: Story = {
 	render: () => {
 		const [replying, setReplying] = createSignal(true);
+
 		return (
 			<MobileScreen>
 				<Composer
@@ -695,18 +799,23 @@ export const ReplyCancelKeepsEditorFocus: Story = {
 	play: async ({ canvasElement }) => {
 		onCancel.mockClear();
 		onJumpToReply.mockClear();
+
 		const canvas = within(canvasElement);
 		const field = textarea(canvasElement);
+
 		const bar = canvasElement.querySelector<HTMLElement>(
 			'[data-composer-bar="reply"]',
 		);
+
 		if (!bar) throw new Error("Missing reply bar");
 
 		await userEvent.click(field);
 		await waitFor(() => expect(field).toHaveFocus());
+
 		await userEvent.click(
 			within(bar).getByRole("button", { name: /^Replying to Lou/ }),
 		);
+
 		await expect(onJumpToReply).toHaveBeenCalledOnce();
 		await expect(field).toHaveFocus();
 		await userEvent.click(canvas.getByRole("button", { name: "Cancel reply" }));
@@ -717,6 +826,7 @@ export const ReplyCancelKeepsEditorFocus: Story = {
 };
 
 const DELETED_PING_NOTICE = "The message that pinged you was deleted.";
+
 const CLOSED_THREAD_NOTICE =
 	"This thread is closed. Sending a message reopens it.";
 
@@ -725,6 +835,7 @@ export const NoticesWrapOnPhone: Story = {
 	render: () => {
 		const [deletedPing, setDeletedPing] = createSignal(true);
 		const [closedThread, setClosedThread] = createSignal(true);
+
 		return (
 			<div class="flex min-h-screen w-[320px] flex-col justify-end bg-background pt-16 pb-6">
 				<Composer
@@ -768,66 +879,93 @@ export const NoticesWrapOnPhone: Story = {
 			const bar = canvasElement.querySelector<HTMLElement>(
 				`[data-composer-bar="${kind}"]`,
 			);
+
 			if (!bar) throw new Error(`Missing ${kind} bar`);
+
 			return bar;
 		};
-		const rowOf = (bar: HTMLElement) =>
-			bar.firstElementChild?.firstElementChild as HTMLElement;
+
+		const rowOf = (bar: HTMLElement) => {
+			return bar.firstElementChild?.firstElementChild as HTMLElement;
+		};
+
 		const deleted = barOf("deleted-ping");
 		const closed = barOf("closed-thread");
 		const reply = barOf("reply");
+
 		await expectNoLayoutIssues(deleted);
 		await expectNoLayoutIssues(closed);
 		await expectNoLayoutIssues(reply);
+
 		for (const [bar, copy] of [
 			[deleted, DELETED_PING_NOTICE],
 			[closed, CLOSED_THREAD_NOTICE],
 		] as const) {
 			const row = rowOf(bar);
+
 			await expect(row).toHaveAttribute("data-composer-bar-static");
 			await expect(row).toHaveTextContent(copy);
+
 			const text = within(row).getByText(copy);
+
 			await expect(getComputedStyle(text).textOverflow).not.toBe("ellipsis");
 			await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+
 			const lineHeight = Number.parseFloat(getComputedStyle(text).lineHeight);
+
 			await expect(text.getBoundingClientRect().height).toBeGreaterThan(
 				lineHeight * 1.5,
 			);
+
 			await expect(row.getBoundingClientRect().height).toBeGreaterThan(40);
+
 			const textBox = text.getBoundingClientRect();
 			const firstLine = textBox.top + lineHeight / 2;
 			const icon = row.firstElementChild as HTMLElement;
 			const iconBox = icon.getBoundingClientRect();
+
 			await expect(
 				Math.abs(iconBox.top + iconBox.height / 2 - firstLine),
 			).toBeLessThanOrEqual(1);
+
 			const dismiss = within(row).getByRole("button", { name: "Dismiss" });
 			const dismissBox = dismiss.getBoundingClientRect();
+
 			await expect(
 				Math.abs(dismissBox.top + dismissBox.height / 2 - firstLine),
 			).toBeLessThanOrEqual(1);
+
 			await expect(dismissBox.bottom).toBeLessThanOrEqual(
 				row.getBoundingClientRect().bottom,
 			);
 		}
+
 		const replyRow = rowOf(reply);
+
 		await expect(replyRow).not.toHaveAttribute("data-composer-bar-static");
 		await expect(replyRow.getBoundingClientRect().height).toBe(40);
+
 		const replyText = replyRow.querySelector<HTMLElement>(
 			"[data-composer-bar-action] > span",
 		);
+
 		if (!replyText) throw new Error("Missing reply text");
+
 		await expect(getComputedStyle(replyText).textOverflow).toBe("ellipsis");
 
 		const expanded = deleted.getBoundingClientRect().height;
+
 		await userEvent.click(
 			within(deleted).getByRole("button", { name: "Dismiss" }),
 		);
+
 		await expect(deleted).not.toHaveAttribute("data-open");
+
 		await waitFor(
 			() => expect(deleted.getBoundingClientRect().height).toBe(0),
 			{ timeout: 3000 },
 		);
+
 		await expect(expanded).toBeGreaterThan(40);
 	},
 };
@@ -852,32 +990,43 @@ export const ReplyJump: Story = {
 	play: async ({ canvasElement }) => {
 		onJumpToReply.mockClear();
 		onCancel.mockClear();
+
 		const bar = canvasElement.querySelector<HTMLElement>(
 			'[data-composer-bar="reply"]',
 		);
+
 		if (!bar) throw new Error("Missing reply bar");
+
 		const jump = within(bar).getByRole("button", {
 			name: /^Replying to A display name/,
 		});
+
 		await expectNoLayoutIssues(bar);
+
 		const barRect = bar.getBoundingClientRect();
 		const jumpRect = jump.getBoundingClientRect();
+
 		await expect(jumpRect.height).toBe(
 			(jump.parentElement as HTMLElement).clientHeight,
 		);
+
 		await expect(jumpRect.right).toBeLessThanOrEqual(barRect.right);
 		jump.focus({ focusVisible: true } as FocusOptions);
+
 		await expect(Number.parseFloat(getComputedStyle(jump).outlineWidth)).toBe(
 			2,
 		);
+
 		await expect(focusRingClip(jump)).toBeUndefined();
 		jump.blur();
 		await userEvent.click(jump);
 		await expect(onJumpToReply).toHaveBeenCalledOnce();
 		await expect(onCancel).not.toHaveBeenCalled();
+
 		await userEvent.click(
 			within(bar).getByRole("button", { name: "Cancel reply" }),
 		);
+
 		await expect(onCancel).toHaveBeenCalledOnce();
 		await expect(onJumpToReply).toHaveBeenCalledOnce();
 	},
@@ -896,37 +1045,49 @@ export const Typing: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const statuses = canvas.getAllByRole("status");
+
 		await expect(statuses[0]).toHaveTextContent("Username is typing...");
+
 		await expect(statuses[1]).toHaveTextContent(
 			"Username and Lou are typing...",
 		);
+
 		await expect(statuses[2]).toHaveTextContent("Several people are typing...");
 		await expect(statuses[3]).toHaveTextContent("Several people are typing...");
+
 		const empty = canvasElement.querySelectorAll("[data-typing-indicator]")[5];
+
 		await expect(empty).not.toHaveAttribute("data-active");
 	},
 };
 
 const rect = (element: Element | null) => {
 	if (!element) throw new Error("Element missing");
+
 	return element.getBoundingClientRect();
 };
 
-const textStart = (field: HTMLElement) =>
-	rect(field).left + Number.parseFloat(getComputedStyle(field).paddingLeft);
+const textStart = (field: HTMLElement) => {
+	return (
+		rect(field).left + Number.parseFloat(getComputedStyle(field).paddingLeft)
+	);
+};
 
 const expectTypingAligned = async (canvasElement: HTMLElement) => {
 	const field = textarea(canvasElement);
 	const names = canvasElement.querySelector("[data-typing-names]");
 	const avatars = canvasElement.querySelector("[data-typing-avatars]");
 	const upload = canvasElement.querySelector("[data-composer-upload]");
+
 	await waitFor(() =>
 		expect(Math.abs(rect(names).left - textStart(field))).toBeLessThanOrEqual(
 			1,
 		),
 	);
+
 	const avatarBox = rect(avatars);
 	const uploadBox = rect(upload);
+
 	await expect(
 		Math.abs(
 			avatarBox.left +
@@ -934,19 +1095,27 @@ const expectTypingAligned = async (canvasElement: HTMLElement) => {
 				(uploadBox.left + uploadBox.width / 2),
 		),
 	).toBeLessThanOrEqual(1);
+
 	await expect(Math.abs(avatarBox.width - uploadBox.width)).toBeLessThanOrEqual(
 		1,
 	);
+
 	const overlay = canvasElement.querySelector<HTMLElement>(
 		"[data-composer-typing]",
 	);
+
 	const box = canvasElement.querySelector("[data-composer-anchor]");
+
 	if (!overlay) throw new Error("Typing overlay missing");
+
 	await expect(getComputedStyle(overlay).position).toBe("absolute");
+
 	await expect(
 		Math.abs(rect(overlay).bottom - rect(box).top),
 	).toBeLessThanOrEqual(0.5);
+
 	const fade = getComputedStyle(overlay).backgroundImage;
+
 	await expect(fade).toContain("rgb");
 	await expect(fade).not.toMatch(/oklab|oklch|color-mix/);
 };
@@ -985,6 +1154,7 @@ export const MobileTypingAlignment: Story = {
 export const DesktopIconsFlushRight: Story = {
 	render: () => {
 		const [value, setValue] = createSignal("Short message");
+
 		return (
 			<DesktopScreen>
 				<div class="px-4">
@@ -1015,21 +1185,29 @@ export const DesktopIconsFlushRight: Story = {
 		const box = canvasElement.querySelector("[data-composer-box]");
 		const emoji = canvas.getByRole("button", { name: "Add an emoji" });
 		const slot = canvasElement.querySelector("[data-ring-slot]");
+
 		const innerRight = () => {
 			const boxRect = rect(box);
+
 			return boxRect.right - 1 - 12;
 		};
+
 		await expect(slot).not.toHaveAttribute("data-visible");
+
 		await expect(
 			Math.abs(rect(emoji).right - innerRight()),
 		).toBeLessThanOrEqual(1);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Toggle near limit" }),
 		);
+
 		await expect(slot).toHaveAttribute("data-visible");
+
 		await waitFor(() =>
 			expect(Math.abs(rect(slot).right - innerRight())).toBeLessThanOrEqual(1),
 		);
+
 		await waitFor(() =>
 			expect(
 				Math.abs(rect(emoji).right - (innerRight() - 32 - 12)),
@@ -1046,6 +1224,7 @@ const LinkPreviewHost = (props: {
 }) => {
 	const [show, setShow] = createSignal(props.initial ?? true);
 	const Screen = props.platform === "desktop" ? DesktopScreen : MobileScreen;
+
 	return (
 		<Screen>
 			<div data-testid="link-preview-host">
@@ -1064,35 +1243,46 @@ const LinkPreviewHost = (props: {
 	);
 };
 
-const linkPreviewSlot = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector("[data-link-preview-slot]") as HTMLElement;
+const linkPreviewSlot = (canvasElement: HTMLElement) => {
+	return canvasElement.querySelector("[data-link-preview-slot]") as HTMLElement;
+};
 
 const playLinkPreviewToggle = async (canvasElement: HTMLElement) => {
 	const canvas = within(canvasElement);
 	const slot = linkPreviewSlot(canvasElement);
 	const emoji = canvas.getByRole("button", { name: "Add an emoji" });
 	const restingEmoji = rect(emoji).left;
+
 	await expect(slot).not.toHaveAttribute("data-visible");
 	await expect(slot).toHaveAttribute("inert");
+
 	const field = textarea(canvasElement);
+
 	await userEvent.click(field);
 	await userEvent.keyboard("Field notes https://example.com/notes ");
 	await waitFor(() => expect(slot).toHaveAttribute("data-visible"));
 	await expect(slot).not.toHaveAttribute("inert");
+
 	await waitFor(() =>
 		expect(Math.abs(rect(emoji).left - restingEmoji)).toBeLessThanOrEqual(1),
 	);
+
 	const hide = canvas.getByRole("button", { name: "Hide link previews" });
+
 	await userEvent.click(hide);
 	await expect(document.activeElement).toBe(field);
+
 	const showButton = canvas.getByRole("button", { name: "Show link previews" });
+
 	await expect(showButton).toHaveAttribute("data-off");
 	await waitFor(() => expect(rect(slot).width).toBeCloseTo(32, 0));
 	await expectNoLayoutIssues(canvas.getByTestId("link-preview-host"));
 	await userEvent.click(showButton);
+
 	await expect(
 		canvas.getByRole("button", { name: "Hide link previews" }),
 	).not.toHaveAttribute("data-off");
+
 	linkPreviewEditor?.setValue("");
 	await waitFor(() => expect(slot).not.toHaveAttribute("data-visible"));
 	await expect(slot).toHaveAttribute("inert");
@@ -1112,14 +1302,18 @@ export const LinkPreviewsStartOff: Story = {
 	render: () => <LinkPreviewHost platform="desktop" initial={false} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(textarea(canvasElement));
 		await userEvent.keyboard("See https://example.com/notes ");
+
 		await waitFor(() =>
 			expect(linkPreviewSlot(canvasElement)).toHaveAttribute("data-visible"),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Show link previews" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvas.getByTestId("link-preview-host"));
 	},
 };
@@ -1134,6 +1328,7 @@ export const LinkPreviewToggleHiddenWithoutSetting: Story = {
 		await userEvent.click(textarea(canvasElement));
 		await userEvent.keyboard("Field notes https://example.com/notes ");
 		await new Promise((resolve) => setTimeout(resolve, 100));
+
 		await expect(linkPreviewSlot(canvasElement)).not.toHaveAttribute(
 			"data-visible",
 		);
@@ -1160,9 +1355,12 @@ export const RingLiveTyping: Story = {
 		const ring = canvasElement.querySelector("[data-character-ring]");
 		const count = canvasElement.querySelector("[data-ring-count]");
 		const progress = canvasElement.querySelector("[data-ring-progress]");
+
 		await expect(ring).toHaveAttribute("data-visible");
 		await expect(count).toHaveTextContent("8");
+
 		const warmColor = getComputedStyle(progress as Element).stroke;
+
 		await userEvent.click(textarea(canvasElement));
 		editorHandle?.focus("end");
 		await userEvent.keyboard("abc");
@@ -1171,6 +1369,7 @@ export const RingLiveTyping: Story = {
 		await expect(count).toHaveTextContent("-1");
 		await expect(ring).toHaveAttribute("data-tone", "destructive");
 		await expect(ring).toHaveAttribute("data-intensity", "1.00");
+
 		await waitFor(() =>
 			expect(getComputedStyle(progress as Element).stroke).not.toBe(warmColor),
 		);
@@ -1189,21 +1388,28 @@ export const RingIntensity: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const intensity = (length: number) =>
-			Number(
+
+		const intensity = (length: number) => {
+			return Number(
 				canvas.getByTestId(`ring-${length}`).getAttribute("data-intensity"),
 			);
+		};
+
 		await expect(intensity(1640)).toBeLessThan(intensity(1880));
 		await expect(intensity(1880)).toBeLessThan(intensity(2030));
 		await expect(intensity(2048)).toBe(1);
+
 		const arcShare = (length: number) => {
 			const arc = canvas
 				.getByTestId(`ring-${length}`)
 				.querySelector("[data-ring-progress]") as SVGCircleElement;
+
 			const circumference = Number(arc.getAttribute("stroke-dasharray"));
 			const offset = Number(arc.getAttribute("stroke-dashoffset"));
+
 			return (circumference - offset) / circumference;
 		};
+
 		await expect(arcShare(1640)).toBeCloseTo(0, 2);
 		await expect(arcShare(1760)).toBeGreaterThan(arcShare(1640));
 		await expect(arcShare(1880)).toBeGreaterThan(arcShare(1760));
@@ -1211,10 +1417,12 @@ export const RingIntensity: Story = {
 		await expect(arcShare(1880)).toBeCloseTo(intensity(1880), 2);
 		await expect(arcShare(2048)).toBeCloseTo(1, 5);
 		await expect(arcShare(2060)).toBeCloseTo(1, 5);
+
 		await expect(canvas.getByTestId("ring-1960")).toHaveAttribute(
 			"data-tone",
 			"warning",
 		);
+
 		await expect(canvas.getByTestId("ring-1760")).toHaveAttribute(
 			"data-tone",
 			"default",
@@ -1227,6 +1435,7 @@ const RING_STEPS = [1500, 1700, 1990, 2050, 1700];
 export const RingThresholdCrossing: Story = {
 	render: () => {
 		const [step, setStep] = createSignal(0);
+
 		return (
 			<div class="flex items-center gap-4 bg-background p-6">
 				<CharacterRing data-testid="ring" length={RING_STEPS[step()]} />
@@ -1242,11 +1451,21 @@ export const RingThresholdCrossing: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const ring = canvas.getByTestId("ring");
-		const glyph = () => ring.querySelector("svg") as SVGSVGElement;
-		const arc = () =>
-			ring.querySelector("[data-ring-progress]") as SVGCircleElement;
-		const next = () =>
-			userEvent.click(canvas.getByRole("button", { name: "Next length" }));
+
+		const glyph = () => {
+			return ring.querySelector("svg") as SVGSVGElement;
+		};
+
+		const arc = () => {
+			return ring.querySelector("[data-ring-progress]") as SVGCircleElement;
+		};
+
+		const next = () => {
+			return userEvent.click(
+				canvas.getByRole("button", { name: "Next length" }),
+			);
+		};
+
 		await expect(ring).not.toHaveAttribute("data-visible");
 		await next();
 		await expect(ring).toHaveAttribute("data-visible");
@@ -1272,18 +1491,23 @@ export const RingFullCircle: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		for (const id of ["full", "small"]) {
 			const arc = canvas
 				.getByTestId(id)
 				.querySelector("[data-ring-progress]") as SVGCircleElement;
+
 			await expect(arc).not.toHaveAttribute("vector-effect");
+
 			await expect(arc.getAttribute("stroke-dasharray")).toBe(
 				arc.getAttribute("pathLength"),
 			);
 		}
+
 		const full = canvas
 			.getByTestId("full")
 			.querySelector("[data-ring-progress]") as SVGCircleElement;
+
 		await expect(Number(full.getAttribute("stroke-dashoffset"))).toBe(0);
 	},
 };
@@ -1300,11 +1524,14 @@ export const RingCountsBytes: Story = {
 		const ring = await waitFor(
 			() => {
 				const element = canvasElement.querySelector("[data-character-ring]");
+
 				if (!element) throw new Error("no ring");
+
 				return element;
 			},
 			{ timeout: 3000 },
 		);
+
 		await waitFor(
 			() => expect(ring).toHaveAttribute("data-tone", "destructive"),
 			{
@@ -1347,6 +1574,7 @@ export const Attachments: Story = {
 			{ id: "3", name: "crow-notes.pdf", size: 81_920 },
 			{ id: "4", name: "sandwich.mov", size: 18_400_000, failed: true },
 		]);
+
 		return (
 			<MobileScreen>
 				<Composer
@@ -1369,18 +1597,24 @@ export const Attachments: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		onRemove.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("4/10 attachments")).toBeInTheDocument();
+
 		await expect(canvas.getByRole("progressbar")).toHaveAttribute(
 			"aria-valuenow",
 			"42",
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Send message" }),
 		).toBeEnabled();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Remove crow-notes.pdf" }),
 		);
+
 		await expect(onRemove).toHaveBeenCalledWith("3");
 		await expect(canvas.getByText("3/10 attachments")).toBeInTheDocument();
 	},
@@ -1398,6 +1632,7 @@ export const AttachmentSpoilers: Story = {
 			{ id: "2", name: "finale-notes.pdf", size: 81_920, spoiler: true },
 			{ id: "3", name: "broken.mov", size: 18_400_000, failed: true },
 		]);
+
 		return (
 			<div class="w-[402px] p-4" data-testid="spoiler-tray-host">
 				<AttachmentTray
@@ -1418,24 +1653,31 @@ export const AttachmentSpoilers: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvas.getByTestId("spoiler-tray-host"));
+
 		await expect(
 			canvas.getByRole("button", { name: "Mark plot-twist.png as a spoiler" }),
 		).toHaveAttribute("aria-pressed", "false");
+
 		await expect(
 			canvas.getByRole("button", {
 				name: "Mark finale-notes.pdf as a spoiler",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
+
 		await expect(
 			canvas.queryByRole("button", { name: "Mark broken.mov as a spoiler" }),
 		).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Mark plot-twist.png as a spoiler" }),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Mark plot-twist.png as a spoiler" }),
 		).toHaveAttribute("aria-pressed", "true");
+
 		await expect(
 			canvasElement.querySelectorAll("li[data-spoiler]"),
 		).toHaveLength(2);
@@ -1462,6 +1704,7 @@ export const AttachmentAltText: Story = {
 			},
 			{ id: "3", name: "crow-notes.pdf", size: 81_920 },
 		]);
+
 		return (
 			<div class="w-[402px] p-4" data-testid="alt-tray-host">
 				<AttachmentTray
@@ -1475,6 +1718,7 @@ export const AttachmentAltText: Story = {
 					}
 					onAltChange={(id, alt) => {
 						onAltChange(id, alt);
+
 						setItems((list) =>
 							list.map((item) =>
 								item.id === id ? { ...item, alt: alt || undefined } : item,
@@ -1490,42 +1734,58 @@ export const AttachmentAltText: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		onAltChange.mockClear();
+
 		const canvas = within(canvasElement);
 		const body = within(document.body);
+
 		await expectNoLayoutIssues(canvas.getByTestId("alt-tray-host"));
+
 		const tile = canvasElement.querySelector<HTMLElement>(
 			"li .rounded-control",
 		) as HTMLElement;
+
 		await expect(Math.round(tile.getBoundingClientRect().width)).toBe(80);
+
 		await expect(
 			canvas.queryByRole("button", { name: /alt text .*crow-notes\.pdf/ }),
 		).toBeNull();
+
 		const spoiler = canvas
 			.getByRole("button", { name: "Mark kingfisher.png as a spoiler" })
 			.getBoundingClientRect();
+
 		const alt = canvas
 			.getByRole("button", { name: "Add alt text to kingfisher.png" })
 			.getBoundingClientRect();
+
 		await expect(alt.left).toBeGreaterThanOrEqual(spoiler.right + 4);
+
 		await expect(
 			canvasElement.querySelectorAll('img[alt="kingfisher.png"]'),
 		).toHaveLength(0);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Add alt text to kingfisher.png" }),
 		);
+
 		const dialog = await body.findByRole("dialog", { name: "Add alt text" });
+
 		await userEvent.type(
 			within(dialog).getByRole("textbox", { name: "Alt text" }),
 			"A kingfisher on a branch",
 		);
+
 		await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
 		await waitFor(() =>
 			expect(body.queryByRole("dialog", { name: "Add alt text" })).toBeNull(),
 		);
+
 		await expect(onAltChange).toHaveBeenCalledWith(
 			"1",
 			"A kingfisher on a branch",
 		);
+
 		await expect(
 			await canvas.findByRole("button", {
 				name: "Edit alt text for kingfisher.png",
@@ -1599,13 +1859,16 @@ export const TrayRetry: Story = {
 			{ id: "a", name: "trail-map.png", failed: true },
 			{ id: "b", name: "notes.pdf", progress: 0.4 },
 		]);
+
 		const [retried, setRetried] = createSignal(0);
+
 		return (
 			<div class="w-[402px] p-4" data-testid="tray-host">
 				<AttachmentTray
 					items={items()}
 					onRetry={(id) => {
 						setRetried((count) => count + 1);
+
 						setItems((list) =>
 							list.map((item) =>
 								item.id === id ? { ...item, failed: false, progress: 0 } : item,
@@ -1622,12 +1885,15 @@ export const TrayRetry: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const retry = canvas.getByRole("button", {
 			name: "Upload failed, retry trail-map.png",
 		});
+
 		await expectNoLayoutIssues(canvas.getByTestId("tray-host"));
 		await userEvent.click(retry);
 		await expect(canvas.getByTestId("retried")).toHaveTextContent("1");
+
 		await expect(
 			canvas.queryByRole("button", {
 				name: "Upload failed, retry trail-map.png",

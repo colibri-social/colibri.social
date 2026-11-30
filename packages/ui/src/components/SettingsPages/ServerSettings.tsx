@@ -68,38 +68,42 @@ const hostOf = (url: string) => {
 	return new URL(url).host;
 };
 
-const FeatureRow = (props: { available: boolean; children: JSX.Element }) => (
-	<li
-		data-server-feature={props.available ? "available" : "missing"}
-		class="flex items-start gap-2.5 text-sm text-foreground"
-	>
-		<span class="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4">
-			<Show when={props.available} fallback={<MinusCircleIcon />}>
-				<CheckIcon />
-			</Show>
-		</span>
-		<span class="min-w-0 pt-px text-pretty">{props.children}</span>
-	</li>
-);
+const FeatureRow = (props: { available: boolean; children: JSX.Element }) => {
+	return (
+		<li
+			data-server-feature={props.available ? "available" : "missing"}
+			class="flex items-start gap-2.5 text-sm text-foreground"
+		>
+			<span class="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4">
+				<Show when={props.available} fallback={<MinusCircleIcon />}>
+					<CheckIcon />
+				</Show>
+			</span>
+			<span class="min-w-0 pt-px text-pretty">{props.children}</span>
+		</li>
+	);
+};
 
 const ServerSummary = (props: {
 	check: Extract<ServerCheck, { status: "ok" }>;
 }) => {
-	const features = () => [
-		{ available: true, label: "Delivers your messages and notifications" },
-		{
-			available: props.check.features.calls,
-			label: props.check.features.calls
-				? "Connects voice and video calls"
-				: "Doesn't connect voice and video calls",
-		},
-		{
-			available: props.check.features.otherServers,
-			label: props.check.features.otherServers
-				? "Shows Spaces from other Colibri servers"
-				: "Only shows Spaces that run on this server",
-		},
-	];
+	const features = () => {
+		return [
+			{ available: true, label: "Delivers your messages and notifications" },
+			{
+				available: props.check.features.calls,
+				label: props.check.features.calls
+					? "Connects voice and video calls"
+					: "Doesn't connect voice and video calls",
+			},
+			{
+				available: props.check.features.otherServers,
+				label: props.check.features.otherServers
+					? "Shows Spaces from other Colibri servers"
+					: "Only shows Spaces that run on this server",
+			},
+		];
+	};
 
 	return (
 		<div data-server-summary="" class="flex flex-col gap-3">
@@ -175,6 +179,7 @@ export const ServerSwitchDialog = (props: ServerSwitchDialogProps) => {
 	const change = (open: boolean) => {
 		if (!open && switching()) return;
 		if (!open) reset();
+
 		props.onOpenChange(open);
 	};
 
@@ -341,7 +346,10 @@ export const ServerSwitchDialog = (props: ServerSwitchDialogProps) => {
 export const ServerSettingsGroup = (props: { server: ServerSection }) => {
 	const [switchOpen, setSwitchOpen] = createSignal(false);
 	const [resetOpen, setResetOpen] = createSignal(false);
-	const isDefault = () => props.server.host === props.server.defaultHost;
+
+	const isDefault = () => {
+		return props.server.host === props.server.defaultHost;
+	};
 
 	return (
 		<ListGroup label="Server">

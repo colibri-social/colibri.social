@@ -3,8 +3,10 @@ import type { Datetime, Did, GifView, SpaceRef } from "../types";
 
 export type PreferencesWire = social.colibri.beta.actor.defs.Preferences;
 export type MuteWire = social.colibri.beta.actor.defs.Mute;
+
 export type ClientPreferencesWire =
 	social.colibri.beta.actor.defs.ClientPreferences;
+
 export type ComposerStateWire = social.colibri.beta.actor.defs.ComposerState;
 
 export const NOTIFICATION_LEVELS = [

@@ -34,9 +34,14 @@ export const Checkbox = (props: CheckboxProps) => {
 		"class",
 		"aria-label",
 	]);
+
 	const haptics = useHaptics();
 	const [internal, setInternal] = createSignal(local.defaultChecked ?? false);
-	const checked = () => local.checked ?? internal();
+
+	const checked = () => {
+		return local.checked ?? internal();
+	};
+
 	let control: HTMLDivElement | undefined;
 	const label = createSlot(() => local.label);
 	const description = createSlot(() => local.description);
@@ -45,6 +50,7 @@ export const Checkbox = (props: CheckboxProps) => {
 		setInternal(next);
 		local.onChange?.(next);
 		haptics.selection();
+
 		playKeyframes(control, popKeyframes, {
 			duration: 260,
 			easing: "cubic-bezier(0.2, 0, 0, 1)",

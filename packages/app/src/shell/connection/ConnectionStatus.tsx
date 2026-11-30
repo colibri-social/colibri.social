@@ -23,32 +23,47 @@ const createOnline = (): Accessor<boolean> => {
 	const [online, setOnline] = createSignal(
 		typeof navigator === "undefined" || navigator.onLine !== false,
 	);
-	const up = () => setOnline(true);
-	const down = () => setOnline(false);
+
+	const up = () => {
+		return setOnline(true);
+	};
+
+	const down = () => {
+		return setOnline(false);
+	};
+
 	window.addEventListener("online", up);
 	window.addEventListener("offline", down);
+
 	onCleanup(() => {
 		window.removeEventListener("online", up);
 		window.removeEventListener("offline", down);
 	});
+
 	return online;
 };
 
 const createTimeout = () => {
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	const stop = () => {
 		if (timer === undefined) return;
+
 		clearTimeout(timer);
 		timer = undefined;
 	};
+
 	const start = (ms: number, run: () => void) => {
 		stop();
+
 		timer = setTimeout(() => {
 			timer = undefined;
 			run();
 		}, ms);
 	};
+
 	onCleanup(stop);
+
 	return { start, stop, pending: () => timer !== undefined };
 };
 
@@ -64,22 +79,30 @@ export type ConnectionStatusProps = {
 
 export const ConnectionStatus = (props: ConnectionStatusProps) => {
 	const browserOnline = createOnline();
-	const online = () => props.online ?? browserOnline();
+
+	const online = () => {
+		return props.online ?? browserOnline();
+	};
+
 	const [settled, setSettled] = createSignal(false);
 	const [retrying, setRetrying] = createSignal(false);
 	const grace = createTimeout();
 	const feedback = createTimeout();
 
-	const degraded = () =>
-		props.status === "reconnecting" || props.status === "unreachable";
+	const degraded = () => {
+		return props.status === "reconnecting" || props.status === "unreachable";
+	};
 
 	createEffect(() => {
 		if (!degraded()) {
 			grace.stop();
 			setSettled(false);
+
 			return;
 		}
+
 		if (settled() || grace.pending()) return;
+
 		grace.start(CONNECTION_GRACE_MS, () => setSettled(true));
 	});
 
@@ -88,6 +111,7 @@ export const ConnectionStatus = (props: ConnectionStatusProps) => {
 			() => props.status,
 			(status) => {
 				if (status === "unreachable") return;
+
 				feedback.stop();
 				setRetrying(false);
 			},
@@ -100,6 +124,7 @@ export const ConnectionStatus = (props: ConnectionStatusProps) => {
 		if (settled() && props.status === "reconnecting") return "reconnecting";
 		if (props.writeMode === "readOnly") return "readOnly";
 		if (props.drain && props.drain.deadline > Date.now()) return "restarting";
+
 		return undefined;
 	};
 

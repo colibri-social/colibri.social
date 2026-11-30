@@ -10,6 +10,7 @@ export type ColibriLogoProps = {
 
 export const ColibriLogo = (props: ColibriLogoProps) => {
 	const [local] = splitProps(props, ["size", "label", "class"]);
+
 	return (
 		<img
 			src={colibriLogoUrl}

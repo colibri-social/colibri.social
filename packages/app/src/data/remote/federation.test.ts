@@ -28,7 +28,9 @@ const view = (
 	did: string,
 	managingApp: string,
 	viewer: CommunityView["viewer"] = { isMember: true },
-) => ({ did, managingApp, name: did, viewer }) as unknown as CommunityView;
+) => {
+	return { did, managingApp, name: did, viewer } as unknown as CommunityView;
+};
 
 const memoryStorage = () => {
 	const values = new Map<string, string>();
@@ -54,10 +56,12 @@ const setup = (storage = memoryStorage()) => {
 	const records = createRecords(transport);
 
 	fake.on(DELEGATE, json({ token: "delegation" }));
+
 	fake.on(
 		GRANT,
 		json({ expiresAt: new Date(Date.now() + 600_000).toISOString() }),
 	);
+
 	fake.on("com.atproto.space.putRecord", json({ uri: "x", cid: "y" }));
 	fake.on("com.atproto.space.deleteRecord", json({}));
 	fake.on("com.atproto.space.listRecords", json({ records: [] }));
@@ -70,7 +74,9 @@ const setup = (storage = memoryStorage()) => {
 	};
 };
 
-const flush = () => vi.advanceTimersByTimeAsync(0);
+const flush = () => {
+	return vi.advanceTimersByTimeAsync(0);
+};
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -142,6 +148,7 @@ describe("createFederation", () => {
 			"com.atproto.repo.getRecord",
 			json({ uri: "x", value: { appviews: [THEIRS, OURS] } }),
 		);
+
 		await federation.declare();
 
 		expect(fake.callsTo("com.atproto.repo.putRecord")).toEqual([]);
@@ -155,6 +162,7 @@ describe("createFederation", () => {
 			"com.atproto.repo.getRecord",
 			json({ uri: "x", value: { appviews: [OURS] } }),
 		);
+
 		await first.federation.declare();
 
 		const second = setup(storage);
@@ -170,6 +178,7 @@ describe("createFederation", () => {
 			"com.atproto.repo.getRecord",
 			json({ uri: "x", value: { appviews: [OURS] } }),
 		);
+
 		await third.federation.declare();
 		expect(third.fake.callsTo("com.atproto.repo.getRecord")).toHaveLength(1);
 	});
@@ -197,6 +206,7 @@ describe("createFederation", () => {
 				preferencesAccessUntil: confirmed,
 			} as CommunityView["viewer"]),
 		]);
+
 		await flush();
 		expect(second.fake.callsTo(GRANT)).toEqual([]);
 		expect(second.fake.callsTo(DELEGATE)).toEqual([]);
@@ -249,6 +259,7 @@ describe("createFederation", () => {
 				preferencesAccessUntil: later,
 			} as CommunityView["viewer"]),
 		]);
+
 		await flush();
 		expect(second.fake.callsTo(GRANT)).toEqual([]);
 		expect([...storage.values.values()]).toContain(later);
@@ -297,6 +308,7 @@ describe("createFederation", () => {
 			rkey: LOCAL,
 			record: { managingApp: OURS },
 		});
+
 		expect(fake.callsTo(GRANT)).toEqual([]);
 	});
 
@@ -338,6 +350,7 @@ describe("createFederation", () => {
 			view(REMOTE, THEIRS),
 			view("did:plc:another", THEIRS),
 		]);
+
 		await flush();
 
 		const grants = fake.callsTo(GRANT);
@@ -355,9 +368,11 @@ describe("createFederation", () => {
 			view(LOCAL, OURS),
 			view(REMOTE, THEIRS, { isMember: false }),
 		]);
+
 		await flush();
 
 		expect(kept.map((entry) => entry.did)).toEqual([LOCAL]);
+
 		expect(
 			fake.callsTo("com.atproto.space.deleteRecord")[0]?.body,
 		).toMatchObject({

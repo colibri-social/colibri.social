@@ -18,39 +18,48 @@ import {
 
 const MEMBERS_KEY = "colibri:desktop-members-open";
 
-const storedMembersOpen = () => readStored(MEMBERS_KEY) !== "false";
+const storedMembersOpen = () => {
+	return readStored(MEMBERS_KEY) !== "false";
+};
 
 const reuse = <T extends Layer>(
 	previous: T | undefined,
 	next: T | undefined,
-) => (previous && next && sameLayer(previous, next) ? previous : next);
+) => {
+	return previous && next && sameLayer(previous, next) ? previous : next;
+};
 
 const keepIdentity = (
 	previous: DesktopRoute,
 	next: DesktopRoute,
-): DesktopRoute => ({
-	...next,
-	chat: reuse(previous.chat, next.chat),
-	pane: reuse(previous.pane, next.pane),
-	overlay: reuse(previous.overlay, next.overlay),
-	notFound: reuse(previous.notFound, next.notFound),
-	modal: next.modal.map(
-		(layer, index) => reuse(previous.modal[index], layer) ?? layer,
-	),
-});
+): DesktopRoute => {
+	return {
+		...next,
+		chat: reuse(previous.chat, next.chat),
+		pane: reuse(previous.pane, next.pane),
+		overlay: reuse(previous.overlay, next.overlay),
+		notFound: reuse(previous.notFound, next.notFound),
+		modal: next.modal.map(
+			(layer, index) => reuse(previous.modal[index], layer) ?? layer,
+		),
+	};
+};
 
-const baseLayers = (route: DesktopRoute): Layer[] =>
-	routeLayers({ ...route, modal: [] });
+const baseLayers = (route: DesktopRoute): Layer[] => {
+	return routeLayers({ ...route, modal: [] });
+};
 
 const chatAt = (path: string) => {
 	const layers = parseDesktopPath(path).layers;
 	const top = layers.at(-1);
+
 	return layers.length === 1 && top?.kind === "chat" ? top : undefined;
 };
 
 const switchesChannel = (from: string, to: string) => {
 	const previous = chatAt(from);
 	const next = chatAt(to);
+
 	return (
 		!!previous &&
 		!!next &&
@@ -63,16 +72,21 @@ export const createDesktopStack = (
 ) => {
 	const port = options.history ?? browserHistory();
 	const initial = parseDesktopPath(options.initialPath ?? port.path());
+
 	const [route, setRoute] = createSignal<DesktopRoute>(
 		desktopRoute(initial.root, initial.layers),
 	);
+
 	const [membersOpen, setMembersOpenSignal] = createSignal(
 		route().membersOpen ?? storedMembersOpen(),
 	);
+
 	const [restingAtBase, setRestingAtBase] = createSignal(false);
 	let popGuard: PopGuard | undefined;
 
-	const layers = () => routeLayers(route());
+	const layers = () => {
+		return routeLayers(route());
+	};
 
 	const setMembersOpen = (open: boolean) => {
 		setMembersOpenSignal(open);
@@ -84,10 +98,13 @@ export const createDesktopStack = (
 	const blocksPop = (next: number, retry: () => void) => {
 		return untrack(() => {
 			if (leave.bypassing()) return false;
+
 			if (popGuard && next < popGuard.depth && popGuard.blocked()) {
 				popGuard.onBlocked();
+
 				return true;
 			}
+
 			return leave.holds(next, retry);
 		});
 	};
@@ -100,10 +117,13 @@ export const createDesktopStack = (
 		onExternal: (navigation) => {
 			if (blocksPop(navigation.depth, () => popTo(navigation.depth))) {
 				history.sync();
+
 				return;
 			}
+
 			const current = route();
 			const keep = baseLayers(current).slice(0, navigation.depth);
+
 			commit(
 				desktopRoute(routeRoot(navigation.route) ?? current.root, [
 					...keep,
@@ -116,62 +136,83 @@ export const createDesktopStack = (
 
 	const commit = (incoming: DesktopRoute, sync = true) => {
 		const next = keepIdentity(route(), incoming);
+
 		batch(() => {
 			if (next.membersOpen) setMembersOpen(true);
+
 			setRestingAtBase(!sync && routeLayers(next).length === 0);
 			setRoute({ ...next, membersOpen: undefined });
 		});
+
 		if (sync) history.sync();
 	};
 
-	const apply = (list: Layer[], root: Root = route().root) =>
-		commit(desktopRoute(root, list));
+	const apply = (list: Layer[], root: Root = route().root) => {
+		return commit(desktopRoute(root, list));
+	};
 
-	const push = (layer: Layer) => apply([...layers(), layer]);
+	const push = (layer: Layer) => {
+		return apply([...layers(), layer]);
+	};
 
 	const replaceTop = (layer: Layer) => {
 		const list = layers();
+
 		apply([...list.slice(0, -1), layer]);
 	};
 
 	const popTo = (next: number, force = false) => {
 		const list = layers();
+
 		if (next >= list.length) return;
 		if (!force && blocksPop(next, () => popTo(next))) return;
+
 		apply(list.slice(0, Math.max(0, next)));
 	};
 
 	const pop = () => {
 		const list = layers();
+
 		if (list.length === 0) return false;
 		if (blocksPop(list.length - 1, () => void pop())) return true;
+
 		apply(list.slice(0, -1));
+
 		return true;
 	};
 
 	const setRoot = (next: Root, options: SetRootOptions = {}) => {
 		untrack(() => {
 			const current = route();
+
 			if (next.tab === "settings" || next.tab === "profile") {
 				apply(layers(), next);
+
 				return;
 			}
+
 			if (next.tab !== "spaces") return;
 			if (next.space === current.root.space) return;
+
 			if (current.notFound && !current.root.space) {
 				apply(layers(), next);
+
 				return;
 			}
+
 			if (!options.force && blocksPop(0, () => setRoot(next))) return;
+
 			commit(desktopRoute({ tab: "spaces", space: next.space }, []));
 		});
 	};
 
-	const openBase = (chat: Layer, above: Layer[] = []) =>
-		apply([chat, ...above, ...layers()]);
+	const openBase = (chat: Layer, above: Layer[] = []) => {
+		return apply([chat, ...above, ...layers()]);
+	};
 
 	const setPopGuard = (guard: PopGuard) => {
 		popGuard = guard;
+
 		return () => {
 			if (popGuard === guard) popGuard = undefined;
 		};

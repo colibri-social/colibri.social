@@ -47,16 +47,19 @@ export const TRANSFER_COPY = {
 	} satisfies Record<TransferOwnershipErrorCode, string>,
 } as const;
 
-export const transferErrorCopy = (error: unknown) => ({
-	title: TRANSFER_COPY.failed,
-	description:
-		error instanceof TransferOwnershipError
-			? TRANSFER_COPY.errors[error.code]
-			: describeError(error).description,
-});
+export const transferErrorCopy = (error: unknown) => {
+	return {
+		title: TRANSFER_COPY.failed,
+		description:
+			error instanceof TransferOwnershipError
+				? TRANSFER_COPY.errors[error.code]
+				: describeError(error).description,
+	};
+};
 
 const matchesQuery = (member: MemberView, query: string) => {
 	const needle = query.toLowerCase();
+
 	return [member.nickname, member.actor.displayName, member.actor.handle].some(
 		(value) => value?.toLowerCase().includes(needle),
 	);
@@ -68,22 +71,30 @@ export const spaceTransfer = defineContract({
 		const stack = useStack();
 		const admin = useAdminSpace(args.space);
 		const { data, community } = admin;
+
 		const members = createMemo(() => {
 			const current = community();
+
 			return current ? (data.space(current).members.value() ?? []) : [];
 		});
+
 		const [query, setQuery] = createSignal("");
 		const [selected, setSelected] = createSignal<string>();
 		const [acknowledged, setAcknowledged] = createSignal(false);
 		const [transferring, setTransferring] = createSignal(false);
+
 		const candidates = createMemo(() =>
 			members().filter((member) => member.actor.did !== data.viewer.did),
 		);
-		const selectedMember = () =>
-			candidates().find((member) => member.actor.did === selected());
+
+		const selectedMember = () => {
+			return candidates().find((member) => member.actor.did === selected());
+		};
+
 		const results = createMemo(() => {
 			const trimmed = query().trim();
 			const pinned = selectedMember();
+
 			const found = trimmed
 				? candidates()
 						.filter(
@@ -93,9 +104,14 @@ export const spaceTransfer = defineContract({
 						)
 						.slice(0, MAX_RESULTS)
 				: [];
+
 			return pinned ? [pinned, ...found] : found;
 		});
-		const ready = () => !!selectedMember() && acknowledged() && !transferring();
+
+		const ready = () => {
+			return !!selectedMember() && acknowledged() && !transferring();
+		};
+
 		useUnsavedChanges({
 			depth: () =>
 				stack
@@ -109,16 +125,22 @@ export const spaceTransfer = defineContract({
 			dirty: () => !transferring() && (!!selected() || acknowledged()),
 			description: () => "Ownership stays with you.",
 		});
+
 		const transfer = async () => {
 			const current = community();
 			const target = selectedMember();
+
 			if (!current || !target || !ready()) return;
+
 			setTransferring(true);
+
 			try {
 				await data.community.transferOwnership(current.did, target.actor.did);
+
 				toast.success(
 					`${displayNameOf(target.actor, target)} now owns ${current.name}`,
 				);
+
 				stack.pop();
 			} catch (error) {
 				log.warn("transfer failed", {
@@ -127,18 +149,22 @@ export const spaceTransfer = defineContract({
 							? error.code
 							: classifyThrown(error).code,
 				});
+
 				const copy = transferErrorCopy(error);
+
 				toast.error(copy.title, { description: copy.description });
 			} finally {
 				setTransferring(false);
 			}
 		};
+
 		return {
 			...admin,
 			back: () => stack.pop(),
 			allowed: () => !!community()?.viewer.isOwner,
 			loadingMembers: () => {
 				const current = community();
+
 				return current ? data.space(current).members.loading() : false;
 			},
 			query,

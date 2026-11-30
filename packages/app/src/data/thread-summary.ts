@@ -9,7 +9,9 @@ import type { ThreadView } from "./types";
 
 const isServedSummary = (value: unknown): value is ServedChannelSummary => {
 	if (typeof value !== "object" || value === null) return false;
+
 	const fields = value as Record<string, unknown>;
+
 	return (
 		typeof fields.channel === "string" &&
 		typeof fields.rkey === "string" &&
@@ -28,13 +30,17 @@ export const servedThreadSummary = (
 	thread: ThreadView,
 ): ChannelSummary | undefined => {
 	const served = (thread as { lastMessage?: unknown }).lastMessage;
+
 	if (!isServedSummary(served)) return undefined;
+
 	const summary = summarizeChannel(served);
+
 	return isFutureDated(summary) ? undefined : summary;
 };
 
-const isFutureActivity = (at: string, now: number) =>
-	isFutureDated({ createdAt: at }, now);
+const isFutureActivity = (at: string, now: number) => {
+	return isFutureDated({ createdAt: at }, now);
+};
 
 export const withoutFutureActivity = (
 	thread: ThreadView,
@@ -42,10 +48,14 @@ export const withoutFutureActivity = (
 	now: number = Date.now(),
 ): ThreadView => {
 	const futureActivity = isFutureActivity(thread.lastActivityAt, now);
+
 	const futureMessage =
 		!!thread.lastMessage && isFutureDated(thread.lastMessage, now);
+
 	if (!futureActivity && !futureMessage) return thread;
+
 	const next: ThreadView = { ...thread };
+
 	if (futureActivity) {
 		next.lastActivityAt =
 			previous && !isFutureActivity(previous.lastActivityAt, now)
@@ -54,14 +64,17 @@ export const withoutFutureActivity = (
 					? (new Date(now).toISOString() as ThreadView["lastActivityAt"])
 					: thread.createdAt;
 	}
+
 	if (futureMessage) {
 		const kept =
 			previous?.lastMessage && !isFutureDated(previous.lastMessage, now)
 				? previous.lastMessage
 				: undefined;
+
 		if (kept) next.lastMessage = kept;
 		else delete next.lastMessage;
 	}
+
 	return next;
 };
 
@@ -70,7 +83,9 @@ export const threadSummary = (
 	live: ChannelSummary | undefined,
 ): ChannelSummary | undefined => {
 	const served = servedThreadSummary(thread);
+
 	if (!served) return live;
 	if (!live) return served;
+
 	return newerSummary(served, live) ? live : served;
 };

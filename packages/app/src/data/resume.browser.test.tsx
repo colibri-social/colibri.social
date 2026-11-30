@@ -8,12 +8,14 @@ const fakeEnvironment = () => {
 	const window = new EventTarget();
 	let visible = true;
 	let now = 0;
+
 	const environment: ResumeEnvironment = {
 		document,
 		window,
 		visible: () => visible,
 		now: () => now,
 	};
+
 	return {
 		environment,
 		hide: () => {
@@ -37,6 +39,7 @@ describe("installResumeSync", () => {
 		const fake = fakeEnvironment();
 		const calls: string[] = [];
 		const [status, setStatus] = createSignal<LiveStatus>("connecting");
+
 		const stop = createRoot(() =>
 			installResumeSync(
 				{
@@ -47,6 +50,7 @@ describe("installResumeSync", () => {
 				fake.environment,
 			),
 		);
+
 		setStatus("open");
 		expect(calls).toEqual([]);
 		fake.hide();

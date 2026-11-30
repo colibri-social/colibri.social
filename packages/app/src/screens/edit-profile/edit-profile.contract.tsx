@@ -42,9 +42,12 @@ import { usePageHost } from "./page-host";
 
 type Platform = { platform?: "mobile" | "desktop" };
 
-const sameTheme = (a: ProfileTheme | undefined, b: ProfileTheme) =>
-	JSON.stringify(themeFrom(a?.accentColor, themeColorsOf(a))) ===
-	JSON.stringify(b);
+const sameTheme = (a: ProfileTheme | undefined, b: ProfileTheme) => {
+	return (
+		JSON.stringify(themeFrom(a?.accentColor, themeColorsOf(a))) ===
+		JSON.stringify(b)
+	);
+};
 
 export const editProfile = defineContract({
 	id: "editProfile",
@@ -54,26 +57,37 @@ export const editProfile = defineContract({
 		const host = usePageHost();
 		const viewer = data.viewer;
 		const badges = useBadges();
+
 		const [displayName, setDisplayName] = createSignal(
 			viewer.displayName ?? "",
 		);
+
 		const [bio, setBio] = createSignal(viewer.description ?? "");
 		const [pronouns, setPronouns] = createSignal(viewer.pronouns ?? "");
 		const [accent, setAccent] = createSignal(viewer.theme?.accentColor);
+
 		const [themeColors, setThemeColors] = createSignal(
 			themeColorsOf(viewer.theme),
 		);
+
 		const [syncBluesky, setSyncBluesky] = createSignal(!!viewer.syncBluesky);
+
 		const [preferredBadge, setPreferredBadge] = createSignal(
 			viewer.preferredBadge ?? "",
 		);
-		const badgeChoices = () => badges.all(viewer);
-		const selectedBadge = () =>
-			badgeChoices().some(
+
+		const badgeChoices = () => {
+			return badges.all(viewer);
+		};
+
+		const selectedBadge = () => {
+			return badgeChoices().some(
 				(definition) => definition.identifier === preferredBadge(),
 			)
 				? preferredBadge()
 				: "";
+		};
+
 		const [avatarFile, setAvatarFile] = createSignal<File | null>();
 		const [bannerFile, setBannerFile] = createSignal<File | null>();
 		const [imageError, setImageError] = createSignal<string>();
@@ -84,11 +98,15 @@ export const editProfile = defineContract({
 		const avatar = createLocalPreview(() =>
 			avatarFile() === null ? undefined : viewer.avatar,
 		);
+
 		const banner = createLocalPreview(() =>
 			bannerFile() === null ? undefined : viewer.banner,
 		);
 
-		const theme = () => themeFrom(accent(), themeColors());
+		const theme = () => {
+			return themeFrom(accent(), themeColors());
+		};
+
 		const dirty = createMemo(
 			() =>
 				displayName() !== (viewer.displayName ?? "") ||
@@ -100,19 +118,29 @@ export const editProfile = defineContract({
 				bannerFile() !== undefined ||
 				!sameTheme(viewer.theme, theme()),
 		);
-		const nameError = () =>
-			syncBluesky() ? undefined : displayNameError(displayName());
-		const descriptionError = () =>
-			syncBluesky() ? undefined : bioError(bio());
-		const pronounsProblem = () => pronounsError(pronouns());
-		const valid = () =>
-			!nameError() && !descriptionError() && !pronounsProblem();
 
-		const depth = () =>
-			host
+		const nameError = () => {
+			return syncBluesky() ? undefined : displayNameError(displayName());
+		};
+
+		const descriptionError = () => {
+			return syncBluesky() ? undefined : bioError(bio());
+		};
+
+		const pronounsProblem = () => {
+			return pronounsError(pronouns());
+		};
+
+		const valid = () => {
+			return !nameError() && !descriptionError() && !pronounsProblem();
+		};
+
+		const depth = () => {
+			return host
 				? host.depth()
 				: stack.mounted().findIndex((layer) => layer.kind === "editProfile") +
-					1;
+						1;
+		};
 
 		const reset = () => {
 			setDisplayName(viewer.displayName ?? "");
@@ -132,7 +160,9 @@ export const editProfile = defineContract({
 
 		const save = async () => {
 			setAttempted(true);
+
 			if (!valid() || saving() || !dirty()) return;
+
 			const draft: ProfileDraft = {
 				displayName: displayName(),
 				description: bio(),
@@ -142,10 +172,14 @@ export const editProfile = defineContract({
 				syncBluesky: syncBluesky(),
 				theme: theme(),
 			};
-			if (preferredBadge() !== (viewer.preferredBadge ?? ""))
+
+			if (preferredBadge() !== (viewer.preferredBadge ?? "")) {
 				draft.preferredBadge = preferredBadge() || null;
+			}
+
 			setSaving(true);
 			setProgress({});
+
 			try {
 				await data.saveProfile(draft, { onProgress: setProgress });
 				reset();

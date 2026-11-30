@@ -16,14 +16,18 @@ import { TableText } from "../Table/TableText";
 
 const toggleFromRow = (event: MouseEvent & { currentTarget: HTMLElement }) => {
 	const target = event.target as Element | null;
+
 	const input = event.currentTarget.querySelector<HTMLInputElement>(
 		"[data-selectable-control] input",
 	);
+
 	if (!input || !target || input.disabled) return;
 	if (target.closest("input, button, a, label")) return;
+
 	if (target.closest("[data-selectable-control]")) {
 		if (input.nextElementSibling?.contains(target)) return;
 	}
+
 	input.click();
 };
 
@@ -53,8 +57,14 @@ export const SelectableRow = (props: SelectableRowProps) => {
 	const description = createSlot(() => props.description);
 	const trailing = createSlot(() => props.trailing);
 	const ripple = createRipple({ disabled: () => props.disabled });
-	const density = () => props.density ?? "comfortable";
-	const surface = () => props.surface ?? "flush";
+
+	const density = () => {
+		return props.density ?? "comfortable";
+	};
+
+	const surface = () => {
+		return props.surface ?? "flush";
+	};
 
 	return (
 		<div
@@ -124,39 +134,43 @@ type SelectionState = Pick<
 
 export type RoleSelectRowProps = SelectionState & { role: RoleIdentity };
 
-export const RoleSelectRow = (props: RoleSelectRowProps) => (
-	<SelectableRow
-		{...props}
-		aria-label={props.role.name}
-		leading={<RoleMark role={props.role} interactive={false} />}
-		label={<span class="truncate">{props.role.name}</span>}
-	/>
-);
+export const RoleSelectRow = (props: RoleSelectRowProps) => {
+	return (
+		<SelectableRow
+			{...props}
+			aria-label={props.role.name}
+			leading={<RoleMark role={props.role} interactive={false} />}
+			label={<span class="truncate">{props.role.name}</span>}
+		/>
+	);
+};
 
 export type MemberSelectRowProps = SelectionState & {
 	member: MemberIdentityData;
 };
 
-export const MemberSelectRow = (props: MemberSelectRowProps) => (
-	<SelectableRow
-		{...props}
-		aria-label={props.member.name}
-		leading={
-			<Avatar
-				size="md"
-				name={props.member.name}
-				seed={props.member.id}
-				src={props.member.avatarSrc}
-				color={props.member.avatarColor}
-				presence={props.member.presence}
-			/>
-		}
-		label={<MemberNameLine member={props.member} />}
-		description={
-			props.member.handle ? memberHandleLabel(props.member.handle) : undefined
-		}
-	/>
-);
+export const MemberSelectRow = (props: MemberSelectRowProps) => {
+	return (
+		<SelectableRow
+			{...props}
+			aria-label={props.member.name}
+			leading={
+				<Avatar
+					size="md"
+					name={props.member.name}
+					seed={props.member.id}
+					src={props.member.avatarSrc}
+					color={props.member.avatarColor}
+					presence={props.member.presence}
+				/>
+			}
+			label={<MemberNameLine member={props.member} />}
+			description={
+				props.member.handle ? memberHandleLabel(props.member.handle) : undefined
+			}
+		/>
+	);
+};
 
 export type EmojiSelectRowProps = SelectionState & {
 	name: string;
@@ -164,55 +178,57 @@ export type EmojiSelectRowProps = SelectionState & {
 	uploader?: { handle: string; avatar?: string };
 };
 
-export const EmojiSelectRow = (props: EmojiSelectRowProps) => (
-	<SelectableRow
-		{...props}
-		density="compact"
-		surface={props.surface ?? "card"}
-		aria-label={`:${props.name}:`}
-		leading={
-			<AnimatedImage
-				src={props.src}
-				alt=""
-				width={24}
-				height={24}
-				class="size-6 shrink-0 object-contain"
-			/>
-		}
-		label={<span class="truncate">:{props.name}:</span>}
-		trailing={
-			<Show when={props.uploader}>
-				{(uploader) => (
-					<>
-						<TableText
-							class="text-xs text-muted-foreground"
-							text={uploader().handle}
-						/>
-						<Show
-							when={uploader().avatar}
-							fallback={
-								<span
-									aria-hidden="true"
-									class="size-4 shrink-0 rounded-full bg-accent"
-								/>
-							}
-						>
-							{(avatar) => (
-								<AnimatedImage
-									src={avatar()}
-									alt=""
-									animated={!isStaticSource(avatar())}
-									playback="demand"
-									frameSize={16}
-									width={16}
-									height={16}
-									class="size-4 shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-white/8 light:outline-black/8"
-								/>
-							)}
-						</Show>
-					</>
-				)}
-			</Show>
-		}
-	/>
-);
+export const EmojiSelectRow = (props: EmojiSelectRowProps) => {
+	return (
+		<SelectableRow
+			{...props}
+			density="compact"
+			surface={props.surface ?? "card"}
+			aria-label={`:${props.name}:`}
+			leading={
+				<AnimatedImage
+					src={props.src}
+					alt=""
+					width={24}
+					height={24}
+					class="size-6 shrink-0 object-contain"
+				/>
+			}
+			label={<span class="truncate">:{props.name}:</span>}
+			trailing={
+				<Show when={props.uploader}>
+					{(uploader) => (
+						<>
+							<TableText
+								class="text-xs text-muted-foreground"
+								text={uploader().handle}
+							/>
+							<Show
+								when={uploader().avatar}
+								fallback={
+									<span
+										aria-hidden="true"
+										class="size-4 shrink-0 rounded-full bg-accent"
+									/>
+								}
+							>
+								{(avatar) => (
+									<AnimatedImage
+										src={avatar()}
+										alt=""
+										animated={!isStaticSource(avatar())}
+										playback="demand"
+										frameSize={16}
+										width={16}
+										height={16}
+										class="size-4 shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-white/8 light:outline-black/8"
+									/>
+								)}
+							</Show>
+						</>
+					)}
+				</Show>
+			}
+		/>
+	);
+};

@@ -32,21 +32,31 @@ export type ChannelDrawerProps = ChannelMenuActions & {
 
 export const ChannelDrawer = (props: ChannelDrawerProps) => {
 	const icon = createSlot(() => props.icon ?? <ChatSquareDotsIcon />);
-	const run = (action?: () => void) => () => {
-		props.onOpenChange(false);
-		action?.();
+
+	const run = (action?: () => void) => {
+		return () => {
+			props.onOpenChange(false);
+			action?.();
+		};
 	};
-	const hasGeneral = () =>
-		!!(
+
+	const hasGeneral = () => {
+		return !!(
 			props.onMarkAsRead ||
 			props.onMutedChange ||
 			props.onStartThread ||
 			props.onShowThreads ||
 			props.onCopyLink
 		);
-	const hasManage = () => !!(props.onDuplicate || props.onEdit);
-	const hasVoice = () =>
-		!!(props.onJoinVoice || props.onOpenCall || props.onOpenChat);
+	};
+
+	const hasManage = () => {
+		return !!(props.onDuplicate || props.onEdit);
+	};
+
+	const hasVoice = () => {
+		return !!(props.onJoinVoice || props.onOpenCall || props.onOpenChat);
+	};
 
 	return (
 		<Drawer

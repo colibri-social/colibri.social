@@ -12,14 +12,19 @@ export type SettingsOpener = {
 
 type Listen = (event: string, handler: () => void) => Promise<() => void>;
 
-const isTauri = () =>
-	typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const isTauri = () => {
+	return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+};
 
-const tauriListen: Listen = (event, handler) =>
-	import("@tauri-apps/api/event").then(({ listen }) => listen(event, handler));
+const tauriListen: Listen = (event, handler) => {
+	return import("@tauri-apps/api/event").then(({ listen }) =>
+		listen(event, handler),
+	);
+};
 
 export const openSettings = (stack: SettingsOpener): void => {
 	if (stack.top?.()?.kind === "settings") return;
+
 	stack.push({ kind: "settings" });
 };
 
@@ -28,8 +33,10 @@ export const listenForSettingsShortcut = (
 	listen: Listen | undefined = isTauri() ? tauriListen : undefined,
 ): (() => void) => {
 	if (!listen) return () => {};
+
 	let stopped = false;
 	let unlisten: (() => void) | undefined;
+
 	listen(OPEN_SETTINGS_EVENT, () => openSettings(stack)).then(
 		(stop) => {
 			if (stopped) stop();
@@ -41,6 +48,7 @@ export const listenForSettingsShortcut = (
 			});
 		},
 	);
+
 	return () => {
 		stopped = true;
 		unlisten?.();

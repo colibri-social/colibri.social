@@ -20,11 +20,13 @@ export type AttachmentDropzoneProps = {
 	class?: string;
 };
 
-const draggingFiles = (event: DragEvent) =>
-	Array.from(event.dataTransfer?.types ?? []).includes("Files");
+const draggingFiles = (event: DragEvent) => {
+	return Array.from(event.dataTransfer?.types ?? []).includes("Files");
+};
 
-const channelLabel = (name: string) =>
-	name.startsWith("#") ? name : `#${name}`;
+const channelLabel = (name: string) => {
+	return name.startsWith("#") ? name : `#${name}`;
+};
 
 export const AttachmentDropzone = (props: AttachmentDropzoneProps) => {
 	const footer = createSlot(() => props.footer);
@@ -41,41 +43,56 @@ export const AttachmentDropzone = (props: AttachmentDropzoneProps) => {
 		if (props.disabled) reset();
 	});
 
-	const counts = (event: DragEvent) =>
-		props.scope !== "zone" ||
-		(event.target instanceof Node && !!root?.contains(event.target));
+	const counts = (event: DragEvent) => {
+		return (
+			props.scope !== "zone" ||
+			(event.target instanceof Node && !!root?.contains(event.target))
+		);
+	};
 
 	const handleEnter = (event: DragEvent) => {
 		if (props.disabled || !draggingFiles(event) || !counts(event)) return;
+
 		depth += 1;
 		setActive(true);
 	};
 
 	const handleLeave = (event: DragEvent) => {
 		if (!draggingFiles(event) || depth === 0 || !counts(event)) return;
+
 		depth -= 1;
+
 		if (depth === 0) setActive(false);
 	};
 
 	const handleOver = (event: DragEvent) => {
 		if (props.disabled || !draggingFiles(event)) return;
+
 		event.preventDefault();
+
 		if (!event.dataTransfer) return;
+
 		const inside =
 			event.target instanceof Node && !!root?.contains(event.target);
+
 		event.dataTransfer.dropEffect = inside ? "copy" : "none";
 	};
 
 	const handleWindowDrop = (event: DragEvent) => {
 		if (draggingFiles(event)) event.preventDefault();
+
 		reset();
 	};
 
 	const handleDrop = (event: DragEvent) => {
 		if (props.disabled || !draggingFiles(event)) return;
+
 		event.preventDefault();
+
 		const files = Array.from(event.dataTransfer?.files ?? []);
+
 		reset();
+
 		if (files.length > 0) props.onFiles(files);
 	};
 
@@ -85,6 +102,7 @@ export const AttachmentDropzone = (props: AttachmentDropzoneProps) => {
 		window.addEventListener("dragover", handleOver);
 		window.addEventListener("drop", handleWindowDrop);
 		window.addEventListener("dragend", reset);
+
 		onCleanup(() => {
 			window.removeEventListener("dragenter", handleEnter);
 			window.removeEventListener("dragleave", handleLeave);

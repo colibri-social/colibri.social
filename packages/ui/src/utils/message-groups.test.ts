@@ -3,15 +3,18 @@ import { groupMessages } from "./message-groups";
 
 const BRIDGE = "did:plc:matrixbridge";
 
-const at = (minutes: number) => new Date(2026, 9, 18, 9, minutes);
+const at = (minutes: number) => {
+	return new Date(2026, 9, 18, 9, minutes);
+};
 
 const continuations = (
 	messages: { author: string; groupKey?: string; timestamp: Date }[],
-) =>
-	groupMessages(messages).map((entry) => [
+) => {
+	return groupMessages(messages).map((entry) => [
 		entry.continuation,
 		entry.hasContinuation,
 	]);
+};
 
 describe("groupMessages", () => {
 	it("joins messages from the same author", () => {

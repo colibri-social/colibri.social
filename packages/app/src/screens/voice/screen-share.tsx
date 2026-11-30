@@ -87,26 +87,37 @@ const native = createRoot(() => {
 	const [supported] = createResource(supportsNativeCapture, {
 		initialValue: false,
 	});
+
 	return supported;
 });
 
-const mobileDevice = () =>
-	typeof navigator !== "undefined" &&
-	isTouchDevice(navigator.userAgent, navigator.maxTouchPoints);
+const mobileDevice = () => {
+	return (
+		typeof navigator !== "undefined" &&
+		isTouchDevice(navigator.userAgent, navigator.maxTouchPoints)
+	);
+};
 
-const linuxApp = () =>
-	isLinuxApp(
+const linuxApp = () => {
+	return isLinuxApp(
 		typeof navigator === "undefined" ? undefined : navigator.userAgent,
 		isNativeShell(),
 	);
+};
 
-export const screenShareAvailable = () =>
-	!mobileDevice() && (native() || (supportsDisplayMedia() && !linuxApp()));
+export const screenShareAvailable = () => {
+	return (
+		!mobileDevice() && (native() || (supportsDisplayMedia() && !linuxApp()))
+	);
+};
 
-const audioSupported = () => native() || supportsDisplayAudio();
+const audioSupported = () => {
+	return native() || supportsDisplayAudio();
+};
 
-const nativeVideo = () =>
-	native() && !linuxApp() && picker()?.kind !== "browser";
+const nativeVideo = () => {
+	return native() && !linuxApp() && picker()?.kind !== "browser";
+};
 
 const options = (): ScreenShareOptions => {
 	const screen = voiceSettings().settings().screen;
@@ -132,19 +143,26 @@ export const changeScreenShareSettings = (
 	patch: Partial<ScreenShareSettings>,
 ) => {
 	voiceSettings().updateScreen(patch);
+
 	if (patch.resolution === undefined && patch.framerate === undefined) return;
 	if (voice.screenSharing()) voice.applyScreenQuality(options());
 };
 
-export const screenShareMenu = (): ScreenShareMenuProps => ({
-	settings: screenShareSettings(),
-	sharing: voice.screenSharing(),
-	onSettingsChange: changeScreenShareSettings,
-});
+export const screenShareMenu = (): ScreenShareMenuProps => {
+	return {
+		settings: screenShareSettings(),
+		sharing: voice.screenSharing(),
+		onSettingsChange: changeScreenShareSettings,
+	};
+};
 
-const portal = () => native() && picker()?.kind === "portal";
+const portal = () => {
+	return native() && picker()?.kind === "portal";
+};
 
-const browserPicker = () => native() && picker()?.kind === "browser";
+const browserPicker = () => {
+	return native() && picker()?.kind === "browser";
+};
 
 const loadPicker = async () => {
 	try {
@@ -153,6 +171,7 @@ const loadPicker = async () => {
 		log.warn("reading the capture picker failed", {
 			code: classifyThrown(error).code,
 		});
+
 		setPicker({ kind: "sources" });
 	}
 };
@@ -160,31 +179,42 @@ const loadPicker = async () => {
 export const toggleScreenShare = async () => {
 	if (voice.screenSharing()) {
 		voice.stopScreenShare();
+
 		return;
 	}
+
 	if (voice.screenshareDenied()) {
 		const copy = VOICE_NOTICE_COPY.screenshareDenied;
+
 		toast(copy.title, { description: copy.description });
+
 		return;
 	}
+
 	log.debug("screen share requested", { native: native() });
+
 	if (native() && !(await nativeCapturePermission(true))) {
 		log.debug("screen share needs permission");
 		setPermissionOpen(true);
+
 		return;
 	}
+
 	if (native()) await loadPicker();
+
 	setPickerOpen(true);
 };
 
 const failed = () => {
 	const copy = VOICE_NOTICE_COPY.screenFailed;
+
 	toast(copy.title, { description: copy.description });
 };
 
 const shareBrowser = async () => {
 	const chosen = options();
 	let stream: MediaStream;
+
 	try {
 		stream = await navigator.mediaDevices.getDisplayMedia(
 			displayMediaRequest(chosen) as DisplayMediaStreamOptions,
@@ -193,16 +223,23 @@ const shareBrowser = async () => {
 		if (error instanceof DOMException && CANCELLED_CAPTURE.has(error.name)) {
 			return;
 		}
+
 		log.warn("display capture failed", { code: classifyThrown(error).code });
 		failed();
+
 		return;
 	}
+
 	const video = stream.getVideoTracks()[0];
+
 	if (!video) {
 		for (const track of stream.getTracks()) track.stop();
+
 		failed();
+
 		return;
 	}
+
 	await voice.shareScreen(
 		{
 			video,
@@ -221,11 +258,13 @@ let nativeCaptureClaim = 0;
 
 const claimNativeCapture = () => {
 	nativeCaptureClaim += 1;
+
 	return nativeCaptureClaim;
 };
 
 const releaseNativeCapture = (claim: number) => {
 	if (claim !== nativeCaptureClaim) return;
+
 	void stopNativeCapture();
 };
 
@@ -241,17 +280,20 @@ const shareNative = async (
 	const chosen = options();
 	const claim = claimNativeCapture();
 	let stage = "start";
+
 	try {
 		log.debug("starting the native capture", {
 			kind: source.kind,
 			systemDialog: request.systemDialog,
 		});
+
 		const starting = startNativeCapture(
 			source.id,
 			nativeCaptureQuality(chosen, source.width, source.height),
 			chosen.shareAudio,
 			request.audioApps,
 		);
+
 		const session = request.systemDialog
 			? await starting
 			: await withDeadline(
@@ -259,8 +301,10 @@ const shareNative = async (
 					NATIVE_CAPTURE_DEADLINE_MS,
 					() => new ColibriError({ code: "Timeout" }),
 				);
+
 		stage = "bridge";
 		log.debug("the native capture started, connecting the bridge");
+
 		const bridge = await withDeadline(
 			createNativeCaptureTrack(session, chosen.shareAudio, () => {
 				voice.stopScreenShare();
@@ -269,8 +313,10 @@ const shareNative = async (
 			NATIVE_CAPTURE_DEADLINE_MS,
 			() => new ColibriError({ code: "Timeout" }),
 		);
+
 		stage = "send";
 		log.debug("the capture bridge is ready, sending the screen");
+
 		await voice.shareScreen(
 			{
 				video: bridge.track,
@@ -284,16 +330,21 @@ const shareNative = async (
 		);
 	} catch (error) {
 		releaseNativeCapture(claim);
+
 		const failure = classifyThrown(error);
+
 		if (failure.code === "NativeCancelled") {
 			log.debug("the system dialog was cancelled");
+
 			return;
 		}
+
 		log.warn("native capture failed", {
 			code: failure.code,
 			stage: error instanceof CaptureBridgeError ? error.stage : stage,
 			...(failure.serverMessage ? { reason: failure.serverMessage } : {}),
 		});
+
 		failed();
 	}
 };
@@ -321,13 +372,16 @@ const startLinuxSound = async (
 ) => {
 	const claim = claimNativeCapture();
 	let stage = "start";
+
 	try {
 		log.debug("starting the native sound", { kind });
+
 		const session = await withDeadline(
 			startNativeAudioCapture(kind, audioApps),
 			NATIVE_CAPTURE_DEADLINE_MS,
 			() => new ColibriError({ code: "Timeout" }),
 		);
+
 		stage = "bridge";
 
 		const sound = await withDeadline(
@@ -347,30 +401,39 @@ const startLinuxSound = async (
 		};
 	} catch (error) {
 		releaseNativeCapture(claim);
+
 		log.warn("native screen sound failed", {
 			code: classifyThrown(error).code,
 			stage: error instanceof CaptureBridgeError ? error.stage : stage,
 		});
+
 		soundFailed();
+
 		return null;
 	}
 };
 
 const FIRST_FRAME_TIMEOUT_MS = 120_000;
 
-const firstFrame = (track: MediaStreamTrack): Promise<boolean> =>
-	new Promise((resolve) => {
+const firstFrame = (track: MediaStreamTrack): Promise<boolean> => {
+	return new Promise((resolve) => {
 		if (track.readyState === "ended") {
 			resolve(false);
+
 			return;
 		}
+
 		const probe = document.createElement("video");
+
 		probe.muted = true;
 		probe.playsInline = true;
 		probe.srcObject = new MediaStream([track]);
+
 		let settled = false;
+
 		const settle = (painted: boolean) => {
 			if (settled) return;
+
 			settled = true;
 			clearTimeout(timer);
 			track.removeEventListener("ended", ended);
@@ -378,18 +441,26 @@ const firstFrame = (track: MediaStreamTrack): Promise<boolean> =>
 			probe.srcObject = null;
 			resolve(painted);
 		};
-		const ended = () => settle(false);
+
+		const ended = () => {
+			return settle(false);
+		};
+
 		const timer = setTimeout(() => settle(false), FIRST_FRAME_TIMEOUT_MS);
+
 		track.addEventListener("ended", ended);
 		probe.requestVideoFrameCallback(() => settle(true));
 		void probe.play().catch(() => settle(false));
 	});
+};
 
 const shareLinux = async (request: LinuxShareRequest) => {
 	const chosen = options();
 	let stream: MediaStream;
+
 	try {
 		if (request.surface === "screen") await prepareDisplayCapture();
+
 		stream = await navigator.mediaDevices.getDisplayMedia(
 			displayVideoRequest(
 				chosen,
@@ -399,28 +470,39 @@ const shareLinux = async (request: LinuxShareRequest) => {
 	} catch (error) {
 		if (error instanceof DOMException && CANCELLED_CAPTURE.has(error.name)) {
 			log.debug("the system dialog was cancelled");
+
 			return;
 		}
+
 		log.warn("display capture failed", { code: classifyThrown(error).code });
 		failed();
+
 		return;
 	}
+
 	const stopStream = () => {
 		for (const track of stream.getTracks()) track.stop();
 	};
+
 	const video = stream.getVideoTracks()[0];
+
 	if (!video) {
 		stopStream();
 		failed();
+
 		return;
 	}
+
 	if (!(await firstFrame(video))) {
 		log.debug("the shared surface never sent a picture");
 		stopStream();
+
 		return;
 	}
+
 	const reported = video.getSettings().displaySurface;
 	const kind = captureSurfaceKind(reported, SURFACE_HINT[request.surface]);
+
 	log.debug("the system shared a surface", { kind, reported });
 
 	const apps =
@@ -429,6 +511,7 @@ const shareLinux = async (request: LinuxShareRequest) => {
 				? [request.audioApp]
 				: null
 			: (request.screenApps ?? null);
+
 	const sound = chosen.shareAudio ? await startLinuxSound(kind, apps) : null;
 
 	await voice.shareScreen(
@@ -446,16 +529,18 @@ const shareLinux = async (request: LinuxShareRequest) => {
 
 const toPickerSource = async (
 	source: NativeCaptureSource,
-): Promise<ScreenShareSource> => ({
-	id: source.id,
-	kind: source.kind,
-	name: source.name,
-	application: source.application,
-	thumbnail: source.hasThumbnail
-		? await nativeThumbnailUrl(source.id)
-		: undefined,
-	aspectRatio: previewAspectRatio(source),
-});
+): Promise<ScreenShareSource> => {
+	return {
+		id: source.id,
+		kind: source.kind,
+		name: source.name,
+		application: source.application,
+		thumbnail: source.hasThumbnail
+			? await nativeThumbnailUrl(source.id)
+			: undefined,
+		aspectRatio: previewAspectRatio(source),
+	};
+};
 
 const SURFACE_KIND: Record<ScreenShareSurface, NativeSourceKind> = {
 	screen: "display",
@@ -475,20 +560,26 @@ export const ScreenShareHost = () => {
 
 	const list = async () => {
 		const run = ++listing;
+
 		setLoading(true);
 		setListFailed(false);
+
 		try {
 			const next = await listNativeCaptureSources();
 			const mapped = await Promise.all(next.map(toPickerSource));
+
 			if (run !== listing) return;
+
 			log.debug("capture sources listed", { count: next.length });
 			setSources(next);
 			setShown(mapped);
 		} catch (error) {
 			if (run !== listing) return;
+
 			log.warn("listing capture sources failed", {
 				code: classifyThrown(error).code,
 			});
+
 			setListFailed(true);
 		} finally {
 			if (run === listing) setLoading(false);
@@ -505,13 +596,16 @@ export const ScreenShareHost = () => {
 				setAudioApps(undefined);
 				setAudioApp(undefined);
 				setExcludedApps(undefined);
+
 				return;
 			}
+
 			if (native() && !browserPicker()) void list();
 		}),
 	);
 
 	let audioListing = 0;
+
 	createEffect(
 		on(
 			() =>
@@ -523,29 +617,40 @@ export const ScreenShareHost = () => {
 				] as const,
 			([open, nativeCapture, systemDialog, shareAudio]) => {
 				const run = ++audioListing;
+
 				if (!open || !nativeCapture || !shareAudio) return;
+
 				const windowSource = systemDialog
 					? sources().find((entry) => entry.kind === "window")
 					: undefined;
+
 				void listNativeAudioApps(windowSource?.id)
 					.then((apps) => {
 						if (run !== audioListing) return;
+
 						setAudioApps(
 							apps.map(({ id, name, router }) => ({ id, name, router })),
 						);
+
 						const preselected = apps.find((app) => app.preselected);
-						if (preselected && audioApp() === undefined)
+
+						if (preselected && audioApp() === undefined) {
 							setAudioApp(preselected.id);
-						if (excludedApps() === undefined)
+						}
+
+						if (excludedApps() === undefined) {
 							setExcludedApps(
 								apps.filter((app) => app.router).map((app) => app.id),
 							);
+						}
 					})
 					.catch((error) => {
 						if (run !== audioListing) return;
+
 						log.warn("listing audio apps failed", {
 							code: classifyThrown(error).code,
 						});
+
 						setAudioApps([]);
 					});
 			},
@@ -557,6 +662,7 @@ export const ScreenShareHost = () => {
 			() => voice.current(),
 			(call) => {
 				if (call) return;
+
 				setPickerOpen(false);
 				setPermissionOpen(false);
 			},
@@ -566,8 +672,11 @@ export const ScreenShareHost = () => {
 	const screenAudioApps = (): string[] | undefined => {
 		const apps = audioApps();
 		const excluded = excludedApps() ?? [];
-		if (!apps?.some((app) => app.router) || excluded.length === 0)
+
+		if (!apps?.some((app) => app.router) || excluded.length === 0) {
 			return undefined;
+		}
+
 		return apps
 			.filter((app) => !excluded.includes(app.id))
 			.map((app) => app.id);
@@ -576,30 +685,42 @@ export const ScreenShareHost = () => {
 	const share = (picked?: ScreenShareSource) => {
 		const systemDialog = portal();
 		const chosenSurface = surface();
+
 		if (browserPicker()) {
 			const chosenApp = audioApp();
 			const screenApps = screenAudioApps();
+
 			setPickerOpen(false);
+
 			void shareLinux({
 				surface: chosenSurface,
 				audioApp: chosenApp,
 				screenApps,
 			});
+
 			return;
 		}
+
 		const source = systemDialog
 			? sources().find((entry) => entry.kind === SURFACE_KIND[chosenSurface])
 			: sources().find((entry) => entry.id === picked?.id);
+
 		const chosenApp = audioApp();
+
 		const wholeScreen = systemDialog
 			? chosenSurface === "screen"
 			: source?.kind === "display";
+
 		const screenApps = wholeScreen ? screenAudioApps() : undefined;
+
 		setPickerOpen(false);
+
 		if (!native()) {
 			void shareBrowser();
+
 			return;
 		}
+
 		if (systemDialog && source) {
 			void shareNative(source, {
 				systemDialog: true,
@@ -610,13 +731,17 @@ export const ScreenShareHost = () => {
 							: []
 						: screenApps,
 			});
+
 			return;
 		}
+
 		if (!source) {
 			log.warn("the picked capture source is gone");
 			failed();
+
 			return;
 		}
+
 		void shareNative(source, { systemDialog: false, audioApps: screenApps });
 	};
 

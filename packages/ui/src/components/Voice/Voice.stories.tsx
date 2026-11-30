@@ -56,6 +56,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const haptics = {
@@ -64,22 +65,28 @@ const haptics = {
 	notification: fn(),
 };
 
-const Screen = (props: { children: JSX.Element; class?: string }) => (
-	<HapticsProvider haptics={haptics}>
-		<div
-			class={
-				props.class ??
-				"flex min-h-dvh flex-col gap-6 bg-popover p-4 text-foreground"
-			}
-		>
-			{props.children}
-		</div>
-	</HapticsProvider>
-);
+const Screen = (props: { children: JSX.Element; class?: string }) => {
+	return (
+		<HapticsProvider haptics={haptics}>
+			<div
+				class={
+					props.class ??
+					"flex min-h-dvh flex-col gap-6 bg-popover p-4 text-foreground"
+				}
+			>
+				{props.children}
+			</div>
+		</HapticsProvider>
+	);
+};
 
-const Label = (props: { children: JSX.Element }) => (
-	<p class="m-0 text-sm font-medium text-muted-foreground">{props.children}</p>
-);
+const Label = (props: { children: JSX.Element }) => {
+	return (
+		<p class="m-0 text-sm font-medium text-muted-foreground">
+			{props.children}
+		</p>
+	);
+};
 
 const people: VoiceParticipant[] = [
 	{
@@ -113,15 +120,21 @@ const people: VoiceParticipant[] = [
 
 const fakeCamera = (label: string, hue: number) => {
 	const canvas = document.createElement("canvas");
+
 	canvas.width = 320;
 	canvas.height = 180;
+
 	const context = canvas.getContext("2d");
 	let frame = 0;
 	let raf = 0;
+
 	const draw = () => {
 		if (!context) return;
+
 		frame += 1;
+
 		const gradient = context.createLinearGradient(0, 0, 320, 180);
+
 		gradient.addColorStop(0, `hsl(${(hue + frame) % 360} 70% 45%)`);
 		gradient.addColorStop(1, `hsl(${(hue + frame + 60) % 360} 70% 25%)`);
 		context.fillStyle = gradient;
@@ -131,12 +144,17 @@ const fakeCamera = (label: string, hue: number) => {
 		context.fillText(label, 16, 32);
 		raf = requestAnimationFrame(draw);
 	};
+
 	draw();
+
 	const stream = canvas.captureStream(24);
+
 	onCleanup(() => {
 		cancelAnimationFrame(raf);
+
 		for (const track of stream.getTracks()) track.stop();
 	});
+
 	return stream;
 };
 
@@ -154,6 +172,7 @@ const ControlsDemo = () => {
 	const [deafened, setDeafened] = createSignal(false);
 	const [cameraOn, setCameraOn] = createSignal(false);
 	const [sharing, setSharing] = createSignal(false);
+
 	return (
 		<Screen>
 			<Label>Interactive</Label>
@@ -228,30 +247,41 @@ export const Controls: Story = {
 	play: async ({ canvasElement }) => {
 		haptics.selection.mockClear();
 		toggles.mute.mockClear();
+
 		const live = within(within(canvasElement).getByTestId("live-controls"));
 		const mute = live.getByRole("button", { name: "Mute" });
+
 		await expect(mute).toHaveAttribute("aria-pressed", "false");
+
 		await expect(mute.querySelector("[data-slashed]")).toHaveAttribute(
 			"data-slashed",
 			"off",
 		);
+
 		await userEvent.click(mute);
+
 		const unmute = live.getByRole("button", { name: "Unmute" });
+
 		await expect(unmute).toHaveAttribute("aria-pressed", "true");
+
 		await expect(unmute.querySelector("[data-slashed]")).toHaveAttribute(
 			"data-slashed",
 			"on",
 		);
+
 		await expect(toggles.mute).toHaveBeenCalledTimes(1);
 		await expect(haptics.selection).toHaveBeenCalledTimes(1);
 
 		const deafen = live.getByRole("button", { name: "Deafen" });
+
 		await userEvent.click(deafen);
+
 		await expect(
 			live.getByRole("button", { name: "Undeafen" }),
 		).toHaveAttribute("aria-pressed", "true");
 
 		await userEvent.click(live.getByRole("button", { name: "Turn on camera" }));
+
 		await expect(
 			live.getByRole("button", { name: "Turn off camera" }),
 		).toHaveAttribute("aria-pressed", "true");
@@ -259,27 +289,38 @@ export const Controls: Story = {
 		const pending = within(
 			within(canvasElement).getByTestId("pending-controls"),
 		);
+
 		const starting = pending.getByRole("button", { name: "Turn off camera" });
+
 		await expect(starting).toHaveAttribute("aria-busy", "true");
 		await expect(starting).toHaveAttribute("aria-disabled", "true");
+
 		const cameraToggles = toggles.camera.mock.calls.length;
+
 		await userEvent.click(starting);
 		await expect(toggles.camera).toHaveBeenCalledTimes(cameraToggles);
 
 		const server = within(within(canvasElement).getByTestId("server-controls"));
+
 		const serverMic = server.getByRole("button", {
 			name: "Muted by a moderator",
 		});
+
 		await expect(serverMic).toHaveAttribute("aria-disabled", "true");
 		await expect(serverMic).toHaveAttribute("data-tone", "server");
+
 		const serverDeafen = server.getByRole("button", {
 			name: "Deafened by a moderator",
 		});
+
 		await expect(serverDeafen).toHaveAttribute("aria-disabled", "true");
+
 		const selectionsBefore = haptics.selection.mock.calls.length;
+
 		await userEvent.click(serverMic);
 		await expect(haptics.selection).toHaveBeenCalledTimes(selectionsBefore);
 		await userEvent.hover(serverMic);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -287,8 +328,10 @@ export const Controls: Story = {
 				),
 			{ timeout: 3000 },
 		);
+
 		await userEvent.unhover(serverMic);
 		await userEvent.hover(serverDeafen);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -296,14 +339,20 @@ export const Controls: Story = {
 				),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.unhover(serverDeafen);
+
 		const noMic = within(within(canvasElement).getByTestId("no-mic-controls"));
 		const missingMic = noMic.getByRole("button", { name: "No microphone" });
+
 		await expect(missingMic).toHaveAttribute("aria-disabled", "true");
+
 		const mutesBefore = toggles.mute.mock.calls.length;
+
 		await userEvent.click(missingMic);
 		await expect(toggles.mute).toHaveBeenCalledTimes(mutesBefore);
 		await userEvent.hover(missingMic);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -311,31 +360,35 @@ export const Controls: Story = {
 				),
 			{ timeout: 3000 },
 		);
+
 		await userEvent.unhover(missingMic);
 	},
 };
 
-const tilesFor = (count: number, withCamera = false): VoiceTileData[] =>
-	people.slice(0, count).map((person, index) => ({
+const tilesFor = (count: number, withCamera = false): VoiceTileData[] => {
+	return people.slice(0, count).map((person, index) => ({
 		...person,
 		stream:
 			withCamera && index === 1
 				? fakeCamera(`${person.name} camera`, 200)
 				: undefined,
 	}));
+};
 
-const GridFrame = (props: { count: number; camera?: boolean }) => (
-	<section
-		aria-label={`${props.count} participants`}
-		data-testid={`grid-${props.count}`}
-		class="flex flex-col gap-2"
-	>
-		<Label>{`${props.count} ${props.count === 1 ? "participant" : "participants"}`}</Label>
-		<div class="h-64 rounded-surface border border-border bg-background p-3">
-			<VoiceGrid tiles={tilesFor(props.count, props.camera)} />
-		</div>
-	</section>
-);
+const GridFrame = (props: { count: number; camera?: boolean }) => {
+	return (
+		<section
+			aria-label={`${props.count} participants`}
+			data-testid={`grid-${props.count}`}
+			class="flex flex-col gap-2"
+		>
+			<Label>{`${props.count} ${props.count === 1 ? "participant" : "participants"}`}</Label>
+			<div class="h-64 rounded-surface border border-border bg-background p-3">
+				<VoiceGrid tiles={tilesFor(props.count, props.camera)} />
+			</div>
+		</section>
+	);
+};
 
 export const Grid: Story = {
 	render: () => (
@@ -348,34 +401,45 @@ export const Grid: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		for (const count of [1, 2, 4, 7]) {
 			const grid = canvas
 				.getByTestId(`grid-${count}`)
 				.querySelector("[data-voice-grid]") as HTMLElement;
+
 			await expect(grid).toHaveAttribute(
 				"data-columns",
 				String(voiceGridColumns(count)),
 			);
+
 			await expect(grid.querySelectorAll("[data-voice-tile]").length).toBe(
 				count,
 			);
 		}
+
 		await expect(voiceGridColumns(1)).toBe(1);
 		await expect(voiceGridColumns(6)).toBe(2);
 		await expect(voiceGridColumns(7)).toBe(3);
+
 		const four = canvas.getByTestId("grid-4");
 		const lou = within(four).getByRole("figure", { name: "Lou, speaking" });
+
 		await expect(lou).toHaveAttribute("data-speaking");
+
 		await expect(
 			within(four).getByRole("figure", { name: "Lis" }),
 		).not.toHaveAttribute("data-speaking");
+
 		await waitFor(() => {
 			const tile = lou.getBoundingClientRect();
+
 			expect(Math.round((tile.width / tile.height) * 9)).toBe(16);
 		});
+
 		const camera = canvas
 			.getByTestId("grid-2")
 			.querySelector("video[data-video-surface]");
+
 		await expect(camera).not.toBeNull();
 	},
 };
@@ -383,12 +447,15 @@ export const Grid: Story = {
 const JoinReflowDemo = () => {
 	const [count, setCount] = createSignal(4);
 	const camera = fakeCamera("Moving camera", 120);
-	const tiles = (): VoiceTileData[] =>
-		people
+
+	const tiles = (): VoiceTileData[] => {
+		return people
 			.slice(0, count())
 			.map((person, index) =>
 				index === 2 ? { ...person, stream: camera } : person,
 			);
+	};
+
 	return (
 		<Screen>
 			<button type="button" onClick={() => setCount(7)}>
@@ -408,33 +475,46 @@ export const KeepsVideoWhenRowsReflow: Story = {
 	render: () => <JoinReflowDemo />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const grid = canvas
 			.getByTestId("reflow-grid")
 			.querySelector("[data-voice-grid]") as HTMLElement;
-		const tileTops = () =>
-			Array.from(grid.querySelectorAll<HTMLElement>("[data-voice-tile]")).map(
-				(tile) => Math.round(tile.getBoundingClientRect().top),
-			);
+
+		const tileTops = () => {
+			return Array.from(
+				grid.querySelectorAll<HTMLElement>("[data-voice-tile]"),
+			).map((tile) => Math.round(tile.getBoundingClientRect().top));
+		};
+
 		await waitFor(() => expect(grid.querySelector("video")).not.toBeNull());
+
 		const before = grid.querySelector("video");
+
 		await waitFor(() => {
 			const tops = tileTops();
+
 			expect(tops[2]).toBeGreaterThan(tops[0] as number);
 		});
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Three people join" }),
 		);
+
 		await waitFor(() =>
 			expect(grid.querySelectorAll("[data-voice-tile]").length).toBe(7),
 		);
+
 		await expect(grid).toHaveAttribute("data-columns", "3");
 		await expect(grid.querySelector("video")).toBe(before);
+
 		await waitFor(() => {
 			const tops = tileTops();
+
 			expect(tops[2]).toBe(tops[0]);
 			expect(tops[3]).toBeGreaterThan(tops[0] as number);
 			expect(tops[6]).toBeGreaterThan(tops[3] as number);
 		});
+
 		await expectNoLayoutIssues(grid);
 	},
 };
@@ -442,6 +522,7 @@ export const KeepsVideoWhenRowsReflow: Story = {
 const FocusDemo = () => {
 	const [focused, setFocused] = createSignal<string | null>(null);
 	const tiles = tilesFor(4);
+
 	return (
 		<Screen>
 			<div class="h-96 rounded-surface border border-border bg-background p-3">
@@ -459,19 +540,26 @@ export const FocusTile: Story = {
 	render: () => <FocusDemo />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: /^Lis\b(?!.*focused)/ }),
 		);
+
 		const focused = canvas.getByRole("button", { name: /^Lis\b.*focused/ });
+
 		await expect(focused).toHaveAttribute("aria-pressed", "true");
+
 		await expect(
 			canvasElement.querySelectorAll("[data-voice-slot='strip']").length,
 		).toBe(3);
+
 		await waitFor(() => expectNoLayoutIssues(focused));
 		await userEvent.click(focused);
+
 		await expect(
 			canvas.getByRole("button", { name: /^Lis\b(?!.*focused)/ }),
 		).toHaveAttribute("aria-pressed", "false");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -480,33 +568,40 @@ export const StripFocusRing: Story = {
 	render: () => <FocusDemo />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: /^Lis\b(?!.*focused)/ }),
 		);
+
 		const first = canvasElement.querySelector(
 			"[data-voice-slot='strip']",
 		) as HTMLElement;
+
 		await expectFocusRingVisible(first);
 		await expectNoLayoutIssues(first);
+
 		await expectNoLayoutIssues(
 			canvasElement.querySelector("[data-voice-slot='focused']") as HTMLElement,
 		);
 	},
 };
 
-const videoSurfaces = (root: HTMLElement) =>
-	new Map(
+const videoSurfaces = (root: HTMLElement) => {
+	return new Map(
 		Array.from(
 			root.querySelectorAll<HTMLVideoElement>("video[data-video-surface]"),
 		).map((video) => [video.srcObject, video]),
 	);
+};
 
 const expectSameSurfaces = async (
 	root: HTMLElement,
 	before: Map<MediaProvider | null, HTMLVideoElement>,
 ) => {
 	const after = videoSurfaces(root);
+
 	await expect(after.size).toBe(before.size);
+
 	for (const [stream, video] of before) {
 		await expect(after.get(stream)).toBe(video);
 		await expect(video.isConnected).toBe(true);
@@ -515,6 +610,7 @@ const expectSameSurfaces = async (
 
 const SwitchFocusDemo = () => {
 	const [focused, setFocused] = createSignal<string | null>(null);
+
 	const tiles: VoiceTileData[] = people.slice(0, 5).map((person, index) => ({
 		...person,
 		stream:
@@ -522,6 +618,7 @@ const SwitchFocusDemo = () => {
 				? fakeCamera(`${person.name} camera`, 40 + index * 60)
 				: undefined,
 	}));
+
 	return (
 		<Screen>
 			<output data-testid="focused-key">{focused() ?? "none"}</output>
@@ -547,11 +644,15 @@ export const FocusKeepsVideo: Story = {
 		const frame = canvas.getByTestId("switch-focus");
 		const focusedKey = canvas.getByTestId("focused-key");
 		const area = frame.querySelector("[data-voice-tiles]") as HTMLElement;
-		const tile = (name: string) =>
-			within(frame).getByRole("button", {
+
+		const tile = (name: string) => {
+			return within(frame).getByRole("button", {
 				name: new RegExp(`^${name}\\b`),
 			});
+		};
+
 		await waitFor(() => expect(videoSurfaces(frame).size).toBe(3));
+
 		const before = videoSurfaces(frame);
 
 		await userEvent.click(tile("Lou"));
@@ -572,22 +673,34 @@ export const FocusKeepsVideo: Story = {
 		await waitFor(() =>
 			expect(area.scrollWidth).toBeGreaterThan(area.clientWidth),
 		);
-		const focusedLeft = () => tile("Lis").getBoundingClientRect().left;
-		const firstStripLeft = () => tile("Lou").getBoundingClientRect().left;
+
+		const focusedLeft = () => {
+			return tile("Lis").getBoundingClientRect().left;
+		};
+
+		const firstStripLeft = () => {
+			return tile("Lou").getBoundingClientRect().left;
+		};
+
 		const pinned = focusedLeft();
 		const stripStart = firstStripLeft();
+
 		area.scrollLeft = 120;
+
 		await waitFor(() =>
 			expect(firstStripLeft()).toBeCloseTo(stripStart - 120, 0),
 		);
+
 		await expect(focusedLeft()).toBeCloseTo(pinned, 0);
 		area.scrollLeft = 0;
 
 		await userEvent.click(tile("Lis"));
 		await expect(focusedKey).toHaveTextContent("none");
+
 		await expect(frame.querySelector("[data-voice-grid]")).toHaveAttribute(
 			"data-columns",
 		);
+
 		await expectSameSurfaces(frame, before);
 		await expectNoLayoutIssues(frame);
 	},
@@ -596,15 +709,19 @@ export const FocusKeepsVideo: Story = {
 const stripCommit = fn();
 const videoSizes = fn();
 
-const lastView = (key: string) =>
-	videoSizes.mock.calls.filter((call) => call[0] === key).at(-1)?.[1];
+const lastView = (key: string) => {
+	return videoSizes.mock.calls.filter((call) => call[0] === key).at(-1)?.[1];
+};
 
 const FocusResizeDemo = () => {
 	const [focused, setFocused] = createSignal<string | null>("p:lou");
+
 	const [stripHeight, setStripHeight] = createSignal(
 		DEFAULT_VOICE_STRIP_HEIGHT,
 	);
+
 	const [stripHidden, setStripHidden] = createSignal(false);
+
 	const tiles: VoiceTileData[] = people.slice(0, 6).map((person, index) => ({
 		...person,
 		stream:
@@ -612,6 +729,7 @@ const FocusResizeDemo = () => {
 				? fakeCamera(`${person.name} camera`, 20 + index * 50)
 				: undefined,
 	}));
+
 	return (
 		<Screen class="flex h-dvh flex-col gap-3 bg-popover p-4 text-foreground">
 			<p class="m-0 text-sm text-muted-foreground">
@@ -641,8 +759,8 @@ const FocusResizeDemo = () => {
 	);
 };
 
-const dragPointer = (target: EventTarget, type: string, clientY: number) =>
-	target.dispatchEvent(
+const dragPointer = (target: EventTarget, type: string, clientY: number) => {
+	return target.dispatchEvent(
 		new PointerEvent(type, {
 			bubbles: true,
 			cancelable: true,
@@ -656,6 +774,7 @@ const dragPointer = (target: EventTarget, type: string, clientY: number) =>
 			clientY,
 		}),
 	);
+};
 
 export const FocusResize: Story = {
 	name: "Focus resize",
@@ -663,53 +782,77 @@ export const FocusResize: Story = {
 	render: () => <FocusResizeDemo />,
 	play: async ({ canvasElement }) => {
 		stripCommit.mockClear();
+
 		const canvas = within(canvasElement);
 		const frame = canvas.getByTestId("focus-resize");
+
 		await waitFor(() => {
 			const height = (
 				frame.querySelector("[data-voice-slot='focused']") as HTMLElement
 			).clientHeight;
+
 			expect(lastView("p:lou")).toEqual({ height, visible: true });
 			expect(lastView("p:tim")?.visible).toBe(true);
 		});
+
 		await expect(lastView("p:lis")).toBeUndefined();
+
 		const readout = canvas.getByTestId("strip-height");
 		const area = frame.querySelector("[data-voice-tiles]") as HTMLElement;
-		const resizer = () =>
-			canvas.queryByRole("separator", { name: VOICE_STRIP_COPY.resize });
+
+		const resizer = () => {
+			return canvas.queryByRole("separator", { name: VOICE_STRIP_COPY.resize });
+		};
+
 		const handle = await waitFor(() => {
 			const found = resizer();
+
 			if (!found) throw new Error("missing strip resizer");
+
 			return found;
 		});
-		const focusedTile = () =>
-			frame.querySelector("[data-voice-slot='focused']") as HTMLElement;
-		const stripTiles = () =>
-			Array.from(
+
+		const focusedTile = () => {
+			return frame.querySelector("[data-voice-slot='focused']") as HTMLElement;
+		};
+
+		const stripTiles = () => {
+			return Array.from(
 				frame.querySelectorAll<HTMLElement>("[data-voice-slot='strip']"),
 			);
-		const value = () => Number(handle.getAttribute("aria-valuenow"));
+		};
+
+		const value = () => {
+			return Number(handle.getAttribute("aria-valuenow"));
+		};
+
 		const root = document.documentElement.style;
 		const padding = Number.parseFloat(getComputedStyle(area).paddingTop);
+
 		const limit = Math.min(
 			MAX_VOICE_STRIP_HEIGHT,
 			Math.floor((area.clientHeight - padding * 2 - 12) / 2),
 		);
 
 		await expect(handle).toHaveAttribute("aria-orientation", "horizontal");
+
 		await expect(handle).toHaveAttribute(
 			"aria-valuemin",
 			String(MIN_VOICE_STRIP_HEIGHT),
 		);
+
 		await expect(handle).toHaveAttribute(
 			"aria-valuemax",
 			String(MAX_VOICE_STRIP_HEIGHT),
 		);
+
 		await expect(getComputedStyle(handle).cursor).toBe("row-resize");
 		await expect(readout).toHaveTextContent("Row height 88px");
+
 		await waitFor(() => {
 			const box = handle.getBoundingClientRect();
 			const bottom = focusedTile().getBoundingClientRect().bottom;
+
 			expect(Math.abs(box.top + box.height / 2 - bottom)).toBeLessThanOrEqual(
 				0.5,
 			);
@@ -718,28 +861,40 @@ export const FocusResize: Story = {
 		handle.focus();
 		await userEvent.keyboard("{ArrowUp}");
 		await expect(value()).toBe(DEFAULT_VOICE_STRIP_HEIGHT + 16);
+
 		await expect(stripCommit).toHaveBeenLastCalledWith(
 			DEFAULT_VOICE_STRIP_HEIGHT + 16,
 		);
+
 		await userEvent.keyboard("{ArrowDown}{ArrowDown}");
 		await expect(value()).toBe(DEFAULT_VOICE_STRIP_HEIGHT - 16);
-		for (let step = 0; step < 4; step++)
+
+		for (let step = 0; step < 4; step++) {
 			await userEvent.keyboard("{ArrowDown}");
+		}
+
 		await expect(value()).toBe(MIN_VOICE_STRIP_HEIGHT);
+
 		for (let step = 0; step < 20; step++) await userEvent.keyboard("{ArrowUp}");
+
 		await expect(value()).toBe(limit);
 		await userEvent.keyboard("{Home}");
 		await expect(value()).toBe(DEFAULT_VOICE_STRIP_HEIGHT);
 		handle.blur();
 
 		stripCommit.mockClear();
+
 		const startY = focusedTile().getBoundingClientRect().bottom;
+
 		dragPointer(handle, "pointerdown", startY);
 		await expect(handle).toHaveAttribute("data-resizing");
 		await expect(root.userSelect).toBe("none");
 		await expect(root.cursor).toBe("row-resize");
-		for (let offset = 1; offset <= 30; offset++)
+
+		for (let offset = 1; offset <= 30; offset++) {
 			dragPointer(window, "pointermove", startY - offset);
+		}
+
 		await expect(value()).toBe(DEFAULT_VOICE_STRIP_HEIGHT + 30);
 		await expect(stripCommit).not.toHaveBeenCalled();
 		dragPointer(window, "pointermove", startY + 400);
@@ -749,25 +904,33 @@ export const FocusResize: Story = {
 		dragPointer(window, "pointermove", startY - 40);
 		dragPointer(window, "pointerup", startY - 40);
 		await expect(stripCommit).toHaveBeenCalledTimes(1);
+
 		await expect(stripCommit).toHaveBeenLastCalledWith(
 			DEFAULT_VOICE_STRIP_HEIGHT + 40,
 		);
+
 		await expect(handle).not.toHaveAttribute("data-resizing");
 		await expect(root.userSelect).toBe("");
+
 		await expect(readout).toHaveTextContent(
 			`Row height ${DEFAULT_VOICE_STRIP_HEIGHT + 40}px`,
 		);
+
 		await waitFor(() => {
 			const focusedBox = focusedTile().getBoundingClientRect();
+
 			for (const tile of stripTiles()) {
 				const box = tile.getBoundingClientRect();
+
 				expect(Math.round(box.height)).toBe(DEFAULT_VOICE_STRIP_HEIGHT + 40);
 				expect(Math.round(box.top - focusedBox.bottom)).toBe(12);
 			}
 		});
 
 		stripCommit.mockClear();
+
 		const dragFrom = focusedTile().getBoundingClientRect().bottom;
+
 		dragPointer(handle, "pointerdown", dragFrom);
 		dragPointer(window, "pointermove", dragFrom + 20);
 		await expect(value()).toBe(DEFAULT_VOICE_STRIP_HEIGHT + 20);
@@ -778,55 +941,73 @@ export const FocusResize: Story = {
 
 		handle.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
 		await expect(value()).toBe(DEFAULT_VOICE_STRIP_HEIGHT);
+
 		await expect(stripCommit).toHaveBeenLastCalledWith(
 			DEFAULT_VOICE_STRIP_HEIGHT,
 		);
+
 		await expectNoLayoutIssues(frame);
 
 		const shownHeight = focusedTile().getBoundingClientRect().height;
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: VOICE_STRIP_COPY.hide }),
 		);
+
 		await expect(readout).toHaveTextContent("Row hidden");
 		await expect(resizer()).toBeNull();
+
 		await waitFor(() =>
 			expect(lastView("p:tim")).toEqual({ height: 0, visible: false }),
 		);
+
 		const keys = new Set(videoSizes.mock.calls.map((call) => call[0]));
+
 		for (const key of keys) {
 			const views = videoSizes.mock.calls
 				.filter((call) => call[0] === key)
 				.map((call) => JSON.stringify(call[1]));
-			for (let index = 1; index < views.length; index++)
+
+			for (let index = 1; index < views.length; index++) {
 				await expect(views[index]).not.toBe(views[index - 1]);
+			}
 		}
-		for (const tile of stripTiles())
+
+		for (const tile of stripTiles()) {
 			await expect(tile.getBoundingClientRect().height).toBe(0);
+		}
+
 		await waitFor(() => {
 			const width = area.clientWidth - padding * 2;
 			const height = area.clientHeight - padding * 2;
 			const fullWidth = Math.floor(Math.min(width, (height * 16) / 9));
 			const box = focusedTile().getBoundingClientRect();
+
 			expect(box.width).toBe(fullWidth);
 			expect(box.height).toBe(Math.floor((fullWidth * 9) / 16));
 			expect(box.height).toBeGreaterThanOrEqual(shownHeight);
 		});
+
 		const showButton = canvas.getByRole("button", {
 			name: VOICE_STRIP_COPY.show,
 		});
+
 		const focusedBox = focusedTile().getBoundingClientRect();
 		const toggleBox = showButton.getBoundingClientRect();
+
 		await expect(toggleBox.right).toBeCloseTo(focusedBox.right - 8, 0);
 		await expect(toggleBox.top).toBeCloseTo(focusedBox.top + 8, 0);
 		await expectNoLayoutIssues(frame);
 		await userEvent.click(showButton);
 		await expect(readout).toHaveTextContent("Row height 88px");
+
 		await waitFor(() =>
 			expect(focusedTile().getBoundingClientRect().height).toBeCloseTo(
 				shownHeight,
 				0,
 			),
 		);
+
 		await expect(stripTiles().length).toBe(5);
 		await expect(resizer()).not.toBeNull();
 	},
@@ -836,6 +1017,7 @@ const join = { onJoin: fn(), onOpenChat: fn(), onOpenSettings: fn() };
 
 const JoinDemo = (props: { participants?: VoiceParticipant[] }) => {
 	const [joinMuted, setJoinMuted] = createSignal(false);
+
 	return (
 		<VoiceJoinPanel
 			channelName="Hangout"
@@ -870,27 +1052,35 @@ export const JoinPanels: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		join.onJoin.mockClear();
+
 		const empty = within(within(canvasElement).getByTestId("join-empty"));
+
 		await expect(
 			empty.getByText(
 				"This voice channel is empty. Join to get the conversation started!",
 			),
 		).toBeInTheDocument();
+
 		const toggle = empty.getByRole("button", { name: "Join muted" });
+
 		await expect(toggle).toHaveAttribute("aria-pressed", "false");
 		await userEvent.click(toggle);
 		await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
 		await expect(toggle.querySelector("[data-slashed]")).toHaveAttribute(
 			"data-slashed",
 			"on",
 		);
+
 		await userEvent.click(empty.getByRole("button", { name: "Join voice" }));
 		await expect(join.onJoin).toHaveBeenCalledTimes(1);
 
 		const full = within(within(canvasElement).getByTestId("join-full"));
 		const list = full.getByRole("list", { name: "In Hangout" });
+
 		await expect(within(list).getAllByRole("listitem")).toHaveLength(3);
 		await expect(list.querySelector("[data-speaking]")).toBeNull();
+
 		await expect(
 			full.getAllByRole("img", { name: "Muted" }).length,
 		).toBeGreaterThan(0);
@@ -902,15 +1092,21 @@ const openRosterParticipant = fn();
 export const StableAvatars: Story = {
 	render: () => {
 		const [speaking, setSpeaking] = createSignal(false);
-		const tiles = (): VoiceTileData[] =>
-			people.slice(0, 3).map((person, index) => ({
+
+		const tiles = (): VoiceTileData[] => {
+			return people.slice(0, 3).map((person, index) => ({
 				...person,
 				speaking: index === 0 && speaking(),
 			}));
-		const roster = (): VoiceParticipant[] => [
-			...tiles(),
-			{ id: "did:plc:loading", name: "did:plc:loading", pending: true },
-		];
+		};
+
+		const roster = (): VoiceParticipant[] => {
+			return [
+				...tiles(),
+				{ id: "did:plc:loading", name: "did:plc:loading", pending: true },
+			];
+		};
+
 		return (
 			<Screen class="flex flex-col gap-3">
 				<button type="button" onClick={() => setSpeaking((on) => !on)}>
@@ -931,25 +1127,39 @@ export const StableAvatars: Story = {
 		const canvas = within(canvasElement);
 		const stage = canvas.getByTestId("stage");
 		const list = canvas.getByRole("list", { name: "In Hangout" });
-		const stageImages = () => Array.from(stage.querySelectorAll("img"));
-		const rosterImages = () => Array.from(list.querySelectorAll("img"));
+
+		const stageImages = () => {
+			return Array.from(stage.querySelectorAll("img"));
+		};
+
+		const rosterImages = () => {
+			return Array.from(list.querySelectorAll("img"));
+		};
+
 		await waitFor(() => expect(stageImages().length).toBeGreaterThan(0));
+
 		const stageBefore = stageImages();
 		const rosterBefore = rosterImages();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Toggle speaking" }),
 		);
+
 		await waitFor(() =>
 			expect(stage.querySelector("[data-speaking]")).not.toBeNull(),
 		);
+
 		await expect(stageImages()).toEqual(stageBefore);
 		await expect(rosterImages()).toEqual(rosterBefore);
 		await expect(list.querySelector("[data-pending]")).not.toBeNull();
 		await expect(list.textContent).not.toContain("did:plc:loading");
+
 		const first = people[0] as VoiceParticipant;
+
 		await userEvent.click(
 			within(list).getByRole("button", { name: new RegExp(first.name) }),
 		);
+
 		await expect(openRosterParticipant).toHaveBeenCalledWith(first.id);
 		await expectNoLayoutIssues(list as HTMLElement);
 	},
@@ -970,11 +1180,13 @@ export const JoinDrawer: Story = {
 	),
 	play: async () => {
 		const dialog = await screen.findByRole("dialog", { name: "Join Hangout" });
+
 		await waitFor(() =>
 			expect(
 				within(dialog).getByRole("button", { name: "Join voice" }),
 			).toBeVisible(),
 		);
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -989,10 +1201,14 @@ const MorphDemo = (props: { participants: VoiceParticipant[] }) => {
 	const [deafened, setDeafened] = createSignal(false);
 	const [cameraOn, setCameraOn] = createSignal(false);
 	const self: VoiceParticipant = { id: "you", name: "You", presence: "online" };
-	const tiles = (): VoiceTileData[] => [
-		...props.participants,
-		{ ...self, muted: muted(), deafened: deafened() },
-	];
+
+	const tiles = (): VoiceTileData[] => {
+		return [
+			...props.participants,
+			{ ...self, muted: muted(), deafened: deafened() },
+		];
+	};
+
 	return (
 		<Screen>
 			<button type="button" onClick={() => setOpen(true)}>
@@ -1053,22 +1269,26 @@ const MorphDemo = (props: { participants: VoiceParticipant[] }) => {
 	);
 };
 
-const settledHeight = async (element: HTMLElement, expected: number) =>
-	waitFor(
+const settledHeight = async (element: HTMLElement, expected: number) => {
+	return waitFor(
 		() => {
 			expect(element.hasAttribute("data-height-transition")).toBe(false);
+
 			expect(
 				Math.abs(element.getBoundingClientRect().height - expected),
 			).toBeLessThan(1);
 		},
 		{ timeout: 3000 },
 	);
+};
 
 export const DrawerMorph: Story = {
 	render: () => <MorphDemo participants={[]} />,
 	play: async () => {
 		morphLeave.mockClear();
+
 		const prompt = await screen.findByRole("dialog", { name: "Join Hangout" });
+
 		await waitFor(() =>
 			expect(
 				within(prompt).getByText(
@@ -1076,33 +1296,46 @@ export const DrawerMorph: Story = {
 				),
 			).toBeVisible(),
 		);
+
 		await expectNoLayoutIssues(prompt);
+
 		await expect(prompt.getBoundingClientRect().height).toBeLessThan(
 			window.innerHeight / 2,
 		);
+
 		const micToggle = within(prompt).getByRole("button", {
 			name: "Join muted",
 		});
+
 		await userEvent.click(micToggle);
 		await expect(micToggle).toHaveAttribute("aria-pressed", "true");
+
 		await userEvent.click(
 			within(prompt).getByRole("button", { name: "Join voice" }),
 		);
+
 		const call = await screen.findByRole("dialog", { name: "Voice call" });
+
 		await expect(call).toBe(prompt);
 		await expect(call).toHaveAttribute("data-fill");
 		await settledHeight(call, window.innerHeight);
+
 		await expect(
 			within(call).getByRole("button", { name: "Unmute" }),
 		).toHaveAttribute("aria-pressed", "true");
+
 		const tile = call.querySelector("[data-voice-tile]") as HTMLElement;
 		const box = tile.getBoundingClientRect();
+
 		await expect(Math.abs(box.width - box.height)).toBeLessThan(1);
 		await expectNoLayoutIssues(call);
+
 		await userEvent.click(
 			within(call).getByRole("button", { name: "Leave call" }),
 		);
+
 		await expect(morphLeave).toHaveBeenCalledTimes(1);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog", { name: "Voice call" })).toBeNull(),
 		);
@@ -1113,27 +1346,37 @@ export const DrawerMorphCrowded: Story = {
 	render: () => <MorphDemo participants={people.slice(0, 5)} />,
 	play: async () => {
 		const prompt = await screen.findByRole("dialog", { name: "Join Hangout" });
+
 		await waitFor(() =>
 			expect(prompt.querySelectorAll("[data-voice-participant]").length).toBe(
 				5,
 			),
 		);
+
 		await expectNoLayoutIssues(prompt);
+
 		await userEvent.click(
 			within(prompt).getByRole("button", { name: "Join voice" }),
 		);
+
 		const call = await screen.findByRole("dialog", { name: "Voice call" });
+
 		await settledHeight(call, window.innerHeight);
+
 		await waitFor(() =>
 			expect(call.querySelectorAll("[data-voice-tile]").length).toBe(6),
 		);
+
 		await expect(
 			call.querySelector("[data-voice-grid]")?.getAttribute("data-columns"),
 		).toBe("2");
+
 		await expectNoLayoutIssues(call);
+
 		await userEvent.click(
 			within(call).getByRole("button", { name: "Minimize call" }),
 		);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog", { name: "Voice call" })).toBeNull(),
 		);
@@ -1145,6 +1388,7 @@ const CallDemo = () => {
 	const [deafened, setDeafened] = createSignal(false);
 	const [cameraOn, setCameraOn] = createSignal(false);
 	const [focused, setFocused] = createSignal<string | null>(null);
+
 	return (
 		<HapticsProvider haptics={haptics}>
 			<div class="h-dvh">
@@ -1173,12 +1417,16 @@ export const MobileCallScreen: Story = {
 	render: () => <CallDemo />,
 	play: async ({ canvasElement }) => {
 		toggles.leave.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("toolbar", { name: "Call controls" }),
 		).toBeInTheDocument();
+
 		await userEvent.click(canvas.getByRole("button", { name: "Leave call" }));
 		await expect(toggles.leave).toHaveBeenCalledTimes(1);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Hangout" }),
 		).toBeVisible();
@@ -1209,14 +1457,19 @@ export const SmallPhoneCallControls: Story = {
 		const toolbar = within(canvasElement).getByRole("toolbar", {
 			name: "Call controls",
 		});
+
 		await expect(within(toolbar).getAllByRole("button")).toHaveLength(6);
 		await expectNoLayoutIssues(toolbar);
+
 		const bar = toolbar.getBoundingClientRect();
+
 		for (const button of within(toolbar).getAllByRole("button")) {
 			const box = button.getBoundingClientRect();
+
 			await expect(box.left).toBeGreaterThanOrEqual(bar.left - 0.5);
 			await expect(box.right).toBeLessThanOrEqual(bar.right + 0.5);
 		}
+
 		await expect(bar.right).toBeLessThanOrEqual(window.innerWidth);
 	},
 };
@@ -1284,18 +1537,24 @@ export const StatusPanel: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		disconnect.mockClear();
+
 		const canvas = within(canvasElement);
 		const excellent = within(canvas.getByTestId("status-connected-excellent"));
+
 		await expect(excellent.getByRole("status")).toHaveTextContent(
 			"Voice connected",
 		);
+
 		await expect(
 			excellent.getByText("Hangout · Colibri Social Flock"),
 		).toBeVisible();
+
 		await userEvent.click(
 			excellent.getByRole("button", { name: "Disconnect" }),
 		);
+
 		await expect(disconnect).toHaveBeenCalledTimes(1);
+
 		await expect(
 			within(canvas.getByTestId("status-reconnecting-lost")).getByRole(
 				"status",
@@ -1319,17 +1578,22 @@ export const StatusPanel: Story = {
 				.querySelector("[data-quality-tile] svg")
 				?.getAttribute("class") ?? "",
 		).not.toContain("ui-spin");
+
 		await expect(
 			within(canvas.getByTestId("status-disconnected-lost")).getByRole(
 				"status",
 			),
 		).toHaveTextContent("Voice disconnected");
+
 		const server = within(canvas.getByTestId("status-server"));
+
 		const serverMic = server.getByRole("button", {
 			name: "Muted by a moderator",
 		});
+
 		await expect(serverMic).toHaveAttribute("aria-disabled", "true");
 		await userEvent.hover(serverMic);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -1337,16 +1601,19 @@ export const StatusPanel: Story = {
 				),
 			{ timeout: 3000 },
 		);
+
 		await userEvent.unhover(serverMic);
 	},
 };
 
-const SizeRow = (props: { real: JSX.Element; skeleton: JSX.Element }) => (
-	<div class="flex flex-col gap-2">
-		<div data-real="">{props.real}</div>
-		<div data-skeleton-copy="">{props.skeleton}</div>
-	</div>
-);
+const SizeRow = (props: { real: JSX.Element; skeleton: JSX.Element }) => {
+	return (
+		<div class="flex flex-col gap-2">
+			<div data-real="">{props.real}</div>
+			<div data-skeleton-copy="">{props.skeleton}</div>
+		</div>
+	);
+};
 
 export const SkeletonParity: Story = {
 	parameters: { viewport: { defaultViewport: "responsive" } },
@@ -1393,12 +1660,16 @@ export const SkeletonParity: Story = {
 	play: async ({ canvasElement }) => {
 		for (const id of ["pair-row", "pair-tile", "pair-status"]) {
 			const pair = within(canvasElement).getByTestId(id);
+
 			const real = (pair.querySelector("[data-real]") as HTMLElement)
 				.firstElementChild as HTMLElement;
+
 			const copy = (pair.querySelector("[data-skeleton-copy]") as HTMLElement)
 				.firstElementChild as HTMLElement;
+
 			const a = real.getBoundingClientRect();
 			const b = copy.getBoundingClientRect();
+
 			await expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(1);
 			await expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
 		}
@@ -1409,6 +1680,7 @@ const manyPeople: VoiceParticipant[] = Array.from(
 	{ length: 12 },
 	(_, index) => {
 		const base = people[index % people.length] as VoiceParticipant;
+
 		return {
 			...base,
 			id: `${base.id}-${index}`,
@@ -1422,24 +1694,32 @@ const insideTile = (
 	padding: number,
 ): { avatar: boolean; label: boolean } => {
 	const box = tile.getBoundingClientRect();
+
 	const avatar = tile
 		.querySelector("[data-tile-avatar-area] > span")
 		?.getBoundingClientRect();
+
 	const label = tile
 		.querySelector("[data-tile-label]")
 		?.getBoundingClientRect();
-	const within = (rect: DOMRect | undefined, inset: number) =>
-		!!rect &&
-		rect.left >= box.left + inset - 0.5 &&
-		rect.right <= box.right - inset + 0.5 &&
-		rect.top >= box.top + inset - 0.5 &&
-		rect.bottom <= box.bottom - inset + 0.5;
+
+	const within = (rect: DOMRect | undefined, inset: number) => {
+		return (
+			!!rect &&
+			rect.left >= box.left + inset - 0.5 &&
+			rect.right <= box.right - inset + 0.5 &&
+			rect.top >= box.top + inset - 0.5 &&
+			rect.bottom <= box.bottom - inset + 0.5
+		);
+	};
+
 	return { avatar: within(avatar, padding), label: within(label, 0) };
 };
 
 const TinyFocusDemo = () => {
 	const tiles = tilesFor(5);
 	const [focused, setFocused] = createSignal<string | null>("p:lou");
+
 	return (
 		<div
 			data-testid="tiny-focus"
@@ -1478,30 +1758,42 @@ export const TileAvatarFit: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const grid = canvas.getByTestId("tiny-grid");
+
 		await waitFor(() => {
 			const tiles = grid.querySelectorAll("[data-voice-tile]");
+
 			expect(tiles.length).toBe(7);
+
 			for (const tile of tiles) {
 				const fit = insideTile(tile, 12);
+
 				expect(fit.avatar).toBe(true);
 				expect(fit.label).toBe(true);
 			}
 		});
+
 		const strip = canvas.getByTestId("tiny-focus");
+
 		await waitFor(() => {
 			const tiles = strip.querySelectorAll("[data-voice-slot='strip']");
+
 			expect(tiles.length).toBe(4);
+
 			for (const tile of tiles) {
 				expect(insideTile(tile, 8).avatar).toBe(true);
 			}
 		});
+
 		await expectNoLayoutIssues(grid);
+
 		await expectNoLayoutIssues(
 			strip.querySelector("[data-voice-slot='focused']") as HTMLElement,
 		);
+
 		const large = canvas
 			.getByTestId("large-tile")
 			.querySelector("[data-tile-avatar-area] > span") as HTMLElement;
+
 		await waitFor(() =>
 			expect(Math.round(large.getBoundingClientRect().width)).toBe(88),
 		);
@@ -1510,25 +1802,36 @@ export const TileAvatarFit: Story = {
 
 const animatedAvatar = (() => {
 	const size = 256;
+
 	const palette = [
 		[142, 81, 255],
 		[255, 255, 255],
 	];
+
 	const encoder = GIFEncoder();
+
 	for (let frame = 0; frame < 2; frame++) {
 		const index = new Uint8Array(size * size);
-		for (let pixel = 0; pixel < index.length; pixel++)
+
+		for (let pixel = 0; pixel < index.length; pixel++) {
 			index[pixel] = (pixel % size) / size < (frame + 1) / 3 ? 1 : 0;
+		}
+
 		encoder.writeFrame(index, size, size, { palette, delay: 120 });
 	}
+
 	encoder.finish();
+
 	let binary = "";
+
 	for (const byte of encoder.bytes()) binary += String.fromCharCode(byte);
+
 	return `data:image/gif;base64,${btoa(binary)}`;
 })();
 
 const GrowingAvatarTile = () => {
 	const [large, setLarge] = createSignal(false);
+
 	return (
 		<Screen>
 			<Label>Tile that grows after its animated avatar loads</Label>
@@ -1550,8 +1853,11 @@ const GrowingAvatarTile = () => {
 	);
 };
 
-const pausedFrame = (root: HTMLElement) =>
-	root.querySelector<HTMLCanvasElement>('canvas[data-animated-image="paused"]');
+const pausedFrame = (root: HTMLElement) => {
+	return root.querySelector<HTMLCanvasElement>(
+		'canvas[data-animated-image="paused"]',
+	);
+};
 
 export const SharpAnimatedAvatar: Story = {
 	name: "Sharp animated avatar",
@@ -1559,16 +1865,22 @@ export const SharpAnimatedAvatar: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const tile = canvas.getByTestId("animated-avatar-tile");
+
 		const small = await waitFor(
 			() => {
 				const width = pausedFrame(tile)?.width ?? 0;
+
 				expect(width).toBeGreaterThan(0);
+
 				return width;
 			},
 			{ timeout: 3000 },
 		);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Grow tile" }));
+
 		const expected = Math.min(256, Math.round(88 * devicePixelRatio));
+
 		await expect(expected).toBeGreaterThan(small);
 		await waitFor(() => expect(pausedFrame(tile)?.width).toBe(expected));
 	},
@@ -1576,10 +1888,11 @@ export const SharpAnimatedAvatar: Story = {
 
 const setInsets = (insets: Record<string, number> | null) => {
 	const style = document.documentElement.style;
+
 	for (const side of ["top", "bottom", "left", "right"]) {
-		if (insets)
+		if (insets) {
 			style.setProperty(`--safe-area-${side}`, `${insets[side] ?? 0}px`);
-		else style.removeProperty(`--safe-area-${side}`);
+		} else style.removeProperty(`--safe-area-${side}`);
 	}
 };
 
@@ -1598,50 +1911,70 @@ export const JoinDrawerCrowded: Story = {
 	),
 	play: async () => {
 		setInsets({ top: 62, bottom: 34 });
+
 		try {
 			const dialog = await screen.findByRole("dialog", { name: "Join Lounge" });
+
 			const joinButton = within(dialog).getByRole("button", {
 				name: "Join voice",
 			});
+
 			const chat = within(dialog).getByRole("button", { name: "Open chat" });
+
 			await waitFor(() => {
 				const join = joinButton.getBoundingClientRect();
+
 				expect(join.height).toBeGreaterThan(0);
 				expect(join.bottom).toBeLessThanOrEqual(window.innerHeight - 34 + 0.5);
 				expect(join.top).toBeGreaterThanOrEqual(62);
+
 				expect(chat.getBoundingClientRect().right).toBeLessThanOrEqual(
 					window.innerWidth + 0.5,
 				);
 			});
+
 			const list = dialog.querySelector(
 				"[data-voice-join-list]",
 			) as HTMLElement;
+
 			await expect(list.querySelectorAll("li").length).toBe(12);
+
 			const scroller = dialog.querySelector(
 				"[data-drawer-scroll]",
 			) as HTMLElement;
+
 			scroller.scrollTop = scroller.scrollHeight;
+
 			await waitFor(() => {
 				const join = joinButton.getBoundingClientRect();
+
 				expect(join.bottom).toBeLessThanOrEqual(window.innerHeight - 34 + 0.5);
 			});
+
 			const footer = dialog.querySelector(
 				"[data-drawer-footer]",
 			) as HTMLElement;
+
 			await expect(footer).not.toBeNull();
 			await expect(footer.contains(joinButton)).toBe(true);
 			await expect(scroller.contains(footer)).toBe(false);
+
 			const footerBox = footer.getBoundingClientRect();
 			const scrollBox = scroller.getBoundingClientRect();
+
 			await expect(scrollBox.bottom).toBeLessThanOrEqual(footerBox.top + 0.5);
+
 			const sampleXs = [
 				footerBox.left + 24,
 				footerBox.left + footerBox.width / 2,
 			];
+
 			for (let y = footerBox.top + 1; y < window.innerHeight; y += 6) {
 				for (const x of sampleXs) {
 					const hit = document.elementFromPoint(x, y);
+
 					if (!hit) continue;
+
 					await expect(hit.closest("[data-voice-participant]")).toBeNull();
 					await expect(list.contains(hit)).toBe(false);
 				}
@@ -1663,10 +1996,12 @@ export const JoinPanelNarrow: Story = {
 	play: async ({ canvasElement }) => {
 		const box = within(canvasElement).getByTestId("narrow-join");
 		const frame = box.getBoundingClientRect();
+
 		for (const name of ["Join muted", "Join voice", "Open chat"]) {
 			const rect = within(box)
 				.getByRole("button", { name })
 				.getBoundingClientRect();
+
 			await expect(rect.left).toBeGreaterThanOrEqual(frame.left - 0.5);
 			await expect(rect.right).toBeLessThanOrEqual(frame.right + 0.5);
 		}
@@ -1695,10 +2030,13 @@ export const StatusPanelOpensCall: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		openCall.mockClear();
+
 		const canvas = within(canvasElement);
+
 		const link = canvas.getByRole("button", {
 			name: "Open call, Hangout · Colibri Social Flock",
 		});
+
 		await userEvent.click(link);
 		await expect(openCall).toHaveBeenCalledTimes(1);
 		link.focus();
@@ -1739,23 +2077,30 @@ export const StatusPanelQualityDetails: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		qualityClick.mockClear();
+
 		const canvas = within(canvasElement);
+
 		const tile = within(canvas.getByTestId("clickable")).getByRole("button", {
 			name: "Connection details, 42 ms",
 		});
+
 		await expect(tile).toHaveAttribute("data-clickable");
 		await expect(getComputedStyle(tile).cursor).toBe("pointer");
 		await userEvent.hover(tile);
+
 		await waitFor(
 			() => expect(screen.getByRole("tooltip")).toHaveTextContent("42 ms"),
 			{ timeout: 3000 },
 		);
+
 		await userEvent.click(tile);
 		await expect(qualityClick).toHaveBeenCalledTimes(1);
 		await userEvent.unhover(tile);
+
 		const plain = within(canvas.getByTestId("plain")).getByRole("button", {
 			name: "Connection: 42 ms",
 		});
+
 		await expect(plain).not.toHaveAttribute("data-clickable");
 		await expect(getComputedStyle(plain).cursor).toBe("default");
 		tile.focus();
@@ -1776,9 +2121,12 @@ export const LandscapeStage: Story = {
 		const tiles = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-voice-tile]"),
 		);
+
 		await expect(tiles.length).toBe(4);
+
 		await waitFor(() => {
 			const rect = (tiles[0] as HTMLElement).getBoundingClientRect();
+
 			expect(rect.height).toBeGreaterThan(100);
 			expect(rect.width / rect.height).toBeCloseTo(16 / 9, 1);
 		});
@@ -1787,6 +2135,7 @@ export const LandscapeStage: Story = {
 
 const ChatToggleDemo = () => {
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<Screen class="flex flex-col gap-6 bg-popover p-4 text-foreground">
 			<div data-testid="join-actions" class="w-[360px]">
@@ -1818,22 +2167,29 @@ export const ChatToggle: Story = {
 		const join = within(canvas.getByTestId("join-actions"));
 		const controls = within(canvas.getByTestId("call-controls"));
 		const joinChat = join.getByRole("button", { name: "Open chat" });
+
 		await expect(joinChat).toHaveAttribute("aria-pressed", "false");
 		await expect(joinChat).toHaveAttribute("data-tone", "default");
 		await userEvent.click(joinChat);
+
 		for (const scope of [join, controls]) {
 			const close = scope.getByRole("button", { name: "Close chat" });
+
 			await expect(close).toHaveAttribute("aria-pressed", "true");
 			await expect(close).toHaveAttribute("data-tone", "active");
+
 			await expect(getComputedStyle(close).backgroundColor).not.toBe(
 				getComputedStyle(scope.getAllByRole("button")[0] as HTMLElement)
 					.backgroundColor,
 			);
 		}
+
 		await userEvent.click(controls.getByRole("button", { name: "Close chat" }));
+
 		await expect(
 			join.getByRole("button", { name: "Open chat" }),
 		).toHaveAttribute("aria-pressed", "false");
+
 		await expect(
 			controls.getByRole("button", { name: "Open chat" }),
 		).toBeInTheDocument();
@@ -1858,31 +2214,33 @@ const RestrictedCall = (
 		chatAvailable?: boolean;
 		screenShare?: boolean;
 	},
-) => (
-	<HapticsProvider haptics={haptics}>
-		<div class="fixed inset-0">
-			<CallScreen
-				channelName={props.channelName ?? "Hangout"}
-				tiles={tilesFor(3)}
-				micDenied={props.micDenied}
-				listenDenied={props.listenDenied}
-				cameraDenied={props.cameraDenied}
-				screenshareDenied={props.screenshareDenied}
-				chatAvailable={props.chatAvailable}
-				onToggleMute={restrictedToggles.mute}
-				onToggleDeafen={restrictedToggles.deafen}
-				onToggleCamera={restrictedToggles.camera}
-				onToggleScreenShare={
-					props.screenShare ? restrictedToggles.screen : undefined
-				}
-				onOpenChat={restrictedToggles.chat}
-				onLeave={() => {}}
-				onClose={() => {}}
-				onOpenSettings={() => {}}
-			/>
-		</div>
-	</HapticsProvider>
-);
+) => {
+	return (
+		<HapticsProvider haptics={haptics}>
+			<div class="fixed inset-0">
+				<CallScreen
+					channelName={props.channelName ?? "Hangout"}
+					tiles={tilesFor(3)}
+					micDenied={props.micDenied}
+					listenDenied={props.listenDenied}
+					cameraDenied={props.cameraDenied}
+					screenshareDenied={props.screenshareDenied}
+					chatAvailable={props.chatAvailable}
+					onToggleMute={restrictedToggles.mute}
+					onToggleDeafen={restrictedToggles.deafen}
+					onToggleCamera={restrictedToggles.camera}
+					onToggleScreenShare={
+						props.screenShare ? restrictedToggles.screen : undefined
+					}
+					onOpenChat={restrictedToggles.chat}
+					onLeave={() => {}}
+					onClose={() => {}}
+					onOpenSettings={() => {}}
+				/>
+			</div>
+		</HapticsProvider>
+	);
+};
 
 const expectDeniedControl = async (
 	canvasElement: HTMLElement,
@@ -1893,23 +2251,29 @@ const expectDeniedControl = async (
 	const controls = within(
 		within(canvasElement).getByRole("toolbar", { name: "Call controls" }),
 	);
+
 	const button = controls.getByRole("button", { name: label });
+
 	await expect(button).toHaveAttribute("aria-disabled", "true");
 	await expect(button).toHaveAttribute("data-tone", "server");
 	await userEvent.click(button);
 	await expect(toggle).not.toHaveBeenCalled();
 	await userEvent.hover(button);
+
 	await waitFor(
 		() => expect(screen.getByRole("tooltip")).toHaveTextContent(tooltip),
 		{ timeout: 3000 },
 	);
+
 	await userEvent.unhover(button);
 };
 
 const expectCallLayout = async (canvasElement: HTMLElement) => {
 	const call = canvasElement.querySelector("[data-call-screen]");
+
 	await expect(call).not.toBeNull();
 	await expectNoLayoutIssues(call as HTMLElement);
+
 	await expectNoLayoutIssues(
 		canvasElement.querySelector("[data-call-controls]") as HTMLElement,
 	);
@@ -1920,12 +2284,14 @@ export const SpeakDenied: Story = {
 	render: () => <RestrictedCall micDenied />,
 	play: async ({ canvasElement }) => {
 		clearRestrictedToggles();
+
 		await expectDeniedControl(
 			canvasElement,
 			CALL_PERMISSION_COPY.speakLabel,
 			CALL_PERMISSION_COPY.speakTooltip,
 			restrictedToggles.mute,
 		);
+
 		await expectCallLayout(canvasElement);
 	},
 };
@@ -1935,12 +2301,14 @@ export const ListenDenied: Story = {
 	render: () => <RestrictedCall listenDenied />,
 	play: async ({ canvasElement }) => {
 		clearRestrictedToggles();
+
 		await expectDeniedControl(
 			canvasElement,
 			CALL_PERMISSION_COPY.listenLabel,
 			CALL_PERMISSION_COPY.listenTooltip,
 			restrictedToggles.deafen,
 		);
+
 		await expectCallLayout(canvasElement);
 	},
 };
@@ -1950,12 +2318,14 @@ export const CameraDenied: Story = {
 	render: () => <RestrictedCall cameraDenied />,
 	play: async ({ canvasElement }) => {
 		clearRestrictedToggles();
+
 		await expectDeniedControl(
 			canvasElement,
 			CALL_PERMISSION_COPY.cameraLabel,
 			CALL_PERMISSION_COPY.cameraTooltip,
 			restrictedToggles.camera,
 		);
+
 		await expectCallLayout(canvasElement);
 	},
 };
@@ -1966,12 +2336,14 @@ export const ScreenShareDenied: Story = {
 	render: () => <RestrictedCall screenShare screenshareDenied />,
 	play: async ({ canvasElement }) => {
 		clearRestrictedToggles();
+
 		await expectDeniedControl(
 			canvasElement,
 			CALL_PERMISSION_COPY.screenshareLabel,
 			CALL_PERMISSION_COPY.screenshareTooltip,
 			restrictedToggles.screen,
 		);
+
 		await expectCallLayout(canvasElement);
 	},
 };
@@ -1991,6 +2363,7 @@ export const AllDenied: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		clearRestrictedToggles();
+
 		const denied = [
 			[
 				CALL_PERMISSION_COPY.speakLabel,
@@ -2013,6 +2386,7 @@ export const AllDenied: Story = {
 				restrictedToggles.screen,
 			],
 		] as const;
+
 		for (const [label, tooltip, toggle] of denied) {
 			await expectDeniedControl(canvasElement, label, tooltip, toggle);
 		}
@@ -2020,6 +2394,7 @@ export const AllDenied: Story = {
 		await expect(
 			within(canvasElement).queryByRole("button", { name: "Open chat" }),
 		).toBeNull();
+
 		await expectCallLayout(canvasElement);
 	},
 };
@@ -2028,43 +2403,49 @@ const expectNoChatEntry = async (canvasElement: HTMLElement) => {
 	const toolbar = within(canvasElement).getByRole("toolbar", {
 		name: "Call controls",
 	});
+
 	await expect(
 		within(toolbar).queryByRole("button", { name: /chat/i }),
 	).toBeNull();
+
 	const buttons = within(toolbar).getAllByRole("button");
 	const rects = buttons.map((button) => button.getBoundingClientRect());
+
 	const gaps = rects
 		.slice(1)
 		.map((rect, index) => rect.left - (rects[index] as DOMRect).right);
+
 	for (const gap of gaps) {
 		await expect(Math.abs(gap - (gaps[0] as number))).toBeLessThan(1);
 	}
 };
 
-const NoChatDemo = () => (
-	<Screen>
-		<Label>Call without chat</Label>
-		<div data-testid="no-chat-controls">
-			<CallControls
-				chatAvailable={false}
-				onToggleMute={() => {}}
-				onToggleDeafen={() => {}}
-				onToggleCamera={() => {}}
-				onOpenChat={restrictedToggles.chat}
-				onLeave={() => {}}
-			/>
-		</div>
-		<Label>Join without chat</Label>
-		<div data-testid="no-chat-join">
-			<VoiceJoinActions
-				chatAvailable={false}
-				onJoin={() => {}}
-				onJoinMutedChange={() => {}}
-				onOpenChat={restrictedToggles.chat}
-			/>
-		</div>
-	</Screen>
-);
+const NoChatDemo = () => {
+	return (
+		<Screen>
+			<Label>Call without chat</Label>
+			<div data-testid="no-chat-controls">
+				<CallControls
+					chatAvailable={false}
+					onToggleMute={() => {}}
+					onToggleDeafen={() => {}}
+					onToggleCamera={() => {}}
+					onOpenChat={restrictedToggles.chat}
+					onLeave={() => {}}
+				/>
+			</div>
+			<Label>Join without chat</Label>
+			<div data-testid="no-chat-join">
+				<VoiceJoinActions
+					chatAvailable={false}
+					onJoin={() => {}}
+					onJoinMutedChange={() => {}}
+					onOpenChat={restrictedToggles.chat}
+				/>
+			</div>
+		</Screen>
+	);
+};
 
 export const NoChat: Story = {
 	name: "No chat",
@@ -2072,24 +2453,31 @@ export const NoChat: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const controls = canvas.getByTestId("no-chat-controls");
+
 		await expectNoChatEntry(controls);
 		await expectNoLayoutIssues(controls);
+
 		const join = canvas.getByTestId("no-chat-join");
+
 		await expect(
 			within(join).queryByRole("button", { name: /chat/i }),
 		).toBeNull();
+
 		const joinButton = within(join).getByRole("button", {
 			name: "Join voice",
 		});
+
 		const actions = join.querySelector(
 			"[data-voice-join-actions]",
 		) as HTMLElement;
+
 		await expect(
 			Math.abs(
 				joinButton.getBoundingClientRect().right -
 					actions.getBoundingClientRect().right,
 			),
 		).toBeLessThan(1);
+
 		await expectNoLayoutIssues(join);
 	},
 };
@@ -2110,37 +2498,41 @@ export const MovedIntoHiddenChannel: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Staff room" }),
 		).toBeVisible();
+
 		await expect(canvas.getByRole("button", { name: "Mute" })).toBeEnabled();
 		await expectNoChatEntry(canvasElement);
 		await expectCallLayout(canvasElement);
 	},
 };
 
-const DeniedStatusPanel = () => (
-	<Screen class="flex min-h-dvh flex-col gap-4 bg-background p-4 text-foreground">
-		<div data-testid="status-denied" class="w-72 rounded-control-lg bg-card">
-			<VoiceStatusPanel
-				state="connected"
-				quality="excellent"
-				latency={30}
-				channelName="Hangout"
-				spaceName="Colibri Social Flock"
-				micDenied
-				listenDenied
-				cameraDenied
-				screenshareDenied
-				onDisconnect={() => {}}
-				onToggleMute={restrictedToggles.mute}
-				onToggleDeafen={restrictedToggles.deafen}
-				onToggleCamera={restrictedToggles.camera}
-				onToggleScreenShare={restrictedToggles.screen}
-			/>
-		</div>
-	</Screen>
-);
+const DeniedStatusPanel = () => {
+	return (
+		<Screen class="flex min-h-dvh flex-col gap-4 bg-background p-4 text-foreground">
+			<div data-testid="status-denied" class="w-72 rounded-control-lg bg-card">
+				<VoiceStatusPanel
+					state="connected"
+					quality="excellent"
+					latency={30}
+					channelName="Hangout"
+					spaceName="Colibri Social Flock"
+					micDenied
+					listenDenied
+					cameraDenied
+					screenshareDenied
+					onDisconnect={() => {}}
+					onToggleMute={restrictedToggles.mute}
+					onToggleDeafen={restrictedToggles.deafen}
+					onToggleCamera={restrictedToggles.camera}
+					onToggleScreenShare={restrictedToggles.screen}
+				/>
+			</div>
+		</Screen>
+	);
+};
 
 export const StatusPanelDenied: Story = {
 	name: "Status panel denied",
@@ -2148,7 +2540,9 @@ export const StatusPanelDenied: Story = {
 	render: () => <DeniedStatusPanel />,
 	play: async ({ canvasElement }) => {
 		clearRestrictedToggles();
+
 		const panel = within(canvasElement).getByTestId("status-denied");
+
 		for (const label of [
 			CALL_PERMISSION_COPY.speakLabel,
 			CALL_PERMISSION_COPY.listenLabel,
@@ -2156,6 +2550,7 @@ export const StatusPanelDenied: Story = {
 			CALL_PERMISSION_COPY.screenshareLabel,
 		]) {
 			const button = within(panel).getByRole("button", { name: label });
+
 			await expect(button).toHaveAttribute("aria-disabled", "true");
 			await expect(button).toHaveAttribute("data-tone", "server");
 			await userEvent.click(button);
@@ -2176,6 +2571,7 @@ const floatingDisconnect = fn();
 const FloatingDemo = () => {
 	const [corner, setCorner] = createSignal<FloatingCorner>("br");
 	const [camera, setCamera] = createSignal(true);
+
 	return (
 		<Screen class="relative h-dvh w-full bg-background text-foreground">
 			<output data-testid="corner">{corner()}</output>
@@ -2194,7 +2590,9 @@ const FloatingDemo = () => {
 	);
 };
 
-const settleTransform = () => new Promise((r) => setTimeout(r, 700));
+const settleTransform = () => {
+	return new Promise((r) => setTimeout(r, 700));
+};
 
 export const FloatingWindow: Story = {
 	name: "Floating window",
@@ -2204,16 +2602,25 @@ export const FloatingWindow: Story = {
 		floatingReturn.mockClear();
 		floatingDismiss.mockClear();
 		floatingDisconnect.mockClear();
+
 		const win = await waitFor(() => {
 			const found = document.querySelector<HTMLElement>(
 				"[data-voice-floating]",
 			);
+
 			if (!found) throw new Error("missing floating window");
+
 			return found;
 		});
+
 		const corner = within(canvasElement).getByTestId("corner");
+
 		await settleTransform();
-		const rect = () => win.getBoundingClientRect();
+
+		const rect = () => {
+			return win.getBoundingClientRect();
+		};
+
 		await expect(Math.round(rect().right)).toBe(window.innerWidth - 16);
 		await expect(Math.round(rect().bottom)).toBe(window.innerHeight - 16);
 		await expect(rect().width / rect().height).toBeCloseTo(16 / 9, 1);
@@ -2221,6 +2628,7 @@ export const FloatingWindow: Story = {
 		const surface = win.querySelector("[data-floating-surface]") as HTMLElement;
 		const start = rect();
 		const from = { x: start.left + 40, y: start.top + 40 };
+
 		surface.dispatchEvent(
 			new PointerEvent("pointerdown", {
 				bubbles: true,
@@ -2230,6 +2638,7 @@ export const FloatingWindow: Story = {
 				clientY: from.y,
 			}),
 		);
+
 		for (let step = 1; step <= 10; step++) {
 			win.dispatchEvent(
 				new PointerEvent("pointermove", {
@@ -2240,10 +2649,13 @@ export const FloatingWindow: Story = {
 				}),
 			);
 		}
+
 		await expect(win).toHaveAttribute("data-dragging");
+
 		win.dispatchEvent(
 			new PointerEvent("pointerup", { bubbles: true, pointerId: 7 }),
 		);
+
 		await expect(corner).toHaveTextContent("tl");
 		surface.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
 		await expect(floatingReturn).not.toHaveBeenCalled();
@@ -2263,20 +2675,27 @@ export const FloatingWindow: Story = {
 		await expect(floatingReturn).toHaveBeenCalledTimes(2);
 
 		await userEvent.hover(surface);
+
 		const chrome = within(win);
+
 		await userEvent.click(
 			chrome.getByRole("button", { name: /^Hangout.*back to call$/ }),
 		);
+
 		await expect(floatingReturn).toHaveBeenCalledTimes(3);
+
 		await userEvent.click(
 			chrome.getByRole("button", { name: "Turn off camera" }),
 		);
+
 		await expect(
 			chrome.queryByRole("button", { name: "Turn off camera" }),
 		).toBeNull();
+
 		await userEvent.click(
 			chrome.getByRole("button", { name: "Hide floating window" }),
 		);
+
 		await expect(floatingDismiss).toHaveBeenCalledTimes(1);
 		await userEvent.click(chrome.getByRole("button", { name: "Disconnect" }));
 		await expect(floatingDisconnect).toHaveBeenCalledTimes(1);
@@ -2285,12 +2704,17 @@ export const FloatingWindow: Story = {
 		const floatingChrome = win.querySelector(
 			"[data-floating-chrome]",
 		) as HTMLElement;
-		const chromeOpacity = () =>
-			Number(getComputedStyle(floatingChrome).opacity);
+
+		const chromeOpacity = () => {
+			return Number(getComputedStyle(floatingChrome).opacity);
+		};
+
 		(document.activeElement as HTMLElement | null)?.blur();
+
 		document.dispatchEvent(
 			new PointerEvent("pointerdown", { pointerType: "mouse" }),
 		);
+
 		surface.focus();
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await expect(win).not.toHaveAttribute("data-keyboard-focus");
@@ -2311,6 +2735,7 @@ export const FloatingWindowResize: Story = {
 	parameters: { viewport: { defaultViewport: "responsive" } },
 	render: () => {
 		const [width, setWidth] = createSignal(320);
+
 		return (
 			<Screen class="relative h-dvh w-full bg-background text-foreground">
 				<output data-testid="width">{width()}</output>
@@ -2328,14 +2753,19 @@ export const FloatingWindowResize: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const output = within(canvasElement).getByTestId("width");
+
 		const win = await waitFor(() => {
 			const found = document.querySelector<HTMLElement>(
 				"[data-voice-floating]",
 			);
+
 			if (!found) throw new Error("missing floating window");
+
 			return found;
 		});
+
 		const surface = win.querySelector("[data-floating-surface]") as HTMLElement;
+
 		surface.focus();
 		await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
 		await expect(output).toHaveTextContent("336");
@@ -2345,18 +2775,23 @@ export const FloatingWindowResize: Story = {
 		await expect(win).toHaveAttribute("data-corner", "br");
 		await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowLeft}{/Shift}");
 		await expect(output).toHaveTextContent("320");
+
 		for (let step = 0; step < 12; step++) {
 			await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
 		}
+
 		await expect(output).toHaveTextContent("220");
+
 		for (let step = 0; step < 30; step++) {
 			await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
 		}
+
 		const max = Math.min(
 			560,
 			window.innerWidth - 32,
 			((window.innerHeight - 32) * 16) / 9,
 		);
+
 		await expect(Number(output.textContent)).toBeCloseTo(max, 0);
 		await userEvent.keyboard("{ArrowLeft}");
 		await expect(win).toHaveAttribute("data-corner", "bl");
@@ -2390,24 +2825,32 @@ export const DesktopJoinPrompt: Story = {
 		</Screen>
 	),
 	play: async ({ canvasElement }) => {
-		const text = (id: string) =>
-			canvasElement.querySelector(
+		const text = (id: string) => {
+			return canvasElement.querySelector(
 				`[data-testid="${id}"] [data-voice-join-text]`,
 			)?.textContent;
+		};
+
 		await expect(text("empty")).toBe(
 			"This voice channel is empty. Join to get the conversation started!",
 		);
+
 		await expect(text("two")).toBe("Lou and Lis are here.");
+
 		await expect(text("many")).toBe(
 			`Lou, Lis and ${people.length - 2} others are here.`,
 		);
+
 		const button = within(
 			canvasElement.querySelector('[data-testid="two"]') as HTMLElement,
 		).getByRole("button", { name: "Join voice" });
+
 		const prompt = button.closest("[data-voice-join-prompt]") as HTMLElement;
 		const buttonBox = button.getBoundingClientRect();
 		const promptBox = prompt.getBoundingClientRect();
+
 		await expect(buttonBox.height).toBe(36);
+
 		await expect(
 			Math.abs(
 				buttonBox.left +
@@ -2415,6 +2858,7 @@ export const DesktopJoinPrompt: Story = {
 					(promptBox.left + promptBox.width / 2),
 			),
 		).toBeLessThan(1);
+
 		await userEvent.click(button);
 		await expect(joinFromPrompt).toHaveBeenCalledTimes(1);
 		await expectNoLayoutIssues(canvasElement);
@@ -2461,30 +2905,39 @@ export const JoinDisabled: Story = {
 	play: async ({ canvasElement }) => {
 		lockedJoin.mockClear();
 		lockedChat.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.queryByRole("button", { name: "Join voice" }),
 		).toBeNull();
+
 		await expect(
 			canvas.queryByRole("button", { name: "Join muted" }),
 		).toBeNull();
+
 		await expect(
 			canvasElement.querySelectorAll("[data-voice-join-disabled]"),
 		).toHaveLength(3);
+
 		await expect(
 			canvas.getAllByText("You can't join this voice channel."),
 		).toHaveLength(3);
+
 		await expect(
 			canvasElement.querySelector(
 				'[data-testid="prompt-empty"] [data-voice-join-text]',
 			)?.textContent,
 		).toBe("This voice channel is empty.");
+
 		const panel = within(canvas.getByTestId("panel"));
+
 		await expect(
 			within(panel.getByRole("list", { name: "In Hangout" })).getAllByRole(
 				"listitem",
 			),
 		).toHaveLength(3);
+
 		await userEvent.click(panel.getByRole("button", { name: "Open chat" }));
 		await expect(lockedChat).toHaveBeenCalledTimes(1);
 		await expect(lockedJoin).not.toHaveBeenCalled();
@@ -2506,17 +2959,21 @@ export const JoinDrawerDisabled: Story = {
 	),
 	play: async () => {
 		const dialog = await screen.findByRole("dialog", { name: "Join Hangout" });
+
 		await waitFor(() =>
 			expect(
 				within(dialog).getByText("You can't join this voice channel."),
 			).toBeVisible(),
 		);
+
 		await expect(
 			within(dialog).getByText("This voice channel is empty."),
 		).toBeVisible();
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "Join voice" }),
 		).toBeNull();
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -2541,6 +2998,7 @@ export const TileBannerFill: Story = {
 		const tile = canvasElement.querySelector(
 			"[data-voice-tile]",
 		) as HTMLElement;
+
 		await expect(tile.style.background).toContain("linear-gradient");
 		await expect(tile.style.background).toContain("rgb(17, 34, 51)");
 	},

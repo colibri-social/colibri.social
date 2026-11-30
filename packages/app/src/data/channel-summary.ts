@@ -16,15 +16,19 @@ export type ChannelSummary = {
 
 const attachmentKind = (mimeType: string | undefined) => {
 	if (mimeType === undefined) return undefined;
+
 	return mimeType.startsWith("image/") || mimeType.startsWith("video/")
 		? "image"
 		: "file";
 };
 
 const fallbackText = (kind: "image" | "file" | undefined, count: number) => {
-	if (kind === "image")
+	if (kind === "image") {
 		return count > 1 ? `Sent ${count} images` : "Sent an image";
+	}
+
 	if (kind === "file") return count > 1 ? `Sent ${count} files` : "Sent a file";
+
 	return "";
 };
 
@@ -50,14 +54,18 @@ const isGifText = (text: string) => {
 	return /^\S+$/.test(text) && isGifSiteUrl(text);
 };
 
-const isProfile = (value: unknown): value is ProfileView =>
-	typeof value === "object" &&
-	value !== null &&
-	typeof (value as { did?: unknown }).did === "string" &&
-	typeof (value as { handle?: unknown }).handle === "string";
+const isProfile = (value: unknown): value is ProfileView => {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as { did?: unknown }).did === "string" &&
+		typeof (value as { handle?: unknown }).handle === "string"
+	);
+};
 
 const summaryOf = (fields: SummaryFields): ChannelSummary => {
 	const body = collapseWhitespace(fields.text, fields.facets);
+
 	const authorProfile = isProfile(fields.authorProfile)
 		? { authorProfile: fields.authorProfile }
 		: {};
@@ -78,6 +86,7 @@ const summaryOf = (fields: SummaryFields): ChannelSummary => {
 		body.text ||
 		fallbackText(fields.attachment, fields.attachmentCount) ||
 		(fields.forward ? "Forwarded a message" : "");
+
 	const summary: ChannelSummary = {
 		channel: fields.channel as SpaceRef,
 		rkey: fields.rkey,
@@ -86,13 +95,15 @@ const summaryOf = (fields: SummaryFields): ChannelSummary => {
 		text,
 		createdAt: fields.createdAt,
 	};
+
 	if (body.text && body.facets.length > 0) summary.facets = body.facets;
 	if (fields.attachment) summary.attachment = fields.attachment;
+
 	return summary;
 };
 
-export const summarizeMessage = (message: MessageView): ChannelSummary =>
-	summaryOf({
+export const summarizeMessage = (message: MessageView): ChannelSummary => {
+	return summaryOf({
 		channel: message.channel,
 		rkey: message.rkey,
 		author: message.author.did,
@@ -104,6 +115,7 @@ export const summarizeMessage = (message: MessageView): ChannelSummary =>
 		forward: !!message.forward,
 		createdAt: message.createdAt,
 	});
+};
 
 export type PendingSummarySource = {
 	channel: SpaceRef;
@@ -123,6 +135,7 @@ export const summarizePending = (
 		...(entry.attachments ?? []).map((attachment) => attachment.mimeType),
 		...(entry.uploads ?? []).map((upload) => upload.file.type),
 	];
+
 	return summaryOf({
 		channel: entry.channel,
 		rkey: entry.rkey,
@@ -137,8 +150,10 @@ export const summarizePending = (
 	});
 };
 
-export const summarizeChannel = (view: ServedChannelSummary): ChannelSummary =>
-	summaryOf({
+export const summarizeChannel = (
+	view: ServedChannelSummary,
+): ChannelSummary => {
+	return summaryOf({
 		channel: view.channel,
 		rkey: view.rkey,
 		author: view.author,
@@ -155,12 +170,18 @@ export const summarizeChannel = (view: ServedChannelSummary): ChannelSummary =>
 		forward: view.forward,
 		createdAt: view.createdAt,
 	});
+};
 
 export const newerSummary = (
 	current: ChannelSummary | undefined,
 	next: ChannelSummary,
-) =>
-	!current || next.rkey === current.rkey || next.createdAt >= current.createdAt;
+) => {
+	return (
+		!current ||
+		next.rkey === current.rkey ||
+		next.createdAt >= current.createdAt
+	);
+};
 
 export type SummaryPart<Emoji> = string | Emoji;
 
@@ -174,6 +195,7 @@ const bareLinkRewrite = (
 	const uri = facet.features
 		.map((feature) => linkUriOf(feature))
 		.find((value) => value !== undefined);
+
 	if (uri === undefined || label !== uri) return undefined;
 
 	const rewritten = rewriteUrl(uri);
@@ -191,12 +213,14 @@ export const summaryParts = <Emoji>(
 	const parts: SummaryPart<Emoji>[] = [];
 	let text = "";
 	let cursor = 0;
+
 	const sorted = [...(summary.facets ?? [])].sort(
 		(a, b) => a.index.byteStart - b.index.byteStart,
 	);
 
 	const flush = () => {
 		if (text) parts.push(text);
+
 		text = "";
 	};
 
@@ -206,20 +230,24 @@ export const summaryParts = <Emoji>(
 		const emoji = facet.features
 			.map((feature) => emojiFor(feature))
 			.find((value) => value !== undefined);
+
 		const label =
 			emoji === undefined
 				? decoder.decode(
 						bytes.subarray(facet.index.byteStart, facet.index.byteEnd),
 					)
 				: "";
+
 		const link =
 			emoji === undefined
 				? bareLinkRewrite(facet, label, rewriteUrl)
 				: undefined;
+
 		if (emoji === undefined && link === undefined) continue;
 
-		if (facet.index.byteStart > cursor)
+		if (facet.index.byteStart > cursor) {
 			text += decoder.decode(bytes.subarray(cursor, facet.index.byteStart));
+		}
 
 		if (emoji === undefined) {
 			text += link;
@@ -232,6 +260,7 @@ export const summaryParts = <Emoji>(
 	}
 
 	if (cursor < bytes.length) text += decoder.decode(bytes.subarray(cursor));
+
 	flush();
 
 	return parts;

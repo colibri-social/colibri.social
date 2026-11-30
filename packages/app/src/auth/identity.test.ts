@@ -18,15 +18,19 @@ const actors = {
 	],
 };
 
-const typeahead = () =>
-	vi.fn(async (input: RequestInfo | URL) => {
+const typeahead = () => {
+	return vi.fn(async (input: RequestInfo | URL) => {
 		const url = new URL(String(input));
+
 		if (`${url.origin}${url.pathname}` !== TYPEAHEAD) {
 			return new Response("unexpected", { status: 500 });
 		}
+
 		const q = url.searchParams.get("q") ?? "";
+
 		return Response.json({ actors: actors[q as keyof typeof actors] ?? [] });
 	});
+};
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -36,11 +40,15 @@ afterEach(() => {
 describe("account search cache", () => {
 	it("answers a repeated query from the session cache", async () => {
 		const fetchMock = typeahead();
+
 		vi.stubGlobal("fetch", fetchMock);
+
 		const first = await searchAccounts("lo");
 		const second = await searchAccounts("@LO ");
+
 		expect(second).toEqual(first);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+
 		expect(cachedAccounts("lo")?.map((account) => account.did)).toEqual([
 			"did:plc:lou",
 			"did:plc:lola",
@@ -51,9 +59,11 @@ describe("account search cache", () => {
 	it("filters a cached shorter query for a longer prefix", async () => {
 		vi.stubGlobal("fetch", typeahead());
 		await searchAccounts("lo");
+
 		expect(
 			cachedPrefixAccounts("lou")?.map((account) => account.handle),
 		).toEqual(["lou.gg", "bot.lou.gg"]);
+
 		expect(cachedPrefixAccounts("x")).toBeUndefined();
 	});
 
@@ -64,6 +74,7 @@ describe("account search cache", () => {
 				throw new DOMException("aborted", "AbortError");
 			}),
 		);
+
 		expect(await searchAccounts("lo")).toEqual([]);
 		expect(cachedAccounts("lo")).toBeUndefined();
 	});
@@ -87,6 +98,7 @@ describe("resolvePdsHost", () => {
 					: new Response("", { status: 404 }),
 			),
 		);
+
 		expect(await resolvePdsHost("did:plc:lou")).toBe("pds.example.com");
 		expect(await resolvePdsHost("did:plc:other")).toBeUndefined();
 		expect(await resolvePdsHost("did:key:abc")).toBeUndefined();

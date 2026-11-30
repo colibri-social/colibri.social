@@ -28,39 +28,59 @@ export type AudiencePickerProps = {
 
 const toggled = (list: readonly string[], id: string, on: boolean) => {
 	const rest = list.filter((entry) => entry !== id);
+
 	return on ? [...rest, id] : rest;
 };
 
 export const AudiencePicker = (props: AudiencePickerProps) => {
 	const [query, setQuery] = createSignal("");
-	const needle = () => foldText(query().trim());
+
+	const needle = () => {
+		return foldText(query().trim());
+	};
+
 	const visibleRoles = createMemo(() =>
 		props.roles.filter((role) => foldText(role.name).includes(needle())),
 	);
+
 	const [pinnedSnapshot, setPinnedSnapshot] =
 		createSignal<ReadonlySet<string>>();
+
 	const [touched, setTouched] = createSignal<ReadonlySet<string>>(new Set());
-	const pinned = () => pinnedSnapshot() ?? new Set(props.selectedMembers);
+
+	const pinned = () => {
+		return pinnedSnapshot() ?? new Set(props.selectedMembers);
+	};
+
 	const toggleMember = (id: string, on: boolean) => {
 		if (!pinnedSnapshot()) setPinnedSnapshot(new Set(props.selectedMembers));
+
 		setTouched((current) => new Set(current).add(id));
 		props.onMembersChange(toggled(props.selectedMembers, id, on));
 	};
+
 	const matchingMembers = createMemo(() => {
 		const matches = props.members.filter((member) =>
 			matchesMember(member, query()),
 		);
+
 		const first = pinned();
+
 		return [
 			...matches.filter((member) => first.has(member.id)),
 			...matches.filter((member) => !first.has(member.id)),
 		];
 	});
-	const limit = () => props.memberLimit ?? AUDIENCE_MEMBER_LIMIT;
+
+	const limit = () => {
+		return props.memberLimit ?? AUDIENCE_MEMBER_LIMIT;
+	};
+
 	const visibleMembers = createMemo(() => {
 		const first = pinned();
 		const kept = touched();
 		const selected = new Set(props.selectedMembers);
+
 		return matchingMembers().filter(
 			(member, index) =>
 				index < limit() ||
@@ -69,8 +89,14 @@ export const AudiencePicker = (props: AudiencePickerProps) => {
 				selected.has(member.id),
 		);
 	});
-	const truncated = () => matchingMembers().length > visibleMembers().length;
-	const label = () => props.searchLabel ?? "Search members and roles";
+
+	const truncated = () => {
+		return matchingMembers().length > visibleMembers().length;
+	};
+
+	const label = () => {
+		return props.searchLabel ?? "Search members and roles";
+	};
 
 	return (
 		<div data-audience-picker="" class={cx("flex flex-col gap-6", props.class)}>

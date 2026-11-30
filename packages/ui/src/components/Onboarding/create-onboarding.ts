@@ -57,12 +57,13 @@ const SIGNED_OUT_BACK: Partial<Record<OnboardingStep, OnboardingStep>> = {
 
 export const defaultProfileSource = (
 	records: ProfileSetupRecords,
-): ProfileSetupSource =>
-	records.colibriProfile
+): ProfileSetupSource => {
+	return records.colibriProfile
 		? "existing"
 		: records.blueskyProfile
 			? "bluesky"
 			: "scratch";
+};
 
 export const createOnboarding = (
 	options: CreateOnboardingOptions,
@@ -70,6 +71,7 @@ export const createOnboarding = (
 	const [step, setStep] = createSignal<OnboardingStep>(
 		options.start ?? "welcome",
 	);
+
 	const [chosen, setChosen] = createSignal<ProfileSetupSource>();
 	const [profile, setProfile] = createSignal<OnboardingProfile>();
 	const [result, setResult] = createSignal<OnboardingResult>();
@@ -77,14 +79,17 @@ export const createOnboarding = (
 	const source = createMemo(() => {
 		const records = options.records();
 		const wanted = chosen();
+
 		if (wanted === "existing" && records.colibriProfile) return wanted;
 		if (wanted === "bluesky" && records.blueskyProfile) return wanted;
 		if (wanted === "scratch") return wanted;
+
 		return defaultProfileSource(records);
 	});
 
 	const previous = () => {
 		const current = step();
+
 		return (
 			SIGNED_OUT_BACK[current] ??
 			previousProfileStep(current, options.records())
@@ -93,6 +98,7 @@ export const createOnboarding = (
 
 	const next = () => {
 		const following = nextProfileStep(step(), options.records());
+
 		if (following) setStep(following);
 	};
 
@@ -109,6 +115,7 @@ export const createOnboarding = (
 		next,
 		back: () => {
 			const target = previous();
+
 			if (target) setStep(target);
 		},
 		saveProfile: (value) => {
@@ -121,6 +128,7 @@ export const createOnboarding = (
 				profile: profile(),
 				notifications,
 			};
+
 			setResult(done);
 			options.onComplete?.(done);
 		},

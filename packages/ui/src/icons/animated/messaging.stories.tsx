@@ -26,6 +26,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 type IconEntry = {
@@ -75,6 +76,7 @@ export const Gallery: Story = {
 export const Attention: Story = {
 	render: () => {
 		const handles: AnimatedIconHandle[] = [];
+
 		return (
 			<div class="flex flex-wrap gap-4">
 				<For each={icons}>

@@ -53,7 +53,9 @@ const ANCHOR_SELECTOR =
 
 const ProfileSheetContext = createContext<ProfileSheetApi>({ open: () => {} });
 
-export const useProfileSheet = () => useContext(ProfileSheetContext);
+export const useProfileSheet = () => {
+	return useContext(ProfileSheetContext);
+};
 
 export const ProfileSheetProvider = (props: ParentProps) => {
 	const data = useData();
@@ -66,6 +68,7 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 	const [anchorRect, setAnchorRect] = createSignal<DOMRect>();
 	const [placement, setPlacement] = createSignal<ProfilePopoverPlacement>();
 	const blocking = createBlockFlow();
+
 	const emojiDrawer = createCustomEmojiDrawer({
 		data,
 		community: () => {
@@ -74,31 +77,42 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 			return space ? data.spaceByKey(space)?.did : undefined;
 		},
 	});
+
 	let lastPointer: HTMLElement | undefined;
+
 	onMount(() => {
 		const track = (event: PointerEvent) => {
 			const target = event.target;
+
 			if (!(target instanceof Element)) return;
+
 			lastPointer =
 				target.closest<HTMLElement>(ANCHOR_SELECTOR) ??
 				(target instanceof HTMLElement ? target : undefined);
 		};
+
 		document.addEventListener("pointerdown", track, true);
 		onCleanup(() => document.removeEventListener("pointerdown", track, true));
 	});
 
 	const profile = createMemo((): ProfileData | undefined => {
 		const current = target();
+
 		if (!current) return undefined;
+
 		const community = current.space
 			? data.spaceByKey(current.space)
 			: undefined;
+
 		const space = community ? data.space(community) : undefined;
 		const member = space?.memberByDid(current.did as Did);
+
 		const actor: ProfileView | undefined =
 			member?.actor ??
 			(current.did === data.viewer.did ? data.viewer : undefined);
+
 		if (!actor) return undefined;
+
 		const presence = data.presenceOf(actor.did) ?? actor.presence;
 		const roles = space ? rolesOf(member, space.roleByKey) : [];
 		const status = uiStatus(presence?.status, data.emoji);
@@ -136,6 +150,7 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 				: () => void blocking.unblock(actor.did, name),
 			roles: roles.map((role) => {
 				const identity = roleIdentity(role);
+
 				return {
 					name: role.name,
 					color: role.color,
@@ -166,18 +181,21 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 		},
 		get onBlock() {
 			const did = target()?.did;
+
 			if (!did || !blocking.canBlock(did)) return undefined;
 
 			return () => blocking.ask(did, menuName());
 		},
 		get onUnblock() {
 			const did = target()?.did;
+
 			if (!did || !blocking.canBlock(did)) return undefined;
 
 			return () => void blocking.unblock(did, menuName());
 		},
 		get onCopyDid() {
 			const did = target()?.did;
+
 			if (!did) return undefined;
 
 			return () => {
@@ -191,6 +209,7 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 		},
 		get onShowInExplorer() {
 			const did = target()?.did;
+
 			if (!did) return undefined;
 
 			return () => openInRecordExplorer(did);
@@ -208,8 +227,10 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 
 	const Overlays = () => {
 		const memberMenu = useMemberMenu();
+
 		const spaceActions = createMemo(() => {
 			const current = target();
+
 			if (!current?.space || current.did === data.viewer.did) return undefined;
 
 			return memberMenu.actions({
@@ -217,7 +238,11 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 				space: current.space,
 			});
 		});
-		const source = () => spaceActions() ?? profileActions;
+
+		const source = () => {
+			return spaceActions() ?? profileActions;
+		};
+
 		const menu: ProfileMenuActions = {
 			get voice() {
 				return spaceActions()?.voice;
@@ -296,8 +321,10 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 				document.activeElement !== document.body
 					? document.activeElement
 					: undefined;
+
 			const element = at?.element ?? lastPointer ?? focused;
 			const connected = element?.isConnected ? element : undefined;
+
 			setAnchor(connected);
 			setAnchorRect(connected?.getBoundingClientRect());
 			setPlacement(at?.placement);

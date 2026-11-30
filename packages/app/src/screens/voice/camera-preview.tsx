@@ -13,9 +13,13 @@ const log = createLogger("voice/camera-preview");
 
 const [previewOpen, setPreviewOpen] = createSignal(false);
 
-export const openCameraPreview = () => setPreviewOpen(true);
+export const openCameraPreview = () => {
+	return setPreviewOpen(true);
+};
 
-const closeCameraPreview = () => setPreviewOpen(false);
+const closeCameraPreview = () => {
+	return setPreviewOpen(false);
+};
 
 export const CameraPreviewHost = () => {
 	const [stream, setStream] = createSignal<MediaStream>();
@@ -25,28 +29,41 @@ export const CameraPreviewHost = () => {
 
 	const stop = () => {
 		run += 1;
+
 		const current = stream();
+
 		if (current) stopMediaStream(current);
+
 		setStream(undefined);
 	};
 
 	const start = async () => {
 		stop();
+
 		const attempt = run;
+
 		setState("loading");
+
 		try {
 			const next = await startCameraPreview(voiceSettings().settings().camera);
+
 			if (attempt !== run) {
 				stopMediaStream(next);
+
 				return;
 			}
+
 			setStream(next);
 			setState("ready");
 		} catch (thrown) {
 			if (attempt !== run) return;
+
 			const failure = classifyThrown(thrown, { method: "voice.cameraPreview" });
+
 			log.warn("camera preview failed", { code: failure.code });
+
 			const copy = describeError(failure);
+
 			setError(copy.description ?? copy.title);
 			setState("error");
 		}
@@ -58,6 +75,7 @@ export const CameraPreviewHost = () => {
 			else stop();
 		}),
 	);
+
 	onCleanup(stop);
 
 	return (
@@ -72,6 +90,7 @@ export const CameraPreviewHost = () => {
 				voice.current() && !voice.cameraDenied()
 					? () => {
 							closeCameraPreview();
+
 							if (!voice.camera()) voice.toggleCamera();
 						}
 					: undefined

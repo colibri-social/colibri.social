@@ -8,6 +8,7 @@ import {
 import { DEFAULT_PREFERENCES, type Preferences } from "./types";
 
 const VIEWER = "did:plc:viewer";
+
 const GIF = {
 	id: "gif-1",
 	url: "https://gif.test/1.gif",
@@ -16,10 +17,12 @@ const GIF = {
 	height: 100,
 };
 
-const prefs = (overrides: Partial<Preferences> = {}): Preferences => ({
-	...DEFAULT_PREFERENCES,
-	...overrides,
-});
+const prefs = (overrides: Partial<Preferences> = {}): Preferences => {
+	return {
+		...DEFAULT_PREFERENCES,
+		...overrides,
+	};
+};
 
 const BLOB = {
 	theme: "light",
@@ -52,6 +55,7 @@ const storage = new Map<string, string>();
 
 beforeEach(() => {
 	storage.clear();
+
 	vi.stubGlobal("localStorage", {
 		getItem: (key: string) => storage.get(key) ?? null,
 		setItem: (key: string, value: string) => storage.set(key, value),
@@ -107,11 +111,14 @@ describe("legacyChange", () => {
 				},
 			}),
 		);
+
 		expect(change?.client?.theme).toBe("dark");
+
 		expect(change?.client?.controls).toMatchObject({
 			swipeLeftAction: "members",
 			doubleTapEnabled: true,
 		});
+
 		expect(change?.composer).toEqual({
 			emojiUsage: { "👍": { count: 1, lastUsed: 1 } },
 			skinTone: 2,
@@ -123,19 +130,24 @@ describe("legacyChange", () => {
 		expect(legacyChange({ nativeNotifications: true }, prefs())).toBe(
 			undefined,
 		);
+
 		expect(legacyChange("nope", prefs())).toBe(undefined);
 	});
 });
 
 describe("importLegacyPreferences", () => {
-	const store = (ok = true) => ({
-		preferences: () => prefs(),
-		importSettings: vi.fn(async () => ok),
-	});
+	const store = (ok = true) => {
+		return {
+			preferences: () => prefs(),
+			importSettings: vi.fn(async () => ok),
+		};
+	};
 
 	it("imports once per account", async () => {
 		storage.set(LEGACY_PREFERENCES_KEY, JSON.stringify(BLOB));
+
 		const target = store();
+
 		await importLegacyPreferences(target, VIEWER);
 		await importLegacyPreferences(target, VIEWER);
 		expect(target.importSettings).toHaveBeenCalledOnce();
@@ -144,13 +156,16 @@ describe("importLegacyPreferences", () => {
 
 	it("tries again after a failed write", async () => {
 		storage.set(LEGACY_PREFERENCES_KEY, JSON.stringify(BLOB));
+
 		const target = store(false);
+
 		await importLegacyPreferences(target, VIEWER);
 		expect(storage.has(legacyImportMarker(VIEWER))).toBe(false);
 	});
 
 	it("marks the import done when there is no old blob", async () => {
 		const target = store();
+
 		await importLegacyPreferences(target, VIEWER);
 		expect(target.importSettings).not.toHaveBeenCalled();
 		expect(storage.get(legacyImportMarker(VIEWER))).toBe("1");

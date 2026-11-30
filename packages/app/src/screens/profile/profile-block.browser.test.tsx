@@ -15,6 +15,7 @@ const until = async (check: () => boolean, timeout = 8000) => {
 
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
@@ -56,14 +57,18 @@ const mount = async () => {
 	if (!other) throw new Error("no other member");
 
 	let open: ReturnType<typeof useProfileSheet>["open"] = () => {};
+
 	const Capture = () => {
 		open = useProfileSheet().open;
+
 		return null;
 	};
+
 	const host = document.createElement("div");
 
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -121,6 +126,7 @@ it("blocks from another member's profile and leaves the viewer's own alone", asy
 			/^(Block|Unblock) /.test(element.textContent?.trim() ?? ""),
 		),
 	).toBe(false);
+
 	expect(notice()).toBeNull();
 });
 

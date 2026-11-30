@@ -11,8 +11,10 @@ export type AnchorToggleOptions = {
 export const createAnchorToggle = (options: AnchorToggleOptions) => {
 	const within = (target: EventTarget | null) => {
 		const anchor = options.anchor();
+
 		return !!anchor && target instanceof Node && anchor.contains(target);
 	};
+
 	let pressed: Element | undefined;
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -21,8 +23,11 @@ export const createAnchorToggle = (options: AnchorToggleOptions) => {
 
 	const onClick = (event: MouseEvent) => {
 		const source = event.detail === 0 ? options.anchor() : pressed;
+
 		pressed = undefined;
+
 		if (!source || source !== options.anchor() || !within(event.target)) return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		options.close();
@@ -34,9 +39,11 @@ export const createAnchorToggle = (options: AnchorToggleOptions) => {
 
 	createEffect(() => {
 		if (!options.open()) return;
+
 		window.addEventListener("pointerdown", onPointerDown, true);
 		window.addEventListener("click", onClick, true);
 		window.addEventListener("keydown", onKeyDown, true);
+
 		onCleanup(() => {
 			window.removeEventListener("pointerdown", onPointerDown, true);
 			window.removeEventListener("click", onClick, true);
@@ -45,12 +52,17 @@ export const createAnchorToggle = (options: AnchorToggleOptions) => {
 		});
 	});
 
-	const focusFromPress = (event: Event) =>
-		event.type === "focusin" && !!pressed && pressed === options.anchor();
+	const focusFromPress = (event: Event) => {
+		return (
+			event.type === "focusin" && !!pressed && pressed === options.anchor()
+		);
+	};
 
 	return (event: InteractOutsideEvent) => {
 		const original = event.detail.originalEvent;
-		if (within(original.target) || focusFromPress(original))
+
+		if (within(original.target) || focusFromPress(original)) {
 			event.preventDefault();
+		}
 	};
 };

@@ -82,11 +82,13 @@ export const createBridgeLinks = (
 
 		return community ? admin.data.directory.bridges(community.did) : undefined;
 	});
+
 	const registration = createMemo(() => {
 		const id = registrationId();
 
 		return id ? data()?.find(id) : undefined;
 	});
+
 	const [report] = createResource(
 		() => {
 			const id = registrationId();
@@ -105,6 +107,7 @@ export const createBridgeLinks = (
 			return current.rooms(id);
 		},
 	);
+
 	const textChannels = createMemo(() => {
 		const community = admin.community();
 
@@ -117,24 +120,46 @@ export const createBridgeLinks = (
 				?.filter((channel) => channel.type === TEXT_CHANNEL) ?? []
 		);
 	});
+
 	const [draftLinks, setDraftLinks] = createSignal<BridgeLink[]>();
 	const [draftChannels, setDraftChannels] = createSignal<SpaceRef[]>();
+
 	const [picks, setPicks] = createSignal<Record<string, BridgeHistoryDepth>>(
 		{},
 	);
+
 	const [busy, setBusy] = createSignal(false);
 
-	const savedLinks = () => registration()?.links ?? [];
-	const links = () => draftLinks() ?? savedLinks();
-	const savedChannels = () => (registration()?.channels ?? []) as SpaceRef[];
-	const openChannels = () => draftChannels() ?? savedChannels();
+	const savedLinks = () => {
+		return registration()?.links ?? [];
+	};
+
+	const links = () => {
+		return draftLinks() ?? savedLinks();
+	};
+
+	const savedChannels = () => {
+		return (registration()?.channels ?? []) as SpaceRef[];
+	};
+
+	const openChannels = () => {
+		return draftChannels() ?? savedChannels();
+	};
+
 	const installed = () => {
 		const current = registration();
 
 		return !!current && current.remoteSpace === current.community;
 	};
-	const failed = () => !!report.error;
-	const latest = () => (failed() ? undefined : report.latest);
+
+	const failed = () => {
+		return !!report.error;
+	};
+
+	const latest = () => {
+		return failed() ? undefined : report.latest;
+	};
+
 	const rooms = createMemo((): BridgeRoom[] =>
 		(latest()?.rooms ?? []).map((room) => ({
 			id: room.id,
@@ -142,7 +167,11 @@ export const createBridgeLinks = (
 			...(room.parent ? { parent: room.parent } : {}),
 		})),
 	);
-	const loading = () => !failed() && latest() === undefined;
+
+	const loading = () => {
+		return !failed() && latest() === undefined;
+	};
+
 	const awaitingRooms = () => {
 		const current = latest();
 
@@ -152,6 +181,7 @@ export const createBridgeLinks = (
 	const linkOf = (channel: string) => {
 		return links().find((link) => link.channel === channel);
 	};
+
 	const roomOf = (channel: string) => {
 		const link = linkOf(channel);
 
@@ -161,6 +191,7 @@ export const createBridgeLinks = (
 			? BRIDGE_OPEN
 			: BRIDGE_UNLINKED;
 	};
+
 	const pendingDepth = (channel: string) => {
 		const depth = picks()[channel];
 
@@ -189,12 +220,14 @@ export const createBridgeLinks = (
 		const others = links().filter((link) => link.channel !== channel);
 		const room = rooms().find((entry) => entry.id === roomId);
 		const closed = openChannels().filter((entry) => entry !== channel);
+
 		const kept =
 			linkOf(channel)?.remoteRoom === roomId
 				? linkOf(channel)
 				: savedLinks().find(
 						(link) => link.channel === channel && link.remoteRoom === roomId,
 					);
+
 		const next: BridgeLink | undefined =
 			kept ??
 			(room
@@ -210,6 +243,7 @@ export const createBridgeLinks = (
 		}
 
 		setDraftLinks(next ? [...others, next] : others);
+
 		setDraftChannels(
 			roomId === BRIDGE_OPEN ? [...closed, channel as SpaceRef] : closed,
 		);
@@ -250,6 +284,7 @@ export const createBridgeLinks = (
 			log.warn("could not update the bridge", {
 				code: classifyThrown(failure).code,
 			});
+
 			toast.error("Couldn't update the bridge. Try again.");
 
 			return false;
@@ -260,12 +295,14 @@ export const createBridgeLinks = (
 
 	const saveLinks = async () => {
 		const now = new Date();
+
 		const requested = links().map((link) => {
 			const depth = pendingDepth(link.channel);
 			const backfill = depth ? historyRequest(depth, now) : undefined;
 
 			return backfill ? { ...link, backfill } : link;
 		});
+
 		const saved = await run({ links: requested, channels: openChannels() });
 
 		if (saved) {

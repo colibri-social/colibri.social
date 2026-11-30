@@ -32,10 +32,12 @@ const COLIBRI_HICCUP: ErrorCopy = {
 	description: "This is on our end. Try again in a minute.",
 };
 
-const FEATURE_UNAVAILABLE = (feature: string): ErrorCopy => ({
-	title: `${feature} isn't available right now`,
-	description: "Try again later.",
-});
+const FEATURE_UNAVAILABLE = (feature: string): ErrorCopy => {
+	return {
+		title: `${feature} isn't available right now`,
+		description: "Try again later.",
+	};
+};
 
 export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	ActorNotFound: {

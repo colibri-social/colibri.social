@@ -22,6 +22,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const SAMPLE_SECTIONS: DiagnosticsSection[] = [
@@ -157,12 +158,15 @@ export const Dialog: Story = {
 
 		await expectNoLayoutIssues(dialog);
 		await expect(within(dialog).getByText("fsn-1")).toBeVisible();
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: CALL_DEBUG_COPY.copy }),
 		);
+
 		await waitFor(() => expect(copied).toHaveBeenCalledOnce());
 		await expect(write).toHaveBeenCalledWith(sampleText);
 		write.mockRestore();
+
 		await expect(
 			within(dialog).getByRole("button", { name: CALL_DEBUG_COPY.copied }),
 		).toBeVisible();
@@ -189,9 +193,11 @@ export const Loading: Story = {
 		await expect(
 			within(dialog).getByText(CALL_DEBUG_COPY.loading),
 		).toBeVisible();
+
 		await expect(
 			within(dialog).getByRole("button", { name: CALL_DEBUG_COPY.copy }),
 		).toBeDisabled();
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -225,6 +231,7 @@ export const NodesDownToast: Story = {
 	render: () => <NodesDownDemo />,
 	play: async ({ canvasElement }) => {
 		retry.mockClear();
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Show notice" }),
 		);

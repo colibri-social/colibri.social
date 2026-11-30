@@ -84,6 +84,7 @@ describe("codeForOAuthError", () => {
 
 	it("maps the codes that mean the provider is struggling", () => {
 		expect(codeForOAuthError("server_error")).toBe("OAuthProviderUnavailable");
+
 		expect(codeForOAuthError("temporarily_unavailable")).toBe(
 			"OAuthProviderUnavailable",
 		);
@@ -117,20 +118,24 @@ describe("classifyOAuthError", () => {
 		});
 
 		const failure = classifyOAuthError(err);
+
 		expect(failure?.code).toBe("OAuthGrantExpired");
 		expect(failure?.status).toBe(400);
 	});
 
 	it("leaves an already classified error alone", () => {
 		const err = new ColibriError({ code: "StorageStalled" });
+
 		expect(classifyOAuthError(err)).toBe(err);
 	});
 
 	it("declines values that carry no OAuth failure, so callers can fall back", () => {
 		expect(classifyOAuthError(new Error("boom"))).toBeUndefined();
+
 		expect(
 			classifyOAuthError(new TypeError("Failed to fetch")),
 		).toBeUndefined();
+
 		expect(classifyOAuthError(undefined)).toBeUndefined();
 		expect(classifyOAuthError("access_denied")).toBeUndefined();
 	});
@@ -145,11 +150,13 @@ describe("isSignInDenial", () => {
 		expect(
 			isSignInDenial(classifyOAuthParams(new URLSearchParams(DENIED))),
 		).toBe(true);
+
 		expect(
 			isSignInDenial(
 				classifyOAuthParams(new URLSearchParams("error=server_error")),
 			),
 		).toBe(false);
+
 		expect(isSignInDenial(new Error("access_denied"))).toBe(false);
 	});
 });

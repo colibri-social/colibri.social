@@ -24,10 +24,12 @@ afterEach(() => {
 describe("createLogger", () => {
 	it("records entries with their scope and level", () => {
 		const log = createLogger("auth");
+
 		log.info("signed in");
 		log.error("nope");
 
 		const recorded = logEntries();
+
 		expect(recorded).toHaveLength(2);
 		expect(recorded[0]?.scope).toBe("auth");
 		expect(recorded[0]?.level).toBe("info");
@@ -53,9 +55,11 @@ describe("createLogger", () => {
 
 	it("evicts the oldest entry once the buffer is full", () => {
 		const log = createLogger("perf");
+
 		for (let index = 0; index < 520; index += 1) log.debug(`entry ${index}`);
 
 		const recorded = logEntries();
+
 		expect(recorded).toHaveLength(500);
 		expect(recorded[0]?.message).toBe("entry 20");
 		expect(recorded.at(-1)?.message).toBe("entry 519");
@@ -65,7 +69,9 @@ describe("createLogger", () => {
 describe("formatLog", () => {
 	it("renders one line per entry with level and scope", () => {
 		createLogger("socket").warn("closed", { code: 1006 });
+
 		const line = formatLog();
+
 		expect(line).toContain("WARN");
 		expect(line).toContain("[socket]");
 		expect(line).toContain("closed");
@@ -74,6 +80,7 @@ describe("formatLog", () => {
 
 	it("honours the limit", () => {
 		const log = createLogger("socket");
+
 		log.info("one");
 		log.info("two");
 		expect(formatLog(1).split("\n")).toHaveLength(1);

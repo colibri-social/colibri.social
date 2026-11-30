@@ -16,14 +16,17 @@ export const serverPortIntegration = (): AstroIntegration => {
 									if (id === "virtual:server-port") {
 										return "\0virtual:server-port";
 									}
+
 									return null;
 								},
 								load(id) {
 									if (id === "\0virtual:server-port") {
 										const port =
 											typeof serverPort === "number" ? serverPort : 4321;
+
 										return `export const serverPort = ${port};`;
 									}
+
 									return null;
 								},
 							},

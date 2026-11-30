@@ -14,6 +14,7 @@ const encoder = new TextEncoder();
 const facetFor = (text: string, part: string, feature: object): Facet => {
 	const start = text.indexOf(part);
 	const byteStart = encoder.encode(text.slice(0, start)).length;
+
 	return {
 		index: { byteStart, byteEnd: byteStart + encoder.encode(part).length },
 		features: [feature],
@@ -22,10 +23,11 @@ const facetFor = (text: string, part: string, feature: object): Facet => {
 
 const CHANNEL =
 	"at://did:plc:space/space/social.colibri.beta.channel.text/general";
+
 const THREAD = "at://did:plc:space/space/social.colibri.beta.channel.thread/t1";
 
-const view = (overrides: Partial<NotificationView>): NotificationView =>
-	({
+const view = (overrides: Partial<NotificationView>): NotificationView => {
+	return {
 		id: "n1",
 		kind: "mention",
 		author: { did: "did:plc:mira", handle: "mira.test", displayName: "Mira" },
@@ -33,7 +35,8 @@ const view = (overrides: Partial<NotificationView>): NotificationView =>
 		community: "did:plc:space",
 		indexedAt: "2026-10-10T10:00:00.000Z",
 		...overrides,
-	}) as NotificationView;
+	} as NotificationView;
+};
 
 const context = {
 	viewer: "did:plc:me",
@@ -49,12 +52,16 @@ const context = {
 describe("inbox adapter", () => {
 	it("drops the mention from the preview text", () => {
 		const text = "@Louis can you check the release notes?";
+
 		const facet = facetFor(text, "@Louis", {
 			$type: "social.colibri.beta.richtext.facet#mention",
 			did: "did:plc:me",
 		});
+
 		expect(withoutFacet(text, facet)).toBe("can you check the release notes?");
+
 		const middle = "Calling the @Night shift, anyone up? 🌙";
+
 		expect(withoutFacet(middle, facetFor(middle, "@Night shift", {}))).toBe(
 			"Calling the, anyone up? 🌙",
 		);
@@ -62,6 +69,7 @@ describe("inbox adapter", () => {
 
 	it("maps a role mention with its label and color", () => {
 		const text = "Reminder for @Moderators: lock the channel";
+
 		const result = toInboxNotification(
 			view({
 				mentionRole: "Moderators",
@@ -78,6 +86,7 @@ describe("inbox adapter", () => {
 			}),
 			context,
 		);
+
 		expect(result.kind).toBe("roleMention");
 		expect(result.mentionLabel).toBe("@Moderators");
 		expect(result.mentionRoleColor).toBe("#f97316");
@@ -100,17 +109,20 @@ describe("inbox adapter", () => {
 			}),
 			context,
 		);
+
 		expect(result).toMatchObject({
 			kind: "reply",
 			replyTo: "I'll bring the stove",
 			threadName: "Hut logistics",
 			read: true,
 		});
+
 		expect(result.mentionLabel).toBeUndefined();
 	});
 
 	it("routes to the channel, or to the thread inside it", () => {
 		expect(channelTypeOf(CHANNEL)).toBe("social.colibri.beta.channel.text");
+
 		expect(
 			inboxTarget(view({ message: { rkey: "m1" } as never })),
 		).toMatchObject({
@@ -119,9 +131,11 @@ describe("inbox adapter", () => {
 			jumpChannel: CHANNEL,
 			rkey: "m1",
 		});
+
 		const threaded = inboxTarget(
 			view({ thread: THREAD as never, message: { rkey: "m2" } as never }),
 		);
+
 		expect(threaded).toMatchObject({ thread: "t1", jumpChannel: THREAD });
 	});
 });
@@ -131,16 +145,18 @@ const entry = (
 	spaceId: string,
 	minutes: number,
 	kind: InboxNotification["kind"] = "mention",
-): InboxNotification => ({
-	id,
-	kind,
-	spaceId,
-	channelName: "general",
-	author: "Mira",
-	timestamp: new Date(2026, 9, 10, 12, minutes),
-	text: "hi",
-	read: false,
-});
+): InboxNotification => {
+	return {
+		id,
+		kind,
+		spaceId,
+		channelName: "general",
+		author: "Mira",
+		timestamp: new Date(2026, 9, 10, 12, minutes),
+		text: "hi",
+		read: false,
+	};
+};
 
 describe("inbox groups", () => {
 	it("orders Spaces by their newest notification, newest first inside", () => {
@@ -148,17 +164,21 @@ describe("inbox groups", () => {
 			["a", { id: "a", name: "Alpha" }],
 			["b", { id: "b", name: "Beta" }],
 		]);
+
 		const groups = groupBySpace(
 			[entry("1", "a", 1), entry("2", "b", 5), entry("3", "a", 9)],
 			spaces,
 		);
+
 		expect(groups.map((group) => group.space.name)).toEqual(["Alpha", "Beta"]);
 		expect(groups[0]?.notifications.map((item) => item.id)).toEqual(["3", "1"]);
 	});
 
 	it("falls back for an unknown Space and summarizes counts", () => {
 		const groups = groupBySpace([entry("1", "gone", 1)], new Map());
+
 		expect(groups[0]?.space.name).toBe("Unknown Space");
+
 		expect(
 			groupSummary([
 				entry("1", "a", 1),

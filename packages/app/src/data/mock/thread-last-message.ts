@@ -5,6 +5,7 @@ type ServedSummary = social.colibri.beta.channel.defs.ChannelSummary;
 
 const attachmentKind = (mimeType: string | undefined) => {
 	if (mimeType === undefined) return undefined;
+
 	return mimeType.startsWith("image/") || mimeType.startsWith("video/")
 		? "image"
 		: "file";
@@ -14,7 +15,9 @@ export const mockThreadLastMessage = (
 	message: MessageView | undefined,
 ): { lastMessage?: ServedSummary } => {
 	if (!message) return { lastMessage: undefined };
+
 	const kind = attachmentKind(message.attachments[0]?.mimeType);
+
 	return {
 		lastMessage: {
 			channel: message.channel,

@@ -19,10 +19,13 @@ it("gathers diagnostics for the signed-in account", async () => {
 	const { store } = await mountPage(() => (
 		<DebugInformationPage platform="desktop" />
 	));
+
 	await expect
 		.element(page.getByText(store.viewer.did, { exact: true }))
 		.toBeVisible();
+
 	await expect.element(page.getByText("Account and services")).toBeVisible();
+
 	await expect
 		.element(page.getByRole("button", { name: "Copy debug information" }))
 		.toBeEnabled();

@@ -175,17 +175,23 @@ const FORMAT_ACTIONS: Array<{
 	{ kind: "spoiler", label: "Spoiler", icon: () => <EyeClosedIcon /> },
 ];
 
-const isMac = () =>
-	typeof navigator !== "undefined" &&
-	/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const isMac = () => {
+	return (
+		typeof navigator !== "undefined" &&
+		/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+	);
+};
 
-const hasCoarsePointer = () =>
-	typeof window !== "undefined" &&
-	typeof window.matchMedia === "function" &&
-	window.matchMedia("(pointer: coarse)").matches;
+const hasCoarsePointer = () => {
+	return (
+		typeof window !== "undefined" &&
+		typeof window.matchMedia === "function" &&
+		window.matchMedia("(pointer: coarse)").matches
+	);
+};
 
-const toDoc = (value: RichText | string, sources: RichEditorSources) =>
-	typeof value === "string"
+const toDoc = (value: RichText | string, sources: RichEditorSources) => {
+	return typeof value === "string"
 		? facetsToProseMirror(value, [], sources)
 		: facetsToProseMirror(
 				value.text,
@@ -193,6 +199,7 @@ const toDoc = (value: RichText | string, sources: RichEditorSources) =>
 				sources,
 				value.suppressedEmbeds,
 			);
+};
 
 const mentionChipSpec = (
 	attrs: Record<string, unknown>,
@@ -200,6 +207,7 @@ const mentionChipSpec = (
 ) => {
 	const type = String(attrs.type ?? "member");
 	const label = String(attrs.label ?? attrs.handle ?? "");
+
 	const base = {
 		"data-mention-type": type,
 		"data-id": attrs.id ?? undefined,
@@ -207,6 +215,7 @@ const mentionChipSpec = (
 
 	if (type === "role") {
 		const color = typeof attrs.color === "string" ? attrs.color : undefined;
+
 		return [
 			"span",
 			mergeAttributes(HTMLAttributes, base, {
@@ -230,6 +239,7 @@ const mentionChipSpec = (
 
 	if (type === "channel") {
 		const prefix: unknown[] = [];
+
 		if (typeof attrs.community === "string" && attrs.community) {
 			prefix.push(
 				typeof attrs.avatar === "string" && attrs.avatar
@@ -251,6 +261,7 @@ const mentionChipSpec = (
 				["span", { class: "mx-0.5 opacity-60", "aria-hidden": "true" }, "›"],
 			);
 		}
+
 		return [
 			"span",
 			mergeAttributes(HTMLAttributes, base, {
@@ -269,7 +280,9 @@ const mentionChipSpec = (
 		const name = typeof attrs.name === "string" ? attrs.name : label;
 		const src = typeof attrs.avatar === "string" ? attrs.avatar : "";
 		const alt = typeof attrs.alt === "string" && attrs.alt ? attrs.alt : label;
+
 		if (!src) return ["span", mergeAttributes(HTMLAttributes, base), label];
+
 		return [
 			"span",
 			mergeAttributes(HTMLAttributes, base, {
@@ -300,21 +313,36 @@ const mentionChipSpec = (
 
 const mentionText = (attrs: Record<string, unknown>) => {
 	const { type, label, handle } = attrs;
+
 	if (type === "member") return `@${label ?? handle}`;
 	if (type === "channel") return `#${label}`;
 	if (type === "role" || type === "bridged") return `@${label}`;
+
 	return String(label ?? "");
 };
 
 export const RichEditor = (props: RichEditorProps) => {
 	const contextSources = useRichEditorSources();
-	const sources = (): RichEditorSources => ({
-		...contextSources,
-		...props.sources,
-	});
-	const platform = () => props.platform ?? "mobile";
-	const submitOnEnter = () => props.submitOnEnter ?? platform() === "desktop";
-	const lineHeight = () => props.lineHeight ?? DEFAULT_LINE_HEIGHT;
+
+	const sources = (): RichEditorSources => {
+		return {
+			...contextSources,
+			...props.sources,
+		};
+	};
+
+	const platform = () => {
+		return props.platform ?? "mobile";
+	};
+
+	const submitOnEnter = () => {
+		return props.submitOnEnter ?? platform() === "desktop";
+	};
+
+	const lineHeight = () => {
+		return props.lineHeight ?? DEFAULT_LINE_HEIGHT;
+	};
+
 	const listId = `rich-editor-suggestions-${createUniqueId()}`;
 
 	let host!: HTMLDivElement;
@@ -328,18 +356,23 @@ export const RichEditor = (props: RichEditorProps) => {
 	const [activeIndex, setActiveIndex] = createSignal(0);
 	const [dismissed, setDismissed] = createSignal(false);
 	const [timeMode, setTimeMode] = createSignal(false);
+
 	const [bubbleAt, setBubbleAt] = createSignal<{
 		left: number;
 		top: number;
 		below: boolean;
 	} | null>(null);
+
 	const [formats, setFormats] = createSignal<Set<FormatKind>>(new Set());
 
 	const value = createMemo<RichText>(
 		() => {
 			revision();
+
 			const instance = editor();
+
 			if (!instance || instance.isDestroyed) return EMPTY_VALUE;
+
 			return proseMirrorToFacets(instance.getJSON());
 		},
 		EMPTY_VALUE,
@@ -348,25 +381,33 @@ export const RichEditor = (props: RichEditorProps) => {
 
 	const empty = createMemo(() => {
 		revision();
+
 		return editor()?.isEmpty ?? true;
 	});
 
 	const suggestionVisible = () => {
 		const current = session();
+
 		if (!current || dismissed()) return false;
 		if (timeMode()) return true;
+
 		return current.trigger !== ":" || current.query.length >= EMOJI_MIN_QUERY;
 	};
 
 	const selectSuggestion = (index: number) => {
 		const current = session();
 		const item = current?.items[index];
+
 		if (!current || !item) return;
+
 		if (item.kind === "time") {
 			setTimeMode(true);
+
 			return;
 		}
+
 		const attrs = suggestionAttrs(item);
+
 		if (attrs) current.command(attrs);
 	};
 
@@ -379,35 +420,51 @@ export const RichEditor = (props: RichEditorProps) => {
 		},
 		update: (next) => {
 			const previous = session();
+
 			if (!previous || previous.query !== next.query) setActiveIndex(0);
+
 			setSession(next);
 		},
 		keyDown: (event) => {
 			if (timeMode() || !suggestionVisible()) return false;
+
 			const current = session();
+
 			if (!current) return false;
+
 			if (event.key === "Escape") {
 				setDismissed(true);
+
 				return true;
 			}
+
 			const count = current.items.length;
+
 			if (count === 0) return false;
+
 			if (event.key === "ArrowDown") {
 				setActiveIndex((index) => (index + 1) % count);
+
 				return true;
 			}
+
 			if (event.key === "ArrowUp") {
 				setActiveIndex((index) => (index - 1 + count) % count);
+
 				return true;
 			}
+
 			if (
 				(event.key === "Enter" || event.key === "Tab") &&
 				!event.isComposing
 			) {
 				if (event.shiftKey && event.key === "Enter") return false;
+
 				selectSuggestion(Math.min(activeIndex(), count - 1));
+
 				return true;
 			}
+
 			return false;
 		},
 		exit: () => {
@@ -419,15 +476,20 @@ export const RichEditor = (props: RichEditorProps) => {
 
 	const pickTime = (attrs: TimeAttrs) => {
 		const current = session();
+
 		if (!current) return;
+
 		current.command(attrs);
 		setTimeMode(false);
 	};
 
 	const cancelTime = () => {
 		const current = session();
+
 		setTimeMode(false);
+
 		if (!current) return;
+
 		current.editor.chain().focus().deleteRange(current.range).run();
 	};
 
@@ -439,6 +501,7 @@ export const RichEditor = (props: RichEditorProps) => {
 	const canSubmit = (current: RichText) => {
 		if (props.canSubmit) return props.canSubmit(current);
 		if (current.text.trim().length === 0) return false;
+
 		return (
 			props.maxLength === undefined ||
 			utf8Length(current.text) <= props.maxLength
@@ -448,28 +511,39 @@ export const RichEditor = (props: RichEditorProps) => {
 	const restartTouchKeyboard = (instance: Editor) => {
 		if (!hasCoarsePointer() || !instance.view.hasFocus()) return;
 		if (restartNativeTouchKeyboard()) return;
+
 		swapTouchKeyboardFocus(() => instance.view.focus());
 	};
 
 	const submit = () => {
 		const instance = editor();
+
 		if (!instance || instance.isDestroyed || props.disabled) return;
+
 		const json = instance.getJSON();
 		const current = proseMirrorToFacets(json);
+
 		if (!canSubmit(current)) return;
+
 		instance.commands.clearContent(true);
 		restartTouchKeyboard(instance);
+
 		const restore = () => {
 			if (instance.isDestroyed || !instance.isEmpty) return;
+
 			instance.commands.setContent(json, { emitUpdate: true });
 		};
+
 		let result: ReturnType<NonNullable<RichEditorProps["onSubmit"]>>;
+
 		try {
 			result = props.onSubmit?.(current);
 		} catch {
 			restore();
+
 			return;
 		}
+
 		Promise.resolve(result).then((accepted) => {
 			if (accepted === false) restore();
 		}, restore);
@@ -489,23 +563,29 @@ export const RichEditor = (props: RichEditorProps) => {
 			...MARKDOWN_LINK_POLICY,
 			autolink: true,
 		});
+
 		const { content } = facetsToProseMirror(
 			parsed.text,
 			parsed.facets,
 			sources(),
 			parsed.suppressedEmbeds,
 		);
+
 		const inline =
 			content.length === 1 && content[0]?.type === "paragraph"
 				? (content[0].content ?? [])
 				: content;
+
 		const chain = instance.chain();
+
 		if (focus) chain.focus();
+
 		chain.insertContent(inline).run();
 	};
 
 	const updateBubble = () => {
 		const instance = editor();
+
 		if (
 			platform() !== "desktop" ||
 			!instance ||
@@ -513,26 +593,35 @@ export const RichEditor = (props: RichEditorProps) => {
 			!instance.isFocused
 		) {
 			setBubbleAt(null);
+
 			return;
 		}
+
 		const { selection } = instance.state;
+
 		if (selection.empty) {
 			setBubbleAt(null);
+
 			return;
 		}
+
 		if (codeContextAtPos(instance.state.doc, selection.from) === "codeblock") {
 			setBubbleAt(null);
+
 			return;
 		}
+
 		const start = instance.view.coordsAtPos(selection.from);
 		const end = instance.view.coordsAtPos(selection.to, -1);
 		const below = start.top < 56;
 		const left = Math.max(VIEWPORT_GAP, Math.min(start.left, end.left));
+
 		setBubbleAt({
 			left,
 			top: below ? end.bottom + BUBBLE_GAP : start.top - BUBBLE_GAP,
 			below,
 		});
+
 		setFormats(activeFormats(instance));
 	};
 
@@ -553,23 +642,31 @@ export const RichEditor = (props: RichEditorProps) => {
 						return {
 							Enter: () => {
 								if (this.editor.view.composing) return false;
+
 								const { doc, selection } = this.editor.state;
+
 								if (
 									codeContextAtPos(doc, selection.$from.pos) === "codeblock"
 								) {
 									return this.editor.commands.splitBlock();
 								}
+
 								if (!submitOnEnter()) {
 									if (handleQuoteContinuation(this.editor)) return true;
 									if (handleListContinuation(this.editor)) return true;
+
 									return this.editor.commands.splitBlock();
 								}
+
 								submit();
+
 								return true;
 							},
 							Escape: () => {
 								if (!props.onEscape) return false;
+
 								props.onEscape();
+
 								return true;
 							},
 							Delete: () => handleListMarkerDelete(this.editor),
@@ -577,22 +674,27 @@ export const RichEditor = (props: RichEditorProps) => {
 							"Shift-Tab": () => handleListIndent(this.editor, true),
 							"Mod-b": () => {
 								toggleFormat(this.editor, "bold");
+
 								return true;
 							},
 							"Mod-i": () => {
 								toggleFormat(this.editor, "italic");
+
 								return true;
 							},
 							"Mod-u": () => {
 								toggleFormat(this.editor, "underline");
+
 								return true;
 							},
 							"Mod-s": () => {
 								toggleFormat(this.editor, "strikethrough");
+
 								return true;
 							},
 							ArrowUp: () => {
 								if (!this.editor.isEmpty || !props.onEditLast) return false;
+
 								return props.onEditLast();
 							},
 						};
@@ -606,6 +708,7 @@ export const RichEditor = (props: RichEditorProps) => {
 							"Shift-Enter": () => {
 								if (handleQuoteContinuation(this.editor)) return true;
 								if (handleListContinuation(this.editor)) return true;
+
 								return this.editor.commands.splitBlock();
 							},
 							"Mod-Enter": () => this.editor.commands.splitBlock(),
@@ -673,26 +776,33 @@ export const RichEditor = (props: RichEditorProps) => {
 							plainPasteRequested =
 								event.shiftKey && (event.metaKey || event.ctrlKey);
 						}
+
 						if (event.key === "s" && (event.ctrlKey || event.metaKey)) {
 							event.preventDefault();
 						}
+
 						return false;
 					},
 					copy: (view, event) => writeSelectionToClipboard(view, event),
 					cut: (view, event) => {
 						if (!writeSelectionToClipboard(view, event)) return false;
+
 						view.dispatch(view.state.tr.deleteSelection());
+
 						return true;
 					},
 					beforeinput: (_view, event) => {
 						if (!props.onPasteFiles) return false;
+
 						const input = event as InputEvent;
+
 						if (
 							input.inputType !== "insertFromPaste" &&
 							input.inputType !== "insertReplacementText"
 						) {
 							return false;
 						}
+
 						const files = extractFiles(input.dataTransfer);
 
 						if (files.length > 0) {
@@ -718,19 +828,25 @@ export const RichEditor = (props: RichEditorProps) => {
 				},
 				handlePaste: (view, event) => {
 					const current = editor();
+
 					if (!current || current.isDestroyed) return false;
+
 					const data = event.clipboardData;
 
 					if (props.onPasteFiles) {
 						const files = extractFiles(data);
+
 						if (files.length > 0) {
 							props.onPasteFiles(files);
+
 							return true;
 						}
 					}
 
 					const plain = plainPasteRequested;
+
 					plainPasteRequested = false;
+
 					const pastedText = data?.getData("text/plain") ?? "";
 					const longPaste = longPasteFile(pastedText);
 
@@ -760,42 +876,56 @@ export const RichEditor = (props: RichEditorProps) => {
 					const payload = plain
 						? null
 						: readClipboardFacets(data?.getData("text/html"));
+
 					if (payload) {
 						const { content } = facetsToProseMirror(
 							payload.text,
 							payload.facets,
 							sources(),
 						);
+
 						const inline =
 							content.length === 1 && content[0]?.type === "paragraph"
 								? (content[0].content ?? [])
 								: content;
+
 						current.chain().focus().insertContent(inline).run();
+
 						return true;
 					}
 
 					if (!plain && trimmed) {
 						const match = sources().matchChannelUrl?.(trimmed);
+
 						if (match) {
 							insertChannelUrl(current, match.channelId, match);
+
 							return true;
 						}
 					}
 
 					if (!pastedText.includes("\n")) return false;
+
 					insertParsedText(current, pastedText);
+
 					return true;
 				},
 			},
 		});
 
-		const bump = () => setRevision((count) => count + 1);
-		const onUpdate = () =>
-			props.onChange?.(proseMirrorToFacets(instance.getJSON()));
+		const bump = () => {
+			return setRevision((count) => count + 1);
+		};
+
+		const onUpdate = () => {
+			return props.onChange?.(proseMirrorToFacets(instance.getJSON()));
+		};
+
 		const onFocus = () => {
 			setFocused(true);
 			updateBubble();
 		};
+
 		const onBlur = ({ event }: { event: FocusEvent }) => {
 			if (
 				bubble &&
@@ -804,9 +934,11 @@ export const RichEditor = (props: RichEditorProps) => {
 			) {
 				return;
 			}
+
 			setFocused(false);
 			setBubbleAt(null);
 		};
+
 		instance.on("transaction", bump);
 		instance.on("update", onUpdate);
 		instance.on("selectionUpdate", updateBubble);
@@ -823,6 +955,7 @@ export const RichEditor = (props: RichEditorProps) => {
 		const reposition = () => {
 			if (bubbleAt()) updateBubble();
 		};
+
 		window.addEventListener("resize", reposition);
 		host.addEventListener("scroll", reposition, true);
 
@@ -847,6 +980,7 @@ export const RichEditor = (props: RichEditorProps) => {
 		>,
 	) => {
 		const chip = match.chip ?? sources().resolveChannel?.(channelId);
+
 		instance
 			.chain()
 			.focus()
@@ -858,11 +992,15 @@ export const RichEditor = (props: RichEditorProps) => {
 				{ type: "text", text: " " },
 			])
 			.run();
+
 		if (chip || !match.resolve) return;
+
 		void match.resolve().then((resolved) => {
 			if (!resolved || instance.isDestroyed) return;
+
 			const mention = instance.state.schema.nodes.mention;
 			const tr = instance.state.tr;
+
 			instance.state.doc.descendants((node, pos) => {
 				if (
 					node.type === mention &&
@@ -877,7 +1015,9 @@ export const RichEditor = (props: RichEditorProps) => {
 					);
 				}
 			});
+
 			if (!tr.steps.length) return;
+
 			tr.setMeta("addToHistory", false);
 			instance.view.dispatch(tr);
 		});
@@ -885,6 +1025,7 @@ export const RichEditor = (props: RichEditorProps) => {
 
 	const repaintCaret = (instance: Editor) => {
 		if (instance.isDestroyed || !instance.view.hasFocus()) return;
+
 		window.getSelection()?.removeAllRanges();
 		instance.view.focus();
 	};
@@ -892,7 +1033,9 @@ export const RichEditor = (props: RichEditorProps) => {
 	createEffect(
 		on(appActive, (active, previous) => {
 			const instance = editor();
+
 			if (!active || previous !== false || !instance) return;
+
 			requestAnimationFrame(() => repaintCaret(instance));
 		}),
 	);
@@ -910,6 +1053,7 @@ export const RichEditor = (props: RichEditorProps) => {
 			() => props.placeholder,
 			() => {
 				const instance = editor();
+
 				if (instance && !instance.isDestroyed) {
 					instance.view.dispatch(
 						instance.state.tr.setMeta("placeholder", true),
@@ -922,17 +1066,25 @@ export const RichEditor = (props: RichEditorProps) => {
 
 	createEffect(() => {
 		const instance = editor();
+
 		if (!instance) return;
+
 		const dom = instance.view.dom;
 		const label = props["aria-label"] ?? props.placeholder;
+
 		if (label) dom.setAttribute("aria-label", label);
 		else dom.removeAttribute("aria-label");
+
 		dom.setAttribute("enterkeyhint", submitOnEnter() ? "send" : "enter");
+
 		if (props.disabled) dom.setAttribute("aria-disabled", "true");
 		else dom.removeAttribute("aria-disabled");
+
 		if (suggestionVisible() && !timeMode()) {
 			dom.setAttribute("aria-controls", listId);
+
 			const count = session()?.items.length ?? 0;
+
 			if (count > 0) {
 				dom.setAttribute(
 					"aria-activedescendant",
@@ -955,7 +1107,9 @@ export const RichEditor = (props: RichEditorProps) => {
 		getValue: () => value(),
 		setValue: (next) => {
 			const instance = editor();
+
 			if (!instance) return;
+
 			instance.commands.setContent(toDoc(next, sources()), {
 				emitUpdate: false,
 			});
@@ -963,7 +1117,9 @@ export const RichEditor = (props: RichEditorProps) => {
 		getJSON: () => editor()?.getJSON(),
 		setJSON: (json) => {
 			const instance = editor();
+
 			if (!instance) return;
+
 			instance.commands.setContent(
 				flattenLegacyEmoji(json, emojiForShortcode),
 				{
@@ -973,21 +1129,32 @@ export const RichEditor = (props: RichEditorProps) => {
 		},
 		insertText: (text, options) => {
 			const instance = editor();
+
 			if (!instance) return;
+
 			const focus = options?.focus ?? true;
+
 			if (text.includes("\n")) {
 				insertParsedText(instance, text, focus);
+
 				return;
 			}
+
 			const chain = instance.chain();
+
 			if (focus) chain.focus();
+
 			chain.insertContent(text).run();
 		},
 		insertCustomEmoji: (emoji, options) => {
 			const instance = editor();
+
 			if (!instance) return;
+
 			const chain = instance.chain();
+
 			if (options?.focus ?? true) chain.focus();
+
 			chain
 				.insertContent({ type: "mention", attrs: customEmojiAttrs(emoji) })
 				.run();
@@ -995,6 +1162,7 @@ export const RichEditor = (props: RichEditorProps) => {
 		submit,
 		element: () => editor()?.view.dom,
 	};
+
 	props.ref?.(handle);
 
 	return (
@@ -1078,7 +1246,9 @@ export const RichEditor = (props: RichEditorProps) => {
 											data-format={action.kind}
 											onClick={() => {
 												const instance = editor();
+
 												if (!instance) return;
+
 												toggleFormat(instance, action.kind);
 												updateBubble();
 											}}

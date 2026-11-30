@@ -19,6 +19,7 @@ export const fixtureImage = (
 	extra: Partial<MediaItem> = {},
 ): MediaItem => {
 	const scale = 480 / Math.max(width, height);
+
 	return {
 		src: paintImage(
 			Math.round(width * scale),
@@ -33,11 +34,12 @@ export const fixtureImage = (
 	};
 };
 
-export const fixtureImages = (count: number) =>
-	Array.from({ length: count }, (_, index) =>
+export const fixtureImages = (count: number) => {
+	return Array.from({ length: count }, (_, index) =>
 		fixtureImage(
 			index,
 			index % 3 === 1 ? 900 : 1600,
 			index % 3 === 1 ? 1200 : 1000,
 		),
 	);
+};

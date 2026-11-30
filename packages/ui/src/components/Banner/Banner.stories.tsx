@@ -17,19 +17,22 @@ const meta = {
 } satisfies Meta<typeof Banner>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const Labeled = (props: {
 	label: string;
 	children: import("solid-js").JSX.Element;
-}) => (
-	<div class="flex flex-col gap-1.5">
-		<p class="text-xs font-semibold text-muted-foreground">{props.label}</p>
-		<div class="overflow-hidden rounded-surface border border-border">
-			{props.children}
+}) => {
+	return (
+		<div class="flex flex-col gap-1.5">
+			<p class="text-xs font-semibold text-muted-foreground">{props.label}</p>
+			<div class="overflow-hidden rounded-surface border border-border">
+				{props.children}
+			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 export const Image: Story = {
 	args: {
@@ -39,10 +42,13 @@ export const Image: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const banner = canvasElement.querySelector("[data-banner]");
+
 		await expect(banner).toHaveAttribute("data-fill", "image");
+
 		const image = within(canvasElement).getByRole("img", {
 			name: "Sunset banner",
 		});
+
 		await waitFor(() => expect(image).toHaveClass("opacity-100"));
 	},
 };
@@ -51,6 +57,7 @@ export const SavedColorBeatsTint: Story = {
 	args: { tintFrom: storyImages.tealIcon(), color: "#11111b" },
 	play: async ({ canvasElement }) => {
 		const banner = canvasElement.querySelector("[data-banner]");
+
 		await expect(banner).toHaveAttribute("data-fill", "color");
 	},
 };
@@ -59,11 +66,15 @@ export const TintFromIcon: Story = {
 	args: { tintFrom: storyImages.tealIcon() },
 	play: async ({ canvasElement }) => {
 		const banner = canvasElement.querySelector("[data-banner]");
+
 		await waitFor(() => expect(banner).toHaveAttribute("data-fill", "tint"));
-		const layer = () =>
-			Array.from(
+
+		const layer = () => {
+			return Array.from(
 				canvasElement.querySelectorAll<HTMLElement>("[data-banner-layer]"),
 			).at(-1);
+		};
+
 		await waitFor(() =>
 			expect(layer()?.getAttribute("style") ?? "").toContain("linear-gradient"),
 		);
@@ -74,6 +85,7 @@ export const ThemeColor: Story = {
 	args: { color: "#11111b", ratio: "user" },
 	play: async ({ canvasElement }) => {
 		const banner = canvasElement.querySelector("[data-banner]");
+
 		await expect(banner).toHaveAttribute("data-fill", "color");
 	},
 };
@@ -86,6 +98,7 @@ export const Placeholder: Story = {
 	args: {},
 	play: async ({ canvasElement }) => {
 		const banner = canvasElement.querySelector("[data-banner]");
+
 		await expect(banner).toHaveAttribute("data-fill", "placeholder");
 	},
 };
@@ -104,9 +117,11 @@ export const Ratios: Story = {
 	play: async ({ canvasElement }) => {
 		const banners =
 			canvasElement.querySelectorAll<HTMLElement>("[data-banner]");
+
 		const [user, space] = Array.from(banners).map((banner) =>
 			banner.getBoundingClientRect(),
 		);
+
 		await expect(Math.round(user.width / user.height)).toBe(3);
 		await expect(Math.round(space.width / space.height)).toBe(2);
 	},

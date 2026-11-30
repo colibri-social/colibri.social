@@ -85,6 +85,7 @@ export type ProfileContentPartProps = {
 const renderActionIcon = (icon: ProfileAction["icon"]): JSX.Element => {
 	if (typeof icon === "function") return icon();
 	if (icon instanceof Node) return icon.cloneNode(true) as Node as JSX.Element;
+
 	return icon;
 };
 
@@ -96,51 +97,57 @@ const runAction = (
 	action.onSelect?.();
 };
 
-export const profileActionsOf = (profile: ProfileData) =>
-	profile.self ? [] : (profile.actions ?? []);
+export const profileActionsOf = (profile: ProfileData) => {
+	return profile.self ? [] : (profile.actions ?? []);
+};
 
-export const ProfileContentHeader = (props: ProfileContentPartProps) => (
-	<ProfileHeader
-		displayName={props.profile.nickname ?? props.profile.displayName}
-		nameColor={props.profile.accentColor}
-		handle={props.profile.handle}
-		pronouns={props.profile.pronouns}
-		avatarSeed={props.profile.avatarSeed}
-		avatarSrc={props.profile.avatarSrc}
-		avatarColor={props.profile.avatarColor}
-		presence={props.profile.presence}
-		bannerSrc={props.profile.bannerSrc}
-		bannerColor={props.profile.bannerColor}
-		badge={props.profile.badge}
-		appBadge={props.profile.appBadge}
-		links={props.profile.links}
-		status={props.profile.status}
-		statusEmoji={props.profile.statusEmoji}
-		statusCustomEmoji={props.profile.statusCustomEmoji}
-		statusEditable={props.profile.statusEditable}
-		statusShowWhileOffline={props.profile.statusShowWhileOffline}
-		onStatusClick={props.profile.onStatusClick}
-		onStatusCustomEmojiClick={props.profile.onStatusCustomEmojiClick}
-		avatarPlay={props.avatarPlay}
-		surface={props.surface ?? "popover"}
-		tight={props.tight}
-		headingLevel={props.headingLevel}
-		class={props.class}
-		actions={props.headerActions}
-	/>
-);
+export const ProfileContentHeader = (props: ProfileContentPartProps) => {
+	return (
+		<ProfileHeader
+			displayName={props.profile.nickname ?? props.profile.displayName}
+			nameColor={props.profile.accentColor}
+			handle={props.profile.handle}
+			pronouns={props.profile.pronouns}
+			avatarSeed={props.profile.avatarSeed}
+			avatarSrc={props.profile.avatarSrc}
+			avatarColor={props.profile.avatarColor}
+			presence={props.profile.presence}
+			bannerSrc={props.profile.bannerSrc}
+			bannerColor={props.profile.bannerColor}
+			badge={props.profile.badge}
+			appBadge={props.profile.appBadge}
+			links={props.profile.links}
+			status={props.profile.status}
+			statusEmoji={props.profile.statusEmoji}
+			statusCustomEmoji={props.profile.statusCustomEmoji}
+			statusEditable={props.profile.statusEditable}
+			statusShowWhileOffline={props.profile.statusShowWhileOffline}
+			onStatusClick={props.profile.onStatusClick}
+			onStatusCustomEmojiClick={props.profile.onStatusCustomEmojiClick}
+			avatarPlay={props.avatarPlay}
+			surface={props.surface ?? "popover"}
+			tight={props.tight}
+			headingLevel={props.headingLevel}
+			class={props.class}
+			actions={props.headerActions}
+		/>
+	);
+};
 
-const ProfileSection = (props: { label: string; children: JSX.Element }) => (
-	<section data-profile-section={props.label} class="flex flex-col gap-2">
-		<SectionLabel label={props.label} />
-		{props.children}
-	</section>
-);
+const ProfileSection = (props: { label: string; children: JSX.Element }) => {
+	return (
+		<section data-profile-section={props.label} class="flex flex-col gap-2">
+			<SectionLabel label={props.label} />
+			{props.children}
+		</section>
+	);
+};
 
 export const ProfileBio = (
 	props: { children: JSX.Element } & JSX.HTMLAttributes<HTMLParagraphElement>,
 ) => {
 	const [local, rest] = splitProps(props, ["children", "class"]);
+
 	return (
 		<ProfileSection label="Bio">
 			<p
@@ -161,20 +168,31 @@ export const ProfileContentBody = (props: ProfileContentPartProps) => {
 	const activityPrompt = createSlot(() => props.profile.activityPrompt);
 	const footer = createSlot(() => props.footer);
 	const actionGroups = createSlot(() => props.actionGroups);
-	const tone = () => (props.surface === "background" ? "card" : "secondary");
-	const actions = () =>
-		props.showActions === false ? [] : profileActionsOf(props.profile);
-	const developer = () =>
-		props.showDeveloper === false ? undefined : props.profile.developer;
-	const hasContent = () =>
-		bio.has() ||
-		(props.profile.nowPlaying ?? []).length > 0 ||
-		activityPrompt.has() ||
-		(props.profile.roles ?? []).length > 0 ||
-		actions().length > 0 ||
-		actionGroups.has() ||
-		!!developer() ||
-		footer.has();
+
+	const tone = () => {
+		return props.surface === "background" ? "card" : "secondary";
+	};
+
+	const actions = () => {
+		return props.showActions === false ? [] : profileActionsOf(props.profile);
+	};
+
+	const developer = () => {
+		return props.showDeveloper === false ? undefined : props.profile.developer;
+	};
+
+	const hasContent = () => {
+		return (
+			bio.has() ||
+			(props.profile.nowPlaying ?? []).length > 0 ||
+			activityPrompt.has() ||
+			(props.profile.roles ?? []).length > 0 ||
+			actions().length > 0 ||
+			actionGroups.has() ||
+			!!developer() ||
+			footer.has()
+		);
+	};
 
 	return (
 		<Show when={hasContent()}>
@@ -258,24 +276,26 @@ export const ProfileContentBody = (props: ProfileContentPartProps) => {
 	);
 };
 
-export const ProfileContent = (props: ProfileContentPartProps) => (
-	<div data-profile-content="" class={cx("flex flex-col pb-4", props.class)}>
-		<ProfileContentHeader
-			profile={props.profile}
-			surface={props.surface}
-			tight={props.tight}
-			headingLevel={props.headingLevel}
-			avatarPlay={props.avatarPlay}
-			headerActions={props.headerActions}
-		/>
-		<ProfileContentBody
-			profile={props.profile}
-			surface={props.surface}
-			onAction={props.onAction}
-			showActions={props.showActions}
-			showDeveloper={props.showDeveloper}
-			footer={props.footer}
-			class="px-4 pt-4"
-		/>
-	</div>
-);
+export const ProfileContent = (props: ProfileContentPartProps) => {
+	return (
+		<div data-profile-content="" class={cx("flex flex-col pb-4", props.class)}>
+			<ProfileContentHeader
+				profile={props.profile}
+				surface={props.surface}
+				tight={props.tight}
+				headingLevel={props.headingLevel}
+				avatarPlay={props.avatarPlay}
+				headerActions={props.headerActions}
+			/>
+			<ProfileContentBody
+				profile={props.profile}
+				surface={props.surface}
+				onAction={props.onAction}
+				showActions={props.showActions}
+				showDeveloper={props.showDeveloper}
+				footer={props.footer}
+				class="px-4 pt-4"
+			/>
+		</div>
+	);
+};

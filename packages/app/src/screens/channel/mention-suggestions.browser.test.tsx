@@ -23,6 +23,7 @@ const suggestionKinds = () => {
 
 const loadDev = async () => {
 	const { store } = await mount();
+
 	const community = store.communities
 		.value()
 		?.find((entry) => entry.did === HQ);
@@ -49,6 +50,7 @@ it("lists the latest senders newest first on a bare @, roles below", async () =>
 		include: (did) => did !== store.viewer.did && members.has(did),
 	}).map((did) => {
 		const member = members.get(did);
+
 		return member ? displayNameOf(member.actor, member) : did;
 	});
 
@@ -62,6 +64,7 @@ it("lists the latest senders newest first on a bare @, roles below", async () =>
 	const names = memberRows().map((row) => row.textContent ?? "");
 
 	expect(names).toHaveLength(expected.length);
+
 	names.forEach((text, index) => {
 		expect(text).toContain(expected[index]);
 	});

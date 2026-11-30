@@ -18,6 +18,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const approve = fn();
@@ -26,6 +27,7 @@ const unban = fn();
 
 const LONG_NAME =
 	"Bartholomew Featherstonehaugh-Montgomery of the Very Long Display Name";
+
 const LONG_HANDLE = "bartholomew.featherstonehaugh-montgomery.example.social";
 
 export const JoinRequests: Story = {
@@ -82,31 +84,43 @@ export const JoinRequests: Story = {
 	play: async ({ canvasElement }) => {
 		approve.mockClear();
 		dismiss.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Approve Ana Torres" }),
 		);
+
 		await expect(approve).toHaveBeenCalledOnce();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Dismiss Ana Torres" }),
 		);
+
 		await expect(dismiss).toHaveBeenCalledOnce();
+
 		const handles = canvasElement.querySelectorAll<HTMLElement>(
 			"[data-member-action-handle]",
 		);
+
 		const details = canvasElement.querySelectorAll<HTMLElement>(
 			"[data-member-action-detail]",
 		);
+
 		await expect(handles).toHaveLength(2);
 		await expect(details).toHaveLength(2);
+
 		for (const [index, handle] of [...handles].entries()) {
 			const detail = details[index] as HTMLElement;
+
 			await expect(handle.scrollWidth).toBeLessThanOrEqual(handle.clientWidth);
 			await expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth);
+
 			await expect(detail.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				handle.getBoundingClientRect().bottom - 1,
 			);
 		}
+
 		await expect(handles[1]?.textContent).toContain(LONG_HANDLE);
 		await expectNoLayoutIssues(canvasElement);
 	},
@@ -131,7 +145,9 @@ export const BanWithReason: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		unban.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Unban" }));
 		await expect(unban).toHaveBeenCalledOnce();
 		await expectNoLayoutIssues(canvasElement);
@@ -144,6 +160,7 @@ const remove = fn();
 export const InviteMenuDrawer: Story = {
 	render: () => {
 		const [open, setOpen] = createSignal(false);
+
 		return (
 			<div class="flex min-h-dvh flex-col gap-4 bg-background p-4">
 				<Button icon={<LinkIcon />} onClick={() => setOpen(true)}>
@@ -161,17 +178,23 @@ export const InviteMenuDrawer: Story = {
 	play: async ({ canvasElement }) => {
 		copy.mockClear();
 		remove.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Invite options" }),
 		);
+
 		const drawer = await screen.findByRole("dialog", {
 			name: "Invite colibri-hq options",
 		});
+
 		await expectNoLayoutIssues(drawer);
+
 		await userEvent.click(
 			within(drawer).getByRole("button", { name: "Delete invite link" }),
 		);
+
 		await expect(remove).toHaveBeenCalledOnce();
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	},
@@ -201,9 +224,13 @@ export const OpenableMembers: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		openMember.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement);
+
 		const row = canvas.getByRole("button", { name: /Mira Okafor/ });
+
 		await expect(row.tagName).toBe("BUTTON");
 		await userEvent.click(row);
 		await expect(openMember).toHaveBeenCalledWith("mira");

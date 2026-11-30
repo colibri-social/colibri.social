@@ -95,6 +95,7 @@ describe("expandExplorerTemplate", () => {
 				record,
 			),
 		).toBe("https://x.dev/did:plc:abc/app.bsky.feed.post");
+
 		expect(
 			expandExplorerTemplate(
 				"https://x.dev/{repo}/{collection}/{rkey}",
@@ -107,6 +108,7 @@ describe("expandExplorerTemplate", () => {
 		expect(
 			expandExplorerTemplate("https://x.dev/{uri}", partsOf(SPACE_MESSAGE)),
 		).toBe(`https://x.dev/${SPACE_MESSAGE}`);
+
 		expect(expandExplorerTemplate("https://x.dev/r/{uri:bare}", identity)).toBe(
 			"https://x.dev/r/did:plc:abc",
 		);
@@ -122,6 +124,7 @@ describe("expandExplorerTemplate", () => {
 describe("explorerTemplateProblem", () => {
 	it("accepts a template with an identifier placeholder", () => {
 		expect(explorerTemplateProblem("https://x.dev/{uri}")).toBeUndefined();
+
 		expect(
 			explorerTemplateProblem("https://x.dev/{authority}"),
 		).toBeUndefined();
@@ -129,15 +132,19 @@ describe("explorerTemplateProblem", () => {
 
 	it("rejects broken templates", () => {
 		expect(explorerTemplateProblem("  ")).toBe("empty");
+
 		expect(explorerTemplateProblem("https://x.dev/{spaceKey}")).toBe(
 			"missingIdentifier",
 		);
+
 		expect(explorerTemplateProblem("https://x.dev/{did}")).toBe(
 			"unknownPlaceholder",
 		);
+
 		expect(explorerTemplateProblem("javascript:alert({repo})")).toBe(
 			"unsupportedProtocol",
 		);
+
 		expect(explorerTemplateProblem("x.dev/{repo}")).toBe("invalidUrl");
 	});
 });
@@ -150,7 +157,9 @@ describe("custom explorer", () => {
 		expect(explorerTemplateHost("https://explorer.example/{repo}")).toBe(
 			"explorer.example",
 		);
+
 		expect(recordExplorerName()).toBe("explorer.example");
+
 		expect(recordExplorerHref(SPACE_MESSAGE)).toBe(
 			`https://explorer.example/${SPACE_MESSAGE.slice("at://".length)}`,
 		);
@@ -161,6 +170,7 @@ describe("custom explorer", () => {
 		setRecordExplorer("custom");
 
 		expect(recordExplorerName()).toBe("PDSls");
+
 		expect(recordExplorerHref("did:plc:abc")).toBe(
 			"https://pdsls.dev/at://did:plc:abc",
 		);

@@ -48,10 +48,11 @@ const oneOf = <T extends string>(
 	allowed: readonly T[],
 	value: string | undefined,
 	fallback: T,
-): T =>
-	(allowed as readonly string[]).includes(value ?? "")
+): T => {
+	return (allowed as readonly string[]).includes(value ?? "")
 		? (value as T)
 		: fallback;
+};
 
 const volumeOf = (value: unknown, fallback: number): number => {
 	return typeof value === "number" && Number.isFinite(value)
@@ -77,76 +78,89 @@ const soundVolumesOf = (client: ClientPreferences): SoundVolumes => {
 export const resolveClient = (
 	client: ClientPreferences,
 	defaults: ControlsPreferences,
-): ResolvedClient => ({
-	theme: oneOf(THEMES, client.theme, "system"),
-	messagePreviews: client.messagePreviews ?? defaults.showMessagePreviews,
-	linkEmbedsByDefault: client.linkEmbedsByDefault ?? true,
-	warnOnExternalLinks: client.warnOnExternalLinks ?? true,
-	blueskyClient: oneOf(BLUESKY_CLIENTS, client.blueskyClient, "bluesky"),
-	customBlueskyClientBase: client.customBlueskyClientBase ?? "",
-	developerMode: client.developerMode ?? defaults.developerMode,
-	recordExplorer: oneOf(RECORD_EXPLORERS, client.recordExplorer, "pdsls"),
-	hideModeratedMessages: client.hideModeratedMessages ?? false,
-	inboxPresentation: oneOf(
-		INBOX_PRESENTATIONS,
-		client.inboxPresentation,
-		"popover",
-	),
-	gifLoopLimit: (GIF_LOOP_LIMITS as readonly number[]).includes(
-		client.gifLoopLimit ?? 0,
-	)
-		? client.gifLoopLimit
-		: undefined,
-	soundVolumes: soundVolumesOf(client),
-	controls: {
-		swipeLeftAction: oneOf(
-			["members", "reply"],
-			client.controls?.swipeLeftAction,
-			defaults.swipeLeftAction,
+): ResolvedClient => {
+	return {
+		theme: oneOf(THEMES, client.theme, "system"),
+		messagePreviews: client.messagePreviews ?? defaults.showMessagePreviews,
+		linkEmbedsByDefault: client.linkEmbedsByDefault ?? true,
+		warnOnExternalLinks: client.warnOnExternalLinks ?? true,
+		blueskyClient: oneOf(BLUESKY_CLIENTS, client.blueskyClient, "bluesky"),
+		customBlueskyClientBase: client.customBlueskyClientBase ?? "",
+		developerMode: client.developerMode ?? defaults.developerMode,
+		recordExplorer: oneOf(RECORD_EXPLORERS, client.recordExplorer, "pdsls"),
+		hideModeratedMessages: client.hideModeratedMessages ?? false,
+		inboxPresentation: oneOf(
+			INBOX_PRESENTATIONS,
+			client.inboxPresentation,
+			"popover",
 		),
-		doubleTapEnabled:
-			client.controls?.doubleTapEnabled ?? defaults.doubleTapEnabled,
-		doubleTapAction: oneOf(
-			["react", "editOrReply"],
-			client.controls?.doubleTapAction,
-			defaults.doubleTapAction,
-		),
-		doubleTapReactionEmoji:
-			client.controls?.doubleTapReactionEmoji ??
-			defaults.doubleTapReactionEmoji,
-	},
-	voiceView: {
-		confirmJoin: client.voiceView?.confirmJoin ?? defaults.confirmVoiceJoin,
-		showNonVideoParticipants:
-			client.voiceView?.showNonVideoParticipants ?? true,
-		showOwnCamera: client.voiceView?.showOwnCamera ?? true,
-	},
-	experiments: [...(client.experiments ?? [])],
-	dismissedLegacyCommunities: [...(client.dismissedLegacyCommunities ?? [])],
-});
+		gifLoopLimit: (GIF_LOOP_LIMITS as readonly number[]).includes(
+			client.gifLoopLimit ?? 0,
+		)
+			? client.gifLoopLimit
+			: undefined,
+		soundVolumes: soundVolumesOf(client),
+		controls: {
+			swipeLeftAction: oneOf(
+				["members", "reply"],
+				client.controls?.swipeLeftAction,
+				defaults.swipeLeftAction,
+			),
+			doubleTapEnabled:
+				client.controls?.doubleTapEnabled ?? defaults.doubleTapEnabled,
+			doubleTapAction: oneOf(
+				["react", "editOrReply"],
+				client.controls?.doubleTapAction,
+				defaults.doubleTapAction,
+			),
+			doubleTapReactionEmoji:
+				client.controls?.doubleTapReactionEmoji ??
+				defaults.doubleTapReactionEmoji,
+		},
+		voiceView: {
+			confirmJoin: client.voiceView?.confirmJoin ?? defaults.confirmVoiceJoin,
+			showNonVideoParticipants:
+				client.voiceView?.showNonVideoParticipants ?? true,
+			showOwnCamera: client.voiceView?.showOwnCamera ?? true,
+		},
+		experiments: [...(client.experiments ?? [])],
+		dismissedLegacyCommunities: [...(client.dismissedLegacyCommunities ?? [])],
+	};
+};
 
-export const controlsOf = (client: ResolvedClient): ControlsPreferences => ({
-	showMessagePreviews: client.messagePreviews,
-	swipeLeftAction: client.controls.swipeLeftAction,
-	doubleTapEnabled: client.controls.doubleTapEnabled,
-	doubleTapAction: client.controls.doubleTapAction,
-	doubleTapReactionEmoji: client.controls.doubleTapReactionEmoji,
-	developerMode: client.developerMode,
-	confirmVoiceJoin: client.voiceView.confirmJoin,
-});
+export const controlsOf = (client: ResolvedClient): ControlsPreferences => {
+	return {
+		showMessagePreviews: client.messagePreviews,
+		swipeLeftAction: client.controls.swipeLeftAction,
+		doubleTapEnabled: client.controls.doubleTapEnabled,
+		doubleTapAction: client.controls.doubleTapAction,
+		doubleTapReactionEmoji: client.controls.doubleTapReactionEmoji,
+		developerMode: client.developerMode,
+		confirmVoiceJoin: client.voiceView.confirmJoin,
+	};
+};
 
 export const clientChangeOf = (
 	next: Partial<ControlsPreferences>,
 ): ClientPreferences => {
 	const controls: NonNullable<ClientPreferences["controls"]> = {};
-	if (next.swipeLeftAction !== undefined)
+
+	if (next.swipeLeftAction !== undefined) {
 		controls.swipeLeftAction = next.swipeLeftAction;
-	if (next.doubleTapEnabled !== undefined)
+	}
+
+	if (next.doubleTapEnabled !== undefined) {
 		controls.doubleTapEnabled = next.doubleTapEnabled;
-	if (next.doubleTapAction !== undefined)
+	}
+
+	if (next.doubleTapAction !== undefined) {
 		controls.doubleTapAction = next.doubleTapAction;
-	if (next.doubleTapReactionEmoji !== undefined)
+	}
+
+	if (next.doubleTapReactionEmoji !== undefined) {
 		controls.doubleTapReactionEmoji = next.doubleTapReactionEmoji;
+	}
+
 	return {
 		...(next.showMessagePreviews !== undefined
 			? { messagePreviews: next.showMessagePreviews }
@@ -164,16 +178,18 @@ export const clientChangeOf = (
 export const mergeClient = (
 	current: ClientPreferences,
 	change: ClientPreferences,
-): ClientPreferences => ({
-	...current,
-	...change,
-	...(change.controls
-		? { controls: { ...current.controls, ...change.controls } }
-		: {}),
-	...(change.voiceView
-		? { voiceView: { ...current.voiceView, ...change.voiceView } }
-		: {}),
-	...(change.soundVolumes
-		? { soundVolumes: { ...current.soundVolumes, ...change.soundVolumes } }
-		: {}),
-});
+): ClientPreferences => {
+	return {
+		...current,
+		...change,
+		...(change.controls
+			? { controls: { ...current.controls, ...change.controls } }
+			: {}),
+		...(change.voiceView
+			? { voiceView: { ...current.voiceView, ...change.voiceView } }
+			: {}),
+		...(change.soundVolumes
+			? { soundVolumes: { ...current.soundVolumes, ...change.soundVolumes } }
+			: {}),
+	};
+};

@@ -104,6 +104,7 @@ export const createHostMode = (input: {
 				colibri.polyfill.getStatus.main,
 				{ attempts: 1 },
 			);
+
 			const next = normalize(output);
 
 			apply(next);

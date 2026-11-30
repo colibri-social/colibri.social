@@ -13,28 +13,38 @@ import {
 
 const ROOT_MARKUP = '<div id="root"></div>';
 
-const launchScreen = (): Plugin => ({
-	name: "colibri-launch-screen",
-	transformIndexHtml: (html) => {
-		if (!html.includes(ROOT_MARKUP)) {
-			throw new Error("index.html needs an empty #root for the launch screen");
-		}
-		return html
-			.replace("</head>", `${launchScreenDocumentStyle()}</head>`)
-			.replace(ROOT_MARKUP, `${launchScreenDocumentHtml()}${ROOT_MARKUP}`);
-	},
-});
+const launchScreen = (): Plugin => {
+	return {
+		name: "colibri-launch-screen",
+		transformIndexHtml: (html) => {
+			if (!html.includes(ROOT_MARKUP)) {
+				throw new Error(
+					"index.html needs an empty #root for the launch screen",
+				);
+			}
+
+			return html
+				.replace("</head>", `${launchScreenDocumentStyle()}</head>`)
+				.replace(ROOT_MARKUP, `${launchScreenDocumentHtml()}${ROOT_MARKUP}`);
+		},
+	};
+};
 
 const WORKLETS = ["rnnoise.js"];
 
 const worklets = (): Plugin => {
-	const source = (name: string) => readFile(join(assetsDir, "worklets", name));
+	const source = (name: string) => {
+		return readFile(join(assetsDir, "worklets", name));
+	};
+
 	return {
 		name: "colibri-worklets",
 		configureServer: (server) => {
 			server.middlewares.use(async (request, response, next) => {
 				const name = request.url?.match(/^\/worklets\/([^?]+)/)?.[1];
+
 				if (!name || !WORKLETS.includes(name)) return next();
+
 				try {
 					response.setHeader("Content-Type", "text/javascript");
 					response.end(await source(name));

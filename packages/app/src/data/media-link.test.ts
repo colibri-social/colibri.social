@@ -12,11 +12,12 @@ import type { AttachmentView, MessageView, SpaceRef } from "./types";
 const CHANNEL =
 	"at://did:plc:owner/space/social.colibri.beta.channel.text/general" as SpaceRef;
 
-const signed = (cid: string, exp: number) =>
-	`https://appview.test/xrpc/social.colibri.beta.blob.get?did=did%3Aplc%3Aauthor&cid=${cid}&space=x&viewer=did%3Aplc%3Aviewer&exp=${exp}&sig=s${exp}`;
+const signed = (cid: string, exp: number) => {
+	return `https://appview.test/xrpc/social.colibri.beta.blob.get?did=did%3Aplc%3Aauthor&cid=${cid}&space=x&viewer=did%3Aplc%3Aviewer&exp=${exp}&sig=s${exp}`;
+};
 
-const message = (rkey: string, urls: string[], forward: string[] = []) =>
-	({
+const message = (rkey: string, urls: string[], forward: string[] = []) => {
+	return {
 		rkey,
 		attachments: urls.map(
 			(url) => ({ url, mimeType: "video/mp4" }) as AttachmentView,
@@ -30,23 +31,31 @@ const message = (rkey: string, urls: string[], forward: string[] = []) =>
 					},
 				}
 			: {}),
-	}) as unknown as MessageView;
+	} as unknown as MessageView;
+};
 
 const feedOf = (initial: MessageView[]) => {
 	const [messages, setMessages] = createSignal<readonly MessageView[]>(initial);
+
 	const attach = vi.fn((incoming: readonly MessageView[]) => {
 		const fresh = new Map(incoming.map((entry) => [entry.rkey, entry]));
+
 		setMessages((list) => list.map((entry) => fresh.get(entry.rkey) ?? entry));
 	});
+
 	const feed: MediaLinkFeed = { channel: CHANNEL, messages, attach };
+
 	return { feed, attach, messages };
 };
 
-const page = (items: MessageView[]): MessagePage => ({ items });
+const page = (items: MessageView[]): MessagePage => {
+	return { items };
+};
 
 describe("mediaLinkTarget", () => {
 	it("drops the signature and expiry but keeps the blob identity", () => {
 		const target = mediaLinkTarget(signed("bafy1", 100));
+
 		expect(target).toBe(mediaLinkTarget(signed("bafy1", 200)));
 		expect(target).not.toContain("sig=");
 		expect(target).toContain("cid=bafy1");
@@ -63,6 +72,7 @@ describe("findMediaHolder", () => {
 			message("a", [signed("one", 1)]),
 			message("b", [], [signed("two", 1)]),
 		];
+
 		expect(findMediaHolder(list, signed("one", 9))?.rkey).toBe("a");
 		expect(findMediaHolder(list, signed("two", 9))?.rkey).toBe("b");
 		expect(findMediaHolder(list, signed("three", 9))).toBeUndefined();
@@ -73,13 +83,16 @@ describe("createMediaLinkRefresher", () => {
 	it("refetches the holding message once and adopts the fresh link", async () => {
 		const stale = signed("one", 100);
 		const fresh = signed("one", 200);
+
 		const { feed, attach, messages } = feedOf([
 			message("a", [stale]),
 			message("b", []),
 		]);
+
 		const listMessages = vi.fn(async () =>
 			page([message("a", [fresh]), message("z", [])]),
 		);
+
 		const links = createMediaLinkRefresher({
 			feed: () => feed,
 			listMessages,
@@ -87,9 +100,11 @@ describe("createMediaLinkRefresher", () => {
 		});
 
 		await expect(links.refresh(stale)).resolves.toBe(true);
+
 		expect(listMessages).toHaveBeenCalledWith(
 			expect.objectContaining({ channel: CHANNEL, around: "a" }),
 		);
+
 		expect(attach).toHaveBeenCalledWith([message("a", [fresh])]);
 		expect(messages()[0]?.attachments[0]?.url).toBe(fresh);
 
@@ -103,10 +118,12 @@ describe("createMediaLinkRefresher", () => {
 		const fresh = signed("one", 200);
 		const newest = signed("one", 300);
 		const { feed, messages } = feedOf([message("a", [stale])]);
+
 		const listMessages = vi
 			.fn<() => Promise<MessagePage>>()
 			.mockImplementationOnce(async () => page([message("a", [fresh])]))
 			.mockImplementation(async () => page([message("a", [newest])]));
+
 		const links = createMediaLinkRefresher({
 			feed: () => feed,
 			listMessages,
@@ -126,11 +143,13 @@ describe("createMediaLinkRefresher", () => {
 		const link = signed("one", 100);
 		const { feed } = feedOf([message("a", [link])]);
 		const listMessages = vi.fn(async () => page([message("a", [link])]));
+
 		const links = createMediaLinkRefresher({
 			feed: () => feed,
 			listMessages,
 			now: () => 500_000,
 		});
+
 		await expect(links.refresh(link)).resolves.toBe(false);
 		await expect(links.refresh(link)).resolves.toBe(false);
 		expect(listMessages).toHaveBeenCalledTimes(1);
@@ -141,6 +160,7 @@ describe("createMediaLinkRefresher", () => {
 		const { feed } = feedOf([message("a", [link])]);
 		const listMessages = vi.fn(async () => page([message("a", [link])]));
 		const links = createMediaLinkRefresher({ feed: () => feed, listMessages });
+
 		await expect(links.refresh(link)).resolves.toBe(false);
 	});
 
@@ -148,14 +168,18 @@ describe("createMediaLinkRefresher", () => {
 		const first = signed("one", 100);
 		const second = signed("two", 100);
 		const { feed } = feedOf([message("a", [first, second])]);
+
 		const listMessages = vi.fn(async () =>
 			page([message("a", [signed("one", 200), signed("two", 200)])]),
 		);
+
 		const links = createMediaLinkRefresher({ feed: () => feed, listMessages });
+
 		const results = await Promise.all([
 			links.refresh(first),
 			links.refresh(second),
 		]);
+
 		expect(results).toEqual([true, true]);
 		expect(listMessages).toHaveBeenCalledTimes(1);
 	});
@@ -165,6 +189,7 @@ describe("createMediaLinkRefresher", () => {
 		const { feed } = feedOf([message("a", [link])]);
 		const listMessages = vi.fn(async () => page([message("a", [link])]));
 		const links = createMediaLinkRefresher({ feed: () => feed, listMessages });
+
 		await links.refresh(link);
 		await links.refresh(link);
 		expect(listMessages).toHaveBeenCalledTimes(1);
@@ -176,36 +201,46 @@ describe("createMediaLinkRefresher", () => {
 	it("gives up quietly when the request fails or the message is gone", async () => {
 		const link = signed("one", 100);
 		const { feed, attach } = feedOf([message("a", [link])]);
+
 		const listMessages = vi.fn(async () => {
 			throw new TypeError("Failed to fetch");
 		});
+
 		const links = createMediaLinkRefresher({ feed: () => feed, listMessages });
+
 		await expect(links.refresh(link)).resolves.toBe(false);
 		expect(attach).not.toHaveBeenCalled();
 		await expect(links.refresh(signed("other", 1))).resolves.toBe(false);
+
 		const none = createMediaLinkRefresher({
 			feed: () => undefined,
 			listMessages,
 		});
+
 		await expect(none.refresh(link)).resolves.toBe(false);
 	});
 
 	it("settles a stalled request after the timeout and allows a new one", async () => {
 		vi.useFakeTimers();
+
 		try {
 			const link = signed("one", 100);
 			const fresh = signed("one", 200);
 			const { feed } = feedOf([message("a", [link])]);
+
 			const listMessages = vi
 				.fn<() => Promise<MessagePage>>()
 				.mockImplementationOnce(() => new Promise(() => {}))
 				.mockImplementation(async () => page([message("a", [fresh])]));
+
 			const links = createMediaLinkRefresher({
 				feed: () => feed,
 				listMessages,
 				timeoutMs: 1000,
 			});
+
 			const stalled = links.refresh(link);
+
 			await vi.advanceTimersByTimeAsync(1000);
 			await expect(stalled).resolves.toBe(false);
 			links.retry(link);

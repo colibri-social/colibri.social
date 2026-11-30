@@ -40,38 +40,47 @@ export type ChannelHeaderProps = {
 	class?: string;
 };
 
-const ChannelGlyph = (props: { icon: JSX.Element; size: 20 | 24 }) => (
-	<span
-		aria-hidden="true"
-		class={cx(
-			"flex shrink-0 items-center justify-center",
-			props.size === 24 ? "size-6 [&>svg]:size-6" : "size-5 [&>svg]:size-5",
-		)}
-	>
-		{props.icon}
-	</span>
-);
+const ChannelGlyph = (props: { icon: JSX.Element; size: 20 | 24 }) => {
+	return (
+		<span
+			aria-hidden="true"
+			class={cx(
+				"flex shrink-0 items-center justify-center",
+				props.size === 24 ? "size-6 [&>svg]:size-6" : "size-5 [&>svg]:size-5",
+			)}
+		>
+			{props.icon}
+		</span>
+	);
+};
 
 const MobileChannelHeader = (props: ChannelHeaderProps) => {
 	const icon = createSlot(() => props.icon ?? <ChatSquareDotsIcon />);
 	const actions = createSlot(() => props.actions);
 	const ripple = createRipple();
-	const trigger = () => props.onToggleMembers ?? props.onOpenInfo;
+
+	const trigger = () => {
+		return props.onToggleMembers ?? props.onOpenInfo;
+	};
+
 	const triggerLabel = () => {
 		if (props.onToggleMembers) {
 			return props.membersOpen
 				? `${props.name}, hide members`
 				: `${props.name}, show members`;
 		}
+
 		return props.infoLabel ?? `${props.name}, channel info`;
 	};
 
-	const title = () => (
-		<>
-			<ChannelGlyph icon={icon()} size={20} />
-			<TableText class="text-base leading-5 font-bold" text={props.name} />
-		</>
-	);
+	const title = () => {
+		return (
+			<>
+				<ChannelGlyph icon={icon()} size={20} />
+				<TableText class="text-base leading-5 font-bold" text={props.name} />
+			</>
+		);
+	};
 
 	return (
 		<div
@@ -148,24 +157,26 @@ const MobileChannelHeader = (props: ChannelHeaderProps) => {
 const ChannelDescriptionButton = (props: {
 	name: string;
 	description: string;
-}) => (
-	<Modal>
-		<ModalTrigger
-			data-channel-description=""
-			class="focus-ring m-0 min-w-0 flex-1 cursor-pointer truncate rounded-control-sm border-0 bg-transparent p-0 text-left text-base leading-5 text-muted-foreground transition-colors duration-[calc(150ms*var(--motion-scale))] hover:text-foreground motion-reduce:transition-none reduced-motion:transition-none"
-		>
-			<TableText text={props.description} />
-		</ModalTrigger>
-		<ModalContent
-			title={<span class="[overflow-wrap:anywhere]">{props.name}</span>}
-			description={
-				<span class="block whitespace-pre-line [overflow-wrap:anywhere]">
-					{props.description}
-				</span>
-			}
-		/>
-	</Modal>
-);
+}) => {
+	return (
+		<Modal>
+			<ModalTrigger
+				data-channel-description=""
+				class="focus-ring m-0 min-w-0 flex-1 cursor-pointer truncate rounded-control-sm border-0 bg-transparent p-0 text-left text-base leading-5 text-muted-foreground transition-colors duration-[calc(150ms*var(--motion-scale))] hover:text-foreground motion-reduce:transition-none reduced-motion:transition-none"
+			>
+				<TableText text={props.description} />
+			</ModalTrigger>
+			<ModalContent
+				title={<span class="[overflow-wrap:anywhere]">{props.name}</span>}
+				description={
+					<span class="block whitespace-pre-line [overflow-wrap:anywhere]">
+						{props.description}
+					</span>
+				}
+			/>
+		</Modal>
+	);
+};
 
 const DesktopChannelHeader = (props: ChannelHeaderProps) => {
 	const icon = createSlot(() => props.icon ?? <ChatSquareDotsIcon />);
@@ -289,11 +300,13 @@ const DesktopChannelHeader = (props: ChannelHeaderProps) => {
 	);
 };
 
-export const ChannelHeader = (props: ChannelHeaderProps) => (
-	<Show
-		when={(props.platform ?? "mobile") === "desktop"}
-		fallback={<MobileChannelHeader {...props} />}
-	>
-		<DesktopChannelHeader {...props} />
-	</Show>
-);
+export const ChannelHeader = (props: ChannelHeaderProps) => {
+	return (
+		<Show
+			when={(props.platform ?? "mobile") === "desktop"}
+			fallback={<MobileChannelHeader {...props} />}
+		>
+			<DesktopChannelHeader {...props} />
+		</Show>
+	);
+};

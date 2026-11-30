@@ -29,21 +29,28 @@ export default function EmojiPacksPage(_props: { platform: Platform }) {
 	const owner = ownEmoji(data);
 	const [query, setQuery] = createSignal("");
 	const uploader = createEmojiUploader(owner);
+
 	const options = createEmojiOptions(owner, {
 		deleteDescription: OWN_EMOJI_DELETE_DESCRIPTION,
 	});
 
 	const ungrouped = createMemo(() => {
 		const current = owner.view();
+
 		if (!current) return [];
+
 		return ungroupedEmoji(current).filter((emoji) =>
 			matchesQuery(emoji, query()),
 		);
 	});
+
 	const packs = createMemo(() => {
 		const current = owner.view();
+
 		if (!current) return [];
+
 		const searching = query().trim().length > 0;
+
 		return current.packs
 			.map((pack) => ({
 				pack,
@@ -53,26 +60,40 @@ export default function EmojiPacksPage(_props: { platform: Platform }) {
 			}))
 			.filter((section) => !searching || section.emojis.length > 0);
 	});
+
 	const followMatches = (follow: EmojiFollowView) => {
 		const needle = query().trim().toLowerCase();
+
 		if (!needle) return true;
+
 		return (
 			(follow.pack?.name.toLowerCase().includes(needle) ?? false) ||
 			follow.emojis.some((emoji) => matchesQuery(emoji, query()))
 		);
 	};
-	const follows = () => data.emoji.follows();
-	const empty = () =>
-		!owner.loading() &&
-		(owner.view()?.emojis.length ?? 0) === 0 &&
-		(owner.view()?.packs.length ?? 0) === 0 &&
-		follows().length === 0;
-	const noMatches = () =>
-		!empty() &&
-		query().trim().length > 0 &&
-		ungrouped().length === 0 &&
-		packs().length === 0 &&
-		!follows().some(followMatches);
+
+	const follows = () => {
+		return data.emoji.follows();
+	};
+
+	const empty = () => {
+		return (
+			!owner.loading() &&
+			(owner.view()?.emojis.length ?? 0) === 0 &&
+			(owner.view()?.packs.length ?? 0) === 0 &&
+			follows().length === 0
+		);
+	};
+
+	const noMatches = () => {
+		return (
+			!empty() &&
+			query().trim().length > 0 &&
+			ungrouped().length === 0 &&
+			packs().length === 0 &&
+			!follows().some(followMatches)
+		);
+	};
 
 	const openPack = (pack?: string) => {
 		setEditingPack(pack);
@@ -182,12 +203,14 @@ export default function EmojiPacksPage(_props: { platform: Platform }) {
 	);
 }
 
-const EmptyEmoji = () => (
-	<div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
-		<EmojiFunnyCircleIcon class="size-10 text-muted-foreground" />
-		<p class="m-0 text-base font-semibold">No emoji yet</p>
-		<p class="m-0 text-sm text-muted-foreground">
-			Tap a custom emoji in a message to follow it, or upload your own.
-		</p>
-	</div>
-);
+const EmptyEmoji = () => {
+	return (
+		<div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
+			<EmojiFunnyCircleIcon class="size-10 text-muted-foreground" />
+			<p class="m-0 text-base font-semibold">No emoji yet</p>
+			<p class="m-0 text-sm text-muted-foreground">
+				Tap a custom emoji in a message to follow it, or upload your own.
+			</p>
+		</div>
+	);
+};

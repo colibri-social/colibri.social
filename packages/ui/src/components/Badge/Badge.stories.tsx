@@ -31,6 +31,7 @@ const meta = {
 } satisfies Meta<typeof Badge>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const LabelBadge: Story = {
@@ -51,8 +52,11 @@ export const BotLabel: Story = {
 		const badge = canvasElement.querySelector<HTMLElement>(
 			'[data-user-badge="bot"]',
 		);
+
 		await expect(badge?.textContent).toBe("BOT");
+
 		const style = getComputedStyle(badge as Element);
+
 		await expect(style.backgroundColor).toBe("rgb(250, 250, 250)");
 		await expect(style.color).toBe("rgb(10, 10, 10)");
 		await expect(style.fontWeight).toBe("700");
@@ -88,21 +92,30 @@ export const UserBadges: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const tester = canvasElement.querySelector<HTMLElement>(
 			'[data-user-badge="play-store-tester"]',
 		);
+
 		await expect(tester?.textContent).toBe("PLAY STORE TESTER");
+
 		const testerStyle = getComputedStyle(tester as Element);
+
 		await expect(testerStyle.backgroundImage).toContain("linear-gradient");
 		await expect(testerStyle.borderTopWidth).toBe("1px");
 		await expect(testerStyle.borderTopLeftRadius).not.toBe("4px");
+
 		const team = canvasElement.querySelector<HTMLElement>(
 			'[data-user-badge="team"]',
 		);
+
 		await expect(team?.textContent).toBe("TEAM");
+
 		const triggers = canvas.getAllByRole("button", { name: "TEAM" });
+
 		(triggers[0] as HTMLElement).focus();
 		await userEvent.keyboard("{Enter}");
+
 		await waitFor(() =>
 			expect(
 				within(screen.getByRole("dialog", { name: "TEAM" })).getByText(
@@ -110,7 +123,9 @@ export const UserBadges: Story = {
 				),
 			).toBeVisible(),
 		);
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog", { name: "TEAM" })).toBeNull(),
 		);
@@ -142,6 +157,7 @@ export const DescendersFit: Story = {
 	render: () => <Chip>By @lou.gg</Chip>,
 	play: async ({ canvasElement }) => {
 		const label = canvasElement.querySelector(".truncate") as HTMLElement;
+
 		await expect(label.scrollHeight).toBeLessThanOrEqual(label.clientHeight);
 	},
 };
@@ -186,9 +202,11 @@ export const MentionKinds: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const user = canvasElement.querySelector('[data-mention-kind="user"]')!;
+
 		const bridged = canvasElement.querySelector(
 			'[data-mention-kind="bridged"]',
 		)!;
+
 		await expect(getComputedStyle(user).cursor).toBe("pointer");
 		await expect(getComputedStyle(bridged).cursor).not.toBe("pointer");
 		await expect(bridged).toHaveAttribute("title", "On Matrix");
@@ -220,11 +238,15 @@ export const BadgeInfoOnProfile: Story = {
 
 		await step("Hover shows a tooltip on desktop", async () => {
 			await userEvent.hover(app);
+
 			const tooltip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
+
 			await expect(tooltip).toHaveTextContent("Play Store tester");
+
 			await expect(tooltip).toHaveTextContent(
 				"Helped test the Colibri App for the Play Store release",
 			);
+
 			await userEvent.click(app);
 			await expect(screen.queryByRole("dialog")).toBeNull();
 			await userEvent.unhover(app);
@@ -235,7 +257,9 @@ export const BadgeInfoOnProfile: Story = {
 			team.ownerDocument.dispatchEvent(
 				new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
 			);
+
 			team.focus();
+
 			await waitFor(
 				() =>
 					expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -243,18 +267,22 @@ export const BadgeInfoOnProfile: Story = {
 					),
 				{ timeout: 3000 },
 			);
+
 			team.blur();
 			await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 		});
 
 		await step("A tap opens a popover on touch", async () => {
 			await tap(app);
+
 			const dialog = await screen.findByRole("dialog", {
 				name: "Play Store tester",
 			});
+
 			await expect(dialog).toHaveTextContent(
 				"Helped test the Colibri App for the Play Store release",
 			);
+
 			await expect(app).toHaveAttribute("aria-expanded", "true");
 			await expect(screen.queryByRole("tooltip")).toBeNull();
 			await tap(app);

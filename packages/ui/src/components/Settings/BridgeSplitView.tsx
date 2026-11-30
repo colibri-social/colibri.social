@@ -29,6 +29,7 @@ const featuredFor = (
 	bridge: ConnectedBridge,
 ) => {
 	const key = bridge.featuredId ?? bridge.id;
+
 	return featured.find((entry) => entry.id === key);
 };
 
@@ -36,14 +37,16 @@ const ADD_VALUE = "bridge-split-view-add";
 
 const paneHeading = "m-0 text-2xl leading-8 font-bold text-foreground";
 
-const DetailRow = (props: { term: string; children: JSX.Element }) => (
-	<div class="grid min-h-11 grid-cols-[9rem_minmax(0,1fr)] items-center gap-4 px-4 py-2.5">
-		<dt class="text-sm text-muted-foreground">{props.term}</dt>
-		<dd class="m-0 min-w-0 truncate text-sm font-semibold text-foreground select-text">
-			{props.children}
-		</dd>
-	</div>
-);
+const DetailRow = (props: { term: string; children: JSX.Element }) => {
+	return (
+		<div class="grid min-h-11 grid-cols-[9rem_minmax(0,1fr)] items-center gap-4 px-4 py-2.5">
+			<dt class="text-sm text-muted-foreground">{props.term}</dt>
+			<dd class="m-0 min-w-0 truncate text-sm font-semibold text-foreground select-text">
+				{props.children}
+			</dd>
+		</div>
+	);
+};
 
 const ConnectedPane = (props: {
 	bridge: ConnectedBridge;
@@ -53,6 +56,7 @@ const ConnectedPane = (props: {
 	const headingId = createUniqueId();
 	const detailsId = createUniqueId();
 	const featuresId = createUniqueId();
+
 	return (
 		<article aria-labelledby={headingId} class="flex flex-col gap-6">
 			<header class="flex items-start justify-between gap-4">
@@ -106,6 +110,7 @@ const ConnectedPane = (props: {
 
 const AddPane = (props: BridgeSplitViewProps) => {
 	const headingId = createUniqueId();
+
 	return (
 		<section aria-labelledby={headingId} class="flex flex-col gap-6">
 			<header class="flex items-start justify-between gap-4">
@@ -191,11 +196,16 @@ const AddPane = (props: BridgeSplitViewProps) => {
 export const BridgeSplitView = (props: BridgeSplitViewProps) => {
 	const listLabelId = createUniqueId();
 	const [selected, setSelected] = createSignal<string>();
+
 	const value = () => {
 		const current = selected();
+
 		if (current === ADD_VALUE) return ADD_VALUE;
-		if (current && props.connected.some((bridge) => bridge.id === current))
+
+		if (current && props.connected.some((bridge) => bridge.id === current)) {
 			return current;
+		}
+
 		return props.connected[0]?.id ?? ADD_VALUE;
 	};
 

@@ -21,6 +21,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const animated: { label: string; icon: () => JSX.Element }[] = [
@@ -81,17 +82,24 @@ export const BlueskyClients: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const logos = canvasElement.querySelectorAll("[data-bluesky-client]");
+
 		await expect(logos).toHaveLength(BLUESKY_CLIENT_LOGO_IDS.length * 2);
+
 		for (const logo of logos) {
 			const box = logo.getBoundingClientRect();
+
 			await expect(box.width).toBeGreaterThan(0);
+
 			const mark = (logo as SVGSVGElement).querySelector("path");
 			const bounds = (mark as SVGPathElement).getBBox();
+
 			await expect(bounds.width).toBeGreaterThan(0);
 		}
+
 		const northsky = canvasElement.querySelector(
 			"[data-bluesky-client='northsky'] [data-bluesky-client-hover]",
 		) as Element;
+
 		await expect(Number(getComputedStyle(northsky).opacity)).toBe(0);
 	},
 };

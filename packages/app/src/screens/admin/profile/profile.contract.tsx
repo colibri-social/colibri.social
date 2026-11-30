@@ -42,17 +42,21 @@ import { useAdminSpace } from "../space-admin";
 
 const spaceNameError = (name: string) => {
 	const trimmed = name.trim();
+
 	if (trimmed.length === 0) return "Give your Space a name.";
+
 	if (trimmed.length > COMMUNITY_NAME_MAX) {
 		return `Names can be up to ${COMMUNITY_NAME_MAX} characters.`;
 	}
+
 	return undefined;
 };
 
-const spaceDescriptionError = (description: string) =>
-	description.trim().length > COMMUNITY_DESCRIPTION_MAX
+const spaceDescriptionError = (description: string) => {
+	return description.trim().length > COMMUNITY_DESCRIPTION_MAX
 		? `Descriptions can be up to ${COMMUNITY_DESCRIPTION_MAX} characters.`
 		: undefined;
+};
 
 type ImageProgress = Partial<Record<CommunityImageKind, number>>;
 
@@ -62,38 +66,47 @@ export const spaceProfile = defineContract({
 		const stack = useStack();
 		const admin = useAdminSpace(args.space);
 		const { data, community } = admin;
+
 		type Baseline = {
 			name: string;
 			description: string;
 			requiresApproval: boolean;
 		};
+
 		const baselineOf = (
 			current: ReturnType<typeof community>,
-		): Baseline | undefined =>
-			current
+		): Baseline | undefined => {
+			return current
 				? {
 						name: current.name,
 						description: current.description ?? "",
 						requiresApproval: !!current.requiresApprovalToJoin,
 					}
 				: undefined;
+		};
+
 		const [baseline, setBaseline] = createSignal(baselineOf(community()));
 		const [name, setName] = createSignal(baseline()?.name ?? "");
+
 		const [description, setDescription] = createSignal(
 			baseline()?.description ?? "",
 		);
+
 		const [requiresApproval, setRequiresApproval] = createSignal(
 			!!baseline()?.requiresApproval,
 		);
+
 		const [pictureFile, setPictureFile] = createSignal<File | null>();
 		const [bannerFile, setBannerFile] = createSignal<File | null>();
 		const [imageError, setImageError] = createSignal<string>();
 		const [saving, setSaving] = createSignal(false);
 		const [progress, setProgress] = createSignal<ImageProgress>({});
 		const [attempted, setAttempted] = createSignal(false);
+
 		const picture = createLocalPreview(() =>
 			pictureFile() === null ? undefined : community()?.picture,
 		);
+
 		const banner = createLocalPreview(() =>
 			bannerFile() === null ? undefined : community()?.banner,
 		);
@@ -101,16 +114,21 @@ export const spaceProfile = defineContract({
 		const changes = createMemo((): Omit<UpdateCommunityInput, "community"> => {
 			const base = baseline();
 			const next: Omit<UpdateCommunityInput, "community"> = {};
+
 			if (!base) return next;
 			if (name().trim() !== base.name) next.name = name().trim();
+
 			if (description().trim() !== base.description) {
 				next.description = description().trim();
 			}
+
 			if (requiresApproval() !== base.requiresApproval) {
 				next.requiresApprovalToJoin = requiresApproval();
 			}
+
 			return next;
 		});
+
 		const dirty = createMemo(
 			() =>
 				Object.keys(changes()).length > 0 ||
@@ -130,29 +148,44 @@ export const spaceProfile = defineContract({
 		createEffect(
 			on(community, (current) => {
 				const next = baselineOf(current);
+
 				if (!next || untrack(dirty) || untrack(saving)) return;
+
 				applyBaseline(next);
 			}),
 		);
 
-		const nameError = () => spaceNameError(name());
-		const descriptionError = () => spaceDescriptionError(description());
-		const valid = () => !nameError() && !descriptionError();
+		const nameError = () => {
+			return spaceNameError(name());
+		};
 
-		const depth = () =>
-			stack
-				.mounted()
-				.findIndex(
-					(layer) =>
-						layer.kind === "admin" &&
-						layer.page === "profile" &&
-						layer.space === args.space,
-				) + 1;
+		const descriptionError = () => {
+			return spaceDescriptionError(description());
+		};
+
+		const valid = () => {
+			return !nameError() && !descriptionError();
+		};
+
+		const depth = () => {
+			return (
+				stack
+					.mounted()
+					.findIndex(
+						(layer) =>
+							layer.kind === "admin" &&
+							layer.page === "profile" &&
+							layer.space === args.space,
+					) + 1
+			);
+		};
 
 		const reset = () => {
 			const base = baseline();
+
 			batch(() => {
 				if (base) applyBaseline(base);
+
 				picture.clear();
 				banner.clear();
 				setPictureFile(undefined);
@@ -164,7 +197,9 @@ export const spaceProfile = defineContract({
 
 		const uploadImage = async (kind: CommunityImageKind, file: File | null) => {
 			const current = community();
+
 			if (!current) return;
+
 			await data.community.setImage(current.did, kind, file, (fraction) =>
 				setProgress((value) => ({ ...value, [kind]: fraction })),
 			);
@@ -172,33 +207,44 @@ export const spaceProfile = defineContract({
 
 		const save = async () => {
 			setAttempted(true);
+
 			const current = community();
 			const base = baseline();
+
 			if (!current || !base || !valid() || saving() || !dirty()) return;
+
 			setSaving(true);
 			setProgress({});
+
 			try {
 				const pending: Promise<unknown>[] = [];
 				const nextPicture = pictureFile();
 				const nextBanner = bannerFile();
+
 				if (nextPicture !== undefined) {
 					pending.push(uploadImage("picture", nextPicture));
 				}
+
 				if (nextBanner !== undefined) {
 					pending.push(uploadImage("banner", nextBanner));
 				}
+
 				await Promise.all(pending);
 				setPictureFile(undefined);
 				setBannerFile(undefined);
+
 				const patch = changes();
+
 				if (Object.keys(patch).length > 0) {
 					await data.community.update({ community: current.did, ...patch });
 				}
+
 				applyBaseline({
 					name: name().trim(),
 					description: description().trim(),
 					requiresApproval: requiresApproval(),
 				});
+
 				setAttempted(false);
 				toast.success("Space profile saved");
 			} catch {

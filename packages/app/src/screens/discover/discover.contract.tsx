@@ -33,9 +33,11 @@ const toDiscoverySpace = (community: CommunityView): DiscoverySpace => {
 				? "pending"
 				: "none",
 	};
+
 	if (community.picture) space.iconSrc = community.picture;
 	if (community.banner) space.bannerSrc = community.banner;
 	if (community.description) space.description = community.description;
+
 	return space;
 };
 
@@ -52,17 +54,26 @@ export const discover = defineContract({
 		const stack = useStack();
 		const [busy, setBusy] = createSignal<readonly string[]>([]);
 		const directory = data.directory.discoverable;
+
 		const spaces = createMemo(() =>
 			(directory.value() ?? []).map(toDiscoverySpace),
 		);
-		const nameOf = (id: string) =>
-			directory.value()?.find((entry) => entry.did === id)?.name ?? "the Space";
+
+		const nameOf = (id: string) => {
+			return (
+				directory.value()?.find((entry) => entry.did === id)?.name ??
+				"the Space"
+			);
+		};
 
 		const join = async (id: string) => {
 			if (busy().includes(id)) return;
+
 			setBusy((current) => [...current, id]);
+
 			try {
 				const result = await data.directory.join(id as Did);
+
 				if (result.status === "joined") {
 					toast.success(`You joined ${nameOf(id)}`, {
 						action: { label: "Open", onClick: () => void openSpace(id) },
@@ -70,6 +81,7 @@ export const discover = defineContract({
 				}
 			} catch (error) {
 				const code = error instanceof Error ? error.message : "";
+
 				toast.error(JOIN_ERRORS[code] ?? `Couldn't join ${nameOf(id)}`);
 			} finally {
 				setBusy((current) => current.filter((entry) => entry !== id));
@@ -78,7 +90,9 @@ export const discover = defineContract({
 
 		const openSpace = async (id: string) => {
 			const community = data.spaceByKey(id);
+
 			if (!community) return;
+
 			await whenOverlaysClosed();
 			stack.setRoot({ tab: "spaces", space: spaceKey(community) });
 			stack.popTo(0);

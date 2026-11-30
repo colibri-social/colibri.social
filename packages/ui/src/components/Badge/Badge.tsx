@@ -34,6 +34,7 @@ export type BadgeProps = JSX.HTMLAttributes<HTMLSpanElement> &
 
 export const Badge = (props: BadgeProps) => {
 	const [local, rest] = splitProps(props, ["variant", "class"]);
+
 	return (
 		<span
 			{...rest}
@@ -140,22 +141,26 @@ export const FALLBACK_BADGE_DEFINITIONS: readonly BadgeDefinition[] = [
 
 const GRADIENT_FILL_MIX = 18;
 
-const gradientStops = (colors: readonly string[]) =>
-	colors.length === 1 ? `${colors[0]}, ${colors[0]}` : colors.join(", ");
+const gradientStops = (colors: readonly string[]) => {
+	return colors.length === 1 ? `${colors[0]}, ${colors[0]}` : colors.join(", ");
+};
 
 export const badgeAppearanceStyle = (
 	appearance: BadgeAppearance | undefined,
 ): JSX.CSSProperties | undefined => {
 	if (!appearance) return undefined;
+
 	if (appearance.variant === "gradientBorder") {
 		const fill = appearance.colors.map(
 			(entry) => `color-mix(in srgb, ${entry} ${GRADIENT_FILL_MIX}%, black)`,
 		);
+
 		return {
 			background: `linear-gradient(90deg, ${gradientStops(fill)}) padding-box, linear-gradient(90deg, ${gradientStops(appearance.colors)}) border-box`,
 			color: appearance.foreground,
 		};
 	}
+
 	return {
 		"background-color": appearance.colors[0],
 		color: appearance.foreground,
@@ -179,23 +184,28 @@ export type UserBadgeProps = {
 };
 
 export const UserBadge = (props: UserBadgeProps) => {
-	const appearance = () => props.definition.appearance;
-	const face = (extra?: string) => (
-		<span
-			data-user-badge={props.definition.identifier}
-			class={cx(
-				userBadgeBase,
-				userBadgeSizes[props.size ?? "xs"],
-				!appearance() && "bg-muted text-foreground",
-				appearance()?.variant === "gradientBorder" &&
-					"rounded-full border border-transparent",
-				extra,
-			)}
-			style={badgeAppearanceStyle(appearance())}
-		>
-			{props.definition.name}
-		</span>
-	);
+	const appearance = () => {
+		return props.definition.appearance;
+	};
+
+	const face = (extra?: string) => {
+		return (
+			<span
+				data-user-badge={props.definition.identifier}
+				class={cx(
+					userBadgeBase,
+					userBadgeSizes[props.size ?? "xs"],
+					!appearance() && "bg-muted text-foreground",
+					appearance()?.variant === "gradientBorder" &&
+						"rounded-full border border-transparent",
+					extra,
+				)}
+				style={badgeAppearanceStyle(appearance())}
+			>
+				{props.definition.name}
+			</span>
+		);
+	};
 
 	return (
 		<Show
@@ -222,22 +232,24 @@ export type AppBadgeProps = {
 	class?: string;
 };
 
-export const AppBadge = (props: AppBadgeProps) => (
-	<BadgeInfo
-		name={props.name}
-		description={props.description}
-		label={props.name}
-		class={cx("rounded-control-xs", props.class)}
-	>
-		<span
-			data-app-badge=""
-			aria-hidden="true"
-			class="flex shrink-0 items-center rounded-control-xs bg-muted p-1 [&>img]:size-4 [&>svg]:size-4"
+export const AppBadge = (props: AppBadgeProps) => {
+	return (
+		<BadgeInfo
+			name={props.name}
+			description={props.description}
+			label={props.name}
+			class={cx("rounded-control-xs", props.class)}
 		>
-			{props.icon}
-		</span>
-	</BadgeInfo>
-);
+			<span
+				data-app-badge=""
+				aria-hidden="true"
+				class="flex shrink-0 items-center rounded-control-xs bg-muted p-1 [&>img]:size-4 [&>svg]:size-4"
+			>
+				{props.icon}
+			</span>
+		</BadgeInfo>
+	);
+};
 
 export const OPEN_COLLECTIVE_BADGES: ReadonlySet<string> = new Set([
 	"sponsor-twenty-five",
@@ -246,8 +258,9 @@ export const OPEN_COLLECTIVE_BADGES: ReadonlySet<string> = new Set([
 	"donator",
 ]);
 
-const badgeColorOf = (definition: BadgeDefinition) =>
-	definition.appearance?.colors[0];
+const badgeColorOf = (definition: BadgeDefinition) => {
+	return definition.appearance?.colors[0];
+};
 
 export const badgeIconFor = (definition: BadgeDefinition): JSX.Element => {
 	if (OPEN_COLLECTIVE_BADGES.has(definition.identifier)) {
@@ -258,9 +271,11 @@ export const badgeIconFor = (definition: BadgeDefinition): JSX.Element => {
 			/>
 		);
 	}
+
 	if (definition.identifier === "play-store-tester") {
 		return <PlayTesterBadge data-badge-icon="play-tester" />;
 	}
+
 	return (
 		<MedalRibbonStarIcon
 			data-badge-icon="medal"
@@ -274,26 +289,28 @@ export type SecondaryUserBadgeProps = {
 	class?: string;
 };
 
-export const SecondaryUserBadge = (props: SecondaryUserBadgeProps) => (
-	<AppBadge
-		name={props.definition.name}
-		description={props.definition.description || undefined}
-		icon={badgeIconFor(props.definition)}
-		class={props.class}
-	/>
-);
+export const SecondaryUserBadge = (props: SecondaryUserBadgeProps) => {
+	return (
+		<AppBadge
+			name={props.definition.name}
+			description={props.definition.description || undefined}
+			icon={badgeIconFor(props.definition)}
+			class={props.class}
+		/>
+	);
+};
 
 export type BotBadgeProps = Omit<UserBadgeProps, "definition">;
 
-export const BotBadge = (props: BotBadgeProps) => (
-	<UserBadge {...props} definition={BOT_BADGE_DEFINITION} />
-);
+export const BotBadge = (props: BotBadgeProps) => {
+	return <UserBadge {...props} definition={BOT_BADGE_DEFINITION} />;
+};
 
 export type TeamBadgeProps = Omit<UserBadgeProps, "definition">;
 
-export const TeamBadge = (props: TeamBadgeProps) => (
-	<UserBadge {...props} definition={TEAM_BADGE_DEFINITION} />
-);
+export const TeamBadge = (props: TeamBadgeProps) => {
+	return <UserBadge {...props} definition={TEAM_BADGE_DEFINITION} />;
+};
 
 export type CountBadgeProps = Omit<BadgeProps, "variant" | "children"> & {
 	count: number;
@@ -302,7 +319,11 @@ export type CountBadgeProps = Omit<BadgeProps, "variant" | "children"> & {
 
 export const CountBadge = (props: CountBadgeProps) => {
 	const [local, rest] = splitProps(props, ["count", "max"]);
-	const max = () => local.max ?? 99;
+
+	const max = () => {
+		return local.max ?? 99;
+	};
+
 	return (
 		<Show when={local.count > 0}>
 			<Badge {...rest} variant="count">
@@ -323,7 +344,9 @@ export type PendingBadgeProps = {
 };
 
 export const PendingBadge = (props: PendingBadgeProps) => {
-	const count = () => props.count ?? 0;
+	const count = () => {
+		return props.count ?? 0;
+	};
 
 	return (
 		<Show when={count() > 0}>
@@ -351,10 +374,16 @@ export const Chip = (props: ChipProps) => {
 		"children",
 		"tooltip",
 	]);
+
 	const icon = createSlot(() => local.icon);
-	const tooltip = () =>
-		local.tooltip ??
-		(typeof local.children === "string" ? local.children : undefined);
+
+	const tooltip = () => {
+		return (
+			local.tooltip ??
+			(typeof local.children === "string" ? local.children : undefined)
+		);
+	};
+
 	return (
 		<span
 			{...rest}
@@ -435,7 +464,9 @@ const mentionVariants = cva({
 export const mentionChipClass = (
 	kind: MentionKind = "user",
 	interactive = false,
-) => mentionVariants({ kind, interactive });
+) => {
+	return mentionVariants({ kind, interactive });
+};
 
 export const timeChipClass =
 	"rounded-[2px] bg-muted px-0.5 text-foreground [box-decoration-break:clone] [-webkit-box-decoration-break:clone]";
@@ -452,9 +483,15 @@ export const MentionChip = (props: MentionChipProps) => {
 		"onPointerLeave",
 		"onPointerCancel",
 	]);
-	const kind = () => local.kind ?? "user";
-	const interactive = () =>
-		kind() === "role" ? !!local.roleColor : kind() !== "bridged";
+
+	const kind = () => {
+		return local.kind ?? "user";
+	};
+
+	const interactive = () => {
+		return kind() === "role" ? !!local.roleColor : kind() !== "bridged";
+	};
+
 	const { pressed, pressProps } = createPress({
 		disabled: () => !interactive(),
 		handlers: {

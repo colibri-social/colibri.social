@@ -50,8 +50,14 @@ export type PresenceIndicatorProps = {
 
 export const PresenceIndicator = (props: PresenceIndicatorProps) => {
 	const maskId = createUniqueId();
-	const ring = () => Math.max(2, Math.round(props.size / 5));
-	const outer = () => props.size + ring() * 2;
+
+	const ring = () => {
+		return Math.max(2, Math.round(props.size / 5));
+	};
+
+	const outer = () => {
+		return props.size + ring() * 2;
+	};
 
 	return (
 		<span
@@ -140,13 +146,14 @@ export type AvatarProps = Omit<
 
 const IMAGE_RETRY_MS = [1_500, 5_000];
 
-const initialsOf = (name: string) =>
-	name
+const initialsOf = (name: string) => {
+	return name
 		.trim()
 		.split(/\s+/)
 		.slice(0, 2)
 		.map((part) => part[0]?.toUpperCase() ?? "")
 		.join("");
+};
 
 export const Avatar = (props: AvatarProps) => {
 	const [local, rest] = splitProps(props, [
@@ -162,16 +169,21 @@ export const Avatar = (props: AvatarProps) => {
 		"defaultAvatars",
 		"play",
 	]);
+
 	const [loaded, setLoaded] = createSignal(false);
 	const [failed, setFailed] = createSignal(false);
 	const [attempt, setAttempt] = createSignal(0);
 	let retry: ReturnType<typeof setTimeout> | undefined;
+
 	const stopRetry = () => {
 		clearTimeout(retry);
 		retry = undefined;
 	};
+
 	onCleanup(stopRetry);
+
 	const source = createMemo(() => local.src);
+
 	createEffect(
 		on(
 			source,
@@ -184,29 +196,53 @@ export const Avatar = (props: AvatarProps) => {
 			{ defer: true },
 		),
 	);
+
 	const fail = () => {
 		setFailed(true);
+
 		const delay = IMAGE_RETRY_MS[attempt()];
+
 		if (delay === undefined || retry) return;
+
 		retry = setTimeout(() => {
 			retry = undefined;
 			setAttempt((count) => count + 1);
 			setFailed(false);
 		}, delay);
 	};
-	const pixels = () => SIZES[local.size ?? "md"];
-	const showImage = () => !!local.src && !failed();
-	const fallbackMode = () =>
-		local.fallback ?? (local.shape === "square" ? "initials" : "illustration");
-	const illustration = () =>
-		defaultAvatarFor(local.seed ?? local.name, local.defaultAvatars);
-	const radius = () =>
-		local.shape === "square" ? "rounded-[28%]" : "rounded-full";
-	const presenceSize = () => Math.max(6, Math.round(pixels() * 0.25));
+
+	const pixels = () => {
+		return SIZES[local.size ?? "md"];
+	};
+
+	const showImage = () => {
+		return !!local.src && !failed();
+	};
+
+	const fallbackMode = () => {
+		return (
+			local.fallback ?? (local.shape === "square" ? "initials" : "illustration")
+		);
+	};
+
+	const illustration = () => {
+		return defaultAvatarFor(local.seed ?? local.name, local.defaultAvatars);
+	};
+
+	const radius = () => {
+		return local.shape === "square" ? "rounded-[28%]" : "rounded-full";
+	};
+
+	const presenceSize = () => {
+		return Math.max(6, Math.round(pixels() * 0.25));
+	};
+
 	const presenceInset = () => {
 		const ring = Math.max(2, Math.round(presenceSize() / 5));
+
 		const edge =
 			local.shape === "square" ? -ring - 1 : pixels() * 0.0732 - ring;
+
 		return `${Math.round(edge)}px`;
 	};
 

@@ -6,41 +6,54 @@ const SIGNATURE_PARAMS = ["exp", "sig"];
 
 const firstFrameSrc = (src: string) => {
 	if (!src || src.includes("#") || src.startsWith("data:")) return src;
+
 	return `${src}${FIRST_FRAME_FRAGMENT}`;
 };
 
 export const mediaSourceKey = (src: string) => {
 	if (!src.includes("?")) return src;
+
 	let parsed: URL;
+
 	try {
 		parsed = new URL(src);
 	} catch {
 		return src;
 	}
+
 	for (const param of SIGNATURE_PARAMS) parsed.searchParams.delete(param);
+
 	return parsed.toString();
 };
 
 export const sameMediaSource = (
 	first: string | undefined,
 	second: string | undefined,
-) =>
-	first === second ||
-	(first !== undefined &&
-		second !== undefined &&
-		mediaSourceKey(first) === mediaSourceKey(second));
+) => {
+	return (
+		first === second ||
+		(first !== undefined &&
+			second !== undefined &&
+			mediaSourceKey(first) === mediaSourceKey(second))
+	);
+};
 
 let probe: HTMLVideoElement | undefined;
 
 const playableType = (mimeType: string | undefined) => {
 	if (!mimeType || typeof document === "undefined") return undefined;
+
 	probe ??= document.createElement("video");
+
 	return probe.canPlayType(mimeType) ? mimeType : undefined;
 };
 
-const lostSource = (media: HTMLMediaElement) =>
-	media.error !== null ||
-	media.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
+const lostSource = (media: HTMLMediaElement) => {
+	return (
+		media.error !== null ||
+		media.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
+	);
+};
 
 export const VideoSource = (props: {
 	src: string;
@@ -50,15 +63,19 @@ export const VideoSource = (props: {
 	let element: HTMLSourceElement | undefined;
 	let loadedSrc = props.src;
 	let loadedType = props.mimeType;
+
 	createEffect(
 		on(
 			() => [props.src, props.mimeType] as const,
 			([src, mimeType]) => {
 				const parent = element?.parentElement;
 				const media = parent instanceof HTMLMediaElement ? parent : undefined;
+
 				const unchanged =
 					sameMediaSource(loadedSrc, src) && loadedType === mimeType;
+
 				if (unchanged && !(media && lostSource(media))) return;
+
 				loadedSrc = src;
 				loadedType = mimeType;
 				media?.load();
@@ -66,6 +83,7 @@ export const VideoSource = (props: {
 			{ defer: true },
 		),
 	);
+
 	return (
 		<source
 			ref={element}

@@ -16,29 +16,42 @@ export const isEditableElement = (
 ): element is HTMLElement => {
 	if (!(element instanceof HTMLElement)) return false;
 	if (element.isContentEditable) return true;
-	if (element instanceof HTMLTextAreaElement)
+
+	if (element instanceof HTMLTextAreaElement) {
 		return !element.readOnly && !element.disabled;
-	if (element instanceof HTMLInputElement)
+	}
+
+	if (element instanceof HTMLInputElement) {
 		return (
 			TEXT_INPUT_TYPES.has(element.type) &&
 			!element.readOnly &&
 			!element.disabled
 		);
+	}
+
 	return false;
 };
 
 const touchModality = useTouchModality();
 
-const hasCoarsePointer = () =>
-	typeof window !== "undefined" &&
-	typeof window.matchMedia === "function" &&
-	window.matchMedia("(pointer: coarse)").matches;
+const hasCoarsePointer = () => {
+	return (
+		typeof window !== "undefined" &&
+		typeof window.matchMedia === "function" &&
+		window.matchMedia("(pointer: coarse)").matches
+	);
+};
 
-const usesOnScreenKeyboard = () => hasCoarsePointer() || touchModality();
+const usesOnScreenKeyboard = () => {
+	return hasCoarsePointer() || touchModality();
+};
 
 export const dismissKeyboard = (inside?: Element | null) => {
 	if (typeof document === "undefined" || !usesOnScreenKeyboard()) return;
+
 	const active = document.activeElement;
+
 	if (!isEditableElement(active) || inside?.contains(active)) return;
+
 	active.blur();
 };

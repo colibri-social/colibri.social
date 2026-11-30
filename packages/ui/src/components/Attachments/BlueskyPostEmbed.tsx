@@ -59,109 +59,123 @@ export type BlueskyPost = {
 	stats?: BlueskyPostStats;
 };
 
-const Verified = () => (
-	<span
-		role="img"
-		aria-label="Verified"
-		class="inline-flex shrink-0 [&>svg]:size-3.5"
-		style={{ color: BLUESKY_BLUE }}
-	>
-		<VerifiedCheckIcon />
-	</span>
-);
-
-const PostHeader = (props: { post: BlueskyPost; size: "sm" | "md" }) => (
-	<span class="flex min-w-0 items-center gap-2">
-		<Avatar
-			name={props.post.author.name}
-			seed={props.post.author.did ?? props.post.author.handle}
-			src={props.post.author.avatarSrc}
-			size={props.size === "md" ? "md" : "xs"}
-			class="shrink-0"
-		/>
+const Verified = () => {
+	return (
 		<span
-			class={cx(
-				"flex min-w-0",
-				props.size === "md" ? "flex-col" : "items-baseline gap-1.5",
-			)}
+			role="img"
+			aria-label="Verified"
+			class="inline-flex shrink-0 [&>svg]:size-3.5"
+			style={{ color: BLUESKY_BLUE }}
 		>
-			<span class="flex min-w-0 items-center gap-1 text-sm font-semibold">
-				<span class="truncate">{props.post.author.name}</span>
-				<Show when={props.post.author.verified}>
-					<Verified />
-				</Show>
-			</span>
-			<span class="truncate text-xs text-muted-foreground">
-				@{props.post.author.handle} · {props.post.time}
+			<VerifiedCheckIcon />
+		</span>
+	);
+};
+
+const PostHeader = (props: { post: BlueskyPost; size: "sm" | "md" }) => {
+	return (
+		<span class="flex min-w-0 items-center gap-2">
+			<Avatar
+				name={props.post.author.name}
+				seed={props.post.author.did ?? props.post.author.handle}
+				src={props.post.author.avatarSrc}
+				size={props.size === "md" ? "md" : "xs"}
+				class="shrink-0"
+			/>
+			<span
+				class={cx(
+					"flex min-w-0",
+					props.size === "md" ? "flex-col" : "items-baseline gap-1.5",
+				)}
+			>
+				<span class="flex min-w-0 items-center gap-1 text-sm font-semibold">
+					<span class="truncate">{props.post.author.name}</span>
+					<Show when={props.post.author.verified}>
+						<Verified />
+					</Show>
+				</span>
+				<span class="truncate text-xs text-muted-foreground">
+					@{props.post.author.handle} · {props.post.time}
+				</span>
 			</span>
 		</span>
-	</span>
-);
+	);
+};
 
-const PostText = (props: { post: BlueskyPost }) => (
-	<Show when={props.post.segments} fallback={props.post.text}>
-		{(segments) => (
-			<For each={segments()}>
-				{(segment) => (
-					<Show when={segment.href} fallback={segment.text}>
-						{(href) => (
-							<a
-								href={href()}
-								target="_blank"
-								rel="noreferrer"
-								draggable={false}
-								data-bluesky-facet=""
-								class="text-primary-highlight underline-offset-2 outline-none hover:underline focus-ring rounded-control-xs"
-							>
-								{segment.text}
-							</a>
-						)}
-					</Show>
-				)}
-			</For>
-		)}
-	</Show>
-);
+const PostText = (props: { post: BlueskyPost }) => {
+	return (
+		<Show when={props.post.segments} fallback={props.post.text}>
+			{(segments) => (
+				<For each={segments()}>
+					{(segment) => (
+						<Show when={segment.href} fallback={segment.text}>
+							{(href) => (
+								<a
+									href={href()}
+									target="_blank"
+									rel="noreferrer"
+									draggable={false}
+									data-bluesky-facet=""
+									class="text-primary-highlight underline-offset-2 outline-none hover:underline focus-ring rounded-control-xs"
+								>
+									{segment.text}
+								</a>
+							)}
+						</Show>
+					)}
+				</For>
+			)}
+		</Show>
+	);
+};
 
-const ClientIcon = (props: { client: BlueskyEmbedClient }) => (
-	<Show
-		when={isBlueskyClientLogoId(props.client.id) ? props.client.id : undefined}
-		fallback={<ArrowRightUpIcon class="size-[18px]" />}
-	>
-		{(id) => <BlueskyClientLogo client={id()} size={18} />}
-	</Show>
-);
+const ClientIcon = (props: { client: BlueskyEmbedClient }) => {
+	return (
+		<Show
+			when={
+				isBlueskyClientLogoId(props.client.id) ? props.client.id : undefined
+			}
+			fallback={<ArrowRightUpIcon class="size-[18px]" />}
+		>
+			{(id) => <BlueskyClientLogo client={id()} size={18} />}
+		</Show>
+	);
+};
 
 const QUOTE_MEDIA_MAX_TILES = 4;
 
-const QuotedPost = (props: { post: BlueskyPost }) => (
-	<div
-		data-bluesky-quote=""
-		class="flex flex-col gap-1.5 rounded-badge border border-border p-3"
-	>
-		<PostHeader post={props.post} size="sm" />
-		<p class="m-0 line-clamp-3 text-sm leading-prose select-text">
-			<PostText post={props.post} />
-		</p>
-		<Show when={props.post.media?.length}>
-			<div data-bluesky-quote-media="" class="w-full">
-				<MediaGrid
-					items={props.post.media ?? []}
-					maxTiles={QUOTE_MEDIA_MAX_TILES}
-					radiusClass="rounded-control-sm"
-				/>
-			</div>
-		</Show>
-	</div>
-);
+const QuotedPost = (props: { post: BlueskyPost }) => {
+	return (
+		<div
+			data-bluesky-quote=""
+			class="flex flex-col gap-1.5 rounded-badge border border-border p-3"
+		>
+			<PostHeader post={props.post} size="sm" />
+			<p class="m-0 line-clamp-3 text-sm leading-prose select-text">
+				<PostText post={props.post} />
+			</p>
+			<Show when={props.post.media?.length}>
+				<div data-bluesky-quote-media="" class="w-full">
+					<MediaGrid
+						items={props.post.media ?? []}
+						maxTiles={QUOTE_MEDIA_MAX_TILES}
+						radiusClass="rounded-control-sm"
+					/>
+				</div>
+			</Show>
+		</div>
+	);
+};
 
-const Stat = (props: { icon: JSX.Element; label: string; value: number }) => (
-	<span class="flex items-center gap-1">
-		{props.icon}
-		<span class="sr-only">{props.label}</span>
-		{formatCompact(props.value)}
-	</span>
-);
+const Stat = (props: { icon: JSX.Element; label: string; value: number }) => {
+	return (
+		<span class="flex items-center gap-1">
+			{props.icon}
+			<span class="sr-only">{props.label}</span>
+			{formatCompact(props.value)}
+		</span>
+	);
+};
 
 export type BlueskyPostEmbedProps = {
 	post: BlueskyPost;
@@ -173,7 +187,10 @@ export type BlueskyPostEmbedProps = {
 };
 
 export const BlueskyPostEmbed = (props: BlueskyPostEmbedProps) => {
-	const client = () => props.client ?? DEFAULT_BLUESKY_EMBED_CLIENT;
+	const client = () => {
+		return props.client ?? DEFAULT_BLUESKY_EMBED_CLIENT;
+	};
+
 	return (
 		<article
 			aria-label={`Post by ${props.post.author.name}`}
@@ -257,32 +274,34 @@ export type BlueskyPostEmbedSkeletonProps = {
 
 export const BlueskyPostEmbedSkeleton = (
 	props: BlueskyPostEmbedSkeletonProps,
-) => (
-	<div
-		aria-hidden="true"
-		class={cx(
-			embedSurface,
-			"flex w-full max-w-[416px] flex-col gap-2.5 p-3",
-			props.class,
-		)}
-	>
-		<div class="flex items-start justify-between gap-2">
-			<span class="flex min-w-0 flex-1 items-center gap-2">
-				<AvatarSkeleton size="md" />
-				<span class="flex min-w-0 flex-1 flex-col">
-					<SkeletonText size="sm" width="40%" />
-					<SkeletonText size="xs" width="55%" />
+) => {
+	return (
+		<div
+			aria-hidden="true"
+			class={cx(
+				embedSurface,
+				"flex w-full max-w-[416px] flex-col gap-2.5 p-3",
+				props.class,
+			)}
+		>
+			<div class="flex items-start justify-between gap-2">
+				<span class="flex min-w-0 flex-1 items-center gap-2">
+					<AvatarSkeleton size="md" />
+					<span class="flex min-w-0 flex-1 flex-col">
+						<SkeletonText size="sm" width="40%" />
+						<SkeletonText size="xs" width="55%" />
+					</span>
 				</span>
-			</span>
-			<Skeleton width={32} height={32} class="shrink-0 rounded-control-sm" />
+				<Skeleton width={32} height={32} class="shrink-0 rounded-control-sm" />
+			</div>
+			<SkeletonText size="sm" prose lines={props.lines ?? 2} />
+			<Show when={props.stats ?? true}>
+				<span class="flex items-center gap-4">
+					<Skeleton width={36} height={16} />
+					<Skeleton width={36} height={16} />
+					<Skeleton width={36} height={16} />
+				</span>
+			</Show>
 		</div>
-		<SkeletonText size="sm" prose lines={props.lines ?? 2} />
-		<Show when={props.stats ?? true}>
-			<span class="flex items-center gap-4">
-				<Skeleton width={36} height={16} />
-				<Skeleton width={36} height={16} />
-				<Skeleton width={36} height={16} />
-			</span>
-		</Show>
-	</div>
-);
+	);
+};

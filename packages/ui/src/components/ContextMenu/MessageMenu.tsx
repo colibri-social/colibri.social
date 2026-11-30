@@ -30,27 +30,30 @@ export type MessageMenuImage = {
 	onDownload?: () => void;
 };
 
-export const ImageMenuItems = (props: MessageMenuImage) => (
-	<>
-		<Show when={props.onCopy}>
-			<MenuItem
-				icon={<CopyAddIcon />}
-				label="Copy image"
-				onSelect={props.onCopy}
-			/>
-		</Show>
-		<Show when={props.onDownload}>
-			<MenuItem
-				icon={<GalleryDownloadIcon />}
-				label="Download image"
-				onSelect={props.onDownload}
-			/>
-		</Show>
-	</>
-);
+export const ImageMenuItems = (props: MessageMenuImage) => {
+	return (
+		<>
+			<Show when={props.onCopy}>
+				<MenuItem
+					icon={<CopyAddIcon />}
+					label="Copy image"
+					onSelect={props.onCopy}
+				/>
+			</Show>
+			<Show when={props.onDownload}>
+				<MenuItem
+					icon={<GalleryDownloadIcon />}
+					label="Download image"
+					onSelect={props.onDownload}
+				/>
+			</Show>
+		</>
+	);
+};
 
-export const hasImageActions = (image: MessageMenuImage | undefined) =>
-	!!(image?.onCopy || image?.onDownload);
+export const hasImageActions = (image: MessageMenuImage | undefined) => {
+	return !!(image?.onCopy || image?.onDownload);
+};
 
 export type MessageMenuGif = {
 	saved: boolean;
@@ -79,10 +82,16 @@ export type MessageMenuActions = DeveloperMenuActions & {
 };
 
 export const MessageMenuItems = (props: MessageMenuActions) => {
-	const developer = () => developerEntry(props);
-	const hasLink = () => !!(props.link?.onCopy || props.link?.onOpen);
-	const hasPrimary = () =>
-		!!(
+	const developer = () => {
+		return developerEntry(props);
+	};
+
+	const hasLink = () => {
+		return !!(props.link?.onCopy || props.link?.onOpen);
+	};
+
+	const hasPrimary = () => {
+		return !!(
 			props.onRetry ||
 			props.onEdit ||
 			props.onReply ||
@@ -90,8 +99,10 @@ export const MessageMenuItems = (props: MessageMenuActions) => {
 			props.onOpenThread ||
 			props.onSelect
 		);
-	const hasUtility = () =>
-		!!(
+	};
+
+	const hasUtility = () => {
+		return !!(
 			props.onCopyText ||
 			props.onCopyMessageLink ||
 			props.gif ||
@@ -99,8 +110,15 @@ export const MessageMenuItems = (props: MessageMenuActions) => {
 			props.onViewReactions ||
 			developer()
 		);
-	const hideAction = () => (props.hidden ? props.onUnhide : props.onHide);
-	const hasDanger = () => !!(props.onDelete || hideAction());
+	};
+
+	const hideAction = () => {
+		return props.hidden ? props.onUnhide : props.onHide;
+	};
+
+	const hasDanger = () => {
+		return !!(props.onDelete || hideAction());
+	};
 
 	return (
 		<>
@@ -286,31 +304,35 @@ export type ImageContextMenuProps = MessageMenuImage & {
 	children?: JSX.Element;
 };
 
-export const ImageContextMenu = (props: ImageContextMenuProps) => (
-	<ContextMenu
-		disabled={props.disabled || !hasImageActions(props)}
-		clickThrough
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-		aria-label="Image options"
-		contentClass={props.contentClass}
-		menu={
-			<ImageMenuItems onCopy={props.onCopy} onDownload={props.onDownload} />
-		}
-	>
-		{props.children}
-	</ContextMenu>
-);
+export const ImageContextMenu = (props: ImageContextMenuProps) => {
+	return (
+		<ContextMenu
+			disabled={props.disabled || !hasImageActions(props)}
+			clickThrough
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+			aria-label="Image options"
+			contentClass={props.contentClass}
+			menu={
+				<ImageMenuItems onCopy={props.onCopy} onDownload={props.onDownload} />
+			}
+		>
+			{props.children}
+		</ContextMenu>
+	);
+};
 
-export const MessageContextMenu = (props: MessageContextMenuProps) => (
-	<ContextMenu
-		disabled={props.disabled}
-		clickThrough
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-		aria-label="Message options"
-		menu={<MessageMenuItems {...props} />}
-	>
-		{props.children}
-	</ContextMenu>
-);
+export const MessageContextMenu = (props: MessageContextMenuProps) => {
+	return (
+		<ContextMenu
+			disabled={props.disabled}
+			clickThrough
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+			aria-label="Message options"
+			menu={<MessageMenuItems {...props} />}
+		>
+			{props.children}
+		</ContextMenu>
+	);
+};

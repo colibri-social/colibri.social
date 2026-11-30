@@ -36,6 +36,7 @@ export type InviteSettingsFormProps = {
 
 export const InviteSettingsForm = (props: InviteSettingsFormProps) => {
 	const noteId = createUniqueId();
+
 	return (
 		<div
 			id={props.id}
@@ -110,17 +111,25 @@ export type InviteLinkShareProps = Omit<
 };
 
 export const InviteLinkShare = (props: InviteLinkShareProps) => {
-	const platform = () => props.platform ?? "mobile";
+	const platform = () => {
+		return props.platform ?? "mobile";
+	};
+
 	const settingsId = createUniqueId();
 	let root: HTMLDivElement | undefined;
 	const [open, setOpen] = createSignal(false);
 	const [generating, setGenerating] = createSignal(false);
 	const [error, setError] = createSignal<string>();
 	const [announcement, setAnnouncement] = createSignal("");
+
 	const [localSettings, setLocalSettings] = createSignal<InviteSettingsValue>(
 		props.defaultSettings ?? DEFAULT_INVITE_SETTINGS,
 	);
-	const settings = () => props.settings ?? localSettings();
+
+	const settings = () => {
+		return props.settings ?? localSettings();
+	};
+
 	const [baseline, setBaseline] = createSignal(settings());
 
 	const changeSettings = (value: InviteSettingsValue) => {
@@ -129,12 +138,19 @@ export const InviteLinkShare = (props: InviteLinkShareProps) => {
 		props.onSettingsChange?.(value);
 	};
 
-	const changed = () =>
-		open() &&
-		!generating() &&
-		JSON.stringify(settings()) !== JSON.stringify(baseline());
+	const changed = () => {
+		return (
+			open() &&
+			!generating() &&
+			JSON.stringify(settings()) !== JSON.stringify(baseline())
+		);
+	};
+
 	const discardDescription = "No new invite link will be created.";
-	const revert = () => changeSettings(baseline());
+
+	const revert = () => {
+		return changeSettings(baseline());
+	};
 
 	useDirtyState(() => platform() === "mobile" && changed(), {
 		onDiscard: revert,
@@ -143,9 +159,11 @@ export const InviteLinkShare = (props: InviteLinkShareProps) => {
 
 	const generate = async () => {
 		if (generating()) return;
+
 		setGenerating(true);
 		setError(undefined);
 		setAnnouncement("");
+
 		try {
 			await props.onGenerate(inviteRequestFrom(settings()));
 			setOpen(false);
@@ -162,26 +180,31 @@ export const InviteLinkShare = (props: InviteLinkShareProps) => {
 
 	const toggle = () => {
 		setError(undefined);
+
 		if (!open()) setBaseline(settings());
+
 		setOpen((value) => !value);
 	};
 
 	const changeOpen = (next: boolean) => {
 		if (!next && changed()) revert();
+
 		setOpen(next);
 	};
 
-	const form = () => (
-		<InviteSettingsForm
-			id={settingsId}
-			platform={platform()}
-			value={settings()}
-			onChange={changeSettings}
-			onGenerate={() => void generate()}
-			generating={generating()}
-			error={error()}
-		/>
-	);
+	const form = () => {
+		return (
+			<InviteSettingsForm
+				id={settingsId}
+				platform={platform()}
+				value={settings()}
+				onChange={changeSettings}
+				onGenerate={() => void generate()}
+				generating={generating()}
+				error={error()}
+			/>
+		);
+	};
 
 	return (
 		<div
@@ -220,7 +243,9 @@ export const InviteLinkShare = (props: InviteLinkShareProps) => {
 								const trigger = root?.querySelector<HTMLElement>(
 									"[data-invite-settings-trigger]",
 								);
+
 								if (!trigger) return;
+
 								event.preventDefault();
 								trigger.focus();
 							}}

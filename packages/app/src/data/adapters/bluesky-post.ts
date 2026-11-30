@@ -13,23 +13,29 @@ const POST_PATH = /^\/profile\/([^/]+)\/post\/([^/]+)\/?$/;
 
 const KNOWN_HOSTS = new Set(BSKY_ALTERNATIVES.map((entry) => entry.base));
 
-const isBlueskyHost = (host: string, extra?: string) =>
-	KNOWN_HOSTS.has(host) || (!!extra && host === extra);
+const isBlueskyHost = (host: string, extra?: string) => {
+	return KNOWN_HOSTS.has(host) || (!!extra && host === extra);
+};
 
 export const parseBlueskyPostUrl = (
 	uri: string,
 	extraHost?: string,
 ): BlueskyPostRef | undefined => {
 	let url: URL;
+
 	try {
 		url = new URL(uri);
 	} catch {
 		return undefined;
 	}
+
 	if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
 	if (!isBlueskyHost(url.hostname, extraHost)) return undefined;
+
 	const match = url.pathname.match(POST_PATH);
+
 	if (!match?.[1] || !match[2]) return undefined;
+
 	return { authority: decodeURIComponent(match[1]), rkey: match[2] };
 };
 
@@ -37,10 +43,13 @@ const blueskyPostUrl = (
 	client: Pick<ResolvedBlueskyClient, "base">,
 	authority: string,
 	rkey: string,
-) => `https://${client.base}/profile/${authority}/post/${rkey}`;
+) => {
+	return `https://${client.base}/profile/${authority}/post/${rkey}`;
+};
 
 export const canonicalBlueskyPostUrl = (uri: string, extraHost?: string) => {
 	const ref = parseBlueskyPostUrl(uri, extraHost);
+
 	return ref
 		? blueskyPostUrl({ base: "bsky.app" }, ref.authority, ref.rkey)
 		: uri;
@@ -55,8 +64,10 @@ const facetHref = (
 	for (const feature of facet.features) {
 		switch (feature.$type) {
 			case "app.bsky.richtext.facet#link":
-				if (WEB_URL.test(feature.uri))
+				if (WEB_URL.test(feature.uri)) {
 					return rewriteBskyUrl(feature.uri, client);
+				}
+
 				break;
 			case "app.bsky.richtext.facet#mention":
 				return `https://${client.base}/profile/${feature.did}`;
@@ -64,6 +75,7 @@ const facetHref = (
 				return `https://${client.base}/search?q=${encodeURIComponent(`#${feature.tag}`)}`;
 		}
 	}
+
 	return undefined;
 };
 
@@ -76,25 +88,38 @@ export const blueskyTextSegments = (
 	client: Pick<ResolvedBlueskyClient, "base">,
 ): RichTextSpan[] => {
 	if (!facets?.length) return text ? [{ text }] : [];
+
 	const bytes = encoder.encode(text);
-	const slice = (start: number, end?: number) =>
-		decoder.decode(bytes.subarray(start, end));
+
+	const slice = (start: number, end?: number) => {
+		return decoder.decode(bytes.subarray(start, end));
+	};
+
 	const sorted = [...facets].sort(
 		(a, b) => a.index.byteStart - b.index.byteStart,
 	);
+
 	const segments: RichTextSpan[] = [];
 	let cursor = 0;
+
 	for (const facet of sorted) {
 		const { byteStart, byteEnd } = facet.index;
-		if (byteStart < cursor || byteEnd <= byteStart || byteEnd > bytes.length)
+
+		if (byteStart < cursor || byteEnd <= byteStart || byteEnd > bytes.length) {
 			continue;
+		}
+
 		const href = facetHref(facet, client);
+
 		if (!href) continue;
 		if (byteStart > cursor) segments.push({ text: slice(cursor, byteStart) });
+
 		segments.push({ text: slice(byteStart, byteEnd), href });
 		cursor = byteEnd;
 	}
+
 	if (cursor < bytes.length) segments.push({ text: slice(cursor) });
+
 	return segments;
 };
 
@@ -105,7 +130,7 @@ const videoItemOf = (
 ): MediaItem | undefined => {
 	const size = { width: video.width, height: video.height, alt: video.alt };
 
-	if (video.src)
+	if (video.src) {
 		return {
 			src: video.src,
 			kind: "video",
@@ -113,6 +138,7 @@ const videoItemOf = (
 			poster: video.thumbnail,
 			...size,
 		};
+	}
 
 	return video.thumbnail
 		? { src: video.thumbnail, kind: "image", ...size }
@@ -129,6 +155,7 @@ export const blueskyMediaItems = (view: BlueskyPostView): MediaItem[] => {
 			alt: image.alt,
 		}),
 	);
+
 	const video = view.video ? videoItemOf(view.video) : undefined;
 
 	return video ? [...images, video] : images;

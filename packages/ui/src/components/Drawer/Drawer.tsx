@@ -57,15 +57,21 @@ const CLOSE_FALLBACK_SLACK_MS = 250;
 
 const longestTransitionMs = (element: HTMLElement) => {
 	const style = getComputedStyle(element);
-	const seconds = (value: string) =>
-		value.split(",").map((part) => {
+
+	const seconds = (value: string) => {
+		return value.split(",").map((part) => {
 			const trimmed = part.trim();
 			const amount = Number.parseFloat(trimmed);
+
 			if (Number.isNaN(amount)) return 0;
+
 			return trimmed.endsWith("ms") ? amount : amount * 1000;
 		});
+	};
+
 	const durations = seconds(style.transitionDuration);
 	const delays = seconds(style.transitionDelay);
+
 	return Math.max(
 		0,
 		...durations.map((duration, index) => duration + (delays[index] ?? 0)),
@@ -76,10 +82,12 @@ export const Drawer = (props: DrawerProps) => {
 	const [open, setOpen] = createSignal(
 		props.open ?? props.initialOpen ?? false,
 	);
+
 	let settling = false;
 	let pendingClose = false;
 	let frame = 0;
 	const [contentElement, setContentElement] = createSignal<HTMLElement>();
+
 	const releaseKeyboard = () => {
 		if (!props.keepKeyboard) dismissKeyboard(contentElement());
 	};
@@ -88,10 +96,13 @@ export const Drawer = (props: DrawerProps) => {
 		frame = requestAnimationFrame(() => {
 			if (remaining > 1) {
 				settle(remaining - 1);
+
 				return;
 			}
+
 			frame = 0;
 			settling = false;
+
 			if (pendingClose) {
 				pendingClose = false;
 				setOpen(false);
@@ -102,18 +113,26 @@ export const Drawer = (props: DrawerProps) => {
 	const apply = (next: boolean) => {
 		if (next) {
 			pendingClose = false;
+
 			if (open()) return;
+
 			releaseKeyboard();
 			setOpen(true);
 			settling = true;
+
 			if (frame) cancelAnimationFrame(frame);
+
 			settle(OPENING_SETTLE_FRAMES);
+
 			return;
 		}
+
 		if (settling) {
 			pendingClose = true;
+
 			return;
 		}
+
 		setOpen(false);
 	};
 
@@ -139,31 +158,42 @@ export const Drawer = (props: DrawerProps) => {
 
 	const parentLayers = useParentLayers();
 	let releaseLayer: (() => void) | undefined;
+
 	createRenderEffect(
 		on(open, (isOpen) => {
 			if (!parentLayers) return;
+
 			if (isOpen && !releaseLayer) {
 				releaseLayer = parentLayers.register();
+
 				return;
 			}
+
 			if (!isOpen && releaseLayer) {
 				const release = releaseLayer;
+
 				releaseLayer = undefined;
 				requestAnimationFrame(() => release());
 			}
 		}),
 	);
+
 	onCleanup(() => releaseLayer?.());
 
-	const initialFocusEl = () =>
-		props.initialFocusEl ??
-		(props.initialFocus === "content" ? contentElement() : undefined);
+	const initialFocusEl = () => {
+		return (
+			props.initialFocusEl ??
+			(props.initialFocus === "content" ? contentElement() : undefined)
+		);
+	};
 
 	const keepFocusInsideContent = (event: Event) => {
 		const content = contentElement();
 		const active = document.activeElement;
-		if (content && active !== content && content.contains(active))
+
+		if (content && active !== content && content.contains(active)) {
 			event.preventDefault();
+		}
 	};
 
 	let releaseVelocity = 0;
@@ -172,29 +202,40 @@ export const Drawer = (props: DrawerProps) => {
 	const velocityFunction = (distance: number, time: number) => {
 		releaseVelocity = distance / time;
 		releasedAt = performance.now();
+
 		if (releaseVelocity <= FLICK_MIN_VELOCITY) return 1;
+
 		return 1 + releaseVelocity * FLICK_GAIN;
 	};
 
 	const tuneCloseMotion = () => {
 		const element = contentElement();
+
 		if (!element) return;
+
 		const fromDrag = performance.now() - releasedAt < RELEASE_WINDOW_MS;
+
 		if (!fromDrag) {
 			element.style.removeProperty("--sheet-close-duration");
 			element.style.removeProperty("--sheet-close-ease");
+
 			return;
 		}
+
 		const remaining = Math.max(
 			0,
 			window.innerHeight - element.getBoundingClientRect().top,
 		);
+
 		const speed = Math.max(releaseVelocity, CLOSE_MIN_SPEED);
+
 		const duration = Math.min(
 			CLOSE_MAX_MS,
 			Math.max(CLOSE_MIN_MS, remaining / speed),
 		);
+
 		element.style.setProperty("--sheet-close-duration", `${duration}ms`);
+
 		element.style.setProperty(
 			"--sheet-close-ease",
 			releaseVelocity >= CLOSE_MIN_SPEED ? "linear" : CLOSE_SLOW_EASE,
@@ -202,13 +243,17 @@ export const Drawer = (props: DrawerProps) => {
 	};
 
 	const guard = createDirtyGuard();
+
 	guard.register({ dirty: () => !!props.dirty });
+
 	const [promptKey, setPromptKey] = createSignal(0);
+
 	createEffect(
 		on(guard.prompting, (prompting) => {
 			if (prompting) setPromptKey((key) => key + 1);
 		}),
 	);
+
 	createEffect(
 		on(open, (isOpen) => {
 			if (!isOpen) guard.keep();
@@ -218,6 +263,7 @@ export const Drawer = (props: DrawerProps) => {
 	const commit = (next: boolean) => {
 		if (!next) tuneCloseMotion();
 		if (props.open === undefined) apply(next);
+
 		props.onOpenChange?.(next);
 	};
 
@@ -226,8 +272,10 @@ export const Drawer = (props: DrawerProps) => {
 	const onOpenChange = (next: boolean) => {
 		if (next) {
 			commit(true);
+
 			return;
 		}
+
 		if (guard.hold(() => commit(false))) setSnapPoint(1);
 		else commit(false);
 	};
@@ -279,34 +327,36 @@ const DISCARD_DESCRIPTION = "Your changes won't be saved.";
 const DiscardChangesDrawer = (props: {
 	guard: DirtyGuard;
 	description?: JSX.Element;
-}) => (
-	<Drawer
-		open={props.guard.prompting()}
-		onOpenChange={(next) => {
-			if (!next) props.guard.keep();
-		}}
-	>
-		<DrawerContent
-			title="Discard changes?"
-			description={
-				props.description ?? props.guard.description() ?? DISCARD_DESCRIPTION
-			}
+}) => {
+	return (
+		<Drawer
+			open={props.guard.prompting()}
+			onOpenChange={(next) => {
+				if (!next) props.guard.keep();
+			}}
 		>
-			<div data-discard-actions="" class="grid grid-cols-2 gap-2">
-				<Button variant="secondary" block onClick={() => props.guard.keep()}>
-					Cancel
-				</Button>
-				<Button
-					variant="destructive"
-					block
-					onClick={() => props.guard.discard()}
-				>
-					Discard changes
-				</Button>
-			</div>
-		</DrawerContent>
-	</Drawer>
-);
+			<DrawerContent
+				title="Discard changes?"
+				description={
+					props.description ?? props.guard.description() ?? DISCARD_DESCRIPTION
+				}
+			>
+				<div data-discard-actions="" class="grid grid-cols-2 gap-2">
+					<Button variant="secondary" block onClick={() => props.guard.keep()}>
+						Cancel
+					</Button>
+					<Button
+						variant="destructive"
+						block
+						onClick={() => props.guard.discard()}
+					>
+						Discard changes
+					</Button>
+				</div>
+			</DrawerContent>
+		</Drawer>
+	);
+};
 
 export const DrawerTrigger = CorvuDrawer.Trigger;
 export const DrawerClose = CorvuDrawer.Close;
@@ -342,7 +392,11 @@ export const DrawerContent = (props: DrawerContentProps) => {
 		"overlayClass",
 		"children",
 	]);
-	const showHandle = () => local.handle ?? true;
+
+	const showHandle = () => {
+		return local.handle ?? true;
+	};
+
 	const context = CorvuDrawer.useContext();
 	const registerContent = useContext(DrawerContentRef);
 	const title = createSlot(() => local.title);
@@ -350,17 +404,23 @@ export const DrawerContent = (props: DrawerContentProps) => {
 	const description = createSlot(() => local.description);
 	const header = createSlot(() => local.header);
 	const footer = createSlot(() => local.footer);
+
 	const heightTransition = createHeightTransition({
 		isBusy: () => context.isTransitioning() || context.isDragging(),
 	});
+
 	let contentNode: HTMLElement | undefined;
 
 	createEffect(() => {
 		if (context.transitionState() !== "closing") return;
+
 		const element = contentNode;
+
 		if (!element) return;
+
 		const timer = setTimeout(() => {
 			if (context.transitionState() !== "closing") return;
+
 			element.dispatchEvent(
 				new TransitionEvent("transitionend", {
 					propertyName: "transform",
@@ -368,6 +428,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 				}),
 			);
 		}, longestTransitionMs(element) + CLOSE_FALLBACK_SLACK_MS);
+
 		onCleanup(() => clearTimeout(timer));
 	});
 
@@ -387,9 +448,11 @@ export const DrawerContent = (props: DrawerContentProps) => {
 				{...keyboardLiftAttrs}
 				ref={(element: HTMLElement) => {
 					contentNode = element;
+
 					element.addEventListener("keydown", (event) => {
 						if (event.key === "Escape") local.onEscapeKeyDown?.(event);
 					});
+
 					revealLayer(element);
 					registerContent?.(element);
 					heightTransition(element);

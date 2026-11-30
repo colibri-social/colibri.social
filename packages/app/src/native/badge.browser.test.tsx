@@ -6,15 +6,18 @@ import { badgeCount, installBadge } from "./badge";
 const view = (
 	id: string,
 	overrides: Partial<NotificationView> = {},
-): NotificationView =>
-	({
+): NotificationView => {
+	return {
 		id,
 		kind: "mention",
 		community: "did:plc:hq",
 		...overrides,
-	}) as unknown as NotificationView;
+	} as unknown as NotificationView;
+};
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 it("counts unread mentions and replies outside muted Spaces", () => {
 	const items = [
@@ -24,12 +27,14 @@ it("counts unread mentions and replies outside muted Spaces", () => {
 		view("d", { seenAt: "2026-10-17T00:00:00.000Z" }),
 		view("e", { community: "did:plc:muted" }),
 	];
+
 	expect(badgeCount(items, (space) => space === "did:plc:muted")).toBe(2);
 });
 
 it("debounces updates and clears the badge on uninstall", async () => {
 	const [items, setItems] = createSignal<NotificationView[]>([view("a")]);
 	const counts: number[] = [];
+
 	const uninstall = installBadge(
 		{
 			notifications: { items },
@@ -42,6 +47,7 @@ it("debounces updates and clears the badge on uninstall", async () => {
 			},
 		},
 	);
+
 	setItems([view("a"), view("b")]);
 	setItems([view("a"), view("b"), view("c")]);
 	await wait(60);

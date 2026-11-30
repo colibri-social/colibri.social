@@ -13,12 +13,15 @@ export const membersForward = (
 	top: Layer | undefined,
 ): MembersLayer | undefined => {
 	if (top?.kind !== "chat" && top?.kind !== "thread") return undefined;
+
 	const members: MembersLayer = {
 		kind: "members",
 		space: top.space,
 		channel: top.channel,
 	};
+
 	if (top.kind === "thread") members.thread = top.thread;
+
 	return members;
 };
 
@@ -28,14 +31,20 @@ const channelForward = (
 	data: ForwardData,
 ): ChatLayer | undefined => {
 	if (top || root.tab !== "spaces" || !root.space) return undefined;
+
 	const community = data.spaceByKey(root.space);
+
 	if (!community) return undefined;
+
 	const space = data.space(community);
 	const channels = space.channels.value();
+
 	if (!channels) return undefined;
+
 	const target =
 		lastViewedChannel(data, community, channels) ??
 		topmostTextChannel(channels, space.categories.value());
+
 	if (!target) return undefined;
 
 	return {
@@ -57,6 +66,9 @@ export const canSwipeForward = (
 		selecting: boolean;
 		swipeLeftAction: ControlsPreferences["swipeLeftAction"];
 	},
-) =>
-	!state.selecting &&
-	(!membersForward(top) || state.swipeLeftAction !== "reply");
+) => {
+	return (
+		!state.selecting &&
+		(!membersForward(top) || state.swipeLeftAction !== "reply")
+	);
+};

@@ -5,6 +5,7 @@ import { installAppActivity, installMobileActivity } from "./app-active";
 const fakeWindow = (focused: boolean) => {
 	let handler: ((event: { payload: boolean }) => void) | undefined;
 	const unlisten = vi.fn();
+
 	return {
 		unlisten,
 		emit: (payload: boolean) => handler?.({ payload }),
@@ -13,6 +14,7 @@ const fakeWindow = (focused: boolean) => {
 				isFocused: () => Promise.resolve(focused),
 				onFocusChanged: (next: (event: { payload: boolean }) => void) => {
 					handler = next;
+
 					return Promise.resolve(unlisten);
 				},
 			}),
@@ -33,6 +35,7 @@ describe("installAppActivity", () => {
 
 	it("follows native window focus", async () => {
 		const fake = fakeWindow(false);
+
 		uninstall = installAppActivity({ enabled: true, window: fake.window });
 		await vi.waitFor(() => expect(appActive()).toBe(false));
 		fake.emit(true);
@@ -44,6 +47,7 @@ describe("installAppActivity", () => {
 	it("hands control back to DOM focus tracking on uninstall", async () => {
 		const fake = fakeWindow(!appActive());
 		const before = appActive();
+
 		uninstall = installAppActivity({ enabled: true, window: fake.window });
 		await vi.waitFor(() => expect(appActive()).toBe(!before));
 		uninstall();
@@ -54,6 +58,7 @@ describe("installAppActivity", () => {
 
 	it("does nothing outside the desktop shell", async () => {
 		const window = vi.fn();
+
 		uninstall = installAppActivity({ enabled: false, window });
 		expect(window).not.toHaveBeenCalled();
 	});
@@ -62,6 +67,7 @@ describe("installAppActivity", () => {
 		const target = new EventTarget() as EventTarget & {
 			visibilityState: DocumentVisibilityState;
 		};
+
 		target.visibilityState = "visible";
 		uninstall = installMobileActivity(target);
 		expect(appActive()).toBe(true);

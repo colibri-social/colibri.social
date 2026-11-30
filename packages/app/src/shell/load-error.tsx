@@ -18,7 +18,10 @@ export const LoadErrorState = (props: {
 	actions?: JSX.Element;
 	class?: string;
 }) => {
-	const copy = () => describeError(props.error);
+	const copy = () => {
+		return describeError(props.error);
+	};
+
 	return (
 		<ErrorState
 			variant={props.variant}
@@ -38,6 +41,7 @@ export const NotFoundScreen = (props: {
 	platform: "mobile" | "desktop";
 }) => {
 	const stack = useStack();
+
 	return (
 		<div
 			data-not-found-screen=""

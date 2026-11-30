@@ -8,6 +8,7 @@ const OUTBOX_DB_VERSION = 1;
 const ENTRIES = "entries";
 
 let shared: KvStore | undefined;
+
 const sharedOutboxStore = () => {
 	shared ??= createKvStore({
 		name: OUTBOX_DB_NAME,
@@ -18,14 +19,16 @@ const sharedOutboxStore = () => {
 				code: error.code,
 			}),
 	});
+
 	return shared;
 };
 
-const keyFor = (owner: string, seq: number) =>
-	`${owner}|${String(seq).padStart(16, "0")}`;
+const keyFor = (owner: string, seq: number) => {
+	return `${owner}|${String(seq).padStart(16, "0")}`;
+};
 
-const withoutSessionUploads = (entry: OutboxEntry): OutboxEntry =>
-	entry.op.t === "send"
+const withoutSessionUploads = (entry: OutboxEntry): OutboxEntry => {
+	return entry.op.t === "send"
 		? {
 				...entry,
 				op: {
@@ -36,6 +39,7 @@ const withoutSessionUploads = (entry: OutboxEntry): OutboxEntry =>
 				},
 			}
 		: entry;
+};
 
 export const createOutboxQueue = (options: {
 	owner: string;
@@ -43,6 +47,7 @@ export const createOutboxQueue = (options: {
 }): OutboxQueue => {
 	const kv = options.kv ?? sharedOutboxStore();
 	const prefix = `${options.owner}|`;
+
 	return {
 		load: async () =>
 			(await kv.values<OutboxEntry>(ENTRIES, prefix)).map(
@@ -58,8 +63,10 @@ export const createOutboxQueue = (options: {
 	};
 };
 
-export const createMemoryQueue = (): OutboxQueue => ({
-	load: async () => [],
-	put: async () => {},
-	remove: async () => {},
-});
+export const createMemoryQueue = (): OutboxQueue => {
+	return {
+		load: async () => [],
+		put: async () => {},
+		remove: async () => {},
+	};
+};

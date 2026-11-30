@@ -31,17 +31,21 @@ export const DEFAULT_VOICE_SETTINGS: VoiceSettings = {
 	screen: DEFAULT_SCREEN_SHARE,
 };
 
-const optionalString = (value: unknown) =>
-	value === undefined || typeof value === "string";
+const optionalString = (value: unknown) => {
+	return value === undefined || typeof value === "string";
+};
 
-const volume = (value: unknown) =>
-	typeof value === "number" && value >= 0 && value <= MAX_VOLUME;
+const volume = (value: unknown) => {
+	return typeof value === "number" && value >= 0 && value <= MAX_VOLUME;
+};
 
 export const isVoiceSettings = (
 	value: unknown,
 ): value is StoredVoiceSettings => {
 	if (typeof value !== "object" || value === null) return false;
+
 	const settings = value as Record<string, unknown>;
+
 	return (
 		optionalString(settings.microphone) &&
 		optionalString(settings.speaker) &&
@@ -60,14 +64,21 @@ export const createVoiceSettings = () => {
 		DEFAULT_VOICE_SETTINGS,
 		isVoiceSettings,
 	);
+
 	const settings = (): VoiceSettings => {
 		const current = stored();
+
 		return { ...current, screen: current.screen ?? DEFAULT_SCREEN_SHARE };
 	};
-	const update = (patch: Partial<VoiceSettings>) =>
-		setSettings({ ...settings(), ...patch });
-	const updateScreen = (patch: Partial<ScreenShareOptions>) =>
-		update({ screen: { ...settings().screen, ...patch } });
+
+	const update = (patch: Partial<VoiceSettings>) => {
+		return setSettings({ ...settings(), ...patch });
+	};
+
+	const updateScreen = (patch: Partial<ScreenShareOptions>) => {
+		return update({ screen: { ...settings().screen, ...patch } });
+	};
+
 	return { settings, update, updateScreen };
 };
 
@@ -77,5 +88,6 @@ let shared: VoiceSettingsStore | undefined;
 
 export const voiceSettings = () => {
 	shared ??= createRoot(() => createVoiceSettings());
+
 	return shared;
 };

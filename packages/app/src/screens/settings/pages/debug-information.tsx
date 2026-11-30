@@ -13,6 +13,7 @@ export default function DebugInformationPage(_props: { platform: Platform }) {
 	const data = useData();
 	const live = useLiveStatus();
 	const [sections, setSections] = createSignal<DiagnosticsSection[]>();
+
 	onMount(() => {
 		void collectDiagnostics({
 			did: data.viewer.did,
@@ -22,6 +23,7 @@ export default function DebugInformationPage(_props: { platform: Platform }) {
 			experiments: data.preferences.client().experiments,
 		}).then(setSections);
 	});
+
 	return (
 		<DebugInformation
 			sections={sections()}

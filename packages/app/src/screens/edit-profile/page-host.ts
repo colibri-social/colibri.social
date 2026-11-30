@@ -6,4 +6,6 @@ export type PageHost = {
 
 export const PageHostContext = createContext<PageHost>();
 
-export const usePageHost = () => useContext(PageHostContext);
+export const usePageHost = () => {
+	return useContext(PageHostContext);
+};

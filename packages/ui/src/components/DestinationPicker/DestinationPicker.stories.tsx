@@ -32,9 +32,11 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 type Thread = { id: string; name: string; age: string };
+
 type Channel = {
 	id: string;
 	name: string;
@@ -81,18 +83,24 @@ const OWLS: Channel[] = [
 	{ id: "critique", name: "critique", threads: [] },
 ];
 
-const threadCount = (count: number) =>
-	`${count} ${count === 1 ? "thread" : "threads"}`;
+const threadCount = (count: number) => {
+	return `${count} ${count === 1 ? "thread" : "threads"}`;
+};
 
 const createExpanded = (initial: string[]) => {
 	const [open, setOpen] = createSignal<ReadonlySet<string>>(new Set(initial));
-	const set = (id: string, expanded: boolean) =>
-		setOpen((current) => {
+
+	const set = (id: string, expanded: boolean) => {
+		return setOpen((current) => {
 			const next = new Set(current);
+
 			if (expanded) next.add(id);
 			else next.delete(id);
+
 			return next;
 		});
+	};
+
 	return { has: (id: string) => open().has(id), set };
 };
 
@@ -100,6 +108,7 @@ const onChoose = fn();
 
 const MoveDemo = (props: { platform: DestinationPlatform }) => {
 	const expanded = createExpanded(["dev"]);
+
 	return (
 		<DestinationList platform={props.platform} aria-label="Destinations">
 			<DestinationAction
@@ -158,10 +167,11 @@ const MoveDemo = (props: { platform: DestinationPlatform }) => {
 	);
 };
 
-const rowOf = (root: HTMLElement, name: string) =>
-	Array.from(
+const rowOf = (root: HTMLElement, name: string) => {
+	return Array.from(
 		root.querySelectorAll<HTMLElement>("[data-destination-name]"),
 	).find((element) => element.textContent === name);
+};
 
 export const Move: Story = {
 	render: () => (
@@ -171,12 +181,15 @@ export const Move: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onChoose.mockClear();
+
 		const canvas = within(canvasElement);
 		const root = canvas.getByTestId("move");
+
 		await expect(canvas.getByText("Current channel")).toBeVisible();
 		await expect(canvas.getByText("Spring tuning")).toBeVisible();
 
 		const dev = rowOf(root, "dev")?.closest("button") as HTMLElement;
+
 		await expect(dev).toHaveAttribute("aria-expanded", "true");
 		await userEvent.click(dev);
 		await expect(dev).toHaveAttribute("aria-expanded", "false");
@@ -186,6 +199,7 @@ export const Move: Story = {
 		await userEvent.click(
 			canvas.getByRole("button", { name: `Threads in #${LONG_CHANNEL}` }),
 		);
+
 		await userEvent.click(canvas.getByText("Tokens"));
 		await expect(onChoose).toHaveBeenCalledWith("tokens");
 		await userEvent.click(rowOf(root, LONG_CHANNEL) as HTMLElement);
@@ -196,20 +210,25 @@ export const Move: Story = {
 				"[data-destination-main], [data-destination-action]",
 			),
 		).filter((row) => row.getBoundingClientRect().height > 0);
+
 		const heights = new Set(
 			rows.map((row) => Math.round(row.getBoundingClientRect().height)),
 		);
+
 		await expect([...heights]).toEqual([44]);
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Threads in #general" }),
 		);
+
 		await expect(
 			root.querySelector("[data-destination-skeleton]"),
 		).not.toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Threads in #random" }),
 		);
+
 		await userEvent.click(canvas.getByText("Couldn't load threads. Try again"));
 		await expect(onChoose).toHaveBeenCalledWith("retry:random");
 		await expectNoLayoutIssues(root);
@@ -246,18 +265,26 @@ const ForwardDemo = (props: {
 	const expanded = createExpanded(["dev"]);
 	const [picked, setPicked] = createSignal<ReadonlySet<string>>(new Set());
 	const [emojiOpen, setEmojiOpen] = createSignal(false);
-	const pick = (id: string, checked: boolean) =>
-		setPicked((current) => {
+
+	const pick = (id: string, checked: boolean) => {
+		return setPicked((current) => {
 			const next = new Set(current);
+
 			if (checked) next.add(id);
 			else next.delete(id);
+
 			return next;
 		});
+	};
+
 	const spaces = [
 		{ name: "Colibri HQ", channels: HQ.slice(0, 2) },
 		{ name: "Night Owls Art Club", channels: OWLS },
 	];
-	const label = () => (picked().size > 1 ? `Send (${picked().size})` : "Send");
+
+	const label = () => {
+		return picked().size > 1 ? `Send (${picked().size})` : "Send";
+	};
 
 	return (
 		<div class="flex min-w-0 flex-col gap-3">
@@ -362,10 +389,11 @@ const ForwardDemo = (props: {
 	);
 };
 
-const checkOf = (root: HTMLElement, name: string) =>
-	rowOf(root, name)
+const checkOf = (root: HTMLElement, name: string) => {
+	return rowOf(root, name)
 		?.closest("[data-destination-main]")
 		?.querySelector<HTMLElement>("[data-destination-check]");
+};
 
 export const Forward: Story = {
 	render: () => (
@@ -377,26 +405,32 @@ export const Forward: Story = {
 		const canvas = within(canvasElement);
 		const root = canvas.getByTestId("forward");
 		const dev = canvas.getByRole("checkbox", { name: /^dev/ });
+
 		await expect(dev).toBeDisabled();
 
 		await userEvent.click(canvas.getByText("Spring tuning"));
+
 		await expect(
 			canvas.getByRole("checkbox", { name: /Spring tuning/ }),
 		).toBeChecked();
+
 		await expect(checkOf(root, "Spring tuning")).toHaveClass("bg-primary");
 		await userEvent.click(canvas.getByText("showcase"));
 		await expect(canvas.getByText("Send (2)")).toBeVisible();
 
 		const channelCheck = checkOf(root, "showcase")?.getBoundingClientRect();
 		const threadCheck = checkOf(root, "Spring tuning")?.getBoundingClientRect();
+
 		await expect(
 			Math.abs((channelCheck?.right ?? 0) - (threadCheck?.right ?? 1)),
 		).toBeLessThan(0.5);
 
 		await userEvent.click(canvas.getByText("Spring tuning"));
+
 		await expect(
 			canvas.getByRole("checkbox", { name: /Spring tuning/ }),
 		).not.toBeChecked();
+
 		await expectNoLayoutIssues(root);
 	},
 };
@@ -418,6 +452,7 @@ export const ForwardModal: Story = {
 		const dialog = await screen.findByRole("dialog", {
 			name: "Forward message",
 		});
+
 		await waitFor(
 			() =>
 				expect(
@@ -429,8 +464,10 @@ export const ForwardModal: Story = {
 				).toBe(40),
 			{ timeout: 3000 },
 		);
+
 		const send = within(dialog).getByRole("button", { name: "Send" });
 		const note = dialog.querySelector("[data-forward-note]") as HTMLElement;
+
 		await waitFor(() =>
 			expect(
 				Math.abs(
@@ -439,12 +476,14 @@ export const ForwardModal: Story = {
 				),
 			).toBeLessThan(0.5),
 		);
+
 		await expect(
 			Math.abs(
 				note.getBoundingClientRect().bottom -
 					send.getBoundingClientRect().bottom,
 			),
 		).toBeLessThan(0.5);
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -466,23 +505,31 @@ export const ForwardNoteEditor: Story = {
 		const dialog = await screen.findByRole("dialog", {
 			name: "Forward message",
 		});
+
 		const editor = await within(dialog).findByRole("textbox", {
 			name: "Add a message",
 		});
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("**Look** at this @gr");
+
 		const list = await screen.findByRole("listbox", { name: "Suggestions" });
+
 		await expect(within(list).getAllByText("Grace Hopper")[0]).toBeVisible();
 		await userEvent.keyboard("{Enter}");
+
 		await waitFor(() =>
 			expect(
 				editor.querySelector("[data-mention-type='member']"),
 			).toHaveTextContent("@Grace Hopper"),
 		);
+
 		await expect(editor.querySelector(".font-bold")).toHaveTextContent("Look");
+
 		await expect(
 			within(dialog).getByRole("button", { name: "Add an emoji" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -502,13 +549,17 @@ export const ForwardNoteProblem: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const root = canvas.getByTestId("forward");
+
 		await userEvent.click(canvas.getByText("showcase"));
+
 		await expect(canvas.getByRole("status")).toHaveTextContent(
 			"@Mo isn't in Night Owls Art Club.",
 		);
+
 		await expect(root.querySelector("[data-forward-note]")).toHaveAttribute(
 			"data-invalid",
 		);
+
 		await expect(canvas.getByRole("button", { name: "Send" })).toBeDisabled();
 		await expectNoLayoutIssues(root);
 	},
@@ -550,16 +601,20 @@ export const ForwardPreviews: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement).getByTestId("previews");
+
 		const summaries = Array.from(
 			root.querySelectorAll("[data-forward-preview-summary]"),
 		).map((element) => element.textContent);
+
 		await expect(summaries).toEqual([
 			"1 video · 1 audio file · 2 files",
 			"1 image",
 		]);
+
 		await expect(
 			summarizeForwardAttachments([{ kind: "gif" }, { kind: "gif" }]),
 		).toBe("2 GIFs");
+
 		await expectNoLayoutIssues(root);
 	},
 };
@@ -574,9 +629,11 @@ export const Empty: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const root = within(canvasElement).getByTestId("empty");
+
 		await expect(
 			within(root).getByText("Nothing matches your search."),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(root);
 	},
 };

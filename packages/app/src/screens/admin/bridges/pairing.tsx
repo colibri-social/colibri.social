@@ -40,10 +40,13 @@ const BRIDGES_UNAVAILABLE = {
 export const useBridgeAdmin = (args: AdminArgs) => {
 	const stack = useStack();
 	const admin = useAdminSpace(args.space);
+
 	const data = createMemo(() => {
 		const community = admin.community();
+
 		return community ? admin.data.directory.bridges(community.did) : undefined;
 	});
+
 	return {
 		args,
 		stack,
@@ -65,12 +68,14 @@ const showLinkStep = (
 	registration: string,
 ) => {
 	const layers = stack.mounted().slice(0, stack.depth());
+
 	const index = layers.findIndex(
 		(layer) =>
 			layer.kind === "admin" &&
 			layer.space === space &&
 			layer.page === "bridges",
 	);
+
 	if (index !== -1 && index + 1 < layers.length) stack.popTo(index + 1);
 
 	stack.push({ kind: "admin", space, page: "bridge-link", id: registration });
@@ -87,7 +92,10 @@ export const createPairingFlow = (
 	const [confirmOpen, setConfirmOpen] = createSignal(false);
 	const [connected, setConnected] = createSignal(false);
 
-	const trimmed = () => code().trim();
+	const trimmed = () => {
+		return code().trim();
+	};
+
 	const [address, setAddress] = createSignal<string>();
 
 	useUnsavedChanges({
@@ -107,16 +115,22 @@ export const createPairingFlow = (
 
 	const submit = async () => {
 		const data = bridge.data();
+
 		if (!trimmed() || busy() || !data) return;
+
 		setError(undefined);
+
 		if (isBridgeAddress(trimmed())) {
 			setPairing(undefined);
 			setAddress(trimmed().replace(/^@/, ""));
 			setConfirmOpen(true);
+
 			return;
 		}
+
 		setAddress(undefined);
 		setBusy(true);
+
 		try {
 			setPairing(await data.lookUp(trimmed()));
 			setConfirmOpen(true);
@@ -129,12 +143,16 @@ export const createPairingFlow = (
 
 	const connect = async () => {
 		const data = bridge.data();
+
 		if (!data) return;
+
 		const target = address();
+
 		try {
 			const registration = target
 				? await data.install(target)
 				: await data.connect(trimmed());
+
 			setConnected(true);
 			toast.success("Bridge connected");
 			setConfirmOpen(false);
@@ -144,11 +162,15 @@ export const createPairingFlow = (
 				ADDRESS_ERRORS[
 					String(classifyThrown(failure).context.unknownCode ?? "")
 				];
+
 			if (target && known) {
 				setError(known);
+
 				return;
 			}
+
 			toast.error("Couldn't connect the bridge.");
+
 			throw failure;
 		}
 	};
@@ -173,21 +195,29 @@ export const createPairingFlow = (
 
 export type PairingFlow = ReturnType<typeof createPairingFlow>;
 
-export const PairingConfirm = (props: { flow: PairingFlow }) => (
-	<ConfirmDialog
-		open={props.flow.confirmOpen()}
-		onOpenChange={props.flow.setConfirmOpen}
-		title={`Connect ${props.flow.address() ?? props.flow.pairing()?.remoteSpaceName ?? "this bridge"}?`}
-		description={(() => {
-			const address = props.flow.address();
-			if (address)
-				return `${address} can read and post only in the channels you pick next. Every member can see which bridges are connected.`;
-			const found = props.flow.pairing();
-			if (!found) return undefined;
-			const platform = platformName(found.platform);
-			return `${found.bridgeHandle ?? found.bridge} will relay messages and reactions between ${found.remoteSpaceName} on ${platform} and the channels you link. Every member can see which bridges are connected.`;
-		})()}
-		confirmLabel="Connect"
-		onConfirm={() => props.flow.connect()}
-	/>
-);
+export const PairingConfirm = (props: { flow: PairingFlow }) => {
+	return (
+		<ConfirmDialog
+			open={props.flow.confirmOpen()}
+			onOpenChange={props.flow.setConfirmOpen}
+			title={`Connect ${props.flow.address() ?? props.flow.pairing()?.remoteSpaceName ?? "this bridge"}?`}
+			description={(() => {
+				const address = props.flow.address();
+
+				if (address) {
+					return `${address} can read and post only in the channels you pick next. Every member can see which bridges are connected.`;
+				}
+
+				const found = props.flow.pairing();
+
+				if (!found) return undefined;
+
+				const platform = platformName(found.platform);
+
+				return `${found.bridgeHandle ?? found.bridge} will relay messages and reactions between ${found.remoteSpaceName} on ${platform} and the channels you link. Every member can see which bridges are connected.`;
+			})()}
+			confirmLabel="Connect"
+			onConfirm={() => props.flow.connect()}
+		/>
+	);
+};

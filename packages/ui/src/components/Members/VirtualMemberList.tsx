@@ -61,36 +61,49 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 	const stableRows = createStableMemberRows();
 	let keys: string[] = [];
 
-	const container = () =>
-		(root?.firstElementChild as HTMLElement | null) ?? undefined;
+	const container = () => {
+		return (root?.firstElementChild as HTMLElement | null) ?? undefined;
+	};
 
 	const scrollTop = () => {
 		const element = untrack(target)?.element;
+
 		if (element) return element.scrollTop;
+
 		return window.scrollY;
 	};
 
 	const anchorMargin = () => {
 		const element = untrack(target)?.element;
+
 		if (element) return untrack(startMargin);
+
 		const box = container()?.getBoundingClientRect();
+
 		return box ? box.top + window.scrollY : 0;
 	};
 
 	const scrollToTop = (value: number) => {
 		const element = untrack(target)?.element;
+
 		if (element) element.scrollTop = value;
 		else window.scrollTo({ top: value, behavior: "instant" });
 	};
 
 	const preserveAnchor = (previous: string[]) => {
 		const measure = handle;
+
 		if (!measure) return;
+
 		const top = scrollTop();
+
 		if (top <= 0) return;
+
 		const margin = anchorMargin();
 		const anchor = captureVirtualAnchor(measure, previous, top, margin);
+
 		if (!anchor) return;
+
 		queueMicrotask(() => {
 			const next = resolveVirtualAnchor(
 				anchor,
@@ -98,7 +111,9 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 				measure,
 				margin,
 			);
+
 			if (next === undefined || Math.abs(next - scrollTop()) < 0.5) return;
+
 			scrollToTop(next);
 		});
 	};
@@ -107,12 +122,17 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 		const flat = flattenMemberGroups(props.groups);
 		const nextKeys = flat.map((row) => row.key);
 		const indexOf = new Map(nextKeys.map((key, index) => [key, index]));
+
 		if (keys.length > 0 && !sameKeys(keys, nextKeys)) {
 			const previous = keys;
+
 			untrack(() => preserveAnchor(previous));
 		}
+
 		const rows = stableRows(flat);
+
 		keys = nextKeys;
+
 		return { rows, indexOf };
 	});
 
@@ -124,54 +144,70 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 	const keepMounted = createMemo(() => {
 		const { indexOf } = model();
 		const indexes = new Set<number>();
+
 		for (const key of [focusedKey(), touchedKey(), ...holds.held()]) {
 			if (key === undefined) continue;
+
 			const index = indexOf.get(key);
+
 			if (index !== undefined) indexes.add(index);
 		}
+
 		return [...indexes].sort((a, b) => a - b);
 	});
 
 	const measureStartMargin = () => {
 		const element = untrack(target)?.element;
 		const list = container();
+
 		if (!element || !list) return;
+
 		const value =
 			list.getBoundingClientRect().top -
 			element.getBoundingClientRect().top -
 			element.clientTop +
 			element.scrollTop;
+
 		if (Math.abs(value - untrack(startMargin)) > 0.5) setStartMargin(value);
 	};
 
 	onMount(() => {
 		if (!root) return;
+
 		holds.attach(root);
 		setTarget({ element: findScrollParent(root) ?? null });
 	});
 
 	createEffect(() => {
 		const element = target()?.element;
+
 		if (!element || !root) return;
+
 		measureStartMargin();
+
 		const resize = new ResizeObserver(measureStartMargin);
+
 		resize.observe(element);
 		resize.observe(root);
 		element.addEventListener("scroll", measureStartMargin, { passive: true });
+
 		onCleanup(() => {
 			resize.disconnect();
 			element.removeEventListener("scroll", measureStartMargin);
 		});
 	});
 
-	const keyFromEvent = (event: Event) =>
-		(event.target as Element | null)?.closest?.<HTMLElement>(
+	const keyFromEvent = (event: Event) => {
+		return (event.target as Element | null)?.closest?.<HTMLElement>(
 			"[data-member-key]",
 		)?.dataset.memberKey;
+	};
 
 	const onFocusIn = (event: FocusEvent) => {
 		const key = keyFromEvent(event);
+
 		if (key === undefined) return;
+
 		batch(() => {
 			setFocusedKey(key);
 			setTouchedKey(key);
@@ -180,38 +216,46 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 
 	const onFocusOut = (event: FocusEvent) => {
 		if (retainFocus(event)) return;
+
 		const next = event.relatedTarget as Node | null;
+
 		if (next && root?.contains(next)) return;
+
 		setFocusedKey(undefined);
 	};
 
 	const onTouch = (event: Event) => {
 		const key = keyFromEvent(event);
+
 		if (key !== undefined) setTouchedKey(key);
 	};
 
-	const MemberItem = (item: CustomItemComponentProps) => (
-		<div
-			ref={item.ref}
-			style={item.style}
-			data-member-list-item=""
-			data-index={item.index}
-		>
-			{item.children}
-		</div>
-	);
+	const MemberItem = (item: CustomItemComponentProps) => {
+		return (
+			<div
+				ref={item.ref}
+				style={item.style}
+				data-member-list-item=""
+				data-index={item.index}
+			>
+				{item.children}
+			</div>
+		);
+	};
 
-	const renderRow = (stable: StableMemberRow): JSX.Element => (
-		<MemberListFlatRow
-			stable={stable}
-			variant={props.variant}
-			onOpen={props.onOpen}
-			onMemberContextMenu={props.onMemberContextMenu}
-			onMemberMenu={props.onMemberMenu}
-			wrapMember={props.wrapMember}
-			badgeOf={props.badgeOf}
-		/>
-	);
+	const renderRow = (stable: StableMemberRow): JSX.Element => {
+		return (
+			<MemberListFlatRow
+				stable={stable}
+				variant={props.variant}
+				onOpen={props.onOpen}
+				onMemberContextMenu={props.onMemberContextMenu}
+				onMemberMenu={props.onMemberMenu}
+				wrapMember={props.wrapMember}
+				badgeOf={props.badgeOf}
+			/>
+		);
+	};
 
 	return (
 		<div

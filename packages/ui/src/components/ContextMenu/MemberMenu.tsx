@@ -84,18 +84,25 @@ export type MemberMenuActions = DeveloperMenuActions & {
 	onCopyDid?: () => void;
 };
 
-export const canEditMemberRoles = (actions: MemberMenuActions) =>
-	!!actions.onRoleChange &&
-	(actions.roles ?? []).some((role) => role.manageable);
+export const canEditMemberRoles = (actions: MemberMenuActions) => {
+	return (
+		!!actions.onRoleChange &&
+		(actions.roles ?? []).some((role) => role.manageable)
+	);
+};
 
-export const assignedRoleCount = (actions: MemberMenuActions) =>
-	(actions.roles ?? []).filter((role) => role.assigned).length;
+export const assignedRoleCount = (actions: MemberMenuActions) => {
+	return (actions.roles ?? []).filter((role) => role.assigned).length;
+};
 
 const roleEntry = (
 	id: string,
 	actions: MemberMenuActions,
 ): DropdownMenuCheckboxEntry => {
-	const role = () => actions.roles?.find((entry) => entry.id === id);
+	const role = () => {
+		return actions.roles?.find((entry) => entry.id === id);
+	};
+
 	return {
 		kind: "checkbox",
 		get label() {
@@ -114,52 +121,60 @@ const roleEntry = (
 	};
 };
 
-export const formatMemberVolume = (value: number) => `${Math.round(value)}%`;
+export const formatMemberVolume = (value: number) => {
+	return `${Math.round(value)}%`;
+};
 
 const voiceSlider = (
 	label: string,
 	value: () => number | undefined,
 	onChange: (value: number) => void,
-): DropdownMenuEntry => ({
-	kind: "slider",
-	label,
-	get value() {
-		return value() ?? MEMBER_VOICE_DEFAULT_VOLUME;
-	},
-	min: 0,
-	max: MEMBER_VOICE_MAX_VOLUME,
-	defaultValue: MEMBER_VOICE_DEFAULT_VOLUME,
-	formatValue: formatMemberVolume,
-	onChange,
-});
+): DropdownMenuEntry => {
+	return {
+		kind: "slider",
+		label,
+		get value() {
+			return value() ?? MEMBER_VOICE_DEFAULT_VOLUME;
+		},
+		min: 0,
+		max: MEMBER_VOICE_MAX_VOLUME,
+		defaultValue: MEMBER_VOICE_DEFAULT_VOLUME,
+		formatValue: formatMemberVolume,
+		onChange,
+	};
+};
 
 const voiceToggle = (
 	label: string,
 	icon: () => JSX.Element,
 	checked: () => boolean | undefined,
 	onChange: (checked: boolean) => void,
-): DropdownMenuCheckboxEntry => ({
-	kind: "checkbox",
-	label,
-	get icon() {
-		return icon();
-	},
-	get checked() {
-		return !!checked();
-	},
-	onChange,
-});
+): DropdownMenuCheckboxEntry => {
+	return {
+		kind: "checkbox",
+		label,
+		get icon() {
+			return icon();
+		},
+		get checked() {
+			return !!checked();
+		},
+		onChange,
+	};
+};
 
-const canMove = (voice: MemberMenuVoice) =>
-	!!voice.onMove && (voice.moveTargets?.length ?? 0) > 0;
+const canMove = (voice: MemberMenuVoice) => {
+	return !!voice.onMove && (voice.moveTargets?.length ?? 0) > 0;
+};
 
-const movableShape = (voice: MemberMenuVoice) =>
-	canMove(voice)
+const movableShape = (voice: MemberMenuVoice) => {
+	return canMove(voice)
 		? `:${(voice.moveTargets ?? []).map((target) => target.id).join(",")}`
 		: "";
+};
 
-export const memberVoiceShape = (voice: MemberMenuVoice | undefined) =>
-	voice
+export const memberVoiceShape = (voice: MemberMenuVoice | undefined) => {
+	return voice
 		? [
 				!!voice.onVolumeChange,
 				!!voice.onStreamVolumeChange,
@@ -176,14 +191,20 @@ export const memberVoiceShape = (voice: MemberMenuVoice | undefined) =>
 				.map(Number)
 				.join("") + movableShape(voice)
 		: "";
+};
 
 export const memberVoiceEntries = (
 	name: string,
 	actions: MemberMenuActions,
 ): MenuSection[] => {
 	const voice = actions.voice;
+
 	if (!voice) return [];
-	const current = () => actions.voice ?? voice;
+
+	const current = () => {
+		return actions.voice ?? voice;
+	};
+
 	return [
 		{
 			label: "Voice",
@@ -318,8 +339,8 @@ const blockEntry = (
 export const memberMenuEntries = (
 	name: string,
 	actions: MemberMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		...memberVoiceEntries(name, actions),
 		{
 			items: [
@@ -378,12 +399,13 @@ export const memberMenuEntries = (
 			],
 		},
 	]);
+};
 
 export type MemberContextMenuProps = MemberMenuActions &
 	TargetContextMenuProps & { name: string };
 
-const menuShape = (props: MemberMenuActions & { name: string }) =>
-	[
+const menuShape = (props: MemberMenuActions & { name: string }) => {
+	return [
 		props.name,
 		!!props.onViewProfile,
 		canEditMemberRoles(props),
@@ -399,14 +421,17 @@ const menuShape = (props: MemberMenuActions & { name: string }) =>
 		!!props.onShowInExplorer,
 		memberVoiceShape(props.voice),
 	].join("|");
+};
 
 export const MemberContextMenu = (props: MemberContextMenuProps) => {
 	const shape = createMemo(() => menuShape(props));
+
 	return (
 		<EntryContextMenu
 			label={`${props.name} options`}
 			entries={() => {
 				shape();
+
 				return untrack(() => memberMenuEntries(props.name, props));
 			}}
 			disabled={props.disabled}
@@ -430,10 +455,13 @@ export type MemberDropdownMenuProps = MemberMenuActions & {
 
 export const MemberDropdownMenu = (props: MemberDropdownMenuProps) => {
 	const shape = createMemo(() => menuShape(props));
+
 	const entries = createMemo(() => {
 		shape();
+
 		return untrack(() => memberMenuEntries(props.name, props));
 	});
+
 	return (
 		<DropdownMenu
 			platform="desktop"

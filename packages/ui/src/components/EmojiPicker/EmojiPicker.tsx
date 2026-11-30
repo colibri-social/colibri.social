@@ -127,20 +127,25 @@ const groupIcons: Record<string, () => JSX.Element> = {
 const metaFor = (char: string): PickerEmoji | undefined => {
 	const base = stripSkinTone(char);
 	const direct = EMOJI_DATA_RECORD[base];
+
 	if (direct) return direct;
+
 	const toggled = base.endsWith(VARIATION_SELECTOR)
 		? base.slice(0, -1)
 		: `${base}${VARIATION_SELECTOR}`;
+
 	return EMOJI_DATA_RECORD[toggled];
 };
 
-const shortcodeFor = (emoji: PickerEmoji) =>
-	aliasesForSlug(emoji.slug)[0] ?? emoji.slug;
+const shortcodeFor = (emoji: PickerEmoji) => {
+	return aliasesForSlug(emoji.slug)[0] ?? emoji.slug;
+};
 
 const unicodeItem = (emoji: PickerEmoji, tone: SkinTone, shown?: string) => {
 	const char =
 		shown ??
 		(emoji.skin_tone_support ? applySkinTone(emoji.emoji, tone) : emoji.emoji);
+
 	return {
 		key: char,
 		label: emoji.name,
@@ -149,16 +154,19 @@ const unicodeItem = (emoji: PickerEmoji, tone: SkinTone, shown?: string) => {
 	} satisfies Item;
 };
 
-const customItem = (emoji: CustomEmoji, pack: EmojiPack): Item => ({
-	key: `custom:${pack.id}:${emoji.id}`,
-	label: emoji.name,
-	shortcode: emoji.name,
-	custom: emoji,
-	pack,
-});
+const customItem = (emoji: CustomEmoji, pack: EmojiPack): Item => {
+	return {
+		key: `custom:${pack.id}:${emoji.id}`,
+		label: emoji.name,
+		shortcode: emoji.name,
+		custom: emoji,
+		pack,
+	};
+};
 
 const CustomGlyph = (props: { emoji: CustomEmoji; class: string }) => {
 	const [failed, setFailed] = createSignal(false);
+
 	return (
 		<Show
 			when={!failed()}
@@ -181,16 +189,26 @@ const CustomGlyph = (props: { emoji: CustomEmoji; class: string }) => {
 	);
 };
 
-const PackIcon = (props: { pack: EmojiPack }) => (
-	<Show when={props.pack.emojis[0]} fallback={<SmileCircleIcon />} keyed>
-		{(emoji) => <CustomGlyph emoji={emoji} class="size-4" />}
-	</Show>
-);
+const PackIcon = (props: { pack: EmojiPack }) => {
+	return (
+		<Show when={props.pack.emojis[0]} fallback={<SmileCircleIcon />} keyed>
+			{(emoji) => <CustomGlyph emoji={emoji} class="size-4" />}
+		</Show>
+	);
+};
 
 export const EmojiPicker = (props: EmojiPickerProps) => {
-	const platform = () => props.platform ?? "desktop";
-	const sizes = () => metrics[platform()];
-	const tone = () => props.skinTone ?? 0;
+	const platform = () => {
+		return props.platform ?? "desktop";
+	};
+
+	const sizes = () => {
+		return metrics[platform()];
+	};
+
+	const tone = () => {
+		return props.skinTone ?? 0;
+	};
 
 	const [query, setQuery] = createSignal("");
 	const [columns, setColumns] = createSignal<number>(metrics.desktop.columns);
@@ -213,44 +231,62 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		const frequent: Item[] = [];
 		const seen = new Set<string>();
 		const customs = new Map<string, Item>();
+
 		for (const pack of props.packs ?? []) {
 			for (const emoji of pack.emojis) {
-				if (!customs.has(emoji.id))
+				if (!customs.has(emoji.id)) {
 					customs.set(emoji.id, customItem(emoji, pack));
+				}
 			}
 		}
+
 		const looseCustom = (uri: string) => {
 			const emoji = props.customEmoji?.(uri);
+
 			if (!emoji) return undefined;
 
 			const pack = { id: "frequent", name: FREQUENT_TITLE, emojis: [emoji] };
 
 			return customItem(emoji, pack);
 		};
+
 		const resolveCustom = (uri: string) => {
 			const item = customs.get(uri) ?? looseCustom(uri);
+
 			if (item) customs.set(uri, item);
+
 			return item ? uri : undefined;
 		};
+
 		const ranked = topEmoji(props.usage ?? {}, FREQUENT_COUNT, resolveCustom);
+
 		for (const char of ranked) {
 			const custom = isCustomEmojiKey(char) ? customs.get(char) : undefined;
+
 			if (custom) {
 				frequent.push(custom);
+
 				continue;
 			}
+
 			const meta = metaFor(char);
+
 			if (!meta) continue;
+
 			const item = unicodeItem(
 				meta,
 				currentTone,
 				stripSkinTone(char) === char ? undefined : char,
 			);
+
 			if (seen.has(item.key)) continue;
+
 			seen.add(item.key);
 			frequent.push(item);
 		}
+
 		const sections: Section[] = [];
+
 		if (frequent.length > 0) {
 			sections.push({
 				id: "frequent",
@@ -259,8 +295,10 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 				items: frequent,
 			});
 		}
+
 		for (const pack of props.packs ?? []) {
 			if (pack.emojis.length === 0) continue;
+
 			sections.push({
 				id: `pack:${pack.id}`,
 				title: pack.name,
@@ -269,6 +307,7 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 				items: pack.emojis.map((emoji) => customItem(emoji, pack)),
 			});
 		}
+
 		for (const group of EMOJI_GROUPS) {
 			sections.push({
 				id: group.slug,
@@ -277,24 +316,32 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 				items: group.emojis.map((emoji) => unicodeItem(emoji, currentTone)),
 			});
 		}
+
 		return sections;
 	});
 
 	const searchSections = createMemo<Section[]>(() => {
 		const search = trimmed();
+
 		if (!search) return [];
+
 		const folded = foldText(search).replace(/^:|:$/g, "");
 		const items: Item[] = [];
+
 		for (const pack of props.packs ?? []) {
 			for (const emoji of pack.emojis) {
-				if (foldText(emoji.name).includes(folded))
+				if (foldText(emoji.name).includes(folded)) {
 					items.push(customItem(emoji, pack));
+				}
 			}
 		}
+
 		for (const result of searchEmojis(folded, SEARCH_LIMIT, props.usage)) {
 			const meta = metaFor(result.emoji);
+
 			if (meta) items.push(unicodeItem(meta, tone()));
 		}
+
 		return [
 			{
 				id: "search",
@@ -305,157 +352,221 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		];
 	});
 
-	const sections = () => (trimmed() ? searchSections() : browseSections());
+	const sections = () => {
+		return trimmed() ? searchSections() : browseSections();
+	};
 
 	const flat = createMemo(() => {
 		const starts: number[] = [];
 		const owners: number[] = [];
+
 		for (const [index, section] of sections().entries()) {
 			starts.push(owners.length);
-			for (let item = 0; item < section.items.length; item++)
+
+			for (let item = 0; item < section.items.length; item++) {
 				owners.push(index);
+			}
 		}
+
 		return { starts, owners, total: owners.length };
 	});
 
 	const itemAt = (index: number) => {
 		const { starts, owners } = flat();
 		const owner = owners[index];
+
 		if (owner === undefined) return undefined;
+
 		return sections()[owner]?.items[index - starts[owner]];
 	};
 
 	const mountSection = (id: string) => {
 		if (mounted().has(id)) return;
+
 		setMounted((current) => new Set(current).add(id));
 	};
 
 	createEffect(
 		on(trimmed, () => {
 			const list = sections();
+
 			batch(() => {
 				setActive(0);
 				setPreview(list[0]?.items[0]);
 				setVisibleSection(list[0]?.id);
+
 				setMounted(
 					new Set(list.slice(0, INITIAL_SECTIONS).map((section) => section.id)),
 				);
 			});
+
 			if (scroller) scroller.scrollTop = 0;
 		}),
 	);
 
 	onMount(() => {
 		if (!scroller) return;
+
 		const element = scroller;
+
 		const measure = () => {
 			const width = element.clientWidth - 8;
+
 			if (width <= 0) return;
+
 			setColumns(Math.max(1, Math.floor(width / sizes().cell)));
 		};
+
 		measure();
+
 		const resize = new ResizeObserver(measure);
+
 		resize.observe(element);
+
 		const intersection = new IntersectionObserver(
 			(entries) => {
 				for (const entry of entries) {
 					if (!entry.isIntersecting) continue;
+
 					const id = (entry.target as HTMLElement).dataset.section;
+
 					if (id) mountSection(id);
 				}
 			},
 			{ root: element, rootMargin: "600px 0px" },
 		);
+
 		createEffect(() => {
 			sections();
 			intersection.disconnect();
+
 			queueMicrotask(() => {
-				for (const section of sectionElements.values())
+				for (const section of sectionElements.values()) {
 					intersection.observe(section);
+				}
 			});
 		});
+
 		onCleanup(() => {
 			resize.disconnect();
 			intersection.disconnect();
 		});
-		if (props.autofocus && platform() === "desktop")
+
+		if (props.autofocus && platform() === "desktop") {
 			requestAnimationFrame(() => searchInput?.focus());
+		}
 	});
 
 	let scrollFrame = 0;
+
 	const onScroll = () => {
 		if (scrollFrame) return;
+
 		scrollFrame = requestAnimationFrame(() => {
 			scrollFrame = 0;
+
 			if (!scroller) return;
+
 			const top = scroller.scrollTop + SECTION_TITLE_PX;
 			let current = sections()[0]?.id;
+
 			for (const section of sections()) {
 				const element = sectionElements.get(section.id);
+
 				if (!element) continue;
+
 				if (element.offsetTop <= top) current = section.id;
 				else break;
 			}
+
 			setVisibleSection(current);
 		});
 	};
+
 	onCleanup(() => cancelAnimationFrame(scrollFrame));
 
 	const jumpTo = (id: string) => {
 		const element = sectionElements.get(id);
+
 		mountSection(id);
 		setVisibleSection(id);
+
 		if (scroller && element) scroller.scrollTop = element.offsetTop;
+
 		const index = sections().findIndex((section) => section.id === id);
+
 		if (index >= 0) setActive(flat().starts[index]);
 	};
 
-	const cellElement = (index: number) =>
-		scroller?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`);
+	const cellElement = (index: number) => {
+		return scroller?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`);
+	};
 
 	const focusCell = (index: number) => {
 		const { total, owners } = flat();
+
 		if (total === 0) return;
+
 		const next = Math.max(0, Math.min(total - 1, index));
+
 		setActive(next);
 		setPreview(itemAt(next));
+
 		const section = sections()[owners[next]];
+
 		if (section) mountSection(section.id);
+
 		const existing = cellElement(next);
+
 		if (existing) {
 			existing.focus();
+
 			return;
 		}
+
 		queueMicrotask(() => cellElement(next)?.focus());
 	};
 
 	const moveRow = (direction: 1 | -1) => {
 		const { starts, owners } = flat();
 		const owner = owners[active()];
+
 		if (owner === undefined) return;
+
 		const step = columns();
 		const start = starts[owner];
 		const length = sections()[owner].items.length;
 		const offset = active() - start;
 		const target = offset + direction * step;
+
 		if (target >= 0 && target < length) {
 			focusCell(start + target);
+
 			return;
 		}
+
 		const neighbour = owner + direction;
+
 		if (neighbour < 0) {
 			searchInput?.focus();
+
 			return;
 		}
+
 		if (neighbour >= sections().length) return;
+
 		const column = offset % step;
 		const neighbourStart = starts[neighbour];
 		const neighbourLength = sections()[neighbour].items.length;
+
 		if (direction === 1) {
 			focusCell(neighbourStart + Math.min(column, neighbourLength - 1));
+
 			return;
 		}
+
 		const lastRowStart = Math.floor((neighbourLength - 1) / step) * step;
+
 		focusCell(
 			neighbourStart + Math.min(lastRowStart + column, neighbourLength - 1),
 		);
@@ -470,8 +581,11 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 			Home: () => focusCell(0),
 			End: () => focusCell(flat().total - 1),
 		};
+
 		const handler = keys[event.key];
+
 		if (!handler) return;
+
 		event.preventDefault();
 		handler();
 	};
@@ -482,24 +596,31 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 				{ kind: "custom", emoji: item.custom, pack: item.pack },
 				event,
 			);
+
 			return;
 		}
-		if (item.char)
+
+		if (item.char) {
 			props.onPick(
 				{ kind: "unicode", emoji: item.char, shortcode: item.shortcode },
 				event,
 			);
+		}
 	};
 
 	const onSearchKeyDown = (event: KeyboardEvent) => {
 		if (event.key === "ArrowDown") {
 			event.preventDefault();
 			focusCell(active());
+
 			return;
 		}
+
 		if (event.key === "Enter") {
 			const first = itemAt(0);
+
 			if (!first) return;
+
 			event.preventDefault();
 			cellElement(0)?.click();
 		}
@@ -511,57 +632,63 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		toneButton?.focus();
 	};
 
-	const sectionHeight = (section: Section) =>
-		SECTION_TITLE_PX +
-		Math.ceil(section.items.length / columns()) * sizes().cell;
+	const sectionHeight = (section: Section) => {
+		return (
+			SECTION_TITLE_PX +
+			Math.ceil(section.items.length / columns()) * sizes().cell
+		);
+	};
 
-	const Cell = (cellProps: { item: Item; index: () => number }) => (
-		<button
-			type="button"
-			data-cell={cellProps.index()}
-			data-emoji-key={cellProps.item.key}
-			aria-label={
-				cellProps.item.custom
-					? `:${cellProps.item.shortcode}:`
-					: cellProps.item.label
-			}
-			tabIndex={active() === cellProps.index() ? 0 : -1}
-			onPointerDown={(event) => {
-				if (platform() === "mobile" && event.pointerType !== "mouse")
-					event.preventDefault();
-			}}
-			onClick={(event) => {
-				setActive(cellProps.index());
-				pick(cellProps.item, event);
-			}}
-			onFocus={() => {
-				setActive(cellProps.index());
-				setPreview(cellProps.item);
-			}}
-			onPointerEnter={(event) => {
-				if (event.pointerType === "mouse") setPreview(cellProps.item);
-			}}
-			class={cx(
-				"flex cursor-pointer items-center justify-center rounded-control-sm leading-none outline-none select-none",
-				"hover:bg-secondary focus-visible:bg-secondary focus-ring-inset",
-				"active:scale-90 transition-transform duration-[calc(120ms*var(--motion-scale))] ease-(--ease-out-quick)",
-			)}
-			style={{ "scroll-margin-top": `${SECTION_TITLE_PX}px` }}
-		>
-			<Switch>
-				<Match when={cellProps.item.custom}>
-					{(custom) => <CustomGlyph emoji={custom()} class={sizes().image} />}
-				</Match>
-				<Match when={cellProps.item.char}>
-					{(char) => (
-						<span aria-hidden="true" class={sizes().glyph}>
-							{char()}
-						</span>
-					)}
-				</Match>
-			</Switch>
-		</button>
-	);
+	const Cell = (cellProps: { item: Item; index: () => number }) => {
+		return (
+			<button
+				type="button"
+				data-cell={cellProps.index()}
+				data-emoji-key={cellProps.item.key}
+				aria-label={
+					cellProps.item.custom
+						? `:${cellProps.item.shortcode}:`
+						: cellProps.item.label
+				}
+				tabIndex={active() === cellProps.index() ? 0 : -1}
+				onPointerDown={(event) => {
+					if (platform() === "mobile" && event.pointerType !== "mouse") {
+						event.preventDefault();
+					}
+				}}
+				onClick={(event) => {
+					setActive(cellProps.index());
+					pick(cellProps.item, event);
+				}}
+				onFocus={() => {
+					setActive(cellProps.index());
+					setPreview(cellProps.item);
+				}}
+				onPointerEnter={(event) => {
+					if (event.pointerType === "mouse") setPreview(cellProps.item);
+				}}
+				class={cx(
+					"flex cursor-pointer items-center justify-center rounded-control-sm leading-none outline-none select-none",
+					"hover:bg-secondary focus-visible:bg-secondary focus-ring-inset",
+					"active:scale-90 transition-transform duration-[calc(120ms*var(--motion-scale))] ease-(--ease-out-quick)",
+				)}
+				style={{ "scroll-margin-top": `${SECTION_TITLE_PX}px` }}
+			>
+				<Switch>
+					<Match when={cellProps.item.custom}>
+						{(custom) => <CustomGlyph emoji={custom()} class={sizes().image} />}
+					</Match>
+					<Match when={cellProps.item.char}>
+						{(char) => (
+							<span aria-hidden="true" class={sizes().glyph}>
+								{char()}
+							</span>
+						)}
+					</Match>
+				</Switch>
+			</button>
+		);
+	};
 
 	return (
 		<div
@@ -612,32 +739,41 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 								event.stopPropagation();
 								setToneOpen(false);
 								toneButton?.focus();
+
 								return;
 							}
+
 							const delta =
 								event.key === "ArrowRight" || event.key === "ArrowDown"
 									? 1
 									: event.key === "ArrowLeft" || event.key === "ArrowUp"
 										? -1
 										: 0;
+
 							if (!delta) return;
+
 							event.preventDefault();
+
 							const buttons = Array.from(
 								event.currentTarget.querySelectorAll<HTMLButtonElement>(
 									"button",
 								),
 							);
+
 							const current = buttons.indexOf(
 								document.activeElement as HTMLButtonElement,
 							);
+
 							buttons[
 								(current + delta + buttons.length) % buttons.length
 							]?.focus();
 						}}
 						onFocusOut={(event) => {
 							const next = event.relatedTarget as Node | null;
+
 							if (next && event.currentTarget.contains(next)) return;
 							if (next === toneButton) return;
+
 							setToneOpen(false);
 						}}
 						ref={(element) =>
@@ -717,9 +853,11 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 							<section
 								ref={(element) => {
 									sectionElements.set(section.id, element);
+
 									onCleanup(() => {
-										if (sectionElements.get(section.id) === element)
+										if (sectionElements.get(section.id) === element) {
 											sectionElements.delete(section.id);
+										}
 									});
 								}}
 								data-section={section.id}

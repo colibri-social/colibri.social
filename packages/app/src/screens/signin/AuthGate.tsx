@@ -23,15 +23,19 @@ export const AuthGate = (props: AuthGateProps) => {
 
 	createEffect(() => {
 		const status = props.auth.status();
+
 		if (status === "signedOut" || status === "expired") {
 			props.auth.redirectToSignIn();
 		}
 	});
 
-	const inApp = () =>
-		props.auth.status() === "offline" ||
-		(props.auth.status() === "signedIn" &&
-			props.auth.missingScopes().length === 0);
+	const inApp = () => {
+		return (
+			props.auth.status() === "offline" ||
+			(props.auth.status() === "signedIn" &&
+				props.auth.missingScopes().length === 0)
+		);
+	};
 
 	return (
 		<>

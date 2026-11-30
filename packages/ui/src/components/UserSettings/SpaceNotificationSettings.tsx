@@ -15,8 +15,9 @@ export const HIDDEN_MESSAGE_CHOICES = ["default", "show", "hide"] as const;
 
 export type HiddenMessageChoice = (typeof HIDDEN_MESSAGE_CHOICES)[number];
 
-const isHiddenMessageChoice = (value: string): value is HiddenMessageChoice =>
-	(HIDDEN_MESSAGE_CHOICES as readonly string[]).includes(value);
+const isHiddenMessageChoice = (value: string): value is HiddenMessageChoice => {
+	return (HIDDEN_MESSAGE_CHOICES as readonly string[]).includes(value);
+};
 
 export type SpaceNotificationSettingsProps = {
 	level: SpaceNotificationChoice;
@@ -63,75 +64,79 @@ export const SPACE_NOTIFICATION_COPY = {
 
 export const SpaceNotificationSettings = (
 	props: SpaceNotificationSettingsProps,
-) => (
-	<div
-		data-space-notification-settings=""
-		class={cx("flex w-full min-w-0 flex-col gap-4", props.class)}
-	>
-		<RadioRowGroup
-			label={SPACE_NOTIFICATION_COPY.level}
-			value={props.level}
-			onChange={(value) => {
-				if (value === "default" || isNotificationLevel(value))
-					props.onLevelChange(value);
-			}}
+) => {
+	return (
+		<div
+			data-space-notification-settings=""
+			class={cx("flex w-full min-w-0 flex-col gap-4", props.class)}
 		>
-			<RadioRow
-				value="default"
-				title={SPACE_NOTIFICATION_COPY.followDefault}
-				description={SPACE_NOTIFICATION_COPY.followDefaultDescription(
-					props.defaultLevel,
+			<RadioRowGroup
+				label={SPACE_NOTIFICATION_COPY.level}
+				value={props.level}
+				onChange={(value) => {
+					if (value === "default" || isNotificationLevel(value)) {
+						props.onLevelChange(value);
+					}
+				}}
+			>
+				<RadioRow
+					value="default"
+					title={SPACE_NOTIFICATION_COPY.followDefault}
+					description={SPACE_NOTIFICATION_COPY.followDefaultDescription(
+						props.defaultLevel,
+					)}
+				/>
+				<For each={NOTIFICATION_LEVELS}>
+					{(level) => (
+						<RadioRow
+							value={level}
+							title={NOTIFICATION_LEVEL_COPY[level].title}
+							description={SPACE_LEVEL_DESCRIPTION[level]}
+						/>
+					)}
+				</For>
+			</RadioRowGroup>
+			<ListGroup>
+				<ToggleRow
+					icon={<BellOffIcon />}
+					title={SPACE_NOTIFICATION_COPY.mute}
+					description={SPACE_NOTIFICATION_COPY.muteDescription}
+					checked={props.muted}
+					onChange={props.onMutedChange}
+				/>
+			</ListGroup>
+			<Show when={props.hiddenMessages}>
+				{(choice) => (
+					<RadioRowGroup
+						label={HIDDEN_MESSAGES_COPY.label}
+						aria-label={HIDDEN_MESSAGES_COPY.label}
+						value={choice()}
+						onChange={(value) => {
+							if (isHiddenMessageChoice(value)) {
+								props.onHiddenMessagesChange?.(value);
+							}
+						}}
+					>
+						<RadioRow
+							value="default"
+							title={HIDDEN_MESSAGES_COPY.followDefault}
+							description={HIDDEN_MESSAGES_COPY.followDefaultDescription(
+								props.defaultHidesMessages ?? false,
+							)}
+						/>
+						<RadioRow
+							value="show"
+							title={HIDDEN_MESSAGES_COPY.show}
+							description={HIDDEN_MESSAGES_COPY.showDescription}
+						/>
+						<RadioRow
+							value="hide"
+							title={HIDDEN_MESSAGES_COPY.hide}
+							description={HIDDEN_MESSAGES_COPY.hideDescription}
+						/>
+					</RadioRowGroup>
 				)}
-			/>
-			<For each={NOTIFICATION_LEVELS}>
-				{(level) => (
-					<RadioRow
-						value={level}
-						title={NOTIFICATION_LEVEL_COPY[level].title}
-						description={SPACE_LEVEL_DESCRIPTION[level]}
-					/>
-				)}
-			</For>
-		</RadioRowGroup>
-		<ListGroup>
-			<ToggleRow
-				icon={<BellOffIcon />}
-				title={SPACE_NOTIFICATION_COPY.mute}
-				description={SPACE_NOTIFICATION_COPY.muteDescription}
-				checked={props.muted}
-				onChange={props.onMutedChange}
-			/>
-		</ListGroup>
-		<Show when={props.hiddenMessages}>
-			{(choice) => (
-				<RadioRowGroup
-					label={HIDDEN_MESSAGES_COPY.label}
-					aria-label={HIDDEN_MESSAGES_COPY.label}
-					value={choice()}
-					onChange={(value) => {
-						if (isHiddenMessageChoice(value))
-							props.onHiddenMessagesChange?.(value);
-					}}
-				>
-					<RadioRow
-						value="default"
-						title={HIDDEN_MESSAGES_COPY.followDefault}
-						description={HIDDEN_MESSAGES_COPY.followDefaultDescription(
-							props.defaultHidesMessages ?? false,
-						)}
-					/>
-					<RadioRow
-						value="show"
-						title={HIDDEN_MESSAGES_COPY.show}
-						description={HIDDEN_MESSAGES_COPY.showDescription}
-					/>
-					<RadioRow
-						value="hide"
-						title={HIDDEN_MESSAGES_COPY.hide}
-						description={HIDDEN_MESSAGES_COPY.hideDescription}
-					/>
-				</RadioRowGroup>
-			)}
-		</Show>
-	</div>
-);
+			</Show>
+		</div>
+	);
+};

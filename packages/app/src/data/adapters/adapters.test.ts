@@ -80,6 +80,7 @@ const facet = (
 ): Facet => {
 	const start = text.indexOf(part);
 	const byteStart = encoder.encode(text.slice(0, start)).length;
+
 	return {
 		index: { byteStart, byteEnd: byteStart + utf8Length(part) },
 		features,
@@ -90,29 +91,37 @@ const bold = [
 	{ $type: "social.colibri.beta.richtext.facet#bold" },
 ] as Facet["features"];
 
-const profile = (did: string, extra: Partial<ProfileView> = {}) =>
-	({
+const profile = (did: string, extra: Partial<ProfileView> = {}) => {
+	return {
 		did,
 		handle: `${did.split(":").pop()}.test`,
 		displayName: did.split(":").pop(),
 		isBot: false,
 		syncBluesky: false,
 		...extra,
-	}) as ProfileView;
+	} as ProfileView;
+};
 
-const role = (rkey: string, position: number, extra: Partial<RoleView> = {}) =>
-	({ rkey, name: rkey, permissions: [], position, ...extra }) as RoleView;
+const role = (
+	rkey: string,
+	position: number,
+	extra: Partial<RoleView> = {},
+) => {
+	return { rkey, name: rkey, permissions: [], position, ...extra } as RoleView;
+};
 
-const member = (actor: ProfileView, roles: string[], nickname?: string) =>
-	({
+const member = (actor: ProfileView, roles: string[], nickname?: string) => {
+	return {
 		actor,
 		roles,
 		joinedAt: "2026-01-01T00:00:00.000Z",
 		nickname,
-	}) as MemberView;
+	} as MemberView;
+};
 
 describe("facet lookups", () => {
 	const text = "Ping @Core and https://a.test and https://a.test";
+
 	const facets = [
 		facet(text, "@Core", [
 			{ $type: "social.colibri.beta.richtext.facet#role", role: "core" },
@@ -138,48 +147,58 @@ describe("facet lookups", () => {
 });
 
 describe("links inside spoilers", () => {
-	const link = (uri: string) =>
-		[
+	const link = (uri: string) => {
+		return [
 			{ $type: "social.colibri.beta.richtext.facet#link", uri },
 		] as Facet["features"];
+	};
+
 	const spoiler = [
 		{ $type: "social.colibri.beta.richtext.facet#spoiler" },
 	] as Facet["features"];
 
 	it("skips a link wrapped in a spoiler", () => {
 		const text = "Ending: https://end.test is wild";
+
 		const facets = [
 			facet(text, "https://end.test", link("https://end.test")),
 			facet(text, "https://end.test is wild", spoiler),
 		];
+
 		expect(linkUris(facets)).toEqual([]);
 		expect([...spoileredLinkUris(facets)]).toEqual(["https://end.test"]);
 	});
 
 	it("skips a link that only partly overlaps a spoiler", () => {
 		const text = "see https://end.test now";
+
 		const facets = [
 			facet(text, "https://end.test", link("https://end.test")),
 			facet(text, "see https://end", spoiler),
 		];
+
 		expect(linkUris(facets)).toEqual([]);
 	});
 
 	it("skips a facet carrying both link and spoiler features", () => {
 		const text = "https://end.test";
+
 		const facets = [
 			facet(text, text, [...link("https://end.test"), ...spoiler]),
 		];
+
 		expect(linkUris(facets)).toEqual([]);
 		expect(spoileredLinkUris(facets).has("https://end.test")).toBe(true);
 	});
 
 	it("keeps a link that only touches the spoiler's edge", () => {
 		const text = "secret https://a.test";
+
 		const facets = [
 			facet(text, "secret ", spoiler),
 			facet(text, "https://a.test", link("https://a.test")),
 		];
+
 		expect(linkUris(facets)).toEqual(["https://a.test"]);
 		expect(spoileredLinkUris(facets).size).toBe(0);
 	});
@@ -188,6 +207,7 @@ describe("links inside spoilers", () => {
 		const text = "https://a.test and again https://a.test.";
 		const second = text.lastIndexOf("https://a.test");
 		const byteStart = utf8Length(text.slice(0, second));
+
 		const facets = [
 			facet(text, "https://a.test", link("https://a.test")),
 			{
@@ -195,6 +215,7 @@ describe("links inside spoilers", () => {
 				features: [...link("https://a.test"), ...spoiler],
 			} as Facet,
 		];
+
 		expect(linkUris(facets)).toEqual(["https://a.test"]);
 		expect(spoileredLinkUris(facets).size).toBe(0);
 	});
@@ -204,6 +225,7 @@ describe("facets", () => {
 	it("keeps byte ranges on character boundaries", () => {
 		const text = "héllo 🐦 world";
 		const good = facet(text, "🐦", bold);
+
 		const broken = {
 			...good,
 			index: {
@@ -211,27 +233,34 @@ describe("facets", () => {
 				byteEnd: good.index.byteEnd,
 			},
 		} as Facet;
+
 		const outside = {
 			...good,
 			index: { byteStart: 0, byteEnd: 999 },
 		} as Facet;
+
 		expect(validFacets(text, [good, broken, outside])).toEqual([good]);
 	});
 
 	it("passes valid facets through unchanged", () => {
 		const text = "see **this**";
 		const value = toTextValue(text, [facet(text, "this", bold)]);
+
 		expect(value.facets).toHaveLength(1);
 	});
 
 	it("shifts facets when trimming composer output", () => {
 		const raw = "  hi 🐦 there  ";
+
 		const value = fromComposerValue({
 			text: raw,
 			facets: [facet(raw, "🐦", bold)],
 		});
+
 		expect(value.text).toBe("hi 🐦 there");
+
 		const range = value.facets[0]?.index;
+
 		expect(
 			new TextDecoder().decode(
 				encoder.encode(value.text).slice(range?.byteStart, range?.byteEnd),
@@ -241,12 +270,14 @@ describe("facets", () => {
 
 	it("detects mentions of a DID", () => {
 		const text = "hey @lou";
+
 		const mention = facet(text, "@lou", [
 			{
 				$type: "social.colibri.beta.richtext.facet#mention",
 				did: "did:plc:lou",
 			},
 		] as Facet["features"]);
+
 		expect(mentionsDid([mention], "did:plc:lou")).toBe(true);
 		expect(mentionsDid([mention], "did:plc:other")).toBe(false);
 	});
@@ -275,9 +306,11 @@ describe("authors", () => {
 
 	it("takes color from the highest colored role and badge from the highest badged role", () => {
 		const actor = profile("did:plc:ada", { theme: { accentColor: "#123456" } });
+
 		const members = new Map([
 			[actor.did, member(actor, ["mod", "admin", "plain"], "Ada L.")],
 		]);
+
 		expect(toMessageAuthor(actor, { members, roles })).toEqual({
 			name: "Ada L.",
 			avatarSrc: undefined,
@@ -295,6 +328,7 @@ describe("authors", () => {
 
 	it("names a bridged author after the bridged person", () => {
 		const connector = profile("did:plc:matrixbridge");
+
 		const bridged = profile("did:plc:matrixbridge", {
 			displayName: "Remote Rae",
 			bridge: {
@@ -303,9 +337,11 @@ describe("authors", () => {
 				remoteId: "@rae:matrix.org",
 			},
 		});
+
 		const members = new Map([
 			[connector.did, member(connector, ["mod"], "Bridge Bot")],
 		]);
+
 		const author = toMessageAuthor(bridged, { members, roles });
 
 		expect(author.name).toBe("Remote Rae");
@@ -314,6 +350,7 @@ describe("authors", () => {
 
 	it("skips the owner role and falls through to the next colored role", () => {
 		const actor = profile("did:plc:owner");
+
 		const withOwner = new Map(roles).set(
 			"owner",
 			role("owner", 99, {
@@ -325,21 +362,28 @@ describe("authors", () => {
 				} as RoleView["badge"],
 			}),
 		);
+
 		const members = new Map([[actor.did, member(actor, ["owner", "mod"])]]);
+
 		expect(toMessageAuthor(actor, { members, roles: withOwner }).role).toEqual({
 			id: "mod",
 			name: "mod",
 			color: "#00ff00",
 			badge: { kind: "icon", name: "shield-check", color: "#00ff00" },
 		});
+
 		const ownerOnly = new Map([[actor.did, member(actor, ["owner"])]]);
+
 		expect(
 			toMessageAuthor(actor, { members: ownerOnly, roles: withOwner }).role,
 		).toBeUndefined();
+
 		expect(
 			toMessageAuthor(actor, { members: ownerOnly, roles: withOwner }).owner,
 		).toBe(true);
+
 		const other = profile("did:plc:other");
+
 		expect(
 			toMessageAuthor(other, {
 				members: new Map([[other.did, member(other, ["mod"])]]),
@@ -353,12 +397,15 @@ describe("authors", () => {
 			["owner", role("owner", 99, { protected: true })],
 			["mod", role("mod", 5, { color: "#00ff00" })],
 		]);
+
 		const bot = profile("did:plc:bot", { isBot: true });
+
 		expect(memberIdentity(member(bot, ["owner", "mod"]), { roles })).toEqual({
 			role: { id: "mod", name: "mod", color: "#00ff00", badge: undefined },
 			owner: true,
 			bot: true,
 		});
+
 		expect(
 			memberIdentity(member(bot, ["owner"]), { roles, hideOwnerBadge: true })
 				.owner,
@@ -367,6 +414,7 @@ describe("authors", () => {
 
 	it("never takes color or the top role from the default role", () => {
 		const actor = profile("did:plc:joiner");
+
 		const withDefault = new Map(roles).set(
 			"members",
 			role("members", 50, {
@@ -374,11 +422,15 @@ describe("authors", () => {
 				default: true,
 			} as Partial<RoleView>),
 		);
+
 		const onlyDefault = new Map([[actor.did, member(actor, ["members"])]]);
+
 		expect(
 			toMessageAuthor(actor, { members: onlyDefault, roles: withDefault }).role,
 		).toBeUndefined();
+
 		const withMod = new Map([[actor.did, member(actor, ["members", "mod"])]]);
+
 		expect(
 			toMessageAuthor(actor, { members: withMod, roles: withDefault }).role?.id,
 		).toBe("mod");
@@ -389,15 +441,20 @@ describe("authors", () => {
 			hoisted: true,
 			default: true,
 		} as Partial<RoleView>);
+
 		const mod = role("mod", 5);
+
 		const byKey = new Map([
 			["members", members],
 			["mod", mod],
 		]);
+
 		const actor = profile("did:plc:joiner");
+
 		expect(
 			rolesOf(member(actor, ["members", "mod"]), (rkey) => byKey.get(rkey)),
 		).toEqual([mod]);
+
 		expect(visibleRoles([mod, members])).toEqual([mod]);
 		expect(topHoistedRole([members])).toBeUndefined();
 		expect(isVisibleRole(members)).toBe(true);
@@ -407,12 +464,14 @@ describe("authors", () => {
 		expect(displayNameOf({ displayName: " ", handle: "x.test" })).toBe(
 			"x.test",
 		);
+
 		expect(displayNameOf(undefined)).toBe("Unknown user");
 	});
 
 	it("labels bridged authors", () => {
 		expect(bridgePlatformName("matrix")).toBe("Matrix");
 		expect(bridgePlatformName("zulip")).toBe("Zulip");
+
 		expect(
 			viaLabel(
 				profile("did:plc:b", {
@@ -424,12 +483,13 @@ describe("authors", () => {
 });
 
 describe("displayRoleIdentity", () => {
-	const iconBadge = (icon: string, color?: string) =>
-		({
+	const iconBadge = (icon: string, color?: string) => {
+		return {
 			$type: "social.colibri.beta.community.defs#roleIconBadge",
 			icon,
 			color,
-		}) as RoleView["badge"];
+		} as RoleView["badge"];
+	};
 
 	it("shows the badge of a role without a color", () => {
 		expect(
@@ -488,12 +548,16 @@ describe("displayRoleIdentity", () => {
 });
 
 describe("attachments", () => {
-	const attachment = (mimeType: string, extra: Partial<AttachmentView> = {}) =>
-		({
+	const attachment = (
+		mimeType: string,
+		extra: Partial<AttachmentView> = {},
+	) => {
+		return {
 			url: `https://example.com/files/${mimeType.replace("/", ".")}`,
 			mimeType,
 			...extra,
-		}) as AttachmentView;
+		} as AttachmentView;
+	};
 
 	it("shows the preview in the message and keeps the original for downloads", () => {
 		const [image] = splitAttachments([
@@ -501,6 +565,7 @@ describe("attachments", () => {
 				previewUrl: "https://example.com/files/image.png?variant=timeline",
 			}),
 		]).media;
+
 		const [plain] = splitAttachments([attachment("image/png")]).media;
 
 		expect(image).toMatchObject({
@@ -508,6 +573,7 @@ describe("attachments", () => {
 			previewSrc: "https://example.com/files/image.png?variant=timeline",
 			downloadHref: "https://example.com/files/image.png",
 		});
+
 		expect(plain?.previewSrc).toBeUndefined();
 	});
 
@@ -521,6 +587,7 @@ describe("attachments", () => {
 						"https://example.com/files/image.png?variant=timeline&sig=x",
 				}),
 			]).media;
+
 			const [elsewhere] = splitAttachments([
 				{
 					url: "https://cdn.other.test/a.png",
@@ -529,9 +596,11 @@ describe("attachments", () => {
 			]).media;
 
 			expect(image?.src).toBe("https://eu-2.nodes.example.com/files/image.png");
+
 			expect(image?.previewSrc).toBe(
 				"https://eu-2.nodes.example.com/files/image.png?variant=timeline&sig=x",
 			);
+
 			expect(elsewhere?.src).toBe("https://cdn.other.test/a.png");
 		} finally {
 			setMediaOrigins(null, null);
@@ -546,14 +615,17 @@ describe("attachments", () => {
 			attachment("audio/mpeg", { name: "song.mp3", size: 1000 }),
 			attachment("application/pdf", { name: "doc.pdf", size: 2048 }),
 		]);
+
 		expect(result.media.map((item) => item.kind)).toEqual([
 			"image",
 			"gif",
 			"video",
 		]);
+
 		expect(result.media[0]).toMatchObject({ width: 800, height: 600 });
 		expect(result.media[2]).toMatchObject({ mimeType: "video/mp4" });
 		expect(result.audio[0]).toMatchObject({ name: "song.mp3", size: 1000 });
+
 		expect(result.files[0]).toMatchObject({
 			name: "doc.pdf",
 			mimeType: "application/pdf",
@@ -582,6 +654,7 @@ describe("attachments", () => {
 			attachment("audio/mpeg", { name: "song.mp3", spoiler: true }),
 			attachment("application/pdf", { name: "doc.pdf", spoiler: true }),
 		]);
+
 		expect(result.media.map((item) => item.spoiler)).toEqual([true, undefined]);
 		expect(result.audio[0]?.spoiler).toBe(true);
 		expect(result.files[0]?.spoiler).toBe(true);
@@ -596,11 +669,14 @@ describe("attachments", () => {
 			},
 			{ uri: "https://b.test" },
 		];
+
 		const visible = visibleEmbeds(
 			embeds as never,
 			embedSuppression({ suppressedEmbeds: ["https://b.test"] as never }),
 		);
+
 		expect(visible).toHaveLength(1);
+
 		expect(toLinkEmbedProps(visible[0] as never)).toEqual({
 			url: "https://a.test",
 			siteName: undefined,
@@ -612,28 +688,33 @@ describe("attachments", () => {
 });
 
 describe("embed suppression", () => {
-	const label = (scope?: string[]) => ({
-		src: "did:web:app.test",
-		val: "embeds-suppressed",
-		scope,
-		createdAt: "2026-10-14T00:00:00.000Z",
-	});
+	const label = (scope?: string[]) => {
+		return {
+			src: "did:web:app.test",
+			val: "embeds-suppressed",
+			scope,
+			createdAt: "2026-10-14T00:00:00.000Z",
+		};
+	};
 
 	it("splits author and moderator suppression", () => {
 		const state = embedSuppression({
 			suppressedEmbeds: ["https://a.test"] as never,
 			labels: [label(["https://a.test", "https://b.test"])] as never,
 		});
+
 		expect(state).toEqual({
 			all: false,
 			author: ["https://a.test"],
 			moderator: ["https://b.test"],
 		});
+
 		const embeds = [
 			{ uri: "https://a.test" },
 			{ uri: "https://b.test" },
 			{ uri: "https://c.test" },
 		];
+
 		expect(
 			visibleEmbeds(embeds as never, state).map((embed) => embed.uri),
 		).toEqual(["https://c.test"]);
@@ -641,7 +722,9 @@ describe("embed suppression", () => {
 
 	it("hides every preview for an unscoped label", () => {
 		const state = embedSuppression({ labels: [label()] as never });
+
 		expect(state.all).toBe(true);
+
 		expect(visibleEmbeds([{ uri: "https://a.test" }] as never, state)).toEqual(
 			[],
 		);
@@ -683,12 +766,15 @@ describe("gif attachments", () => {
 			url: "https://media.test/a.gif",
 			mimeType: "image/gif",
 		} as AttachmentView;
+
 		expect(gifOfAttachments([gif, gif])).toBeUndefined();
+
 		expect(
 			gifOfAttachments([
 				{ url: "https://media.test/a.png", mimeType: "image/png" },
 			] as AttachmentView[]),
 		).toBeUndefined();
+
 		expect(gifOfAttachments(undefined)).toBeUndefined();
 	});
 });
@@ -744,12 +830,14 @@ describe("gif embeds", () => {
 			kind: "gifv",
 			url: "https://appview.test/video/cat.mp4",
 		};
+
 		expect(
 			gifOfEmbed({
 				uri: "https://x.com/someone/status/2",
 				media: [clip, clip],
 			} as LinkEmbed),
 		).toBeUndefined();
+
 		expect(
 			gifOfEmbed({
 				uri: "https://x.com/someone/status/3",
@@ -765,6 +853,7 @@ describe("gif embeds", () => {
 				image: { url: "https://media.test/cat.png" },
 			} as LinkEmbed),
 		).toBeUndefined();
+
 		expect(
 			gifOfEmbed({ uri: "https://example.com", title: "Example" } as LinkEmbed),
 		).toBeUndefined();
@@ -772,8 +861,10 @@ describe("gif embeds", () => {
 });
 
 describe("inline media embeds", () => {
-	const embed = (value: Partial<LinkEmbed> & { uri: string }) =>
-		value as LinkEmbed;
+	const embed = (value: Partial<LinkEmbed> & { uri: string }) => {
+		return value as LinkEmbed;
+	};
+
 	const proxied =
 		"https://appview.test/xrpc/social.colibri.beta.embed.getImage?url=x";
 
@@ -811,11 +902,13 @@ describe("inline media embeds", () => {
 				}),
 			),
 		).toMatchObject({ kind: "gif", src: proxied });
+
 		expect(
 			inlineMediaOf(
 				embed({ uri: "https://media.test/cat.JPG", image: { url: proxied } }),
 			),
 		).toMatchObject({ kind: "image", src: proxied });
+
 		expect(
 			inlineMediaOf(
 				embed({
@@ -844,6 +937,7 @@ describe("inline media embeds", () => {
 				}),
 			),
 		).toEqual({ src: proxied, kind: "image", width: 640, height: 480 });
+
 		expect(
 			inlineMediaOf(
 				embed({
@@ -858,6 +952,7 @@ describe("inline media embeds", () => {
 			width: undefined,
 			height: undefined,
 		});
+
 		expect(
 			inlineMediaOf(
 				embed({
@@ -866,6 +961,7 @@ describe("inline media embeds", () => {
 				}),
 			),
 		).toMatchObject({ kind: "gif" });
+
 		expect(
 			inlineMediaOf(
 				embed({
@@ -890,6 +986,7 @@ describe("inline media embeds", () => {
 				}),
 			),
 		).toBeUndefined();
+
 		expect(
 			inlineMediaOf(embed({ uri: "https://giphy.com/", title: "GIPHY" })),
 		).toBeUndefined();
@@ -899,6 +996,7 @@ describe("inline media embeds", () => {
 		expect(isGifSiteUrl("https://media.giphy.com/media/x/giphy.gif")).toBe(
 			true,
 		);
+
 		expect(isGifSiteUrl("https://klipy.com/gifs/anime-maid-7")).toBe(true);
 		expect(isGifSiteUrl("https://nottenor.com/view/x")).toBe(false);
 		expect(isGifSiteUrl("not a url")).toBe(false);
@@ -910,15 +1008,19 @@ describe("bluesky posts", () => {
 		expect(
 			parseBlueskyPostUrl("https://bsky.app/profile/ana.test/post/3labc"),
 		).toEqual({ authority: "ana.test", rkey: "3labc" });
+
 		expect(
 			parseBlueskyPostUrl("https://mu.social/profile/did:plc:a/post/3l"),
 		).toEqual({ authority: "did:plc:a", rkey: "3l" });
+
 		expect(
 			parseBlueskyPostUrl("https://example.com/profile/a/post/3l"),
 		).toBeUndefined();
+
 		expect(
 			parseBlueskyPostUrl("https://bsky.app/profile/ana.test"),
 		).toBeUndefined();
+
 		expect(parseBlueskyPostUrl("not a url")).toBeUndefined();
 	});
 
@@ -939,6 +1041,7 @@ describe("bluesky posts", () => {
 			{ base: "mu.social" },
 			new Date("2026-10-14T12:00:00.000Z"),
 		);
+
 		expect(post).toMatchObject({
 			author: { name: "Ana", handle: "ana.test", did: "did:plc:ana" },
 			time: "2h",
@@ -959,6 +1062,7 @@ describe("bluesky posts", () => {
 			width: 16,
 			height: 9,
 		};
+
 		const post = toBlueskyPost(
 			{
 				url: "https://bsky.app/profile/did:plc:ana/post/3labc",
@@ -989,6 +1093,7 @@ describe("bluesky posts", () => {
 				alt: "A heron",
 			},
 		]);
+
 		expect(post.quote).toMatchObject({
 			author: { name: "bo.test", handle: "bo.test" },
 			time: "3h",
@@ -1023,6 +1128,7 @@ describe("bluesky posts", () => {
 				height: 9,
 			},
 		]);
+
 		expect(
 			blueskyMediaItems({
 				...view,
@@ -1034,14 +1140,18 @@ describe("bluesky posts", () => {
 
 	it("accepts post links on a custom client host", () => {
 		const custom = "https://sky.example.org/profile/ana.test/post/3labc";
+
 		expect(parseBlueskyPostUrl(custom)).toBeUndefined();
+
 		expect(parseBlueskyPostUrl(custom, "sky.example.org")).toEqual({
 			authority: "ana.test",
 			rkey: "3labc",
 		});
+
 		expect(canonicalBlueskyPostUrl(custom, "sky.example.org")).toBe(
 			"https://bsky.app/profile/ana.test/post/3labc",
 		);
+
 		expect(canonicalBlueskyPostUrl("https://example.com/a")).toBe(
 			"https://example.com/a",
 		);
@@ -1050,11 +1160,14 @@ describe("bluesky posts", () => {
 	it("turns the truncated link of a post into a link segment", () => {
 		const text =
 			"... It may have custom emojis \u{1F440}\n\nFor instructions on how to get started, head to github.com/colibri-soci.... Please let us know!";
+
 		const bytes = new TextEncoder().encode(text);
 		const label = new TextEncoder().encode("github.com/colibri-soci...");
+
 		const byteStart = bytes.findIndex((_, index) =>
 			label.every((byte, offset) => bytes[index + offset] === byte),
 		);
+
 		const segments = blueskyTextSegments(
 			text,
 			[
@@ -1070,6 +1183,7 @@ describe("bluesky posts", () => {
 			],
 			{ base: "mu.social" },
 		);
+
 		expect(segments).toEqual([
 			{
 				text: "... It may have custom emojis \u{1F440}\n\nFor instructions on how to get started, head to ",
@@ -1084,13 +1198,21 @@ describe("bluesky posts", () => {
 
 	it("counts facet offsets in UTF-8 bytes past emoji", () => {
 		const text = "\u{1F426}\u{1F426} see bsky.app/x and @ana.test #birds";
-		const at = (needle: string) =>
-			new TextEncoder().encode(text.slice(0, text.indexOf(needle))).length;
-		const span = (needle: string) => ({
-			byteStart: at(needle),
-			byteEnd: at(needle) + new TextEncoder().encode(needle).length,
-		});
+
+		const at = (needle: string) => {
+			return new TextEncoder().encode(text.slice(0, text.indexOf(needle)))
+				.length;
+		};
+
+		const span = (needle: string) => {
+			return {
+				byteStart: at(needle),
+				byteEnd: at(needle) + new TextEncoder().encode(needle).length,
+			};
+		};
+
 		expect(span("bsky.app/x").byteStart).toBe(13);
+
 		const segments = blueskyTextSegments(
 			text,
 			[
@@ -1116,6 +1238,7 @@ describe("bluesky posts", () => {
 			],
 			{ base: "mu.social" },
 		);
+
 		expect(segments).toEqual([
 			{ text: "\u{1F426}\u{1F426} see " },
 			{ text: "bsky.app/x", href: "https://mu.social/profile/ana.test" },
@@ -1151,6 +1274,7 @@ describe("bluesky posts", () => {
 			],
 			{ base: "bsky.app" },
 		);
+
 		expect(segments).toEqual([{ text: "click here and there" }]);
 	});
 
@@ -1170,10 +1294,12 @@ describe("bluesky posts", () => {
 			},
 			{ base: "sky.example.org" },
 		);
+
 		expect(post.segments).toEqual([
 			{ text: "hi " },
 			{ text: "#birds", href: "https://sky.example.org/search?q=%23birds" },
 		]);
+
 		expect(post.url).toBe(
 			"https://sky.example.org/profile/ana.test/post/3labc",
 		);
@@ -1183,6 +1309,7 @@ describe("bluesky posts", () => {
 describe("reactions", () => {
 	const ada = profile("did:plc:ada");
 	const members = new Map([[ada.did, member(ada, [])]]);
+
 	const views = [
 		{
 			emoji: "🐦",
@@ -1216,9 +1343,11 @@ describe("reactions", () => {
 
 	it("builds viewer groups including bridged reactors", () => {
 		const groups = toReactionGroups(views, members, "did:plc:viewer");
+
 		expect(groups[0]?.reactors.find((reactor) => reactor.mine)?.id).toBe(
 			"did:plc:viewer",
 		);
+
 		expect(groups[1]?.reactors[0]).toMatchObject({
 			name: "Xan",
 			via: "Matrix",
@@ -1231,6 +1360,7 @@ describe("reactions", () => {
 			{ emoji: ":gone:", count: 1, reactors: [] },
 			{ emoji: "🐦", count: 1, reactors: [] },
 		] as unknown as ReactionView[];
+
 		const groups = toReactionGroups(
 			custom,
 			members,
@@ -1241,6 +1371,7 @@ describe("reactions", () => {
 					: undefined,
 			(reaction) => reaction.emoji === ":gone:",
 		);
+
 		expect(
 			groups.map(({ emoji, src, custom, unavailable }) => ({
 				emoji,
@@ -1263,26 +1394,32 @@ describe("reactions", () => {
 	it("resolves a custom reaction by its emoji record before its name", () => {
 		const uri = "at://did:plc:ada/social.colibri.beta.emoji/party";
 		const byName = vi.fn(() => ({ name: "party", src: "/scope.gif" }));
+
 		const byUri = vi.fn((wanted: string) =>
 			wanted === uri ? { name: "party", src: "/ada.gif" } : undefined,
 		);
+
 		const resolve = customReactionResolver(byName, byUri);
 
 		expect(resolve({ emoji: ":party:", customEmoji: { uri } })).toEqual({
 			name: "party",
 			src: "/ada.gif",
 		});
+
 		expect(
 			resolve({
 				emoji: ":party:",
 				customEmoji: { uri: "at://did:plc:bob/social.colibri.beta.emoji/x" },
 			}),
 		).toBeUndefined();
+
 		expect(byName).not.toHaveBeenCalled();
+
 		expect(resolve({ emoji: ":party:" })).toEqual({
 			name: "party",
 			src: "/scope.gif",
 		});
+
 		expect(resolve({ emoji: "🎉", customEmoji: { uri } })).toBeUndefined();
 	});
 });
@@ -1298,6 +1435,7 @@ describe("forward", () => {
 		text: "hi",
 		attachments: [],
 	};
+
 	const context = {
 		currentCommunity: "did:plc:here",
 		channelBySpace: () => undefined,
@@ -1327,6 +1465,7 @@ describe("forward", () => {
 			{ ...base, sourceName: "general" } as unknown as ForwardView,
 			context,
 		);
+
 		expect(JSON.stringify(display)).not.toContain("did:plc:ada");
 		expect(display).not.toHaveProperty("author");
 	});
@@ -1340,6 +1479,7 @@ describe("forward", () => {
 			} as unknown as ForwardView,
 			context,
 		);
+
 		expect(display.source).toEqual({
 			channel: "showcase",
 			space: "Night Owls",
@@ -1352,18 +1492,22 @@ describe("forward", () => {
 			...context,
 			channelBySpace: () => ({ name: "mods" }) as never,
 		});
+
 		expect(display.source).toEqual({ channel: "mods" });
 	});
 
 	it("hides the source without access", () => {
 		const display = toForwardDisplay(base as unknown as ForwardView, context);
+
 		expect(display.source).toBeUndefined();
 	});
+
 	it("targets a channel in the current Space", () => {
 		const display = toForwardDisplay(base as unknown as ForwardView, {
 			...context,
 			channelBySpace: () => ({ name: "mods" }) as never,
 		});
+
 		expect(display.target).toEqual({
 			space: "did:plc:here",
 			channel: "mods",
@@ -1388,6 +1532,7 @@ describe("forward", () => {
 					"at://did:plc:here/space/social.colibri.beta.channel.text/dev",
 			},
 		);
+
 		expect(display.target).toEqual({
 			space: "did:plc:here",
 			channel: "dev",
@@ -1405,9 +1550,12 @@ describe("forward", () => {
 			},
 			sourceName: "Spring tuning",
 		} as unknown as ForwardView;
+
 		const display = toForwardDisplay(thread, context);
+
 		expect(display.source).toEqual({ channel: "Spring tuning" });
 		expect(display.target).toBeUndefined();
+
 		expect(
 			toForwardDisplay(
 				{
@@ -1438,6 +1586,7 @@ describe("forward", () => {
 			} as unknown as ForwardView,
 			context,
 		);
+
 		expect(display.target).toEqual({
 			space: "did:plc:other",
 			channel: "showcase",
@@ -1456,6 +1605,7 @@ describe("forward", () => {
 				context,
 			).target,
 		).toBeUndefined();
+
 		expect(
 			toForwardDisplay(base as unknown as ForwardView, context).target,
 		).toBeUndefined();
@@ -1464,6 +1614,7 @@ describe("forward", () => {
 
 describe("formatAge", () => {
 	const now = new Date("2026-10-10T12:00:00Z");
+
 	it("formats compact ages", () => {
 		expect(formatAge("2026-10-10T11:59:30Z", now)).toBe("now");
 		expect(formatAge("2026-10-10T11:15:00Z", now)).toBe("45m");
@@ -1521,16 +1672,20 @@ describe("rich link embeds", () => {
 			locale: "en-US",
 			now: new Date("2026-10-14T10:19:55.000Z"),
 		});
+
 		expect(props?.accent).toBe("#6363ff");
+
 		expect(props?.author).toEqual({
 			name: "A",
 			handle: "a",
 			url: "https://x.com/a",
 			avatarSrc: "https://appview.test/a.jpg",
 		});
+
 		expect(props?.body).toEqual([
 			{ kind: "paragraph", spans: [{ text: "Hi", bold: true }] },
 		]);
+
 		expect(props?.media).toEqual([
 			{
 				src: "https://appview.test/v.mp4",
@@ -1548,6 +1703,7 @@ describe("rich link embeds", () => {
 				height: 3,
 			},
 		]);
+
 		expect(props?.quote?.time).toBe("1d");
 		expect(props?.footer?.label).toBe("FixupX");
 		expect(props?.footer?.iconSrc).toBe("https://appview.test/icon.png");
@@ -1582,14 +1738,18 @@ describe("rich link embeds", () => {
 				height: 360,
 			},
 		} as never);
+
 		expect(props.accent).toBe("#1e2327");
 		expect(props.imageStyle).toBe("thumbnail");
+
 		expect(props.provider).toEqual({
 			name: "Example",
 			url: undefined,
 			iconSrc: "https://appview.test/i.png",
 		});
+
 		expect(props.author?.name).toBe("Jane");
+
 		expect(props.media).toEqual([
 			{
 				src: "https://appview.test/v.mp4",

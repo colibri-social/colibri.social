@@ -16,6 +16,7 @@ let running: VoiceEngine[] = [];
 
 const track = <T extends { engine: VoiceEngine }>(harness: T): T => {
 	running.push(harness.engine);
+
 	return harness;
 };
 
@@ -25,34 +26,38 @@ beforeEach(() => {
 
 afterEach(() => {
 	for (const engine of running) engine.dispose();
+
 	running = [];
 	vi.unstubAllGlobals();
 });
 
-const proposal = (deadline: number) => ({
-	$type: `${DEFS}migrationProposal`,
-	deadline: new Date(deadline).toISOString(),
-	candidates: [
-		{
-			nodeId: "fsn-1",
-			region: "eu",
-			signalingUrl: "https://fsn-1.nodes.test",
-			probeUrl: "https://fsn-1.nodes.test/health",
-		},
-		{
-			nodeId: "us-1",
-			region: "us",
-			signalingUrl: "https://us-1.nodes.test",
-			probeUrl: "https://us-1.nodes.test/health",
-		},
-	],
-});
+const proposal = (deadline: number) => {
+	return {
+		$type: `${DEFS}migrationProposal`,
+		deadline: new Date(deadline).toISOString(),
+		candidates: [
+			{
+				nodeId: "fsn-1",
+				region: "eu",
+				signalingUrl: "https://fsn-1.nodes.test",
+				probeUrl: "https://fsn-1.nodes.test/health",
+			},
+			{
+				nodeId: "us-1",
+				region: "us",
+				signalingUrl: "https://us-1.nodes.test",
+				probeUrl: "https://us-1.nodes.test/health",
+			},
+		],
+	};
+};
 
 describe("call moves", () => {
 	it("answers a move proposal with round trips and offers to move now", async () => {
 		const probe = vi.fn(async (url: string) =>
 			url.includes("fsn-1") ? 24.4 : null,
 		);
+
 		const harness = track(setup({ probe }));
 		const moves: (VoiceMove | null)[] = [];
 
@@ -72,6 +77,7 @@ describe("call moves", () => {
 			{ nodeId: "fsn-1", rttMs: 24 },
 			{ nodeId: "us-1" },
 		]);
+
 		expect(moves[0]?.deadline).toBe(deadline);
 
 		moves[0]?.moveNow();
@@ -95,6 +101,7 @@ describe("call moves", () => {
 			signalingUrl: "https://fsn-1.nodes.test",
 			channel: CHANNEL,
 		});
+
 		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
 
 		const next = harness.sockets[1];
@@ -124,6 +131,7 @@ describe("call moves", () => {
 			signalingUrl: "https://fsn-1.nodes.test",
 			channel: CHANNEL,
 		});
+
 		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
 		harness.sockets[1]?.drop();
 
@@ -144,12 +152,14 @@ describe("call moves", () => {
 		expect(first.url).toBe(voiceSocketUrl("https://us-1.nodes.test"));
 
 		first.open();
+
 		await reply(first, "join", {
 			$type: `${DEFS}callElsewhere`,
 			nodeId: "fsn-1",
 			signalingUrl: "https://fsn-1.nodes.test",
 			channel: CHANNEL,
 		});
+
 		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
 
 		const second = harness.sockets[1];
@@ -179,6 +189,7 @@ describe("call moves", () => {
 			signalingUrl: "https://fsn-1.nodes.test",
 			channel: CHANNEL,
 		});
+
 		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
 
 		expect(harness.notices).not.toContain("screenStoppedByMove");
@@ -207,6 +218,7 @@ describe("call moves", () => {
 			kind: "video",
 			source: "screen",
 		});
+
 		expect(await sharing).toBe(true);
 
 		socket.serve({
@@ -215,12 +227,14 @@ describe("call moves", () => {
 			signalingUrl: "https://fsn-1.nodes.test",
 			channel: CHANNEL,
 		});
+
 		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
 		harness.sockets[1]?.open();
 
 		await vi.waitFor(() =>
 			expect(harness.notices).toContain("screenStoppedByMove"),
 		);
+
 		expect(harness.engine.screenSharing()).toBe(false);
 		expect(changes).toEqual([true, false]);
 	});

@@ -8,9 +8,14 @@ import { BlueskyEmbed, MessageAttachments } from "./MessageAttachments";
 
 const text =
 	"Spaces are here \u{1F440} with @lou.gg, notes at github.com/colibri-soci... #colibri";
-const bytes = (value: string) => new TextEncoder().encode(value).length;
+
+const bytes = (value: string) => {
+	return new TextEncoder().encode(value).length;
+};
+
 const span = (needle: string) => {
 	const byteStart = bytes(text.slice(0, text.indexOf(needle)));
+
 	return { byteStart, byteEnd: byteStart + bytes(needle) };
 };
 
@@ -64,19 +69,23 @@ const mount = (
 			client: () => ({ blueskyClient, customBlueskyClientBase }),
 		},
 	} as unknown as DataStore;
+
 	host = document.createElement("div");
 	document.body.append(host);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>{content()}</DataContext.Provider>
 		),
 		host,
 	);
+
 	return host;
 };
 
 const linkNamed = async (root: HTMLElement, name: string) => {
 	let found: HTMLAnchorElement | undefined;
+
 	await vi.waitFor(
 		() => {
 			found = [...root.querySelectorAll("a")].find(
@@ -84,38 +93,48 @@ const linkNamed = async (root: HTMLElement, name: string) => {
 					anchor.getAttribute("aria-label") === name ||
 					anchor.textContent === name,
 			);
+
 			expect(found).toBeDefined();
 		},
 		{ timeout: 3000 },
 	);
+
 	return found as HTMLAnchorElement;
 };
 
 it("shows the Mu Social logo and opens facets on Mu Social", async () => {
 	const load = vi.fn(async () => view);
+
 	const root = mount("mu", "", () => (
 		<BlueskyEmbed url={view.url} load={load} />
 	));
 
 	const open = await linkNamed(root, "Open on Mu Social");
+
 	expect(open.href).toBe(
 		"https://mu.social/profile/colibri.social/post/3myaqwvksck2w",
 	);
+
 	expect(
 		open
 			.querySelector("[data-bluesky-client]")
 			?.getAttribute("data-bluesky-client"),
 	).toBe("mu");
+
 	expect(root.querySelector('[aria-label="Open on Bluesky"]')).toBeNull();
+
 	expect((await linkNamed(root, "@lou.gg")).href).toBe(
 		"https://mu.social/profile/did:plc:lou",
 	);
+
 	expect((await linkNamed(root, "github.com/colibri-soci...")).href).toBe(
 		"https://github.com/colibri-social/colibri.social/releases",
 	);
+
 	expect((await linkNamed(root, "#colibri")).href).toBe(
 		"https://mu.social/search?q=%23colibri",
 	);
+
 	expect(root.querySelector("article")?.getAttribute("aria-label")).toBe(
 		"Post by Colibri Social",
 	);
@@ -124,7 +143,9 @@ it("shows the Mu Social logo and opens facets on Mu Social", async () => {
 it("shows an arrow for a custom client and loads its post links", async () => {
 	const custom =
 		"https://sky.example.org/profile/colibri.social/post/3myaqwvksck2w";
+
 	const load = vi.fn(async () => view);
+
 	const root = mount("custom", "sky.example.org", () => (
 		<MessageAttachments
 			split={{ media: [], audio: [], files: [] }}
@@ -136,12 +157,15 @@ it("shows an arrow for a custom client and loads its post links", async () => {
 	));
 
 	const open = await linkNamed(root, "Open on sky.example.org");
+
 	expect(load).toHaveBeenCalledWith(
 		"https://bsky.app/profile/colibri.social/post/3myaqwvksck2w",
 	);
+
 	expect(open.href).toBe(custom);
 	expect(open.querySelector("[data-bluesky-client]")).toBeNull();
 	expect(open.querySelector("svg")).not.toBeNull();
+
 	expect((await linkNamed(root, "#colibri")).href).toBe(
 		"https://sky.example.org/search?q=%23colibri",
 	);
@@ -150,6 +174,7 @@ it("shows an arrow for a custom client and loads its post links", async () => {
 it("plays a Mu Social video from the author's PDS and shows the quote", async () => {
 	const blob =
 		"https://pds.colibri.test/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Acolibri&cid=bafyvideo";
+
 	const withVideo: BlueskyPostView = {
 		...view,
 		url: "https://mu.social/profile/colibri.social/post/3myaqwvksck2w",
@@ -171,17 +196,21 @@ it("plays a Mu Social video from the author's PDS and shows the quote", async ()
 			],
 		},
 	};
+
 	const sources: string[] = [];
+
 	const observer = new MutationObserver(() => {
 		for (const source of document.querySelectorAll(
 			"[data-bluesky-embed] video source",
-		))
+		)) {
 			sources.push(source.getAttribute("src") ?? "");
+		}
 	});
 
 	observer.observe(document.body, { childList: true, subtree: true });
 
 	const load = vi.fn(async () => withVideo);
+
 	const root = mount("mu", "", () => (
 		<BlueskyEmbed url={withVideo.url} load={load} />
 	));
@@ -199,6 +228,7 @@ it("plays a Mu Social video from the author's PDS and shows the quote", async ()
 
 	expect(quote?.textContent).toContain("Spaces open on Monday");
 	expect(quote?.querySelectorAll("[data-media-tile]")).toHaveLength(1);
+
 	expect((await linkNamed(root, "Open on Mu Social")).href).toBe(
 		"https://mu.social/profile/colibri.social/post/3myaqwvksck2w",
 	);

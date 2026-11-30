@@ -79,6 +79,7 @@ const importLabel = (saved: BridgeHistoryImport) => {
 	const count = numberFormat.format(saved.imported);
 
 	if (saved.state === "done") return `Imported ${date}, ${count} messages.`;
+
 	if (saved.state === "failed") {
 		return `The import from ${date} stopped after ${count} messages. Choose a range again to retry.`;
 	}
@@ -101,35 +102,37 @@ const linkedToRoom = (channel: BridgeLinkChannel) => {
 	return channel.room !== BRIDGE_UNLINKED && channel.room !== BRIDGE_OPEN;
 };
 
-const ImportStatus = (props: { saved: BridgeHistoryImport }) => (
-	<div data-bridge-import={props.saved.state} class="flex flex-col gap-1">
-		<Show when={props.saved.state === "running"}>
-			<div
-				role="progressbar"
-				aria-label="History import"
-				aria-valuemin={0}
-				aria-valuemax={100}
-				aria-valuenow={clampPercent(props.saved.progress)}
-				class="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-			>
+const ImportStatus = (props: { saved: BridgeHistoryImport }) => {
+	return (
+		<div data-bridge-import={props.saved.state} class="flex flex-col gap-1">
+			<Show when={props.saved.state === "running"}>
 				<div
-					class="h-full rounded-full bg-primary"
-					style={{ width: `${clampPercent(props.saved.progress)}%` }}
-				/>
-			</div>
-		</Show>
-		<span
-			class={cx(
-				"text-xs text-pretty",
-				props.saved.state === "failed"
-					? "text-destructive"
-					: "text-muted-foreground",
-			)}
-		>
-			{importLabel(props.saved)}
-		</span>
-	</div>
-);
+					role="progressbar"
+					aria-label="History import"
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={clampPercent(props.saved.progress)}
+					class="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+				>
+					<div
+						class="h-full rounded-full bg-primary"
+						style={{ width: `${clampPercent(props.saved.progress)}%` }}
+					/>
+				</div>
+			</Show>
+			<span
+				class={cx(
+					"text-xs text-pretty",
+					props.saved.state === "failed"
+						? "text-destructive"
+						: "text-muted-foreground",
+				)}
+			>
+				{importLabel(props.saved)}
+			</span>
+		</div>
+	);
+};
 
 const ChannelRow = (props: {
 	channel: BridgeLinkChannel;
@@ -142,6 +145,7 @@ const ChannelRow = (props: {
 	const historyValue = () => {
 		return props.channel.history ?? props.channel.saved?.depth ?? "none";
 	};
+
 	const requested = () => {
 		return !!props.channel.history && props.channel.history !== "none";
 	};
@@ -187,27 +191,38 @@ const ChannelRow = (props: {
 	);
 };
 
-const LinksSkeleton = () => (
-	<SkeletonGroup label="Loading channels" class="flex flex-col gap-4">
-		<For each={[0, 1, 2]}>
-			{() => (
-				<div class="flex flex-col gap-2">
-					<Skeleton class="h-5 w-24 rounded-control-sm" />
-					<Skeleton class="h-10 w-full rounded-control" />
-				</div>
-			)}
-		</For>
-	</SkeletonGroup>
-);
+const LinksSkeleton = () => {
+	return (
+		<SkeletonGroup label="Loading channels" class="flex flex-col gap-4">
+			<For each={[0, 1, 2]}>
+				{() => (
+					<div class="flex flex-col gap-2">
+						<Skeleton class="h-5 w-24 rounded-control-sm" />
+						<Skeleton class="h-10 w-full rounded-control" />
+					</div>
+				)}
+			</For>
+		</SkeletonGroup>
+	);
+};
 
 export const BridgeLinks = (props: BridgeLinksProps) => {
 	const headingId = createUniqueId();
-	const awaiting = () => props.awaitingRooms ?? props.rooms.length === 0;
-	const roomOptions = (): SelectOption[] => [
-		{ value: BRIDGE_UNLINKED, label: "Not linked" },
-		{ value: BRIDGE_OPEN, label: "Let the bridge read and reply" },
-		...props.rooms.map((room) => ({ value: room.id, label: roomLabel(room) })),
-	];
+
+	const awaiting = () => {
+		return props.awaitingRooms ?? props.rooms.length === 0;
+	};
+
+	const roomOptions = (): SelectOption[] => {
+		return [
+			{ value: BRIDGE_UNLINKED, label: "Not linked" },
+			{ value: BRIDGE_OPEN, label: "Let the bridge read and reply" },
+			...props.rooms.map((room) => ({
+				value: room.id,
+				label: roomLabel(room),
+			})),
+		];
+	};
 
 	return (
 		<section

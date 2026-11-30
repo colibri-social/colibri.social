@@ -66,6 +66,7 @@ vi.mock("../../shell/desktop/window-chrome", async (importOriginal) => ({
 
 const LINUX_AGENT =
 	"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
+
 const originalAgent = navigator.userAgent;
 
 beforeAll(() => {
@@ -94,17 +95,20 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const cancelled = () =>
-	Promise.reject(
+const cancelled = () => {
+	return Promise.reject(
 		new ColibriError({
 			code: "NativeCancelled",
 			method: "screen_capture_start",
 		}),
 	);
+};
 
 const openPicker = async () => {
 	const root = document.createElement("div");
+
 	document.body.append(root);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -113,8 +117,10 @@ const openPicker = async () => {
 		),
 		root,
 	);
+
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	await toggleScreenShare();
+
 	await expect
 		.element(page.getByRole("radio", { name: /Whole screen/ }))
 		.toBeInTheDocument();
@@ -122,8 +128,10 @@ const openPicker = async () => {
 
 it("hands the whole screen to the system dialog without using the browser", async () => {
 	native.start.mockImplementation(cancelled);
+
 	const display = vi.spyOn(navigator.mediaDevices, "getDisplayMedia");
 	const user = vi.spyOn(navigator.mediaDevices, "getUserMedia");
+
 	await openPicker();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
 	await vi.waitFor(() => expect(native.start).toHaveBeenCalledTimes(1));

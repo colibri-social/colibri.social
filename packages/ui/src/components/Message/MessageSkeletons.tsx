@@ -14,8 +14,14 @@ export type MessageRowSkeletonProps = {
 };
 
 export const MessageRowSkeleton = (props: MessageRowSkeletonProps) => {
-	const lines = () => props.lines ?? 1;
-	const headless = () => !!props.continuation && !props.reply;
+	const lines = () => {
+		return props.lines ?? 1;
+	};
+
+	const headless = () => {
+		return !!props.continuation && !props.reply;
+	};
+
 	return (
 		<div
 			aria-hidden="true"
@@ -68,7 +74,10 @@ export type MessagePreviewSkeletonProps = {
 };
 
 export const MessagePreviewSkeleton = (props: MessagePreviewSkeletonProps) => {
-	const lines = () => props.lines ?? 1;
+	const lines = () => {
+		return props.lines ?? 1;
+	};
+
 	return (
 		<div
 			aria-hidden="true"

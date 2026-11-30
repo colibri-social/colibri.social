@@ -24,6 +24,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 const desktop = {
@@ -77,6 +78,7 @@ const Demo = (props: {
 	onOpenAll?: () => void;
 }) => {
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<div class="min-h-dvh bg-background p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -104,27 +106,36 @@ const openPopup = async (canvasElement: HTMLElement) => {
 	await userEvent.click(
 		within(canvasElement).getByRole("button", { name: "Show updates" }),
 	);
+
 	const dialog = await screen.findByRole("dialog", { name: "Colibri Spaces" });
+
 	await waitFor(() => expect(dialog).toBeVisible());
 	await new Promise((resolve) => setTimeout(resolve, 400));
+
 	await expect(
 		within(dialog).getByText("Version 0.8.0, November 23, 2026"),
 	).toBeVisible();
+
 	await expect(
 		dialog.querySelectorAll("[data-release-note-item]"),
 	).toHaveLength(4);
+
 	await expect(dialog.querySelector(".solar-palette-bold")).not.toBeNull();
+
 	await expect(
 		within(dialog).getByRole("heading", { name: "Fixed" }),
 	).toBeTruthy();
+
 	await expectNoLayoutIssues(dialog);
+
 	return dialog;
 };
 
-const closed = () =>
-	waitFor(() =>
+const closed = () => {
+	return waitFor(() =>
 		expect(screen.queryByRole("dialog", { name: "Colibri Spaces" })).toBeNull(),
 	);
+};
 
 export const Desktop: Story = {
 	parameters: desktop,
@@ -132,10 +143,13 @@ export const Desktop: Story = {
 	play: async ({ canvasElement, args }) => {
 		const dialog = await openPopup(canvasElement);
 		const box = dialog.getBoundingClientRect();
+
 		await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Got it" }),
 		);
+
 		await closed();
 		await expect(args.onOpenAll).not.toHaveBeenCalled();
 	},
@@ -157,20 +171,26 @@ export const DesktopShortWindow: Story = {
 	render: (args) => <Demo platform="desktop" onOpenAll={args.onOpenAll} />,
 	play: async ({ canvasElement }) => {
 		const restore = emulateWindowChrome();
+
 		try {
 			const dialog = await openPopup(canvasElement);
 			const box = dialog.getBoundingClientRect();
+
 			await expect(box.top).toBeGreaterThanOrEqual(EMULATED_WINDOW_CHROME);
 			await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+
 			const scroller = dialog.querySelector<HTMLElement>(
 				"[data-whats-new-scroll]",
 			);
+
 			await expect(scroller?.scrollHeight).toBeGreaterThan(
 				scroller?.clientHeight ?? 0,
 			);
+
 			await expect(
 				within(dialog).getByRole("button", { name: "Got it" }),
 			).toBeVisible();
+
 			await expectClearOfWindowChrome(document.body);
 		} finally {
 			restore();
@@ -183,9 +203,11 @@ export const Mobile: Story = {
 	render: (args) => <Demo platform="mobile" onOpenAll={args.onOpenAll} />,
 	play: async ({ canvasElement, args }) => {
 		const dialog = await openPopup(canvasElement);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "See all updates" }),
 		);
+
 		await expect(args.onOpenAll).toHaveBeenCalledOnce();
 		await closed();
 	},
@@ -196,12 +218,15 @@ export const MobileWithoutLink: Story = {
 	render: () => <Demo platform="mobile" />,
 	play: async ({ canvasElement }) => {
 		const dialog = await openPopup(canvasElement);
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "See all updates" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Got it" }),
 		);
+
 		await closed();
 	},
 };

@@ -71,45 +71,55 @@ const desktop = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 type Platform = "mobile" | "desktop";
 
-const Frame = (props: { platform: Platform; children: JSX.Element }) => (
-	<div
-		data-frame={props.platform}
-		class={
-			props.platform === "mobile"
-				? "w-[402px] max-w-full bg-background px-4 py-6"
-				: "w-[720px] bg-background px-8 py-8"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Frame = (props: { platform: Platform; children: JSX.Element }) => {
+	return (
+		<div
+			data-frame={props.platform}
+			class={
+				props.platform === "mobile"
+					? "w-[402px] max-w-full bg-background px-4 py-6"
+					: "w-[720px] bg-background px-8 py-8"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
-const frameOf = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector<HTMLElement>("[data-frame]") as HTMLElement;
+const frameOf = (canvasElement: HTMLElement) => {
+	return canvasElement.querySelector<HTMLElement>(
+		"[data-frame]",
+	) as HTMLElement;
+};
 
 const MICROPHONES = [
 	{ id: "default", label: "MacBook Pro Microphone" },
 	{ id: "usb", label: "Shure MV7+ USB Microphone with a very long name" },
 ];
+
 const SPEAKERS = [
 	{ id: "default", label: "MacBook Pro Speakers" },
 	{ id: "airpods", label: "AirPods Pro" },
 ];
+
 const CAMERAS = [
 	{ id: "facetime", label: "FaceTime HD Camera" },
 	{ id: "continuity", label: "iPhone Camera" },
 ];
 
-const FakePreview = () => (
-	<div
-		data-fake-preview=""
-		class="size-full bg-[linear-gradient(135deg,#3b2f63,#1d4f5c)]"
-	/>
-);
+const FakePreview = () => {
+	return (
+		<div
+			data-fake-preview=""
+			class="size-full bg-[linear-gradient(135deg,#3b2f63,#1d4f5c)]"
+		/>
+	);
+};
 
 const VoiceVideoStory = (props: {
 	platform: Platform;
@@ -123,14 +133,17 @@ const VoiceVideoStory = (props: {
 	const [inputVolume, setInputVolume] = createSignal(100);
 	const [outputVolume, setOutputVolume] = createSignal(80);
 	const [micTest, setMicTest] = createSignal<MicTestState>("idle");
+
 	const [previewState, setPreviewState] = createSignal<CameraPreviewState>(
 		props.previewState ?? "ready",
 	);
+
 	const [noise, setNoise] = createSignal(true);
 	const [gate, setGate] = createSignal(false);
 	const [confirm, setConfirm] = createSignal(false);
 	const [nonVideo, setNonVideo] = createSignal(true);
 	const [ownCamera, setOwnCamera] = createSignal(true);
+
 	const [screen, setScreen] = createSignal<ScreenShareSettings>(
 		props.screenSettings ?? {
 			resolution: "1080",
@@ -138,8 +151,10 @@ const VoiceVideoStory = (props: {
 			shareAudio: true,
 		},
 	);
-	const report = (key: string) => (value: unknown) =>
-		props.onChange?.(key, value);
+
+	const report = (key: string) => {
+		return (value: unknown) => props.onChange?.(key, value);
+	};
 
 	return (
 		<Frame platform={props.platform}>
@@ -204,27 +219,39 @@ export const VoiceVideoMobile: Story = {
 	render: () => <VoiceVideoStory platform="mobile" speakers={false} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.queryByText("Speaker")).toBeNull();
 		await expect(canvas.queryByText("Screen sharing")).toBeNull();
+
 		const meter = canvas.getByRole("meter", {
 			name: "Microphone level",
 		}) as HTMLMeterElement;
-		const lit = () =>
-			canvasElement.querySelectorAll("[data-mic-meter] [data-lit]").length;
+
+		const lit = () => {
+			return canvasElement.querySelectorAll("[data-mic-meter] [data-lit]")
+				.length;
+		};
+
 		await expect(lit()).toBe(0);
+
 		const test = canvas.getByRole("button", { name: "Test microphone" });
 		const before = test.offsetWidth;
+
 		await userEvent.click(test);
+
 		const stop = canvas.getByRole("button", { name: "Stop test" });
+
 		await expect(stop).toHaveAttribute("aria-pressed", "true");
 		await expect(stop.offsetWidth).toBe(before);
 		await expect(lit()).toBe(16);
 		await expect(meter.value).toBe(50);
 		await userEvent.click(stop);
 		await expect(lit()).toBe(0);
+
 		await expect(
 			canvasElement.querySelector('[data-camera-preview="ready"]'),
 		).toBeInTheDocument();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -237,31 +264,42 @@ export const VoiceVideoDesktop: Story = {
 	args: { onChange: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Speaker")).toBeVisible();
+
 		const segments = [
 			...canvasElement.querySelectorAll<HTMLElement>("[data-mic-meter] > span"),
 		].map((segment) => segment.getBoundingClientRect());
+
 		await expect(segments.length).toBeGreaterThan(0);
+
 		for (const segment of segments) {
 			await expect(segment.width).toBeLessThanOrEqual(4);
 			await expect(segment.height).toBeGreaterThan(segment.width * 3);
 		}
+
 		const resolution = canvas.getByRole("button", { name: /Resolution/ });
 		const framerate = canvas.getByRole("button", { name: /Frame rate/ });
 		const resolutionBox = resolution.getBoundingClientRect();
 		const framerateBox = framerate.getBoundingClientRect();
+
 		await expect(Math.round(resolutionBox.top)).toBe(
 			Math.round(framerateBox.top),
 		);
+
 		await expect(framerateBox.left).toBeGreaterThan(resolutionBox.right);
+
 		await userEvent.click(
 			canvas.getByRole("switch", { name: /Confirm before joining/ }),
 		);
+
 		await expect(args.onChange).toHaveBeenCalledWith("confirmJoin", true);
 		await userEvent.click(canvas.getByRole("switch", { name: /Share sound/ }));
+
 		await expect(args.onChange).toHaveBeenCalledWith("screenShare", {
 			shareAudio: false,
 		});
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -280,17 +318,23 @@ export const VoiceVideoFixedFramerate: Story = {
 	args: { onChange: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Screen sharing")).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: /Resolution/ }),
 		).toBeVisible();
+
 		await expect(
 			canvas.queryByRole("button", { name: /Frame rate/ }),
 		).toBeNull();
+
 		await userEvent.click(canvas.getByRole("switch", { name: /Share sound/ }));
+
 		await expect(args.onChange).toHaveBeenCalledWith("screenShare", {
 			shareAudio: true,
 		});
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -299,18 +343,25 @@ export const VoiceVideoCameraIdle: Story = {
 	render: () => <VoiceVideoStory platform="mobile" previewState="idle" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const preview = () =>
-			canvasElement.querySelector<HTMLElement>("[data-camera-preview]");
+
+		const preview = () => {
+			return canvasElement.querySelector<HTMLElement>("[data-camera-preview]");
+		};
+
 		const height = preview()?.getBoundingClientRect().height;
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Preview camera" }),
 		);
+
 		await expect(preview()).toHaveAttribute("data-camera-preview", "ready");
 		await expect(preview()?.getBoundingClientRect().height).toBe(height);
 		await userEvent.click(canvas.getByRole("button", { name: "Stop preview" }));
+
 		await expect(
 			canvas.getByRole("button", { name: "Preview camera" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -319,10 +370,13 @@ export const VoiceVideoCameraLoading: Story = {
 	render: () => <VoiceVideoStory platform="mobile" previewState="loading" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Starting your camera...")).toBeVisible();
+
 		const preview = canvasElement.querySelector<HTMLElement>(
 			"[data-fake-preview]",
 		);
+
 		await expect(preview?.parentElement).toHaveClass("invisible");
 	},
 };
@@ -331,9 +385,11 @@ export const VoiceVideoCameraError: Story = {
 	render: () => <VoiceVideoStory platform="mobile" previewState="error" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByRole("alert")).toHaveTextContent(
 			"Colibri isn't allowed to use your camera",
 		);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -351,6 +407,7 @@ const AdvancedStory = (props: {
 	const [template, setTemplate] = createSignal("");
 	const [reports, setReports] = createSignal(false);
 	const [windowControls, setWindowControls] = createSignal(false);
+
 	return (
 		<Frame platform={props.platform}>
 			<AdvancedSettings
@@ -393,17 +450,22 @@ export const AdvancedMobile: Story = {
 	args: { onDeveloperModeChange: fn(), onDeleteAccount: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.queryByText("Use system window controls")).toBeNull();
 		await expect(canvas.queryByText("Open records in")).toBeNull();
+
 		const developer = canvas.getByRole("switch", { name: /Developer mode/ });
+
 		await userEvent.click(developer);
 		await expect(developer).toBeChecked();
 		await expect(args.onDeveloperModeChange).toHaveBeenCalledWith(true);
 		await expect(canvas.getByText("Open records in")).toBeVisible();
 		await expect(canvas.getByText("Danger zone")).toBeVisible();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Delete my Colibri data" }),
 		);
+
 		await expect(args.onDeleteAccount).toHaveBeenCalledOnce();
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
@@ -414,9 +476,11 @@ export const AdvancedDesktop: Story = {
 	render: () => <AdvancedStory platform="desktop" windowControls />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("switch", { name: /Use system window controls/ }),
 		).not.toBeChecked();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -433,22 +497,29 @@ export const AdvancedRecordExplorer: Story = {
 	args: { onRecordExplorerChange: fn(), onCustomExplorerTemplateSave: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("switch", { name: /Developer mode/ }),
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: /Open records in/ }),
 		);
+
 		const listbox = await screen.findByRole("listbox");
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: /atproto\.at/ }),
 		);
+
 		await waitFor(() =>
 			expect(args.onRecordExplorerChange).toHaveBeenCalledWith("atprotoAt"),
 		);
+
 		await expect(
 			canvas.getByRole("link", { name: "feedback board" }),
 		).toHaveAttribute("href", FEEDBACK_URL);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -465,31 +536,40 @@ export const AdvancedCustomRecordExplorer: Story = {
 	args: { onRecordExplorerChange: fn(), onCustomExplorerTemplateSave: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("switch", { name: /Developer mode/ }),
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: /Open records in/ }),
 		);
+
 		const listbox = await screen.findByRole("listbox");
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: /Custom/ }),
 		);
+
 		await waitFor(() =>
 			expect(args.onRecordExplorerChange).toHaveBeenCalledWith("custom"),
 		);
+
 		const field = await canvas.findByRole("textbox", {
 			name: /Explorer link/,
 		});
+
 		await userEvent.type(field, "https://explorer.example/");
 		await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 		await expect(canvas.getByText(/Add \{uri\}/)).toBeVisible();
 		await expect(args.onCustomExplorerTemplateSave).not.toHaveBeenCalled();
 		await userEvent.type(field, "{{uri:bare}");
 		await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+
 		await expect(args.onCustomExplorerTemplateSave).toHaveBeenCalledWith(
 			"https://explorer.example/{uri:bare}",
 		);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -500,6 +580,7 @@ const UpdatesStory = (props: {
 	onRestart?: () => void;
 }) => {
 	const [state, setState] = createSignal<UpdateState>(props.initial);
+
 	return (
 		<Frame platform="desktop">
 			<AdvancedSettings
@@ -530,18 +611,24 @@ export const AdvancedUpdates: Story = {
 	args: { onCheck: fn(), onRestart: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Version 0.18.2")).toBeVisible();
 		await expect(canvas.getByText("Beta")).toBeVisible();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Check for updates" }),
 		);
+
 		await expect(args.onCheck).toHaveBeenCalledOnce();
+
 		await expect(
 			canvas.getByText("Version 0.18.3 is ready. Restart to finish."),
 		).toBeVisible();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Restart to update" }),
 		);
+
 		await expect(args.onRestart).toHaveBeenCalledOnce();
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
@@ -554,9 +641,11 @@ export const AdvancedUpdatesDownloading: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("button", { name: "Check for updates" }),
 		).toBeDisabled();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -574,9 +663,11 @@ export const AdvancedUpdatesHomebrew: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByText("brew upgrade --cask colibri-social"),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -586,11 +677,13 @@ export const AdvancedUpdatesError: Story = {
 	render: () => <UpdatesStory initial={{ status: "error" }} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByText(
 				"Couldn't check for updates. Check your connection and try again.",
 			),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -614,6 +707,7 @@ const EXPERIMENTS = [
 export const Experiments: Story = {
 	render: (args) => {
 		const [experiments, setExperiments] = createSignal(EXPERIMENTS);
+
 		return (
 			<Frame platform="mobile">
 				<ExperimentsSettings
@@ -624,6 +718,7 @@ export const Experiments: Story = {
 								entry.id === id ? { ...entry, enabled } : entry,
 							),
 						);
+
 						args.onExperimentChange?.(id, enabled);
 					}}
 				/>
@@ -633,17 +728,24 @@ export const Experiments: Story = {
 	args: { onExperimentChange: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
-		const light = () => canvas.getByRole("switch", { name: /Light mode/ });
+
+		const light = () => {
+			return canvas.getByRole("switch", { name: /Light mode/ });
+		};
+
 		await expect(light()).not.toBeChecked();
 		await userEvent.click(light());
 		await waitFor(() => expect(light()).toBeChecked());
+
 		await expect(args.onExperimentChange).toHaveBeenCalledWith(
 			"light-mode-v1",
 			true,
 		);
+
 		await expect(
 			canvas.getByRole("switch", { name: /Threads in the channel/ }),
 		).toBeChecked();
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -668,10 +770,12 @@ const DID = "did:plc:mprdjqjluoswa7awzggaggj3";
 
 const stubClipboard = () => {
 	const writeText = fn(async (_value: string) => {});
+
 	Object.defineProperty(navigator, "clipboard", {
 		configurable: true,
 		value: { writeText },
 	});
+
 	return writeText;
 };
 
@@ -716,11 +820,14 @@ export const DebugInformationPage: Story = {
 	play: async ({ canvasElement, args }) => {
 		const writeText = stubClipboard();
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText(DID)).toBeVisible();
 		await expect(canvas.getByText("None")).toBeVisible();
+
 		const copy = canvas.getByRole("button", {
 			name: "Copy debug information",
 		});
+
 		await userEvent.click(copy);
 		await expect(writeText).toHaveBeenCalledWith(DIAGNOSTICS_TEXT);
 		await expect(args.onCopy).toHaveBeenCalledOnce();
@@ -737,7 +844,9 @@ export const DebugInformationGathering: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Gathering information...")).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: "Copy debug information" }),
 		).toBeDisabled();
@@ -775,6 +884,7 @@ const LINES: LogLine[] = [
 export const Logs: Story = {
 	render: (args) => {
 		const [verbose, setVerbose] = createSignal(false);
+
 		return (
 			<Frame platform="mobile">
 				<LogsSettings
@@ -793,16 +903,23 @@ export const Logs: Story = {
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
 		const log = canvas.getByRole("list", { name: "Log" });
-		const levels = () =>
-			[...log.querySelectorAll("li")].map((line) => line.dataset.level);
+
+		const levels = () => {
+			return [...log.querySelectorAll("li")].map((line) => line.dataset.level);
+		};
+
 		await expect(levels()).toEqual(["error", "debug", "warn", "info"]);
+
 		await userEvent.click(
 			canvas.getByRole("radio", { name: "Warnings and errors" }),
 		);
+
 		await waitFor(() => expect(levels()).toEqual(["error", "warn"]));
+
 		await userEvent.click(
 			canvas.getByRole("switch", { name: /Detailed logging/ }),
 		);
+
 		await expect(args.onVerboseChange).toHaveBeenCalledWith(true);
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
@@ -817,12 +934,15 @@ export const LogsQuiet: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("button", { name: "Copy logs" }),
 		).toBeDisabled();
+
 		await userEvent.click(
 			canvas.getByRole("radio", { name: "Warnings and errors" }),
 		);
+
 		await waitFor(() =>
 			expect(
 				canvas.getByText(
@@ -830,13 +950,16 @@ export const LogsQuiet: Story = {
 				),
 			).toBeVisible(),
 		);
+
 		const copy = canvas.getByRole("button", { name: "Copy logs" });
 		const filter = canvas.getByRole("radio", { name: "Everything" });
+
 		await expect(
 			Math.abs(
 				copy.getBoundingClientRect().top - filter.getBoundingClientRect().top,
 			),
 		).toBeLessThan(8);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -883,24 +1006,32 @@ export const WhatsNew: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Your settings, everywhere" }),
 		).toBeVisible();
+
 		await expect(
 			canvas.getByText("Version 0.42.0, October 15, 2026"),
 		).toBeVisible();
+
 		await expect(canvas.getByRole("heading", { name: "New" })).toBeVisible();
 		await expect(canvas.getByRole("heading", { name: "Fixed" })).toBeVisible();
+
 		await expect(
 			canvas.getByRole("heading", { name: "Version 0.41.0" }),
 		).toBeVisible();
+
 		const older = canvasElement.querySelector('[data-release-note="0.41.0"]');
+
 		await expect(
 			within(older as HTMLElement).queryByRole("heading", { name: "New" }),
 		).toBeNull();
+
 		await expect(
 			canvas.getByRole("link", { name: "full release history" }),
 		).toHaveAttribute("href", RELEASE_HISTORY_URL);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -921,9 +1052,13 @@ export const WhatsNewEmpty: Story = {
 	},
 };
 
-const definition = (identifier: string) =>
-	FALLBACK_BADGE_DEFINITIONS.find((entry) => entry.identifier === identifier) ??
-	TEAM_BADGE_DEFINITION;
+const definition = (identifier: string) => {
+	return (
+		FALLBACK_BADGE_DEFINITIONS.find(
+			(entry) => entry.identifier === identifier,
+		) ?? TEAM_BADGE_DEFINITION
+	);
+};
 
 const TIERS: SupportTier[] = [
 	{
@@ -960,26 +1095,31 @@ const SupportStory = (
 		platform: Platform;
 		link: SupporterLink;
 	},
-) => (
-	<Frame platform={props.platform}>
-		<SupportColibriSettings
-			link={props.link}
-			earnedBadges={props.earnedBadges}
-			onConnect={props.onConnect}
-			onDisconnect={props.onDisconnect}
-			onRefresh={props.onRefresh}
-			busy={props.busy}
-			tiers={TIERS}
-			preview={{
-				name: "Lou",
-				seed: DID,
-				badge: (
-					<UserBadge definition={definition("sponsor-twenty-five")} size="xs" />
-				),
-			}}
-		/>
-	</Frame>
-);
+) => {
+	return (
+		<Frame platform={props.platform}>
+			<SupportColibriSettings
+				link={props.link}
+				earnedBadges={props.earnedBadges}
+				onConnect={props.onConnect}
+				onDisconnect={props.onDisconnect}
+				onRefresh={props.onRefresh}
+				busy={props.busy}
+				tiers={TIERS}
+				preview={{
+					name: "Lou",
+					seed: DID,
+					badge: (
+						<UserBadge
+							definition={definition("sponsor-twenty-five")}
+							size="xs"
+						/>
+					),
+				}}
+			/>
+		</Frame>
+	);
+};
 
 export const SupportNotConnected: Story = {
 	render: (args) => (
@@ -992,18 +1132,25 @@ export const SupportNotConnected: Story = {
 	args: { onConnect: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.queryByText("Thank you for supporting Colibri!"),
 		).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Connect Open Collective" }),
 		);
+
 		await expect(args.onConnect).toHaveBeenCalledOnce();
+
 		const tiers = [
 			...canvasElement.querySelectorAll<HTMLElement>("[data-support-tier]"),
 		];
+
 		await expect(tiers).toHaveLength(3);
+
 		const [first, second] = tiers.map((tier) => tier.getBoundingClientRect());
+
 		await expect(second?.top).toBeGreaterThan(first?.bottom ?? 0);
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
@@ -1029,24 +1176,30 @@ export const SupportConnected: Story = {
 	args: { onDisconnect: fn(), onRefresh: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByText("Thank you for supporting Colibri!"),
 		).toBeVisible();
+
 		await expect(canvas.getByText("@lou")).toBeVisible();
 		await expect(canvas.getByText("Checked October 12, 2026")).toBeVisible();
 		await userEvent.click(canvas.getByRole("button", { name: "Check again" }));
 		await expect(args.onRefresh).toHaveBeenCalledOnce();
 		await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
 		await expect(args.onDisconnect).toHaveBeenCalledOnce();
+
 		const tiers = [
 			...canvasElement.querySelectorAll<HTMLElement>("[data-support-tier]"),
 		].map((tier) => tier.getBoundingClientRect());
+
 		await expect(Math.round(tiers[0]?.top ?? 0)).toBe(
 			Math.round(tiers[2]?.top ?? 1),
 		);
+
 		await expect(Math.round(tiers[0]?.height ?? 0)).toBe(
 			Math.round(tiers[1]?.height ?? 1),
 		);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -1057,6 +1210,7 @@ export const SupportLoading: Story = {
 		await expect(
 			canvasElement.querySelector('[data-supporter-link="loading"]'),
 		).toBeInTheDocument();
+
 		await expect(
 			within(canvasElement).queryByRole("button", {
 				name: "Connect Open Collective",

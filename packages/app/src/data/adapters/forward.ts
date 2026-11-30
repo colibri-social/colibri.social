@@ -26,10 +26,13 @@ export type ForwardContext = {
 
 const spaceTypeOf = (space: string) => {
 	const parts = space.split("/");
+
 	return parts[parts.length - 2] ?? "";
 };
 
-const authorityOf = (space: string) => spaceAuthority(space) ?? "";
+const authorityOf = (space: string) => {
+	return spaceAuthority(space) ?? "";
+};
 
 const targetOf = (
 	space: string,
@@ -38,9 +41,12 @@ const targetOf = (
 	context: ForwardContext,
 ): ForwardTarget | undefined => {
 	if (!community) return undefined;
+
 	const key = spaceKey(community);
+
 	if (local) {
 		const parent = context.threadChannelBySpace?.(space);
+
 		if (parent) {
 			return {
 				space: key,
@@ -50,7 +56,9 @@ const targetOf = (
 			};
 		}
 	}
+
 	if (isThreadSpace(space)) return undefined;
+
 	return {
 		space: key,
 		channel: skeyOf(space),
@@ -65,12 +73,16 @@ export const toForwardDisplay = (
 	const space = forward.source.space;
 	const community = forward.sourceCommunity ?? authorityOf(space);
 	const local = community === context.currentCommunity;
+
 	const channel =
 		forward.sourceName ??
 		context.threadNameBySpace?.(space) ??
 		(local ? context.channelBySpace(space)?.name : undefined);
+
 	if (!channel) return { createdAt: forward.createdAt };
+
 	const foreign = local ? undefined : context.communities.get(community);
+
 	return {
 		createdAt: forward.createdAt,
 		source: {

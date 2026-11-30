@@ -166,10 +166,13 @@ let instructionsCount = 0;
 const keyFor = (
 	kind: "channel" | "header" | "zone" | "empty" | "slot",
 	id: string,
-) => `${kind}:${id}`;
+) => {
+	return `${kind}:${id}`;
+};
 
 const midOf = (element: HTMLElement, scroller: HTMLElement) => {
 	const rect = element.getBoundingClientRect();
+
 	return contentOffset(scroller, rect.top + rect.height / 2);
 };
 
@@ -177,10 +180,14 @@ const stripClone = (node: HTMLElement) => {
 	node.removeAttribute("id");
 	node.removeAttribute("data-list-node");
 	node.style.removeProperty("opacity");
-	for (const child of node.querySelectorAll<HTMLElement>("[id]"))
+
+	for (const child of node.querySelectorAll<HTMLElement>("[id]")) {
 		child.removeAttribute("id");
-	for (const child of node.querySelectorAll<HTMLElement>("[data-list-node]"))
+	}
+
+	for (const child of node.querySelectorAll<HTMLElement>("[data-list-node]")) {
 		child.removeAttribute("data-list-node");
+	}
 };
 
 const createOverlay = (
@@ -191,8 +198,10 @@ const createOverlay = (
 ): Overlay => {
 	const computed = getComputedStyle(source);
 	const host = document.createElement("div");
+
 	host.dataset.reorderOverlay = "";
 	host.setAttribute("aria-hidden", "true");
+
 	Object.assign(host.style, {
 		position: "fixed",
 		left: "0",
@@ -209,8 +218,11 @@ const createOverlay = (
 		lineHeight: computed.lineHeight,
 		direction: computed.direction,
 	});
+
 	const lift = document.createElement("div");
+
 	lift.dataset.reorderLift = "";
+
 	Object.assign(lift.style, {
 		width: "100%",
 		height: "100%",
@@ -218,13 +230,17 @@ const createOverlay = (
 		background: "var(--popover)",
 		transformOrigin: `${grab.x}px ${grab.y}px`,
 	});
+
 	const fade = document.createElement("div");
+
 	Object.assign(fade.style, {
 		width: "100%",
 		height: "100%",
 		transformOrigin: `${grab.x}px ${grab.y}px`,
 	});
+
 	const clone = source.cloneNode(true) as HTMLElement;
+
 	stripClone(clone);
 	clone.inert = true;
 	fade.append(clone);
@@ -235,13 +251,17 @@ const createOverlay = (
 	const shadow = getComputedStyle(document.documentElement)
 		.getPropertyValue("--shadow-overlay")
 		.trim();
+
 	const rest = { transform: "scale(1)", boxShadow: "0 0 0 0 transparent" };
+
 	const raised = {
 		transform: `scale(${scale})`,
 		boxShadow: shadow || "0 8px 8px 2px rgb(0 0 0 / 0.25)",
 	};
-	if (!springAnimation(lift, [rest, raised], reorderSprings.lift))
+
+	if (!springAnimation(lift, [rest, raised], reorderSprings.lift)) {
 		lift.style.boxShadow = raised.boxShadow;
+	}
 
 	let x = rect.left;
 	let y = rect.top;
@@ -262,20 +282,26 @@ const createOverlay = (
 						{ opacity: 0.55, transform: "scale(0.97)" },
 						{ opacity: 1, transform: "scale(1)" },
 					];
+
 			for (const animation of fade.getAnimations()) animation.cancel();
-			if (!springAnimation(fade, keyframes, reorderSprings.lift))
+
+			if (!springAnimation(fade, keyframes, reorderSprings.lift)) {
 				fade.style.opacity = away ? "0.55" : "1";
+			}
 		},
 		settle: (target) => {
 			const from = `translate3d(${x}px, ${y}px, 0)`;
 			const to = `translate3d(${target.left}px, ${target.top}px, 0)`;
+
 			host.style.transform = to;
 			springAnimation(lift, [raised, rest], reorderSprings.settle);
+
 			const move = springAnimation(
 				host,
 				[{ transform: from }, { transform: to }],
 				reorderSprings.settle,
 			);
+
 			return move ? move.finished.then(() => undefined) : Promise.resolve();
 		},
 		remove: () => host.remove(),
@@ -284,7 +310,11 @@ const createOverlay = (
 
 export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	const contextHaptics = useHaptics();
-	const haptics = () => props.haptics ?? contextHaptics;
+
+	const haptics = () => {
+		return props.haptics ?? contextHaptics;
+	};
+
 	const instructionsId = `channel-list-instructions-${++instructionsCount}`;
 	const nodes = new Map<string, HTMLElement>();
 	const handles = new Map<string, HTMLElement>();
@@ -299,19 +329,26 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	const [optimistic, setOptimistic] = createSignal<ChannelLayout>();
 	const [drag, setDrag] = createSignal<DragState>();
 	const [dragHeight, setDragHeight] = createSignal(0);
-	const compact = () => props.density === "compact";
+
+	const compact = () => {
+		return props.density === "compact";
+	};
+
 	const [springOpen, setSpringOpen] = createSignal<ReadonlySet<string>>(
 		new Set(),
 	);
+
 	const [dropTarget, setDropTarget] = createSignal<string>();
 	const [participantTarget, setParticipantTarget] = createSignal<string>();
 	let participantSession: ParticipantSession | undefined;
+
 	const [innerCollapsed, setInnerCollapsed] = createSignal<
 		Record<string, boolean>
 	>({});
 
-	const sameOrUnset = (a: ChannelLayout | undefined, b: ChannelLayout) =>
-		!!a && sameLayout(a, b);
+	const sameOrUnset = (a: ChannelLayout | undefined, b: ChannelLayout) => {
+		return !!a && sameLayout(a, b);
+	};
 
 	const propsLayout = createMemo<
 		ChannelLayout,
@@ -338,6 +375,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	>(
 		() => {
 			const base = preview() ?? optimistic();
+
 			return base ? reconcileLayout(base, propsLayout()) : propsLayout();
 		},
 		undefined,
@@ -346,11 +384,17 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const channelsById = createMemo(() => {
 		const map = new Map<string, T>();
-		for (const channel of props.uncategorized ?? [])
+
+		for (const channel of props.uncategorized ?? []) {
 			map.set(props.getId(channel), channel);
-		for (const category of props.categories)
-			for (const channel of category.channels)
+		}
+
+		for (const category of props.categories) {
+			for (const channel of category.channels) {
 				map.set(props.getId(channel), channel);
+			}
+		}
+
 		return map;
 	});
 
@@ -358,20 +402,34 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		() => new Map(props.categories.map((category) => [category.id, category])),
 	);
 
-	const canReorder = () => !!props.canReorder;
-	const categoriesMovable = () =>
-		canReorder() && props.canReorderCategories !== false;
-	const locked = () => !!props.lockUncategorized;
-	const canDragKind = (kind: DragKind) =>
-		kind === "category" ? categoriesMovable() : canReorder();
-	const reorderMode = () => canReorder() && !!props.reorderMode;
+	const canReorder = () => {
+		return !!props.canReorder;
+	};
 
-	const baseCollapsed = (id: string) =>
-		categoriesById().get(id)?.collapsed ?? innerCollapsed()[id] ?? false;
+	const categoriesMovable = () => {
+		return canReorder() && props.canReorderCategories !== false;
+	};
+
+	const locked = () => {
+		return !!props.lockUncategorized;
+	};
+
+	const canDragKind = (kind: DragKind) => {
+		return kind === "category" ? categoriesMovable() : canReorder();
+	};
+
+	const reorderMode = () => {
+		return canReorder() && !!props.reorderMode;
+	};
+
+	const baseCollapsed = (id: string) => {
+		return categoriesById().get(id)?.collapsed ?? innerCollapsed()[id] ?? false;
+	};
 
 	const isCollapsed = (id: string) => {
 		if (drag()?.kind === "category") return true;
 		if (springOpen().has(id)) return false;
+
 		return baseCollapsed(id);
 	};
 
@@ -387,14 +445,19 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const channelLabel = (id: string) => {
 		const channel = channelsById().get(id);
+
 		return channel === undefined ? id : props.channelName(channel);
 	};
 
-	const categoryLabel = (id: string) => categoriesById().get(id)?.name ?? id;
+	const categoryLabel = (id: string) => {
+		return categoriesById().get(id)?.name ?? id;
+	};
 
 	const describeChannel = (current: ChannelLayout, id: string) => {
 		const slot = findChannel(current, id);
+
 		if (!slot) return "";
+
 		return positionText(
 			slot.index,
 			channelsIn(current, slot.categoryId).length,
@@ -402,19 +465,23 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		);
 	};
 
-	const describeCategory = (current: ChannelLayout, id: string) =>
-		`position ${findCategory(current, id) + 1} of ${current.categories.length}`;
+	const describeCategory = (current: ChannelLayout, id: string) => {
+		return `position ${findCategory(current, id) + 1} of ${current.categories.length}`;
+	};
 
-	const describe = (kind: DragKind, current: ChannelLayout, id: string) =>
-		kind === "channel"
+	const describe = (kind: DragKind, current: ChannelLayout, id: string) => {
+		return kind === "channel"
 			? describeChannel(current, id)
 			: describeCategory(current, id);
+	};
 
-	const labelFor = (kind: DragKind, id: string) =>
-		kind === "channel" ? channelLabel(id) : categoryLabel(id);
+	const labelFor = (kind: DragKind, id: string) => {
+		return kind === "channel" ? channelLabel(id) : categoryLabel(id);
+	};
 
 	const flipEntries = () => {
 		const active = session;
+
 		return [...nodes.entries()].filter(
 			([key]) =>
 				!(
@@ -428,6 +495,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	const transition = (change: () => void) => {
 		const entries = [...nodes.entries()];
 		const before = captureTops(entries);
+
 		cancelFlips(entries);
 		batch(change);
 		measure();
@@ -436,15 +504,20 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const measure = () => {
 		const active = session;
+
 		if (!active?.scroller) return;
+
 		const scroller = active.scroller;
 		const current = layout();
-		const mids = (ids: readonly string[]) =>
-			ids
+
+		const mids = (ids: readonly string[]) => {
+			return ids
 				.filter((id) => id !== active.id)
 				.map((id) => nodes.get(keyFor("channel", id)))
 				.filter((element): element is HTMLElement => !!element)
 				.map((element) => midOf(element, scroller));
+		};
+
 		active.geometry = {
 			uncategorized: mids(current.uncategorized),
 			categories: current.categories
@@ -454,6 +527,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 				)
 				.map((category) => {
 					const header = nodes.get(keyFor("header", category.id));
+
 					return {
 						id: category.id,
 						mid: header ? midOf(header, scroller) : 0,
@@ -464,36 +538,50 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		};
 	};
 
-	const below = (mids: number[], probe: number) =>
-		mids.filter((mid) => mid < probe).length;
+	const below = (mids: number[], probe: number) => {
+		return mids.filter((mid) => mid < probe).length;
+	};
 
 	const hitTest = (active: Session): ChannelSlot | number | undefined => {
 		const geometry = active.geometry;
+
 		if (!geometry || !active.scroller) return undefined;
+
 		const overlayTop = active.pointer.y - active.grab.y;
+
 		const probe = contentOffset(
 			active.scroller,
 			overlayTop + active.probeOffset,
 		);
-		if (active.kind === "category")
+
+		if (active.kind === "category") {
 			return below(
 				geometry.categories.map((category) => category.mid),
 				probe,
 			);
+		}
+
 		let found = -1;
+
 		geometry.categories.forEach((category, index) => {
 			if (probe >= category.mid) found = index;
 		});
+
 		if (found < 0) {
-			if (!locked())
+			if (!locked()) {
 				return {
 					categoryId: null,
 					index: below(geometry.uncategorized, probe),
 				};
+			}
+
 			const home = findChannel(active.origin, active.id);
+
 			return home?.categoryId === null ? home : undefined;
 		}
+
 		const category = geometry.categories[found];
+
 		return {
 			categoryId: category.id,
 			index: category.collapsed
@@ -505,25 +593,36 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const clearSpring = (active: Session) => {
 		if (active.springTimer) clearTimeout(active.springTimer);
+
 		active.springTimer = undefined;
 		active.springCategory = undefined;
 	};
 
 	const armSpring = (active: Session, categoryId: string | undefined) => {
 		if (categoryId === active.springCategory) return;
+
 		clearSpring(active);
-		if (dropTarget() !== categoryId)
+
+		if (dropTarget() !== categoryId) {
 			transition(() => setDropTarget(categoryId));
+		}
+
 		if (categoryId === undefined) return;
+
 		active.springCategory = categoryId;
+
 		active.springTimer = setTimeout(() => {
 			active.springTimer = undefined;
+
 			if (session !== active || active.outside) return;
+
 			haptics().impact("light");
+
 			transition(() => {
 				setSpringOpen((open) => new Set([...open, categoryId]));
 				setDropTarget(undefined);
 			});
+
 			active.springCategory = undefined;
 			retarget();
 		}, SPRING_LOAD_MS);
@@ -531,39 +630,56 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const retarget = () => {
 		const active = session;
+
 		if (!active || active.outside || active.settling) return;
+
 		const target = hitTest(active);
+
 		if (target === undefined) return;
+
 		const current = layout();
+
 		if (active.kind === "category") {
 			const index = target as number;
+
 			if (index === findCategory(current, active.id)) return;
+
 			haptics().selection();
 			transition(() => setPreview(placeCategory(current, active.id, index)));
+
 			return;
 		}
+
 		const slot = target as ChannelSlot;
+
 		armSpring(
 			active,
 			slot.categoryId !== null && isCollapsed(slot.categoryId)
 				? slot.categoryId
 				: undefined,
 		);
+
 		const from = findChannel(current, active.id);
+
 		if (from && sameSlot(from, slot)) return;
+
 		haptics().selection();
 		transition(() => setPreview(placeChannel(current, active.id, slot)));
 	};
 
-	const sourceElement = (kind: DragKind, id: string) =>
-		nodes.get(keyFor(kind === "channel" ? "channel" : "header", id));
+	const sourceElement = (kind: DragKind, id: string) => {
+		return nodes.get(keyFor(kind === "channel" ? "channel" : "header", id));
+	};
 
-	const placeholderRect = (active: Session) =>
-		sourceElement(active.kind, active.id)?.getBoundingClientRect();
+	const placeholderRect = (active: Session) => {
+		return sourceElement(active.kind, active.id)?.getBoundingClientRect();
+	};
 
 	const beginSession = (state: DragState, extra?: Partial<Session>) => {
 		finishImmediately();
+
 		const scroller = root ? scrollParent(root) : undefined;
+
 		const active: Session = {
 			...state,
 			origin: layout(),
@@ -577,11 +693,15 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 			settling: false,
 			...extra,
 		};
+
 		session = active;
+
 		return active;
 	};
 
-	const onScroll = () => retarget();
+	const onScroll = () => {
+		return retarget();
+	};
 
 	const startPointerDrag = (
 		active: Session,
@@ -589,64 +709,83 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		pointerType: string,
 	) => {
 		const element = sourceElement(active.kind, active.id);
+
 		if (!element) return;
+
 		const rect = element.getBoundingClientRect();
+
 		active.liftPoint = point;
 		active.pointer = point;
 		active.grab = { x: point.x - rect.left, y: point.y - rect.top };
 		active.left = rect.left;
+
 		active.probeOffset =
 			active.kind === "channel"
 				? Math.min(rect.height / 2, 32)
 				: rect.height / 2;
+
 		active.overlay = createOverlay(
 			element,
 			rect,
 			active.grab,
 			pointerType === "mouse" ? LIFT_SCALE_POINTER : LIFT_SCALE_TOUCH,
 		);
+
 		if (active.scroller) {
 			active.autoscroll = createAutoscroller({
 				scroller: active.scroller,
 				onScroll,
 			});
+
 			active.scroller.addEventListener("scroll", onScroll, { passive: true });
 		}
+
 		haptics().impact("medium");
+
 		transition(() => {
 			setDragHeight(rect.height);
 			setDrag({ kind: active.kind, id: active.id, input: "pointer" });
 		});
+
 		announce(
 			`Picked up ${labelFor(active.kind, active.id)}, ${describe(active.kind, active.origin, active.id)}.`,
 		);
+
 		retarget();
 	};
 
 	const movePointerDrag = (active: Session, point: PressPoint) => {
 		active.pointer = point;
+
 		active.overlay?.place(
 			active.left + rubberBand(point.x - active.liftPoint.x, RUBBER_BAND_RANGE),
 			point.y - active.grab.y,
 		);
+
 		const bounds = root?.getBoundingClientRect();
+
 		const outside =
 			!!bounds &&
 			(point.x < bounds.left - OUTSIDE_MARGIN ||
 				point.x > bounds.right + OUTSIDE_MARGIN);
+
 		if (outside !== active.outside) {
 			active.outside = outside;
 			active.overlay?.fade(outside);
 			haptics().impact("light");
+
 			if (outside) {
 				active.autoscroll?.stop();
 				clearSpring(active);
 				setDropTarget(undefined);
 				transition(() => setPreview(active.origin));
+
 				return;
 			}
 		}
+
 		if (outside) return;
+
 		active.autoscroll?.update(point.y);
 		retarget();
 	};
@@ -659,12 +798,16 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const endSession = (active: Session, keepOpen?: string | null) => {
 		if (session !== active) return;
+
 		teardownPointer(active);
 		active.overlay?.remove();
 		session = undefined;
+
 		const opened = springOpen();
+
 		batch(() => {
 			if (keepOpen && opened.has(keepOpen)) setCollapsed(keepOpen, false);
+
 			setSpringOpen(new Set<string>());
 			setDropTarget(undefined);
 			setPreview(undefined);
@@ -674,12 +817,17 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const finishImmediately = () => {
 		const active = session;
+
 		if (!active) return;
+
 		active.press?.cancel();
+
 		if (active.settling) {
 			endSession(active);
+
 			return;
 		}
+
 		transition(() => setPreview(active.origin));
 		endSession(active);
 	};
@@ -687,17 +835,22 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	const settleAndEnd = (active: Session, keepOpen?: string | null) => {
 		active.settling = true;
 		teardownPointer(active);
+
 		const target = placeholderRect(active);
+
 		if (!active.overlay || !target) {
 			endSession(active, keepOpen);
+
 			return;
 		}
+
 		void active.overlay.settle(target).then(() => endSession(active, keepOpen));
 	};
 
 	const revert = (change: ChannelReorder) => {
 		transition(() => setOptimistic(undefined));
 		haptics().notification("error");
+
 		announce(
 			`Couldn't move ${labelFor(change.type, change.id)}. It's back at ${describe(change.type, layout(), change.id)}.`,
 		);
@@ -726,19 +879,26 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 						to: findCategory(final, active.id),
 						layout: final,
 					};
+
 		const token = ++commitToken;
+
 		committedSettled = false;
+
 		batch(() => {
 			setOptimistic(final);
 			setPreview(undefined);
 		});
+
 		let result: unknown;
+
 		try {
 			result = props.onReorder?.(change);
 		} catch {
 			revert(change);
+
 			return;
 		}
+
 		if (result instanceof Promise) {
 			result.then(
 				() => {
@@ -748,8 +908,10 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 					if (token === commitToken) revert(change);
 				},
 			);
+
 			return;
 		}
+
 		committedSettled = true;
 	};
 
@@ -758,12 +920,15 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 			propsLayout,
 			(actual) => {
 				const pending = optimistic();
+
 				if (!pending) return;
+
 				if (
 					committedSettled ||
 					sameLayout(reconcileLayout(pending, actual), actual)
-				)
+				) {
 					setOptimistic(undefined);
+				}
 			},
 			{ defer: true },
 		),
@@ -772,25 +937,32 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	const drop = (active: Session) => {
 		const final = layout();
 		const changed = !sameLayout(final, active.origin);
+
 		if (changed) commit(active, final);
 		else setPreview(undefined);
+
 		haptics().impact("soft");
+
 		announce(
 			changed
 				? `Moved ${labelFor(active.kind, active.id)} to ${describe(active.kind, final, active.id)}.`
 				: `Dropped ${labelFor(active.kind, active.id)}. Its position didn't change.`,
 		);
+
 		const keepOpen =
 			active.kind === "channel"
 				? findChannel(final, active.id)?.categoryId
 				: null;
+
 		return keepOpen;
 	};
 
 	const cancelDrag = (active: Session, quiet = false) => {
 		clearSpring(active);
 		transition(() => setPreview(active.origin));
+
 		if (quiet) return;
+
 		announce(
 			`Reorder cancelled. ${labelFor(active.kind, active.id)} is back at ${describe(active.kind, active.origin, active.id)}.`,
 		);
@@ -798,30 +970,47 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const participantTargetAt = (active: ParticipantSession) => {
 		if (active.outside) return undefined;
+
 		const accepts = props.acceptsParticipants;
+
 		if (!accepts) return undefined;
+
 		for (const [id, channel] of channelsById()) {
 			if (id === active.from || !accepts(channel)) continue;
+
 			const element = nodes.get(keyFor("channel", id));
+
 			if (!element) continue;
+
 			const rect = element.getBoundingClientRect();
-			if (active.pointer.y >= rect.top && active.pointer.y < rect.bottom)
+
+			if (active.pointer.y >= rect.top && active.pointer.y < rect.bottom) {
 				return id;
+			}
 		}
+
 		return undefined;
 	};
 
 	const retargetParticipant = () => {
 		const active = participantSession;
+
 		if (!active || active.settling) return;
+
 		const next = participantTargetAt(active);
+
 		if (next === active.target) return;
+
 		active.target = next;
+
 		if (next !== undefined) haptics().selection();
+
 		setParticipantTarget(next);
 	};
 
-	const onParticipantScroll = () => retargetParticipant();
+	const onParticipantScroll = () => {
+		return retargetParticipant();
+	};
 
 	const startParticipantDrag = (
 		active: ParticipantSession,
@@ -829,28 +1018,35 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		pointerType: string,
 	) => {
 		const rect = active.element.getBoundingClientRect();
+
 		active.liftPoint = point;
 		active.pointer = point;
 		active.grab = { x: point.x - rect.left, y: point.y - rect.top };
 		active.left = rect.left;
+
 		active.overlay = createOverlay(
 			active.element,
 			rect,
 			active.grab,
 			pointerType === "mouse" ? LIFT_SCALE_POINTER : LIFT_SCALE_TOUCH,
 		);
+
 		active.element.style.opacity = "0";
 		active.scroller = root ? scrollParent(root) : undefined;
+
 		if (active.scroller) {
 			active.autoscroll = createAutoscroller({
 				scroller: active.scroller,
 				onScroll: onParticipantScroll,
 			});
+
 			active.scroller.addEventListener("scroll", onParticipantScroll, {
 				passive: true,
 			});
 		}
+
 		haptics().impact("medium");
+
 		announce(
 			`Picked up ${active.name}. Drop them on another voice channel to move them there.`,
 		);
@@ -861,27 +1057,34 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		point: PressPoint,
 	) => {
 		active.pointer = point;
+
 		active.overlay?.place(
 			active.left + rubberBand(point.x - active.liftPoint.x, RUBBER_BAND_RANGE),
 			point.y - active.grab.y,
 		);
+
 		const bounds = root?.getBoundingClientRect();
+
 		const outside =
 			!!bounds &&
 			(point.x < bounds.left - OUTSIDE_MARGIN ||
 				point.x > bounds.right + OUTSIDE_MARGIN);
+
 		if (outside !== active.outside) {
 			active.outside = outside;
 			active.overlay?.fade(outside);
 			haptics().impact("light");
 		}
+
 		if (outside) active.autoscroll?.stop();
 		else active.autoscroll?.update(point.y);
+
 		retargetParticipant();
 	};
 
 	const endParticipantSession = (active: ParticipantSession) => {
 		if (participantSession !== active) return;
+
 		active.autoscroll?.stop();
 		active.scroller?.removeEventListener("scroll", onParticipantScroll);
 		active.overlay?.remove();
@@ -893,13 +1096,17 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	const settleParticipant = (active: ParticipantSession, target?: string) => {
 		active.settling = true;
 		active.autoscroll?.stop();
+
 		const destination = target
 			? nodes.get(keyFor("channel", target))?.getBoundingClientRect()
 			: active.element.getBoundingClientRect();
+
 		if (!active.overlay || !destination) {
 			endParticipantSession(active);
+
 			return;
 		}
+
 		void active.overlay
 			.settle(destination)
 			.then(() => endParticipantSession(active));
@@ -909,11 +1116,14 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		const target = active.outside ? undefined : active.target;
 		const from = channelsById().get(active.from);
 		const to = target === undefined ? undefined : channelsById().get(target);
+
 		if (from === undefined || to === undefined) {
 			announce(`Dropped ${active.name}. They stayed where they were.`);
 			settleParticipant(active);
+
 			return;
 		}
+
 		haptics().impact("medium");
 		announce(`Moved ${active.name} to ${props.channelName(to)}.`);
 		settleParticipant(active, target);
@@ -922,7 +1132,9 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const finishParticipantImmediately = () => {
 		const active = participantSession;
+
 		if (!active) return;
+
 		active.press?.cancel();
 		endParticipantSession(active);
 	};
@@ -933,10 +1145,14 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		element: HTMLElement,
 	) => {
 		if (event.button !== 0 || !event.isPrimary) return;
+
 		const participantId = element.dataset.participantId;
+
 		if (!participantId) return;
 		if (participantSession && !participantSession.settling) return;
+
 		finishParticipantImmediately();
+
 		const active: ParticipantSession = {
 			participantId,
 			name: element.dataset.participantName ?? participantId,
@@ -949,6 +1165,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 			outside: false,
 			settling: false,
 		};
+
 		active.press = startReorderPress({
 			event,
 			element,
@@ -962,17 +1179,24 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 			},
 			onRelease: (moved) => {
 				if (participantSession !== active) return;
+
 				if (!moved) {
 					settleParticipant(active);
+
 					const channel = channelsById().get(channelId);
-					if (channel !== undefined)
+
+					if (channel !== undefined) {
 						props.onParticipantLongPress?.(participantId, channel);
+					}
+
 					return;
 				}
+
 				dropParticipant(active);
 			},
 			onCancel: () => {
 				if (participantSession !== active) return;
+
 				announce(`Dropped ${active.name}. They stayed where they were.`);
 				settleParticipant(active);
 			},
@@ -981,9 +1205,11 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const movableParticipant = (event: PointerEvent) => {
 		if (!props.onMoveParticipant || reorderMode()) return undefined;
+
 		const element = (event.target as Element | null)?.closest?.(
 			"[data-voice-participant][data-movable]",
 		);
+
 		return element instanceof HTMLElement ? element : undefined;
 	};
 
@@ -995,27 +1221,35 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		immediate: boolean,
 	) => {
 		if (event.button !== 0 || !event.isPrimary) return;
+
 		const longPress =
 			kind === "channel"
 				? props.onChannelLongPress &&
 					((pressEvent: PointerEvent) => {
 						const channel = channelsById().get(id);
-						if (channel !== undefined)
+
+						if (channel !== undefined) {
 							props.onChannelLongPress?.(channel, pressEvent);
+						}
 					})
 				: props.onCategoryLongPress &&
 					((pressEvent: PointerEvent) =>
 						props.onCategoryLongPress?.(id, pressEvent));
+
 		const canDrag = canDragKind(kind);
+
 		if (!canDrag && !longPress) return;
 		if (session && !session.settling) return;
+
 		const pointerId = event.pointerId;
 		let active: Session | undefined;
+
 		const release = () => {
 			document.removeEventListener("gotpointercapture", onCapture, true);
 			document.removeEventListener("pointerup", onEnd, true);
 			document.removeEventListener("pointercancel", onEnd, true);
 		};
+
 		const press = startReorderPress({
 			event,
 			element,
@@ -1027,6 +1261,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 					{ kind, id, input: "pointer" },
 					{ press, pressEvent: event },
 				);
+
 				startPointerDrag(active, point, pointerType);
 			},
 			onMove: (point) => {
@@ -1034,52 +1269,74 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 			},
 			onRelease: (moved) => {
 				release();
+
 				if (!active || session !== active) return;
+
 				if (!moved && !immediate && longPress) {
 					cancelDrag(active, true);
 					settleAndEnd(active);
 					longPress(event);
+
 					return;
 				}
+
 				if (active.outside) {
 					cancelDrag(active);
 					settleAndEnd(active);
+
 					return;
 				}
+
 				settleAndEnd(active, drop(active));
 			},
 			onCancel: () => {
 				release();
+
 				if (!active || session !== active) return;
+
 				cancelDrag(active);
 				settleAndEnd(active);
 			},
 		});
+
 		const onCapture = (capture: PointerEvent) => {
 			if (capture.pointerId !== pointerId) return;
-			if (capture.target instanceof Node && element.contains(capture.target))
+
+			if (capture.target instanceof Node && element.contains(capture.target)) {
 				return;
+			}
+
 			release();
 			press.cancel();
 		};
+
 		const onEnd = (end: PointerEvent) => {
 			if (end.pointerId === pointerId) queueMicrotask(release);
 		};
+
 		document.addEventListener("gotpointercapture", onCapture, true);
 		document.addEventListener("pointerup", onEnd, true);
 		document.addEventListener("pointercancel", onEnd, true);
 	};
 
 	const refocus = (key: string) => {
-		const focus = () => handles.get(key)?.focus({ preventScroll: true });
+		const focus = () => {
+			return handles.get(key)?.focus({ preventScroll: true });
+		};
+
 		focus();
+
 		const handle = handles.get(key);
+
 		handle?.scrollIntoView({
 			block: "nearest",
 			behavior: prefersReducedMotion() ? "auto" : "smooth",
 		});
+
 		if (document.activeElement === handle) return;
+
 		refocusing = true;
+
 		requestAnimationFrame(() => {
 			focus();
 			refocusing = false;
@@ -1090,48 +1347,65 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		const current = layout();
 		let updated: ChannelLayout;
 		let open: string | undefined;
+
 		if (active.kind === "category") {
 			updated = placeCategory(current, active.id, next as number);
 		} else {
 			const slot = next as ChannelSlot;
+
 			updated = placeChannel(current, active.id, slot);
-			if (slot.categoryId !== null && isCollapsed(slot.categoryId))
+
+			if (slot.categoryId !== null && isCollapsed(slot.categoryId)) {
 				open = slot.categoryId;
+			}
 		}
+
 		haptics().selection();
 		refocusing = true;
+
 		transition(() => {
 			if (open) {
 				const opening = open;
+
 				setSpringOpen((previous) => new Set([...previous, opening]));
 			}
+
 			setPreview(updated);
 		});
+
 		refocusing = false;
 		refocus(handleKey(active.kind, active.id));
+
 		announce(
 			`Moved ${labelFor(active.kind, active.id)} to ${describe(active.kind, updated, active.id)}.`,
 		);
 	};
 
-	const handleKey = (kind: DragKind, id: string) =>
-		keyFor(kind === "channel" ? "channel" : "header", id);
+	const handleKey = (kind: DragKind, id: string) => {
+		return keyFor(kind === "channel" ? "channel" : "header", id);
+	};
 
 	const keyboardDrop = (active: Session) => {
 		const final = layout();
 		const changed = !sameLayout(final, active.origin);
+
 		if (changed) commit(active, final);
+
 		haptics().impact("soft");
+
 		announce(
 			changed
 				? `Dropped ${labelFor(active.kind, active.id)} at ${describe(active.kind, final, active.id)}.`
 				: `Dropped ${labelFor(active.kind, active.id)}. Its position didn't change.`,
 		);
+
 		const keepOpen =
 			active.kind === "channel"
 				? findChannel(final, active.id)?.categoryId
 				: null;
+
 		const key = handleKey(active.kind, active.id);
+
 		refocusing = true;
 		endSession(active, keepOpen);
 		refocusing = false;
@@ -1140,6 +1414,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const keyboardCancel = (active: Session) => {
 		const key = handleKey(active.kind, active.id);
+
 		refocusing = true;
 		cancelDrag(active);
 		endSession(active);
@@ -1153,17 +1428,22 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		id: string,
 	) => {
 		const active = session;
+
 		const lifted =
 			active?.input === "keyboard" && active.kind === kind && active.id === id;
+
 		if (!lifted) {
 			if (event.key === " " || event.key === "Enter") {
 				event.preventDefault();
+
 				const started = beginSession({ kind, id, input: "keyboard" });
+
 				refocusing = true;
 				transition(() => setDrag({ kind, id, input: "keyboard" }));
 				refocusing = false;
 				refocus(handleKey(kind, id));
 				haptics().selection();
+
 				announce(
 					`Picked up ${labelFor(kind, id)}, ${describe(kind, started.origin, id)}. Use the arrow keys to move it, Enter to drop it, Escape to cancel.`,
 				);
@@ -1172,18 +1452,26 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 				event.stopPropagation();
 				props.onReorderModeChange?.(false);
 			}
+
 			return;
 		}
+
 		const current = layout();
+
 		const move = (next: ChannelSlot | number | undefined) => {
 			event.preventDefault();
+
 			if (next === undefined) return;
+
 			keyboardMove(active, next);
 		};
+
 		if (event.key === "ArrowUp" || event.key === "ArrowDown") {
 			const delta = event.key === "ArrowUp" ? -1 : 1;
+
 			if (kind === "category") {
 				const index = findCategory(current, id) + delta;
+
 				move(
 					index >= 0 && index < current.categories.length ? index : undefined,
 				);
@@ -1191,8 +1479,9 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		} else if (event.key === "Home" || event.key === "End") {
 			if (kind === "category") {
 				const index = event.key === "Home" ? 0 : current.categories.length - 1;
+
 				move(index === findCategory(current, id) ? undefined : index);
-			} else
+			} else {
 				move(
 					edgeChannel(
 						current,
@@ -1201,6 +1490,7 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 						locked(),
 					),
 				);
+			}
 		} else if (event.key === "Enter" || event.key === " ") {
 			event.preventDefault();
 			keyboardDrop(active);
@@ -1215,16 +1505,20 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const onHandleBlur = (kind: DragKind, id: string) => {
 		const active = session;
+
 		if (
 			refocusing ||
 			active?.input !== "keyboard" ||
 			active.kind !== kind ||
 			active.id !== id
-		)
+		) {
 			return;
+		}
+
 		queueMicrotask(() => {
 			if (refocusing || session !== active) return;
 			if (document.activeElement === handles.get(handleKey(kind, id))) return;
+
 			keyboardDrop(active);
 		});
 	};
@@ -1235,8 +1529,9 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		}),
 	);
 
-	const stepKey = (kind: DragKind, id: string, delta: number) =>
-		`${delta < 0 ? "up" : "down"}:${handleKey(kind, id)}`;
+	const stepKey = (kind: DragKind, id: string, delta: number) => {
+		return `${delta < 0 ? "up" : "down"}:${handleKey(kind, id)}`;
+	};
 
 	const nextStep = (
 		current: ChannelLayout,
@@ -1245,33 +1540,47 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		delta: number,
 	): ChannelSlot | number | undefined => {
 		if (kind === "channel") return stepChannel(current, id, delta, locked());
+
 		const index = findCategory(current, id) + delta;
+
 		return index >= 0 && index < current.categories.length ? index : undefined;
 	};
 
-	const canStep = (kind: DragKind, id: string, delta: number) =>
-		!drag() && nextStep(layout(), kind, id, delta) !== undefined;
+	const canStep = (kind: DragKind, id: string, delta: number) => {
+		return !drag() && nextStep(layout(), kind, id, delta) !== undefined;
+	};
 
 	const stepMove = (kind: DragKind, id: string, delta: number) => {
 		if (session) return;
+
 		const current = layout();
 		const next = nextStep(current, kind, id, delta);
+
 		if (next === undefined) return;
+
 		let updated: ChannelLayout;
 		let open: string | undefined;
+
 		if (kind === "category") {
 			updated = placeCategory(current, id, next as number);
 		} else {
 			const slot = next as ChannelSlot;
+
 			updated = placeChannel(current, id, slot);
-			if (slot.categoryId !== null && isCollapsed(slot.categoryId))
+
+			if (slot.categoryId !== null && isCollapsed(slot.categoryId)) {
 				open = slot.categoryId;
+			}
 		}
+
 		haptics().selection();
+
 		transition(() => {
 			if (open) setCollapsed(open, false);
+
 			setOptimistic(updated);
 		});
+
 		announce(`Moved ${labelFor(kind, id)} to ${describe(kind, updated, id)}.`);
 		commit({ kind, id, origin: current }, updated);
 		refocus(stepKey(kind, id, delta));
@@ -1282,20 +1591,27 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const holdFocus = (key: string) => {
 		releaseFocusHold?.();
+
 		const release = () => {
 			clearTimeout(timer);
 			document.removeEventListener("focusin", onFocusIn, true);
 			document.removeEventListener("pointerdown", release, true);
 			document.removeEventListener("keydown", release, true);
+
 			if (releaseFocusHold === release) releaseFocusHold = undefined;
 		};
+
 		const onFocusIn = (event: FocusEvent) => {
 			const target = handles.get(key);
+
 			if (!target?.isConnected) return release();
 			if (event.target instanceof Node && root?.contains(event.target)) return;
+
 			queueMicrotask(() => target.focus({ preventScroll: true }));
 		};
+
 		const timer = setTimeout(release, 1000);
+
 		document.addEventListener("focusin", onFocusIn, true);
 		document.addEventListener("pointerdown", release, true);
 		document.addEventListener("keydown", release, true);
@@ -1304,13 +1620,17 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const firstReorderKey = () => {
 		const current = layout();
+
 		const first =
 			current.uncategorized[0] ??
 			current.categories.find(
 				(category) => !isCollapsed(category.id) && category.channels.length > 0,
 			)?.channels[0];
+
 		if (first !== undefined) return keyFor("channel", first);
+
 		const category = current.categories[0];
+
 		return category && categoriesMovable()
 			? keyFor("header", category.id)
 			: undefined;
@@ -1318,14 +1638,20 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const restoreRowFocus = () => {
 		const owner = lastReorderFocus;
+
 		lastReorderFocus = undefined;
+
 		if (!owner) return;
+
 		const active = document.activeElement;
+
 		if (active && active !== document.body && active.isConnected) return;
+
 		const container =
 			owner.kind === "channel"
 				? nodes.get(keyFor("channel", owner.id))
 				: nodes.get(keyFor("header", owner.id));
+
 		container
 			?.querySelector<HTMLElement>("a[href], button:not([disabled])")
 			?.focus({ preventScroll: true });
@@ -1336,9 +1662,12 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 			reorderMode,
 			(mode, previous) => {
 				if (!mode && session?.input === "keyboard") finishImmediately();
+
 				if (mode && !previous) {
 					const key = firstReorderKey();
+
 					if (!key) return;
+
 					refocus(key);
 					holdFocus(key);
 				} else if (!mode && previous) {
@@ -1351,16 +1680,20 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 	);
 
 	const blockScrollWhileLifted = (event: TouchEvent) => {
-		if (session?.input === "pointer" && !session.settling && event.cancelable)
+		if (session?.input === "pointer" && !session.settling && event.cancelable) {
 			event.preventDefault();
+		}
 	};
 
 	createEffect(() => {
 		const element = root;
+
 		if (!element || !canReorder()) return;
+
 		element.addEventListener("touchmove", blockScrollWhileLifted, {
 			passive: false,
 		});
+
 		onCleanup(() =>
 			element.removeEventListener("touchmove", blockScrollWhileLifted),
 		);
@@ -1374,21 +1707,25 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		handles.clear();
 	});
 
-	const register =
-		(map: Map<string, HTMLElement>, key: string) => (element: HTMLElement) => {
+	const register = (map: Map<string, HTMLElement>, key: string) => {
+		return (element: HTMLElement) => {
 			map.set(key, element);
+
 			onCleanup(() => {
 				if (map.get(key) === element) map.delete(key);
 			});
 		};
+	};
 
 	const pointerDragging = (kind: DragKind, id: string) => {
 		const state = drag();
+
 		return state?.input === "pointer" && state.kind === kind && state.id === id;
 	};
 
 	const keyboardLifted = (kind: DragKind, id: string) => {
 		const state = drag();
+
 		return (
 			state?.input === "keyboard" && state.kind === kind && state.id === id
 		);
@@ -1398,95 +1735,107 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 		kind: DragKind;
 		id: string;
 		label: string;
-	}) => (
-		<button
-			type="button"
-			ref={register(handles, handleKey(handleProps.kind, handleProps.id))}
-			data-reorder-handle=""
-			aria-label={`Reorder ${handleProps.label}`}
-			aria-roledescription="sortable"
-			aria-describedby={instructionsId}
-			aria-pressed={keyboardLifted(handleProps.kind, handleProps.id)}
-			onKeyDown={(event) =>
-				onHandleKeyDown(event, handleProps.kind, handleProps.id)
-			}
-			onFocus={() => {
-				lastReorderFocus = { kind: handleProps.kind, id: handleProps.id };
-			}}
-			onBlur={() => onHandleBlur(handleProps.kind, handleProps.id)}
-			onPointerDown={(event) => {
-				event.stopPropagation();
-				const element = sourceElement(handleProps.kind, handleProps.id);
-				if (element)
-					startPress(event, handleProps.kind, handleProps.id, element, true);
-			}}
-			class={cx(
-				"relative z-10 flex shrink-0 cursor-grab touch-none items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted-foreground outline-none select-none [-webkit-touch-callout:none] hover:text-foreground focus-ring-inset active:cursor-grabbing",
-				"aria-pressed:bg-primary/15 aria-pressed:text-primary-highlight",
-				handleProps.kind === "channel"
-					? "size-8 [&>svg]:size-5"
-					: "size-6 [&>svg]:size-4",
-			)}
-		>
-			<GripVerticalIcon />
-		</button>
-	);
+	}) => {
+		return (
+			<button
+				type="button"
+				ref={register(handles, handleKey(handleProps.kind, handleProps.id))}
+				data-reorder-handle=""
+				aria-label={`Reorder ${handleProps.label}`}
+				aria-roledescription="sortable"
+				aria-describedby={instructionsId}
+				aria-pressed={keyboardLifted(handleProps.kind, handleProps.id)}
+				onKeyDown={(event) =>
+					onHandleKeyDown(event, handleProps.kind, handleProps.id)
+				}
+				onFocus={() => {
+					lastReorderFocus = { kind: handleProps.kind, id: handleProps.id };
+				}}
+				onBlur={() => onHandleBlur(handleProps.kind, handleProps.id)}
+				onPointerDown={(event) => {
+					event.stopPropagation();
+
+					const element = sourceElement(handleProps.kind, handleProps.id);
+
+					if (element) {
+						startPress(event, handleProps.kind, handleProps.id, element, true);
+					}
+				}}
+				class={cx(
+					"relative z-10 flex shrink-0 cursor-grab touch-none items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-muted-foreground outline-none select-none [-webkit-touch-callout:none] hover:text-foreground focus-ring-inset active:cursor-grabbing",
+					"aria-pressed:bg-primary/15 aria-pressed:text-primary-highlight",
+					handleProps.kind === "channel"
+						? "size-8 [&>svg]:size-5"
+						: "size-6 [&>svg]:size-4",
+				)}
+			>
+				<GripVerticalIcon />
+			</button>
+		);
+	};
 
 	const StepButtons = (stepProps: {
 		kind: DragKind;
 		id: string;
 		label: string;
-	}) => (
-		<span
-			data-step-buttons=""
-			class={cx(
-				"flex shrink-0",
-				stepProps.kind === "channel" ? "flex-col" : "flex-row",
-			)}
-		>
-			<For each={[-1, 1]}>
-				{(delta) => {
-					const blocked = () => !canStep(stepProps.kind, stepProps.id, delta);
-					return (
-						<button
-							type="button"
-							ref={register(
-								handles,
-								stepKey(stepProps.kind, stepProps.id, delta),
-							)}
-							data-step={delta < 0 ? "up" : "down"}
-							aria-label={`Move ${stepProps.label} ${delta < 0 ? "up" : "down"}`}
-							aria-disabled={blocked() || undefined}
-							onFocus={() => {
-								lastReorderFocus = { kind: stepProps.kind, id: stepProps.id };
-							}}
-							onPointerDown={(event) => event.stopPropagation()}
-							onClick={() => {
-								if (!blocked()) stepMove(stepProps.kind, stepProps.id, delta);
-							}}
-							class={cx(
-								"flex cursor-pointer items-center justify-center rounded-control-xs border-0 bg-transparent p-0 text-muted-foreground outline-none hover:text-foreground focus-ring-inset",
-								"aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:text-muted-foreground",
-								stepProps.kind === "channel"
-									? "h-4 w-6 [&>svg]:size-3.5"
-									: "size-6 [&>svg]:size-4",
-							)}
-						>
-							{delta < 0 ? <AltArrowUpIcon /> : <AltArrowDownIcon />}
-						</button>
-					);
-				}}
-			</For>
-		</span>
-	);
+	}) => {
+		return (
+			<span
+				data-step-buttons=""
+				class={cx(
+					"flex shrink-0",
+					stepProps.kind === "channel" ? "flex-col" : "flex-row",
+				)}
+			>
+				<For each={[-1, 1]}>
+					{(delta) => {
+						const blocked = () => {
+							return !canStep(stepProps.kind, stepProps.id, delta);
+						};
+
+						return (
+							<button
+								type="button"
+								ref={register(
+									handles,
+									stepKey(stepProps.kind, stepProps.id, delta),
+								)}
+								data-step={delta < 0 ? "up" : "down"}
+								aria-label={`Move ${stepProps.label} ${delta < 0 ? "up" : "down"}`}
+								aria-disabled={blocked() || undefined}
+								onFocus={() => {
+									lastReorderFocus = { kind: stepProps.kind, id: stepProps.id };
+								}}
+								onPointerDown={(event) => event.stopPropagation()}
+								onClick={() => {
+									if (!blocked()) stepMove(stepProps.kind, stepProps.id, delta);
+								}}
+								class={cx(
+									"flex cursor-pointer items-center justify-center rounded-control-xs border-0 bg-transparent p-0 text-muted-foreground outline-none hover:text-foreground focus-ring-inset",
+									"aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:text-muted-foreground",
+									stepProps.kind === "channel"
+										? "h-4 w-6 [&>svg]:size-3.5"
+										: "size-6 [&>svg]:size-4",
+								)}
+							>
+								{delta < 0 ? <AltArrowUpIcon /> : <AltArrowDownIcon />}
+							</button>
+						);
+					}}
+				</For>
+			</span>
+		);
+	};
 
 	const ChannelNode = (nodeProps: { id: string }) => {
 		const id = nodeProps.id;
 		const key = keyFor("channel", id);
+
 		const itemState: ChannelListItemState = {
 			dragging: () => drag()?.kind === "channel" && drag()?.id === id,
 			reorderMode,
 		};
+
 		return (
 			<Show when={channelsById().get(id)} keyed>
 				{(channel) => (
@@ -1498,18 +1847,24 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 						data-placeholder={pointerDragging("channel", id) || undefined}
 						onPointerDown={(event) => {
 							const participant = movableParticipant(event);
+
 							if (participant) {
 								startParticipantPress(event, id, participant);
+
 								return;
 							}
+
 							if (
 								!reorderMode() &&
 								(event.target as Element | null)?.closest?.(
 									"[data-voice-participant], [data-channel-thread]",
 								)
-							)
+							) {
 								return;
+							}
+
 							const element = nodes.get(key);
+
 							if (element) startPress(event, "channel", id, element, false);
 						}}
 						class={cx(
@@ -1551,9 +1906,19 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 
 	const CategoryNode = (nodeProps: { id: string }) => {
 		const id = nodeProps.id;
-		const category = () => categoriesById().get(id);
-		const channels = () => channelsIn(layout(), id);
-		const channelDrag = () => drag()?.kind === "channel";
+
+		const category = () => {
+			return categoriesById().get(id);
+		};
+
+		const channels = () => {
+			return channelsIn(layout(), id);
+		};
+
+		const channelDrag = () => {
+			return drag()?.kind === "channel";
+		};
+
 		return (
 			<Show when={category()}>
 				{(current) => (
@@ -1563,12 +1928,15 @@ export const ChannelList = <T,>(props: ChannelListProps<T>) => {
 						data-lifted={keyboardLifted("category", id) || undefined}
 						onPointerDown={(event) => {
 							const header = nodes.get(keyFor("header", id));
+
 							if (
 								!header ||
 								!(event.target instanceof Node) ||
 								!header.contains(event.target)
-							)
+							) {
 								return;
+							}
+
 							startPress(event, "category", id, header, false);
 						}}
 						class={cx(

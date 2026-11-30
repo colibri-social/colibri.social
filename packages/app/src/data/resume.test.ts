@@ -15,6 +15,7 @@ const fakeEnvironment = () => {
 	let visible = true;
 	let now = 0;
 	let tick: (() => void) | undefined;
+
 	const environment: ResumeEnvironment = {
 		document,
 		window,
@@ -22,11 +23,13 @@ const fakeEnvironment = () => {
 		now: () => now,
 		every: (_ms, listener) => {
 			tick = listener;
+
 			return () => {
 				tick = undefined;
 			};
 		},
 	};
+
 	return {
 		environment,
 		hide: () => {
@@ -48,9 +51,11 @@ const fakeEnvironment = () => {
 
 const deferred = () => {
 	let resolve: () => void = () => {};
+
 	const promise = new Promise<void>((done) => {
 		resolve = done;
 	});
+
 	return { promise, resolve };
 };
 
@@ -59,6 +64,7 @@ describe("watchResume", () => {
 		const fake = fakeEnvironment();
 		let resumed = 0;
 		let suspended = 0;
+
 		const stop = watchResume({
 			environment: fake.environment,
 			afterMs: 5_000,
@@ -69,6 +75,7 @@ describe("watchResume", () => {
 				suspended += 1;
 			},
 		});
+
 		fake.pagehide();
 		fake.hide();
 		fake.advance(6_000);
@@ -82,6 +89,7 @@ describe("watchResume", () => {
 	it("ignores a short absence", () => {
 		const fake = fakeEnvironment();
 		let resumed = 0;
+
 		const stop = watchResume({
 			environment: fake.environment,
 			afterMs: 5_000,
@@ -89,6 +97,7 @@ describe("watchResume", () => {
 				resumed += 1;
 			},
 		});
+
 		fake.hide();
 		fake.advance(2_000);
 		fake.show();
@@ -103,12 +112,14 @@ describe("watchResume", () => {
 	it("stops listening once disposed", () => {
 		const fake = fakeEnvironment();
 		let resumed = 0;
+
 		const stop = watchResume({
 			environment: fake.environment,
 			onResume: () => {
 				resumed += 1;
 			},
 		});
+
 		stop();
 		fake.hide();
 		fake.advance(60_000);
@@ -121,12 +132,14 @@ describe("watchWake", () => {
 	it("wakes when the clock jumps past a missed tick, as after a sleep with the window open", () => {
 		const fake = fakeEnvironment();
 		let woke = 0;
+
 		const stop = watchWake({
 			environment: fake.environment,
 			onWake: () => {
 				woke += 1;
 			},
 		});
+
 		fake.advance(CLOCK_TICK_MS);
 		fake.tick();
 		expect(woke).toBe(0);
@@ -142,12 +155,14 @@ describe("watchWake", () => {
 	it("wakes after a long hidden stretch", () => {
 		const fake = fakeEnvironment();
 		let woke = 0;
+
 		const stop = watchWake({
 			environment: fake.environment,
 			onWake: () => {
 				woke += 1;
 			},
 		});
+
 		fake.hide();
 		fake.advance(10_000);
 		fake.show();
@@ -168,6 +183,7 @@ describe("whenVisible", () => {
 				state = "rejected";
 			},
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 0));
 
 		return state;
@@ -217,6 +233,7 @@ describe("createCatchUpQueue", () => {
 		let running = 0;
 		let peak = 0;
 		const done: number[] = [];
+
 		const tasks = Array.from({ length: 5 }, (_, index) => async () => {
 			running += 1;
 			peak = Math.max(peak, running);
@@ -224,6 +241,7 @@ describe("createCatchUpQueue", () => {
 			running -= 1;
 			done.push(index);
 		});
+
 		await queue.run(tasks);
 		expect(peak).toBe(2);
 		expect(done.sort()).toEqual([0, 1, 2, 3, 4]);
@@ -233,12 +251,14 @@ describe("createCatchUpQueue", () => {
 		const queue = createCatchUpQueue({ concurrency: 1 });
 		const gate = deferred();
 		const started: number[] = [];
+
 		const run = queue.run(
 			[0, 1, 2].map((index) => async () => {
 				started.push(index);
 				await gate.promise;
 			}),
 		);
+
 		queue.cancel();
 		gate.resolve();
 		await run;
@@ -248,15 +268,18 @@ describe("createCatchUpQueue", () => {
 	it("keeps going after a task fails", async () => {
 		const queue = createCatchUpQueue({ concurrency: 1 });
 		const started: number[] = [];
+
 		await queue.run([
 			async () => {
 				started.push(0);
+
 				throw new Error("offline");
 			},
 			async () => {
 				started.push(1);
 			},
 		]);
+
 		expect(started).toEqual([0, 1]);
 	});
 });

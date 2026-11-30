@@ -11,29 +11,33 @@ const HUMMINGBIRD = hummingbird;
 
 const SHADOW = "0 0 16px rgba(0,0,0,0.5), 0 2px 28px rgba(16,13,26,0.6)";
 
-const frame = (background: string, body: string, extra = "") =>
-	`<div style="display:flex;position:relative;width:1200px;height:630px;color:#fff;font-family:'Hanken Grotesk';background-color:#080808;${extra}">
+const frame = (background: string, body: string, extra = "") => {
+	return `<div style="display:flex;position:relative;width:1200px;height:630px;color:#fff;font-family:'Hanken Grotesk';background-color:#080808;${extra}">
 		<img src="${background}" width="1200" height="630" style="position:absolute;left:0;top:0;width:1200px;height:630px" />
 		${body}
 	</div>`;
+};
 
-const brand = (size: number) =>
-	`<div style="display:flex;align-items:center;gap:${Math.round(size * 0.4)}px;font-weight:900;font-size:${size}px">
+const brand = (size: number) => {
+	return `<div style="display:flex;align-items:center;gap:${Math.round(size * 0.4)}px;font-weight:900;font-size:${size}px">
 		<img src="${HUMMINGBIRD}" width="${Math.round(size * 1.13)}" height="${Math.round(size * 1.6)}" style="width:${Math.round(size * 1.13)}px;height:${Math.round(size * 1.6)}px" />
 		<span>Colibri Social</span>
 	</div>`;
+};
 
-const urlLabel = (path: string) =>
-	`<div style="display:flex;font-weight:700;font-size:26px;color:rgba(255,255,255,0.85)">${esc(path)}</div>`;
+const urlLabel = (path: string) => {
+	return `<div style="display:flex;font-weight:700;font-size:26px;color:rgba(255,255,255,0.85)">${esc(path)}</div>`;
+};
 
-export const homeTemplate = () =>
-	frame(
+export const homeTemplate = () => {
+	return frame(
 		home,
 		`<div style="display:flex;flex-direction:column;align-items:center;position:absolute;left:0;top:44px;width:1200px">
 			<div style="display:flex;font-family:Stardom;font-size:76px;line-height:0.9;text-shadow:${SHADOW}">LET YOUR COMMUNITY</div>
 			<div style="display:flex;font-family:Stardom;font-size:76px;line-height:0.9;text-shadow:${SHADOW}">SPREAD ITS WINGS.</div>
 		</div>`,
 	);
+};
 
 const PLATFORM_ICONS = [
 	'<svg viewBox="0 0 24 24" width="44" height="44" fill="#ffffff"><path d="M17.523 15.341a.999.999 0 1 1 0-1.998.999.999 0 0 1 0 1.998m-11.046 0a.999.999 0 1 1 0-1.998.999.999 0 0 1 0 1.998m11.405-6.02 1.997-3.459a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95A12.42 12.42 0 0 0 12 7.85c-1.85 0-3.6.39-5.137 1.1L4.841 5.447a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.459C2.689 11.187.343 14.659 0 18.761h24c-.344-4.102-2.689-7.574-6.118-9.44"/></svg>',
@@ -53,10 +57,12 @@ export type PageCard = {
 
 export const pageTemplate = (card: PageCard) => {
 	const titleSize = card.title.length > 48 ? 64 : 76;
+
 	const coverLayer = card.cover
 		? `<img src="${card.cover}" width="1200" height="630" style="position:absolute;left:0;top:0;width:1200px;height:630px;object-fit:cover" />
 			<div style="display:flex;position:absolute;left:0;top:0;width:1200px;height:630px;background-image:linear-gradient(90deg, rgba(8,8,8,0.94) 0%, rgba(8,8,8,0.82) 55%, rgba(8,8,8,0.45) 100%)"></div>`
 		: "";
+
 	return frame(
 		starGlow,
 		`${coverLayer}
@@ -85,9 +91,11 @@ export type InviteCard = {
 
 export const inviteTemplate = (card: InviteCard) => {
 	const nameSize = card.name.length > 22 ? 60 : 76;
+
 	const icon = card.picture
 		? `<img src="${card.picture}" width="160" height="160" style="width:160px;height:160px;border-radius:38px" />`
 		: `<img src="${HUMMINGBIRD}" width="76" height="108" style="width:76px;height:108px" />`;
+
 	const members =
 		card.memberCount !== undefined
 			? `<div style="display:flex;align-items:center;gap:12px;font-size:26px;font-weight:500;color:#d4d4d4">
@@ -95,6 +103,7 @@ export const inviteTemplate = (card: InviteCard) => {
 				<span>${card.memberCount.toLocaleString("en-US")} ${card.memberCount === 1 ? "member" : "members"}</span>
 			</div>`
 			: `<div style="display:flex"></div>`;
+
 	return `<div style="display:flex;position:relative;width:1200px;height:630px;color:#fff;font-family:'Hanken Grotesk';background-color:#080808">
 		<img src="${card.banner ?? banner}" width="1200" height="250" style="position:absolute;left:0;top:0;width:1200px;height:250px;object-fit:cover" />
 		<div style="display:flex;flex-direction:column;justify-content:flex-end;position:absolute;left:0;top:0;width:1200px;height:630px;padding:0 64px 48px">
@@ -113,8 +122,8 @@ export const inviteTemplate = (card: InviteCard) => {
 	</div>`;
 };
 
-export const inviteFallbackTemplate = () =>
-	frame(
+export const inviteFallbackTemplate = () => {
+	return frame(
 		heroSky,
 		`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;position:absolute;left:0;top:0;width:1200px;height:630px">
 			<img src="${HUMMINGBIRD}" width="96" height="137" style="width:96px;height:137px" />
@@ -123,6 +132,7 @@ export const inviteFallbackTemplate = () =>
 		</div>
 		<div style="display:flex;justify-content:center;position:absolute;left:0;bottom:32px;width:1200px">${urlLabel("colibri.social")}</div>`,
 	);
+};
 
 const STICKER_SPOTS = [
 	{ left: 80, top: 70, rotate: -12, size: 130 },
@@ -135,13 +145,14 @@ const STICKER_SPOTS = [
 	{ left: 250, top: 480, rotate: -6, size: 96 },
 ];
 
-const stickers = (images: readonly string[]) =>
-	STICKER_SPOTS.slice(0, images.length)
+const stickers = (images: readonly string[]) => {
+	return STICKER_SPOTS.slice(0, images.length)
 		.map(
 			(spot, i) =>
 				`<img src="${images[i]}" width="${spot.size}" height="${spot.size}" style="position:absolute;left:${spot.left}px;top:${spot.top}px;width:${spot.size}px;height:${spot.size}px;transform:rotate(${spot.rotate}deg)" />`,
 		)
 		.join("");
+};
 
 export type EmojiPackCard = {
 	name: string;
@@ -152,6 +163,7 @@ export type EmojiPackCard = {
 
 export const emojiPackTemplate = (card: EmojiPackCard) => {
 	const nameSize = card.name.length > 16 ? 72 : 96;
+
 	return frame(
 		heroSky,
 		`${stickers(card.images)}
@@ -163,8 +175,8 @@ export const emojiPackTemplate = (card: EmojiPackCard) => {
 	);
 };
 
-export const emojiFallbackTemplate = () =>
-	frame(
+export const emojiFallbackTemplate = () => {
+	return frame(
 		heroSky,
 		`${stickers([doge, grin, doge, grin])}
 		<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;position:absolute;left:0;top:0;width:1200px;height:630px;padding:0 220px">
@@ -173,3 +185,4 @@ export const emojiFallbackTemplate = () =>
 		</div>
 		<div style="display:flex;justify-content:space-between;align-items:center;position:absolute;left:48px;right:48px;bottom:32px">${brand(24)}${urlLabel("colibri.social")}</div>`,
 	);
+};

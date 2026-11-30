@@ -15,8 +15,9 @@ const lookup = {
 	lookup: (uri: string) => (uri === URI ? partyBird : undefined),
 };
 
-const withCustom = (status: Partial<Status>, uri: string = URI) =>
-	({ text: "", ...status, customEmoji: { uri } }) as Status;
+const withCustom = (status: Partial<Status>, uri: string = URI) => {
+	return { text: "", ...status, customEmoji: { uri } } as Status;
+};
 
 describe("uiStatus", () => {
 	it("keeps an emoji-only status", () => {
@@ -38,6 +39,7 @@ describe("uiStatus", () => {
 
 	it("drops a status with nothing to show", () => {
 		expect(uiStatus({ text: "  " }, lookup)).toBeUndefined();
+
 		expect(
 			uiStatus(
 				withCustom({}, "at://did:plc:lis/blue.moji.collection.item/x"),

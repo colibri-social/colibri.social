@@ -25,12 +25,15 @@ export type DiscoveryActions = {
 	onOpenSpace?: (spaceId: string) => void;
 };
 
-export const memberSummary = (space: DiscoverySpace) =>
-	formatMemberCount(space.memberCount);
+export const memberSummary = (space: DiscoverySpace) => {
+	return formatMemberCount(space.memberCount);
+};
 
 export const matchesDiscoveryQuery = (space: DiscoverySpace, query: string) => {
 	const needle = query.trim().toLowerCase();
+
 	if (!needle) return true;
+
 	return (
 		space.name.toLowerCase().includes(needle) ||
 		(space.description ?? "").toLowerCase().includes(needle)
@@ -38,10 +41,14 @@ export const matchesDiscoveryQuery = (space: DiscoverySpace, query: string) => {
 };
 
 export const joinNote = (space: DiscoverySpace) => {
-	if (space.viewer === "pending")
+	if (space.viewer === "pending") {
 		return "A moderator reviews your request before you can open the Space.";
-	if (space.viewer === "none" && space.joinMode === "approval")
+	}
+
+	if (space.viewer === "none" && space.joinMode === "approval") {
 		return "Requires approval to join";
+	}
+
 	return undefined;
 };
 

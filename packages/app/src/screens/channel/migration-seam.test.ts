@@ -3,8 +3,8 @@ import type { MessageView } from "../../data/types";
 import type { ChatMessage } from "./message/types";
 import { lastLegacyKey, migrationSeamLabel } from "./migration-seam";
 
-const item = (key: string, legacy?: boolean): ChatMessage =>
-	({
+const item = (key: string, legacy?: boolean): ChatMessage => {
+	return {
 		key,
 		author: "did:plc:lou",
 		timestamp: "2026-10-20T10:00:00.000Z",
@@ -12,7 +12,8 @@ const item = (key: string, legacy?: boolean): ChatMessage =>
 		text: key,
 		facets: [],
 		view: { legacy } as MessageView,
-	}) as ChatMessage;
+	} as ChatMessage;
+};
 
 describe("migrationSeamLabel", () => {
 	it("names the admin and the day", () => {

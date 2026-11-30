@@ -40,6 +40,7 @@ const SKIN_TONE = /[\u{1F3FB}-\u{1F3FF}]/gu;
 
 const metaFor = (emoji: string) => {
 	const base = emoji.replace(SKIN_TONE, "");
+
 	return (
 		EMOJI_DATA_RECORD[base] ??
 		EMOJI_DATA_RECORD[base.endsWith("️") ? base.slice(0, -1) : `${base}️`]
@@ -47,8 +48,14 @@ const metaFor = (emoji: string) => {
 };
 
 const EmojiInfoBody = (props: { target: EmojiInfoTarget }) => {
-	const shortcode = () => emojiShortcode(props.target.slug);
-	const name = () => metaFor(props.target.emoji)?.name;
+	const shortcode = () => {
+		return emojiShortcode(props.target.slug);
+	};
+
+	const name = () => {
+		return metaFor(props.target.emoji)?.name;
+	};
+
 	return (
 		<div data-emoji-info="" class="flex min-w-0 items-center gap-3">
 			<span
@@ -80,16 +87,20 @@ export const EmojiInfo = (props: {
 	onAnchorChange?: (element: HTMLElement | undefined) => void;
 }) => {
 	const overflowPadding = usePopperOverflowPadding(16);
+
 	const live = createLiveAnchor({
 		element: () => props.target.element,
 		active: () => props.platform !== "mobile",
 		onLost: () => props.onClose(),
 	});
+
 	createEffect(() => props.onAnchorChange?.(live.anchor()));
+
 	trackOpenOverlay(
 		() => props.platform !== "mobile",
 		() => props.onClose(),
 	);
+
 	return (
 		<Show
 			when={props.platform === "mobile"}
@@ -139,12 +150,20 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 		"onClick",
 		"onKeyDown",
 	]);
+
 	const ctx = useRichText();
-	const platform = () => local.platform ?? ctx.platform ?? "desktop";
+
+	const platform = () => {
+		return local.platform ?? ctx.platform ?? "desktop";
+	};
+
 	const rendered = createMemo(() => renderRichText(local.value, ctx));
+
 	const jumbo = createMemo(() => {
 		if (local.jumbo === false) return false;
+
 		const text = emojiFacetText(local.value, ctx);
+
 		return (
 			text !== undefined &&
 			isJumboEmojiText(withCustomEmojiAsGlyphs(text, ctx.customEmoji))
@@ -159,10 +178,14 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 
 	const closeEmojiInfo = () => {
 		const element = openedFrom;
+
 		if (element) lastClosed = { element, at: performance.now() };
+
 		setEmojiTarget(undefined);
 		openedFrom = undefined;
+
 		if (restoreFocus && element?.isConnected) element.focus();
+
 		restoreFocus = false;
 	};
 
@@ -170,22 +193,30 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 		const element = (target as Element | null)?.closest?.<HTMLElement>(
 			"[data-emoji-button]",
 		);
+
 		return element && root?.contains(element) ? element : undefined;
 	};
 
 	const openEmojiInfo = (element: HTMLElement, viaKeyboard: boolean) => {
 		const emoji = element.dataset.emoji;
 		const slug = element.dataset.slug;
+
 		if (!emoji || !slug) return;
+
 		if (openedFrom === element) {
 			closeEmojiInfo();
+
 			return;
 		}
+
 		const recentlyClosed =
 			lastClosed?.element === element &&
 			performance.now() - lastClosed.at < TOGGLE_GRACE_MS;
+
 		lastClosed = undefined;
+
 		if (recentlyClosed && !viaKeyboard) return;
+
 		openedFrom = element;
 		restoreFocus = viaKeyboard;
 		setEmojiTarget({ emoji, slug, element });
@@ -195,13 +226,16 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 		const element = (target as Element | null)?.closest?.<HTMLElement>(
 			"[data-custom-emoji-button]",
 		);
+
 		return element && root?.contains(element) ? element : undefined;
 	};
 
 	const openCustomEmoji = (element: HTMLElement) => {
 		const { customEmojiName, customEmojiSrc, customEmojiId, customEmojiAlt } =
 			element.dataset;
+
 		if (!customEmojiName || !customEmojiSrc) return;
+
 		ctx.onCustomEmojiOpen?.(
 			{
 				name: customEmojiName,
@@ -216,15 +250,22 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 	const onClick: JSX.EventHandler<HTMLDivElement, MouseEvent> = (event) => {
 		if (typeof local.onClick === "function") local.onClick(event);
 		if (event.defaultPrevented) return;
+
 		const custom = customEmojiFrom(event.target);
+
 		if (custom) {
 			event.stopPropagation();
 			openCustomEmoji(custom);
+
 			return;
 		}
+
 		if (ctx.emojiInfo === false) return;
+
 		const element = emojiButtonFrom(event.target);
+
 		if (!element) return;
+
 		event.stopPropagation();
 		openEmojiInfo(element, event.detail === 0);
 	};
@@ -235,16 +276,23 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 		if (typeof local.onKeyDown === "function") local.onKeyDown(event);
 		if (event.defaultPrevented) return;
 		if (event.key !== "Enter" && event.key !== " ") return;
+
 		const custom = customEmojiFrom(event.target);
+
 		if (custom) {
 			event.preventDefault();
 			event.stopPropagation();
 			openCustomEmoji(custom);
+
 			return;
 		}
+
 		if (ctx.emojiInfo === false) return;
+
 		const element = emojiButtonFrom(event.target);
+
 		if (!element) return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		openEmojiInfo(element, true);
@@ -273,8 +321,9 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 						platform={platform()}
 						onClose={closeEmojiInfo}
 						onAnchorChange={(element) => {
-							if (openedFrom && element?.matches("[data-emoji-button]"))
+							if (openedFrom && element?.matches("[data-emoji-button]")) {
 								openedFrom = element;
+							}
 						}}
 					/>
 				)}

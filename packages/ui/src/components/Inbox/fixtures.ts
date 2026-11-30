@@ -10,23 +10,26 @@ import {
 
 export const INBOX_NOW = new Date(2026, 9, 9, 14, 20);
 
-const at = (hours: number, minutes: number, dayOffset = 0) =>
-	new Date(2026, 9, 9 + dayOffset, hours, minutes);
+const at = (hours: number, minutes: number, dayOffset = 0) => {
+	return new Date(2026, 9, 9 + dayOffset, hours, minutes);
+};
 
-const inboxSpaces = (): InboxSpace[] => [
-	{
-		id: "flock",
-		name: "Colibri Social Flock",
-		iconSrc: storyImages.violetIcon(),
-	},
-	{ id: "birds", name: "Bird watchers", iconSrc: storyImages.tealIcon() },
-	{ id: "canal", name: "Canal walks", iconSrc: storyImages.amberIcon() },
-	{ id: "atproto", name: "AT Protocol devs" },
-	{
-		id: "long",
-		name: "The longest Space name anyone has ever typed into Colibri",
-	},
-];
+const inboxSpaces = (): InboxSpace[] => {
+	return [
+		{
+			id: "flock",
+			name: "Colibri Social Flock",
+			iconSrc: storyImages.violetIcon(),
+		},
+		{ id: "birds", name: "Bird watchers", iconSrc: storyImages.tealIcon() },
+		{ id: "canal", name: "Canal walks", iconSrc: storyImages.amberIcon() },
+		{ id: "atproto", name: "AT Protocol devs" },
+		{
+			id: "long",
+			name: "The longest Space name anyone has ever typed into Colibri",
+		},
+	];
+};
 
 const moderators = { name: "Moderators", color: "#f97316" };
 
@@ -137,6 +140,7 @@ const filler = (index: number): Omit<InboxNotification, "id"> => {
 	const spaces = ["flock", "birds", "canal", "atproto"];
 	const channels = ["general", "random", "help", "showcase"];
 	const reply = index % 3 === 0;
+
 	return {
 		kind: reply ? "reply" : "mention",
 		spaceId: spaces[index % spaces.length] ?? "flock",
@@ -166,6 +170,7 @@ export const inboxNotifications = (count = 40): InboxNotification[] => {
 			filler(index),
 		),
 	].slice(0, count);
+
 	return all.map((item, index) => ({ ...item, id: `n${index + 1}` }));
 };
 
@@ -178,8 +183,13 @@ export const createInboxStore = (options?: {
 		notifications: options?.notifications ?? inboxNotifications(),
 		status: options?.status ?? ("ready" as InboxStatus),
 	});
-	const remove = (seen: (item: InboxNotification) => boolean) =>
-		setState("notifications", (items) => items.filter((item) => !seen(item)));
+
+	const remove = (seen: (item: InboxNotification) => boolean) => {
+		return setState("notifications", (items) =>
+			items.filter((item) => !seen(item)),
+		);
+	};
+
 	return {
 		state,
 		markRead: (id: string) => remove((item) => item.id === id),

@@ -36,6 +36,7 @@ const storage = new Map<string, string>();
 
 beforeEach(() => {
 	storage.clear();
+
 	vi.stubGlobal("localStorage", {
 		getItem: (key: string) => storage.get(key) ?? null,
 		setItem: (key: string, value: string) => storage.set(key, value),
@@ -50,14 +51,18 @@ afterEach(() => {
 describe("voice settings", () => {
 	it("starts from defaults and keeps changes on the device", () => {
 		const first = createVoiceSettings();
+
 		expect(first.settings()).toEqual(DEFAULT_VOICE_SETTINGS);
 		first.update({ microphone: "mic-2", inputVolume: 150 });
+
 		const second = createVoiceSettings();
+
 		expect(second.settings()).toMatchObject({
 			microphone: "mic-2",
 			inputVolume: 150,
 			noiseSuppression: true,
 		});
+
 		expect(JSON.parse(storage.get(DEVICE_KEYS.voiceSettings) ?? "{}")).toEqual(
 			second.settings(),
 		);
@@ -68,7 +73,9 @@ describe("voice settings", () => {
 			DEVICE_KEYS.voiceSettings,
 			JSON.stringify({ ...DEFAULT_VOICE_SETTINGS, inputVolume: 900 }),
 		);
+
 		expect(createVoiceSettings().settings()).toEqual(DEFAULT_VOICE_SETTINGS);
+
 		expect(isVoiceSettings({ ...DEFAULT_VOICE_SETTINGS, camera: 3 })).toBe(
 			false,
 		);
@@ -76,16 +83,21 @@ describe("voice settings", () => {
 
 	it("keeps settings saved before screen sharing existed", () => {
 		const { screen: _, ...older } = DEFAULT_VOICE_SETTINGS;
+
 		storage.set(
 			DEVICE_KEYS.voiceSettings,
 			JSON.stringify({ ...older, microphone: "mic-2" }),
 		);
+
 		const store = createVoiceSettings();
+
 		expect(store.settings()).toEqual({
 			...DEFAULT_VOICE_SETTINGS,
 			microphone: "mic-2",
 		});
+
 		store.updateScreen({ framerate: 60 });
+
 		expect(createVoiceSettings().settings().screen).toEqual({
 			...DEFAULT_VOICE_SETTINGS.screen,
 			framerate: 60,
@@ -116,7 +128,9 @@ describe("media devices", () => {
 
 	it("measures silence as zero and scales loud input with the volume", () => {
 		expect(levelOf(new Uint8Array(32).fill(128))).toBe(0);
+
 		const loud = new Uint8Array(32).map((_, index) => (index % 2 ? 136 : 120));
+
 		expect(levelOf(loud, 2)).toBeGreaterThan(levelOf(loud, 1));
 		expect(levelOf(new Uint8Array(32).fill(255), 2)).toBe(1);
 	});
@@ -124,6 +138,7 @@ describe("media devices", () => {
 	it("asks for the chosen microphone with the chosen noise suppression", async () => {
 		const stream = {} as MediaStream;
 		const getUserMedia = vi.fn(async () => stream);
+
 		await expect(
 			openMicrophone(
 				getUserMedia,
@@ -131,17 +146,20 @@ describe("media devices", () => {
 				"mic-2",
 			),
 		).resolves.toBe(stream);
+
 		expect(getUserMedia).toHaveBeenCalledWith({
 			audio: expect.objectContaining({
 				deviceId: { exact: "mic-2" },
 				noiseSuppression: false,
 			}),
 		});
+
 		await openMicrophone(
 			getUserMedia,
 			microphoneConstraints({ noiseSuppression: true }),
 			undefined,
 		);
+
 		expect(getUserMedia).toHaveBeenLastCalledWith({
 			audio: expect.not.objectContaining({ deviceId: expect.anything() }),
 		});
@@ -149,15 +167,19 @@ describe("media devices", () => {
 
 	it("falls back to the system microphone when the saved one is gone", async () => {
 		const stream = {} as MediaStream;
+
 		const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
 			const audio = constraints.audio as MediaTrackConstraints;
+
 			if (audio.deviceId) {
 				throw Object.assign(new Error("gone"), {
 					name: "OverconstrainedError",
 				});
 			}
+
 			return stream;
 		});
+
 		await expect(
 			openMicrophone(
 				getUserMedia,
@@ -165,6 +187,7 @@ describe("media devices", () => {
 				"unplugged",
 			),
 		).resolves.toBe(stream);
+
 		expect(getUserMedia).toHaveBeenCalledTimes(2);
 	});
 
@@ -172,6 +195,7 @@ describe("media devices", () => {
 		const getUserMedia = vi.fn(async () => {
 			throw Object.assign(new Error("denied"), { name: "NotAllowedError" });
 		});
+
 		await expect(
 			openMicrophone(
 				getUserMedia,
@@ -179,6 +203,7 @@ describe("media devices", () => {
 				"mic-2",
 			),
 		).rejects.toMatchObject({ name: "NotAllowedError" });
+
 		expect(getUserMedia).toHaveBeenCalledTimes(1);
 	});
 });
@@ -190,14 +215,18 @@ describe("experiments", () => {
 
 	it("marks enabled experiments and toggles them in the synced list", async () => {
 		expect(experimentViews(["split-pane-v1"], defs)[0]?.enabled).toBe(true);
+
 		let experiments: string[] = ["other-v2"];
+
 		const preferences = {
 			client: () => ({ experiments }) as never,
 			setClient: vi.fn(async (change: { experiments?: string[] }) => {
 				experiments = change.experiments ?? experiments;
+
 				return true;
 			}),
 		};
+
 		await setExperiment(preferences, "split-pane-v1", true);
 		await setExperiment(preferences, "split-pane-v1", true);
 		expect(experiments).toEqual(["other-v2", "split-pane-v1"]);
@@ -207,23 +236,27 @@ describe("experiments", () => {
 	});
 });
 
-const entry = (overrides: Partial<LogEntry>): LogEntry => ({
-	atMs: Date.UTC(2026, 9, 15, 12, 0, 0),
-	level: "info",
-	scope: "voice",
-	message: "joined",
-	data: undefined,
-	...overrides,
-});
+const entry = (overrides: Partial<LogEntry>): LogEntry => {
+	return {
+		atMs: Date.UTC(2026, 9, 15, 12, 0, 0),
+		level: "info",
+		scope: "voice",
+		message: "joined",
+		data: undefined,
+		...overrides,
+	};
+};
 
 describe("logs and diagnostics", () => {
 	it("turns log entries into page lines and copyable text", () => {
 		const line = toLogLine(entry({ level: "warn", data: { code: "Gone" } }));
+
 		expect(line).toMatchObject({
 			level: "warn",
 			scope: "voice",
 			message: 'joined {"code":"Gone"}',
 		});
+
 		expect(formatLogs([entry({})])).toContain("[voice] joined");
 	});
 
@@ -233,6 +266,7 @@ describe("logs and diagnostics", () => {
 			entry({ level: "warn" }),
 			entry({ level: "error" }),
 		]);
+
 		expect(section.fields).toContainEqual({
 			kind: "value",
 			label: "Warnings and errors",
@@ -249,11 +283,13 @@ describe("logs and diagnostics", () => {
 			resolveNode: async () => "hel-1 (eu-north)",
 			resolvePds: async () => "pds.example",
 		});
+
 		expect(account.fields).toContainEqual({
 			kind: "value",
 			label: "PDS host",
 			value: "pds.example",
 		});
+
 		const text = formatDiagnostics([
 			account,
 			{
@@ -261,12 +297,15 @@ describe("logs and diagnostics", () => {
 				fields: [{ kind: "list", label: "Experiments", items: [] }],
 			},
 		]);
+
 		expect(text).toContain("## Account and services");
 		expect(text).toContain("PDS host:");
 		expect(text).toContain("Live node:");
+
 		expect(text).toContain(
 			"hel-1 (eu-north) via https://spaces-api.colibri.test",
 		);
+
 		expect(text).toContain("Experiments:\n  - None");
 	});
 });
@@ -310,6 +349,7 @@ describe("release notes", () => {
 
 	it("keeps only what applies to this platform and drops empty releases", () => {
 		const web = releaseNotesFor(notes, "web", "en-GB");
+
 		expect(web).toHaveLength(1);
 		expect(web[0]?.entries.map((item) => item.title)).toEqual(["Everywhere"]);
 		expect(web[0]?.date).toBe("1 October 2026");
@@ -320,6 +360,7 @@ describe("release notes", () => {
 		expect(sniffReleasePlatform("Mozilla (Linux; Android 15)", 5)).toBe(
 			"android",
 		);
+
 		expect(sniffReleasePlatform("Macintosh; Intel Mac OS X", 5)).toBe("ios");
 		expect(sniffReleasePlatform("Macintosh; Intel Mac OS X", 0)).toBe("macos");
 		expect(formatReleaseDate("soon")).toBe("soon");
@@ -341,14 +382,17 @@ describe("supporter link", () => {
 					}),
 				),
 		);
+
 		const account = await fetchSupporterAccount("did:plc:viewer", {
 			resolvePds: async () => "labeler.example",
 			fetcher: fetcher as typeof fetch,
 		});
+
 		expect(account).toEqual({
 			account: "lou",
 			verifiedAt: "2026-10-12T10:00:00.000Z",
 		});
+
 		expect(String(fetcher.mock.calls[0]?.[0])).toContain(
 			"https://labeler.example/xrpc/com.atproto.repo.getRecord?",
 		);
@@ -360,25 +404,29 @@ describe("supporter link", () => {
 			fetcher: (async () =>
 				new Response("{}", { status: 400 })) as unknown as typeof fetch,
 		});
+
 		expect(account).toBeNull();
 		expect(parseAttestation({ platform: "opencollective" })).toBeNull();
 	});
 });
 
 describe("nodeNameAt", () => {
-	const answering = (headers: Record<string, string>) =>
-		vi.fn(
+	const answering = (headers: Record<string, string>) => {
+		return vi.fn(
 			async () => new Response("{}", { headers }),
 		) as unknown as typeof fetch;
+	};
 
 	it("reads the node and region a response names", async () => {
 		const fetchImpl = answering({
 			"colibri-node": "hel-1",
 			"colibri-node-region": "eu-north",
 		});
+
 		await expect(
 			nodeNameAt("https://spaces-api.colibri.test", fetchImpl),
 		).resolves.toBe("hel-1 (eu-north)");
+
 		expect(fetchImpl).toHaveBeenCalledWith(
 			new URL("https://spaces-api.colibri.test/health"),
 			expect.anything(),

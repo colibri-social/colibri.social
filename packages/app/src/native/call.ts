@@ -28,14 +28,18 @@ type AndroidCallBridge = {
 
 const ACTION_EVENT = "colibri-call-action";
 
-const isAction = (value: unknown): value is NativeCallAction =>
-	value === "mute" || value === "leave" || value === "open";
+const isAction = (value: unknown): value is NativeCallAction => {
+	return value === "mute" || value === "leave" || value === "open";
+};
 
 const androidCallPort = (): NativeCallPort | undefined => {
 	if (typeof window === "undefined") return undefined;
+
 	const bridge = (window as unknown as { __colibriCall?: AndroidCallBridge })
 		.__colibriCall;
+
 	if (!bridge) return undefined;
+
 	return {
 		start: (info) => bridge.start(JSON.stringify(info)),
 		update: (info) => bridge.update(JSON.stringify(info)),
@@ -43,9 +47,12 @@ const androidCallPort = (): NativeCallPort | undefined => {
 		onAction: (listener) => {
 			const handle = (event: Event) => {
 				const detail = (event as CustomEvent<unknown>).detail;
+
 				if (isAction(detail)) listener(detail);
 			};
+
 			window.addEventListener(ACTION_EVENT, handle);
+
 			return () => window.removeEventListener(ACTION_EVENT, handle);
 		},
 	};
@@ -61,14 +68,19 @@ export const installNativeCall = (
 	voice: VoiceController = defaultVoice,
 ) => {
 	if (!port) return () => {};
+
 	return createRoot((dispose) => {
 		const describe = (): NativeCallInfo | undefined => {
 			const call = voice.current();
+
 			if (!call) return undefined;
+
 			const community = data.spaceByKey(call.space);
+
 			const channel = community
 				? data.space(community).channelBySlug(skeyOf(call.channel))
 				: undefined;
+
 			return {
 				title: channel?.name ?? FALLBACK_TITLE,
 				subtitle: community?.name ?? "",
@@ -84,11 +96,15 @@ export const installNativeCall = (
 			on(describe, (info) => {
 				if (!info) {
 					if (running) port.stop();
+
 					running = false;
+
 					return;
 				}
+
 				if (running) port.update(info);
 				else port.start(info);
+
 				running = true;
 			}),
 		);
@@ -101,6 +117,7 @@ export const installNativeCall = (
 
 		onCleanup(() => {
 			release();
+
 			if (running) port.stop();
 		});
 

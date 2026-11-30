@@ -10,16 +10,20 @@ import { inviteFallbackTemplate, inviteTemplate } from "@/lib/og/templates";
 
 export const GET: APIRoute = ({ params }) => {
 	const target = parseInvite(params.invite);
+
 	return respondOg(
 		`invite:${target ? invitePath(target) : ""}`,
 		TTL.live,
 		async () => {
 			const preview = target ? await getInvitationPreview(target) : null;
+
 			if (!preview?.active) return null;
+
 			const [picture, banner] = await Promise.all([
 				preview.picture ? remoteImage(preview.picture, 320, 320) : null,
 				preview.banner ? remoteImage(preview.banner, 1200, 250) : null,
 			]);
+
 			return inviteTemplate({
 				name: preview.name,
 				picture,

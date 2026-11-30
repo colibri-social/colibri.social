@@ -63,25 +63,27 @@ const iconSwapKeyframes: Keyframe[] = [
 	{ transform: "scale(1)", opacity: 1, filter: "blur(0px)" },
 ];
 
-const ToastIcon = (props: { type: ToastType }) => (
-	<Switch>
-		<Match when={props.type === "success"}>
-			<CheckCircleIcon class="size-5 text-success" />
-		</Match>
-		<Match when={props.type === "error"}>
-			<DangerCircleIcon class="size-5 text-destructive" />
-		</Match>
-		<Match when={props.type === "warning"}>
-			<DangerTriangleIcon class="size-5 text-warning" />
-		</Match>
-		<Match when={props.type === "info"}>
-			<InfoCircleIcon class="size-5 text-info" />
-		</Match>
-		<Match when={props.type === "loading"}>
-			<Spinner size={20} class="text-muted-foreground" />
-		</Match>
-	</Switch>
-);
+const ToastIcon = (props: { type: ToastType }) => {
+	return (
+		<Switch>
+			<Match when={props.type === "success"}>
+				<CheckCircleIcon class="size-5 text-success" />
+			</Match>
+			<Match when={props.type === "error"}>
+				<DangerCircleIcon class="size-5 text-destructive" />
+			</Match>
+			<Match when={props.type === "warning"}>
+				<DangerTriangleIcon class="size-5 text-warning" />
+			</Match>
+			<Match when={props.type === "info"}>
+				<InfoCircleIcon class="size-5 text-info" />
+			</Match>
+			<Match when={props.type === "loading"}>
+				<Spinner size={20} class="text-muted-foreground" />
+			</Match>
+		</Switch>
+	);
+};
 
 type ToastItemContext = {
 	platform: Accessor<ToasterPlatform>;
@@ -111,22 +113,40 @@ const ToastItem = (props: {
 	let iconHost: HTMLSpanElement | undefined;
 	let content: HTMLDivElement | undefined;
 
-	const mobile = () => ctx.platform() === "mobile";
-	const direction = () => (mobile() ? 1 : -1);
-	const card = () => !!record.description || height() > PILL_MAX_HEIGHT;
-	const hiddenBehind = () =>
-		!record.dismissed && ctx.index() >= ctx.visibleToasts();
-	const collapsedBehind = () => !ctx.expanded() && ctx.index() > 0;
+	const mobile = () => {
+		return ctx.platform() === "mobile";
+	};
+
+	const direction = () => {
+		return mobile() ? 1 : -1;
+	};
+
+	const card = () => {
+		return !!record.description || height() > PILL_MAX_HEIGHT;
+	};
+
+	const hiddenBehind = () => {
+		return !record.dismissed && ctx.index() >= ctx.visibleToasts();
+	};
+
+	const collapsedBehind = () => {
+		return !ctx.expanded() && ctx.index() > 0;
+	};
 
 	onMount(() => {
 		if (!content) return;
+
 		const measure = () => {
 			const next = content?.offsetHeight ?? 0;
+
 			setOwnHeight(next);
 			ctx.setHeight(record.id, next);
 		};
+
 		measure();
+
 		const observer = new ResizeObserver(measure);
+
 		observer.observe(content);
 		onCleanup(() => observer.disconnect());
 		requestAnimationFrame(() => requestAnimationFrame(() => setMounted(true)));
@@ -137,6 +157,7 @@ const ToastItem = (props: {
 			() => record.version,
 			() => {
 				ctx.announce(record);
+
 				if (record.type === "success") haptics.notification("success");
 				else if (record.type === "error") haptics.notification("error");
 				else if (record.type === "warning") haptics.notification("warning");
@@ -149,6 +170,7 @@ const ToastItem = (props: {
 			() => record.type,
 			() => {
 				const glyph = iconHost?.firstElementChild ?? undefined;
+
 				playKeyframes(glyph, iconSwapKeyframes, {
 					duration: 220,
 					easing: "cubic-bezier(0.2, 0, 0, 1)",
@@ -163,18 +185,24 @@ const ToastItem = (props: {
 			() => [record.version, record.duration, record.dismissed] as const,
 			([, duration, dismissed]) => {
 				if (dismissed || !Number.isFinite(duration)) return;
+
 				let remaining = duration;
 				let startedAt = 0;
 				let timer: ReturnType<typeof setTimeout> | undefined;
+
 				const stop = () => {
 					if (timer === undefined) return;
+
 					clearTimeout(timer);
 					timer = undefined;
 					remaining -= performance.now() - startedAt;
 				};
+
 				const start = () => {
 					if (timer !== undefined) return;
+
 					startedAt = performance.now();
+
 					timer = setTimeout(
 						() => {
 							timer = undefined;
@@ -184,10 +212,12 @@ const ToastItem = (props: {
 						Math.max(0, remaining),
 					);
 				};
+
 				createEffect(() => {
 					if (ctx.paused() || dragging()) stop();
 					else start();
 				});
+
 				onCleanup(() => {
 					if (timer !== undefined) clearTimeout(timer);
 				});
@@ -200,8 +230,10 @@ const ToastItem = (props: {
 			() => record.dismissed,
 			(dismissed) => {
 				if (!dismissed) return;
+
 				const wait = (record.swiped ? SWIPE_EXIT_MS : EXIT_MS) * motionScale();
 				const timer = setTimeout(() => removeToast(record.id), wait);
+
 				onCleanup(() => clearTimeout(timer));
 			},
 		),
@@ -216,15 +248,20 @@ const ToastItem = (props: {
 	let axis: "x" | "y" | undefined;
 	const [exitVector, setExitVector] = createSignal({ x: 1, y: 0 });
 
-	const allowsAxis = (next: "x" | "y") => mobile() || next === "x";
+	const allowsAxis = (next: "x" | "y") => {
+		return mobile() || next === "x";
+	};
+
 	const dismisses = (along: number) => {
 		if (along === 0) return false;
 		if (axis === "y") return along < 0;
+
 		return mobile() || along < 0;
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
 		if (event.button !== 0 || record.dismissed) return;
+
 		pointerId = event.pointerId;
 		startX = event.clientX;
 		startY = event.clientY;
@@ -235,38 +272,54 @@ const ToastItem = (props: {
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (pointerId !== event.pointerId) return;
+
 		const dx = event.clientX - startX;
 		const dy = event.clientY - startY;
+
 		if (!dragging()) {
 			if (Math.hypot(dx, dy) < SWIPE_SLOP) return;
+
 			const next = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+
 			if (!allowsAxis(next)) {
 				pointerId = undefined;
+
 				return;
 			}
+
 			axis = next;
 			setDragging(true);
 			ctx.setSwiping(true);
+
 			try {
 				(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 			} catch {}
 		}
+
 		const along = axis === "x" ? dx : dy;
 		const distance = dismisses(along) ? along : along * RUBBER_BAND;
+
 		setSwipe(axis === "x" ? { x: distance, y: 0 } : { x: 0, y: distance });
 	};
 
 	const finishDrag = (event: PointerEvent, cancelled: boolean) => {
 		if (pointerId !== event.pointerId) return;
+
 		pointerId = undefined;
+
 		if (!dragging()) return;
+
 		swallowClick = true;
+
 		const along =
 			axis === "x" ? event.clientX - startX : event.clientY - startY;
+
 		const elapsed = Math.max(1, performance.now() - startedAt);
 		const velocity = Math.abs(along) / elapsed;
+
 		setDragging(false);
 		ctx.setSwiping(false);
+
 		if (
 			!cancelled &&
 			dismisses(along) &&
@@ -275,14 +328,18 @@ const ToastItem = (props: {
 			setExitVector(
 				axis === "x" ? { x: Math.sign(along), y: 0 } : { x: 0, y: -1 },
 			);
+
 			dismissToast(record.id, true);
+
 			return;
 		}
+
 		setSwipe({ x: 0, y: 0 });
 	};
 
 	const onClickCapture = (event: MouseEvent) => {
 		if (!swallowClick) return;
+
 		swallowClick = false;
 		event.preventDefault();
 		event.stopPropagation();
@@ -290,49 +347,68 @@ const ToastItem = (props: {
 
 	const exitTransform = () => {
 		if (!record.swiped) return undefined;
+
 		const vector = exitVector();
+
 		if (vector.y < 0) return "translate3d(0, calc(-100% - 24px), 0)";
+
 		const sign = vector.x < 0 ? "-" : "";
+
 		return `translate3d(calc(${sign}100% ${sign ? "-" : "+"} 24px), 0, 0)`;
 	};
 
 	const transform = () => {
 		const exit = exitTransform();
+
 		if (record.dismissed && exit) return exit;
+
 		const { x, y } = swipe();
+
 		if (!mounted()) {
 			return `translate3d(0, ${-direction() * 100}%, 0)`;
 		}
+
 		const lift = ctx.expanded()
 			? direction() * ctx.offset()
 			: direction() * Math.min(ctx.index(), ctx.visibleToasts()) * PEEK;
+
 		const scale = ctx.expanded()
 			? 1
 			: 1 - Math.min(ctx.index(), ctx.visibleToasts()) * SCALE_STEP;
+
 		const shrink = record.dismissed && !record.swiped ? 0.96 : 1;
+
 		return `translate3d(${x}px, ${lift + y}px, 0) scale(${scale * shrink})`;
 	};
 
 	const opacity = () => {
 		if (!mounted() || record.dismissed || hiddenBehind()) return 0;
+
 		return 1;
 	};
 
 	const transition = () => {
 		if (dragging()) return "none";
+
 		const scale = motionScale();
+
 		if (record.dismissed) {
 			const ms = (record.swiped ? SWIPE_EXIT_MS : EXIT_MS) * scale;
+
 			return `transform ${ms}ms cubic-bezier(0.4, 0, 1, 1), opacity ${ms}ms cubic-bezier(0.4, 0, 1, 1), filter ${ms}ms cubic-bezier(0.4, 0, 1, 1)`;
 		}
+
 		const ms = LAYOUT_MS * scale;
+
 		if (prefersReducedMotion()) return `opacity ${ms}ms ${LAYOUT_EASE}`;
+
 		return `transform ${ms}ms ${LAYOUT_EASE}, opacity ${ms}ms ${LAYOUT_EASE}, height ${ms}ms ${LAYOUT_EASE}`;
 	};
 
 	const shownHeight = () => {
 		if (height() === 0) return undefined;
 		if (collapsedBehind()) return `${ctx.frontHeight() || height()}px`;
+
 		return `${height()}px`;
 	};
 
@@ -450,11 +526,13 @@ const ToastItem = (props: {
 													data-toast-action=""
 													onClick={(event) => {
 														action().onClick?.(event);
+
 														if (
 															action().dismiss !== false &&
 															!event.defaultPrevented
-														)
+														) {
 															dismissToast(record.id);
+														}
 													}}
 													class={cx(
 														"flex h-8 shrink-0 cursor-pointer items-center rounded-control px-3 text-sm font-semibold whitespace-nowrap text-primary-highlight outline-none",
@@ -478,13 +556,25 @@ const ToastItem = (props: {
 	);
 };
 
-const isDocumentHidden = () =>
-	typeof document !== "undefined" && document.visibilityState === "hidden";
+const isDocumentHidden = () => {
+	return (
+		typeof document !== "undefined" && document.visibilityState === "hidden"
+	);
+};
 
 export const Toaster = (props: ToasterProps) => {
-	const platform = () => props.platform ?? "desktop";
-	const visibleToasts = () => props.visibleToasts ?? 3;
-	const gap = () => props.gap ?? 8;
+	const platform = () => {
+		return props.platform ?? "desktop";
+	};
+
+	const visibleToasts = () => {
+		return props.visibleToasts ?? 3;
+	};
+
+	const gap = () => {
+		return props.gap ?? 8;
+	};
+
 	const [heights, setHeights] = createSignal<Record<string, number>>({});
 	const [hovered, setHovered] = createSignal(false);
 	const [focusWithin, setFocusWithin] = createSignal(false);
@@ -497,6 +587,7 @@ export const Toaster = (props: ToasterProps) => {
 	let list: HTMLOListElement | undefined;
 
 	const ordered = createMemo(() => [...toastState.toasts].reverse());
+
 	const active = createMemo(() =>
 		ordered().filter((record) => !record.dismissed),
 	);
@@ -505,43 +596,60 @@ export const Toaster = (props: ToasterProps) => {
 		if (active().length <= 1) setTapExpanded(false);
 	});
 
-	const expanded = () =>
-		active().length > 1 &&
-		(hovered() || focusWithin() || tapExpanded() || swiping());
+	const expanded = () => {
+		return (
+			active().length > 1 &&
+			(hovered() || focusWithin() || tapExpanded() || swiping())
+		);
+	};
 
-	const revealed = () => hovered() || focusWithin();
+	const revealed = () => {
+		return hovered() || focusWithin();
+	};
 
-	const paused = () =>
-		hovered() ||
-		focusWithin() ||
-		tapExpanded() ||
-		swiping() ||
-		pressed() ||
-		hidden();
+	const paused = () => {
+		return (
+			hovered() ||
+			focusWithin() ||
+			tapExpanded() ||
+			swiping() ||
+			pressed() ||
+			hidden()
+		);
+	};
 
-	const heightOf = (record: ToastRecord) => heights()[String(record.id)] ?? 0;
+	const heightOf = (record: ToastRecord) => {
+		return heights()[String(record.id)] ?? 0;
+	};
 
 	const frontHeight = () => {
 		const front = active()[0];
+
 		return front ? heightOf(front) : 0;
 	};
 
 	const offsetFor = (index: number) => {
 		let total = 0;
 		const items = active();
+
 		for (let i = 0; i < Math.min(index, items.length); i++) {
 			total += heightOf(items[i]) + gap();
 		}
+
 		return total;
 	};
 
 	const listHeight = () => {
 		const items = active().slice(0, visibleToasts());
+
 		if (items.length === 0) return 0;
-		if (expanded())
+
+		if (expanded()) {
 			return (
 				offsetFor(items.length - 1) + heightOf(items.at(-1) as ToastRecord)
 			);
+		}
+
 		return frontHeight() + (items.length - 1) * PEEK;
 	};
 
@@ -559,7 +667,9 @@ export const Toaster = (props: ToasterProps) => {
 			(ids) => {
 				setHeights((current) => {
 					const next: Record<string, number> = {};
+
 					for (const id of ids) if (id in current) next[id] = current[id];
+
 					return next;
 				});
 			},
@@ -568,32 +678,47 @@ export const Toaster = (props: ToasterProps) => {
 
 	const announce = (record: ToastRecord) => {
 		if (!record.announce) return;
+
 		const setter = record.type === "error" ? setAlertText : setPoliteText;
+
 		setter("");
 		requestAnimationFrame(() => setter(record.announce));
 	};
 
 	onMount(() => {
-		const onVisibility = () => setHidden(isDocumentHidden());
+		const onVisibility = () => {
+			return setHidden(isDocumentHidden());
+		};
+
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (!event.altKey || event.code !== "KeyT" || !list) return;
+
 			event.preventDefault();
+
 			const target =
 				list.querySelector<HTMLElement>(`li[data-front] ${INTERACTIVE}`) ??
 				list;
+
 			target.focus();
 		};
+
 		const onOutsidePointer = (event: PointerEvent) => {
 			if (!tapExpanded() || !list) return;
 			if (event.target instanceof Node && list.contains(event.target)) return;
+
 			setTapExpanded(false);
 		};
-		const onRelease = () => setPressed(false);
+
+		const onRelease = () => {
+			return setPressed(false);
+		};
+
 		document.addEventListener("visibilitychange", onVisibility);
 		window.addEventListener("keydown", onKeyDown);
 		document.addEventListener("pointerdown", onOutsidePointer, true);
 		document.addEventListener("pointerup", onRelease, true);
 		document.addEventListener("pointercancel", onRelease, true);
+
 		onCleanup(() => {
 			document.removeEventListener("visibilitychange", onVisibility);
 			window.removeEventListener("keydown", onKeyDown);
@@ -605,31 +730,44 @@ export const Toaster = (props: ToasterProps) => {
 
 	const onListClick = (event: MouseEvent) => {
 		if (platform() !== "mobile" || active().length <= 1) return;
+
 		const target = event.target as Element | null;
+
 		if (target?.closest(INTERACTIVE)) return;
+
 		setTapExpanded((current) => !current);
 	};
 
 	const onListKeyDown = (event: KeyboardEvent) => {
 		if (event.key !== "Escape") return;
+
 		const item = (
 			document.activeElement as Element | null
 		)?.closest<HTMLElement>("li[data-toast]");
+
 		const front = active()[0];
+
 		if (!item && !front) return;
+
 		event.preventDefault();
 		event.stopPropagation();
+
 		const index = item ? Number(item.dataset.index) : 0;
 		const record = active()[index] ?? front;
+
 		if (record) dismissToast(record.id);
+
 		list?.focus();
 	};
 
 	const indexFor = (record: ToastRecord) => {
 		let last = 0;
+
 		return createMemo(() => {
 			const index = active().indexOf(record);
+
 			if (index >= 0) last = index;
+
 			return last;
 		});
 	};
@@ -663,10 +801,12 @@ export const Toaster = (props: ToasterProps) => {
 					}}
 					onFocusIn={(event) => {
 						const target = event.target as Element;
+
 						if (target.matches(":focus-visible")) setFocusWithin(true);
 					}}
 					onFocusOut={(event) => {
 						const next = event.relatedTarget as Node | null;
+
 						if (!next || !list?.contains(next)) setFocusWithin(false);
 					}}
 					onClick={onListClick}
@@ -685,6 +825,7 @@ export const Toaster = (props: ToasterProps) => {
 					<For each={ordered()}>
 						{(record) => {
 							const index = indexFor(record);
+
 							return (
 								<ToastItem
 									record={record}

@@ -10,24 +10,30 @@ const MEMBER = "did:plc:member" as Did;
 const KEK = "at://did:plc:hq/blue.moji.collection.item/kek";
 const OWL = "at://did:plc:hq/blue.moji.collection.item/owl";
 
-const emojiFacet = (byteStart: number, byteEnd: number, uri: string) => ({
-	index: { byteStart, byteEnd },
-	features: [{ $type: "social.colibri.beta.richtext.facet#customEmoji", uri }],
-});
+const emojiFacet = (byteStart: number, byteEnd: number, uri: string) => {
+	return {
+		index: { byteStart, byteEnd },
+		features: [
+			{ $type: "social.colibri.beta.richtext.facet#customEmoji", uri },
+		],
+	};
+};
 
-const served = (overrides: Record<string, unknown> = {}) => ({
-	channel: THREAD,
-	rkey: "r2",
-	author: MEMBER,
-	text: "hello there",
-	attachmentCount: 0,
-	forward: false,
-	createdAt: "2026-10-20T10:00:00.000Z",
-	...overrides,
-});
+const served = (overrides: Record<string, unknown> = {}) => {
+	return {
+		channel: THREAD,
+		rkey: "r2",
+		author: MEMBER,
+		text: "hello there",
+		attachmentCount: 0,
+		forward: false,
+		createdAt: "2026-10-20T10:00:00.000Z",
+		...overrides,
+	};
+};
 
-const thread = (lastMessage?: unknown): ThreadView =>
-	({
+const thread = (lastMessage?: unknown): ThreadView => {
+	return {
 		space: THREAD,
 		channel: "at://did:plc:hq/social.colibri.channel/c1",
 		community: "did:plc:hq",
@@ -39,17 +45,19 @@ const thread = (lastMessage?: unknown): ThreadView =>
 		participants: [MEMBER],
 		viewer: {},
 		...(lastMessage === undefined ? {} : { lastMessage }),
-	}) as unknown as ThreadView;
+	} as unknown as ThreadView;
+};
 
-const live = (overrides: Partial<ChannelSummary> = {}): ChannelSummary =>
-	({
+const live = (overrides: Partial<ChannelSummary> = {}): ChannelSummary => {
+	return {
 		channel: THREAD,
 		rkey: "r3",
 		author: VIEWER,
 		text: "newer",
 		createdAt: "2026-10-20T11:00:00.000Z",
 		...overrides,
-	}) as ChannelSummary;
+	} as ChannelSummary;
+};
 
 const member = {
 	actor: {
@@ -64,18 +72,20 @@ const member = {
 
 const sources = (
 	overrides: Partial<ThreadPreviewSources> = {},
-): ThreadPreviewSources => ({
-	viewer: { did: VIEWER, handle: "viewer.test", displayName: "Lou" },
-	member: (did) => (did === MEMBER ? member : undefined),
-	live: () => undefined,
-	emoji: (feature: Facet["features"][number]) =>
-		"uri" in feature && feature.uri === KEK
-			? { name: "kek", src: "https://cdn.test/kek.webp" }
-			: "uri" in feature && feature.uri === OWL
-				? { name: "", src: "" }
-				: undefined,
-	...overrides,
-});
+): ThreadPreviewSources => {
+	return {
+		viewer: { did: VIEWER, handle: "viewer.test", displayName: "Lou" },
+		member: (did) => (did === MEMBER ? member : undefined),
+		live: () => undefined,
+		emoji: (feature: Facet["features"][number]) =>
+			"uri" in feature && feature.uri === KEK
+				? { name: "kek", src: "https://cdn.test/kek.webp" }
+				: "uri" in feature && feature.uri === OWL
+					? { name: "", src: "" }
+					: undefined,
+		...overrides,
+	};
+};
 
 describe("servedThreadSummary", () => {
 	it("reads the served last message", () => {
@@ -105,6 +115,7 @@ describe("servedThreadSummary", () => {
 	it("ignores a malformed field", () => {
 		expect(servedThreadSummary(thread({ text: 4 }))).toBeUndefined();
 		expect(servedThreadSummary(thread("hello"))).toBeUndefined();
+
 		expect(
 			servedThreadSummary(thread(served({ facets: "nope" }))),
 		).toBeUndefined();
@@ -209,6 +220,7 @@ describe("threadPreview", () => {
 			),
 			sources(),
 		);
+
 		expect(preview?.parts).toEqual([
 			"hi ",
 			{ name: "kek", src: "https://cdn.test/kek.webp" },
@@ -228,6 +240,7 @@ describe("threadPreview", () => {
 				emoji: () => ({ name: "", src: "", pending: true }),
 			}),
 		);
+
 		expect(preview?.parts).toEqual([
 			"hi ",
 			{ name: "", src: "", pending: true },

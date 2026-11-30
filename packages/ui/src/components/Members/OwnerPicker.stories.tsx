@@ -13,6 +13,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const members: MemberIdentityData[] = [
@@ -44,6 +45,7 @@ const onTransfer = fn();
 const TransferScreen = (props: { members?: MemberIdentityData[] }) => {
 	const [owner, setOwner] = createSignal<string>();
 	const [understood, setUnderstood] = createSignal(false);
+
 	return (
 		<div class="flex min-h-dvh flex-col gap-4 bg-popover p-4 text-foreground">
 			<p class="m-0 rounded-control-lg border border-destructive bg-destructive/15 p-4 text-sm text-pretty text-muted-foreground">
@@ -74,7 +76,9 @@ const TransferScreen = (props: { members?: MemberIdentityData[] }) => {
 	);
 };
 
-const options = () => screen.queryAllByRole("option");
+const options = () => {
+	return screen.queryAllByRole("option");
+};
 
 export const OwnershipTransfer: Story = {
 	render: () => <TransferScreen />,
@@ -82,58 +86,76 @@ export const OwnershipTransfer: Story = {
 		const canvas = within(canvasElement);
 		const input = canvas.getByRole("combobox", { name: "New owner" });
 		const transfer = canvas.getByRole("button", { name: "Transfer ownership" });
+
 		await step("Results exclude the owner and bots", async () => {
 			await userEvent.type(input, "k");
 			await waitFor(() => expect(options().length).toBe(3));
+
 			const names = options().map((option) => option.textContent);
+
 			await expect(names.join(" ")).toContain("Kris");
 			await expect(names.join(" ")).toContain("Kim");
 			await expect(names.join(" ")).not.toContain("Kitbot");
 			await userEvent.clear(input);
 			await userEvent.type(input, "lou");
+
 			await waitFor(() =>
 				expect(
 					document.querySelector("[data-owner-picker-empty]"),
 				).toHaveTextContent('No members match "lou".'),
 			);
 		});
+
 		await step("Keyboard picks a member by handle", async () => {
 			await userEvent.clear(input);
 			await userEvent.type(input, "@kim.ex");
 			await waitFor(() => expect(options().length).toBe(1));
 			await userEvent.keyboard("{ArrowDown}{Enter}");
+
 			const selected = await waitFor(() => {
 				const card = canvasElement.querySelector<HTMLElement>(
 					"[data-owner-picker-selected]",
 				);
+
 				if (!card) throw new Error("no selection");
+
 				return card;
 			});
+
 			await expect(selected.dataset.ownerPickerSelected).toBe("did:plc:kim");
 			await expect(selected).toHaveTextContent("@kim.example.com");
+
 			const avatar = selected.querySelector<HTMLElement>(
 				"[data-member-identity] > *",
 			) as HTMLElement;
+
 			const cardBox = selected.getBoundingClientRect();
 			const avatarBox = avatar.getBoundingClientRect();
+
 			await expect(
 				Math.abs(avatarBox.top - cardBox.top - (avatarBox.left - cardBox.left)),
 			).toBeLessThanOrEqual(0.5);
+
 			await expect(transfer).toBeDisabled();
 		});
+
 		await step("Consent enables the transfer", async () => {
 			await userEvent.click(
 				canvas.getByRole("checkbox", {
 					name: "I understand that this action can't be undone",
 				}),
 			);
+
 			await expect(transfer).toBeEnabled();
 			await userEvent.click(transfer);
 			await expect(onTransfer).toHaveBeenLastCalledWith("did:plc:kim");
 		});
+
 		await step("Change clears the pick and refocuses search", async () => {
 			await userEvent.click(canvas.getByRole("button", { name: /^Change/ }));
+
 			const search = await canvas.findByRole("combobox", { name: "New owner" });
+
 			await waitFor(() => expect(search).toHaveFocus());
 			await expect(transfer).toBeDisabled();
 		});
@@ -146,7 +168,9 @@ export const NoOneElse: Story = {
 		const input = within(canvasElement).getByRole("combobox", {
 			name: "New owner",
 		});
+
 		await userEvent.type(input, "a");
+
 		await waitFor(() =>
 			expect(
 				document.querySelector("[data-owner-picker-empty]"),

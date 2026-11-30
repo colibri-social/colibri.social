@@ -32,9 +32,12 @@ export type OsNotifier = {
 export const targetOf = (notification: {
 	channel: string;
 	thread?: string;
-}): string => notification.thread ?? notification.channel;
+}): string => {
+	return notification.thread ?? notification.channel;
+};
 
-export const joinedBody = (notification: OsNotification): string =>
-	notification.subtitle
+export const joinedBody = (notification: OsNotification): string => {
+	return notification.subtitle
 		? `${notification.subtitle}\n${notification.body}`
 		: notification.body;
+};

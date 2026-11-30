@@ -16,9 +16,11 @@ afterEach(() => {
 it("shows new log lines and switches detailed logging", async () => {
 	await mountPage(() => <LogsPage platform="mobile" />);
 	createLogger("settings-test").warn("the page sees this line");
+
 	await expect
 		.element(page.getByText("the page sees this line", { exact: false }))
 		.toBeVisible();
+
 	await userEvent.click(page.getByText("Detailed logging"));
 	await expect.poll(() => isVerboseLogging()).toBe(true);
 });

@@ -17,10 +17,12 @@ const FAILURES_UNTIL_DEAD = 3;
 export const RESUME_GRACE_MS = 30_000;
 const HARD_CODES = new Set<ColibriErrorCode>(["ExpiredToken", "InvalidToken"]);
 const SOFT_CODES = new Set<ColibriErrorCode>(["AuthRequired"]);
+
 const REFRESH_REFUSED_CODES = new Set<ColibriErrorCode>([
 	"OAuthConfigRejected",
 	"OAuthGrantExpired",
 ]);
+
 const MINT_LXM = "com.atproto.server.getServiceAuth";
 
 export const endsSession = (code: ColibriErrorCode): boolean => {
@@ -48,10 +50,13 @@ export type SessionHealth = {
 
 const dpopCode = async (res: Response): Promise<string | undefined> => {
 	const challenge = res.headers.get("www-authenticate");
+
 	if (challenge?.startsWith("DPoP")) {
 		const fromHeader = /error="([^"]+)"/.exec(challenge)?.[1];
+
 		if (fromHeader) return fromHeader;
 	}
+
 	try {
 		return readEnvelope(await res.clone().text()).code;
 	} catch {
@@ -68,8 +73,9 @@ export type SessionHealthOptions = {
 	online?: () => boolean;
 };
 
-const browserOnline = (): boolean =>
-	typeof navigator === "undefined" || navigator.onLine !== false;
+const browserOnline = (): boolean => {
+	return typeof navigator === "undefined" || navigator.onLine !== false;
+};
 
 export const createSessionHealth = (
 	now: () => number = Date.now,
@@ -77,10 +83,15 @@ export const createSessionHealth = (
 ): SessionHealth => {
 	const [dead, setDead] = createSignal(false);
 	const [deadCode, setDeadCode] = createSignal<ColibriErrorCode>();
+
 	const [rejectedMethods, setRejectedMethods] = createSignal<
 		ReadonlySet<string>
 	>(new Set());
-	const scopesRejected = () => rejectedMethods().size > 0;
+
+	const scopesRejected = () => {
+		return rejectedMethods().size > 0;
+	};
+
 	const online = options.online ?? browserOnline;
 	let suspended = false;
 	let failures = 0;
@@ -92,9 +103,11 @@ export const createSessionHealth = (
 
 	const markDead = (code: ColibriErrorCode) => {
 		if (suspended || dead()) return;
+
 		setDeadCode(code);
 		setDead(true);
 		log.warn("the session can no longer be used", { code });
+
 		reportError(new ColibriError({ code, severity: "warning" }), {
 			stage: "session",
 		});
@@ -102,6 +115,7 @@ export const createSessionHealth = (
 
 	const refreshSession = () => {
 		const refresh = options.refresh;
+
 		if (!refresh || refreshing) return;
 
 		const started = options.refreshDue
@@ -120,49 +134,61 @@ export const createSessionHealth = (
 				});
 			},
 		);
+
 		void refreshing.finally(() => {
 			refreshing = undefined;
 		});
 	};
 
-	const inResumeGrace = (at: number) =>
-		resumedAt !== undefined && at - resumedAt < RESUME_GRACE_MS;
+	const inResumeGrace = (at: number) => {
+		return resumedAt !== undefined && at - resumedAt < RESUME_GRACE_MS;
+	};
 
-	const refreshedRecently = (at: number) =>
-		refreshedAt !== undefined && at - refreshedAt <= FAILURE_WINDOW_MS;
+	const refreshedRecently = (at: number) => {
+		return refreshedAt !== undefined && at - refreshedAt <= FAILURE_WINDOW_MS;
+	};
 
 	const noteAuthFailure = (
 		code: ColibriErrorCode,
 		startedIn: number = refreshEpoch,
 	) => {
 		if (suspended || dead()) return;
+
 		if (HARD_CODES.has(code)) {
 			markDead(code);
+
 			return;
 		}
 
 		if (REFRESH_REFUSED_CODES.has(code)) {
 			markDead("ExpiredToken");
+
 			return;
 		}
 
 		if (!SOFT_CODES.has(code) || !online()) return;
+
 		const at = now();
+
 		if (options.refresh) {
 			if (inResumeGrace(at) || !refreshedRecently(at)) {
 				refreshSession();
+
 				return;
 			}
+
 			if (startedIn !== refreshEpoch) return;
 		} else if (inResumeGrace(at)) {
 			return;
 		}
+
 		if (failures === 0 || at - windowStartedAt > FAILURE_WINDOW_MS) {
 			failures = 1;
 			windowStartedAt = at;
 		} else {
 			failures += 1;
 		}
+
 		if (failures >= FAILURES_UNTIL_DEAD) markDead(code);
 	};
 
@@ -183,10 +209,13 @@ export const createSessionHealth = (
 		},
 		noteScopesRejected: (method) => {
 			if (suspended) return;
+
 			const current = rejectedMethods();
 			const key = method ?? UNATTRIBUTED_REJECTION;
+
 			if (current.has(key)) return;
 			if (key === UNATTRIBUTED_REJECTION && current.size > 0) return;
+
 			setRejectedMethods(new Set([...current, key]));
 			log.warn("a call was rejected for missing access", { method: key });
 			options.onScopesRejected?.(key);
@@ -194,10 +223,13 @@ export const createSessionHealth = (
 		clearScopeRejections: () => setRejectedMethods(new Set<string>()),
 		noteSessionDeleted: (cause) => {
 			const code = classifyThrown(cause).code;
+
 			if (needsReauthentication(code)) {
 				markDead(code);
+
 				return;
 			}
+
 			log.info("the saved sign-in was dropped without an auth failure", {
 				code,
 			});
@@ -205,15 +237,18 @@ export const createSessionHealth = (
 		markDead,
 		observe: (url, pending) => {
 			const startedIn = refreshEpoch;
+
 			return pending.then(
 				async (res) => {
 					if (res.ok) noteAuthSuccess();
 					else if (res.status === 401 && !url.includes(MINT_LXM)) {
 						const code = await dpopCode(res);
+
 						if (!code || !DPOP_PROOF_CODES.has(code)) {
 							noteAuthFailure("AuthRequired", startedIn);
 						}
 					}
+
 					return res;
 				},
 				(err: unknown) => {

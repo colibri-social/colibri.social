@@ -60,12 +60,15 @@ export const inviteRequestFrom = (
 	now: Date = new Date(),
 ): InviteRequest => {
 	const request: InviteRequest = {};
+
 	if (value.expiry !== "never") {
 		request.expiresAt = new Date(
 			now.getTime() + EXPIRY_MS[value.expiry],
 		).toISOString();
 	}
+
 	if (value.maxUses !== "unlimited") request.maxUses = Number(value.maxUses);
+
 	return request;
 };
 

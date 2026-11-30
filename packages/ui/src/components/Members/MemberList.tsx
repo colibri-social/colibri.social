@@ -50,8 +50,9 @@ export type MemberGroup = {
 	members: Member[];
 };
 
-const byName = (a: Member, b: Member) =>
-	a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+const byName = (a: Member, b: Member) => {
+	return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+};
 
 export const groupMembers = (
 	members: Member[],
@@ -66,8 +67,10 @@ export const groupMembers = (
 		const inRole = online
 			.filter((member) => !member.bot && member.hoistedRoleId === role.id)
 			.sort(byName);
+
 		for (const member of inRole) placed.add(member.id);
-		if (inRole.length > 0)
+
+		if (inRole.length > 0) {
 			groups.push({
 				id: `role:${role.id}`,
 				label: role.name,
@@ -75,30 +78,36 @@ export const groupMembers = (
 				role,
 				members: inRole,
 			});
+		}
 	}
 
 	const rest = online
 		.filter((member) => !member.bot && !placed.has(member.id))
 		.sort(byName);
-	if (rest.length > 0)
+
+	if (rest.length > 0) {
 		groups.push({
 			id: "online",
 			label: "Online",
 			kind: "online",
 			members: rest,
 		});
+	}
 
 	const bots = online.filter((member) => member.bot).sort(byName);
-	if (bots.length > 0)
-		groups.push({ id: "bots", label: "Bots", kind: "bots", members: bots });
 
-	if (offline.length > 0)
+	if (bots.length > 0) {
+		groups.push({ id: "bots", label: "Bots", kind: "bots", members: bots });
+	}
+
+	if (offline.length > 0) {
 		groups.push({
 			id: "offline",
 			label: "Offline",
 			kind: "offline",
 			members: [...offline].sort(byName),
 		});
+	}
 
 	return groups;
 };
@@ -149,10 +158,17 @@ const StaticMemberList = (
 };
 
 export const MemberList = (props: MemberListProps) => {
-	const variant = () => props.variant ?? "desktop";
-	const threshold = () => props.virtualizeAfter ?? MEMBER_VIRTUALIZE_AFTER;
+	const variant = () => {
+		return props.variant ?? "desktop";
+	};
+
+	const threshold = () => {
+		return props.virtualizeAfter ?? MEMBER_VIRTUALIZE_AFTER;
+	};
+
 	const virtual = createMemo<boolean>((previous) => {
 		const rows = countMemberRows(props.groups);
+
 		return previous ? rows > threshold() / 2 : rows > threshold();
 	}, false);
 

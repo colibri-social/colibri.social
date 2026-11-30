@@ -26,6 +26,7 @@ describe("placeChannel", () => {
 			categoryId: "text",
 			index: 2,
 		});
+
 		expect(next.categories[0].channels).toEqual(["photos", "files", "general"]);
 	});
 
@@ -34,6 +35,7 @@ describe("placeChannel", () => {
 			categoryId: "voice",
 			index: 1,
 		});
+
 		expect(next.categories[0].channels).toEqual(["general", "files"]);
 		expect(next.categories[2].channels).toEqual(["lounge", "photos", "call"]);
 	});
@@ -43,11 +45,14 @@ describe("placeChannel", () => {
 			categoryId: "empty",
 			index: 0,
 		});
+
 		expect(filled.categories[1].channels).toEqual(["files"]);
+
 		const loose = placeChannel(filled, "files", {
 			categoryId: null,
 			index: 0,
 		});
+
 		expect(loose.uncategorized).toEqual(["files", "rules"]);
 		expect(loose.categories[1].channels).toEqual([]);
 	});
@@ -57,6 +62,7 @@ describe("placeChannel", () => {
 			categoryId: "text",
 			index: 99,
 		});
+
 		expect(next.categories[0].channels.at(-1)).toBe("rules");
 		expect(layout.uncategorized).toEqual(["rules"]);
 	});
@@ -65,11 +71,13 @@ describe("placeChannel", () => {
 describe("placeCategory", () => {
 	it("reorders categories and keeps their channels", () => {
 		const next = placeCategory(layout, "voice", 0);
+
 		expect(next.categories.map((category) => category.id)).toEqual([
 			"voice",
 			"text",
 			"empty",
 		]);
+
 		expect(next.categories[0].channels).toEqual(["lounge", "call"]);
 	});
 
@@ -98,6 +106,7 @@ describe("stepChannel", () => {
 			categoryId: "empty",
 			index: 0,
 		});
+
 		expect(stepChannel(layout, "general", -1)).toEqual({
 			categoryId: null,
 			index: 1,
@@ -112,12 +121,16 @@ describe("stepChannel", () => {
 	it("walks every slot exactly once", () => {
 		let current = layout;
 		const visited: string[] = [];
+
 		for (;;) {
 			const slot = stepChannel(current, "rules", 1);
+
 			if (!slot) break;
+
 			current = placeChannel(current, "rules", slot);
 			visited.push(`${slot.categoryId}:${slot.index}`);
 		}
+
 		expect(visited).toEqual([
 			"text:0",
 			"text:1",
@@ -142,6 +155,7 @@ describe("stepChannel with a locked uncategorized group", () => {
 			categoryId: "text",
 			index: 0,
 		});
+
 		expect(stepChannel(looseLayout, "faq", 1, true)).toEqual({
 			categoryId: "text",
 			index: 0,
@@ -161,10 +175,12 @@ describe("edgeChannel", () => {
 			categoryId: "text",
 			index: 0,
 		});
+
 		expect(edgeChannel(layout, "photos", "end")).toEqual({
 			categoryId: "text",
 			index: 2,
 		});
+
 		expect(edgeChannel(layout, "general", "start")).toBeUndefined();
 	});
 });
@@ -175,6 +191,7 @@ describe("reconcileLayout", () => {
 			categoryId: "voice",
 			index: 0,
 		});
+
 		expect(sameLayout(reconcileLayout(candidate, layout), candidate)).toBe(
 			true,
 		);
@@ -182,6 +199,7 @@ describe("reconcileLayout", () => {
 
 	it("drops removed ids and appends new ones to their real group", () => {
 		const candidate = placeCategory(layout, "voice", 0);
+
 		const actual: ChannelLayout = {
 			uncategorized: ["rules", "welcome"],
 			categories: [
@@ -190,6 +208,7 @@ describe("reconcileLayout", () => {
 				{ id: "events", channels: [] },
 			],
 		};
+
 		expect(reconcileLayout(candidate, actual)).toEqual({
 			uncategorized: ["rules", "welcome"],
 			categories: [
@@ -207,6 +226,7 @@ describe("findChannel and positionText", () => {
 			categoryId: "voice",
 			index: 1,
 		});
+
 		expect(findChannel(layout, "missing")).toBeUndefined();
 		expect(positionText(2, 5, "Text")).toBe("position 3 of 5 in Text");
 		expect(positionText(0, 1)).toBe("position 1 of 1 outside any category");

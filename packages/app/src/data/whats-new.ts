@@ -31,6 +31,7 @@ export const pendingReleaseNote = <Note extends { version: string }>(
 
 	if (!legacy) {
 		markReleaseNoteSeen(newest.version);
+
 		return undefined;
 	}
 

@@ -24,9 +24,11 @@ const forwardRowClick = (
 ) => {
 	const target = event.target as Element | null;
 	const input = event.currentTarget.querySelector<HTMLInputElement>("input");
+
 	if (!input || !target) return;
 	if (target.closest("label, input, button, a, [data-switch-control]")) return;
 	if (input.nextElementSibling?.contains(target)) return;
+
 	input.click();
 };
 
@@ -148,6 +150,7 @@ export const NavRow = (props: NavRowProps) => {
 		"class",
 		"keywords",
 	]);
+
 	const icon = createSlot(() => local.icon);
 	const label = createSlot(() => local.label);
 	const ripple = createRipple();
@@ -462,14 +465,16 @@ export type SidebarNavProps = {
 	children: JSX.Element;
 };
 
-export const SidebarNav = (props: SidebarNavProps) => (
-	<nav
-		aria-label={props["aria-label"]}
-		class={cx("flex w-full flex-col gap-6", props.class)}
-	>
-		{props.children}
-	</nav>
-);
+export const SidebarNav = (props: SidebarNavProps) => {
+	return (
+		<nav
+			aria-label={props["aria-label"]}
+			class={cx("flex w-full flex-col gap-6", props.class)}
+		>
+			{props.children}
+		</nav>
+	);
+};
 
 export type SidebarNavSectionProps = {
 	label?: JSX.Element;

@@ -13,16 +13,21 @@ export interface XrpcFail {
 
 export type XrpcResult<T> = XrpcOk<T> | XrpcFail;
 
-export const xrpcOk = <T>(data: T, queued?: boolean): XrpcOk<T> =>
-	queued ? { ok: true, data, queued: true } : { ok: true, data };
+export const xrpcOk = <T>(data: T, queued?: boolean): XrpcOk<T> => {
+	return queued ? { ok: true, data, queued: true } : { ok: true, data };
+};
 
-export const xrpcFail = (error: ColibriError): XrpcFail => ({
-	ok: false,
-	error,
-});
+export const xrpcFail = (error: ColibriError): XrpcFail => {
+	return {
+		ok: false,
+		error,
+	};
+};
 
-export const dataOr = <T, F>(result: XrpcResult<T>, fallback: F): T | F =>
-	result.ok ? result.data : fallback;
+export const dataOr = <T, F>(result: XrpcResult<T>, fallback: F): T | F => {
+	return result.ok ? result.data : fallback;
+};
 
-export const errorOf = <T>(result: XrpcResult<T>): ColibriError | undefined =>
-	result.ok ? undefined : result.error;
+export const errorOf = <T>(result: XrpcResult<T>): ColibriError | undefined => {
+	return result.ok ? undefined : result.error;
+};

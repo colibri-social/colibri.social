@@ -22,18 +22,23 @@ type MemberLoad = {
 	update: (change: (list: MemberView[]) => MemberView[]) => void;
 };
 
-const createAccessList = <T>(fetch: () => Promise<T[]>): AccessList<T> =>
-	createRoot(() => {
+const createAccessList = <T>(fetch: () => Promise<T[]>): AccessList<T> => {
+	return createRoot(() => {
 		const [value, setValue] = createSignal<T[]>();
 		const [loading, setLoading] = createSignal(true);
 		const [error, setError] = createSignal<unknown>();
 		let generation = 0;
+
 		const refresh = async () => {
 			const current = ++generation;
+
 			setLoading(true);
+
 			try {
 				const next = await fetch();
+
 				if (current !== generation) return;
+
 				batch(() => {
 					setValue(() => next);
 					setError(undefined);
@@ -44,7 +49,9 @@ const createAccessList = <T>(fetch: () => Promise<T[]>): AccessList<T> =>
 				if (current === generation) setLoading(false);
 			}
 		};
+
 		void refresh();
+
 		return {
 			value,
 			loading,
@@ -52,10 +59,12 @@ const createAccessList = <T>(fetch: () => Promise<T[]>): AccessList<T> =>
 			refresh,
 			update: (change) => {
 				const current = value();
+
 				if (current) setValue(() => change(current));
 			},
 		};
 	});
+};
 
 export const createAccessStore = (options: {
 	source: DataSource;
@@ -72,34 +81,48 @@ export const createAccessStore = (options: {
 		fetch: () => Promise<T[]>,
 	) => {
 		const existing = lists.get(community);
+
 		if (existing) return existing;
+
 		const list = createAccessList(fetch);
+
 		lists.set(community, list);
+
 		return list;
 	};
 
-	const applications = (community: Did) =>
-		cached(applicationLists, community, () =>
+	const applications = (community: Did) => {
+		return cached(applicationLists, community, () =>
 			source.listApplications({ community, includeDismissed: true }),
 		);
+	};
+
 	const pendingApplications = (community: Did) => {
 		return (applications(community).value() ?? []).filter(
 			(entry) => !entry.dismissed,
 		).length;
 	};
-	const bans = (community: Did) =>
-		cached(banLists, community, () => source.listBans(community));
-	const invitations = (community: Did) =>
-		cached(invitationLists, community, () => source.listInvitations(community));
+
+	const bans = (community: Did) => {
+		return cached(banLists, community, () => source.listBans(community));
+	};
+
+	const invitations = (community: Did) => {
+		return cached(invitationLists, community, () =>
+			source.listInvitations(community),
+		);
+	};
 
 	source.subscribe((event) => {
 		if (event.$type !== "accessEvent") return;
+
 		const lists =
 			event.kind === "applications"
 				? applicationLists
 				: event.kind === "bans"
 					? banLists
 					: invitationLists;
+
 		void lists.get(event.community)?.refresh();
 	});
 
@@ -109,17 +132,20 @@ export const createAccessStore = (options: {
 		call: () => Promise<unknown>,
 	) => {
 		const before = list?.value();
+
 		list?.update(change);
+
 		try {
 			await call();
 		} catch (failure) {
 			if (before) list?.update(() => before);
+
 			throw failure;
 		}
 	};
 
-	const setDismissed = (community: Did, subject: Did, dismissed: boolean) =>
-		optimistic(
+	const setDismissed = (community: Did, subject: Did, dismissed: boolean) => {
+		return optimistic(
 			applicationLists.get(community),
 			(items) =>
 				items.map((entry) =>
@@ -130,6 +156,7 @@ export const createAccessStore = (options: {
 					? source.dismissApplication({ community, subject })
 					: source.undismissApplication({ community, subject }),
 		);
+	};
 
 	return {
 		applications,
@@ -138,6 +165,7 @@ export const createAccessStore = (options: {
 		invitations,
 		approve: async (community: Did, subject: Did) => {
 			let member: MemberView | undefined;
+
 			await optimistic(
 				applicationLists.get(community),
 				(items) => items.filter((entry) => entry.actor.did !== subject),
@@ -145,7 +173,9 @@ export const createAccessStore = (options: {
 					member = await source.approveApplication({ community, subject });
 				},
 			);
+
 			const admitted = member;
+
 			if (admitted) {
 				memberLoads
 					.get(community)
@@ -168,6 +198,7 @@ export const createAccessStore = (options: {
 			),
 		createInvitation: async (input: CreateInvitationInput) => {
 			const invitation = await source.createInvitation(input);
+
 			invitationLists
 				.get(input.community)
 				?.update((items) =>
@@ -175,6 +206,7 @@ export const createAccessStore = (options: {
 						? items
 						: [invitation, ...items],
 				);
+
 			return invitation;
 		},
 		deleteInvitation: (community: Did, code: string) =>

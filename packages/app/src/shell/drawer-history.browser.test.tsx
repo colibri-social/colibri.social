@@ -8,18 +8,28 @@ import { Providers } from "../providers";
 import { MobileShell } from "../shell/MobileShell";
 
 const HQ = "did:plc:colibrihqspace2a4b6c8d";
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const wait = (ms: number) => {
+	return new Promise((r) => setTimeout(r, ms));
+};
+
 type Nav = { currentEntry: { index: number; url: string } };
-const nav = () => (globalThis as unknown as { navigation: Nav }).navigation;
+
+const nav = () => {
+	return (globalThis as unknown as { navigation: Nav }).navigation;
+};
 
 const mount = async () => {
 	setLatency(0);
 	history.pushState(null, "", `/app/c/${HQ}`);
+
 	const startIndex = nav().currentEntry.index;
 	const store = createDataStore(createMockSource({ live: false }));
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(host);
+
 	const stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -30,7 +40,9 @@ const mount = async () => {
 		),
 		host,
 	);
+
 	await wait(1200);
+
 	return {
 		host,
 		offset: () => nav().currentEntry.index - startIndex,
@@ -44,6 +56,7 @@ const mount = async () => {
 
 const hold = async (element: HTMLElement) => {
 	const box = element.getBoundingClientRect();
+
 	const init = {
 		bubbles: true,
 		pointerType: "touch",
@@ -53,6 +66,7 @@ const hold = async (element: HTMLElement) => {
 		clientX: box.left + box.width / 2,
 		clientY: box.top + box.height / 2,
 	};
+
 	element.dispatchEvent(new PointerEvent("pointerdown", init));
 	await wait(700);
 	element.dispatchEvent(new PointerEvent("pointerup", init));
@@ -61,13 +75,17 @@ const hold = async (element: HTMLElement) => {
 
 it("keeps history in step when channel settings opens from the channel drawer", async () => {
 	const app = await mount();
+
 	const row = Array.from(app.host.querySelectorAll<HTMLElement>("button")).find(
 		(button) => button.textContent?.trim().startsWith("general"),
 	) as HTMLElement;
+
 	await hold(row);
+
 	const edit = Array.from(
 		document.querySelectorAll<HTMLElement>('[role="dialog"] button'),
 	).find((button) => button.textContent?.trim() === "Edit channel");
+
 	expect(edit).toBeTruthy();
 	await userEvent.click(edit as HTMLElement);
 	await wait(1200);

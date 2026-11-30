@@ -13,17 +13,20 @@ import type {
 export const SIDEBAR_THREAD_LIMIT = 5;
 export const SIDEBAR_STALE_MS = 3 * 24 * 60 * 60 * 1000;
 
-export const sortableActivity = (thread: ThreadView, now: number): string =>
-	isFutureDated({ createdAt: thread.lastActivityAt }, now)
+export const sortableActivity = (thread: ThreadView, now: number): string => {
+	return isFutureDated({ createdAt: thread.lastActivityAt }, now)
 		? isFutureDated({ createdAt: thread.createdAt }, now)
 			? ""
 			: thread.createdAt
 		: thread.lastActivityAt;
+};
 
 const newestFirst = (a: ThreadView, b: ThreadView, now: number) => {
 	const aAt = sortableActivity(a, now);
 	const bAt = sortableActivity(b, now);
+
 	if (aAt === bAt) return a.space < b.space ? -1 : 1;
+
 	return aAt < bAt ? 1 : -1;
 };
 
@@ -46,18 +49,22 @@ export type ThreadDotState = ThreadRelevance & {
 
 const isStale = (thread: ThreadView, now: number) => {
 	const at = Date.parse(thread.lastActivityAt);
+
 	return !Number.isNaN(at) && now - at >= SIDEBAR_STALE_MS;
 };
 
 const anchorAuthorOf = (thread: ThreadView): string | undefined => {
 	const message = thread.anchorMessage;
+
 	if (message && "author" in message) return message.author.did;
+
 	return thread.anchor?.did;
 };
 
 const isRelevantThread = (thread: ThreadView, relevance: ThreadRelevance) => {
 	if (relevance.left && !thread.viewer.following) return false;
 	if (thread.closedAt) return false;
+
 	return (
 		!!thread.viewer.following ||
 		relevance.mentions > 0 ||
@@ -72,6 +79,7 @@ export const belongsInSidebar = (
 ) => {
 	if (context.activeThread === skeyOf(thread.space)) return true;
 	if (isStale(thread, context.now)) return false;
+
 	return isRelevantThread(thread, context);
 };
 
@@ -85,45 +93,52 @@ export const capKeepingPinned = <T extends { thread: ThreadView }>(
 	limit = SIDEBAR_THREAD_LIMIT,
 ): T[] => {
 	const shown = listed.slice(0, limit);
+
 	const pinned = listed.find(
 		(state) => skeyOf(state.thread.space) === pinnedThread,
 	);
+
 	if (pinned && !shown.includes(pinned)) shown[shown.length - 1] = pinned;
+
 	return shown;
 };
 
 export const unseenThreadPings = (
 	notifications: readonly NotificationView[],
-): NotificationView[] =>
-	notifications.filter(
+): NotificationView[] => {
+	return notifications.filter(
 		(entry) => !entry.seenAt && entry.thread && isPingNotification(entry),
 	);
+};
 
 export const repliedThreads = (
 	notifications: readonly NotificationView[],
-): Set<string> =>
-	new Set(
+): Set<string> => {
+	return new Set(
 		notifications.flatMap((entry) =>
 			entry.kind === "reply" && entry.thread ? [entry.thread] : [],
 		),
 	);
+};
 
 export const threadPingsAfter = (
 	notifications: readonly NotificationView[],
 	thread: SpaceRef,
 	after: number,
-): NotificationView[] =>
-	notifications.filter(
+): NotificationView[] => {
+	return notifications.filter(
 		(entry) =>
 			entry.thread === thread &&
 			isPingNotification(entry) &&
 			Date.parse(entry.indexedAt) > after,
 	);
+};
 
-const sidebarThreads = (data: DataStore, channel: SpaceRef) =>
-	(data.threadsOf(channel).value() ?? []).map(
+const sidebarThreads = (data: DataStore, channel: SpaceRef) => {
+	return (data.threadsOf(channel).value() ?? []).map(
 		(thread) => data.threads.find(thread.space) ?? thread,
 	);
+};
 
 export type SidebarThreadState = {
 	thread: ThreadView;
@@ -141,19 +156,23 @@ const threadStatesFor = (
 	const notifications = data.notifications.items();
 	const unseen = unseenThreadPings(notifications);
 	const replied = repliedThreads(notifications);
+
 	return sidebarThreads(data, channel).map((thread) => {
 		const live = space?.unread(skeyOf(thread.space));
 		const leftAt = data.threads.leftAt(thread.space);
+
 		const sinceLeft =
 			leftAt === undefined
 				? undefined
 				: threadPingsAfter(notifications, thread.space, leftAt);
+
 		const mentions = sinceLeft
 			? sinceLeft.filter((entry) => !entry.seenAt).length
 			: Math.max(
 					thread.viewer.unreadMentions ?? 0,
 					unseen.filter((entry) => entry.thread === thread.space).length,
 				);
+
 		return {
 			thread,
 			unread: thread.viewer.hasUnread || !!live?.hasUnread,

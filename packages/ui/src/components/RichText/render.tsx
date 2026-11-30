@@ -40,10 +40,13 @@ type Feature = ColibriRichTextFacet["features"][number];
 
 const SKIN_TONE = /[\u{1F3FB}-\u{1F3FF}]/gu;
 
-const emojiSlug = (emoji: string) =>
-	slugForEmoji(emoji) ?? slugForEmoji(emoji.replace(SKIN_TONE, ""));
+const emojiSlug = (emoji: string) => {
+	return slugForEmoji(emoji) ?? slugForEmoji(emoji.replace(SKIN_TONE, ""));
+};
 
-export const emojiShortcode = (slug: string) => aliasesForSlug(slug)[0] ?? slug;
+export const emojiShortcode = (slug: string) => {
+	return aliasesForSlug(slug)[0] ?? slug;
+};
 
 const PLAIN_EMOJI_KINDS = new Set(["code", "link"]);
 
@@ -55,12 +58,13 @@ const CUSTOM_EMOJI_GLYPH = "\u{1F642}";
 export const withCustomEmojiAsGlyphs = (
 	text: string,
 	resolve: RichTextResolvers["customEmoji"],
-) =>
-	resolve && text.includes(":")
+) => {
+	return resolve && text.includes(":")
 		? text.replace(CUSTOM_EMOJI_PATTERN, (token, name: string) =>
 				resolve(name) ? CUSTOM_EMOJI_GLYPH : token,
 			)
 		: text;
+};
 
 export const emojiFacetText = (
 	value: TextWithFacets,
@@ -68,29 +72,43 @@ export const emojiFacetText = (
 ): string | undefined => {
 	const text = value.text ?? "";
 	const facets = value.facets ?? [];
+
 	if (facets.length === 0) return text;
+
 	const resolve = ctx.customEmojiFeature;
+
 	if (!resolve) return undefined;
+
 	const bytes = encoder.encode(text);
 	const ranges: { start: number; end: number }[] = [];
+
 	for (const facet of facets) {
 		const emoji = facet.features.every((feature) => {
 			if (kindOf(feature) !== CUSTOM_EMOJI_KIND) return false;
+
 			const resolved = resolve(feature as RichTextForeignFeature);
+
 			return !!resolved?.src || !!resolved?.pending;
 		});
+
 		if (!emoji || facet.features.length === 0) return undefined;
+
 		ranges.push({ start: facet.index.byteStart, end: facet.index.byteEnd });
 	}
+
 	ranges.sort((a, b) => a.start - b.start);
+
 	let out = "";
 	let last = 0;
+
 	for (const range of ranges) {
 		if (range.start < last) return undefined;
+
 		out += decoder.decode(bytes.subarray(last, range.start));
 		out += CUSTOM_EMOJI_GLYPH;
 		last = range.end;
 	}
+
 	return out + decoder.decode(bytes.subarray(last));
 };
 
@@ -108,7 +126,11 @@ export const CustomEmojiGlyph = (
 	const [loaded, setLoaded] = createSignal(false);
 	const image = createImageRetry(() => local.emoji.src);
 	const synced = createSyncedAnimation(image.src);
-	const alt = () => local.emoji.alt ?? `:${local.emoji.name}:`;
+
+	const alt = () => {
+		return local.emoji.alt ?? `:${local.emoji.name}:`;
+	};
+
 	return (
 		<Show
 			when={image.src()}
@@ -169,24 +191,27 @@ export const customEmojiSkeleton = (
 	label: string,
 	size = "size-[1.375em] align-text-bottom",
 	attributes: CustomEmojiAttributes = {},
-): JSX.Element => (
-	<span
-		{...attributes}
-		role="img"
-		aria-label={label}
-		data-custom-emoji-pending=""
-		data-skeleton=""
-		class={cx("rounded-[4px]", size)}
-		style={{ display: "inline-block" }}
-	/>
-);
+): JSX.Element => {
+	return (
+		<span
+			{...attributes}
+			role="img"
+			aria-label={label}
+			data-custom-emoji-pending=""
+			data-skeleton=""
+			class={cx("rounded-[4px]", size)}
+			style={{ display: "inline-block" }}
+		/>
+	);
+};
 
 const customEmojiImage = (
 	emoji: RichTextCustomEmoji,
 	ctx: RichTextResolvers,
 ): JSX.Element => {
 	const label = `:${emoji.name}:`;
-	if (!ctx.onCustomEmojiOpen)
+
+	if (!ctx.onCustomEmojiOpen) {
 		return (
 			<Tooltip>
 				<TooltipTrigger as="span" data-custom-emoji-tooltip="">
@@ -195,6 +220,8 @@ const customEmojiImage = (
 				<TooltipContent>{label}</TooltipContent>
 			</Tooltip>
 		);
+	}
+
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -221,14 +248,20 @@ const foreignEmoji = (
 	ctx: RichTextResolvers,
 ): RichTextCustomEmoji | undefined => {
 	const resolve = ctx.customEmojiFeature;
+
 	if (!resolve) return undefined;
+
 	let pending: RichTextCustomEmoji | undefined;
+
 	for (const feature of features) {
 		if (kindOf(feature) !== CUSTOM_EMOJI_KIND) continue;
+
 		const emoji = resolve(feature as RichTextForeignFeature);
+
 		if (emoji?.src) return emoji;
 		if (emoji?.pending) pending ??= emoji;
 	}
+
 	return pending;
 };
 
@@ -237,21 +270,33 @@ const customEmojiText = (
 	ctx: RichTextResolvers,
 ): JSX.Element => {
 	const resolve = ctx.customEmoji;
+
 	if (!resolve || !segment.includes(":")) return unicodeEmojiText(segment, ctx);
+
 	const result: JSX.Element[] = [];
 	let last = 0;
+
 	for (const match of segment.matchAll(CUSTOM_EMOJI_PATTERN)) {
 		const emoji = resolve(match[1] ?? "");
+
 		if (!emoji) continue;
+
 		const index = match.index ?? 0;
-		if (index > last)
+
+		if (index > last) {
 			result.push(unicodeEmojiText(segment.slice(last, index), ctx));
+		}
+
 		result.push(customEmojiImage(emoji, ctx));
 		last = index + match[0].length;
 	}
+
 	if (result.length === 0) return unicodeEmojiText(segment, ctx);
-	if (last < segment.length)
+
+	if (last < segment.length) {
 		result.push(unicodeEmojiText(segment.slice(last), ctx));
+	}
+
 	return result;
 };
 
@@ -260,12 +305,18 @@ const unicodeEmojiText = (
 	ctx: RichTextResolvers,
 ): JSX.Element => {
 	if (ctx.emojiInfo === false) return segment;
+
 	const parts = splitEmojiSegments(segment);
+
 	if (!parts.some((part) => part.kind === "emoji")) return segment;
+
 	return parts.map((part) => {
 		if (part.kind === "text") return part.value;
+
 		const slug = emojiSlug(part.value);
+
 		if (!slug) return part.value;
+
 		return (
 			// biome-ignore lint/a11y/useSemanticElements: inline emoji stay selectable text inside the paragraph
 			<span
@@ -287,14 +338,17 @@ const FACET = "social.colibri.beta.richtext.facet#";
 
 const kindOf = (feature: Feature): string => {
 	const type = feature.$type ?? "";
+
 	return type.startsWith(FACET) ? type.slice(FACET.length) : "";
 };
 
-const field = (feature: Feature, key: string): unknown =>
-	(feature as Record<string, unknown>)[key];
+const field = (feature: Feature, key: string): unknown => {
+	return (feature as Record<string, unknown>)[key];
+};
 
 const stringField = (feature: Feature, key: string): string => {
 	const value = field(feature, key);
+
 	return value === undefined || value === null ? "" : String(value);
 };
 
@@ -305,17 +359,23 @@ const BLOCK_KINDS = new Set([
 	"subtext",
 	"list",
 ]);
+
 const ANCHOR_KINDS = ["channel", "mention", "bridgedMention", "role", "time"];
 
-const isBlockFeature = (feature: Feature) => BLOCK_KINDS.has(kindOf(feature));
+const isBlockFeature = (feature: Feature) => {
+	return BLOCK_KINDS.has(kindOf(feature));
+};
 
-const isQuoteFacet = (facet: ColibriRichTextFacet) =>
-	facet.features.some((feature) => kindOf(feature) === "quote");
+const isQuoteFacet = (facet: ColibriRichTextFacet) => {
+	return facet.features.some((feature) => kindOf(feature) === "quote");
+};
 
-const withoutQuote = (facet: ColibriRichTextFacet): ColibriRichTextFacet => ({
-	...facet,
-	features: facet.features.filter((feature) => kindOf(feature) !== "quote"),
-});
+const withoutQuote = (facet: ColibriRichTextFacet): ColibriRichTextFacet => {
+	return {
+		...facet,
+		features: facet.features.filter((feature) => kindOf(feature) !== "quote"),
+	};
+};
 
 const compareBlockFacets = (
 	a: ColibriRichTextFacet,
@@ -324,9 +384,11 @@ const compareBlockFacets = (
 	if (a.index.byteStart !== b.index.byteStart) {
 		return a.index.byteStart - b.index.byteStart;
 	}
+
 	if (a.index.byteEnd !== b.index.byteEnd) {
 		return b.index.byteEnd - a.index.byteEnd;
 	}
+
 	return Number(isQuoteFacet(b)) - Number(isQuoteFacet(a));
 };
 
@@ -335,15 +397,17 @@ const decoder = new TextDecoder();
 
 const snapToCharBoundary = (bytes: Uint8Array, index: number): number => {
 	let next = Math.min(Math.max(index, 0), bytes.length);
+
 	while (next < bytes.length && (bytes[next] & 0xc0) === 0x80) next++;
+
 	return next;
 };
 
 const sanitizeFacets = (
 	bytes: Uint8Array,
 	facets: Array<ColibriRichTextFacet>,
-): Array<ColibriRichTextFacet> =>
-	facets
+): Array<ColibriRichTextFacet> => {
+	return facets
 		.filter(
 			(facet) =>
 				Number.isFinite(facet.index?.byteStart) &&
@@ -359,10 +423,13 @@ const sanitizeFacets = (
 			},
 		}))
 		.filter((facet) => facet.index.byteEnd > facet.index.byteStart);
+};
 
 const WRAP_RANK: Record<string, number> = { link: 1, spoiler: 2 };
 
-const wrapRank = (kind: string) => WRAP_RANK[kind] ?? 0;
+const wrapRank = (kind: string) => {
+	return WRAP_RANK[kind] ?? 0;
+};
 
 const wrapMark = (
 	feature: Feature,
@@ -408,7 +475,9 @@ const wrapMark = (
 			return <Spoiler>{inner}</Spoiler>;
 		case "link": {
 			const uri = stringField(feature, "uri");
+
 			if (!uri) return inner;
+
 			return (
 				<LinkFacet uri={uri} label={segment} ctx={ctx}>
 					{inner}
@@ -479,29 +548,40 @@ const renderInlineRange = (
 	ctx: RichTextResolvers,
 ): Array<JSX.Element> => {
 	const boundaries = new Set<number>([rangeStart, rangeEnd]);
+
 	for (const facet of facets) {
 		const { byteStart, byteEnd } = facet.index;
-		if (byteStart > rangeStart && byteStart < rangeEnd)
+
+		if (byteStart > rangeStart && byteStart < rangeEnd) {
 			boundaries.add(byteStart);
+		}
+
 		if (byteEnd > rangeStart && byteEnd < rangeEnd) boundaries.add(byteEnd);
 	}
+
 	const sorted = [...boundaries].sort((a, b) => a - b);
 	const result: Array<JSX.Element> = [];
 
 	for (let index = 0; index < sorted.length - 1; index++) {
 		const start = sorted[index];
 		const end = sorted[index + 1];
+
 		if (start === end) continue;
 
 		const segment = decoder.decode(bytes.subarray(start, end));
 		const features: Feature[] = [];
 		const seen = new Set<string>();
+
 		for (const facet of facets) {
 			if (facet.index.byteStart > start || facet.index.byteEnd < end) continue;
+
 			for (const feature of facet.features) {
 				if (isBlockFeature(feature)) continue;
+
 				const key = buildFeatureKey(feature);
+
 				if (seen.has(key)) continue;
+
 				seen.add(key);
 				features.push(feature);
 			}
@@ -513,13 +593,16 @@ const renderInlineRange = (
 
 		if (anchor) {
 			result.push(renderAnchor(anchor, segment, ctx));
+
 			continue;
 		}
 
 		const plain = features.some((feature) =>
 			PLAIN_EMOJI_KINDS.has(kindOf(feature)),
 		);
+
 		const foreign = plain ? undefined : foreignEmoji(features, ctx);
+
 		let element: JSX.Element = foreign
 			? foreign.pending
 				? customEmojiSkeleton(segment)
@@ -527,20 +610,24 @@ const renderInlineRange = (
 			: plain
 				? segment
 				: customEmojiText(segment, ctx);
+
 		const ordered = [...features].sort(
 			(a, b) => wrapRank(kindOf(a)) - wrapRank(kindOf(b)),
 		);
+
 		for (const feature of ordered) {
 			element = wrapMark(feature, segment, element, ctx);
 		}
+
 		result.push(element);
 	}
 
 	return result;
 };
 
-const listFeatureOf = (facet: ColibriRichTextFacet) =>
-	facet.features.find((feature) => kindOf(feature) === "list");
+const listFeatureOf = (facet: ColibriRichTextFacet) => {
+	return facet.features.find((feature) => kindOf(feature) === "list");
+};
 
 const BULLET_CLASS = ["list-disc", "list-[circle]", "list-[square]"];
 const MAX_LIST_DEPTH = 10;
@@ -558,6 +645,7 @@ const renderList = (
 		items.map((facet) => {
 			const feature = listFeatureOf(facet);
 			const indent = feature ? field(feature, "indent") : undefined;
+
 			return {
 				indent: indent === undefined ? undefined : Number(indent),
 				indentWidth: indentWidthAt(byteAt, facet.index.byteStart),
@@ -571,11 +659,16 @@ const renderList = (
 	const attach = (node: ListNode): boolean => {
 		if (levels.length === 0) {
 			roots.push(node);
+
 			return true;
 		}
+
 		const host = levels[levels.length - 1].lastItem;
+
 		if (!host) return false;
+
 		host.children.push(node);
+
 		return true;
 	};
 
@@ -585,16 +678,22 @@ const renderList = (
 		const depth = Math.min(depths[index], MAX_LIST_DEPTH);
 
 		while (levels.length > depth + 1) levels.pop();
+
 		while (levels.length < depth + 1) {
 			const node: ListNode = { ordered, items: [] };
+
 			if (!attach(node)) break;
+
 			levels.push({ node });
 		}
 
 		let level = levels[levels.length - 1];
+
 		if (level.node.ordered !== ordered && level.node.items.length > 0) {
 			levels.pop();
+
 			const sibling: ListNode = { ordered, items: [] };
+
 			if (attach(sibling)) {
 				level = { node: sibling };
 				levels.push(level);
@@ -604,6 +703,7 @@ const renderList = (
 		}
 
 		const item: ListItem = { facet, children: [] };
+
 		level.node.items.push(item);
 		level.lastItem = item;
 	}
@@ -615,7 +715,9 @@ const renderList = (
 				{item.children.map((child) => renderNode(child, depth + 1))}
 			</li>
 		));
+
 		const spacing = depth === 0 ? "my-1 pl-1" : "my-0 pl-4";
+
 		return node.ordered ? (
 			<ol data-facet-type="list" class={`list-inside list-decimal ${spacing}`}>
 				{children}
@@ -651,14 +753,16 @@ const renderBlockRange = (
 	let cursor = rangeStart;
 	let lastWasBlock = false;
 
-	const byteAt = (index: number): string | undefined =>
-		index >= 0 && index < bytes.length
+	const byteAt = (index: number): string | undefined => {
+		return index >= 0 && index < bytes.length
 			? String.fromCharCode(bytes[index])
 			: undefined;
+	};
 
 	const emitInline = (start: number, end: number, beforeBlock = false) => {
 		let from = start;
 		let to = end;
+
 		if (lastWasBlock && from < to && bytes[from] === 0x0a) from++;
 		if (beforeBlock && to > from && bytes[to - 1] === 0x0a) to--;
 		if (from < to) result.push(...inline(from, to));
@@ -671,6 +775,7 @@ const renderBlockRange = (
 
 		if (byteEnd <= byteStart) {
 			index++;
+
 			continue;
 		}
 
@@ -682,8 +787,11 @@ const renderBlockRange = (
 		if (isQuoteFacet(blockFacet)) {
 			const children: Array<ColibriRichTextFacet> = [];
 			const inner = withoutQuote(blockFacet);
+
 			if (inner.features.some(isBlockFeature)) children.push(inner);
+
 			let next = index + 1;
+
 			while (
 				next < blockFacets.length &&
 				blockFacets[next].index.byteStart < byteEnd
@@ -691,6 +799,7 @@ const renderBlockRange = (
 				children.push(blockFacets[next]);
 				next++;
 			}
+
 			result.push(
 				<blockquote
 					data-facet-type="quote"
@@ -699,9 +808,11 @@ const renderBlockRange = (
 					{renderBlockRange(bytes, byteStart, byteEnd, children, inline, ctx)}
 				</blockquote>,
 			);
+
 			cursor = byteEnd;
 			lastWasBlock = true;
 			index = next;
+
 			continue;
 		}
 
@@ -709,37 +820,46 @@ const renderBlockRange = (
 			const items: Array<ColibriRichTextFacet> = [blockFacet];
 			let previousEnd = byteEnd;
 			let next = index + 1;
+
 			while (next < blockFacets.length) {
 				const candidate = blockFacets[next];
+
 				if (!listFeatureOf(candidate)) break;
 				if (candidate.index.byteEnd > rangeEnd) break;
 				if (candidate.index.byteStart < previousEnd) break;
+
 				if (!isSingleLineGap(byteAt, previousEnd, candidate.index.byteStart)) {
 					break;
 				}
+
 				items.push(candidate);
 				previousEnd = candidate.index.byteEnd;
 				next++;
 			}
+
 			result.push(...renderList(items, byteAt, inline));
 			cursor = previousEnd;
 			lastWasBlock = true;
 			index = next;
+
 			continue;
 		}
 
 		const codeblock = blockFacet.features.find(
 			(feature) => kindOf(feature) === "codeblock",
 		);
+
 		const heading = blockFacet.features.find(
 			(feature) => kindOf(feature) === "heading",
 		);
+
 		const subtext = blockFacet.features.find(
 			(feature) => kindOf(feature) === "subtext",
 		);
 
 		if (codeblock) {
 			const lang = stringField(codeblock, "lang") || undefined;
+
 			result.push(
 				<CodeBlock
 					lang={lang}
@@ -752,7 +872,9 @@ const renderBlockRange = (
 				Math.max(Number(field(heading, "level")) || 1, 1),
 				3,
 			);
+
 			const content = inline(byteStart, byteEnd);
+
 			result.push(
 				level === 1 ? (
 					<h1 data-facet-type="heading" class={HEADING_CLASS[1]}>
@@ -799,15 +921,19 @@ export const renderRichText = (
 		text: input.text ?? "",
 		facets: input.facets ?? [],
 	});
+
 	const bytes = encoder.encode(normalized.text);
 	const facets = normalizeFacets(sanitizeFacets(bytes, normalized.facets));
-	const inline = (start: number, end: number) =>
-		renderInlineRange(bytes, start, end, facets, ctx);
+
+	const inline = (start: number, end: number) => {
+		return renderInlineRange(bytes, start, end, facets, ctx);
+	};
 
 	const blockFacets = facets
 		.filter((facet) => facet.features.some(isBlockFeature))
 		.sort(compareBlockFacets);
 
 	if (blockFacets.length === 0) return inline(0, bytes.length);
+
 	return renderBlockRange(bytes, 0, bytes.length, blockFacets, inline, ctx);
 };

@@ -47,26 +47,36 @@ export type HostMoveProps = {
 	class?: string;
 };
 
-export const pdsMooverUrl = (server: string) =>
-	`https://pdsmoover.com/moover/${encodeURIComponent(server.trim())}`;
+export const pdsMooverUrl = (server: string) => {
+	return `https://pdsmoover.com/moover/${encodeURIComponent(server.trim())}`;
+};
 
 export const HAND_OVER_MINUTES = 60;
 
 const CLOCK_TICK_MS = 15_000;
 const EXPIRY_WARNING_MINUTES = 10;
 
-const order = (step: HostMoveStep) => (step === "done" ? 6 : step);
+const order = (step: HostMoveStep) => {
+	return step === "done" ? 6 : step;
+};
 
-const clockTime = (at: number) =>
-	new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(at);
+const clockTime = (at: number) => {
+	return new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(at);
+};
 
-const minutesLabel = (minutes: number) =>
-	minutes === 1 ? "1 minute" : `${minutes} minutes`;
+const minutesLabel = (minutes: number) => {
+	return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+};
 
 const PasswordExpiry = (props: { expiresAt: number; now: number }) => {
-	const minutes = () =>
-		Math.max(1, Math.ceil((props.expiresAt - props.now) / 60_000));
-	const soon = () => minutes() <= EXPIRY_WARNING_MINUTES;
+	const minutes = () => {
+		return Math.max(1, Math.ceil((props.expiresAt - props.now) / 60_000));
+	};
+
+	const soon = () => {
+		return minutes() <= EXPIRY_WARNING_MINUTES;
+	};
+
 	return (
 		<p
 			data-password-expiry={soon() ? "soon" : "later"}
@@ -81,37 +91,39 @@ const PasswordExpiry = (props: { expiresAt: number; now: number }) => {
 	);
 };
 
-const PasswordExpired = (props: { onRestart?: () => void }) => (
-	<div
-		role="alert"
-		data-password-expired=""
-		class="flex gap-3 rounded-control border border-warning/40 bg-warning/10 p-4"
-	>
-		<DangerTriangleIcon
-			aria-hidden="true"
-			class="mt-0.5 size-5 shrink-0 text-warning"
-		/>
-		<div class="flex min-w-0 flex-col gap-3">
-			<div class="flex flex-col gap-1">
-				<span class="font-semibold text-foreground text-sm">
-					The password expired
-				</span>
-				<span class="text-pretty text-foreground/85 text-sm leading-prose">
-					The account didn't move within {HAND_OVER_MINUTES} minutes, so Colibri
-					changed the password to keep the Space safe. Get a new one to try
-					again.
-				</span>
-			</div>
-			<Show when={props.onRestart}>
-				<div>
-					<Button onClick={() => props.onRestart?.()}>
-						Get a new password
-					</Button>
+const PasswordExpired = (props: { onRestart?: () => void }) => {
+	return (
+		<div
+			role="alert"
+			data-password-expired=""
+			class="flex gap-3 rounded-control border border-warning/40 bg-warning/10 p-4"
+		>
+			<DangerTriangleIcon
+				aria-hidden="true"
+				class="mt-0.5 size-5 shrink-0 text-warning"
+			/>
+			<div class="flex min-w-0 flex-col gap-3">
+				<div class="flex flex-col gap-1">
+					<span class="font-semibold text-foreground text-sm">
+						The password expired
+					</span>
+					<span class="text-pretty text-foreground/85 text-sm leading-prose">
+						The account didn't move within {HAND_OVER_MINUTES} minutes, so
+						Colibri changed the password to keep the Space safe. Get a new one
+						to try again.
+					</span>
 				</div>
-			</Show>
+				<Show when={props.onRestart}>
+					<div>
+						<Button onClick={() => props.onRestart?.()}>
+							Get a new password
+						</Button>
+					</div>
+				</Show>
+			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 type StepState = "done" | "active" | "pending";
 
@@ -123,103 +135,117 @@ const MoveStep = (props: {
 	action?: JSX.Element;
 	extra?: JSX.Element;
 	children?: JSX.Element;
-}) => (
-	<li
-		data-move-step={props.number}
-		data-state={props.state}
-		aria-current={props.state === "active" ? "step" : undefined}
-		class={cx(
-			"flex gap-3.5 border-0 border-b border-border border-solid p-4 last:border-b-0",
-			props.state === "active" && "bg-popover",
-		)}
-	>
-		<span
-			aria-hidden="true"
+}) => {
+	return (
+		<li
+			data-move-step={props.number}
+			data-state={props.state}
+			aria-current={props.state === "active" ? "step" : undefined}
 			class={cx(
-				"flex size-7 shrink-0 items-center justify-center rounded-full font-bold text-[13px]",
-				props.state === "done" && "bg-primary-fill text-primary-foreground",
-				props.state === "active" &&
-					"border-2 border-primary text-primary-highlight",
-				props.state === "pending" &&
-					"border-2 border-accent text-muted-foreground",
+				"flex gap-3.5 border-0 border-b border-border border-solid p-4 last:border-b-0",
+				props.state === "active" && "bg-popover",
 			)}
 		>
-			<Show when={props.state === "done"} fallback={props.number}>
-				<CheckIcon class="size-4" />
-			</Show>
-		</span>
-		<div class="flex min-w-0 flex-1 flex-col gap-3">
-			<div class="flex items-start gap-3">
-				<div class="flex min-w-0 flex-1 flex-col gap-1">
-					<h2
-						class={cx(
-							"m-0 font-semibold text-base",
-							props.state === "pending"
-								? "text-muted-foreground"
-								: "text-foreground",
-						)}
-					>
-						{props.title}
-					</h2>
-					<Show when={props.summary}>
-						<p class="m-0 text-pretty text-muted-foreground text-sm leading-prose">
-							{props.summary}
-						</p>
-					</Show>
+			<span
+				aria-hidden="true"
+				class={cx(
+					"flex size-7 shrink-0 items-center justify-center rounded-full font-bold text-[13px]",
+					props.state === "done" && "bg-primary-fill text-primary-foreground",
+					props.state === "active" &&
+						"border-2 border-primary text-primary-highlight",
+					props.state === "pending" &&
+						"border-2 border-accent text-muted-foreground",
+				)}
+			>
+				<Show when={props.state === "done"} fallback={props.number}>
+					<CheckIcon class="size-4" />
+				</Show>
+			</span>
+			<div class="flex min-w-0 flex-1 flex-col gap-3">
+				<div class="flex items-start gap-3">
+					<div class="flex min-w-0 flex-1 flex-col gap-1">
+						<h2
+							class={cx(
+								"m-0 font-semibold text-base",
+								props.state === "pending"
+									? "text-muted-foreground"
+									: "text-foreground",
+							)}
+						>
+							{props.title}
+						</h2>
+						<Show when={props.summary}>
+							<p class="m-0 text-pretty text-muted-foreground text-sm leading-prose">
+								{props.summary}
+							</p>
+						</Show>
+					</div>
+					{props.action}
 				</div>
-				{props.action}
+				{props.extra}
+				<Show when={props.state === "active"}>{props.children}</Show>
 			</div>
-			{props.extra}
-			<Show when={props.state === "active"}>{props.children}</Show>
-		</div>
-	</li>
-);
+		</li>
+	);
+};
 
-const CheckResult = (props: { check: HostCheckState; server: string }) => (
-	<Switch>
-		<Match when={props.check === "checking"}>
-			<p
-				role="status"
-				class="m-0 flex items-center gap-2 text-muted-foreground text-sm"
-			>
-				<Spinner size={16} />
-				Checking {props.server}
-			</p>
-		</Match>
-		<Match when={props.check === "supported"}>
-			<p role="status" class="m-0 flex items-start gap-2 text-sm text-success">
-				<CheckCircleIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
-				This server supports Spaces. You can continue.
-			</p>
-		</Match>
-		<Match when={props.check === "unsupported"}>
-			<p
-				role="alert"
-				class="m-0 flex items-start gap-2 text-destructive text-sm"
-			>
-				<CloseCircleIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
-				This server can't host Spaces yet, so the Space would stop working
-				there. Pick a server with Spaces support.
-			</p>
-		</Match>
-	</Switch>
-);
+const CheckResult = (props: { check: HostCheckState; server: string }) => {
+	return (
+		<Switch>
+			<Match when={props.check === "checking"}>
+				<p
+					role="status"
+					class="m-0 flex items-center gap-2 text-muted-foreground text-sm"
+				>
+					<Spinner size={16} />
+					Checking {props.server}
+				</p>
+			</Match>
+			<Match when={props.check === "supported"}>
+				<p
+					role="status"
+					class="m-0 flex items-start gap-2 text-sm text-success"
+				>
+					<CheckCircleIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
+					This server supports Spaces. You can continue.
+				</p>
+			</Match>
+			<Match when={props.check === "unsupported"}>
+				<p
+					role="alert"
+					class="m-0 flex items-start gap-2 text-destructive text-sm"
+				>
+					<CloseCircleIcon aria-hidden="true" class="mt-0.5 size-4 shrink-0" />
+					This server can't host Spaces yet, so the Space would stop working
+					there. Pick a server with Spaces support.
+				</p>
+			</Match>
+		</Switch>
+	);
+};
 
 export const HostMove = (props: HostMoveProps) => {
 	const [confirming, setConfirming] = createSignal(false);
 	const [now, setNow] = createSignal(Date.now());
 	const clock = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+
 	onCleanup(() => clearInterval(clock));
-	const expired = () =>
-		!!props.password &&
-		props.passwordExpiresAt !== undefined &&
-		now() >= props.passwordExpiresAt;
-	const state = (number: number): StepState =>
-		number < order(props.step)
+
+	const expired = () => {
+		return (
+			!!props.password &&
+			props.passwordExpiresAt !== undefined &&
+			now() >= props.passwordExpiresAt
+		);
+	};
+
+	const state = (number: number): StepState => {
+		return number < order(props.step)
 			? "done"
 			: number === order(props.step)
 				? "active"
 				: "pending";
+	};
 
 	return (
 		<div

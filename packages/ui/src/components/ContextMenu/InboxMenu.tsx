@@ -16,8 +16,8 @@ export type InboxMenuActions = {
 
 export const inboxMenuEntries = (
 	actions: InboxMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			items: [
 				actions.onClearInbox && {
@@ -39,17 +39,20 @@ export const inboxMenuEntries = (
 			],
 		},
 	]);
+};
 
 export type InboxContextMenuProps = InboxMenuActions & TargetContextMenuProps;
 
-export const InboxContextMenu = (props: InboxContextMenuProps) => (
-	<EntryContextMenu
-		label="Inbox options"
-		entries={() => inboxMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+export const InboxContextMenu = (props: InboxContextMenuProps) => {
+	return (
+		<EntryContextMenu
+			label="Inbox options"
+			entries={() => inboxMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};

@@ -24,7 +24,9 @@ import { createHoldSensor } from "./hold-sensor";
 export const moveItem = <T,>(items: readonly T[], from: number, to: number) => {
 	const next = [...items];
 	const [moved] = next.splice(from, 1);
+
 	next.splice(to, 0, moved);
+
 	return next;
 };
 
@@ -61,6 +63,7 @@ let instructionsCount = 0;
 
 const Sensors = (props: ParentProps) => {
 	createHoldSensor();
+
 	return props.children;
 };
 
@@ -75,10 +78,15 @@ const SortableItem = <T,>(props: {
 }) => {
 	const sortable = createSortable(props.id);
 	const context = useDragDropContext();
-	const anyDragging = () => !!context?.[0].active.draggableId;
+
+	const anyDragging = () => {
+		return !!context?.[0].active.draggableId;
+	};
+
 	const style = (): JSX.CSSProperties => {
 		const transform = sortable.transform;
 		const settled = transform.x === 0 && transform.y === 0;
+
 		return {
 			...(settled ? {} : transformStyle({ x: 0, y: transform.y })),
 			transition:
@@ -120,13 +128,19 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 	let grabbedOrder: string[] = [];
 	const handles = new Map<string, HTMLElement>();
 
-	const ids = () => props.items.map((item) => props.getId(item));
+	const ids = () => {
+		return props.items.map((item) => props.getId(item));
+	};
+
 	const labelFor = (id: string) => {
 		const item = props.items.find((entry) => props.getId(entry) === id);
+
 		return item === undefined ? id : props.itemLabel(item);
 	};
-	const position = (index: number) =>
-		`position ${index + 1} of ${props.items.length}`;
+
+	const position = (index: number) => {
+		return `position ${index + 1} of ${props.items.length}`;
+	};
 
 	const announce = (message: string) => {
 		setAnnouncement("");
@@ -135,9 +149,13 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 
 	const refocus = (id: string) => {
 		const handle = handles.get(id);
+
 		handle?.focus({ preventScroll: false });
+
 		if (document.activeElement === handle) return;
+
 		moving = true;
+
 		requestAnimationFrame(() => {
 			handles.get(id)?.focus({ preventScroll: false });
 			moving = false;
@@ -148,7 +166,9 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 		const order = ids();
 		const from = order.indexOf(id);
 		const to = Math.max(0, Math.min(order.length - 1, from + delta));
+
 		if (from === to || from < 0) return;
+
 		props.onReorder(moveItem(order, from, to));
 		haptics.selection();
 		announce(`${labelFor(id)} moved to ${position(to)}.`);
@@ -163,31 +183,42 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 	const cancel = (id: string) => {
 		setGrabbedId(undefined);
 		props.onReorder(grabbedOrder);
+
 		announce(
 			`Reorder cancelled. ${labelFor(id)} returned to ${position(grabbedFrom)}.`,
 		);
+
 		refocus(id);
 	};
 
 	const onHandleKeyDown = (id: string, event: KeyboardEvent) => {
 		if (props.disabled) return;
+
 		const grabbed = grabbedId() === id;
+
 		if (event.key === " " || event.key === "Enter") {
 			event.preventDefault();
+
 			if (grabbed) {
 				drop(id);
+
 				return;
 			}
+
 			grabbedOrder = ids();
 			grabbedFrom = grabbedOrder.indexOf(id);
 			setGrabbedId(id);
 			haptics.selection();
+
 			announce(
 				`Picked up ${labelFor(id)}, ${position(grabbedFrom)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
 			);
+
 			return;
 		}
+
 		if (!grabbed) return;
+
 		if (event.key === "ArrowUp") {
 			event.preventDefault();
 			moveBy(id, -1);
@@ -209,6 +240,7 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 
 	const onDragStart = ({ draggable }: DragEvent) => {
 		const id = String(draggable.id);
+
 		setGrabbedId(undefined);
 		haptics.selection();
 		announce(`Picked up ${labelFor(id)}, ${position(ids().indexOf(id))}.`);
@@ -219,10 +251,12 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 		const order = ids();
 		const from = order.indexOf(id);
 		const to = droppable ? order.indexOf(String(droppable.id)) : from;
+
 		if (from >= 0 && to >= 0 && from !== to) {
 			props.onReorder(moveItem(order, from, to));
 			haptics.selection();
 		}
+
 		announce(`${labelFor(id)} dropped at ${position(to < 0 ? from : to)}.`);
 	};
 
@@ -251,6 +285,7 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 							<For each={props.items}>
 								{(item, index) => {
 									const id = props.getId(item);
+
 									return (
 										<SortableItem
 											item={item}
@@ -274,6 +309,7 @@ export const SortableList = <T,>(props: SortableListProps<T>) => {
 														onHandleKeyDown(id, event),
 													onBlur: () => {
 														if (grabbedId() !== id || moving) return;
+
 														queueMicrotask(() => {
 															if (
 																!moving &&

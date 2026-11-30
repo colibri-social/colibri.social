@@ -14,40 +14,54 @@ export type CommunityView = social.colibri.beta.community.defs.CommunityView;
 export type ViewerState = social.colibri.beta.community.defs.ViewerState;
 export type CategoryView = social.colibri.beta.community.defs.CategoryView;
 export type ChannelView = social.colibri.beta.community.defs.ChannelView;
+
 export type ChannelViewerState =
 	social.colibri.beta.community.defs.ChannelViewerState;
+
 export type RoleView = social.colibri.beta.community.defs.RoleView;
 export type MemberView = social.colibri.beta.community.defs.MemberView;
+
 export type ApplicationView =
 	social.colibri.beta.community.defs.ApplicationView;
+
 export type InvitationView = social.colibri.beta.community.defs.InvitationView;
 export type ModerationView = social.colibri.beta.community.defs.ModerationView;
 export type LabelView = social.colibri.beta.community.defs.LabelView;
+
 export type BannedActorView =
 	social.colibri.beta.community.defs.BannedActorView;
+
 export type LegacyCommunityView =
 	social.colibri.beta.community.defs.LegacyCommunityView;
 
 export type MessageView = social.colibri.beta.channel.defs.MessageView;
+
 export type DeletedMessageView =
 	social.colibri.beta.channel.defs.DeletedMessageView;
+
 export type AttachmentView = social.colibri.beta.channel.defs.AttachmentView;
 export type ForwardView = social.colibri.beta.channel.defs.ForwardView;
 export type ReactionView = social.colibri.beta.channel.defs.ReactionView;
 export type BridgedReactor = social.colibri.beta.bridge.defs.BridgedReactor;
 export type BridgedActor = social.colibri.beta.bridge.defs.BridgedActor;
+
 export type BridgeRegistrationView =
 	social.colibri.beta.bridge.defs.RegistrationView;
+
 export type BridgePairingView = social.colibri.beta.bridge.defs.PairingView;
 export type BridgeRemoteRoom = social.colibri.beta.bridge.defs.RemoteRoom;
 export type BridgeLink = social.colibri.beta.bridge.defs.Link;
+
 export type BridgeBackfillStatus =
 	social.colibri.beta.bridge.defs.BackfillStatus;
+
 export type UnreadStatus = social.colibri.beta.channel.defs.UnreadStatus;
 
 export type ThreadView = social.colibri.beta.thread.defs.ThreadView;
+
 export type ThreadViewerState =
 	social.colibri.beta.thread.defs.ThreadViewerState;
+
 export type ThreadFilter = "all" | "unread" | "following";
 
 export type NotificationView =
@@ -77,8 +91,10 @@ export type RoleRecord = social.colibri.beta.role.Main;
 export type CategoryRecord = social.colibri.beta.category.Main;
 export type ChannelRecord = social.colibri.beta.channel.Main;
 export type CommunityRecord = social.colibri.beta.community.Main;
+
 export type CommunitySettingsRecord =
 	social.colibri.beta.community.settings.Main;
+
 export type ModerationRecord = social.colibri.beta.moderation.Main;
 export type ActorProfileRecord = social.colibri.beta.actor.profile.Main;
 export type ProfileTheme = social.colibri.beta.actor.profile.Theme;
@@ -98,13 +114,18 @@ export const DELETED_MESSAGE_TYPE =
 
 export const isVisibleParent = (
 	parent: MessageParent,
-): parent is l.$Typed<MessageView> => parent.$type === MESSAGE_VIEW_TYPE;
+): parent is l.$Typed<MessageView> => {
+	return parent.$type === MESSAGE_VIEW_TYPE;
+};
 
-export const isUnavailableParent = (parent: MessageParent): boolean =>
-	!isVisibleParent(parent);
+export const isUnavailableParent = (parent: MessageParent): boolean => {
+	return !isVisibleParent(parent);
+};
 
 export type ThreadAnchorMessage = NonNullable<ThreadView["anchorMessage"]>;
 
 export const isVisibleAnchor = (
 	anchor: ThreadAnchorMessage,
-): anchor is l.$Typed<MessageView> => anchor.$type === MESSAGE_VIEW_TYPE;
+): anchor is l.$Typed<MessageView> => {
+	return anchor.$type === MESSAGE_VIEW_TYPE;
+};

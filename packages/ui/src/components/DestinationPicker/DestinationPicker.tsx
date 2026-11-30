@@ -29,13 +29,17 @@ const DestinationListContext = createContext<ListContext>({
 
 const ThreadsContext = createContext(false);
 
-const useList = () => useContext(DestinationListContext);
+const useList = () => {
+	return useContext(DestinationListContext);
+};
 
-const rowHeight = (platform: DestinationPlatform) =>
-	platform === "desktop" ? "h-10" : "h-11";
+const rowHeight = (platform: DestinationPlatform) => {
+	return platform === "desktop" ? "h-10" : "h-11";
+};
 
-const toggleWidth = (platform: DestinationPlatform) =>
-	platform === "desktop" ? "w-10" : "w-11";
+const toggleWidth = (platform: DestinationPlatform) => {
+	return platform === "desktop" ? "w-10" : "w-11";
+};
 
 const rowSurface =
 	"ripple rounded-control-sm text-left text-foreground select-none [-webkit-touch-callout:none]";
@@ -45,43 +49,45 @@ const hoverable = "hover:bg-secondary";
 const CHECK_PATH = "M6.4 12.8L9.6 16L17.6 8";
 const CHECK_LENGTH = 16;
 
-const CheckMark = (props: { checked: boolean; disabled?: boolean }) => (
-	<span
-		aria-hidden="true"
-		data-destination-check=""
-		class={cx(
-			"flex size-6 shrink-0 items-center justify-center rounded-checkbox border text-primary-foreground",
-			"transition-[background-color,border-color,box-shadow] duration-[calc(var(--duration-color)*var(--motion-scale))]",
-			props.disabled && "opacity-50",
-			props.checked
-				? "border-transparent bg-primary shadow-[inset_0_0_0_1px_var(--border)]"
-				: "border-control-border bg-secondary",
-		)}
-	>
-		<svg
+const CheckMark = (props: { checked: boolean; disabled?: boolean }) => {
+	return (
+		<span
 			aria-hidden="true"
-			viewBox="0 0 24 24"
-			class="size-6 drop-shadow-[0_0_2px_rgb(0_0_0/0.25)]"
-			fill="none"
+			data-destination-check=""
+			class={cx(
+				"flex size-6 shrink-0 items-center justify-center rounded-checkbox border text-primary-foreground",
+				"transition-[background-color,border-color,box-shadow] duration-[calc(var(--duration-color)*var(--motion-scale))]",
+				props.disabled && "opacity-50",
+				props.checked
+					? "border-transparent bg-primary shadow-[inset_0_0_0_1px_var(--border)]"
+					: "border-control-border bg-secondary",
+			)}
 		>
-			<path
-				d={CHECK_PATH}
-				stroke="currentColor"
-				stroke-width="1.75"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-dasharray={`${CHECK_LENGTH}px`}
-				class="transition-[stroke-dashoffset] ease-(--ease-out-quick) reduced-motion:transition-none motion-reduce:transition-none"
-				style={{
-					"stroke-dashoffset": props.checked ? "0px" : `${CHECK_LENGTH}px`,
-					"transition-duration": props.checked
-						? "calc(150ms * var(--motion-scale))"
-						: "calc(90ms * var(--motion-scale))",
-				}}
-			/>
-		</svg>
-	</span>
-);
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 24 24"
+				class="size-6 drop-shadow-[0_0_2px_rgb(0_0_0/0.25)]"
+				fill="none"
+			>
+				<path
+					d={CHECK_PATH}
+					stroke="currentColor"
+					stroke-width="1.75"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-dasharray={`${CHECK_LENGTH}px`}
+					class="transition-[stroke-dashoffset] ease-(--ease-out-quick) reduced-motion:transition-none motion-reduce:transition-none"
+					style={{
+						"stroke-dashoffset": props.checked ? "0px" : `${CHECK_LENGTH}px`,
+						"transition-duration": props.checked
+							? "calc(150ms * var(--motion-scale))"
+							: "calc(90ms * var(--motion-scale))",
+					}}
+				/>
+			</svg>
+		</span>
+	);
+};
 
 export type DestinationListProps = {
 	platform?: DestinationPlatform;
@@ -99,6 +105,7 @@ export const DestinationList = (props: DestinationListProps) => {
 			return props.mode ?? "single";
 		},
 	};
+
 	return (
 		<DestinationListContext.Provider value={context}>
 			<div
@@ -121,6 +128,7 @@ export type DestinationSpaceProps = {
 
 export const DestinationSpace = (props: DestinationSpaceProps) => {
 	const heading = createUniqueId();
+
 	return (
 		<section
 			data-destination-space=""
@@ -164,6 +172,7 @@ type RowBodyProps = {
 const RowBody = (props: RowBodyProps) => {
 	const hint = createSlot(() => props.hint);
 	const meta = createSlot(() => props.meta);
+
 	return (
 		<>
 			<span
@@ -220,13 +229,15 @@ const RowMain = (props: RowMainProps) => {
 	const list = useList();
 	const haptics = useHaptics();
 	const ripple = createRipple({ disabled: () => !!props.disabled });
-	const layout = () =>
-		cx(
+
+	const layout = () => {
+		return cx(
 			"flex min-w-0 flex-1 items-center gap-2 px-2",
 			rowSurface,
 			rowHeight(list.platform),
 			props.class,
 		);
+	};
 
 	return (
 		<Show
@@ -295,7 +306,10 @@ export type DestinationChannelProps = SelectableProps & {
 export const DestinationChannel = (props: DestinationChannelProps) => {
 	const list = useList();
 	const panel = createUniqueId();
-	const toggle = () => props.onExpandedChange(!props.expanded);
+
+	const toggle = () => {
+		return props.onExpandedChange(!props.expanded);
+	};
 
 	return (
 		<div
@@ -372,6 +386,7 @@ export type DestinationThreadProps = SelectableProps & {
 export const DestinationThread = (props: DestinationThreadProps) => {
 	const list = useList();
 	const nested = useContext(ThreadsContext);
+
 	return (
 		<div
 			data-destination-thread=""
@@ -419,6 +434,7 @@ export type DestinationActionProps = {
 export const DestinationAction = (props: DestinationActionProps) => {
 	const list = useList();
 	const ripple = createRipple({ disabled: () => !!props.disabled });
+
 	return (
 		<button
 			ref={ripple}
@@ -458,6 +474,7 @@ export type DestinationNoteProps = {
 
 export const DestinationNote = (props: DestinationNoteProps) => {
 	const list = useList();
+
 	return (
 		<p
 			data-destination-note=""
@@ -482,6 +499,7 @@ export const DestinationThreadSkeleton = (
 	props: DestinationThreadSkeletonProps,
 ) => {
 	const list = useList();
+
 	return (
 		<div data-destination-skeleton="" class="flex min-w-0 flex-col gap-0.5">
 			<span class="sr-only">Loading threads</span>
@@ -514,14 +532,16 @@ export type DestinationEmptyProps = {
 	class?: string;
 };
 
-export const DestinationEmpty = (props: DestinationEmptyProps) => (
-	<p
-		data-destination-empty=""
-		class={cx(
-			"m-0 px-4 py-8 text-center text-sm leading-prose text-pretty text-muted-foreground",
-			props.class,
-		)}
-	>
-		{props.children}
-	</p>
-);
+export const DestinationEmpty = (props: DestinationEmptyProps) => {
+	return (
+		<p
+			data-destination-empty=""
+			class={cx(
+				"m-0 px-4 py-8 text-center text-sm leading-prose text-pretty text-muted-foreground",
+				props.class,
+			)}
+		>
+			{props.children}
+		</p>
+	);
+};

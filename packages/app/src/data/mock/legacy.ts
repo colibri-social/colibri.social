@@ -71,17 +71,21 @@ export const createMockLegacy = (input: {
 			{ name: entry.name, description: entry.description, did: entry.did },
 			input.now,
 		);
+
 		record.view.migration = {
 			at: asDatetime(input.now),
 			by: input.world.viewerDid,
 		};
+
 		input.world.spaces.push(record);
 		entries.splice(entries.indexOf(entry), 1);
+
 		input.emit({
 			$type: "communityEvent",
 			event: "create",
 			community: record.view,
 		});
+
 		input.emit({
 			$type: "communityProgressEvent",
 			step: "done",
@@ -94,14 +98,18 @@ export const createMockLegacy = (input: {
 	const run = (entry: LegacyCommunityView, index: number) => {
 		if (index >= MOCK_MIGRATION_STEPS.length) {
 			finish(entry);
+
 			return;
 		}
+
 		const step = MOCK_MIGRATION_STEPS[index] as string;
+
 		entry.progress = {
 			step,
 			completed: index,
 			total: MOCK_MIGRATION_STEPS.length,
 		};
+
 		input.emit({
 			$type: "communityProgressEvent",
 			step,
@@ -109,10 +117,12 @@ export const createMockLegacy = (input: {
 			total: MOCK_MIGRATION_STEPS.length,
 			community: entry.did,
 		});
+
 		const timer = setTimeout(() => {
 			timers.delete(timer);
 			run(entry, index + 1);
 		}, STEP_MS);
+
 		timers.add(timer);
 	};
 
@@ -121,14 +131,18 @@ export const createMockLegacy = (input: {
 		migrate: (community: Did) =>
 			withLatency(() => {
 				const entry = entries.find((candidate) => candidate.did === community);
+
 				if (!entry) throw new Error("Unknown legacy community");
+
 				if (entry.state === "blocked" || !entry.viewerIsAdmin) {
 					throw new Error("Forbidden");
 				}
+
 				if (entry.state !== "migrating") {
 					entry.state = "migrating";
 					queueMicrotask(() => run(entry, 0));
 				}
+
 				return {
 					...entry,
 					progress: {
@@ -140,6 +154,7 @@ export const createMockLegacy = (input: {
 			}),
 		stop: () => {
 			for (const timer of timers) clearTimeout(timer);
+
 			timers.clear();
 		},
 	};

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { applySkinTone, stripSkinTone } from "./skin-tone";
 
-const points = (value: string) =>
-	Array.from(value, (character) => character.codePointAt(0)?.toString(16));
+const points = (value: string) => {
+	return Array.from(value, (character) =>
+		character.codePointAt(0)?.toString(16),
+	);
+};
 
 describe("applySkinTone", () => {
 	it("leaves the default tone untouched", () => {

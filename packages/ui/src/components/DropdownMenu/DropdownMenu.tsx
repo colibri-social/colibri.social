@@ -139,37 +139,47 @@ type MenuGroup =
 
 export const groupMenuEntries = (entries: DropdownMenuEntry[]): MenuGroup[] => {
 	const groups: MenuGroup[] = [];
+
 	let current:
 		| { kind: "group"; label?: string; entries: GroupedEntry[] }
 		| undefined;
+
 	const flush = () => {
 		if (current && current.entries.length > 0) groups.push(current);
+
 		current = undefined;
 	};
+
 	for (const entry of entries) {
 		switch (entry.kind) {
 			case "separator":
 				flush();
+
 				break;
 			case "label":
 				flush();
 				current = { kind: "group", label: entry.label, entries: [] };
+
 				break;
 			case "radio":
 				flush();
 				groups.push({ kind: "radio", entry });
+
 				break;
 			default:
 				if (!current) current = { kind: "group", entries: [] };
+
 				current.entries.push(entry);
 		}
 	}
+
 	flush();
+
 	return groups;
 };
 
-const flattenSubmenus = (entries: DropdownMenuEntry[]): DropdownMenuEntry[] =>
-	entries.flatMap((entry) =>
+const flattenSubmenus = (entries: DropdownMenuEntry[]): DropdownMenuEntry[] => {
+	return entries.flatMap((entry) =>
 		entry.kind === "submenu"
 			? [
 					{ kind: "separator" } as const,
@@ -187,6 +197,7 @@ const flattenSubmenus = (entries: DropdownMenuEntry[]): DropdownMenuEntry[] =>
 				]
 			: [entry],
 	);
+};
 
 const indicatorClass =
 	"ml-auto flex size-4 shrink-0 items-center justify-center text-primary-highlight [&>svg]:size-4";
@@ -201,96 +212,103 @@ const stopMenuKeys = (event: KeyboardEvent) => {
 const MenuSlider = (props: {
 	entry: DropdownMenuSliderEntry;
 	class?: string;
-}) => (
-	<div
-		data-menu-slider=""
-		class={props.class}
-		onKeyDown={stopMenuKeys}
-		onPointerDown={(event) => event.stopPropagation()}
-	>
-		<Slider
-			label={props.entry.label}
-			showValue
-			formatValue={props.entry.formatValue}
-			minValue={props.entry.min ?? 0}
-			maxValue={props.entry.max ?? 100}
-			step={props.entry.step ?? 1}
-			defaultValue={
-				props.entry.defaultValue === undefined
-					? undefined
-					: [props.entry.defaultValue]
-			}
-			value={[props.entry.value]}
-			disabled={props.entry.disabled}
-			onChange={(values) => props.entry.onChange(values[0] ?? 0)}
-		/>
-	</div>
-);
-
-const DesktopEntry = (props: { entry: GroupedEntry }) => (
-	<Switch>
-		<Match when={props.entry.kind === "slider" && props.entry}>
-			{(entry) => (
-				<MenuSlider
-					entry={entry() as DropdownMenuSliderEntry}
-					class="w-full min-w-56 px-2 py-1.5"
-				/>
-			)}
-		</Match>
-		<Match when={props.entry.kind === "checkbox" && props.entry}>
-			{(entry) => (
-				<KobalteDropdownMenu.CheckboxItem
-					checked={(entry() as DropdownMenuCheckboxEntry).checked}
-					onChange={(entry() as DropdownMenuCheckboxEntry).onChange}
-					disabled={entry().disabled}
-					closeOnSelect={false}
-					class={cx(menuItemClass, menuItemToneClass.default)}
-				>
-					<Show when={(entry() as DropdownMenuCheckboxEntry).icon}>
-						{(icon) => (
-							<span
-								aria-hidden="true"
-								class="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
-							>
-								{icon()}
-							</span>
-						)}
-					</Show>
-					<span class="min-w-0 flex-1 truncate">{entry().label}</span>
-					<KobalteDropdownMenu.ItemIndicator class={indicatorClass}>
-						<CheckIcon />
-					</KobalteDropdownMenu.ItemIndicator>
-				</KobalteDropdownMenu.CheckboxItem>
-			)}
-		</Match>
-		<Match when={props.entry.kind === "submenu" && props.entry}>
-			{(entry) => (
-				<DesktopSubmenu entry={entry() as DropdownMenuSubmenuEntry} />
-			)}
-		</Match>
-		<Match
-			when={
-				props.entry.kind !== "checkbox" &&
-				props.entry.kind !== "submenu" &&
-				props.entry.kind !== "slider"
-			}
+}) => {
+	return (
+		<div
+			data-menu-slider=""
+			class={props.class}
+			onKeyDown={stopMenuKeys}
+			onPointerDown={(event) => event.stopPropagation()}
 		>
-			<MenuItem
+			<Slider
 				label={props.entry.label}
-				icon={(props.entry as DropdownMenuItemEntry).icon}
-				tone={(props.entry as DropdownMenuItemEntry).tone}
+				showValue
+				formatValue={props.entry.formatValue}
+				minValue={props.entry.min ?? 0}
+				maxValue={props.entry.max ?? 100}
+				step={props.entry.step ?? 1}
+				defaultValue={
+					props.entry.defaultValue === undefined
+						? undefined
+						: [props.entry.defaultValue]
+				}
+				value={[props.entry.value]}
 				disabled={props.entry.disabled}
-				hint={(props.entry as DropdownMenuItemEntry).hint}
-				badge={(props.entry as DropdownMenuItemEntry).badge}
-				badgeLabel={(props.entry as DropdownMenuItemEntry).badgeLabel}
-				onSelect={(props.entry as DropdownMenuItemEntry).onSelect}
+				onChange={(values) => props.entry.onChange(values[0] ?? 0)}
 			/>
-		</Match>
-	</Switch>
-);
+		</div>
+	);
+};
+
+const DesktopEntry = (props: { entry: GroupedEntry }) => {
+	return (
+		<Switch>
+			<Match when={props.entry.kind === "slider" && props.entry}>
+				{(entry) => (
+					<MenuSlider
+						entry={entry() as DropdownMenuSliderEntry}
+						class="w-full min-w-56 px-2 py-1.5"
+					/>
+				)}
+			</Match>
+			<Match when={props.entry.kind === "checkbox" && props.entry}>
+				{(entry) => (
+					<KobalteDropdownMenu.CheckboxItem
+						checked={(entry() as DropdownMenuCheckboxEntry).checked}
+						onChange={(entry() as DropdownMenuCheckboxEntry).onChange}
+						disabled={entry().disabled}
+						closeOnSelect={false}
+						class={cx(menuItemClass, menuItemToneClass.default)}
+					>
+						<Show when={(entry() as DropdownMenuCheckboxEntry).icon}>
+							{(icon) => (
+								<span
+									aria-hidden="true"
+									class="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
+								>
+									{icon()}
+								</span>
+							)}
+						</Show>
+						<span class="min-w-0 flex-1 truncate">{entry().label}</span>
+						<KobalteDropdownMenu.ItemIndicator class={indicatorClass}>
+							<CheckIcon />
+						</KobalteDropdownMenu.ItemIndicator>
+					</KobalteDropdownMenu.CheckboxItem>
+				)}
+			</Match>
+			<Match when={props.entry.kind === "submenu" && props.entry}>
+				{(entry) => (
+					<DesktopSubmenu entry={entry() as DropdownMenuSubmenuEntry} />
+				)}
+			</Match>
+			<Match
+				when={
+					props.entry.kind !== "checkbox" &&
+					props.entry.kind !== "submenu" &&
+					props.entry.kind !== "slider"
+				}
+			>
+				<MenuItem
+					label={props.entry.label}
+					icon={(props.entry as DropdownMenuItemEntry).icon}
+					tone={(props.entry as DropdownMenuItemEntry).tone}
+					disabled={props.entry.disabled}
+					hint={(props.entry as DropdownMenuItemEntry).hint}
+					badge={(props.entry as DropdownMenuItemEntry).badge}
+					badgeLabel={(props.entry as DropdownMenuItemEntry).badgeLabel}
+					onSelect={(props.entry as DropdownMenuItemEntry).onSelect}
+				/>
+			</Match>
+		</Switch>
+	);
+};
 
 export const MenuEntryGroups = (props: { entries: DropdownMenuEntry[] }) => {
-	const groups = () => groupMenuEntries(props.entries);
+	const groups = () => {
+		return groupMenuEntries(props.entries);
+	};
+
 	return (
 		<Index each={groups()}>
 			{(group, index) => (
@@ -301,9 +319,12 @@ export const MenuEntryGroups = (props: { entries: DropdownMenuEntry[] }) => {
 					<Switch>
 						<Match when={group().kind === "radio" && group()}>
 							{(radio) => {
-								const entry = () =>
-									(radio() as { kind: "radio"; entry: DropdownMenuRadioEntry })
-										.entry;
+								const entry = () => {
+									return (
+										radio() as { kind: "radio"; entry: DropdownMenuRadioEntry }
+									).entry;
+								};
+
 								return (
 									<KobalteDropdownMenu.RadioGroup
 										value={entry().value}
@@ -360,12 +381,14 @@ export const MenuEntryGroups = (props: { entries: DropdownMenuEntry[] }) => {
 						</Match>
 						<Match when={group().kind === "group" && group()}>
 							{(plain) => {
-								const value = () =>
-									plain() as {
+								const value = () => {
+									return plain() as {
 										kind: "group";
 										label?: string;
 										entries: GroupedEntry[];
 									};
+								};
+
 								return (
 									<KobalteDropdownMenu.Group class="flex flex-col">
 										<Show when={value().label}>
@@ -464,20 +487,29 @@ const MobileGroups = (props: {
 	entries: DropdownMenuEntry[];
 	close: () => void;
 }) => {
-	const groups = () => groupMenuEntries(flattenSubmenus(props.entries));
-	const run = (handler?: () => void) => () => {
-		props.close();
-		handler?.();
+	const groups = () => {
+		return groupMenuEntries(flattenSubmenus(props.entries));
 	};
+
+	const run = (handler?: () => void) => {
+		return () => {
+			props.close();
+			handler?.();
+		};
+	};
+
 	return (
 		<For each={groups()}>
 			{(group) => (
 				<Switch>
 					<Match when={group.kind === "radio" && group}>
 						{(radio) => {
-							const entry = () =>
-								(radio() as { kind: "radio"; entry: DropdownMenuRadioEntry })
-									.entry;
+							const entry = () => {
+								return (
+									radio() as { kind: "radio"; entry: DropdownMenuRadioEntry }
+								).entry;
+							};
+
 							return (
 								<RadioRowGroup
 									label={entry().label}
@@ -505,12 +537,14 @@ const MobileGroups = (props: {
 					</Match>
 					<Match when={group.kind === "group" && group}>
 						{(plain) => {
-							const value = () =>
-								plain() as {
+							const value = () => {
+								return plain() as {
 									kind: "group";
 									label?: string;
 									entries: GroupedEntry[];
 								};
+							};
+
 							return (
 								<ListGroup label={value().label}>
 									<For each={value().entries}>
@@ -526,8 +560,10 @@ const MobileGroups = (props: {
 												</Match>
 												<Match when={entry.kind === "checkbox" && entry}>
 													{(checkbox) => {
-														const value = () =>
-															checkbox() as DropdownMenuCheckboxEntry;
+														const value = () => {
+															return checkbox() as DropdownMenuCheckboxEntry;
+														};
+
 														return (
 															<ToggleRow
 																title={value().label}
@@ -611,45 +647,70 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 	const [internalOpen, setInternalOpen] = createSignal(
 		props.defaultOpen ?? false,
 	);
-	const open = () => props.open ?? internalOpen();
+
+	const open = () => {
+		return props.open ?? internalOpen();
+	};
+
 	let keepOpen = false;
+
 	const setOpen = (next: boolean) => {
 		if (!next && keepOpen) {
 			keepOpen = false;
+
 			return;
 		}
+
 		setInternalOpen(next);
 		props.onOpenChange?.(next);
 	};
+
 	if (!props.submenu) trackActiveMenu(open, () => setOpen(false));
 	if (!props.submenu) trackOpenOverlay(open, () => setOpen(false));
+
 	const overflowPadding = usePopperOverflowPadding();
-	const mobile = () => props.platform === "mobile";
+
+	const mobile = () => {
+		return props.platform === "mobile";
+	};
+
 	let content: HTMLElement | undefined;
 	let trigger: HTMLElement | undefined;
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 	let openedByHover = false;
+
 	const cancelClose = () => {
 		clearTimeout(closeTimer);
 		closeTimer = undefined;
 	};
+
 	const hoverOpen = (event: PointerEvent) => {
 		if (!props.submenu || event.pointerType !== "mouse") return;
+
 		cancelClose();
+
 		if (open()) return;
+
 		openedByHover = true;
 		setOpen(true);
 	};
+
 	const hoverLeave = (event: PointerEvent) => {
 		if (!props.submenu || event.pointerType !== "mouse" || !open()) return;
+
 		cancelClose();
+
 		closeTimer = setTimeout(() => {
 			closeTimer = undefined;
+
 			if (content?.contains(document.activeElement) && !openedByHover) return;
+
 			setOpen(false);
 		}, HOVER_CLOSE_MS);
 	};
+
 	onCleanup(cancelClose);
+
 	const focusFirstItem = (attempt = 0) => {
 		requestAnimationFrame(() => {
 			const item = content?.isConnected
@@ -657,10 +718,12 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 						'[role^="menuitem"]:not([data-disabled])',
 					)
 				: undefined;
+
 			if (item && document.activeElement !== item) item.focus();
 			if (attempt < 4 && open()) focusFirstItem(attempt + 1);
 		});
 	};
+
 	const sideKeys = props.placement?.startsWith("left")
 		? { open: "ArrowLeft", close: "ArrowRight" }
 		: { open: "ArrowRight", close: "ArrowLeft" };
@@ -678,6 +741,7 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 		};
 
 		document.addEventListener("pointerdown", dismissInsideLayer, true);
+
 		onCleanup(() =>
 			document.removeEventListener("pointerdown", dismissInsideLayer, true),
 		);
@@ -715,16 +779,21 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 						onPointerLeave={hoverLeave}
 						ref={(element: HTMLElement) => {
 							trigger = element;
+
 							if (!props.submenu) return;
+
 							const onKey = (event: KeyboardEvent) => {
 								if (event.key !== sideKeys.open) return;
+
 								event.preventDefault();
 								event.stopPropagation();
 								openedByHover = false;
 								setOpen(true);
 								focusFirstItem();
 							};
+
 							element.addEventListener("keydown", onKey, true);
+
 							onCleanup(() =>
 								element.removeEventListener("keydown", onKey, true),
 							);
@@ -732,10 +801,12 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 						onPointerDown={(event: PointerEvent) => {
 							if (props.submenu && open() && event.pointerType !== "touch") {
 								keepOpen = true;
+
 								queueMicrotask(() => {
 									keepOpen = false;
 								});
 							}
+
 							openedByHover = false;
 						}}
 					>
@@ -758,6 +829,7 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 							}}
 							onKeyDown={(event: KeyboardEvent) => {
 								if (!props.submenu || event.key !== sideKeys.close) return;
+
 								event.preventDefault();
 								setOpen(false);
 							}}
@@ -829,6 +901,7 @@ export const MenuDrawer = (props: MenuDrawerProps) => {
 		() => props.open,
 		() => props.onOpenChange(false),
 	);
+
 	return (
 		<Drawer open={props.open} onOpenChange={props.onOpenChange}>
 			<DrawerContent title={props.title} aria-label={props.label}>

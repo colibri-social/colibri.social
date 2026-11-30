@@ -19,6 +19,7 @@ const meta = {
 } satisfies Meta<typeof Switch>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
@@ -46,9 +47,11 @@ export const WithLabel: Story = {
 export const ClickToggles: Story = {
 	play: async ({ canvasElement, args }) => {
 		const input = within(canvasElement).getByRole("switch");
+
 		const control = canvasElement.querySelector<HTMLElement>(
 			"[data-switch-control]",
 		)!;
+
 		await userEvent.click(control);
 		await expect(input).toBeChecked();
 		await expect(args.onChange).toHaveBeenLastCalledWith(true);
@@ -60,6 +63,7 @@ export const ClickToggles: Story = {
 export const KeyboardToggles: Story = {
 	play: async ({ canvasElement, args }) => {
 		const input = within(canvasElement).getByRole("switch");
+
 		input.focus();
 		await userEvent.keyboard(" ");
 		await expect(input).toBeChecked();
@@ -70,9 +74,11 @@ export const KeyboardToggles: Story = {
 export const DragToToggle: Story = {
 	play: async ({ canvasElement, args }) => {
 		const input = within(canvasElement).getByRole("switch");
+
 		const control = canvasElement.querySelector<HTMLElement>(
 			"[data-switch-control]",
 		)!;
+
 		const box = control.getBoundingClientRect();
 		const y = box.top + box.height / 2;
 
@@ -82,7 +88,9 @@ export const DragToToggle: Story = {
 			clientX: box.left + 8,
 			clientY: y,
 		});
+
 		await waitFor(() => expect(control).toHaveAttribute("data-pressed"));
+
 		for (const step of [4, 10, 18, 26, 34]) {
 			await fireEvent.pointerMove(control, {
 				pointerId: 1,
@@ -90,12 +98,14 @@ export const DragToToggle: Story = {
 				clientY: y,
 			});
 		}
+
 		await fireEvent.pointerUp(control, {
 			pointerId: 1,
 			button: 0,
 			clientX: box.left + 42,
 			clientY: y,
 		});
+
 		await fireEvent.click(control);
 
 		await expect(input).toBeChecked();
@@ -108,9 +118,11 @@ export const Disabled: Story = {
 	args: { disabled: true },
 	play: async ({ canvasElement, args }) => {
 		const input = within(canvasElement).getByRole("switch");
+
 		const control = canvasElement.querySelector<HTMLElement>(
 			"[data-switch-control]",
 		)!;
+
 		await userEvent.click(control, { pointerEventsCheck: 0 });
 		await expect(input).not.toBeChecked();
 		await expect(args.onChange).not.toHaveBeenCalled();

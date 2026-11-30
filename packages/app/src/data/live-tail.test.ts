@@ -6,8 +6,8 @@ const GENERAL = "at://did:plc:hq/space/c1" as SpaceRef;
 const DEV = "at://did:plc:hq/space/c2" as SpaceRef;
 const VIEWER = "did:plc:viewer" as Did;
 
-const message = (rkey: string, channel = GENERAL): MessageView =>
-	({
+const message = (rkey: string, channel = GENERAL): MessageView => {
+	return {
 		uri: `at://did:plc:a/social.colibri.beta.channel.message/${rkey}`,
 		rkey,
 		channel,
@@ -17,18 +17,23 @@ const message = (rkey: string, channel = GENERAL): MessageView =>
 		attachments: [],
 		reactions: [],
 		labels: [],
-	}) as unknown as MessageView;
+	} as unknown as MessageView;
+};
 
-const rkeys = (list: readonly MessageView[] | undefined) =>
-	(list ?? []).map((entry) => entry.rkey);
+const rkeys = (list: readonly MessageView[] | undefined) => {
+	return (list ?? []).map((entry) => entry.rkey);
+};
 
 describe("live tails", () => {
 	it("starts a tail at the first message and keeps it sorted", () => {
 		const tails = createLiveTails();
+
 		tails.append(GENERAL, message("b"), { epoch: "1:0", after: "a" });
 		tails.append(GENERAL, message("d"));
 		tails.append(GENERAL, message("c"));
+
 		const tail = tails.peek(GENERAL);
+
 		expect(rkeys(tail?.messages)).toEqual(["b", "c", "d"]);
 		expect(tail?.cursor).toBe("b");
 		expect(tail?.after).toBe("a");
@@ -37,9 +42,13 @@ describe("live tails", () => {
 
 	it("keeps fifty messages per channel and moves the cursor and predecessor", () => {
 		const tails = createLiveTails({ perChannel: 3 });
-		for (const rkey of ["a", "b", "c", "d", "e"])
+
+		for (const rkey of ["a", "b", "c", "d", "e"]) {
 			tails.append(GENERAL, message(rkey));
+		}
+
 		const tail = tails.peek(GENERAL);
+
 		expect(rkeys(tail?.messages)).toEqual(["c", "d", "e"]);
 		expect(tail?.cursor).toBe("c");
 		expect(tail?.after).toBe("b");
@@ -48,11 +57,13 @@ describe("live tails", () => {
 
 	it("evicts the least recently touched channel past the total", () => {
 		const evicted: SpaceRef[] = [];
+
 		const tails = createLiveTails({
 			perChannel: 3,
 			total: 4,
 			onEvict: (ref) => evicted.push(ref),
 		});
+
 		tails.append(GENERAL, message("a"));
 		tails.append(GENERAL, message("b"));
 		tails.append(DEV, message("c", DEV));
@@ -65,9 +76,11 @@ describe("live tails", () => {
 
 	it("applies edits, deletes and reactions only to messages it holds", () => {
 		const tails = createLiveTails();
+
 		tails.append(GENERAL, message("a"));
 		tails.update(GENERAL, { ...message("a"), text: "edited" });
 		tails.update(GENERAL, { ...message("z"), text: "unknown" });
+
 		tails.react(GENERAL, {
 			rkey: "a",
 			emoji: "👍",
@@ -75,11 +88,15 @@ describe("live tails", () => {
 			add: true,
 			viewer: VIEWER,
 		});
+
 		const held = tails.peek(GENERAL)?.messages[0];
+
 		expect(held?.text).toBe("edited");
+
 		expect(held?.reactions).toEqual([
 			{ emoji: "👍", count: 1, reactors: [VIEWER], viewerReacted: true },
 		]);
+
 		expect(rkeys(tails.peek(GENERAL)?.messages)).toEqual(["a"]);
 		tails.remove(GENERAL, "a");
 		expect(tails.peek(GENERAL)?.messages).toEqual([]);
@@ -90,6 +107,7 @@ describe("live tails", () => {
 
 	it("leaves lists untouched when a reaction changes nothing", () => {
 		const list = [message("a")];
+
 		expect(
 			reactIn(list, {
 				rkey: "a",
@@ -99,11 +117,13 @@ describe("live tails", () => {
 				viewer: VIEWER,
 			}),
 		).toBe(list);
+
 		expect(rkeys(placeMessage(list, message("0")))).toEqual(["0", "a"]);
 	});
 
 	it("reacts only to the message whose author matches the target", () => {
 		const list = [message("a")];
+
 		const reaction = {
 			rkey: "a",
 			emoji: "👍",
@@ -111,9 +131,11 @@ describe("live tails", () => {
 			add: true,
 			viewer: VIEWER,
 		};
+
 		expect(reactIn(list, { ...reaction, author: "did:plc:b" as Did })).toBe(
 			list,
 		);
+
 		expect(
 			reactIn(list, { ...reaction, author: "did:plc:a" as Did })[0]?.reactions,
 		).toHaveLength(1);
@@ -123,6 +145,7 @@ describe("live tails", () => {
 		const customEmoji = {
 			uri: "at://did:plc:a/social.colibri.beta.emoji/party",
 		} as ReactionEmojiRef;
+
 		const first = reactIn([message("a")], {
 			rkey: "a",
 			emoji: ":party:",
@@ -130,6 +153,7 @@ describe("live tails", () => {
 			add: true,
 			viewer: VIEWER,
 		});
+
 		const second = reactIn(first, {
 			rkey: "a",
 			emoji: ":party:",
@@ -138,6 +162,7 @@ describe("live tails", () => {
 			add: true,
 			viewer: VIEWER,
 		});
+
 		expect(second[0]?.reactions[0]).toMatchObject({
 			emoji: ":party:",
 			count: 2,
@@ -147,14 +172,16 @@ describe("live tails", () => {
 	});
 
 	it("appends a new reaction after the existing ones", () => {
-		const react = (list: readonly MessageView[], emoji: string) =>
-			reactIn(list, {
+		const react = (list: readonly MessageView[], emoji: string) => {
+			return reactIn(list, {
 				rkey: "a",
 				emoji,
 				actor: VIEWER,
 				add: true,
 				viewer: VIEWER,
 			});
+		};
+
 		const ordered = ["c", "a", "b"].reduce(react, [message("a")]);
 
 		expect(ordered[0]?.reactions.map((entry) => entry.emoji)).toEqual([

@@ -16,8 +16,9 @@ export type MessageWindow<M extends WindowMessage> = {
 	ts: number;
 };
 
-const byRkey = <M extends WindowMessage>(left: M, right: M) =>
-	left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
+const byRkey = <M extends WindowMessage>(left: M, right: M) => {
+	return left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
+};
 
 export const buildMessageWindow = <M extends WindowMessage>(
 	messages: readonly M[],
@@ -34,6 +35,7 @@ export const buildMessageWindow = <M extends WindowMessage>(
 	const kept = messages.slice(-limit);
 	const trimmed = kept.length < messages.length;
 	const oldest = kept[0]?.rkey;
+
 	return {
 		space: options.space,
 		messages: kept,
@@ -51,6 +53,7 @@ export const isWindowPaintable = (
 	now: number,
 ) => {
 	const age = now - window.ts;
+
 	return age >= 0 && age <= MESSAGE_WINDOW_TTL_MS && window.messages.length > 0;
 };
 
@@ -69,23 +72,30 @@ export const refreshMessageWindow = <M extends WindowMessage>(
 	const oldestFetched = page[0]?.rkey;
 	const newestCached = cached.at(-1)?.rkey;
 	const complete = !newest.cursor && page.length < options.pageSize;
+
 	const gap =
 		!complete &&
 		!!oldestFetched &&
 		!!newestCached &&
 		oldestFetched > newestCached;
+
 	if (gap || cached.length === 0) {
 		return { messages: page, cursor: newest.cursor, replaced: true };
 	}
+
 	const fetched = new Map(page.map((message) => [message.rkey, message]));
 	const newestFetched = page.at(-1)?.rkey;
+
 	const kept = cached.filter((message) => {
 		if (fetched.has(message.rkey)) return false;
 		if (newestFetched && message.rkey > newestFetched) return true;
 		if (complete) return false;
+
 		return !!oldestFetched && message.rkey < oldestFetched;
 	});
+
 	const merged = [...kept, ...page].sort(byRkey);
+
 	return {
 		messages: merged,
 		cursor: complete

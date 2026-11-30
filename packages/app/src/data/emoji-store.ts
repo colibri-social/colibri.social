@@ -71,38 +71,48 @@ const createLoad = <T>(
 	fetch: () => Promise<T>,
 	seed?: T,
 	hooks: LoadHooks = {},
-): EmojiLoad<T> =>
-	createRoot(() => {
+): EmojiLoad<T> => {
+	return createRoot(() => {
 		const [value, setValue] = createSignal<T | undefined>(seed);
 		const [loading, setLoading] = createSignal(true);
 		const [error, setError] = createSignal<unknown>();
 		const [failures, setFailures] = createSignal(0);
 		let generation = 0;
+
 		const refresh = async () => {
 			const current = ++generation;
+
 			setLoading(true);
+
 			try {
 				const next = await fetch();
+
 				if (current !== generation) return;
+
 				batch(() => {
 					setValue(() => next);
 					setError(undefined);
 					setFailures(0);
 				});
+
 				hooks.onChange?.();
 				hooks.onSettle?.(false, refresh);
 			} catch (failure) {
 				if (current !== generation) return;
+
 				batch(() => {
 					setError(() => failure);
 					setFailures((count) => count + 1);
 				});
+
 				hooks.onSettle?.(true, refresh);
 			} finally {
 				if (current === generation) setLoading(false);
 			}
 		};
+
 		void refresh();
+
 		return {
 			value,
 			loading,
@@ -111,17 +121,20 @@ const createLoad = <T>(
 			refresh,
 			set: (next) => {
 				generation++;
+
 				batch(() => {
 					setValue(() => next);
 					setError(undefined);
 					setFailures(0);
 					setLoading(false);
 				});
+
 				hooks.onChange?.();
 				hooks.onSettle?.(false, refresh);
 			},
 		};
 	});
+};
 
 export const EMOJI_RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
 
@@ -138,36 +151,49 @@ type RetryEntry = {
 const createRetries = (now: () => number = Date.now) => {
 	const entries = new Map<string, RetryEntry>();
 	let lastWake = Number.NEGATIVE_INFINITY;
+
 	const fire = (entry: RetryEntry) => {
 		clearTimeout(entry.timer);
 		entry.timer = undefined;
 		entry.run();
 	};
+
 	return {
 		schedule: (key: string, run: () => void) => {
 			const entry = entries.get(key) ?? { attempt: 0, run };
+
 			entry.run = run;
 			clearTimeout(entry.timer);
+
 			const delay = EMOJI_RETRY_DELAYS_MS[entry.attempt];
+
 			entry.attempt += 1;
+
 			entry.timer =
 				delay === undefined ? undefined : setTimeout(() => fire(entry), delay);
+
 			entries.set(key, entry);
 		},
 		settle: (key: string) => {
 			const entry = entries.get(key);
+
 			if (!entry) return;
+
 			clearTimeout(entry.timer);
 			entries.delete(key);
 		},
 		wake: () => {
 			const at = now();
+
 			if (at - lastWake < EMOJI_WAKE_SPACING_MS) return;
+
 			lastWake = at;
+
 			for (const entry of [...entries.values()]) fire(entry);
 		},
 		dispose: () => {
 			for (const entry of entries.values()) clearTimeout(entry.timer);
+
 			entries.clear();
 		},
 	};
@@ -175,12 +201,15 @@ const createRetries = (now: () => number = Date.now) => {
 
 const GET_EMOJIS_METHOD = "emoji.getEmojis";
 
-const batchRejected = (error: ColibriError) =>
-	error.status === 501 ||
-	error.status === 404 ||
-	error.context.unknownCode === "MethodNotImplemented" ||
-	error.code === "ScopesMissing" ||
-	error.code === "Forbidden";
+const batchRejected = (error: ColibriError) => {
+	return (
+		error.status === 501 ||
+		error.status === 404 ||
+		error.context.unknownCode === "MethodNotImplemented" ||
+		error.code === "ScopesMissing" ||
+		error.code === "Forbidden"
+	);
+};
 
 type Sighting =
 	| { kind: "pending" }
@@ -202,11 +231,15 @@ export const pickerPacks = (
 	ungroupedName: string,
 ): EmojiPack[] => {
 	if (!catalog) return [];
-	const toCustom = (emoji: EmojiView) => ({
-		id: emoji.id,
-		name: emoji.name,
-		src: emoji.image,
-	});
+
+	const toCustom = (emoji: EmojiView) => {
+		return {
+			id: emoji.id,
+			name: emoji.name,
+			src: emoji.image,
+		};
+	};
+
 	const packs: EmojiPack[] = catalog.packs
 		.map((pack) => ({
 			id: pack.id,
@@ -214,7 +247,9 @@ export const pickerPacks = (
 			emojis: packEmoji(catalog, pack).map(toCustom),
 		}))
 		.filter((pack) => pack.emojis.length > 0);
+
 	const loose = ungroupedEmoji(catalog);
+
 	if (loose.length > 0) {
 		packs.unshift({
 			id: `ungrouped:${catalog.community}`,
@@ -222,17 +257,22 @@ export const pickerPacks = (
 			emojis: loose.map(toCustom),
 		});
 	}
+
 	return packs;
 };
 
 export const OWN_EMOJI_LABEL = "Your emoji";
 
-export const emojiOwnerName = (owner: EmojiOwner) =>
-	owner.displayName || owner.handle || "Someone on Colibri";
+export const emojiOwnerName = (owner: EmojiOwner) => {
+	return owner.displayName || owner.handle || "Someone on Colibri";
+};
 
-const emojiAuthorName = (owner: EmojiOwner) =>
-	owner.displayName ||
-	(owner.handle ? `@${owner.handle}` : emojiOwnerName(owner));
+const emojiAuthorName = (owner: EmojiOwner) => {
+	return (
+		owner.displayName ||
+		(owner.handle ? `@${owner.handle}` : emojiOwnerName(owner))
+	);
+};
 
 type FollowOrigin = {
 	listed: (owner: Did) => boolean;
@@ -245,6 +285,7 @@ const followedScope = (
 	origin: FollowOrigin,
 ): EmojiScopeEntry[] => {
 	const available = follows.filter((follow) => follow.state === "available");
+
 	const packs = available
 		.filter((follow) => follow.kind === "pack" && follow.pack)
 		.map(
@@ -260,17 +301,23 @@ const followedScope = (
 				grouped: false,
 			}),
 		);
+
 	const sections = new Map<string, EmojiScopeEntry>();
+
 	for (const follow of available) {
 		if (follow.kind !== "emoji" || origin.listed(follow.owner.did)) continue;
+
 		for (const emoji of follow.emojis) {
 			const pack = origin.packOf(emoji);
 			const id = pack ? `origin:${pack.id}` : `origin:${follow.owner.did}`;
 			const existing = sections.get(id);
+
 			if (existing?.catalog) {
 				existing.catalog.emojis.push(emoji);
+
 				continue;
 			}
+
 			sections.set(id, {
 				id,
 				label: pack ? pack.name : origin.ownerLabel(follow.owner),
@@ -280,6 +327,7 @@ const followedScope = (
 			});
 		}
 	}
+
 	const origins = [...sections.values()].map((entry) => ({
 		...entry,
 		catalog: entry.catalog && {
@@ -287,22 +335,27 @@ const followedScope = (
 			emojis: sortedEmoji(entry.catalog.emojis),
 		},
 	}));
+
 	return [...packs, ...origins];
 };
 
-const sameEmoji = (a: EmojiView | undefined, b: EmojiView | undefined) =>
-	a === b ||
-	(!!a &&
-		!!b &&
-		a.id === b.id &&
-		a.name === b.name &&
-		a.image === b.image &&
-		a.alt === b.alt &&
-		a.fallback === b.fallback &&
-		a.ref.cid === b.ref.cid);
+const sameEmoji = (a: EmojiView | undefined, b: EmojiView | undefined) => {
+	return (
+		a === b ||
+		(!!a &&
+			!!b &&
+			a.id === b.id &&
+			a.name === b.name &&
+			a.image === b.image &&
+			a.alt === b.alt &&
+			a.fallback === b.fallback &&
+			a.ref.cid === b.ref.cid)
+	);
+};
 
-const emojiIn = (emojis: readonly EmojiView[] | undefined, uri: string) =>
-	emojis?.find((emoji) => emoji.id === uri);
+const emojiIn = (emojis: readonly EmojiView[] | undefined, uri: string) => {
+	return emojis?.find((emoji) => emoji.id === uri);
+};
 
 export type EmojiScopeEntry = {
 	id: string;
@@ -319,9 +372,11 @@ export const createEmojiStore = (
 	cache: { seed?: EmojiSeed; offer?: (emoji: EmojiSeed) => void } = {},
 ) => {
 	const catalogs = new Map<Did, EmojiCatalog>();
+
 	const [catalogsAdded, markCatalogAdded] = createSignal(undefined, {
 		equals: false,
 	});
+
 	let libraryLoad: EmojiLibrary | undefined;
 	const sightings = new Map<string, [Accessor<Sighting>, Setter<Sighting>]>();
 	const retries = createRetries();
@@ -329,29 +384,37 @@ export const createEmojiStore = (
 	if (typeof window !== "undefined") {
 		window.addEventListener("online", retries.wake);
 		window.addEventListener("focus", retries.wake);
-		if (getOwner())
+
+		if (getOwner()) {
 			onCleanup(() => {
 				window.removeEventListener("online", retries.wake);
 				window.removeEventListener("focus", retries.wake);
 				retries.dispose();
 			});
+		}
 	}
 
 	const foundEmoji = () => {
 		const found: Record<string, EmojiView> = {};
+
 		for (const [uri, [read]] of sightings) {
 			const seen = untrack(read);
+
 			if (seen.kind === "found") found[uri] = seen.emoji;
 		}
+
 		return Object.fromEntries(Object.entries(found).slice(-EMOJI_SEED_LIMIT));
 	};
 
 	const loaded = (): EmojiSeed => {
 		const views: Record<string, EmojiCatalogView> = {};
+
 		for (const [community, load] of catalogs) {
 			const view = untrack(load.value);
+
 			if (view) views[community] = view;
 		}
+
 		return {
 			library: libraryLoad && untrack(libraryLoad.value),
 			catalogs: views,
@@ -359,36 +422,46 @@ export const createEmojiStore = (
 		};
 	};
 
-	const offer = () => cache.offer?.(loaded());
+	const offer = () => {
+		return cache.offer?.(loaded());
+	};
 
-	const retrying =
-		(key: string, method: string) =>
-		(failed: boolean, refresh: () => Promise<void>) => {
+	const retrying = (key: string, method: string) => {
+		return (failed: boolean, refresh: () => Promise<void>) => {
 			if (!failed) {
 				retries.settle(key);
+
 				return;
 			}
+
 			retries.schedule(key, () => {
 				void refresh().then(() => {
 					const load =
 						key === "library" ? libraryLoad : catalogs.get(key as Did);
+
 					const failure = load && untrack(load.error);
-					if (failure)
+
+					if (failure) {
 						log.warn("emoji retry failed", {
 							code: classifyThrown(failure, { method }).code,
 						});
+					}
 				});
 			});
 		};
+	};
 
 	const catalog = (community: Did) => {
 		const existing = catalogs.get(community);
+
 		if (existing) return existing;
+
 		const created = createLoad(
 			() => source.listEmoji(community),
 			cache.seed?.catalogs?.[community],
 			{ onChange: offer, onSettle: retrying(community, "emoji.getCatalog") },
 		);
+
 		catalogs.set(community, created);
 		markCatalogAdded();
 
@@ -414,53 +487,77 @@ export const createEmojiStore = (
 				onSettle: retrying("library", "emoji.getLibrary"),
 			},
 		);
+
 		return libraryLoad;
 	};
 
 	let batchUnsupported = !source.getEmojis;
 	let nextFlush: { uris: Set<string>; done: Promise<void> } | undefined;
 
-	const setSighting = (uri: string, next: Sighting) =>
-		sightings.get(uri)?.[1](next);
+	const setSighting = (uri: string, next: Sighting) => {
+		return sightings.get(uri)?.[1](next);
+	};
 
-	const sightingOf = (uri: string) => sightings.get(uri)?.[0];
+	const sightingOf = (uri: string) => {
+		return sightings.get(uri)?.[0];
+	};
 
-	const retryKey = (uri: string) => `emoji ${uri}`;
+	const retryKey = (uri: string) => {
+		return `emoji ${uri}`;
+	};
 
-	const toCatalog = (uris: readonly string[]) =>
-		batch(() => {
+	const toCatalog = (uris: readonly string[]) => {
+		return batch(() => {
 			for (const uri of uris) {
 				retries.settle(retryKey(uri));
 				setSighting(uri, { kind: "catalog" });
 			}
 		});
+	};
 
 	const markFailed = (uri: string) => {
 		const current = sightingOf(uri);
 		const seen = current && untrack(current);
+
 		if (seen?.kind === "found") return;
+
 		setSighting(uri, {
 			kind: "failed",
 			failures: seen?.kind === "failed" ? seen.failures + 1 : 1,
 		});
+
 		retries.schedule(retryKey(uri), () => void enqueue(uri));
 	};
 
 	const misses = new Map<string, number>();
 	const brokenImages = new Set<string>();
-	const missKey = (uri: string) => `emoji miss ${uri}`;
+
+	const missKey = (uri: string) => {
+		return `emoji miss ${uri}`;
+	};
 
 	const markMissing = (uri: string) => {
 		retries.settle(retryKey(uri));
+
 		const current = sightingOf(uri);
-		if (current && (untrack(current).kind !== "found" || brokenImages.has(uri)))
+
+		if (
+			current &&
+			(untrack(current).kind !== "found" || brokenImages.has(uri))
+		) {
 			setSighting(uri, { kind: "missing" });
+		}
+
 		const count = (misses.get(uri) ?? 0) + 1;
+
 		misses.set(uri, count);
+
 		if (count > EMOJI_MISS_RETRIES) {
 			retries.settle(missKey(uri));
+
 			return;
 		}
+
 		retries.schedule(missKey(uri), () => void enqueue(uri));
 	};
 
@@ -473,31 +570,42 @@ export const createEmojiStore = (
 
 	const requestBatch = async (uris: readonly string[]) => {
 		const getEmojis = source.getEmojis;
+
 		if (!getEmojis || batchUnsupported) {
 			toCatalog(uris);
+
 			return;
 		}
+
 		try {
 			const result = await getEmojis(uris);
 			const found = new Map(result.emojis.map((emoji) => [emoji.id, emoji]));
 			const unreachable = new Set<string>(result.unreachable);
+
 			batch(() => {
 				for (const uri of uris) {
 					const emoji = found.get(uri);
+
 					if (emoji) markFound(uri, emoji);
 					else if (unreachable.has(repoOfUri(uri) ?? "")) markFailed(uri);
 					else markMissing(uri);
 				}
 			});
+
 			if (found.size > 0) offer();
 		} catch (thrown) {
 			const failure = classifyThrown(thrown, { method: GET_EMOJIS_METHOD });
+
 			log.warn("emoji batch failed", { code: failure.code });
+
 			if (batchRejected(failure)) batchUnsupported = true;
+
 			if (batchUnsupported || !failure.retryable) {
 				toCatalog(uris);
+
 				return;
 			}
+
 			batch(() => {
 				for (const uri of uris) markFailed(uri);
 			});
@@ -507,34 +615,49 @@ export const createEmojiStore = (
 	const enqueue = (uri: string): Promise<void> => {
 		if (!nextFlush) {
 			const uris = new Set<string>();
+
 			const done = new Promise<void>((resolve) =>
 				queueMicrotask(() => {
 					nextFlush = undefined;
+
 					const list = [...uris];
 					const work: Promise<void>[] = [];
-					for (let at = 0; at < list.length; at += EMOJI_BATCH_LIMIT)
+
+					for (let at = 0; at < list.length; at += EMOJI_BATCH_LIMIT) {
 						work.push(requestBatch(list.slice(at, at + EMOJI_BATCH_LIMIT)));
+					}
+
 					void Promise.all(work).then(() => resolve());
 				}),
 			);
+
 			nextFlush = { uris, done };
 		}
+
 		nextFlush.uris.add(uri);
+
 		return nextFlush.done;
 	};
 
 	const sighting = (uri: string): Accessor<Sighting> => {
 		const existing = sightingOf(uri);
+
 		if (existing) return existing;
+
 		const seeded = cache.seed?.emojis?.[uri];
+
 		const first: Sighting = batchUnsupported
 			? { kind: "catalog" }
 			: seeded
 				? { kind: "found", emoji: seeded }
 				: { kind: "pending" };
+
 		const created = createSignal<Sighting>(first);
+
 		sightings.set(uri, created);
+
 		if (first.kind !== "catalog") void enqueue(uri);
+
 		return created[0];
 	};
 
@@ -542,27 +665,38 @@ export const createEmojiStore = (
 		change: (current: EmojiLibraryView) => EmojiLibraryView,
 	) => {
 		const current = libraryLoad?.value();
+
 		if (libraryLoad && current) libraryLoad.set(change(current));
 	};
 
 	source.subscribe((event) => {
 		if (event.$type === "emojiLibraryEvent") {
 			library().set(event.library);
+
 			return;
 		}
+
 		if (event.$type !== "emojiEvent") return;
+
 		catalogs.get(event.catalog.community)?.set(event.catalog);
+
 		batch(() => {
 			for (const [uri, [read, write]] of sightings) {
 				if (repoOfUri(uri) !== event.catalog.community) continue;
+
 				const kind = untrack(read).kind;
+
 				if (kind !== "found" && kind !== "missing") continue;
+
 				const emoji = emojiIn(event.catalog.emojis, uri);
+
 				write(emoji ? { kind: "found", emoji } : { kind: "missing" });
 			}
 		});
-		if (event.catalog.community === viewer())
+
+		if (event.catalog.community === viewer()) {
 			patchLibrary((current) => ({ ...current, own: event.catalog }));
+		}
 	});
 
 	const patch = (
@@ -571,69 +705,90 @@ export const createEmojiStore = (
 	) => {
 		const entry = catalogs.get(community);
 		const current = entry?.value();
+
 		if (entry && current) entry.set(change(current));
 	};
 
-	const withEmoji = (current: EmojiCatalogView, emoji: EmojiView) => ({
-		...current,
-		emojis: current.emojis.some((entry) => entry.id === emoji.id)
-			? current.emojis.map((entry) => (entry.id === emoji.id ? emoji : entry))
-			: [...current.emojis, emoji],
-	});
+	const withEmoji = (current: EmojiCatalogView, emoji: EmojiView) => {
+		return {
+			...current,
+			emojis: current.emojis.some((entry) => entry.id === emoji.id)
+				? current.emojis.map((entry) => (entry.id === emoji.id ? emoji : entry))
+				: [...current.emojis, emoji],
+		};
+	};
 
-	const withPack = (current: EmojiCatalogView, pack: EmojiPackView) => ({
-		...current,
-		packs: current.packs.some((entry) => entry.id === pack.id)
-			? current.packs.map((entry) => (entry.id === pack.id ? pack : entry))
-			: [...current.packs, pack],
-	});
+	const withPack = (current: EmojiCatalogView, pack: EmojiPackView) => {
+		return {
+			...current,
+			packs: current.packs.some((entry) => entry.id === pack.id)
+				? current.packs.map((entry) => (entry.id === pack.id ? pack : entry))
+				: [...current.packs, pack],
+		};
+	};
 
-	const own = () => catalog(viewer());
+	const own = () => {
+		return catalog(viewer());
+	};
 
-	const follows = () => library().value()?.follows ?? [];
+	const follows = () => {
+		return library().value()?.follows ?? [];
+	};
 
-	const communityOf = (did: Did) =>
-		communities().find((entry) => entry.did === did);
+	const communityOf = (did: Did) => {
+		return communities().find((entry) => entry.did === did);
+	};
 
-	const policy = (community: Did): CustomEmojiPolicy =>
-		emojiPolicy(communityOf(community)?.customEmoji);
+	const policy = (community: Did): CustomEmojiPolicy => {
+		return emojiPolicy(communityOf(community)?.customEmoji);
+	};
 
-	const allows = (community: Did | undefined, uri: string) =>
-		!community || allowsEmojiUri(policy(community), community, uri);
+	const allows = (community: Did | undefined, uri: string) => {
+		return !community || allowsEmojiUri(policy(community), community, uri);
+	};
 
-	const packOf = (emoji: EmojiView) =>
-		catalog(emoji.ref.owner)
+	const packOf = (emoji: EmojiView) => {
+		return catalog(emoji.ref.owner)
 			.value()
 			?.packs.find((pack) => pack.emojis.includes(emoji.id));
+	};
 
-	const ownerLabel = (owner: EmojiOwner) =>
-		communityOf(owner.did)?.name ?? emojiAuthorName(owner);
+	const ownerLabel = (owner: EmojiOwner) => {
+		return communityOf(owner.did)?.name ?? emojiAuthorName(owner);
+	};
 
-	const personal = (listed: readonly Did[] = []): EmojiScopeEntry[] => [
-		{
-			id: `own:${viewer()}`,
-			label: OWN_EMOJI_LABEL,
-			catalog: own().value() ?? library().value()?.own,
-			grouped: true,
-		},
-		...followedScope(follows(), {
-			listed: (owner) => listed.includes(owner),
-			packOf,
-			ownerLabel,
-		}),
-	];
+	const personal = (listed: readonly Did[] = []): EmojiScopeEntry[] => {
+		return [
+			{
+				id: `own:${viewer()}`,
+				label: OWN_EMOJI_LABEL,
+				catalog: own().value() ?? library().value()?.own,
+				grouped: true,
+			},
+			...followedScope(follows(), {
+				listed: (owner) => listed.includes(owner),
+				packOf,
+				ownerLabel,
+			}),
+		];
+	};
 
 	const scope = (community: Did | undefined): EmojiScopeEntry[] => {
 		if (!community) return personal();
+
 		const level = policy(community);
+
 		if (level === "none") return [];
+
 		const own: EmojiScopeEntry = {
 			id: community,
 			label: communityOf(community)?.name ?? "",
 			catalog: catalog(community).value(),
 			grouped: true,
 		};
+
 		if (level === "local") return [own];
+
 		const others = communities()
 			.filter((entry) => entry.did !== community)
 			.map(
@@ -644,6 +799,7 @@ export const createEmojiStore = (
 					grouped: false,
 				}),
 			);
+
 		return [
 			own,
 			...personal([community, ...others.map((entry) => entry.id as Did)]),
@@ -654,18 +810,22 @@ export const createEmojiStore = (
 	const available = (community: Did | undefined) => {
 		const seen = new Set<string>();
 		const rows: { emoji: EmojiView; label: string; entry: string }[] = [];
+
 		for (const entry of scope(community)) {
 			for (const emoji of entry.catalog?.emojis ?? []) {
 				if (seen.has(emoji.id)) continue;
+
 				seen.add(emoji.id);
 				rows.push({ emoji, label: entry.label, entry: entry.id });
 			}
 		}
+
 		return rows;
 	};
 
 	const ownerCatalogOf = (owner: Did) => {
 		const entry = catalogs.get(owner);
+
 		if (!entry) catalogsAdded();
 
 		return entry;
@@ -673,15 +833,21 @@ export const createEmojiStore = (
 
 	const loadedEmoji = (uri: string, owner: Did) => {
 		const fromOwner = emojiIn(ownerCatalogOf(owner)?.value()?.emojis, uri);
+
 		if (fromOwner) return fromOwner;
+
 		if (owner === viewer()) {
 			const fromLibrary = emojiIn(library().value()?.own.emojis, uri);
+
 			if (fromLibrary) return fromLibrary;
 		}
+
 		for (const follow of follows()) {
 			const match = emojiIn(follow.emojis, uri);
+
 			if (match) return match;
 		}
+
 		return undefined;
 	};
 
@@ -689,38 +855,56 @@ export const createEmojiStore = (
 
 	const emojiByUri = (uri: string): Accessor<EmojiView | undefined> => {
 		const existing = resolved.get(uri);
+
 		if (existing) return existing;
+
 		const owner = repoOfUri(uri);
+
 		const created = createRoot(() =>
 			createMemo(
 				() => {
 					const known = loadedEmoji(uri, owner);
+
 					if (known || !owner) return known;
+
 					const seen = sighting(uri)();
+
 					if (seen.kind === "found") return seen.emoji;
-					if (seen.kind === "catalog")
+
+					if (seen.kind === "catalog") {
 						return emojiIn(catalog(owner).value()?.emojis, uri);
+					}
+
 					return undefined;
 				},
 				undefined,
 				{ equals: sameEmoji },
 			),
 		);
+
 		resolved.set(uri, created);
+
 		return created;
 	};
 
-	const lookup = (id: string) => emojiByUri(id)();
+	const lookup = (id: string) => {
+		return emojiByUri(id)();
+	};
 
 	const resume = () => {
 		misses.clear();
+
 		for (const load of catalogs.values()) void load.refresh();
+
 		void library().refresh();
+
 		if (batchUnsupported) return;
 
 		for (const [uri, [read]] of sightings) {
 			const kind = untrack(read).kind;
+
 			if (kind !== "missing" && kind !== "failed") continue;
+
 			retries.settle(missKey(uri));
 			retries.settle(retryKey(uri));
 			void enqueue(uri);
@@ -729,6 +913,7 @@ export const createEmojiStore = (
 
 	const ownerCatalog = (uri: string) => {
 		const owner = repoOfUri(uri);
+
 		return owner ? catalog(owner) : undefined;
 	};
 
@@ -739,50 +924,66 @@ export const createEmojiStore = (
 
 	const reloadCatalog = async (uri: string, load: EmojiCatalog) => {
 		await load.refresh();
+
 		const failure = untrack(load.error);
+
 		if (failure) {
 			log.warn("emoji image refresh failed", {
 				code: classifyThrown(failure, { method: "emoji.getCatalog" }).code,
 			});
+
 			return false;
 		}
+
 		return untrack(emojiByUri(uri)) !== undefined;
 	};
 
 	const reloadImage = async (uri: string) => {
 		const seen = sightingOf(uri);
 		const kind = seen && untrack(seen).kind;
+
 		if (kind && kind !== "catalog" && !batchUnsupported) {
 			brokenImages.add(uri);
 			await enqueue(uri).finally(() => brokenImages.delete(uri));
+
 			const after = sightingOf(uri);
-			if (after && untrack(after).kind !== "catalog")
+
+			if (after && untrack(after).kind !== "catalog") {
 				return untrack(emojiByUri(uri)) !== undefined;
+			}
 		}
+
 		const load = ownerCatalog(uri);
+
 		return load ? reloadCatalog(uri, load) : false;
 	};
 
 	const refreshImage = (uri: string, src: string): Promise<boolean> => {
 		const existing = imageRefreshes.get(src);
+
 		if (
 			existing &&
 			(existing.settledAt === undefined ||
 				Date.now() - existing.settledAt < EMOJI_WAKE_SPACING_MS)
-		)
+		) {
 			return existing.work;
+		}
+
 		const entry: { work: Promise<boolean>; settledAt?: number } = {
 			work: reloadImage(uri).finally(() => {
 				entry.settledAt = Date.now();
 			}),
 		};
+
 		imageRefreshes.set(src, entry);
+
 		return entry.work;
 	};
 
 	const settle = (load: EmojiCatalog): EmojiAvailability => {
 		if (load.loading() || libraryLoad?.loading()) return "loading";
 		if (load.error() === undefined) return "unavailable";
+
 		return load.failures() > 1 ? "unavailable" : "loading";
 	};
 
@@ -790,17 +991,25 @@ export const createEmojiStore = (
 		community: Did | undefined,
 		uri: string,
 	): EmojiAvailability => {
-		if (!emojiRegistry.forUri(uri) || !allows(community, uri))
+		if (!emojiRegistry.forUri(uri) || !allows(community, uri)) {
 			return "unavailable";
+		}
+
 		const owner = repoOfUri(uri);
+
 		if (!owner) return "unavailable";
 		if (loadedEmoji(uri, owner)) return "unavailable";
+
 		const seen = sighting(uri)();
+
 		if (seen.kind === "catalog") return settle(catalog(owner));
 		if (libraryLoad?.loading()) return "loading";
 		if (seen.kind === "pending") return "loading";
-		if (seen.kind === "failed")
+
+		if (seen.kind === "failed") {
 			return seen.failures > 1 ? "unavailable" : "loading";
+		}
+
 		return "unavailable";
 	};
 
@@ -809,11 +1018,13 @@ export const createEmojiStore = (
 	): EmojiAvailability => {
 		if (!community) return libraryLoad?.loading() ? "loading" : "unavailable";
 		if (policy(community) === "none") return "unavailable";
+
 		return settle(catalog(community));
 	};
 
 	const search = (community: Did | undefined, query: string, limit: number) => {
 		const needle = query.toLowerCase();
+
 		return available(community)
 			.filter((row) => row.emoji.name.includes(needle))
 			.sort(
@@ -828,16 +1039,24 @@ export const createEmojiStore = (
 	const packs = (community: Did | undefined): EmojiPack[] => {
 		const shown = new Set<string>();
 		const result: EmojiPack[] = [];
+
 		for (const entry of scope(community)) {
 			const view = entry.catalog;
+
 			if (!view) continue;
+
 			const fresh = view.emojis.filter((emoji) => !shown.has(emoji.id));
+
 			for (const emoji of fresh) shown.add(emoji.id);
+
 			if (fresh.length === 0) continue;
+
 			if (entry.grouped) {
 				result.push(...pickerPacks({ ...view, emojis: fresh }, entry.label));
+
 				continue;
 			}
+
 			result.push({
 				id: `scope:${entry.id}`,
 				name: entry.label,
@@ -849,11 +1068,13 @@ export const createEmojiStore = (
 				})),
 			});
 		}
+
 		return result;
 	};
 
 	const resolve = (community: Did | undefined, uri: string) => {
 		if (!emojiRegistry.forUri(uri) || !allows(community, uri)) return undefined;
+
 		return emojiByUri(uri)();
 	};
 
@@ -870,36 +1091,44 @@ export const createEmojiStore = (
 		const match = available(community).find(
 			(row) => row.emoji.name === name,
 		)?.emoji;
+
 		return match && (resolve(community, match.id) ?? match);
 	};
 
 	const suggestion = (
 		emoji: EmojiView,
 		sourceLabel?: string,
-	): CustomEmojiSuggestion => ({
-		id: emoji.id,
-		name: emoji.name,
-		src: emoji.image,
-		source: sourceLabel,
-		cid: emoji.ref.cid,
-		alt: emojiRegistry.altText(emoji),
-		fallback: emojiRegistry.fallbackText(emoji),
-	});
+	): CustomEmojiSuggestion => {
+		return {
+			id: emoji.id,
+			name: emoji.name,
+			src: emoji.image,
+			source: sourceLabel,
+			cid: emoji.ref.cid,
+			alt: emojiRegistry.altText(emoji),
+			fallback: emojiRegistry.fallbackText(emoji),
+		};
+	};
 
 	const mention = (
 		community: Did | undefined,
 		feature: { $type?: string } & Record<string, unknown>,
 	): RichTextCustomEmoji | undefined => {
 		const target = readEmojiFeature(feature);
+
 		if (!target) return undefined;
+
 		const emoji = resolve(community, target.uri);
-		if (emoji)
+
+		if (emoji) {
 			return {
 				id: emoji.id,
 				name: emoji.name,
 				src: emoji.image,
 				alt: emojiRegistry.altText(emoji),
 			};
+		}
+
 		return availability(community, target.uri) === "loading"
 			? { id: target.uri, name: "", src: "", pending: true }
 			: undefined;
@@ -907,10 +1136,13 @@ export const createEmojiStore = (
 
 	const reactionShortcode = (community: Did | undefined, uri: string) => {
 		if (!community || !allows(community, uri)) return undefined;
+
 		const emoji = available(community).find(
 			(row) => row.emoji.id === uri,
 		)?.emoji;
+
 		if (!emoji || find(community, emoji.name)?.id !== uri) return undefined;
+
 		return `:${emoji.name}:`;
 	};
 
@@ -920,6 +1152,7 @@ export const createEmojiStore = (
 		facets: readonly Facet[],
 	) => {
 		if (!community) return { text, facets: [...facets] };
+
 		return attachEmojiFacets({
 			text,
 			facets: filterEmojiFacets(facets, (uri) => allows(community, uri)),
@@ -930,6 +1163,7 @@ export const createEmojiStore = (
 
 	const follow = async (subject: string) => {
 		const view = await source.followEmoji({ subject });
+
 		patchLibrary((current) => ({
 			...current,
 			follows: [
@@ -937,13 +1171,17 @@ export const createEmojiStore = (
 				view,
 			],
 		}));
+
 		return view;
 	};
 
 	const unfollow = async (subject: string) => {
 		const existing = followOf(library().value(), subject);
+
 		if (!existing) return;
+
 		await source.unfollowEmoji({ rkey: existing.rkey });
+
 		patchLibrary((current) => ({
 			...current,
 			follows: current.follows.filter((entry) => entry.rkey !== existing.rkey),
@@ -985,9 +1223,12 @@ export const createEmojiStore = (
 			pack?: string;
 		}) => {
 			const emoji = await source.uploadEmoji(input);
+
 			patch(input.community, (current) => {
 				const next = withEmoji(current, emoji);
+
 				if (!input.pack) return next;
+
 				return {
 					...next,
 					packs: next.packs.map((pack) =>
@@ -997,10 +1238,12 @@ export const createEmojiStore = (
 					),
 				};
 			});
+
 			return emoji;
 		},
 		rename: async (community: Did, emoji: string, name: string) => {
 			const updated = await source.renameEmoji({ community, emoji, name });
+
 			patch(community, (current) => ({
 				...withEmoji(
 					{
@@ -1016,10 +1259,12 @@ export const createEmojiStore = (
 					emojis: pack.emojis.map((id) => (id === emoji ? updated.id : id)),
 				})),
 			}));
+
 			return updated;
 		},
 		remove: async (community: Did, emoji: string) => {
 			await source.deleteEmoji({ community, emoji });
+
 			patch(community, (current) => ({
 				...current,
 				emojis: current.emojis.filter((entry) => entry.id !== emoji),
@@ -1031,16 +1276,21 @@ export const createEmojiStore = (
 		},
 		createPack: async (community: Did, name: string, emojis: string[]) => {
 			const pack = await source.createEmojiPack({ community, name, emojis });
+
 			patch(community, (current) => withPack(current, pack));
+
 			return pack;
 		},
 		updatePack: async (input: UpdateEmojiPackInput) => {
 			const pack = await source.updateEmojiPack(input);
+
 			patch(input.community, (current) => withPack(current, pack));
+
 			return pack;
 		},
 		removePack: async (community: Did, pack: string) => {
 			await source.deleteEmojiPack({ community, pack });
+
 			patch(community, (current) => ({
 				...current,
 				packs: current.packs.filter((entry) => entry.id !== pack),

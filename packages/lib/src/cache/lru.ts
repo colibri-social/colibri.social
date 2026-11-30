@@ -10,24 +10,33 @@ export type Lru<T> = {
 
 export const createLru = <T>(max: number): Lru<T> => {
 	const entries = new Map<string, T>();
+
 	return {
 		remember: (key, value) => {
 			entries.delete(key);
 			entries.set(key, value);
+
 			const evicted: string[] = [];
+
 			while (entries.size > max) {
 				const oldest = entries.keys().next();
+
 				if (oldest.done) break;
+
 				entries.delete(oldest.value);
 				evicted.push(oldest.value);
 			}
+
 			return evicted;
 		},
 		recall: (key) => {
 			const value = entries.get(key);
+
 			if (value === undefined) return undefined;
+
 			entries.delete(key);
 			entries.set(key, value);
+
 			return value;
 		},
 		peek: (key) => entries.get(key),
@@ -35,8 +44,9 @@ export const createLru = <T>(max: number): Lru<T> => {
 			entries.delete(key);
 		},
 		forgetWhere: (match) => {
-			for (const key of [...entries.keys()])
+			for (const key of [...entries.keys()]) {
 				if (match(key)) entries.delete(key);
+			}
 		},
 		clear: () => entries.clear(),
 		keys: () => [...entries.keys()],

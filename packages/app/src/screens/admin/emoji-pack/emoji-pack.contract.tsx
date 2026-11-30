@@ -22,22 +22,26 @@ export const adminEmojiPack = defineContract({
 	model: (args: AdminArgs) => {
 		const stack = useStack();
 		const admin = useEmojiAdmin(args.space);
+
 		const editor = createPackEditor(admin, {
 			packId: () => (args.id === NEW_ENTRY ? undefined : args.id),
 			onCreated: () => stack.forcePop(),
 			onDeleted: () => stack.forcePop(),
 		});
 
-		const depth = () =>
-			stack
-				.mounted()
-				.findIndex(
-					(layer) =>
-						layer.kind === "admin" &&
-						layer.page === "emoji-pack" &&
-						layer.space === args.space &&
-						layer.id === args.id,
-				) + 1;
+		const depth = () => {
+			return (
+				stack
+					.mounted()
+					.findIndex(
+						(layer) =>
+							layer.kind === "admin" &&
+							layer.page === "emoji-pack" &&
+							layer.space === args.space &&
+							layer.id === args.id,
+					) + 1
+			);
+		};
 
 		if (editor.creating) {
 			useUnsavedChanges({

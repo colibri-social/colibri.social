@@ -20,6 +20,7 @@ const meta = {
 } satisfies Meta<typeof NavHeader>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
@@ -29,8 +30,10 @@ export const Close: Story = {
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
 		const button = canvas.getByRole("button", { name: "Close" });
+
 		await userEvent.click(button);
 		await expect(args.onNavigate).toHaveBeenCalledOnce();
+
 		await expect(
 			canvas.getByRole("heading", { level: 1, name: "Settings" }),
 		).toBeInTheDocument();
@@ -44,9 +47,11 @@ export const BackWithSave: Story = {
 	},
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Back" }));
 		await expect(args.onNavigate).toHaveBeenCalledOnce();
 		await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+
 		await expect(
 			args.action?.type === "text" ? args.action.onClick : undefined,
 		).toHaveBeenCalledOnce();
@@ -60,6 +65,7 @@ export const BackWithDisabledCreate: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByRole("button", { name: "Create" })).toBeDisabled();
 	},
 };
@@ -83,6 +89,7 @@ export const BackWithIconAction: Story = {
 	},
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Add channel" }));
 		await expect(args.action?.onClick).toHaveBeenCalledOnce();
 	},
@@ -96,6 +103,7 @@ export const LongTitle: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const heading = within(canvasElement).getByRole("heading", { level: 1 });
+
 		await expect(heading.scrollWidth).toBeGreaterThan(heading.clientWidth);
 	},
 };
@@ -111,6 +119,7 @@ export const MatchesScreenSurface: Story = {
 	play: async ({ canvasElement }) => {
 		const header = canvasElement.querySelector("header") as HTMLElement;
 		const screen = header.parentElement as HTMLElement;
+
 		await expect(getComputedStyle(header).backgroundColor).toBe(
 			getComputedStyle(screen).backgroundColor,
 		);
@@ -152,18 +161,27 @@ export const CollapsingInbox: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getAllByRole("heading", { level: 1, name: "Inbox" }),
 		).toHaveLength(1);
+
 		await expect(canvas.getAllByText("Inbox")).toHaveLength(1);
+
 		const root = canvasElement.querySelector<HTMLElement>(
 			"[data-collapsing-scroller]",
 		)?.parentElement;
+
 		const scroller = root?.firstElementChild;
+
 		if (!root || !(scroller instanceof HTMLElement)) {
 			throw new Error("Collapsing layout did not render");
 		}
-		const progress = () => root.style.getPropertyValue("--collapse-progress");
+
+		const progress = () => {
+			return root.style.getPropertyValue("--collapse-progress");
+		};
+
 		await expect(root).not.toHaveAttribute("data-collapsed");
 		await expect(progress()).toBe("0");
 		scroller.scrollTop = 200;

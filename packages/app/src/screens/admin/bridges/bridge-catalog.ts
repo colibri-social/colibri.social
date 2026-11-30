@@ -30,11 +30,12 @@ const PLATFORM_NAMES: Record<string, string> = {
 	xmpp: "XMPP",
 };
 
-export const platformName = (platform: string) =>
-	platform.length === 0
+export const platformName = (platform: string) => {
+	return platform.length === 0
 		? "another service"
 		: (PLATFORM_NAMES[platform.toLowerCase()] ??
-			`${platform[0]?.toUpperCase()}${platform.slice(1)}`);
+				`${platform[0]?.toUpperCase()}${platform.slice(1)}`);
+};
 
 export const FEATURED_BRIDGES: FeaturedBridge[] = [
 	{
@@ -81,6 +82,7 @@ export const toConnectedBridge = (
 	const featured = FEATURED_BRIDGES.find(
 		(entry) => entry.id === registration.platform,
 	);
+
 	return {
 		id: registration.id,
 		featuredId: featured?.id,
@@ -123,6 +125,7 @@ export const historyDepth = (
 
 	const days =
 		(Date.parse(backfill.requestedAt) - Date.parse(backfill.since)) / DAY_MS;
+
 	const depths = Object.keys(DEPTH_DAYS) as TimedDepth[];
 
 	return depths.reduce((nearest, depth) =>
@@ -139,10 +142,14 @@ export const historyPercent = (status: {
 	reached?: string;
 }) => {
 	if (status.state === "done") return 100;
+
 	const from = Date.parse(status.from);
 	const until = Date.parse(status.until);
+
 	if (!(until > from)) return 100;
 	if (!status.reached) return 0;
+
 	const share = (Date.parse(status.reached) - from) / (until - from);
+
 	return Math.round(Math.min(1, Math.max(0, share)) * 100);
 };

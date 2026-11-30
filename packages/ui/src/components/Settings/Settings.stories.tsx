@@ -25,12 +25,14 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const emoji = (fill: string, face: string) =>
-	`data:image/svg+xml,${encodeURIComponent(
+const emoji = (fill: string, face: string) => {
+	return `data:image/svg+xml,${encodeURIComponent(
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="${fill}"/><text x="12" y="17" font-size="13" text-anchor="middle" font-family="sans-serif" fill="#111">${face}</text></svg>`,
 	)}`;
+};
 
 const tux = emoji("#ffd857", "t");
 const opsec = emoji("#9c66ff", "o");
@@ -39,25 +41,29 @@ const Page = (props: {
 	title: string;
 	action?: Parameters<typeof NavHeader>[0]["action"];
 	children: JSX.Element;
-}) => (
-	<div class="min-h-dvh bg-popover text-foreground">
-		<NavHeader
-			kind="back"
-			title={props.title}
-			onNavigate={() => {}}
-			action={props.action}
-			class="bg-popover"
-		/>
-		<div class="flex flex-col gap-4 p-4">{props.children}</div>
-	</div>
-);
+}) => {
+	return (
+		<div class="min-h-dvh bg-popover text-foreground">
+			<NavHeader
+				kind="back"
+				title={props.title}
+				onNavigate={() => {}}
+				action={props.action}
+				class="bg-popover"
+			/>
+			<div class="flex flex-col gap-4 p-4">{props.children}</div>
+		</div>
+	);
+};
 
 const stubClipboard = () => {
 	const writeText = fn(async (_value: string) => {});
+
 	Object.defineProperty(navigator, "clipboard", {
 		configurable: true,
 		value: { writeText },
 	});
+
 	return writeText;
 };
 
@@ -89,8 +95,10 @@ export const InviteLinks: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const writeText = stubClipboard();
+
 		inviteCopy.mockClear();
 		inviteMenu.mockClear();
+
 		const canvas = within(canvasElement);
 
 		await userEvent.click(
@@ -98,24 +106,31 @@ export const InviteLinks: Story = {
 				name: "More actions for invite kjAnf91jad92Q",
 			}),
 		);
+
 		await expect(inviteMenu).toHaveBeenCalledTimes(1);
 		await expect(writeText).not.toHaveBeenCalled();
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: /^Copy invite link kjAnf91jad92Q/ }),
 		);
+
 		await waitFor(() =>
 			expect(writeText).toHaveBeenCalledWith(
 				"https://colibri.social/invite/kjAnf91jad92Q",
 			),
 		);
+
 		await expect(inviteCopy).toHaveBeenCalledTimes(1);
+
 		const label = canvasElement.querySelector("[data-copied]");
+
 		await expect(label).not.toBeNull();
+
 		await expect(canvas.getByText("Invite link copied")).toHaveAttribute(
 			"role",
 			"status",
 		);
+
 		await waitFor(
 			() => expect(canvasElement.querySelector("[data-copied]")).toBeNull(),
 			{ timeout: 3000 },
@@ -159,23 +174,30 @@ export const InviteLinkStates: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const writeText = stubClipboard();
+
 		inviteCopy.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("button", { name: /^Copy invite link pQ7mZr2xLw4aB/ }),
 		).toBeInTheDocument();
+
 		await expect(
 			canvas.queryByRole("button", { name: /^Copy invite link expiredLink01/ }),
 		).toBeNull();
+
 		await expect(
 			canvas.queryByRole("button", { name: /^Copy invite link usedUpLink777/ }),
 		).toBeNull();
+
 		await expect(canvas.getByText("Expired")).toBeVisible();
 		await expect(canvas.getByText("Used up")).toBeVisible();
 		await expect(canvas.getByText("Expired:")).toBeVisible();
 		await userEvent.click(canvas.getByText("expiredLink01"));
 		await expect(writeText).not.toHaveBeenCalled();
 		await expect(inviteCopy).not.toHaveBeenCalled();
+
 		await expect(
 			canvas.getByRole("button", {
 				name: "More actions for invite expiredLink01",
@@ -220,10 +242,13 @@ export const Bridges: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		bridgeMenu.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "More actions for Matrix bridge" }),
 		);
+
 		await expect(bridgeMenu).toHaveBeenCalledTimes(1);
 		await expect(canvas.getByRole("img", { name: "Verified" })).toBeVisible();
 	},
@@ -271,7 +296,9 @@ export const BridgeConnect: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const list = canvasElement.querySelector("ol");
+
 		await expect(list).not.toBeNull();
+
 		await expect(
 			within(list as HTMLElement).getAllByRole("listitem"),
 		).toHaveLength(3);
@@ -280,22 +307,25 @@ export const BridgeConnect: Story = {
 
 export const EmojiPacks: Story = {
 	render: () => {
-		const rows = () => (
-			<>
-				<EmojiRow
-					name="tux"
-					src={tux}
-					uploader={{ handle: "timtinkers.online" }}
-					onMenu={emojiMenu}
-				/>
-				<EmojiRow
-					name="opsec"
-					src={opsec}
-					uploader={{ handle: "kris.kralsei.stream" }}
-					onMenu={emojiMenu}
-				/>
-			</>
-		);
+		const rows = () => {
+			return (
+				<>
+					<EmojiRow
+						name="tux"
+						src={tux}
+						uploader={{ handle: "timtinkers.online" }}
+						onMenu={emojiMenu}
+					/>
+					<EmojiRow
+						name="opsec"
+						src={opsec}
+						uploader={{ handle: "kris.kralsei.stream" }}
+						onMenu={emojiMenu}
+					/>
+				</>
+			);
+		};
+
 		return (
 			<Page title="My emoji packs">
 				<div class="grid grid-cols-2 gap-4">
@@ -327,6 +357,7 @@ export const EmojiPacks: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getAllByRole("button", { name: "More actions for :tux:" }),
 		).toHaveLength(3);
@@ -420,33 +451,44 @@ export const BridgeSummaryGrid: Story = {
 	play: async ({ canvasElement }) => {
 		summaryMenu.manage.mockClear();
 		summaryMenu.disconnect.mockClear();
+
 		const grid = canvasElement.querySelector(
 			"[data-bridge-summary-grid]",
 		) as HTMLElement;
+
 		await expectNoLayoutIssues(grid);
+
 		const cards = Array.from(
 			grid.querySelectorAll<HTMLElement>("[data-bridge-summary]"),
 		);
+
 		await expect(cards).toHaveLength(4);
+
 		const [first, long, failed, empty] = cards as [
 			HTMLElement,
 			HTMLElement,
 			HTMLElement,
 			HTMLElement,
 		];
+
 		await expect(first.getBoundingClientRect().height).toBe(
 			long.getBoundingClientRect().height,
 		);
+
 		await expect(
 			within(first).getByText("Matrix bridge by matrix-bridge.colibri.social"),
 		).toBeInTheDocument();
+
 		await expect(
 			within(first).getByRole("img", { name: "Verified" }),
 		).toBeVisible();
+
 		await expect(within(first).getAllByRole("listitem")).toHaveLength(4);
+
 		await expect(
 			first.querySelector("[data-bridge-channels-more]")?.textContent,
 		).toBe("+2");
+
 		await expect(
 			long
 				.querySelector("[data-bridge-channels-more]")
@@ -454,58 +496,75 @@ export const BridgeSummaryGrid: Story = {
 		).toBe(
 			"5 more: carpools, photos, race-results, injuries-and-recovery, off-topic",
 		);
+
 		await expect(
 			first
 				.querySelector("[data-bridge-status]")
 				?.getAttribute("data-bridge-status"),
 		).toBe("active");
+
 		await expect(
 			long
 				.querySelector("[data-bridge-status]")
 				?.getAttribute("data-bridge-status"),
 		).toBe("warning");
+
 		await expect(
 			within(failed).getByText("History import failed"),
 		).toBeVisible();
+
 		await expect(
 			within(long).getByText("Mirror moderation: off"),
 		).toBeVisible();
+
 		await expect(
 			within(empty).getByText("No channels linked yet"),
 		).toBeVisible();
+
 		const tile = empty.querySelector("[data-space-icon]") as HTMLElement;
+
 		await expect(getComputedStyle(tile).backgroundColor).not.toBe(
 			getComputedStyle(empty).backgroundColor,
 		);
+
 		await expect(getComputedStyle(tile).color).toBe(
 			getComputedStyle(empty).color,
 		);
+
 		await expect(
 			within(empty).queryByText(/Mirror moderation/),
 		).not.toBeInTheDocument();
+
 		const chip = within(long)
 			.getByText("planning-and-logistics-for-the-autumn-season")
 			.closest("[data-bridge-channel]") as HTMLElement;
+
 		await expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(
 			long.getBoundingClientRect().right,
 		);
+
 		await userEvent.click(
 			within(first).getByRole("button", {
 				name: "More actions for Night Owls Art Club bridge",
 			}),
 		);
+
 		const menu = await screen.findByRole("menu");
+
 		await expect(
 			within(menu)
 				.getAllByRole("menuitem")
 				.map((item) => item.textContent?.trim()),
 		).toEqual(["Manage bridge", "Disconnect bridge"]);
+
 		await userEvent.click(
 			within(menu).getByRole("menuitem", { name: "Disconnect bridge" }),
 		);
+
 		await expect(summaryMenu.disconnect).toHaveBeenCalledWith(
 			"Night Owls Art Club",
 		);
+
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 	},
 };

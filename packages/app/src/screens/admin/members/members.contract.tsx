@@ -62,10 +62,11 @@ const MEMBERS_COPY = {
 		"They can join again with an invite link. Their old messages stay where they are.",
 } as const;
 
-const matches = (member: MemberView, needle: string) =>
-	[member.nickname, member.actor.displayName, member.actor.handle].some(
+const matches = (member: MemberView, needle: string) => {
+	return [member.nickname, member.actor.displayName, member.actor.handle].some(
 		(value) => value?.toLowerCase().includes(needle),
 	);
+};
 
 export const members = defineContract({
 	id: "adminMembers",
@@ -74,41 +75,68 @@ export const members = defineContract({
 		const memberMenu = useMemberMenu();
 		const admin = useAdminSpace(args.space);
 		const { data, community, can } = admin;
+
 		const space = createMemo(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
-		const canReview = () => can(SPACE_PERMISSIONS.approvals);
-		const canUnban = () => can(SPACE_PERMISSIONS.unban);
+
+		const canReview = () => {
+			return can(SPACE_PERMISSIONS.approvals);
+		};
+
+		const canUnban = () => {
+			return can(SPACE_PERMISSIONS.unban);
+		};
+
 		const applications = createMemo(() => {
 			const current = community();
+
 			return current && canReview()
 				? data.access.applications(current.did)
 				: undefined;
 		});
+
 		const bans = createMemo(() => {
 			const current = community();
+
 			return current && canUnban() ? data.access.bans(current.did) : undefined;
 		});
-		const pending = () =>
-			(applications()?.value() ?? []).filter((entry) => !entry.dismissed);
-		const dismissed = () =>
-			(applications()?.value() ?? []).filter((entry) => entry.dismissed);
-		const showRequests = () =>
-			canReview() &&
-			(!!community()?.requiresApprovalToJoin ||
-				(applications()?.value()?.length ?? 0) > 0);
+
+		const pending = () => {
+			return (applications()?.value() ?? []).filter(
+				(entry) => !entry.dismissed,
+			);
+		};
+
+		const dismissed = () => {
+			return (applications()?.value() ?? []).filter((entry) => entry.dismissed);
+		};
+
+		const showRequests = () => {
+			return (
+				canReview() &&
+				(!!community()?.requiresApprovalToJoin ||
+					(applications()?.value()?.length ?? 0) > 0)
+			);
+		};
 
 		const [query, setQuery] = createSignal("");
-		const ownerRole = () =>
-			space()
+
+		const ownerRole = () => {
+			return space()
 				?.roles.value()
 				?.find((role) => role.protected)?.rkey;
+		};
+
 		const primaryBadgeOf = usePrimaryBadgeOf();
+
 		const identity = (member: MemberView): MemberIdentityData => {
 			const current = space();
 			const roles = current ? rolesOf(member, current.roleByKey) : [];
 			const owner = ownerRole();
+
 			return {
 				id: member.actor.did,
 				name: member.nickname ?? displayNameOf(member.actor),
@@ -120,22 +148,32 @@ export const members = defineContract({
 				badge: primaryBadgeOf(member.actor, { withoutBot: true }),
 			};
 		};
+
 		const matching = createMemo(() => {
 			const needle = query().trim().toLowerCase();
 			const list = space()?.members.value() ?? [];
+
 			const found = needle
 				? list.filter((member) => matches(member, needle))
 				: list;
+
 			return [...found].sort((a, b) =>
 				(a.nickname ?? displayNameOf(a.actor)).localeCompare(
 					b.nickname ?? displayNameOf(b.actor),
 				),
 			);
 		});
-		const shown = () => matching().slice(0, MEMBER_LIMIT);
+
+		const shown = () => {
+			return matching().slice(0, MEMBER_LIMIT);
+		};
 
 		const [busy, setBusy] = createSignal<ReadonlySet<Did>>(new Set());
-		const isBusy = (did: Did) => busy().has(did);
+
+		const isBusy = (did: Did) => {
+			return busy().has(did);
+		};
+
 		const run = async (
 			entry: ApplicationView,
 			action: (community: Did, subject: Did) => Promise<void>,
@@ -143,8 +181,11 @@ export const members = defineContract({
 		) => {
 			const current = community();
 			const did = entry.actor.did;
+
 			if (!current || isBusy(did)) return;
+
 			setBusy((set) => new Set(set).add(did));
+
 			try {
 				await action(current.did, did);
 			} catch {
@@ -152,7 +193,9 @@ export const members = defineContract({
 			} finally {
 				setBusy((set) => {
 					const next = new Set(set);
+
 					next.delete(did);
+
 					return next;
 				});
 			}
@@ -160,19 +203,25 @@ export const members = defineContract({
 
 		const [unbanTarget, setUnbanTarget] = createSignal<BannedActorView>();
 		const [unbanOpen, setUnbanOpen] = createSignal(false);
+
 		const bannedBy = (entry: BannedActorView) => {
 			if (entry.bannedBy === data.viewer.did) return data.viewer.handle;
+
 			return space()?.memberByDid(entry.bannedBy)?.actor.handle;
 		};
+
 		const unban = async () => {
 			const current = community();
 			const entry = unbanTarget();
+
 			if (!current || !entry) return;
+
 			try {
 				await data.access.unban(current.did, entry.actor.did);
 				toast.success(`${identityOf(entry.actor).name} was unbanned`);
 			} catch (error) {
 				toast.error("Failed to unban user.");
+
 				throw error;
 			}
 		};
@@ -213,6 +262,7 @@ export const members = defineContract({
 			},
 			unbanName: () => {
 				const entry = unbanTarget();
+
 				return entry ? identityOf(entry.actor).name : "";
 			},
 			unbanOpen,
@@ -231,15 +281,21 @@ export const members = defineContract({
 		)),
 		Missing: slot(() => <SpaceMissing />),
 		Requests: slot((m) => {
-			const Row = (props: ParentProps<{ entry: ApplicationView }>) => (
-				<MemberActionRow
-					member={identityOf(props.entry.actor)}
-					detail={`Requested ${timeAgo(props.entry.createdAt)}`}
-					stackDetail
-					actions={props.children}
-				/>
-			);
-			const name = (entry: ApplicationView) => identityOf(entry.actor).name;
+			const Row = (props: ParentProps<{ entry: ApplicationView }>) => {
+				return (
+					<MemberActionRow
+						member={identityOf(props.entry.actor)}
+						detail={`Requested ${timeAgo(props.entry.createdAt)}`}
+						stackDetail
+						actions={props.children}
+					/>
+				);
+			};
+
+			const name = (entry: ApplicationView) => {
+				return identityOf(entry.actor).name;
+			};
+
 			return (
 				<Show when={m.showRequests()}>
 					<Switch>

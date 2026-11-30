@@ -30,7 +30,9 @@ describe("readableUserColor", () => {
 	it("darkens colours that would wash out on light surfaces", () => {
 		for (const color of ["#ffffff", "#ffff00", "#22d3ee", "#ef4444"]) {
 			const readable = readableUserColor(color, "light") as string;
+
 			expect(readable).not.toBe(color);
+
 			expect(contrastRatio(readable, LIGHT_SURFACE)).toBeGreaterThanOrEqual(
 				4.5,
 			);
@@ -40,6 +42,7 @@ describe("readableUserColor", () => {
 	it("lightens colours that would vanish on dark surfaces", () => {
 		for (const color of ["#000000", "#0000ff", "#3b0764", "#8e51ff"]) {
 			const readable = readableUserColor(color, "dark") as string;
+
 			expect(readable).not.toBe(color);
 			expect(contrastRatio(readable, DARK_SURFACE)).toBeGreaterThanOrEqual(4.5);
 		}
@@ -47,14 +50,17 @@ describe("readableUserColor", () => {
 
 	it("changes colours as little as needed", () => {
 		const readable = readableUserColor("#ffffff", "light") as string;
+
 		const slightlyLighter = `#${(Number.parseInt(readable.slice(1, 3), 16) + 2)
 			.toString(16)
 			.repeat(3)}`;
+
 		expect(contrastRatio(slightlyLighter, LIGHT_SURFACE)).toBeLessThan(4.5);
 	});
 
 	it("keeps the hue while darkening", () => {
 		const readable = readableUserColor("#ff0000", "light") as string;
+
 		expect(readable.slice(3)).toBe("0000");
 	});
 
@@ -92,6 +98,7 @@ describe("pickNameColor", () => {
 		expect(
 			pickNameColor({ userColor: "#ff0000", context: "member-list" }),
 		).toBeUndefined();
+
 		expect(
 			pickNameColor({
 				userColor: "#ff0000",
@@ -109,6 +116,7 @@ describe("pickNameColor", () => {
 				overrideUserColors: true,
 			}),
 		).toBeUndefined();
+
 		expect(
 			pickNameColor({
 				userColor: "#ff0000",
@@ -123,6 +131,7 @@ describe("pickNameColor", () => {
 describe("resolveNameColor", () => {
 	it("returns both theme variants", () => {
 		const color = resolveNameColor({ userColor: "#ffffff", context: "chat" });
+
 		expect(color?.dark).toBe("#ffffff");
 		expect(color?.light).toBe(readableUserColor("#ffffff", "light"));
 	});

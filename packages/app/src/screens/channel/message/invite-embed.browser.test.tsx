@@ -10,8 +10,8 @@ import { MessageAttachments } from "./MessageAttachments";
 
 const split = { media: [], audio: [], files: [] };
 
-const community = (overrides: Partial<CommunityView> = {}) =>
-	({
+const community = (overrides: Partial<CommunityView> = {}) => {
+	return {
 		did: "did:plc:flock",
 		name: "The Flock",
 		description: "Birds and friends.",
@@ -19,16 +19,18 @@ const community = (overrides: Partial<CommunityView> = {}) =>
 		requiresApprovalToJoin: false,
 		viewer: { isMember: false },
 		...overrides,
-	}) as CommunityView;
+	} as CommunityView;
+};
 
 const preview = (
 	overrides: Partial<CommunityView> = {},
 	invitation: Partial<InvitationPreview["invitation"]> = {},
-) =>
-	({
+) => {
+	return {
 		invitation: { code: "flock", uses: 0, ...invitation },
 		community: community(overrides),
-	}) as InvitationPreview;
+	} as InvitationPreview;
+};
 
 let stop: (() => void) | undefined;
 let host: HTMLDivElement | undefined;
@@ -46,6 +48,7 @@ const mount = (
 	view: () => ReturnType<typeof InviteEmbed>,
 ) => {
 	const [communities, setCommunities] = createSignal<CommunityView[]>([]);
+
 	const store = {
 		access: {
 			join: async () => ({ status: "joined" }),
@@ -53,12 +56,15 @@ const mount = (
 		},
 		communities: { value: communities },
 	} as unknown as DataStore;
+
 	host = document.createElement("div");
 	document.body.append(host);
+
 	stop = render(
 		() => <DataContext.Provider value={store}>{view()}</DataContext.Provider>,
 		host,
 	);
+
 	return { root: host, setCommunities };
 };
 
@@ -70,15 +76,19 @@ it("reads invite codes from app links only", () => {
 	expect(inviteOf("https://colibri.social/invite/flock")).toEqual({
 		code: "flock",
 	});
+
 	expect(inviteOf("https://spaces.colibri.social/invite/flock")).toEqual({
 		code: "flock",
 	});
+
 	expect(
 		inviteOf("https://colibri.social/invite/did:plc:flockspace/flock"),
 	).toEqual({ code: "flock", community: "did:plc:flockspace" });
+
 	expect(
 		inviteOf("https://colibri.social/invite/not-a-did/flock"),
 	).toBeUndefined();
+
 	expect(inviteOf("https://example.com/invite/flock")).toBeUndefined();
 	expect(inviteOf("https://colibri.social/about")).toBeUndefined();
 });
@@ -86,6 +96,7 @@ it("reads invite codes from app links only", () => {
 it("joins from the card and opens the Space right away", async () => {
 	const join = vi.fn(async () => ({ status: "joined" }));
 	const onOpenSpace = vi.fn();
+
 	const { root } = mount(
 		{ resolveInvitation: async () => preview(), join },
 		() => (
@@ -96,12 +107,16 @@ it("joins from the card and opens the Space right away", async () => {
 			/>
 		),
 	);
+
 	await until(() => !!root.querySelector('[data-invite-state="ready"]'));
+
 	[...root.querySelectorAll("button")]
 		.find((entry) => entry.textContent === "Join this Space")
 		?.click();
+
 	await until(() => onOpenSpace.mock.calls.length === 1);
 	expect(join).toHaveBeenCalledWith("did:plc:flock", "join-1");
+
 	expect(onOpenSpace).toHaveBeenCalledWith(
 		expect.objectContaining({ did: "did:plc:flock" }),
 	);
@@ -111,7 +126,9 @@ it("opens the Space when the viewer already joined it elsewhere", async () => {
 	const join = vi.fn(async () => {
 		throw new AccessError("AlreadyMember");
 	});
+
 	const onOpenSpace = vi.fn();
+
 	const { root } = mount(
 		{ resolveInvitation: async () => preview(), join },
 		() => (
@@ -122,11 +139,15 @@ it("opens the Space when the viewer already joined it elsewhere", async () => {
 			/>
 		),
 	);
+
 	await until(() => !!root.querySelector('[data-invite-state="ready"]'));
+
 	[...root.querySelectorAll("button")]
 		.find((entry) => entry.textContent === "Join this Space")
 		?.click();
+
 	await until(() => onOpenSpace.mock.calls.length === 1);
+
 	expect(onOpenSpace).toHaveBeenCalledWith(
 		expect.objectContaining({ did: "did:plc:flock" }),
 	);
@@ -142,6 +163,7 @@ it("shows an expired invite without the Space", async () => {
 			<InviteEmbed url="https://colibri.social/invite/old-1" code="old-1" />
 		),
 	);
+
 	await until(() => !!root.querySelector('[data-invite-state="expired"]'));
 	expect(root.textContent).not.toContain("The Flock");
 });
@@ -157,18 +179,23 @@ it("treats a missing invite as invalid and a network failure as retryable", asyn
 			<InviteEmbed url="https://colibri.social/invite/gone-1" code="gone-1" />
 		),
 	);
+
 	await until(
 		() => !!missing.root.querySelector('[data-invite-state="invalid"]'),
 	);
+
 	stop?.();
 	host?.remove();
 
 	let calls = 0;
+
 	const { root } = mount(
 		{
 			resolveInvitation: async () => {
 				calls += 1;
+
 				if (calls === 1) throw new TypeError("Failed to fetch");
+
 				return preview();
 			},
 		},
@@ -176,10 +203,13 @@ it("treats a missing invite as invalid and a network failure as retryable", asyn
 			<InviteEmbed url="https://colibri.social/invite/flaky-1" code="flaky-1" />
 		),
 	);
+
 	await until(() => !!root.querySelector('[data-invite-state="failed"]'));
+
 	[...root.querySelectorAll("button")]
 		.find((entry) => entry.textContent === "Try again")
 		?.click();
+
 	await until(() => !!root.querySelector('[data-invite-state="ready"]'));
 });
 
@@ -193,8 +223,10 @@ it("shows Open Space when the viewer is already in the Space", async () => {
 			/>
 		),
 	);
+
 	await until(() => !!root.querySelector('[data-invite-state="ready"]'));
 	setCommunities([community()]);
+
 	await until(() =>
 		[...root.querySelectorAll("button")].some(
 			(entry) => entry.textContent === "Open Space",
@@ -212,5 +244,6 @@ it("renders invite links in message attachments", async () => {
 			]}
 		/>
 	));
+
 	await until(() => !!root.querySelector("[data-invite-card]"));
 });

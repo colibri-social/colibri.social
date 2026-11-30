@@ -25,19 +25,26 @@ import {
 } from "../../voice/screen-share";
 import { reportDeviceError } from "./device-error";
 
-const hasMediaDevices = () =>
-	typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+const hasMediaDevices = () => {
+	return (
+		typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia
+	);
+};
 
 export default function VoiceVideoPage(props: { platform: Platform }) {
 	const data = useData();
 	const voice = voiceSettings();
 	const media = hasMediaDevices();
+
 	const [devices, setDevices] = createSignal<MediaDeviceLists>({
 		microphones: [],
 		speakers: [],
 		cameras: [],
 	});
-	const refresh = () => void listMediaDevices().then(setDevices);
+
+	const refresh = () => {
+		return void listMediaDevices().then(setDevices);
+	};
 
 	const [micTest, setMicTest] = createSignal<MicTestState>("idle");
 	const [micLevel, setMicLevel] = createSignal(0);
@@ -54,7 +61,9 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 
 	const startTest = async () => {
 		const run = ++testRun;
+
 		setMicTest("starting");
+
 		try {
 			const started = await startMicTest({
 				microphone: voice.settings().microphone,
@@ -62,16 +71,21 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 				gain: () => voice.settings().inputVolume / 100,
 				onLevel: setMicLevel,
 			});
+
 			if (run !== testRun) {
 				started.stop();
+
 				return;
 			}
+
 			test = started;
 			setMicTest("running");
 			refresh();
 		} catch (error) {
 			if (run !== testRun) return;
+
 			setMicTest("idle");
+
 			reportDeviceError(
 				error,
 				"settings.micTest",
@@ -82,20 +96,26 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 
 	const restartTest = () => {
 		if (micTest() === "idle") return;
+
 		stopTest();
 		void startTest();
 	};
 
 	const [stream, setStream] = createSignal<MediaStream>();
+
 	const [cameraState, setCameraState] =
 		createSignal<CameraPreviewState>("idle");
+
 	const [cameraError, setCameraError] = createSignal<string>();
 	let cameraRun = 0;
 
 	const releaseCamera = () => {
 		cameraRun += 1;
+
 		const current = stream();
+
 		if (current) stopMediaStream(current);
+
 		setStream(undefined);
 	};
 
@@ -106,24 +126,32 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 
 	const startCamera = async () => {
 		releaseCamera();
+
 		const run = cameraRun;
+
 		setCameraState("loading");
+
 		try {
 			const next = await startCameraPreview(voice.settings().camera);
+
 			if (run !== cameraRun) {
 				stopMediaStream(next);
+
 				return;
 			}
+
 			setStream(next);
 			setCameraState("ready");
 			refresh();
 		} catch (error) {
 			if (run !== cameraRun) return;
+
 			const copy = reportDeviceError(
 				error,
 				"settings.cameraPreview",
 				"Couldn't start your camera",
 			);
+
 			setCameraError(copy.description ?? copy.title);
 			setCameraState("error");
 		}
@@ -131,14 +159,19 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 
 	onMount(refresh);
 	onCleanup(watchMediaDevices(refresh));
+
 	onCleanup(() => {
 		stopTest();
 		stopCamera();
 	});
 
-	const voiceView = () => data.preferences.client().voiceView;
-	const setVoiceView = (patch: Partial<ReturnType<typeof voiceView>>) =>
-		void data.preferences.setClient({ voiceView: patch });
+	const voiceView = () => {
+		return data.preferences.client().voiceView;
+	};
+
+	const setVoiceView = (patch: Partial<ReturnType<typeof voiceView>>) => {
+		return void data.preferences.setClient({ voiceView: patch });
+	};
 
 	return (
 		<VoiceVideoSettings
@@ -183,11 +216,13 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 			camera={voice.settings().camera}
 			onCameraChange={(id) => {
 				voice.update({ camera: id });
+
 				if (cameraState() !== "idle") void startCamera();
 			}}
 			cameraPreviewState={cameraState()}
 			onCameraPreviewToggle={() => {
 				const state = cameraState();
+
 				if (state === "ready" || state === "loading") stopCamera();
 				else void startCamera();
 			}}

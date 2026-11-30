@@ -16,6 +16,7 @@ describe("inviteRequestFrom", () => {
 		).toEqual({
 			expiresAt: "2026-10-08T12:30:00.000Z",
 		});
+
 		expect(
 			inviteRequestFrom({ expiry: "7d", maxUses: "unlimited" }, now),
 		).toEqual({

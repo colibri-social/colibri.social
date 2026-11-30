@@ -15,6 +15,7 @@ export type TabsProps = ParentProps<{
 
 export const Tabs = (props: TabsProps) => {
 	const [local, rest] = splitProps(props, ["class", "orientation"]);
+
 	return (
 		<KobalteTabs
 			{...rest}
@@ -37,6 +38,7 @@ const indicatorMotion =
 
 export const TabsList = (props: TabsListProps) => {
 	const [local, rest] = splitProps(props, ["class", "children"]);
+
 	return (
 		<KobalteTabs.List
 			{...rest}
@@ -72,6 +74,7 @@ export type TabsTriggerProps = ParentProps<{
 
 export const TabsTrigger = (props: TabsTriggerProps) => {
 	const [local, rest] = splitProps(props, ["class"]);
+
 	return (
 		<KobalteTabs.Trigger
 			{...rest}
@@ -99,6 +102,7 @@ export type TabsContentProps = ParentProps<{
 
 export const TabsContent = (props: TabsContentProps) => {
 	const [local, rest] = splitProps(props, ["class"]);
+
 	return (
 		<KobalteTabs.Content
 			{...rest}

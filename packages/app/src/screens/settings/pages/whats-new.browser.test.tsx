@@ -46,6 +46,7 @@ const iconOf = (title: string) => {
 	const item = [
 		...document.querySelectorAll<HTMLElement>("[data-release-note-item]"),
 	].find((entry) => entry.textContent?.includes(title));
+
 	return item?.querySelector("svg")?.getAttribute("class") ?? "";
 };
 
@@ -54,10 +55,13 @@ it("links the full release history", async () => {
 		width: 1200,
 		height: 900,
 	});
+
 	await expect.element(page.getByText("Fresh paint")).toBeVisible();
+
 	const history = document.querySelector<HTMLAnchorElement>(
 		'a[href*="github.com/colibri-social/colibri.social/releases"]',
 	);
+
 	expect(history).not.toBeNull();
 });
 
@@ -66,6 +70,7 @@ it("shows each entry with its own icon", async () => {
 	await expect.element(page.getByText("A new look")).toBeVisible();
 	expect(iconOf("A new look")).toContain(`solar-${FIRST_ICON}-bold`);
 	expect(iconOf("Locked channels")).toContain(`solar-${SECOND_ICON}-bold`);
+
 	expect(iconOf("Unknown icon")).toContain(
 		`solar-${FALLBACK_RELEASE_NOTE_ICON}-bold`,
 	);

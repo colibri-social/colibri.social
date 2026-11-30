@@ -7,9 +7,15 @@ import { createDataStore, DataContext } from "../data/store";
 import { Providers } from "../providers";
 import { MobileShell } from "./MobileShell";
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms: number) => {
+	return new Promise((r) => setTimeout(r, ms));
+};
+
 type Nav = { currentEntry: { index: number } };
-const nav = () => (globalThis as unknown as { navigation: Nav }).navigation;
+
+const nav = () => {
+	return (globalThis as unknown as { navigation: Nav }).navigation;
+};
 
 let dispose: (() => void) | undefined;
 let host: HTMLElement | undefined;
@@ -24,10 +30,13 @@ afterEach(() => {
 
 const mount = () => {
 	setLatency(0);
+
 	const store = createDataStore(createMockSource({ live: false }));
+
 	host = document.createElement("div");
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -44,13 +53,17 @@ const tab = (label: string) => {
 	const button = Array.from(
 		document.querySelectorAll<HTMLElement>('nav[aria-label="Main"] button'),
 	).find((element) => element.textContent?.trim().startsWith(label));
+
 	if (!button) throw new Error(`missing ${label} tab`);
+
 	return button;
 };
 
 it("returns to the Inbox when going back from Settings", async () => {
 	history.pushState(null, "", "/app/inbox");
+
 	const startIndex = nav().currentEntry.index;
+
 	mount();
 	await wait(1000);
 	await userEvent.click(tab("Settings"));

@@ -19,15 +19,18 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 const paintedPng = async (name: string, stops: [string, string]) => {
 	const blob = await (await fetch(paintImage(96, 96, stops))).blob();
+
 	return new File([blob], name, { type: "image/png" });
 };
 
 const SpaceCreation = (props: { onFileChange?: (file: File) => void }) => {
 	const [preview, setPreview] = createSignal<string>();
+
 	return (
 		<div class="flex min-h-dvh flex-col bg-popover pt-safe text-foreground">
 			<div class="flex h-12 items-center p-2">
@@ -66,10 +69,15 @@ export const CreateSpace: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const tile = canvas.getByRole("button", { name: "Upload Space icon" });
+
 		await expect(tile).not.toHaveAttribute("data-has-image");
+
 		const outline = tile.querySelector("svg rect");
+
 		if (!outline) throw new Error("Missing dashed outline");
+
 		const style = getComputedStyle(outline);
+
 		await expect(style.strokeDasharray).toBe("8px, 8px");
 		await expect(style.strokeWidth).toBe("2px");
 		await expect(style.stroke).not.toBe("none");
@@ -83,9 +91,12 @@ export const UploadSpaceIcon: Story = {
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
 		const tile = canvas.getByRole("button", { name: "Upload Space icon" });
+
 		const input =
 			canvasElement.querySelector<HTMLInputElement>('input[type="file"]');
+
 		if (!input) throw new Error("Missing file input");
+
 		const click = spyOn(input, "click").mockImplementation(() => {});
 
 		await userEvent.click(tile);
@@ -94,6 +105,7 @@ export const UploadSpaceIcon: Story = {
 
 		const file = await paintedPng("icon.png", ["#8e51ff", "#5b21b6"]);
 		const transfer = new DataTransfer();
+
 		transfer.items.add(file);
 		input.files = transfer.files;
 		input.dispatchEvent(new Event("change", { bubbles: true }));

@@ -12,7 +12,9 @@ const system = vi.hoisted(() => ({
 
 vi.mock("../../../native/haptics-system", async (original) => {
 	const [enabled, setEnabled] = createSignal(true);
+
 	system.setEnabled = setEnabled;
+
 	return {
 		...(await original<typeof import("../../../native/haptics-system")>()),
 		hapticsAvailable: () => system.available,
@@ -36,7 +38,9 @@ it("hides haptics where nothing can vibrate", async () => {
 it("turns haptics off for this device", async () => {
 	system.available = true;
 	await mountPage(() => <AppearancePage platform="mobile" />);
+
 	const toggle = page.getByRole("switch", { name: /Haptics/ });
+
 	await expect.element(toggle).toBeChecked();
 	await userEvent.click(page.getByText("Haptics"));
 	await expect.element(toggle).not.toBeChecked();
@@ -48,9 +52,12 @@ it("disables the row while the device has touch feedback off", async () => {
 	system.available = true;
 	system.setEnabled(false);
 	await mountPage(() => <AppearancePage platform="mobile" />);
+
 	const toggle = page.getByRole("switch", { name: /Haptics/ });
+
 	await expect.element(toggle).toBeDisabled();
 	await expect.element(toggle).not.toBeChecked();
+
 	await expect
 		.element(page.getByText(/Touch feedback is off in your device settings/))
 		.toBeVisible();

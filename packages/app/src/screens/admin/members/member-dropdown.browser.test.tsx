@@ -22,11 +22,16 @@ const mount = async (path: string, developerMode = false) => {
 	setLatency(0);
 	await page.viewport(1440, 900);
 	history.replaceState(null, "", path);
+
 	const store = createDataStore(createMockSource({ live: false }));
+
 	store.setControls({ developerMode });
+
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -39,15 +44,19 @@ const mount = async (path: string, developerMode = false) => {
 	);
 };
 
-const memberTrigger = () =>
-	Array.from(document.querySelectorAll<HTMLElement>("[data-member-action-row]"))
+const memberTrigger = () => {
+	return Array.from(
+		document.querySelectorAll<HTMLElement>("[data-member-action-row]"),
+	)
 		.map((row) => row.parentElement)
 		.find((parent) => parent?.matches("button[aria-haspopup]"));
+};
 
-const menuItem = (label: string) =>
-	Array.from(document.querySelectorAll<HTMLElement>("[role='menuitem']")).find(
-		(entry) => entry.textContent?.includes(label),
-	);
+const menuItem = (label: string) => {
+	return Array.from(
+		document.querySelectorAll<HTMLElement>("[role='menuitem']"),
+	).find((entry) => entry.textContent?.includes(label));
+};
 
 const closeMenu = async () => {
 	await userEvent.keyboard("{Escape}");
@@ -65,7 +74,9 @@ const expectMemberMenu = async () => {
 it("opens the member menu as a dropdown on click and at the pointer on right-click", async () => {
 	await mount(`/app/c/${HQ}/manage/members`);
 	await expect.poll(() => !!memberTrigger(), SLOW).toBe(true);
+
 	const trigger = memberTrigger() as HTMLElement;
+
 	expect(document.querySelector("button[data-member-action-row]")).toBeNull();
 
 	await userEvent.click(trigger);
@@ -73,6 +84,7 @@ it("opens the member menu as a dropdown on click and at the pointer on right-cli
 	await closeMenu();
 
 	const rect = trigger.getBoundingClientRect();
+
 	trigger.dispatchEvent(
 		new MouseEvent("contextmenu", {
 			bubbles: true,
@@ -82,6 +94,7 @@ it("opens the member menu as a dropdown on click and at the pointer on right-cli
 			clientY: rect.top + 10,
 		}),
 	);
+
 	await expectMemberMenu();
 	await closeMenu();
 });
@@ -93,16 +106,22 @@ it("puts Copy DID and the explorer link in the developer submenu", async () => {
 	await userEvent.click(memberTrigger() as HTMLElement);
 	await expect.poll(() => !!menuItem("Developer mode"), SLOW).toBe(true);
 	expect(menuItem("Copy DID")).toBeUndefined();
+
 	const developer = menuItem("Developer mode") as HTMLElement;
+
 	developer.focus();
 	await userEvent.keyboard("{ArrowRight}");
 	await expect.poll(() => !!menuItem("Show on PDSls")).toBe(true);
 	expect(menuItem("Copy DID")).toBeTruthy();
+
 	const opened = vi.spyOn(window, "open").mockReturnValue(null);
+
 	await userEvent.click(menuItem("Show on PDSls") as HTMLElement);
 	expect(opened).toHaveBeenCalledTimes(1);
+
 	expect(opened.mock.calls[0]?.[0]).toMatch(
 		/^https:\/\/pdsls\.dev\/at:\/\/did:/,
 	);
+
 	opened.mockRestore();
 });

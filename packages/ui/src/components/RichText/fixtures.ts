@@ -5,8 +5,9 @@ export type Feature = ColibriRichTextFacet["features"][number];
 
 export const FACET = "social.colibri.beta.richtext.facet";
 
-export const feature = (kind: string, fields: Record<string, unknown> = {}) =>
-	({ $type: `${FACET}#${kind}`, ...fields }) as Feature;
+export const feature = (kind: string, fields: Record<string, unknown> = {}) => {
+	return { $type: `${FACET}#${kind}`, ...fields } as Feature;
+};
 
 type FeatureFactories = {
 	bold: Feature;
@@ -65,36 +66,48 @@ export const encoder = new TextEncoder();
 export const build = (parts: Part[]): TextWithFacets => {
 	let text = "";
 	const facets: ColibriRichTextFacet[] = [];
-	const offset = () => encoder.encode(text).length;
-	const push = (byteStart: number, features: Feature[]) =>
-		facets.push({
+
+	const offset = () => {
+		return encoder.encode(text).length;
+	};
+
+	const push = (byteStart: number, features: Feature[]) => {
+		return facets.push({
 			$type: FACET,
 			index: { byteStart, byteEnd: offset() },
 			features,
 		} as ColibriRichTextFacet);
+	};
+
 	const walk = (list: Part[]) => {
 		for (const part of list) {
 			if (typeof part === "string") {
 				text += part;
 			} else if ("text" in part) {
 				const start = offset();
+
 				text += part.text;
 				push(start, part.features);
 			} else {
 				const start = offset();
+
 				walk(part.parts);
 				push(start, part.block);
 			}
 		}
 	};
+
 	walk(parts);
+
 	return { text, facets };
 };
 
 export const mark = (
 	text: string,
 	...features: Feature[]
-): { text: string; features: Feature[] } => ({
-	text,
-	features,
-});
+): { text: string; features: Feature[] } => {
+	return {
+		text,
+		features,
+	};
+};

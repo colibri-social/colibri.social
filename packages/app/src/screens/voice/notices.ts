@@ -15,9 +15,11 @@ export const installVoiceNotices = () => {
 				: {}),
 		});
 	});
+
 	setVoiceMoveNotifier((move) => {
 		if (!move) {
 			toast.dismiss(MOVE_TOAST_ID);
+
 			return;
 		}
 

@@ -45,6 +45,7 @@ const log = createLogger("app");
 
 const Shells = (props: { store: DataStore }) => {
 	const platform = usePlatform();
+
 	return (
 		<DataContext.Provider value={props.store}>
 			<ThemeSync />
@@ -61,20 +62,26 @@ const Shells = (props: { store: DataStore }) => {
 const MockApp = () => {
 	const source = createMockSource();
 	const store = createDataStore(source);
+
 	setVoiceConnectionMonitor(createMockVoiceConnection(source.world));
 	installNativeCall(store);
+
 	return <Shells store={store} />;
 };
 
 const SignedInApp = (props: {
 	session: ReturnType<typeof createSignedInSession>;
 }) => {
-	const state = () => props.session.state();
+	const state = () => {
+		return props.session.state();
+	};
+
 	return (
 		<Switch fallback={<LaunchScreen />}>
 			<Match
 				when={(() => {
 					const current = state();
+
 					return current.kind === "failed" ? current : undefined;
 				})()}
 			>
@@ -85,6 +92,7 @@ const SignedInApp = (props: {
 			<Match
 				when={(() => {
 					const current = state();
+
 					return current.kind === "ready" ? current.session : undefined;
 				})()}
 				keyed
@@ -117,12 +125,15 @@ const RemoteApp = () => {
 	const auth = createAuth();
 	const session = createSignedInSession(auth);
 	const [includeAccount] = reportAttribution();
+
 	createEffect(() => {
 		const did = auth.did();
 		const optedIn = includeAccount();
+
 		identifyUser(optedIn ? did : undefined);
 		setReportingAccount({ did, optedIn });
 	});
+
 	return (
 		<AuthGate auth={auth} platform={platform()}>
 			<AccountActionsContext.Provider
@@ -144,7 +155,9 @@ const AppCrashed = (props: { thrown: unknown }) => {
 		stage: "render",
 		severity: "fatal",
 	});
+
 	log.error("the app stopped rendering", { code: error.code });
+
 	return (
 		<StartupError
 			error={error}
@@ -154,12 +167,14 @@ const AppCrashed = (props: { thrown: unknown }) => {
 	);
 };
 
-export const App = () => (
-	<Providers>
-		<ErrorBoundary fallback={(thrown) => <AppCrashed thrown={thrown} />}>
-			<Show when={useMock} fallback={<RemoteApp />}>
-				<MockApp />
-			</Show>
-		</ErrorBoundary>
-	</Providers>
-);
+export const App = () => {
+	return (
+		<Providers>
+			<ErrorBoundary fallback={(thrown) => <AppCrashed thrown={thrown} />}>
+				<Show when={useMock} fallback={<RemoteApp />}>
+					<MockApp />
+				</Show>
+			</ErrorBoundary>
+		</Providers>
+	);
+};

@@ -43,15 +43,21 @@ export const AnchoredPicker = (
 ) => {
 	const overflowPadding = usePopperOverflowPadding(16);
 	let wrapper: HTMLSpanElement | undefined;
-	const desktopOpen = () =>
-		props.open && (props.platform ?? "desktop") === "desktop";
+
+	const desktopOpen = () => {
+		return props.open && (props.platform ?? "desktop") === "desktop";
+	};
+
 	trackOpenOverlay(desktopOpen, () => props.onOpenChange(false));
+
 	const live = createLiveAnchor({
 		element: () => props.anchorElement ?? wrapper,
 		active: desktopOpen,
 		onLost: () => props.onOpenChange(false),
 	});
+
 	const anchorElement = live.anchor;
+
 	const toggleFromAnchor = createAnchorToggle({
 		anchor: anchorElement,
 		open: desktopOpen,
@@ -60,16 +66,23 @@ export const AnchoredPicker = (
 
 	const returnFocus = (event: Event) => {
 		event.preventDefault();
+
 		const target = props.returnFocusTo?.();
+
 		if (target) {
 			target.focus();
+
 			return;
 		}
+
 		const anchor = anchorElement();
+
 		if (!anchor) return;
+
 		const focusable = anchor.matches(FOCUSABLE)
 			? anchor
 			: anchor.querySelector<HTMLElement>(FOCUSABLE);
+
 		focusable?.focus();
 	};
 
@@ -143,7 +156,9 @@ export const EmojiPickerPopover = (props: EmojiPickerPopoverProps) => {
 
 	const onPick = (pick: EmojiPick, event: MouseEvent) => {
 		anchored.onPick(pick, event);
+
 		if (anchored.closeOnPick === false || event.shiftKey) return;
+
 		anchored.onOpenChange(false);
 	};
 

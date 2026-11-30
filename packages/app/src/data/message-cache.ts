@@ -43,12 +43,16 @@ export type MessageCache = {
 	clear: () => Promise<void>;
 };
 
-export const cacheNamespace = (appViewDid: string, did: string) =>
-	`${appViewDid}:${did}`;
+export const cacheNamespace = (appViewDid: string, did: string) => {
+	return `${appViewDid}:${did}`;
+};
 
-const windowKey = (namespace: string, space: string) => `${namespace}:${space}`;
+const windowKey = (namespace: string, space: string) => {
+	return `${namespace}:${space}`;
+};
 
 let shared: KvStore | undefined;
+
 export const sharedStore = () => {
 	shared ??= createKvStore({
 		name: CACHE_DB_NAME,
@@ -60,6 +64,7 @@ export const sharedStore = () => {
 				code: error.code,
 			}),
 	});
+
 	return shared;
 };
 
@@ -67,24 +72,33 @@ const prepared = new WeakMap<KvStore, Map<string, Promise<void>>>();
 
 export const prepareNamespace = (kv: KvStore, namespace: string) => {
 	let byNamespace = prepared.get(kv);
+
 	if (!byNamespace) {
 		byNamespace = new Map();
 		prepared.set(kv, byNamespace);
 	}
+
 	let ready = byNamespace.get(namespace);
+
 	if (!ready) {
 		ready = (async () => {
 			const meta = await kv.get<{ version: number; owner: string }>(META, META);
-			if (meta?.version === CACHE_SCHEMA_VERSION && meta.owner === namespace)
+
+			if (meta?.version === CACHE_SCHEMA_VERSION && meta.owner === namespace) {
 				return;
+			}
+
 			await kv.clear(USER_SCOPED);
+
 			await kv.put(META, META, {
 				version: CACHE_SCHEMA_VERSION,
 				owner: namespace,
 			});
 		})();
+
 		byNamespace.set(namespace, ready);
 	}
+
 	return ready;
 };
 
@@ -117,12 +131,16 @@ export const createMessageCache = (options: {
 
 	const persist = (window: CachedWindow) => {
 		if (!kv) return;
+
 		const key = windowKey(options.namespace, window.space);
+
 		track(
 			ready.then(async () => {
 				if (removed.has(window.space)) return;
+
 				await kv.put(MESSAGES, key, window);
 				writesSinceEvict += 1;
+
 				if (writesSinceEvict >= 10) {
 					writesSinceEvict = 0;
 					await kv.evictOldest(MESSAGES, STORED_WINDOW_COUNT);
@@ -133,6 +151,7 @@ export const createMessageCache = (options: {
 
 	const schedulerFor = (space: string) => {
 		let scheduler = schedulers.get(space);
+
 		if (!scheduler) {
 			scheduler = createSnapshotScheduler<
 				CachedWindow,
@@ -143,41 +162,52 @@ export const createMessageCache = (options: {
 				clock: realSnapshotClock,
 				write: persist,
 			});
+
 			schedulers.set(space, scheduler);
 		}
+
 		return scheduler;
 	};
 
 	const flushAll = () => {
 		for (const scheduler of schedulers.values()) scheduler.flush();
 	};
+
 	if (typeof window !== "undefined") {
 		window.addEventListener("pagehide", flushAll);
+
 		document.addEventListener("visibilitychange", () => {
 			if (document.visibilityState === "hidden") flushAll();
 		});
 	}
 
-	const paintable = (window: CachedWindow | undefined) =>
-		window && isWindowPaintable(window, now()) ? window : undefined;
+	const paintable = (window: CachedWindow | undefined) => {
+		return window && isWindowPaintable(window, now()) ? window : undefined;
+	};
 
 	return {
 		recall: (space) => paintable(memory.recall(space)),
 		read: async (space) => {
 			const remembered = paintable(memory.recall(space));
+
 			if (remembered || !kv) return remembered;
+
 			await ready;
+
 			const stored = paintable(
 				await kv.get<CachedWindow>(
 					MESSAGES,
 					windowKey(options.namespace, space),
 				),
 			);
+
 			if (stored && !removed.has(space)) memory.remember(space, stored);
+
 			return stored;
 		},
 		offer: (space, messages, offered) => {
 			if (messages.length === 0 || removed.has(space)) return;
+
 			const window = buildMessageWindow(messages, {
 				space,
 				cursor: offered.cursor,
@@ -185,30 +215,39 @@ export const createMessageCache = (options: {
 				readCursor: offered.readCursor,
 				now: now(),
 			});
+
 			memory.remember(space, window);
 			schedulerFor(space).schedule(window);
 		},
 		forget: (space) => {
 			memory.forget(space);
 			schedulers.delete(space);
-			if (kv)
+
+			if (kv) {
 				track(
 					ready.then(() =>
 						kv.remove(MESSAGES, windowKey(options.namespace, space)),
 					),
 				);
+			}
 		},
 		forgetCommunity: (community) => {
-			const matches = (space: string) => spaceAuthority(space) === community;
+			const matches = (space: string) => {
+				return spaceAuthority(space) === community;
+			};
+
 			memory.forgetWhere(matches);
+
 			for (const space of [...schedulers.keys()]) {
 				if (matches(space)) {
 					schedulers.delete(space);
 					removed.add(space);
 				}
 			}
+
 			if (kv) {
 				const prefix = `${options.namespace}:`;
+
 				track(
 					ready.then(() =>
 						kv.removeWhere(
@@ -228,6 +267,7 @@ export const createMessageCache = (options: {
 			memory.clear();
 			schedulers.clear();
 			await Promise.all([...writes]);
+
 			if (kv) await clearDeviceCache(kv);
 		},
 	};

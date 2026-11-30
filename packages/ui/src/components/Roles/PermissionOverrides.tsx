@@ -55,6 +55,7 @@ export const permissionOverrideState = (
 ): PermissionOverrideState => {
 	if (value.deny.includes(key)) return "deny";
 	if (value.allow.includes(key)) return "allow";
+
 	return "inherit";
 };
 
@@ -325,6 +326,7 @@ export type PermissionOverrideTargetListProps = {
 
 const targetRank = (target: PermissionOverrideTarget) => {
 	if (target.kind === "member") return 2;
+
 	return target.isDefault ? 0 : 1;
 };
 
@@ -334,6 +336,7 @@ export const sortPermissionOverrideEntries = (
 ) => {
 	return [...entries].sort((a, b) => {
 		const rank = targetRank(a.target) - targetRank(b.target);
+
 		if (rank !== 0) return rank;
 
 		return position(b.target) - position(a.target);

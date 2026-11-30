@@ -44,9 +44,11 @@ const launchMarkSvg = (idPrefix: string) => {
 		(part, index) =>
 			`<linearGradient id="${idPrefix}-${index}" gradientUnits="userSpaceOnUse" x1="${part.gradient[0]}" y1="${part.gradient[1]}" x2="${part.gradient[2]}" y2="${part.gradient[3]}"><stop style="stop-color:var(--launch-${part.from})"/><stop offset="1" style="stop-color:var(--launch-${part.to})"/></linearGradient>`,
 	).join("");
+
 	const paths = MARK_PARTS.map(
 		(part, index) => `<path d="${part.d}" fill="url(#${idPrefix}-${index})"/>`,
 	).join("");
+
 	return `<svg data-launch-mark="" viewBox="0 0 1024 1024" width="${LAUNCH_MARK_SIZE}" height="${LAUNCH_MARK_SIZE}" aria-hidden="true" focusable="false"><defs>${gradients}</defs><g transform="translate(185.233 207.451) scale(${LAUNCH_ART_SCALE})">${paths}</g></svg>`;
 };
 
@@ -66,17 +68,20 @@ const LAUNCH_STALL_TITLE = "Colibri is taking a while to start";
 const LAUNCH_STALL_DESCRIPTION =
 	"Check your internet connection, then reload. Your messages and Spaces are safe.";
 
-const stallScript = () =>
-	`setTimeout(function(){var n=document.getElementById("${LAUNCH_SCREEN_ID}");if(!n||n.parentNode!==document.body)return;var s=n.querySelector("[data-launch-stalled]");if(s)s.hidden=false},${LAUNCH_STALL_MS})`;
+const stallScript = () => {
+	return `setTimeout(function(){var n=document.getElementById("${LAUNCH_SCREEN_ID}");if(!n||n.parentNode!==document.body)return;var s=n.querySelector("[data-launch-stalled]");if(s)s.hidden=false},${LAUNCH_STALL_MS})`;
+};
 
-export const launchScreenDocumentStyle = () =>
-	`<style id="${LAUNCH_STYLE_ID}">${LAUNCH_SCREEN_STYLE}</style>`;
+export const launchScreenDocumentStyle = () => {
+	return `<style id="${LAUNCH_STYLE_ID}">${LAUNCH_SCREEN_STYLE}</style>`;
+};
 
-export const launchScreenDocumentHtml = () =>
-	[
+export const launchScreenDocumentHtml = () => {
+	return [
 		`<div id="${LAUNCH_SCREEN_ID}" data-launch-screen="" role="status" aria-label="${LAUNCH_SCREEN_LABEL}">`,
 		launchMarkSvg(LAUNCH_SCREEN_ID),
 		`<div data-launch-stalled="" hidden><strong>${LAUNCH_STALL_TITLE}</strong><p>${LAUNCH_STALL_DESCRIPTION}</p><button type="button" onclick="location.reload()">Reload</button></div>`,
 		"</div>",
 		`<script>${stallScript()}</script>`,
 	].join("");
+};

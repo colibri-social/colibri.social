@@ -22,15 +22,17 @@ const THREAD = "at:space/did:plc:hq/social.colibri.beta.channel.thread/plans";
 
 const notification = (
 	overrides: Partial<OsNotification> = {},
-): OsNotification => ({
-	title: "Ada",
-	subtitle: "Mentioned you · HQ › #general",
-	body: "hey, look at this",
-	channel: CHANNEL,
-	rkey: "m1",
-	authorDid: "did:plc:ada",
-	...overrides,
-});
+): OsNotification => {
+	return {
+		title: "Ada",
+		subtitle: "Mentioned you · HQ › #general",
+		body: "hey, look at this",
+		channel: CHANNEL,
+		rkey: "m1",
+		authorDid: "did:plc:ada",
+		...overrides,
+	};
+};
 
 const fakePort = (
 	responses: Record<string, unknown> = {},
@@ -40,12 +42,16 @@ const fakePort = (
 } => {
 	const calls: { command: string; args?: Record<string, unknown> }[] = [];
 	const listeners = new Map<string, (event: { payload: unknown }) => void>();
+
 	return {
 		calls,
 		invoke: async <T>(command: string, args?: Record<string, unknown>) => {
 			calls.push({ command, ...(args ? { args } : {}) });
+
 			const response = responses[command];
+
 			if (response instanceof Error) throw response;
+
 			return response as T;
 		},
 		listen: async <T>(
@@ -53,16 +59,20 @@ const fakePort = (
 			handler: (event: { payload: T }) => void,
 		) => {
 			listeners.set(event, handler as (event: { payload: unknown }) => void);
+
 			return () => listeners.delete(event);
 		},
 		fire: (event, payload) => listeners.get(event)?.({ payload }),
 	};
 };
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => {
+	return new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 const memoryOf = (): ActivationMemory => {
 	const entries = new Map<number, string>();
+
 	return {
 		remember: (id, key) => {
 			entries.set(id, key);
@@ -74,6 +84,7 @@ const memoryOf = (): ActivationMemory => {
 describe("activation keys", () => {
 	it("round-trips the channel, thread and message", () => {
 		const key = encodeActivation(notification({ thread: THREAD }));
+
 		expect(decodeActivation(key)).toEqual({
 			channel: CHANNEL,
 			thread: THREAD,
@@ -85,22 +96,29 @@ describe("activation keys", () => {
 		expect(decodeActivation("some-push-id", CHANNEL)).toEqual({
 			channel: CHANNEL,
 		});
+
 		expect(decodeActivation("some-push-id", "not-a-uri")).toBeUndefined();
 	});
 
 	it("buffers an activation until someone listens", () => {
 		const bus = createActivationBus();
+
 		bus.emit({ channel: CHANNEL });
+
 		const seen: OsActivation[] = [];
+
 		bus.subscribe((activation) => seen.push(activation));
 		expect(seen).toEqual([{ channel: CHANNEL }]);
 	});
 
 	it("drops a buffered activation on discard", () => {
 		const bus = createActivationBus();
+
 		bus.emit({ channel: CHANNEL });
 		bus.discard();
+
 		const seen: OsActivation[] = [];
+
 		bus.subscribe((activation) => seen.push(activation));
 		expect(seen).toEqual([]);
 	});
@@ -113,11 +131,13 @@ describe("plugin notifier", () => {
 				fakePort({ "plugin:notification|is_permission_granted": true }),
 			).permission(),
 		).toBe("granted");
+
 		expect(
 			await createPluginNotifier(
 				fakePort({ "plugin:notification|is_permission_granted": null }),
 			).permission(),
 		).toBe("default");
+
 		expect(
 			await createPluginNotifier(
 				fakePort({ "plugin:notification|request_permission": "denied" }),
@@ -127,15 +147,19 @@ describe("plugin notifier", () => {
 
 	it("posts one notification per conversation and dismisses it by id", async () => {
 		const port = fakePort();
+
 		const notifier = createPluginNotifier(
 			port,
 			createActivationBus(),
 			async () => () => {},
 			memoryOf(),
 		);
+
 		const shown = notification({ thread: THREAD });
+
 		await notifier.show(shown);
 		await notifier.dismiss(THREAD);
+
 		expect(port.calls).toEqual([
 			{
 				command: "plugin:notification|notify",
@@ -163,18 +187,23 @@ describe("plugin notifier", () => {
 
 	it("opens the conversation from the payload of a tapped notification", async () => {
 		let tap: ((action: PluginAction) => void) | undefined;
+
 		const notifier = createPluginNotifier(
 			fakePort(),
 			createActivationBus(),
 			async (handler) => {
 				tap = handler;
+
 				return () => {};
 			},
 			memoryOf(),
 		);
+
 		const seen: OsActivation[] = [];
+
 		notifier.onActivation((activation) => seen.push(activation));
 		await flush();
+
 		tap?.({
 			actionId: "tap",
 			notification: {
@@ -185,26 +214,32 @@ describe("plugin notifier", () => {
 				},
 			},
 		});
+
 		tap?.({
 			actionId: "dismiss",
 			notification: { extra: { activation: encodeActivation(notification()) } },
 		});
+
 		expect(seen).toEqual([{ channel: CHANNEL, thread: THREAD, rkey: "m1" }]);
 	});
 
 	it("finds the conversation by id when the tap carries no payload", async () => {
 		let tap: ((action: PluginAction) => void) | undefined;
 		const memory = memoryOf();
+
 		const notifier = createPluginNotifier(
 			fakePort(),
 			createActivationBus(),
 			async (handler) => {
 				tap = handler;
+
 				return () => {};
 			},
 			memory,
 		);
+
 		const seen: OsActivation[] = [];
+
 		notifier.onActivation((activation) => seen.push(activation));
 		await notifier.show(notification({ rkey: "m7" }));
 		tap?.({ actionId: "tap", notification: { id: notificationId(CHANNEL) } });
@@ -223,10 +258,12 @@ describe("plugin notifier", () => {
 				},
 			},
 		});
+
 		const takeLaunchTap = vi
 			.fn<() => string | undefined>()
 			.mockReturnValueOnce(launchTap)
 			.mockReturnValue("");
+
 		const notifier = createPluginNotifier(
 			fakePort(),
 			createActivationBus(),
@@ -234,7 +271,9 @@ describe("plugin notifier", () => {
 			memoryOf(),
 			takeLaunchTap,
 		);
+
 		const seen: OsActivation[] = [];
+
 		notifier.onActivation((activation) => seen.push(activation));
 		notifier.onActivation((activation) => seen.push(activation));
 		await notifier.show(notification());
@@ -262,7 +301,9 @@ describe("plugin notifier", () => {
 				memoryOf(),
 				() => raw,
 			);
+
 			const seen: OsActivation[] = [];
+
 			notifier.onActivation((activation) => seen.push(activation));
 			expect(seen).toEqual([]);
 		}
@@ -270,16 +311,22 @@ describe("plugin notifier", () => {
 
 	it("keeps a bounded memory of shown notifications across restarts", () => {
 		let stored: RememberedActivations | undefined;
-		const open = () =>
-			createActivationMemory(
+
+		const open = () => {
+			return createActivationMemory(
 				() => stored,
 				(entries) => {
 					stored = entries;
 				},
 			);
+		};
+
 		const first = open();
+
 		for (let id = 0; id < 60; id++) first.remember(id, `key-${id}`);
+
 		const second = open();
+
 		expect(second.recall(59)).toBe("key-59");
 		expect(second.recall(10)).toBe("key-10");
 		expect(second.recall(9)).toBeUndefined();
@@ -292,17 +339,23 @@ describe("native notifier", () => {
 			native_notify_cache_avatar: "/cache/ada.jpg",
 			native_notify_take_activation: null,
 		});
+
 		const fetchBytes = vi.fn(async () => new Uint8Array([1, 2]).buffer);
+
 		const notifier = createNativeNotifier(
 			port,
 			createActivationBus(),
 			fetchBytes,
 		);
+
 		const payload = notification({ avatar: "https://cdn.test/ada.jpg" });
+
 		await notifier.show(payload);
 		await notifier.show(payload);
 		expect(fetchBytes).toHaveBeenCalledTimes(1);
+
 		const shows = port.calls.filter((call) => call.command === "native_notify");
+
 		expect(shows[0]?.args).toEqual({
 			payload: {
 				title: "Ada",
@@ -313,6 +366,7 @@ describe("native notifier", () => {
 				iconPath: "/cache/ada.jpg",
 			},
 		});
+
 		expect(
 			port.calls.find((call) => call.command === "native_notify_cache_avatar")
 				?.args,
@@ -321,18 +375,22 @@ describe("native notifier", () => {
 
 	it("notifies without the avatar when the download is slow", async () => {
 		vi.useFakeTimers();
+
 		try {
 			const port = fakePort({
 				native_notify_cache_avatar: "/cache/ada.jpg",
 				native_notify_take_activation: null,
 			});
+
 			const fetchBytes = vi.fn(() => new Promise<ArrayBuffer>(() => undefined));
+
 			const notifier = createNativeNotifier(
 				port,
 				createActivationBus(),
 				fetchBytes,
 				{ avatarWaitMs: 250 },
 			);
+
 			const shown = notifier.show(
 				notification({ avatar: "https://cdn.test/ada.jpg" }),
 			);
@@ -351,6 +409,7 @@ describe("native notifier", () => {
 			);
 
 			expect(shows).toHaveLength(1);
+
 			expect(
 				(shows[0]?.args?.payload as { iconPath: unknown }).iconPath,
 			).toBeNull();
@@ -362,15 +421,18 @@ describe("native notifier", () => {
 	it("waits before retrying an avatar that failed to download", async () => {
 		let now = 0;
 		const port = fakePort({ native_notify_take_activation: null });
+
 		const fetchBytes = vi.fn(async (): Promise<ArrayBuffer> => {
 			throw new Error("avatar 404");
 		});
+
 		const notifier = createNativeNotifier(
 			port,
 			createActivationBus(),
 			fetchBytes,
 			{ now: () => now, avatarRetryMs: 1000 },
 		);
+
 		const payload = notification({ avatar: "https://cdn.test/ada.jpg" });
 
 		await notifier.show(payload);
@@ -383,6 +445,7 @@ describe("native notifier", () => {
 		await notifier.show(payload);
 
 		expect(fetchBytes).toHaveBeenCalledTimes(2);
+
 		expect(
 			port.calls.filter((call) => call.command === "native_notify"),
 		).toHaveLength(3);
@@ -390,24 +453,30 @@ describe("native notifier", () => {
 
 	it("routes clicks and the launch activation once each", async () => {
 		const launch = encodeActivation(notification({ thread: THREAD }));
+
 		const port = fakePort({
 			native_notify_take_activation: {
 				channelUri: THREAD,
 				messageUri: launch,
 			},
 		});
+
 		const notifier = createNativeNotifier(port, createActivationBus());
 		const seen: OsActivation[] = [];
+
 		notifier.onActivation((activation) => seen.push(activation));
 		await flush();
+
 		port.fire("colibri-notification-activated", {
 			channelUri: THREAD,
 			messageUri: launch,
 		});
+
 		port.fire("colibri-notification-activated", {
 			channelUri: CHANNEL,
 			messageUri: encodeActivation(notification({ rkey: "m2" })),
 		});
+
 		expect(seen).toEqual([
 			{ channel: CHANNEL, thread: THREAD, rkey: "m1" },
 			{ channel: CHANNEL, rkey: "m2" },
@@ -422,6 +491,7 @@ describe("resolveNotifier", () => {
 			mobile: true,
 			port: fakePort(),
 		});
+
 		expect(notifier.kind).toBe("plugin");
 	});
 
@@ -435,6 +505,7 @@ describe("resolveNotifier", () => {
 				})
 			).kind,
 		).toBe("native");
+
 		expect(
 			(
 				await resolveNotifier({

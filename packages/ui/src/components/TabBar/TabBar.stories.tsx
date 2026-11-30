@@ -21,6 +21,7 @@ const meta = {
 } satisfies Meta<typeof TabBar>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const haptics = {
@@ -36,6 +37,7 @@ const MainTabs = (props: {
 }) => {
 	const [tab, setTab] = createSignal("spaces");
 	const [unread, setUnread] = createSignal(props.unread ?? true);
+
 	const [settingsBadge, setSettingsBadge] = createSignal(
 		props.settingsBadge ?? false,
 	);
@@ -102,11 +104,14 @@ export const SelectTab: Story = {
 	render: (args) => <MainTabs onChange={args.onChange} />,
 	play: async ({ canvasElement, args }) => {
 		haptics.selection.mockClear();
+
 		const nav = within(canvasElement).getByRole("navigation", {
 			name: "Main",
 		});
+
 		const spaces = within(nav).getByRole("button", { name: "Spaces" });
 		const profile = within(nav).getByRole("button", { name: "Profile" });
+
 		await expect(spaces).toHaveAttribute("aria-current", "page");
 
 		await userEvent.click(profile);
@@ -128,6 +133,7 @@ export const KeyboardSelect: Story = {
 		const inbox = within(canvasElement).getByRole("button", {
 			name: "Inbox",
 		});
+
 		inbox.focus();
 		await userEvent.keyboard("{Enter}");
 		await expect(inbox).toHaveAttribute("aria-current", "page");
@@ -141,6 +147,7 @@ export const DotBadge: Story = {
 		const settings = within(canvasElement).getByRole("button", {
 			name: /^Settings\b.*new activity/,
 		});
+
 		await expect(
 			settings.querySelector('[data-tab-bar-badge="dot"]'),
 		).toBeInTheDocument();
@@ -148,6 +155,7 @@ export const DotBadge: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("switch", { name: "Settings badge" }),
 		);
+
 		await expect(
 			canvasElement.querySelector('[data-tab-bar-badge="dot"]'),
 		).not.toBeInTheDocument();

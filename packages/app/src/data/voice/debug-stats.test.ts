@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { voiceDebugSections } from "./debug-sections";
 import { readAudioDebug, readTransportDebug } from "./debug-stats";
 
-const report = (stats: Record<string, unknown>[]) => ({
-	forEach: (callback: (stat: Record<string, unknown>) => void) => {
-		for (const stat of stats) callback(stat);
-	},
-});
+const report = (stats: Record<string, unknown>[]) => {
+	return {
+		forEach: (callback: (stat: Record<string, unknown>) => void) => {
+			for (const stat of stats) callback(stat);
+		},
+	};
+};
 
 describe("voice debug stats", () => {
 	it("reads the selected candidate pair of a transport", () => {
@@ -57,8 +59,8 @@ describe("voice debug stats", () => {
 	});
 
 	it("reads a receiving audio stream and its bitrate between two reads", () => {
-		const stats = (bytes: number, timestamp: number) =>
-			report([
+		const stats = (bytes: number, timestamp: number) => {
+			return report([
 				{ type: "codec", id: "C1", mimeType: "audio/opus" },
 				{
 					type: "inbound-rtp",
@@ -72,11 +74,14 @@ describe("voice debug stats", () => {
 					audioLevel: 0.25,
 				},
 			]);
+		};
+
 		const base = { id: "consumer-1", direction: "recv" as const };
 		const first = readAudioDebug(stats(10_000, 1_000), base, undefined);
 		const second = readAudioDebug(stats(14_000, 2_000), base, first.mark);
 
 		expect(first.sample.bitrate).toBeUndefined();
+
 		expect(second.sample).toEqual({
 			id: "consumer-1",
 			direction: "recv",
@@ -162,17 +167,20 @@ describe("voice debug stats", () => {
 			"Audio",
 			"Video",
 		]);
+
 		expect(sections[0]?.fields).toContainEqual({
 			kind: "list",
 			label: "Skipped nodes",
 			items: ["https://us-1.nodes.test"],
 		});
+
 		expect(sections[1]?.fields[0]).toEqual({
 			kind: "value",
 			label: "Sending",
 			value:
 				"connected | rtt 24 ms | local host udp | remote host udp | available 1500 kbps",
 		});
+
 		expect(sections[2]?.fields[0]).toEqual({
 			kind: "value",
 			label: "You, microphone",

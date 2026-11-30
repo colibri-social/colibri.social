@@ -56,56 +56,74 @@ import { anchorToasts } from "./toast-anchor";
 const ChannelScreen = lazy(
 	() => import("../../screens/channel/channel.screen"),
 );
+
 const MembersScreen = lazy(
 	() => import("../../screens/members/members.screen"),
 );
+
 const ThreadScreen = lazy(() => import("../../screens/thread/thread.screen"));
+
 const ThreadsScreen = lazy(
 	() => import("../../screens/threads/threads.screen"),
 );
+
 const ThreadDraftScreen = lazy(
 	() => import("../../screens/thread-draft/thread-draft.screen"),
 );
+
 const VoiceStage = lazy(() => import("../../screens/voice/desktop-stage"));
 
 const THREAD_WIDTH_SAVE_MS = 250;
 
-const sameValue = (a: Layer | undefined, b: Layer | undefined) =>
-	a === b || sameLayer(a, b);
+const sameValue = (a: Layer | undefined, b: Layer | undefined) => {
+	return a === b || sameLayer(a, b);
+};
 
-const NoChannel = () => (
-	<StatusScreen
-		tone="neutral"
-		icon={<ChatSquareDotsIcon />}
-		title="No channel open"
-		description="Pick a channel from the list to start chatting."
-	/>
-);
+const NoChannel = () => {
+	return (
+		<StatusScreen
+			tone="neutral"
+			icon={<ChatSquareDotsIcon />}
+			title="No channel open"
+			description="Pick a channel from the list to start chatting."
+		/>
+	);
+};
 
 const AfterPaint = (props: { children: JSX.Element }) => {
 	const [ready, setReady] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	const frame = requestAnimationFrame(() => {
 		timer = setTimeout(() => setReady(true));
 	});
+
 	onCleanup(() => {
 		cancelAnimationFrame(frame);
 		clearTimeout(timer);
 	});
+
 	return <Show when={ready()}>{props.children}</Show>;
 };
 
 export const DesktopShell = () => {
 	const data = useData();
 	const stack = createDesktopStack();
+
 	onCleanup(stack.dispose);
+
 	const [voiceChatOpen, setVoiceChatOpen] = createSignal(false);
+
 	const outlets: Record<OutletName, Signal<HTMLElement | undefined>> = {
 		rail: createSignal<HTMLElement>(),
 		header: createSignal<HTMLElement>(),
 		main: createSignal<HTMLElement>(),
 	};
-	const outletSignal = (name: OutletName) => outlets[name];
+
+	const outletSignal = (name: OutletName) => {
+		return outlets[name];
+	};
+
 	const route = stack.route;
 	const navigator = stack.navigator;
 
@@ -113,25 +131,35 @@ export const DesktopShell = () => {
 
 	const [threadWidth, setThreadWidth] = createSignal(storedThreadWidth());
 	let threadWidthTimer: ReturnType<typeof setTimeout> | undefined;
+
 	const saveThreadWidth = () => {
 		threadWidthTimer = undefined;
+
 		const width = threadWidth();
+
 		if (width !== undefined) storeThreadWidth(width);
 	};
+
 	const changeThreadWidth = (width: number) => {
 		setThreadWidth(width);
+
 		if (threadWidthTimer !== undefined) clearTimeout(threadWidthTimer);
+
 		threadWidthTimer = setTimeout(saveThreadWidth, THREAD_WIDTH_SAVE_MS);
 	};
+
 	onCleanup(() => {
 		if (threadWidthTimer === undefined) return;
+
 		clearTimeout(threadWidthTimer);
 		saveThreadWidth();
 	});
 
 	const rememberedThreadLayers = (space: string, chat: string): Layer[] => {
 		const remembered = data.rememberedThread(space);
+
 		if (!remembered || remembered.chat !== chat) return [];
+
 		const layer: ThreadLayer = {
 			kind: "thread",
 			space,
@@ -139,34 +167,48 @@ export const DesktopShell = () => {
 			thread: remembered.thread,
 			channelType: remembered.channelType,
 		};
+
 		if (remembered.presentation) layer.presentation = remembered.presentation;
+
 		return [layer];
 	};
 
 	createEffect(() => {
 		const current = route();
+
 		if (current.chat || current.notFound || stack.restingAtBase()) return;
+
 		const key = current.root.space;
 		const list = data.communities.value();
+
 		if (!list) return;
+
 		const community = key
 			? data.spaceByKey(key)
 			: (lastViewedSpace(data, list) ?? list[0]);
+
 		if (!community) return;
+
 		const space = data.space(community);
 		const channels = space.channels.value();
+
 		if (!channels) return;
+
 		const last = data.lastChannel(spaceKey(community));
+
 		const target =
 			channels.find((channel) => channelSlug(channel) === last) ??
 			channels.find((channel) => channel.type === TEXT_CHANNEL);
+
 		if (!target) return;
+
 		const chatLayer: Layer = {
 			kind: "chat",
 			space: spaceKey(community),
 			channel: channelSlug(target),
 			channelType: target.type,
 		};
+
 		untrack(() =>
 			stack.openBase(
 				chatLayer,
@@ -178,13 +220,18 @@ export const DesktopShell = () => {
 	const modalDepth = () => {
 		const layers = navigator.mounted();
 		const index = layers.findIndex((layer) => isModalLayer(layer));
+
 		return index === -1 ? layers.length : index;
 	};
-	const modalLayers = (): Layer[] => navigator.mounted().slice(modalDepth());
+
+	const modalLayers = (): Layer[] => {
+		return navigator.mounted().slice(modalDepth());
+	};
 
 	const chat = createMemo(() => route().chat, undefined, {
 		equals: sameValue,
 	});
+
 	const currentPane = createMemo(() => route().pane, undefined, {
 		equals: sameValue,
 	});
@@ -192,31 +239,41 @@ export const DesktopShell = () => {
 	const chatTarget = () => {
 		const current = chat();
 		const community = current ? data.spaceByKey(current.space) : undefined;
+
 		const view =
 			current && community
 				? data.space(community).channelBySlug(current.channel)
 				: undefined;
+
 		return { community, view };
 	};
 
 	createEffect(() => {
 		const current = chat();
+
 		if (current?.channelType !== VOICE_CHANNEL) return;
+
 		const { community, view } = chatTarget();
+
 		if (community && view && data.space(community).isGuestChannel(view.space)) {
 			return;
 		}
+
 		untrack(() => data.setLastChannel(current.space, current.channel));
 	});
 
 	createEffect(() => {
 		const current = chat();
+
 		if (!current) return;
+
 		const pane = currentPane();
+
 		const open =
 			pane?.kind === "thread" && pane.space === current.space
 				? pane
 				: undefined;
+
 		data.rememberThread(
 			current.space,
 			open && {
@@ -232,24 +289,37 @@ export const DesktopShell = () => {
 	const threadsOverlay = createMemo(() => route().overlay, undefined, {
 		equals: sameValue,
 	});
+
 	const fullThread = () => {
 		const current = currentPane();
+
 		return current?.kind === "thread" && current.presentation === "full"
 			? current
 			: undefined;
 	};
-	const splitPane = () => (fullThread() ? undefined : currentPane());
-	const isVoice = () => chat()?.channelType === VOICE_CHANNEL;
+
+	const splitPane = () => {
+		return fullThread() ? undefined : currentPane();
+	};
+
+	const isVoice = () => {
+		return chat()?.channelType === VOICE_CHANNEL;
+	};
+
 	const membersTarget = () => {
 		if (isVoice()) return undefined;
+
 		const current = chat();
+
 		if (!current) return undefined;
+
 		return { ...current, thread: fullThread()?.thread };
 	};
 
 	const loadFailure = createMemo(() => {
 		if (!data.communities.value()) {
 			const error = data.communities.error();
+
 			return error
 				? {
 						error,
@@ -258,11 +328,15 @@ export const DesktopShell = () => {
 					}
 				: undefined;
 		}
+
 		const key = route().root.space;
 		const community = key ? data.spaceByKey(key) : undefined;
+
 		if (!community) return undefined;
+
 		const space = data.space(community);
 		const error = space.channels.value() ? undefined : space.channels.error();
+
 		return error
 			? {
 					error,
@@ -273,7 +347,9 @@ export const DesktopShell = () => {
 			: undefined;
 	});
 
-	const empty = () => hasNoSpaces(data);
+	const empty = () => {
+		return hasNoSpaces(data);
+	};
 
 	const mainOutlet = (node: HTMLElement) => {
 		const [, setOutlet] = outletSignal("main");
@@ -282,118 +358,60 @@ export const DesktopShell = () => {
 		onCleanup(() => setOutlet(undefined));
 	};
 
-	const idle = (): JSX.Element => (
-		<Show
-			when={!empty()}
-			fallback={<div ref={mainOutlet} data-outlet="main" class="contents" />}
-		>
-			<Show when={loadFailure()} keyed fallback={<NoChannel />}>
-				{(failure) => (
-					<LoadErrorState
-						title={failure.title}
-						error={failure.error}
-						onRetry={failure.retry}
-					/>
-				)}
+	const idle = (): JSX.Element => {
+		return (
+			<Show
+				when={!empty()}
+				fallback={<div ref={mainOutlet} data-outlet="main" class="contents" />}
+			>
+				<Show when={loadFailure()} keyed fallback={<NoChannel />}>
+					{(failure) => (
+						<LoadErrorState
+							title={failure.title}
+							error={failure.error}
+							onRetry={failure.retry}
+						/>
+					)}
+				</Show>
 			</Show>
-		</Show>
-	);
+		);
+	};
 
-	const main = (): JSX.Element => (
-		<div class="relative flex min-h-0 flex-1 flex-col">
-			<Show when={route().notFound} keyed>
-				{(missing) => <NotFoundScreen path={missing.path} platform="desktop" />}
-			</Show>
-			<Show when={chat()} keyed fallback={route().notFound ? null : idle()}>
-				{(current) => (
-					<Suspense>
-						<Show
-							when={current.channelType === VOICE_CHANNEL}
-							fallback={
-								<ChannelScreen
-									args={{
-										space: current.space,
-										channel: current.channel,
-										channelType: current.channelType,
-									}}
-								/>
-							}
-						>
-							<VoiceStage space={current.space} channel={current.channel} />
-						</Show>
-					</Suspense>
-				)}
-			</Show>
-			<Show when={fullThread()} keyed>
-				{(layer) => (
-					<div
-						data-thread-full=""
-						class="absolute inset-0 z-10 flex flex-col bg-card"
-					>
+	const main = (): JSX.Element => {
+		return (
+			<div class="relative flex min-h-0 flex-1 flex-col">
+				<Show when={route().notFound} keyed>
+					{(missing) => (
+						<NotFoundScreen path={missing.path} platform="desktop" />
+					)}
+				</Show>
+				<Show when={chat()} keyed fallback={route().notFound ? null : idle()}>
+					{(current) => (
 						<Suspense>
-							<ThreadScreen
-								args={{
-									space: layer.space,
-									channel: layer.channel,
-									thread: layer.thread,
-								}}
-							/>
-						</Suspense>
-					</div>
-				)}
-			</Show>
-			<Show when={threadsOverlay()} keyed>
-				{(list) => (
-					<div
-						data-threads-overlay=""
-						class="absolute inset-0 z-20 flex flex-col bg-card"
-					>
-						<Suspense>
-							<ThreadsScreen
-								args={{
-									space: list.space,
-									channel: list.channel,
-									channelType: list.channelType,
-								}}
-							/>
-						</Suspense>
-					</div>
-				)}
-			</Show>
-		</div>
-	);
-
-	const voiceChat = createMemo(() => {
-		if (!isVoice() || !voiceChatOpen()) return undefined;
-		const target = chatTarget();
-		return voiceChatAvailable(data, target.community, target.view)
-			? chat()
-			: undefined;
-	});
-
-	const pane = (): JSX.Element => (
-		<Show when={splitPane() || voiceChat()}>
-			<PlacementContext.Provider value="pane">
-				<Suspense>
-					<Show
-						when={splitPane()}
-						keyed
-						fallback={
-							<Show when={voiceChat()} keyed>
-								{(target) => (
+							<Show
+								when={current.channelType === VOICE_CHANNEL}
+								fallback={
 									<ChannelScreen
 										args={{
-											space: target.space,
-											channel: target.channel,
-											channelType: target.channelType,
+											space: current.space,
+											channel: current.channel,
+											channelType: current.channelType,
 										}}
 									/>
-								)}
+								}
+							>
+								<VoiceStage space={current.space} channel={current.channel} />
 							</Show>
-						}
-					>
-						{(layer) =>
-							layer.kind === "thread" ? (
+						</Suspense>
+					)}
+				</Show>
+				<Show when={fullThread()} keyed>
+					{(layer) => (
+						<div
+							data-thread-full=""
+							class="absolute inset-0 z-10 flex flex-col bg-card"
+						>
+							<Suspense>
 								<ThreadScreen
 									args={{
 										space: layer.space,
@@ -401,22 +419,90 @@ export const DesktopShell = () => {
 										thread: layer.thread,
 									}}
 								/>
-							) : (
-								<ThreadDraftScreen
+							</Suspense>
+						</div>
+					)}
+				</Show>
+				<Show when={threadsOverlay()} keyed>
+					{(list) => (
+						<div
+							data-threads-overlay=""
+							class="absolute inset-0 z-20 flex flex-col bg-card"
+						>
+							<Suspense>
+								<ThreadsScreen
 									args={{
-										space: layer.space,
-										channel: layer.channel,
-										channelType: layer.channelType,
-										anchor: layer.anchor,
+										space: list.space,
+										channel: list.channel,
+										channelType: list.channelType,
 									}}
 								/>
-							)
-						}
-					</Show>
-				</Suspense>
-			</PlacementContext.Provider>
-		</Show>
-	);
+							</Suspense>
+						</div>
+					)}
+				</Show>
+			</div>
+		);
+	};
+
+	const voiceChat = createMemo(() => {
+		if (!isVoice() || !voiceChatOpen()) return undefined;
+
+		const target = chatTarget();
+
+		return voiceChatAvailable(data, target.community, target.view)
+			? chat()
+			: undefined;
+	});
+
+	const pane = (): JSX.Element => {
+		return (
+			<Show when={splitPane() || voiceChat()}>
+				<PlacementContext.Provider value="pane">
+					<Suspense>
+						<Show
+							when={splitPane()}
+							keyed
+							fallback={
+								<Show when={voiceChat()} keyed>
+									{(target) => (
+										<ChannelScreen
+											args={{
+												space: target.space,
+												channel: target.channel,
+												channelType: target.channelType,
+											}}
+										/>
+									)}
+								</Show>
+							}
+						>
+							{(layer) =>
+								layer.kind === "thread" ? (
+									<ThreadScreen
+										args={{
+											space: layer.space,
+											channel: layer.channel,
+											thread: layer.thread,
+										}}
+									/>
+								) : (
+									<ThreadDraftScreen
+										args={{
+											space: layer.space,
+											channel: layer.channel,
+											channelType: layer.channelType,
+											anchor: layer.anchor,
+										}}
+									/>
+								)
+							}
+						</Show>
+					</Suspense>
+				</PlacementContext.Provider>
+			</Show>
+		);
+	};
 
 	return (
 		<DesktopShellContext.Provider

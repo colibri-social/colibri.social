@@ -73,6 +73,7 @@ export type LightboxProps = {
 
 type Rect = { left: number; top: number; width: number; height: number };
 type Phase = "closed" | "opening" | "open" | "closing";
+
 type Gesture =
 	| { kind: "idle" }
 	| { kind: "pending"; x: number; y: number; at: number }
@@ -109,48 +110,66 @@ const settle: SpringConfig = springs.sheet;
 
 type SpringChannel = "main" | "dismiss";
 
-const clamp = (value: number, min: number, max: number) =>
-	Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) => {
+	return Math.min(max, Math.max(min, value));
+};
 
-const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
+const lerp = (from: number, to: number, t: number) => {
+	return from + (to - from) * t;
+};
 
-const lerpRect = (from: Rect, to: Rect, t: number): Rect => ({
-	left: lerp(from.left, to.left, t),
-	top: lerp(from.top, to.top, t),
-	width: lerp(from.width, to.width, t),
-	height: lerp(from.height, to.height, t),
-});
+const lerpRect = (from: Rect, to: Rect, t: number): Rect => {
+	return {
+		left: lerp(from.left, to.left, t),
+		top: lerp(from.top, to.top, t),
+		width: lerp(from.width, to.width, t),
+		height: lerp(from.height, to.height, t),
+	};
+};
 
-const toRect = (rect: DOMRect): Rect => ({
-	left: rect.left,
-	top: rect.top,
-	width: rect.width,
-	height: rect.height,
-});
+const toRect = (rect: DOMRect): Rect => {
+	return {
+		left: rect.left,
+		top: rect.top,
+		width: rect.width,
+		height: rect.height,
+	};
+};
 
-const isOnScreen = (rect: Rect, width: number, height: number) =>
-	rect.width > 0 &&
-	rect.height > 0 &&
-	rect.left + rect.width > 0 &&
-	rect.top + rect.height > 0 &&
-	rect.left < width &&
-	rect.top < height;
+const isOnScreen = (rect: Rect, width: number, height: number) => {
+	return (
+		rect.width > 0 &&
+		rect.height > 0 &&
+		rect.left + rect.width > 0 &&
+		rect.top + rect.height > 0 &&
+		rect.left < width &&
+		rect.top < height
+	);
+};
 
-const kindNoun = (item: MediaItem | undefined) =>
-	item?.kind === "video" ? "Video" : item?.kind === "gif" ? "GIF" : "Image";
+const kindNoun = (item: MediaItem | undefined) => {
+	return item?.kind === "video"
+		? "Video"
+		: item?.kind === "gif"
+			? "GIF"
+			: "Image";
+};
 
-const matches = (query: string) =>
-	typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+const matches = (query: string) => {
+	return typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+};
 
-export const mediaTileOrigin =
-	(container: () => HTMLElement | undefined) => (index: number) =>
+export const mediaTileOrigin = (container: () => HTMLElement | undefined) => {
+	return (index: number) =>
 		container()?.querySelector<HTMLElement>(
 			`[data-media-tile][data-index="${index}"]`,
 		) ?? null;
+};
 
 export const createLightbox = (options: { defaultIndex?: number } = {}) => {
 	const [open, setOpen] = createSignal(false);
 	const [index, setIndex] = createSignal(options.defaultIndex ?? 0);
+
 	return {
 		open,
 		index,
@@ -175,16 +194,20 @@ export const createLightbox = (options: { defaultIndex?: number } = {}) => {
 
 export const Lightbox = (props: LightboxProps) => {
 	const [phase, setPhase] = createSignal<Phase>("closed");
+
 	const [internalIndex, setInternalIndex] = createSignal(
 		props.index ?? props.defaultIndex ?? 0,
 	);
+
 	const [viewport, setViewport] = createSignal({
 		width: typeof window === "undefined" ? 0 : window.innerWidth,
 		height: typeof window === "undefined" ? 0 : window.innerHeight,
 	});
+
 	const [natural, setNatural] = createSignal<
 		Record<number, { width: number; height: number }>
 	>({});
+
 	const [progress, setProgress] = createSignal(0);
 	const [fade, setFade] = createSignal(1);
 	const [origin, setOrigin] = createSignal<Rect | undefined>();
@@ -196,6 +219,7 @@ export const Lightbox = (props: LightboxProps) => {
 	const [chrome, setChrome] = createSignal(true);
 	const [copied, setCopied] = createSignal(false);
 	const [altExpanded, setAltExpanded] = createSignal(false);
+
 	const [desktop, setDesktop] = createSignal(
 		matches("(hover: hover) and (pointer: fine)"),
 	);
@@ -216,18 +240,38 @@ export const Lightbox = (props: LightboxProps) => {
 	let samples: { x: number; y: number; at: number }[] = [];
 	let previousOverflow = "";
 
-	const index = () => clamp(internalIndex(), 0, props.items.length - 1);
-	const item = () => props.items[index()];
+	const index = () => {
+		return clamp(internalIndex(), 0, props.items.length - 1);
+	};
+
+	const item = () => {
+		return props.items[index()];
+	};
+
 	const [mediaMenuTarget, setMediaMenuTarget] = createSignal(false);
 	const [pointerKind, setPointerKind] = createSignal("mouse");
 	const [actionsOpen, setActionsOpen] = createSignal(false);
 	let multiTouch = false;
-	const count = () => props.items.length;
-	const mounted = () => phase() !== "closed";
-	const zoomed = () => zoom() > 1.01;
-	const isVideo = (target?: MediaItem) => target?.kind === "video";
-	const hasImageActions = () =>
-		!isVideo(item()) && !!(props.onCopyImage || props.onDownloadImage);
+
+	const count = () => {
+		return props.items.length;
+	};
+
+	const mounted = () => {
+		return phase() !== "closed";
+	};
+
+	const zoomed = () => {
+		return zoom() > 1.01;
+	};
+
+	const isVideo = (target?: MediaItem) => {
+		return target?.kind === "video";
+	};
+
+	const hasImageActions = () => {
+		return !isVideo(item()) && !!(props.onCopyImage || props.onDownloadImage);
+	};
 
 	createEffect(() => {
 		if (mounted()) onCleanup(holdLightboxCover());
@@ -244,30 +288,43 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const setIndex = (next: number) => {
 		const bounded = clamp(next, 0, count() - 1);
+
 		if (bounded === index()) return;
+
 		batch(() => {
 			setInternalIndex(bounded);
 			setZoom(1);
 			setPan({ x: 0, y: 0 });
 			setAltExpanded(false);
 		});
+
 		props.onIndexChange?.(bounded);
 	};
 
 	const chromeTop = useWindowChromeTop();
 	const insets = useSafeAreaInsets();
-	const overlayTop = () => Math.max(chromeTop(), insets().top);
-	const padding = () =>
-		desktop()
+
+	const overlayTop = () => {
+		return Math.max(chromeTop(), insets().top);
+	};
+
+	const padding = () => {
+		return desktop()
 			? { x: 72, top: 64 + overlayTop(), bottom: 64 }
 			: { x: 0, top: 56 + overlayTop(), bottom: 56 };
+	};
 
 	const sizeOf = (target: number) => {
 		const known = natural()[target];
+
 		if (known) return known;
+
 		const entry = props.items[target];
-		if (entry?.width && entry.height)
+
+		if (entry?.width && entry.height) {
 			return { width: entry.width, height: entry.height };
+		}
+
 		return { width: 4, height: 3 };
 	};
 
@@ -277,13 +334,16 @@ export const Lightbox = (props: LightboxProps) => {
 		const size = sizeOf(target);
 		const availableWidth = Math.max(1, vw - pad.x * 2);
 		const availableHeight = Math.max(1, vh - pad.top - pad.bottom);
+
 		const scale = Math.min(
 			availableWidth / size.width,
 			availableHeight / size.height,
 			desktop() ? 1 : Number.POSITIVE_INFINITY,
 		);
+
 		const width = size.width * scale;
 		const height = size.height * scale;
+
 		return {
 			left: (vw - width) / 2,
 			top: pad.top + (availableHeight - height) / 2,
@@ -294,37 +354,48 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const originFor = (target: number): Rect | undefined => {
 		const element = props.getOriginElement?.(target);
+
 		if (element) return toRect(element.getBoundingClientRect());
-		if (target === untrack(index) && props.originRect)
+
+		if (target === untrack(index) && props.originRect) {
 			return toRect(props.originRect);
+		}
+
 		return undefined;
 	};
 
 	const currentRect = createMemo((): Rect => {
 		const target = fittedRect(index());
 		const from = origin();
+
 		if (!from || phase() === "open") return target;
+
 		return lerpRect(from, target, progress());
 	});
 
 	const radius = () => {
 		if (!origin() || phase() === "open") return 0;
+
 		return ORIGIN_RADIUS * (1 - progress());
 	};
 
-	const dismissRatio = () =>
-		Math.min(1, Math.abs(dismissY()) / (viewport().height * 0.45));
+	const dismissRatio = () => {
+		return Math.min(1, Math.abs(dismissY()) / (viewport().height * 0.45));
+	};
 
 	const backdropOpacity = () => {
 		const base = origin() ? progress() : fade();
+
 		return clamp(base, 0, 1) * (1 - dismissRatio() * 0.85);
 	};
 
-	const chromeOpacity = () =>
-		phase() === "open" && chrome() && dismissRatio() < 0.05 ? 1 : 0;
+	const chromeOpacity = () => {
+		return phase() === "open" && chrome() && dismissRatio() < 0.05 ? 1 : 0;
+	};
 
 	const stopSpring = () => {
 		for (const handle of activeSprings.values()) handle.stop();
+
 		activeSprings.clear();
 	};
 
@@ -337,11 +408,15 @@ export const Lightbox = (props: LightboxProps) => {
 		channel: SpringChannel = "main",
 	) => {
 		activeSprings.get(channel)?.stop();
+
 		const handle = animateSpring({ from, to, config, onUpdate, velocity });
+
 		activeSprings.set(channel, handle);
+
 		void handle.finished.then(() => {
 			if (activeSprings.get(channel) === handle) activeSprings.delete(channel);
 		});
+
 		return handle.finished;
 	};
 
@@ -361,15 +436,18 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const restoreFocus = () => {
 		const tile = props.getOriginElement?.(index());
+
 		const target =
 			tile?.querySelector<HTMLElement>("button, a, [tabindex]") ??
 			tile ??
 			returnFocus;
+
 		target?.focus({ preventScroll: true });
 	};
 
 	const finishClose = () => {
 		stopSpring();
+
 		batch(() => {
 			setPhase("closed");
 			setActionsOpen(false);
@@ -380,6 +458,7 @@ export const Lightbox = (props: LightboxProps) => {
 			setPan({ x: 0, y: 0 });
 			setChrome(true);
 		});
+
 		unlockScroll();
 		window.removeEventListener("resize", onResize);
 		restoreFocus();
@@ -390,12 +469,15 @@ export const Lightbox = (props: LightboxProps) => {
 		onResize();
 		lockScroll();
 		window.addEventListener("resize", onResize);
+
 		const from = originFor(index());
 		const reduced = prefersReducedMotion();
+
 		const flies =
 			!!from &&
 			!reduced &&
 			isOnScreen(from, viewport().width, viewport().height);
+
 		batch(() => {
 			setOrigin(flies ? from : undefined);
 			setProgress(flies ? 0 : 1);
@@ -403,54 +485,69 @@ export const Lightbox = (props: LightboxProps) => {
 			setChrome(true);
 			setPhase("opening");
 		});
+
 		queueMicrotask(() => closeButton?.focus({ preventScroll: true }));
+
 		const done = flies
 			? runSpring(0, 1, flight, setProgress)
 			: runSpring(0, 1, springs.overlayIn, setFade);
+
 		void done.then(() => {
 			if (phase() !== "opening") return;
+
 			batch(() => {
 				setOrigin(undefined);
 				setProgress(1);
 				setFade(1);
 				setPhase("open");
 			});
+
 			scheduleChromeHide();
 		});
 	};
 
 	const closeViewer = () => {
 		if (phase() === "closed" || phase() === "closing") return;
+
 		const reduced = prefersReducedMotion();
 		const to = zoomed() || reduced ? undefined : originFor(index());
+
 		const start: Rect = {
 			...currentRect(),
 			top: currentRect().top + dismissY(),
 		};
+
 		const flies = !!to && isOnScreen(to, viewport().width, viewport().height);
+
 		batch(() => {
 			setPhase("closing");
 			setSwipeX(0);
 			setZoom(1);
 			setPan({ x: 0, y: 0 });
 		});
+
 		if (flies && to) {
 			batch(() => {
 				setDismissY(0);
 				setOrigin(to);
 				setProgress(1);
 			});
+
 			const lift = start.top - fittedRect(index()).top;
 			const startProgress = 1;
+
 			void runSpring(startProgress, 0, flight, (value) => {
 				batch(() => {
 					setProgress(value);
 					setDismissY(lift * value);
 				});
 			}).then(finishClose);
+
 			return;
 		}
+
 		const fromFade = fade() * (1 - dismissRatio());
+
 		void runSpring(fromFade, 0, springs.overlayIn, setFade).then(finishClose);
 	};
 
@@ -460,6 +557,7 @@ export const Lightbox = (props: LightboxProps) => {
 			(isOpen) => {
 				if (isOpen && (phase() === "closed" || phase() === "closing")) {
 					if (phase() === "closing") finishClose();
+
 					openViewer();
 				} else if (!isOpen && mounted()) {
 					closeViewer();
@@ -468,13 +566,16 @@ export const Lightbox = (props: LightboxProps) => {
 		),
 	);
 
-	const requestClose = () => props.onOpenChange(false);
+	const requestClose = () => {
+		return props.onOpenChange(false);
+	};
 
 	onCleanup(() => {
 		stopSpring();
 		clearTimeout(chromeTimer);
 		clearTimeout(copiedTimer);
 		clearTimeout(tapTimer);
+
 		if (mounted()) {
 			unlockScroll();
 			window.removeEventListener("resize", onResize);
@@ -483,49 +584,64 @@ export const Lightbox = (props: LightboxProps) => {
 
 	createEffect(() => {
 		if (!mounted()) return;
+
 		for (const neighbor of [index() - 1, index() + 1]) {
 			const entry = props.items[neighbor];
+
 			if (!entry || isVideo(entry)) continue;
+
 			const image = new Image();
+
 			image.src = entry.src;
 		}
 	});
 
 	const scheduleChromeHide = () => {
 		clearTimeout(chromeTimer);
+
 		if (!desktop()) return;
+
 		chromeTimer = setTimeout(() => {
 			if (root?.querySelector("[data-lightbox-chrome]:focus-within")) return;
+
 			setChrome(false);
 		}, CHROME_IDLE_MS * motionScale());
 	};
 
 	const onRootPointerMove = (event: PointerEvent) => {
 		if (event.pointerType !== "mouse") return;
+
 		setChrome(true);
 		scheduleChromeHide();
 	};
 
 	const go = (direction: -1 | 1, velocity = 0) => {
 		const next = index() + direction;
+
 		if (next < 0 || next >= count() || phase() !== "open") return;
+
 		const distance = viewport().width + SLIDE_GAP;
 		const reduced = prefersReducedMotion();
+
 		const carried = reduced
 			? 0
 			: clamp(swipeX() + direction * distance, -distance, distance);
+
 		activeSprings.get("main")?.stop();
 		activeSprings.delete("main");
+
 		batch(() => {
 			setIndex(next);
 			setSwipeX(carried);
 		});
+
 		if (!reduced) void runSpring(carried, 0, settle, setSwipeX, velocity);
 	};
 
 	const panBounds = (scale: number) => {
 		const rect = fittedRect(index());
 		const { width, height } = viewport();
+
 		return {
 			x: Math.max(0, (rect.width * scale - width) / 2),
 			y: Math.max(0, (rect.height * scale - height) / 2),
@@ -534,6 +650,7 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const clampPan = (next: { x: number; y: number }, scale: number) => {
 		const bounds = panBounds(scale);
+
 		return {
 			x: clamp(next.x, -bounds.x, bounds.x),
 			y: clamp(next.y, -bounds.y, bounds.y),
@@ -542,6 +659,7 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const centerOffset = (clientX: number, clientY: number) => {
 		const rect = fittedRect(index());
+
 		return {
 			x: clientX - (rect.left + rect.width / 2),
 			y: clientY - (rect.top + rect.height / 2),
@@ -550,17 +668,23 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const toggleZoom = (clientX: number, clientY: number) => {
 		if (isVideo(item())) return;
+
 		setZoomAnimating(!prefersReducedMotion());
+
 		if (zoomed()) {
 			batch(() => {
 				setZoom(1);
 				setPan({ x: 0, y: 0 });
 			});
+
 			return;
 		}
+
 		const point = centerOffset(clientX, clientY);
+
 		batch(() => {
 			setZoom(LIGHTBOX_ZOOM);
+
 			setPan(
 				clampPan(
 					{
@@ -575,18 +699,23 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const velocity = () => {
 		if (samples.length < 2) return { x: 0, y: 0 };
+
 		const first = samples[0] as { x: number; y: number; at: number };
+
 		const last = samples[samples.length - 1] as {
 			x: number;
 			y: number;
 			at: number;
 		};
+
 		const elapsed = Math.max(1, last.at - first.at);
+
 		return { x: (last.x - first.x) / elapsed, y: (last.y - first.y) / elapsed };
 	};
 
 	const track = (x: number, y: number) => {
 		const at = performance.now();
+
 		samples.push({ x, y, at });
 		samples = samples.filter((sample) => at - sample.at < 100);
 	};
@@ -596,6 +725,7 @@ export const Lightbox = (props: LightboxProps) => {
 			{ x: number; y: number },
 			{ x: number; y: number },
 		];
+
 		return {
 			distance: Math.hypot(a.x - b.x, a.y - b.y),
 			midX: (a.x + b.x) / 2,
@@ -606,22 +736,31 @@ export const Lightbox = (props: LightboxProps) => {
 	const onPointerDown = (event: PointerEvent) => {
 		if (phase() !== "open") return;
 		if (event.pointerType === "mouse" && event.button !== 0) return;
+
 		if (
 			(event.target as Element).closest(
 				"[data-video-controls], [data-lightbox-chrome]",
 			)
-		)
+		) {
 			return;
+		}
+
 		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
 		if (pointers.size > 1) multiTouch = true;
+
 		pressStart =
 			pointers.size === 1 ? { x: event.clientX, y: event.clientY } : undefined;
+
 		stopSpring();
 		setZoomAnimating(false);
+
 		if (pointers.size === 2 && !isVideo(item())) {
 			for (const id of pointers.keys()) capture(id);
+
 			const state = pinchState();
 			const point = centerOffset(state.midX, state.midY);
+
 			gesture = {
 				kind: "pinch",
 				distance: state.distance,
@@ -631,11 +770,15 @@ export const Lightbox = (props: LightboxProps) => {
 				midX: point.x,
 				midY: point.y,
 			};
+
 			return;
 		}
+
 		if (pointers.size > 1) return;
+
 		samples = [];
 		track(event.clientX, event.clientY);
+
 		gesture = zoomed()
 			? {
 					kind: "pan",
@@ -656,8 +799,9 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const capture = (pointerId: number) => {
 		try {
-			if (!stage?.hasPointerCapture(pointerId))
+			if (!stage?.hasPointerCapture(pointerId)) {
 				stage?.setPointerCapture(pointerId);
+			}
 		} catch {}
 	};
 
@@ -666,6 +810,7 @@ export const Lightbox = (props: LightboxProps) => {
 		const scale = zoom();
 		const centerX = rect.left + rect.width / 2 + pan().x;
 		const centerY = rect.top + rect.height / 2 + pan().y;
+
 		return (
 			Math.abs(clientX - centerX) <= (rect.width * scale) / 2 &&
 			Math.abs(clientY - centerY) <= (rect.height * scale) / 2
@@ -674,33 +819,46 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const mouseClick = (event: PointerEvent) => {
 		const target = event.target as Element;
+
 		if (target.closest("[data-lightbox-chrome], [data-video-player]")) return;
+
 		const now = performance.now();
+
 		if (now - lastMouseToggle < DOUBLE_TAP_MS * motionScale()) return;
+
 		if (!isVideo(item()) && mediaHit(event.clientX, event.clientY)) {
 			lastMouseToggle = now;
 			toggleZoom(event.clientX, event.clientY);
+
 			return;
 		}
+
 		requestClose();
 	};
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (!pointers.has(event.pointerId)) return;
+
 		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		track(event.clientX, event.clientY);
+
 		const current = gesture;
+
 		if (current.kind === "pinch" && pointers.size >= 2) {
 			const state = pinchState();
+
 			const scale = clamp(
 				(current.scale * state.distance) / Math.max(1, current.distance),
 				1,
 				MAX_ZOOM,
 			);
+
 			const ratio = scale / current.scale;
 			const point = centerOffset(state.midX, state.midY);
+
 			batch(() => {
 				setZoom(scale);
+
 				setPan(
 					clampPan(
 						{
@@ -711,10 +869,13 @@ export const Lightbox = (props: LightboxProps) => {
 					),
 				);
 			});
+
 			return;
 		}
+
 		if (current.kind === "pan") {
 			capture(event.pointerId);
+
 			setPan(
 				clampPan(
 					{
@@ -724,28 +885,40 @@ export const Lightbox = (props: LightboxProps) => {
 					zoom(),
 				),
 			);
+
 			return;
 		}
+
 		if (current.kind === "pending") {
 			if (event.pointerType === "mouse") return;
+
 			const dx = event.clientX - current.x;
 			const dy = event.clientY - current.y;
+
 			if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) return;
+
 			pendingStart.x = current.x;
 			pendingStart.y = current.y;
+
 			gesture =
 				Math.abs(dx) > Math.abs(dy) ? { kind: "swipe" } : { kind: "dismiss" };
+
 			capture(event.pointerId);
 			clearTimeout(tapTimer);
 			lastTap = undefined;
 		}
+
 		if (gesture.kind === "swipe") {
 			const raw = event.clientX - pendingStart.x;
+
 			const atEdge =
 				(raw > 0 && index() === 0) || (raw < 0 && index() === count() - 1);
+
 			setSwipeX(atEdge ? raw * 0.3 : raw);
+
 			return;
 		}
+
 		if (gesture.kind === "dismiss") {
 			setDismissY(event.clientY - pendingStart.y);
 		}
@@ -754,8 +927,11 @@ export const Lightbox = (props: LightboxProps) => {
 	const handleTap = (event: PointerEvent) => {
 		const now = performance.now();
 		const target = event.target as Element;
+
 		if (target.closest("[data-video-player]")) return;
+
 		const onMedia = !!target.closest("[data-lightbox-media]");
+
 		if (
 			lastTap &&
 			now - lastTap.at < DOUBLE_TAP_MS * motionScale() &&
@@ -765,29 +941,39 @@ export const Lightbox = (props: LightboxProps) => {
 			clearTimeout(tapTimer);
 			lastTap = undefined;
 			toggleZoom(event.clientX, event.clientY);
+
 			return;
 		}
+
 		lastTap = { x: event.clientX, y: event.clientY, at: now };
 		clearTimeout(tapTimer);
+
 		tapTimer = setTimeout(() => {
 			lastTap = undefined;
+
 			if (desktop() && !onMedia && !zoomed()) {
 				requestClose();
+
 				return;
 			}
+
 			setChrome((visible) => !visible);
 		}, DOUBLE_TAP_MS * motionScale());
 	};
 
 	const onPointerUp = (event: PointerEvent) => {
 		if (!pointers.has(event.pointerId)) return;
+
 		pointers.delete(event.pointerId);
+
 		const current = gesture;
+
 		if (current.kind === "pinch") {
 			if (pointers.size === 1) {
 				const [remaining] = [...pointers.values()] as [
 					{ x: number; y: number },
 				];
+
 				gesture = {
 					kind: "pan",
 					startX: remaining.x,
@@ -795,93 +981,131 @@ export const Lightbox = (props: LightboxProps) => {
 					panX: pan().x,
 					panY: pan().y,
 				};
+
 				return;
 			}
+
 			gesture = { kind: "idle" };
+
 			if (zoom() < 1.05) {
 				setZoomAnimating(!prefersReducedMotion());
+
 				batch(() => {
 					setZoom(1);
 					setPan({ x: 0, y: 0 });
 				});
 			}
+
 			return;
 		}
+
 		if (pointers.size > 0) return;
+
 		gesture = { kind: "idle" };
+
 		const speed = velocity();
 		const start = pressStart;
+
 		pressStart = undefined;
+
 		const still =
 			!!start &&
 			Math.hypot(event.clientX - start.x, event.clientY - start.y) <
 				TAP_SLOP_PX;
+
 		if (
 			event.pointerType === "mouse" &&
 			still &&
 			(current.kind === "pending" || current.kind === "pan")
 		) {
 			mouseClick(event);
+
 			return;
 		}
+
 		if (current.kind === "pending") {
 			const elapsed = performance.now() - current.at;
-			if (elapsed < TAP_MAX_MS * motionScale() && event.pointerType !== "mouse")
+
+			if (
+				elapsed < TAP_MAX_MS * motionScale() &&
+				event.pointerType !== "mouse"
+			) {
 				handleTap(event);
+			}
+
 			return;
 		}
+
 		if (current.kind === "swipe") {
 			const distance = viewport().width * 0.25;
 			const dx = swipeX();
+
 			const direction =
 				dx < -distance || speed.x < -SWIPE_VELOCITY
 					? 1
 					: dx > distance || speed.x > SWIPE_VELOCITY
 						? -1
 						: 0;
+
 			const target = index() + direction;
+
 			if (direction !== 0 && target >= 0 && target < count()) {
 				go(direction as -1 | 1, speed.x * 1000);
+
 				return;
 			}
+
 			void runSpring(dx, 0, settle, setSwipeX, speed.x * 1000);
+
 			return;
 		}
+
 		if (current.kind === "dismiss") {
 			const dy = dismissY();
+
 			if (
 				Math.abs(dy) > DISMISS_DISTANCE ||
 				Math.abs(speed.y) > DISMISS_VELOCITY
 			) {
 				requestClose();
+
 				return;
 			}
+
 			void runSpring(dy, 0, settle, setDismissY, speed.y * 1000, "dismiss");
 		}
 	};
 
-	const longPressReady = () =>
-		phase() === "open" &&
-		pointers.size === 1 &&
-		!multiTouch &&
-		(gesture.kind === "pending" || gesture.kind === "pan");
+	const longPressReady = () => {
+		return (
+			phase() === "open" &&
+			pointers.size === 1 &&
+			!multiTouch &&
+			(gesture.kind === "pending" || gesture.kind === "pan")
+		);
+	};
 
 	const openImageActions = () => {
 		if (!longPressReady() || !hasImageActions()) return;
+
 		gesture = { kind: "idle" };
 		clearTimeout(tapTimer);
 		lastTap = undefined;
 		setActionsOpen(true);
 	};
 
-	const runImageAction = (handler?: (index: number) => void) => () => {
-		const target = index();
-		setActionsOpen(false);
-		handler?.(target);
+	const runImageAction = (handler?: (index: number) => void) => {
+		return () => {
+			const target = index();
+
+			setActionsOpen(false);
+			handler?.(target);
+		};
 	};
 
 	const bindStage = (element: HTMLDivElement) => {
 		stage = element;
+
 		createLongPress(element, {
 			moveCancel: TAP_SLOP_PX,
 			enabled: () => phase() === "open" && pointerKind() !== "mouse",
@@ -892,6 +1116,7 @@ export const Lightbox = (props: LightboxProps) => {
 				),
 			onLongPress: openImageActions,
 		});
+
 		onCleanup(
 			blockTouchScroll(
 				element,
@@ -902,14 +1127,18 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const bindRoot = (element: HTMLDivElement) => {
 		root = element;
+
 		const trackPointer = (event: PointerEvent) => {
 			setPointerKind(event.pointerType || "mouse");
+
 			if (pointers.size === 0) multiTouch = false;
 		};
+
 		element.addEventListener("pointerdown", trackPointer, {
 			capture: true,
 			passive: true,
 		});
+
 		onCleanup(() =>
 			element.removeEventListener("pointerdown", trackPointer, {
 				capture: true,
@@ -919,13 +1148,17 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const onPointerCancel = (event: PointerEvent) => {
 		pointers.delete(event.pointerId);
+
 		if (pointers.size > 0) return;
+
 		gesture = { kind: "idle" };
 		void runSpring(swipeX(), 0, settle, setSwipeX);
 		void runSpring(dismissY(), 0, settle, setDismissY, 0, "dismiss");
 	};
 
-	const nativeImageDrag = () => pointerKind() === "mouse" && !zoomed();
+	const nativeImageDrag = () => {
+		return pointerKind() === "mouse" && !zoomed();
+	};
 
 	const onDragStart = (event: DragEvent) => {
 		const target = event.target as Element | null;
@@ -933,6 +1166,7 @@ export const Lightbox = (props: LightboxProps) => {
 
 		if (!nativeImageDrag() || !media || isVideo(item())) {
 			event.preventDefault();
+
 			return;
 		}
 
@@ -942,8 +1176,8 @@ export const Lightbox = (props: LightboxProps) => {
 		samples = [];
 	};
 
-	const focusables = () =>
-		[
+	const focusables = () => {
+		return [
 			...(root?.querySelectorAll<HTMLElement>(
 				"a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])",
 			) ?? []),
@@ -951,34 +1185,47 @@ export const Lightbox = (props: LightboxProps) => {
 			(element) =>
 				element.offsetParent !== null || element === document.activeElement,
 		);
+	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (!root?.contains(event.target as Node)) return;
+
 		if (event.key === "Escape") {
 			event.preventDefault();
 			requestClose();
+
 			return;
 		}
+
 		if (event.key === "ArrowRight") {
 			event.preventDefault();
 			go(1);
+
 			return;
 		}
+
 		if (event.key === "ArrowLeft") {
 			event.preventDefault();
 			go(-1);
+
 			return;
 		}
+
 		if (event.key === "Tab") {
 			setChrome(true);
 			scheduleChromeHide();
+
 			const list = focusables();
+
 			if (list.length === 0) {
 				event.preventDefault();
+
 				return;
 			}
+
 			const first = list[0] as HTMLElement;
 			const last = list[list.length - 1] as HTMLElement;
+
 			if (event.shiftKey && document.activeElement === first) {
 				event.preventDefault();
 				last.focus();
@@ -991,18 +1238,24 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const shareTarget = () => {
 		const url = props.shareUrl;
+
 		if (!url) return undefined;
+
 		return typeof url === "function" ? url(index()) : url;
 	};
 
 	const share = async (event: MouseEvent) => {
 		if (props.onShare) {
 			props.onShare(index());
+
 			return;
 		}
+
 		const url = shareTarget();
+
 		if (!url) return;
 		if (!(await copyText(url, event.currentTarget as HTMLElement))) return;
+
 		clearTimeout(copiedTimer);
 		setCopied(true);
 		copiedTimer = setTimeout(() => setCopied(false), COPIED_MS);
@@ -1010,9 +1263,11 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const dialogLabel = () => {
 		if (props.label) return props.label;
+
 		const noun = kindNoun(item());
 		const position = count() > 1 ? ` ${index() + 1} of ${count()}` : "";
 		const from = props.author ? ` from ${props.author.name}` : "";
+
 		return `${noun}${position}${from}`;
 	};
 
@@ -1021,6 +1276,7 @@ export const Lightbox = (props: LightboxProps) => {
 			const rect = currentRect();
 			const scale = 1 - dismissRatio() * 0.25;
 			const fadeScale = origin() ? 1 : 0.94 + 0.06 * fade();
+
 			return {
 				left: `${rect.left}px`,
 				top: `${rect.top}px`,
@@ -1031,8 +1287,10 @@ export const Lightbox = (props: LightboxProps) => {
 				transform: `translate3d(${swipeX()}px, ${dismissY()}px, 0) scale(${scale * fadeScale})`,
 			};
 		}
+
 		const rect = fittedRect(index() + offset);
 		const shift = offset * (viewport().width + SLIDE_GAP) + swipeX();
+
 		return {
 			left: `${rect.left}px`,
 			top: `${rect.top}px`,
@@ -1044,6 +1302,7 @@ export const Lightbox = (props: LightboxProps) => {
 
 	const mediaStyle = (offset: number): JSX.CSSProperties | undefined => {
 		if (offset !== 0) return undefined;
+
 		return {
 			transform: `translate3d(${pan().x}px, ${pan().y}px, 0) scale(${zoom()})`,
 			transition: zoomAnimating()
@@ -1057,30 +1316,38 @@ export const Lightbox = (props: LightboxProps) => {
 		element: HTMLImageElement | HTMLVideoElement,
 	) => {
 		if (element instanceof HTMLVideoElement && element.error) return;
+
 		const width =
 			element instanceof HTMLImageElement
 				? element.naturalWidth
 				: element.videoWidth;
+
 		const height =
 			element instanceof HTMLImageElement
 				? element.naturalHeight
 				: element.videoHeight;
+
 		if (!width || !height) return;
+
 		const entry = props.items[target];
+
 		if (
 			entry?.width &&
 			entry.height &&
 			Math.abs(entry.width / entry.height - width / height) <=
 				(width / height) * ASPECT_TOLERANCE
-		)
+		) {
 			return;
+		}
+
 		setNatural((previous) => ({ ...previous, [target]: { width, height } }));
 	};
 
-	const slides = () =>
-		phase() === "open"
+	const slides = () => {
+		return phase() === "open"
 			? [-1, 0, 1].filter((offset) => props.items[index() + offset])
 			: [0];
+	};
 
 	const chromeButton = cx(
 		iconButtonVariants({ variant: "ghost", size: "lg" }),
@@ -1129,6 +1396,7 @@ export const Lightbox = (props: LightboxProps) => {
 							data-lightbox-stage=""
 							onContextMenu={(event) => {
 								const target = event.target as Element | null;
+
 								setMediaMenuTarget(!!target?.closest("[data-lightbox-media]"));
 							}}
 							class="absolute inset-0 isolate touch-none [clip-path:inset(var(--window-chrome-top,0px)_0_0_0)]"
@@ -1140,8 +1408,14 @@ export const Lightbox = (props: LightboxProps) => {
 						>
 							<For each={slides()}>
 								{(offset) => {
-									const target = () => index() + offset;
-									const entry = () => props.items[target()];
+									const target = () => {
+										return index() + offset;
+									};
+
+									const entry = () => {
+										return props.items[target()];
+									};
+
 									return (
 										<div
 											data-lightbox-slide={offset}

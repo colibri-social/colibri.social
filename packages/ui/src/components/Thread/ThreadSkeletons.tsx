@@ -10,7 +10,10 @@ type ThreadSkeletonProps = {
 const ThreadSummarySkeleton = (
 	props: ThreadSkeletonProps & { size: "compact" | "regular" },
 ) => {
-	const compact = () => props.size === "compact";
+	const compact = () => {
+		return props.size === "compact";
+	};
+
 	return (
 		<Card
 			tone={props.tone ?? "secondary"}
@@ -61,10 +64,10 @@ const ThreadSummarySkeleton = (
 	);
 };
 
-export const ThreadCardSkeleton = (props: ThreadSkeletonProps) => (
-	<ThreadSummarySkeleton {...props} size="compact" />
-);
+export const ThreadCardSkeleton = (props: ThreadSkeletonProps) => {
+	return <ThreadSummarySkeleton {...props} size="compact" />;
+};
 
-export const ThreadRowSkeleton = (props: ThreadSkeletonProps) => (
-	<ThreadSummarySkeleton {...props} size="regular" />
-);
+export const ThreadRowSkeleton = (props: ThreadSkeletonProps) => {
+	return <ThreadSummarySkeleton {...props} size="regular" />;
+};

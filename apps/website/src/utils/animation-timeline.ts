@@ -45,6 +45,7 @@ export function createAnimationTimeline(
 
 	const buildAndCache = () => {
 		const result = buildEvents();
+
 		if (Array.isArray(result)) {
 			events = result;
 			effectiveDuration = totalDuration;
@@ -52,6 +53,7 @@ export function createAnimationTimeline(
 			events = result.events;
 			effectiveDuration = result.duration;
 		}
+
 		eventsCached = true;
 	};
 
@@ -59,10 +61,13 @@ export function createAnimationTimeline(
 		if (!eventsCached) {
 			buildAndCache();
 		}
+
 		events.forEach((event) => {
 			event.execute();
 		});
+
 		if (trackProgress) setProgress(1);
+
 		onComplete?.();
 	};
 
@@ -86,17 +91,23 @@ export function createAnimationTimeline(
 		if (elapsed >= effectiveDuration) {
 			if (loop) {
 				onLoop?.();
+
 				if (!eventsCached) {
 					buildAndCache();
 				}
+
 				nextEventIndex = 0;
+
 				if (trackProgress) setProgress(0);
+
 				startTime = performance.now();
 				animationFrameId = requestAnimationFrame(animate);
 			} else {
 				isRunningInternal = false;
 				setIsRunning(false);
+
 				if (trackProgress) setProgress(1);
+
 				onComplete?.();
 			}
 		} else {
@@ -108,7 +119,9 @@ export function createAnimationTimeline(
 		if (!eventsCached) {
 			buildAndCache();
 		}
+
 		nextEventIndex = 0;
+
 		if (trackProgress) setProgress(0);
 	};
 
@@ -118,8 +131,10 @@ export function createAnimationTimeline(
 		const prefersReducedMotion = window.matchMedia(
 			"(prefers-reduced-motion: reduce)",
 		).matches;
+
 		if (prefersReducedMotion) {
 			executeAllEvents();
+
 			return;
 		}
 
@@ -135,6 +150,7 @@ export function createAnimationTimeline(
 			cancelAnimationFrame(animationFrameId);
 			animationFrameId = undefined;
 		}
+
 		isRunningInternal = false;
 		setIsRunning(false);
 	};

@@ -50,6 +50,7 @@ const DottedBubble = (props: {
 	dotY: number;
 }) => {
 	const maskId = `chat-dots-${createUniqueId()}`;
+
 	return (
 		<>
 			<mask
@@ -89,254 +90,282 @@ const DottedBubble = (props: {
 	);
 };
 
-export const AnimatedChatSquareDotsIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="chat-square-dots">
-		<DottedBubble bubble={SQUARE_BUBBLE} dotsX={[8, 12, 16]} dotY={11} />
-	</AnimatedIcon>
-);
+export const AnimatedChatSquareDotsIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="chat-square-dots">
+			<DottedBubble bubble={SQUARE_BUBBLE} dotsX={[8, 12, 16]} dotY={11} />
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedChatRoundDotsIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="chat-round-dots">
-		<DottedBubble bubble={ROUND_BUBBLE} dotsX={[7.99, 12, 16.01]} dotY={12} />
-	</AnimatedIcon>
-);
+export const AnimatedChatRoundDotsIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="chat-round-dots">
+			<DottedBubble bubble={ROUND_BUBBLE} dotsX={[7.99, 12, 16.01]} dotY={12} />
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedGalleryAddIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="gallery-add">
-		<SolarShape path={galleryAdd0} name="picture" attention="bounce" />
-		<SolarShape
-			path={galleryAdd1}
-			name="plus"
-			hover="spin"
-			attention="pop"
-			origin="17.5px 6.5px"
-			vars={{ "--fx-angle": "90deg", "--fx-duration": "480ms" }}
-		/>
-	</AnimatedIcon>
-);
-
-export const AnimatedNotesIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="notes">
-		<SolarShape
-			path={notes1}
-			name="back"
-			hover="nudge"
-			vars={{ "--fx-x": "1px", "--fx-y": "-1px" }}
-		/>
-		<SolarShape
-			path={notes0}
-			name="front"
-			hover="nudge"
-			vars={{ "--fx-x": "-1px", "--fx-y": "1px" }}
-		/>
-	</AnimatedIcon>
-);
-
-export const AnimatedCheckReadIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="check-read">
-		<LinearShape
-			d={checkReadLinear0.d}
-			name="first"
-			hover="draw"
-			attention="draw"
-		/>
-		<LinearShape
-			d={checkReadLinear1.d}
-			name="second"
-			hover="draw"
-			attention="draw"
-			vars={{ "--fx-delay": "90ms" }}
-		/>
-	</AnimatedIcon>
-);
-
-export const AnimatedLinkIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="link">
-		<SolarShape
-			path={linkMinimalistic20}
-			name="upper"
-			hover="nudge"
-			attention="nudge"
-			vars={{ "--fx-x": "-0.8px", "--fx-y": "0.8px" }}
-		/>
-		<SolarShape
-			path={linkMinimalistic21}
-			name="lower"
-			hover="nudge"
-			attention="nudge"
-			vars={{ "--fx-x": "0.8px", "--fx-y": "-0.8px" }}
-		/>
-		<SolarShape path={linkMinimalistic22} name="bar" />
-	</AnimatedIcon>
-);
-
-export const AnimatedUnlinkIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="unlink">
-		<SolarShape
-			path={unlinkMinimalistic0}
-			name="upper"
-			hover="nudge"
-			attention="shake"
-			vars={{ "--fx-x": "1px", "--fx-y": "-1px" }}
-		/>
-		<SolarShape
-			path={unlinkMinimalistic1}
-			name="lower"
-			hover="nudge"
-			attention="shake"
-			vars={{ "--fx-x": "-1px", "--fx-y": "1px" }}
-		/>
-		<Part name="sparks" hover="pulse" attention="pulse">
-			<SolarShape path={unlinkMinimalistic2} name="spark-top" />
-			<SolarShape path={unlinkMinimalistic3} name="spark-left" />
-		</Part>
-	</AnimatedIcon>
-);
-
-export const AnimatedLikeIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="like">
-		<Part name="thumb" attention="bounce">
-			<SolarShape path={like0} name="cuff" />
+export const AnimatedGalleryAddIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="gallery-add">
+			<SolarShape path={galleryAdd0} name="picture" attention="bounce" />
 			<SolarShape
-				path={like1}
-				name="hand"
-				hover="tilt"
-				origin="7px 20px"
-				vars={{ "--fx-x": "0px", "--fx-y": "-0.6px", "--fx-angle": "-10deg" }}
+				path={galleryAdd1}
+				name="plus"
+				hover="spin"
+				attention="pop"
+				origin="17.5px 6.5px"
+				vars={{ "--fx-angle": "90deg", "--fx-duration": "480ms" }}
 			/>
-		</Part>
-	</AnimatedIcon>
-);
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedStarsIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="stars">
-		<SolarShape
-			path={stars1}
-			name="large"
-			hover="pop"
-			attention="pop"
-			origin="8.5px 8.5px"
-		/>
-		<SolarShape
-			path={stars0}
-			name="small"
-			hover="pop"
-			attention="pop"
-			origin="17.5px 17.5px"
-			vars={{ "--fx-delay": "120ms" }}
-		/>
-	</AnimatedIcon>
-);
-
-export const AnimatedTextUnderlineIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="text-underline">
-		<SolarShape
-			path={textUnderline0}
-			name="letter"
-			hover="hop"
-			vars={{ "--fx-y": "1.2px" }}
-		/>
-		<SolarShape path={textUnderline1} name="underline" origin="3px 21px" />
-	</AnimatedIcon>
-);
-
-export const AnimatedTextStrikethroughIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="text-strikethrough">
-		<SolarShape path={textCross0} name="top" />
-		<SolarShape path={textCross1} name="bottom" />
-		<SolarShape path={textCross2} name="strike" origin="3px 12px" />
-	</AnimatedIcon>
-);
-
-export const AnimatedCodeIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="code">
-		<SolarShape
-			path={code2}
-			name="left"
-			hover="nudge"
-			vars={{ "--fx-x": "-1.2px", "--fx-y": "0px" }}
-		/>
-		<SolarShape
-			path={code1}
-			name="right"
-			hover="nudge"
-			vars={{ "--fx-x": "1.2px", "--fx-y": "0px" }}
-		/>
-		<SolarShape
-			path={code0}
-			name="slash"
-			hover="wiggle"
-			origin="12px 12.43px"
-			vars={{ "--fx-angle": "8deg" }}
-		/>
-	</AnimatedIcon>
-);
-
-export const AnimatedBellRingIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="bell-ring">
-		<Part name="ringer" hover="wiggle" attention="wiggle" origin="12px 2.6px">
-			<SolarShape path={bellRing1} name="body" />
+export const AnimatedNotesIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="notes">
 			<SolarShape
-				path={bellRing0}
-				name="clapper"
-				hover="swing"
-				attention="swing"
-				origin="12px 2.6px"
+				path={notes1}
+				name="back"
+				hover="nudge"
+				vars={{ "--fx-x": "1px", "--fx-y": "-1px" }}
 			/>
-		</Part>
-	</AnimatedIcon>
-);
+			<SolarShape
+				path={notes0}
+				name="front"
+				hover="nudge"
+				vars={{ "--fx-x": "-1px", "--fx-y": "1px" }}
+			/>
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedThreadIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="thread" viewBox="0 0 192 192">
-		<g transform="translate(96.44 96.27) rotate(45) translate(-50 -72)">
-			<Part
-				name="spool-top"
+export const AnimatedCheckReadIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="check-read">
+			<LinearShape
+				d={checkReadLinear0.d}
+				name="first"
+				hover="draw"
+				attention="draw"
+			/>
+			<LinearShape
+				d={checkReadLinear1.d}
+				name="second"
+				hover="draw"
+				attention="draw"
+				vars={{ "--fx-delay": "90ms" }}
+			/>
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedLinkIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="link">
+			<SolarShape
+				path={linkMinimalistic20}
+				name="upper"
 				hover="nudge"
 				attention="nudge"
-				vars={{
-					"--fx-x": "0px",
-					"--fx-y": "-12px",
-					"--fx-duration": "480ms",
-				}}
-			>
-				<path
-					d="M0 12C0 5.37258 5.37258 0 12 0H88C94.6274 0 100 5.37258 100 12C100 18.6274 94.6274 24 88 24H12C5.37258 24 0 18.6274 0 12Z"
-					fill="currentColor"
-				/>
-				<path
-					d="M8.86859 57.1305C7.00134 53.1262 8.73378 48.3663 12.7381 46.4991L84.8686 9.01733C88.8729 7.15009 93.6327 8.88253 95.5 12.8868C97.3672 16.8912 97.5043 20.8009 93.5 22.6682L19.5 61C15.4957 62.8672 10.7358 61.1348 8.86859 57.1305Z"
-					fill="currentColor"
-				/>
-			</Part>
-			<rect
-				x="6.57284"
-				y="87.4715"
-				width="90.5854"
-				height="16.7031"
-				rx="8.35153"
-				transform="rotate(-30 6.57284 87.4715)"
-				fill="currentColor"
+				vars={{ "--fx-x": "-0.8px", "--fx-y": "0.8px" }}
 			/>
-			<Part
-				name="spool-bottom"
+			<SolarShape
+				path={linkMinimalistic21}
+				name="lower"
 				hover="nudge"
 				attention="nudge"
-				vars={{
-					"--fx-x": "0px",
-					"--fx-y": "12px",
-					"--fx-duration": "480ms",
-				}}
-			>
-				<path
-					d="M100 132.001C100 138.629 94.6274 144.001 88 144.001H12C5.37258 144.001 0 138.629 0 132.001C0 125.374 5.37258 120.001 12 120.001H88C94.6274 120.001 100 125.374 100 132.001Z"
-					fill="currentColor"
-				/>
-				<path
-					d="M91.1314 86.871C92.9987 90.8753 91.2662 95.6351 87.2619 97.5024L15.1314 134.984C11.1271 136.851 6.36727 135.119 4.50002 131.115C2.63278 127.11 2.49568 123.201 6.5 121.333L80.5 83.0015C84.5043 81.1342 89.2642 82.8667 91.1314 86.871Z"
-					fill="currentColor"
+				vars={{ "--fx-x": "0.8px", "--fx-y": "-0.8px" }}
+			/>
+			<SolarShape path={linkMinimalistic22} name="bar" />
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedUnlinkIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="unlink">
+			<SolarShape
+				path={unlinkMinimalistic0}
+				name="upper"
+				hover="nudge"
+				attention="shake"
+				vars={{ "--fx-x": "1px", "--fx-y": "-1px" }}
+			/>
+			<SolarShape
+				path={unlinkMinimalistic1}
+				name="lower"
+				hover="nudge"
+				attention="shake"
+				vars={{ "--fx-x": "-1px", "--fx-y": "1px" }}
+			/>
+			<Part name="sparks" hover="pulse" attention="pulse">
+				<SolarShape path={unlinkMinimalistic2} name="spark-top" />
+				<SolarShape path={unlinkMinimalistic3} name="spark-left" />
+			</Part>
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedLikeIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="like">
+			<Part name="thumb" attention="bounce">
+				<SolarShape path={like0} name="cuff" />
+				<SolarShape
+					path={like1}
+					name="hand"
+					hover="tilt"
+					origin="7px 20px"
+					vars={{ "--fx-x": "0px", "--fx-y": "-0.6px", "--fx-angle": "-10deg" }}
 				/>
 			</Part>
-		</g>
-	</AnimatedIcon>
-);
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedStarsIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="stars">
+			<SolarShape
+				path={stars1}
+				name="large"
+				hover="pop"
+				attention="pop"
+				origin="8.5px 8.5px"
+			/>
+			<SolarShape
+				path={stars0}
+				name="small"
+				hover="pop"
+				attention="pop"
+				origin="17.5px 17.5px"
+				vars={{ "--fx-delay": "120ms" }}
+			/>
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedTextUnderlineIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="text-underline">
+			<SolarShape
+				path={textUnderline0}
+				name="letter"
+				hover="hop"
+				vars={{ "--fx-y": "1.2px" }}
+			/>
+			<SolarShape path={textUnderline1} name="underline" origin="3px 21px" />
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedTextStrikethroughIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="text-strikethrough">
+			<SolarShape path={textCross0} name="top" />
+			<SolarShape path={textCross1} name="bottom" />
+			<SolarShape path={textCross2} name="strike" origin="3px 12px" />
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedCodeIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="code">
+			<SolarShape
+				path={code2}
+				name="left"
+				hover="nudge"
+				vars={{ "--fx-x": "-1.2px", "--fx-y": "0px" }}
+			/>
+			<SolarShape
+				path={code1}
+				name="right"
+				hover="nudge"
+				vars={{ "--fx-x": "1.2px", "--fx-y": "0px" }}
+			/>
+			<SolarShape
+				path={code0}
+				name="slash"
+				hover="wiggle"
+				origin="12px 12.43px"
+				vars={{ "--fx-angle": "8deg" }}
+			/>
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedBellRingIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="bell-ring">
+			<Part name="ringer" hover="wiggle" attention="wiggle" origin="12px 2.6px">
+				<SolarShape path={bellRing1} name="body" />
+				<SolarShape
+					path={bellRing0}
+					name="clapper"
+					hover="swing"
+					attention="swing"
+					origin="12px 2.6px"
+				/>
+			</Part>
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedThreadIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="thread" viewBox="0 0 192 192">
+			<g transform="translate(96.44 96.27) rotate(45) translate(-50 -72)">
+				<Part
+					name="spool-top"
+					hover="nudge"
+					attention="nudge"
+					vars={{
+						"--fx-x": "0px",
+						"--fx-y": "-12px",
+						"--fx-duration": "480ms",
+					}}
+				>
+					<path
+						d="M0 12C0 5.37258 5.37258 0 12 0H88C94.6274 0 100 5.37258 100 12C100 18.6274 94.6274 24 88 24H12C5.37258 24 0 18.6274 0 12Z"
+						fill="currentColor"
+					/>
+					<path
+						d="M8.86859 57.1305C7.00134 53.1262 8.73378 48.3663 12.7381 46.4991L84.8686 9.01733C88.8729 7.15009 93.6327 8.88253 95.5 12.8868C97.3672 16.8912 97.5043 20.8009 93.5 22.6682L19.5 61C15.4957 62.8672 10.7358 61.1348 8.86859 57.1305Z"
+						fill="currentColor"
+					/>
+				</Part>
+				<rect
+					x="6.57284"
+					y="87.4715"
+					width="90.5854"
+					height="16.7031"
+					rx="8.35153"
+					transform="rotate(-30 6.57284 87.4715)"
+					fill="currentColor"
+				/>
+				<Part
+					name="spool-bottom"
+					hover="nudge"
+					attention="nudge"
+					vars={{
+						"--fx-x": "0px",
+						"--fx-y": "12px",
+						"--fx-duration": "480ms",
+					}}
+				>
+					<path
+						d="M100 132.001C100 138.629 94.6274 144.001 88 144.001H12C5.37258 144.001 0 138.629 0 132.001C0 125.374 5.37258 120.001 12 120.001H88C94.6274 120.001 100 125.374 100 132.001Z"
+						fill="currentColor"
+					/>
+					<path
+						d="M91.1314 86.871C92.9987 90.8753 91.2662 95.6351 87.2619 97.5024L15.1314 134.984C11.1271 136.851 6.36727 135.119 4.50002 131.115C2.63278 127.11 2.49568 123.201 6.5 121.333L80.5 83.0015C84.5043 81.1342 89.2642 82.8667 91.1314 86.871Z"
+						fill="currentColor"
+					/>
+				</Part>
+			</g>
+		</AnimatedIcon>
+	);
+};

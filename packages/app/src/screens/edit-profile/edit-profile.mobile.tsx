@@ -5,18 +5,25 @@ const KEYBOARD_SETTLE_MS = 320;
 
 const keepFocusVisible = (container: HTMLElement) => {
 	let timer: number | undefined;
+
 	const reveal = () => {
 		const active = document.activeElement;
+
 		if (!(active instanceof HTMLElement) || !container.contains(active)) return;
+
 		active.scrollIntoView({ block: "nearest", behavior: "smooth" });
 	};
+
 	const schedule = () => {
 		clearTimeout(timer);
 		timer = window.setTimeout(reveal, KEYBOARD_SETTLE_MS);
 	};
+
 	const observer = new ResizeObserver(schedule);
+
 	observer.observe(container);
 	container.addEventListener("focusin", schedule);
+
 	return () => {
 		clearTimeout(timer);
 		observer.disconnect();
@@ -27,9 +34,11 @@ const keepFocusVisible = (container: HTMLElement) => {
 export default editProfile.view({
 	render: ({ slots: s }) => {
 		let scroller: HTMLDivElement | undefined;
+
 		onMount(() => {
 			if (scroller) onCleanup(keepFocusVisible(scroller));
 		});
+
 		return (
 			<div class="flex min-h-0 flex-1 flex-col">
 				<s.Header />

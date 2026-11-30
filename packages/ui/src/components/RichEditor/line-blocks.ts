@@ -6,18 +6,22 @@ const HARD_BREAK = "hardBreak";
 
 const hardBreakPositions = (doc: ProseMirrorNode) => {
 	const found: number[] = [];
+
 	doc.descendants((node, pos) => {
 		if (node.type.name === HARD_BREAK) found.push(pos);
 	});
+
 	return found;
 };
 
 export const splitHardBreaks = (tr: Transaction) => {
 	const breaks = hardBreakPositions(tr.doc);
+
 	for (const pos of breaks.reverse()) {
 		tr.delete(pos, pos + 1);
 		tr.split(pos);
 	}
+
 	return breaks.length > 0;
 };
 
@@ -29,7 +33,9 @@ export const LineBlocks = Extension.create({
 	onCreate() {
 		const { state } = this.editor;
 		const tr = state.tr;
+
 		if (!splitHardBreaks(tr)) return;
+
 		this.editor.view.dispatch(tr.setMeta("addToHistory", false));
 	},
 
@@ -41,7 +47,9 @@ export const LineBlocks = Extension.create({
 					if (!transactions.some((transaction) => transaction.docChanged)) {
 						return null;
 					}
+
 					const tr = newState.tr;
+
 					return splitHardBreaks(tr) ? tr : null;
 				},
 			}),

@@ -21,8 +21,9 @@ export type ScrubberProps = {
 	class?: string;
 };
 
-const clamp = (value: number, min: number, max: number) =>
-	Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) => {
+	return Math.min(max, Math.max(min, value));
+};
 
 const toneClasses: Record<
 	ScrubberTone,
@@ -55,25 +56,45 @@ export const Scrubber = (props: ScrubberProps) => {
 	let track: HTMLDivElement | undefined;
 	let atEdge: "start" | "end" | undefined;
 
-	const max = () => (Number.isFinite(props.max) ? Math.max(props.max, 0) : 0);
-	const current = () => clamp(dragging() ? dragValue() : props.value, 0, max());
-	const percent = (time: number) => (max() > 0 ? (time / max()) * 100 : 0);
-	const format = (time: number) => (props.formatTime ?? formatClock)(time);
-	const tone = () => toneClasses[props.tone ?? "surface"];
-	const valueText = () =>
-		props.valueText
+	const max = () => {
+		return Number.isFinite(props.max) ? Math.max(props.max, 0) : 0;
+	};
+
+	const current = () => {
+		return clamp(dragging() ? dragValue() : props.value, 0, max());
+	};
+
+	const percent = (time: number) => {
+		return max() > 0 ? (time / max()) * 100 : 0;
+	};
+
+	const format = (time: number) => {
+		return (props.formatTime ?? formatClock)(time);
+	};
+
+	const tone = () => {
+		return toneClasses[props.tone ?? "surface"];
+	};
+
+	const valueText = () => {
+		return props.valueText
 			? props.valueText(current(), max())
 			: `${format(current())} of ${format(max())}`;
+	};
 
 	const timeAt = (clientX: number) => {
 		const rect = track?.getBoundingClientRect();
+
 		if (!rect || rect.width === 0) return 0;
+
 		return clamp((clientX - rect.left) / rect.width, 0, 1) * max();
 	};
 
 	const tickEdge = (time: number, pointerType: string) => {
 		const edge = time <= 0 ? "start" : time >= max() ? "end" : undefined;
+
 		if (edge && edge !== atEdge && pointerType !== "mouse") haptics.selection();
+
 		atEdge = edge;
 	};
 
@@ -82,13 +103,18 @@ export const Scrubber = (props: ScrubberProps) => {
 	) => {
 		if (props.disabled || max() <= 0) return;
 		if (event.pointerType === "mouse" && event.button !== 0) return;
+
 		event.preventDefault();
 		event.stopPropagation();
+
 		try {
 			event.currentTarget.setPointerCapture(event.pointerId);
 		} catch {}
+
 		event.currentTarget.focus({ preventScroll: true });
+
 		const time = timeAt(event.clientX);
+
 		atEdge = undefined;
 		setDragValue(time);
 		setDragging(true);
@@ -102,15 +128,21 @@ export const Scrubber = (props: ScrubberProps) => {
 	) => {
 		if (event.pointerType === "mouse") {
 			const rect = track?.getBoundingClientRect();
-			if (rect)
+
+			if (rect) {
 				setHover({
 					x: clamp(event.clientX - rect.left, 0, rect.width),
 					time: timeAt(event.clientX),
 				});
+			}
 		}
+
 		if (!dragging()) return;
+
 		event.stopPropagation();
+
 		const time = timeAt(event.clientX);
+
 		setDragValue(time);
 		props.onSeek?.(time);
 		tickEdge(time, event.pointerType);
@@ -118,14 +150,18 @@ export const Scrubber = (props: ScrubberProps) => {
 
 	const finish = (event: PointerEvent) => {
 		if (!dragging()) return;
+
 		event.stopPropagation();
+
 		const time = dragValue();
+
 		setDragging(false);
 		props.onSeekEnd?.(time);
 	};
 
 	const seekTo = (time: number) => {
 		const next = clamp(time, 0, max());
+
 		props.onSeek?.(next);
 		props.onSeekEnd?.(next);
 	};
@@ -134,8 +170,10 @@ export const Scrubber = (props: ScrubberProps) => {
 		event,
 	) => {
 		if (props.disabled || max() <= 0) return;
+
 		const step = props.step ?? 5;
 		const page = max() * 0.1;
+
 		const moves: Record<string, number> = {
 			ArrowRight: props.value + step,
 			ArrowUp: props.value + step,
@@ -146,14 +184,19 @@ export const Scrubber = (props: ScrubberProps) => {
 			Home: 0,
 			End: max(),
 		};
+
 		const target = moves[event.key];
+
 		if (target === undefined) return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		seekTo(target);
 	};
 
-	const active = () => dragging() || hover() !== undefined;
+	const active = () => {
+		return dragging() || hover() !== undefined;
+	};
 
 	return (
 		<div

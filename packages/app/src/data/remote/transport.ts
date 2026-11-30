@@ -40,26 +40,35 @@ export type CallInit = {
 const RETRY_ATTEMPTS = 3;
 const RETRY_BASE_MS = 400;
 
-const sleep = (ms: number) =>
-	new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => {
+	return new Promise<void>((resolve) => setTimeout(resolve, ms));
+};
 
 export const encodeParams = (params: Params | undefined) => {
 	const search = new URLSearchParams();
+
 	for (const [key, value] of Object.entries(params ?? {})) {
 		if (value === undefined) continue;
+
 		if (Array.isArray(value)) {
 			for (const item of value) search.append(key, item);
+
 			continue;
 		}
+
 		search.append(key, String(value));
 	}
+
 	const encoded = search.toString();
+
 	return encoded ? `?${encoded}` : "";
 };
 
 const readBody = async (response: Response): Promise<unknown> => {
 	const text = await response.text();
+
 	if (text.trim() === "") return {};
+
 	try {
 		return canonicalSpaceUris(JSON.parse(text) as unknown);
 	} catch (cause) {
@@ -82,8 +91,11 @@ export const createTransport = (input: {
 		proxy: string | undefined,
 	): Promise<unknown> => {
 		const headers = new Headers();
+
 		if (proxy) headers.set("atproto-proxy", proxy);
+
 		let body: BodyInit | undefined;
+
 		if (init.raw) {
 			headers.set("content-type", init.raw.encoding);
 			body = init.raw.data;
@@ -91,8 +103,10 @@ export const createTransport = (input: {
 			headers.set("content-type", "application/json");
 			body = JSON.stringify(canonicalSpaceUris(init.body));
 		}
+
 		const path = `/xrpc/${nsid}${encodeParams(canonicalSpaceUris(init.params))}`;
 		const attempts = init.attempts ?? (kind === "query" ? RETRY_ATTEMPTS : 1);
+
 		const upload = init.onProgress
 			? registerUpload(init.onProgress)
 			: undefined;
@@ -100,6 +114,7 @@ export const createTransport = (input: {
 		if (upload) headers.set(UPLOAD_ID_HEADER, upload.id);
 
 		let failure: ColibriError | undefined;
+
 		try {
 			for (let attempt = 1; attempt <= attempts; attempt++) {
 				try {
@@ -109,7 +124,9 @@ export const createTransport = (input: {
 						body,
 						signal: init.signal,
 					});
+
 					if (response.ok) return await readBody(response);
+
 					failure = classifyResponse({
 						status: response.status,
 						body: await response.text(),
@@ -119,7 +136,9 @@ export const createTransport = (input: {
 				} catch (cause) {
 					failure = classifyThrown(cause, { method: nsid });
 				}
+
 				if (!failure.retryable || isOffline() || init.signal?.aborted) break;
+
 				if (attempt < attempts) {
 					await sleep(RETRY_BASE_MS * 2 ** (attempt - 1));
 				}
@@ -130,8 +149,11 @@ export const createTransport = (input: {
 
 		const error =
 			failure ?? new ColibriError({ code: "Unexpected", method: nsid });
+
 		log.warn("request failed", { method: nsid, code: error.code });
+
 		if (error.code === "ScopesMissing") input.onScopesRejected?.(nsid);
+
 		throw error;
 	};
 
@@ -156,13 +178,14 @@ export const createTransport = (input: {
 			throw classifyThrown(cause, { method: nsid });
 		}
 
-		if (!response.ok)
+		if (!response.ok) {
 			throw classifyResponse({
 				status: response.status,
 				body: await response.text(),
 				method: nsid,
 				retryAfter: response.headers.get("retry-after"),
 			});
+		}
 
 		return response.blob();
 	};

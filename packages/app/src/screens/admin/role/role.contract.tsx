@@ -63,15 +63,17 @@ const memberIdentity = (
 	member: MemberView,
 	presence: ReturnType<typeof uiPresence>,
 	badge: JSX.Element,
-) => ({
-	id: member.actor.did,
-	name: displayNameOf(member.actor, member),
-	handle: member.actor.handle,
-	avatarSrc: member.actor.avatar,
-	presence,
-	bot: member.actor.isBot,
-	badge,
-});
+) => {
+	return {
+		id: member.actor.did,
+		name: displayNameOf(member.actor, member),
+		handle: member.actor.handle,
+		avatarSrc: member.actor.avatar,
+		presence,
+		bot: member.actor.isBot,
+		badge,
+	};
+};
 
 export const adminRole = defineContract({
 	id: "adminRole",
@@ -79,6 +81,7 @@ export const adminRole = defineContract({
 		const stack = useStack();
 		const access = useRoleAccess(() => args.space);
 		const isNew = args.id === NEW_ENTRY;
+
 		const role = createMemo(() =>
 			isNew
 				? undefined
@@ -86,47 +89,66 @@ export const adminRole = defineContract({
 						.roles()
 						.find((entry) => entry.rkey === args.id && isVisibleRole(entry)),
 		);
+
 		const isDefault = () => {
 			const current = role();
+
 			return !!current && isDefaultRole(current);
 		};
+
 		const [deleted, setDeleted] = createSignal(false);
-		const missing = () =>
-			access.missing() ||
-			(!isNew && !deleted() && !access.loading() && !role());
+
+		const missing = () => {
+			return (
+				access.missing() ||
+				(!isNew && !deleted() && !access.loading() && !role())
+			);
+		};
+
 		const editable = () => {
 			const current = role();
+
 			return isNew ? access.canManage() : !!current && access.editable(current);
 		};
 
 		const [form, setForm] = createStore<RoleForm>(formOf(undefined));
 		const [baseline, setBaseline] = createSignal<RoleForm>();
+
 		const dirtyAgainst = (base: RoleForm) => {
 			if (form.name.trim() !== base.name) return true;
 			if ((form.color ?? "") !== (base.color ?? "")) return true;
 			if (!sameBadge(form.badge, base.badge)) return true;
 			if (form.hoisted !== base.hoisted) return true;
 			if (form.mentionable !== base.mentionable) return true;
+
 			return !samePermissions(form.permissions, base.permissions);
 		};
+
 		createEffect(() => {
 			if (baseline() || access.loading()) return;
 			if (!isNew && !role()) return;
-			const initialOf = () =>
-				isNew
+
+			const initialOf = () => {
+				return isNew
 					? newRoleForm(access.roles().find(isDefaultRole), access.canGrant)
 					: formOf(role());
+			};
+
 			batch(() => {
 				setBaseline(initialOf());
 				setForm(initialOf());
 			});
 		});
+
 		createEffect(
 			on(role, (current) => {
 				if (!current) return;
+
 				const latest = formOf(current);
 				const base = untrack(baseline);
+
 				if (!base || untrack(() => dirtyAgainst(base))) return;
+
 				batch(() => {
 					setBaseline(latest);
 					setForm(formOf(current));
@@ -135,31 +157,40 @@ export const adminRole = defineContract({
 		);
 
 		const pendingImages = new Map<string, File>();
+
 		onCleanup(() => {
 			for (const url of pendingImages.keys()) URL.revokeObjectURL(url);
 		});
 
 		const dirty = createMemo(() => {
 			const base = baseline();
+
 			if (!base) return false;
+
 			return isNew || dirtyAgainst(base);
 		});
 
 		const [saving, setSaving] = createSignal(false);
 		const [attempted, setAttempted] = createSignal(false);
 		const [deleteOpen, setDeleteOpen] = createSignal(false);
-		const nameError = () =>
-			attempted() ? roleNameError(form.name) : undefined;
 
-		const depth = () =>
-			stack
-				.mounted()
-				.findIndex(
-					(layer) =>
-						layer.kind === "admin" &&
-						layer.page === "role" &&
-						layer.id === args.id,
-				) + 1;
+		const nameError = () => {
+			return attempted() ? roleNameError(form.name) : undefined;
+		};
+
+		const depth = () => {
+			return (
+				stack
+					.mounted()
+					.findIndex(
+						(layer) =>
+							layer.kind === "admin" &&
+							layer.page === "role" &&
+							layer.id === args.id,
+					) + 1
+			);
+		};
+
 		if (isNew) {
 			useUnsavedChanges({
 				depth,
@@ -168,47 +199,65 @@ export const adminRole = defineContract({
 			});
 		}
 
-		const pendingImage = () =>
-			form.badge?.kind === "image"
+		const pendingImage = () => {
+			return form.badge?.kind === "image"
 				? pendingImages.get(form.badge.url)
 				: undefined;
+		};
 
 		const save = async () => {
 			setAttempted(true);
+
 			const space = access.space();
 			const base = baseline();
+
 			if (!space || !base || saving() || roleNameError(form.name)) return;
 			if (!isNew && !dirty()) return;
+
 			setSaving(true);
+
 			try {
 				if (isNew) {
 					const created = await space.createRole(draftOf(form));
 					const image = pendingImage();
+
 					if (image) await space.setRoleBadgeImage(created.rkey, image);
+
 					setBaseline(formOf(created));
 					toast.success("Role created");
+
 					stack.replaceTop({
 						kind: "admin",
 						space: args.space,
 						page: "role",
 						id: created.rkey,
 					});
+
 					return;
 				}
+
 				const current = role();
+
 				if (!current) return;
+
 				const patch = rolePatch(base, form);
+
 				if (Object.keys(patch).length > 0) {
 					await space.updateRole(current.rkey, patch);
 				}
+
 				const image = pendingImage();
+
 				if (image) await space.setRoleBadgeImage(current.rkey, image);
+
 				const saved = { ...form, name: form.name.trim() };
+
 				batch(() => {
 					setBaseline(saved);
 					setForm("name", saved.name);
 					setAttempted(false);
 				});
+
 				toast.success("Role updated");
 			} catch {
 				toast.error(
@@ -221,7 +270,9 @@ export const adminRole = defineContract({
 
 		const reset = () => {
 			const base = baseline();
+
 			if (!base) return;
+
 			batch(() => {
 				setForm({ ...base, permissions: [...base.permissions] });
 				setAttempted(false);
@@ -241,8 +292,11 @@ export const adminRole = defineContract({
 		const remove = async () => {
 			const space = access.space();
 			const current = role();
+
 			if (!space || !current) return;
+
 			setDeleted(true);
+
 			try {
 				await space.deleteRole(current.rkey);
 				toast.success("Role deleted");
@@ -250,39 +304,55 @@ export const adminRole = defineContract({
 			} catch (error) {
 				setDeleted(false);
 				toast.error("Couldn't delete the role");
+
 				throw error;
 			}
 		};
 
 		const members = createMemo(() => access.space()?.members.value() ?? []);
-		const presenceOf = (member: MemberView) =>
-			uiPresence(access.data.presenceOf(member.actor.did));
+
+		const presenceOf = (member: MemberView) => {
+			return uiPresence(access.data.presenceOf(member.actor.did));
+		};
+
 		const primaryBadgeOf = usePrimaryBadgeOf();
-		const identityOf = (member: MemberView) =>
-			memberIdentity(
+
+		const identityOf = (member: MemberView) => {
+			return memberIdentity(
 				member,
 				presenceOf(member),
 				primaryBadgeOf(member.actor, { withoutBot: true }),
 			);
+		};
+
 		const holders = createMemo(() => {
 			const current = role();
+
 			if (!current) return [];
+
 			return members()
 				.filter((member) => member.roles?.includes(current.rkey))
 				.map(identityOf);
 		});
+
 		const candidates = createMemo(() => members().map(identityOf));
+
 		const setHolding = async (dids: readonly string[], holding: boolean) => {
 			const space = access.space();
 			const current = role();
+
 			if (!space || !current) return;
+
 			try {
 				for (const did of dids) {
 					const member = space.memberByDid(did as MemberView["actor"]["did"]);
+
 					if (!member) continue;
+
 					const rest = (member.roles ?? []).filter(
 						(rkey) => rkey !== current.rkey,
 					);
+
 					await space.setMemberRoles(
 						member.actor.did,
 						holding ? [...rest, current.rkey] : rest,
@@ -294,6 +364,7 @@ export const adminRole = defineContract({
 						? "Couldn't add members to the role"
 						: "Couldn't remove the member from the role",
 				);
+
 				throw error;
 			}
 		};
@@ -311,15 +382,18 @@ export const adminRole = defineContract({
 			removeHolder: (id) => setHolding([id], false),
 			form: unsavedForm,
 		});
+
 		const atUri = () => {
 			const community = access.community();
 			const current = role();
+
 			return community && current
 				? `at://${community.did}/social.colibri.beta.role/${current.rkey}`
 				: undefined;
 		};
 
 		const emojiSession = createMediaSession(access.data.preferences);
+
 		const emojiPicker: RoleBadgeEmojiPickerOptions = {
 			get packs() {
 				return access.data.emoji.packs(access.community()?.did);
@@ -335,7 +409,9 @@ export const adminRole = defineContract({
 
 		const onUploadImage = async (file: File) => {
 			const url = URL.createObjectURL(file);
+
 			pendingImages.set(url, file);
+
 			return url;
 		};
 
@@ -541,6 +617,7 @@ export const adminRole = defineContract({
 			<AdminDeveloper
 				target={(() => {
 					const uri = m.atUri();
+
 					return m.developerMode() && uri ? { copyValue: uri } : undefined;
 				})()}
 			/>

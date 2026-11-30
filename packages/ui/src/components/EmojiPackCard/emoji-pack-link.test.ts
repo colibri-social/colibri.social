@@ -6,6 +6,7 @@ const did = "did:plc:abc123xyz";
 describe("emoji pack share links", () => {
 	it("round-trips a did and rkey", () => {
 		const url = emojiPackShareUrl({ did, rkey: "3kabc" });
+
 		expect(url).toBe("https://colibri.social/emoji/did:plc:abc123xyz/3kabc");
 		expect(parseEmojiPackShareUrl(url)).toEqual({ did, rkey: "3kabc" });
 	});
@@ -22,18 +23,23 @@ describe("emoji pack share links", () => {
 		expect(
 			parseEmojiPackShareUrl(`https://example.com/emoji/${did}/3kabc`),
 		).toBeUndefined();
+
 		expect(
 			parseEmojiPackShareUrl(`https://colibri.social/invite/${did}`),
 		).toBeUndefined();
+
 		expect(
 			parseEmojiPackShareUrl("https://colibri.social/emoji/lou.gg/3kabc"),
 		).toBeUndefined();
+
 		expect(
 			parseEmojiPackShareUrl(`https://colibri.social/emoji/${did}/..`),
 		).toBeUndefined();
+
 		expect(
 			parseEmojiPackShareUrl(`https://colibri.social/emoji/${did}/a/b`),
 		).toBeUndefined();
+
 		expect(parseEmojiPackShareUrl("not a url")).toBeUndefined();
 	});
 

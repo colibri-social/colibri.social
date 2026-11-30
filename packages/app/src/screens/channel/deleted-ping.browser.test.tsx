@@ -30,21 +30,29 @@ afterEach(() => {
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
 
-const channelButton = (name: string) =>
-	Array.from(document.querySelectorAll<HTMLElement>("[data-channel-row]"))
-		.find(
-			(row) => row.querySelector("[data-channel-name]")?.textContent === name,
-		)
-		?.querySelector<HTMLElement>("a, button") ?? undefined;
+const channelButton = (name: string) => {
+	return (
+		Array.from(document.querySelectorAll<HTMLElement>("[data-channel-row]"))
+			.find(
+				(row) => row.querySelector("[data-channel-name]")?.textContent === name,
+			)
+			?.querySelector<HTMLElement>("a, button") ?? undefined
+	);
+};
 
-const banner = () =>
-	document.querySelector<HTMLElement>('[data-composer-bar="deleted-ping"]');
+const banner = () => {
+	return document.querySelector<HTMLElement>(
+		'[data-composer-bar="deleted-ping"]',
+	);
+};
 
 it("shows a banner when the pinged message no longer exists", async () => {
 	setLatency(0);
@@ -52,10 +60,13 @@ it("shows a banner when the pinged message no longer exists", async () => {
 	await page.viewport(402, 874);
 	await until(() => !matchMedia("(min-width: 768px)").matches);
 	history.replaceState(null, "", `/app/c/${HQ}`);
+
 	const store = createDataStore(createMockSource({ live: false }));
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -66,21 +77,27 @@ it("shows a banner when the pinged message no longer exists", async () => {
 		),
 		host,
 	);
+
 	await until(() => !!channelButton("welcome"));
+
 	const community = store.communities
 		.value()
 		?.find((entry) => entry.did === HQ);
+
 	const welcome = community
 		? store
 				.space(community)
 				.channels.value()
 				?.find((entry) => entry.name === "welcome")
 		: undefined;
+
 	expect(welcome).toBeDefined();
+
 	store.jumps.request({
 		channel: welcome?.space as SpaceRef,
 		rkey: "2zzzzzzzzzzzz",
 	});
+
 	channelButton("welcome")?.click();
 	await until(() => banner()?.dataset.open !== undefined);
 	expect(banner()?.textContent).toContain(DELETED_PING_COPY);
@@ -95,7 +112,11 @@ const staleCache = (space: SpaceRef, messages: MessageView[]): MessageCache => {
 		hasMore: false,
 		ts: Date.now(),
 	};
-	const recall = (ref: SpaceRef) => (ref === space ? window : undefined);
+
+	const recall = (ref: SpaceRef) => {
+		return ref === space ? window : undefined;
+	};
+
 	return {
 		recall,
 		read: async (ref) => recall(ref),
@@ -111,15 +132,17 @@ const pingFor = (
 	message: MessageView,
 	channel: SpaceRef,
 	rkey = message.rkey,
-): NotificationView => ({
-	id: `mention:test:${rkey}`,
-	kind: "mention",
-	author: message.author,
-	channel,
-	community: HQ as NotificationView["community"],
-	message: { ...message, rkey },
-	indexedAt: new Date().toISOString() as Datetime,
-});
+): NotificationView => {
+	return {
+		id: `mention:test:${rkey}`,
+		kind: "mention",
+		author: message.author,
+		channel,
+		community: HQ as NotificationView["community"],
+		message: { ...message, rkey },
+		indexedAt: new Date().toISOString() as Datetime,
+	};
+};
 
 const mountWelcome = async (
 	build: (
@@ -133,11 +156,15 @@ const mountWelcome = async (
 	await until(() => !matchMedia("(min-width: 768px)").matches);
 	history.replaceState(null, "", `/app/c/${HQ}`);
 	setLatency(0);
+
 	const source = createMockSource({ live: false });
+
 	const record = source.world.spaces
 		.find((entry) => entry.did === HQ)
 		?.channels.find((entry) => entry.view.name === "welcome");
+
 	if (!record) throw new Error("Seed changed");
+
 	const welcome = record.view.space;
 	const messages = source.world.messagesOf(record);
 	const { cache, ping, listed } = build(source, welcome, messages);
@@ -154,8 +181,10 @@ const mountWelcome = async (
 
 	const store = createDataStore(source, cache ? { cache } : {});
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -166,11 +195,17 @@ const mountWelcome = async (
 		),
 		host,
 	);
+
 	await until(() => !!channelButton("welcome"));
 	await until(() => store.notifications.status() === "ready");
+
 	if (!listed) source.emit({ $type: "notificationEvent", notification: ping });
-	const seen = () =>
-		store.notifications.items().find((entry) => entry.id === ping.id)?.seenAt;
+
+	const seen = () => {
+		return store.notifications.items().find((entry) => entry.id === ping.id)
+			?.seenAt;
+	};
+
 	return { store, welcome, seen };
 };
 
@@ -178,6 +213,7 @@ it("waits for the network before calling a cached ping deleted", async () => {
 	const { store, welcome } = await mountWelcome(
 		(_source, welcome, messages) => {
 			const target = messages.at(-2) as MessageView;
+
 			return {
 				cache: staleCache(
 					welcome,
@@ -187,6 +223,7 @@ it("waits for the network before calling a cached ping deleted", async () => {
 			};
 		},
 	);
+
 	setLatency(400);
 	channelButton("welcome")?.click();
 	await until(() => store.channel(welcome).ready());
@@ -199,8 +236,10 @@ it("waits for the network before calling a cached ping deleted", async () => {
 it("confirms a missing ping before showing the banner and marking it read", async () => {
 	const { seen } = await mountWelcome((_source, welcome, messages) => {
 		const before = messages.at(-2) as MessageView;
+
 		return { ping: pingFor(before, welcome, `${before.rkey}a`) };
 	});
+
 	channelButton("welcome")?.click();
 	await until(() => banner()?.dataset.open !== undefined);
 	expect(banner()?.textContent).toContain(DELETED_PING_COPY);
@@ -218,10 +257,12 @@ it("forgets a ping whose message was gone before it loaded", async () => {
 			return { ping: { ...ping, kind: "reply" }, listed: true };
 		},
 	);
-	const listed = () =>
-		store.notifications
+
+	const listed = () => {
+		return store.notifications
 			.items()
 			.some((entry) => entry.channel === welcome && !entry.message);
+	};
 
 	expect(listed()).toBe(true);
 

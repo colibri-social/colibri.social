@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { Facet } from "../../../data/types";
 import { isDirectMediaUrl, suppressedLinksFor } from "./link-previews";
 
-const link = (uri: string, start: number): Facet =>
-	({
+const link = (uri: string, start: number): Facet => {
+	return {
 		index: { byteStart: start, byteEnd: start + 4 },
 		features: [{ $type: "social.colibri.beta.richtext.facet#link", uri }],
-	}) as unknown as Facet;
+	} as unknown as Facet;
+};
 
 const facets = [
 	link("https://example.com/post", 0),

@@ -34,15 +34,19 @@ import { createThreadMenu } from "../threads/thread-menu";
 import { hoistedRoles, toListMember } from "./member-adapter";
 import { useMemberMenu } from "./member-menu";
 
-const voiceIcon = (channel: { type: string } | undefined) =>
-	channel && isVoiceChannel(channel) ? <VolumeSmallIcon /> : undefined;
+const voiceIcon = (channel: { type: string } | undefined) => {
+	return channel && isVoiceChannel(channel) ? <VolumeSmallIcon /> : undefined;
+};
 
-const managesThread = (view: ThreadView) =>
-	view.viewer.canManage ||
-	view.viewer.canEdit ||
-	view.viewer.canClose ||
-	view.viewer.canLock ||
-	view.viewer.canDelete;
+const managesThread = (view: ThreadView) => {
+	return (
+		view.viewer.canManage ||
+		view.viewer.canEdit ||
+		view.viewer.canClose ||
+		view.viewer.canLock ||
+		view.viewer.canDelete
+	);
+};
 
 export type MembersArgs = { space: string; channel: string; thread?: string };
 
@@ -54,89 +58,130 @@ export const members = defineContract({
 		const profileSheet = useProfileSheet();
 		const memberMenu = useMemberMenu();
 		const badges = useBadges();
-		const community = () => data.spaceByKey(args.space);
+
+		const community = () => {
+			return data.spaceByKey(args.space);
+		};
+
 		const space = createMemo(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
+
 		const channel = createMemo(() => space()?.channelBySlug(args.channel));
+
 		const thread = createMemo(() => {
 			const key = args.thread;
 			const ref = channel()?.space;
+
 			if (!key || !ref) return undefined;
+
 			return data
 				.channel(ref)
 				.threads.value()
 				?.find((entry) => skeyOf(entry.space) === key);
 		});
+
 		const roster = createMemo(() => {
 			const current = thread();
+
 			return current ? data.threadMembersOf(current.space) : undefined;
 		});
+
 		createEffect(
 			on(roster, (current) => {
 				void current?.refresh();
 			}),
 		);
+
 		const unavailable = createMemo<"space" | "channel" | "thread" | undefined>(
 			() => {
 				if (data.communities.loading()) return undefined;
+
 				const current = space();
+
 				if (!current) return "space";
+
 				if (current.channels.loading() || current.channels.error()) {
 					return undefined;
 				}
+
 				const view = channel();
+
 				if (!view) return "channel";
 				if (!args.thread) return undefined;
+
 				const threads = data.channel(view.space).threads;
+
 				if (threads.loading() || !threads.value()) return undefined;
+
 				return thread() ? undefined : "thread";
 			},
 		);
-		const muteTarget = () => (args.thread ? thread() : channel())?.space;
+
+		const muteTarget = () => {
+			return (args.thread ? thread() : channel())?.space;
+		};
+
 		const muted = () => {
 			const ref = muteTarget();
+
 			return ref ? data.isMuted(ref) : false;
 		};
+
 		const setMuted = (next: boolean) => {
 			const ref = muteTarget();
+
 			if (ref) data.setMuted(ref, next);
 		};
+
 		const threadMenu = createThreadMenu({
 			space: args.space,
 			channel: args.channel,
 			channelType: channel()?.type,
 			onDeleted: (deleted) => {
 				const layers = stack.mounted();
+
 				const index = layers.findIndex(
 					(layer) =>
 						layer.kind === "thread" && layer.thread === skeyOf(deleted.space),
 				);
+
 				if (index >= 0) stack.popTo(index);
 				else stack.pop();
 			},
 		});
-		const ownerRole = () =>
-			space()
+
+		const ownerRole = () => {
+			return space()
 				?.roles.value()
 				?.find((role) => role.protected)?.rkey;
+		};
+
 		const groups = createMemo(() => {
 			const current = space();
 			const list = current?.members.value();
 			const view = channel();
+
 			if (!current || !list || !view) return undefined;
+
 			const roles = current.roles.value() ?? [];
+
 			const category = view.category
 				? current.categories
 						.value()
 						?.find((entry) => entry.rkey === view.category)
 				: undefined;
+
 			const threadMembers = args.thread ? roster()?.value() : undefined;
+
 			if (args.thread && !threadMembers) return undefined;
+
 			const included = threadMembers
 				? new Set<string>(threadMembers)
 				: undefined;
+
 			const readers = list.filter((member) => {
 				return included
 					? included.has(member.actor.did)
@@ -145,6 +190,7 @@ export const members = defineContract({
 							roles: member.roles ?? [],
 						});
 			});
+
 			const mapped = readers.map((member) =>
 				toListMember(member, {
 					roleByKey: current.roleByKey,
@@ -153,25 +199,35 @@ export const members = defineContract({
 					emoji: data.emoji,
 				}),
 			);
+
 			return groupMembers(mapped, hoistedRoles(current.roles.value() ?? []));
 		});
+
 		const [listed, setListed] = createStore<{ groups?: MemberGroup[] }>({});
+
 		createComputed(() => {
 			const next = groups();
+
 			setListed("groups", next ? reconcile(next, { key: "id" }) : undefined);
 		});
+
 		const loadError = () => {
 			const current = space();
+
 			const membersError = current?.members.value()
 				? undefined
 				: current?.members.error();
+
 			const list = roster();
+
 			return membersError ?? (list?.value() ? undefined : list?.error());
 		};
+
 		const retryMembers = () => {
 			space()?.members.retry();
 			roster()?.retry();
 		};
+
 		return {
 			unavailable,
 			loadError,
@@ -187,10 +243,14 @@ export const members = defineContract({
 			openSettings: () => {
 				if (args.thread) {
 					const view = thread();
+
 					if (!view || !managesThread(view)) return undefined;
+
 					return () => threadMenu.open(view);
 				}
+
 				if (!canInSpace(community(), "channel.update")) return undefined;
+
 				return () =>
 					stack.push({
 						kind: "admin",
@@ -206,6 +266,7 @@ export const members = defineContract({
 				memberMenu.contextMenu(did, args.space, row),
 			badgeOf: (member: Member) => {
 				const actor = space()?.memberByDid(member.id as Did)?.actor;
+
 				return actor ? badges.primary(actor, { withoutBot: true }) : undefined;
 			},
 		};
@@ -268,39 +329,45 @@ export const members = defineContract({
 			</Show>
 		)),
 		List: slot((m, props: { variant?: "mobile" | "desktop" }) => {
-			const desktop = () => props.variant === "desktop";
-			const loading = () => (
-				<Show
-					when={m.loadError()}
-					fallback={
-						<Show
-							when={desktop()}
-							fallback={
-								<div class="flex flex-col overflow-hidden rounded-surface bg-popover-highlight">
-									<For each={Array.from({ length: 8 }, (_, index) => index)}>
-										{() => <MemberRowSkeleton variant="mobile" />}
+			const desktop = () => {
+				return props.variant === "desktop";
+			};
+
+			const loading = () => {
+				return (
+					<Show
+						when={m.loadError()}
+						fallback={
+							<Show
+								when={desktop()}
+								fallback={
+									<div class="flex flex-col overflow-hidden rounded-surface bg-popover-highlight">
+										<For each={Array.from({ length: 8 }, (_, index) => index)}>
+											{() => <MemberRowSkeleton variant="mobile" />}
+										</For>
+									</div>
+								}
+							>
+								<div class="flex flex-col px-2 py-4">
+									<For each={Array.from({ length: 12 }, (_, index) => index)}>
+										{() => <MemberRowSkeleton variant="desktop" />}
 									</For>
 								</div>
-							}
-						>
-							<div class="flex flex-col px-2 py-4">
-								<For each={Array.from({ length: 12 }, (_, index) => index)}>
-									{() => <MemberRowSkeleton variant="desktop" />}
-								</For>
-							</div>
-						</Show>
-					}
-				>
-					{(error) => (
-						<LoadErrorState
-							variant="inline"
-							title="Members didn't load"
-							error={error()}
-							onRetry={m.retryMembers}
-						/>
-					)}
-				</Show>
-			);
+							</Show>
+						}
+					>
+						{(error) => (
+							<LoadErrorState
+								variant="inline"
+								title="Members didn't load"
+								error={error()}
+								onRetry={m.retryMembers}
+							/>
+						)}
+					</Show>
+				);
+			};
+
 			return (
 				<Show when={m.groups()} fallback={loading()}>
 					{(groups) => (

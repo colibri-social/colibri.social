@@ -11,6 +11,7 @@ export type SettingsPageProps = {
 
 export const SettingsPage = (props: SettingsPageProps) => {
 	const intro = createSlot(() => props.intro);
+
 	return (
 		<div
 			data-settings-page=""
@@ -27,11 +28,13 @@ export const SettingsPage = (props: SettingsPageProps) => {
 	);
 };
 
-export const SettingsEmpty = (props: { children: JSX.Element }) => (
-	<p class="rounded-control bg-secondary px-3 py-6 text-center text-sm text-muted-foreground">
-		{props.children}
-	</p>
-);
+export const SettingsEmpty = (props: { children: JSX.Element }) => {
+	return (
+		<p class="rounded-control bg-secondary px-3 py-6 text-center text-sm text-muted-foreground">
+			{props.children}
+		</p>
+	);
+};
 
 export const SettingsField = (props: {
 	label?: JSX.Element;
@@ -39,6 +42,7 @@ export const SettingsField = (props: {
 	children: JSX.Element;
 }) => {
 	const label = createSlot(() => props.label);
+
 	return (
 		<section class={cx("flex w-full min-w-0 flex-col gap-4", props.class)}>
 			<Show when={label.has()}>
@@ -54,13 +58,18 @@ const COPIED_MS = 1500;
 export const createCopied = () => {
 	const [copied, setCopied] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(timer));
+
 	const copy = async (value: string, anchor: HTMLElement) => {
 		if (!(await copyText(value, anchor))) return false;
+
 		clearTimeout(timer);
 		setCopied(true);
 		timer = setTimeout(() => setCopied(false), COPIED_MS);
+
 		return true;
 	};
+
 	return { copied, copy };
 };

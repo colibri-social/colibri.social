@@ -29,6 +29,7 @@ export const ownProfileData = (
 	const presence = data.presenceOf(viewer.did) ?? viewer.presence;
 	const status = uiStatus(presence?.status, data.emoji);
 	const roles = space ? rolesOf(member, space.roleByKey) : [];
+
 	return {
 		displayName: displayNameOf(viewer),
 		nickname: member?.nickname,
@@ -52,6 +53,7 @@ export const ownProfileData = (
 		activityPrompt: <OwnActivityPrompt tone="secondary" />,
 		roles: roles.map((role) => {
 			const identity = roleIdentity(role);
+
 			return {
 				name: role.name,
 				color: role.color,

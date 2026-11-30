@@ -63,35 +63,38 @@ export const PROFILE_POPOVER_WIDTH = 360;
 const popoverFrame =
 	"modal-motion z-50 flex w-90 max-w-[calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px))] flex-col overflow-hidden rounded-surface border border-border bg-popover text-foreground shadow-overlay outline-none origin-(--kb-popover-content-transform-origin)";
 
-export const ProfilePopoverSkeleton = (props: { class?: string }) => (
-	<div
-		data-profile-popover-skeleton=""
-		aria-busy="true"
-		class={cx("flex w-90 flex-col", props.class)}
-	>
-		<ProfileHeaderSkeleton surface="popover" />
-		<div aria-hidden="true" class="flex flex-col gap-4 p-4">
-			<div class="flex flex-col gap-2">
-				<SkeletonText size="sm" width={40} />
-				<SkeletonText size="base" lines={2} lastLineWidth="60%" />
-			</div>
-			<div class="flex flex-col gap-2">
-				<SkeletonText size="sm" width={84} />
-				<div class="flex gap-1">
-					<Skeleton width={88} height={24} class="rounded-control-xs" />
-					<Skeleton width={64} height={24} class="rounded-control-xs" />
+export const ProfilePopoverSkeleton = (props: { class?: string }) => {
+	return (
+		<div
+			data-profile-popover-skeleton=""
+			aria-busy="true"
+			class={cx("flex w-90 flex-col", props.class)}
+		>
+			<ProfileHeaderSkeleton surface="popover" />
+			<div aria-hidden="true" class="flex flex-col gap-4 p-4">
+				<div class="flex flex-col gap-2">
+					<SkeletonText size="sm" width={40} />
+					<SkeletonText size="base" lines={2} lastLineWidth="60%" />
+				</div>
+				<div class="flex flex-col gap-2">
+					<SkeletonText size="sm" width={84} />
+					<div class="flex gap-1">
+						<Skeleton width={88} height={24} class="rounded-control-xs" />
+						<Skeleton width={64} height={24} class="rounded-control-xs" />
+					</div>
 				</div>
 			</div>
+			<span class="sr-only">Loading profile</span>
 		</div>
-		<span class="sr-only">Loading profile</span>
-	</div>
-);
+	);
+};
 
 const ProfileMenuButton = (props: {
 	name: string;
 	actions: ProfileMenuActions;
 }) => {
 	const actions = mergeProps(props.actions, { onViewProfile: undefined });
+
 	const hasEntries = createMemo(
 		() => memberMenuEntries(props.name, actions).length > 0,
 	);
@@ -119,16 +122,23 @@ const ProfileMenuButton = (props: {
 
 const focusMovedElsewhere = (content: EventTarget | null) => {
 	const active = document.activeElement;
+
 	if (!active || active === document.body) return false;
+
 	return !(content instanceof Node && content.contains(active));
 };
 
 export const ProfilePopover = (props: ProfilePopoverProps) => {
 	const overflowPadding = usePopperOverflowPadding(16);
 	const [innerOpen, setInnerOpen] = createSignal(props.defaultOpen ?? false);
-	const open = () => props.open ?? innerOpen();
+
+	const open = () => {
+		return props.open ?? innerOpen();
+	};
+
 	const setOpen = (next: boolean) => {
 		if (next && props.disabled) return;
+
 		setInnerOpen(next);
 		props.onOpenChange?.(next);
 	};
@@ -155,6 +165,7 @@ export const ProfilePopover = (props: ProfilePopoverProps) => {
 
 	const alignedAnchor = (element?: HTMLElement) => {
 		if (!element || !props.alignTo) return element;
+
 		return element.closest<HTMLElement>(props.alignTo) ?? element;
 	};
 
@@ -162,13 +173,16 @@ export const ProfilePopover = (props: ProfilePopoverProps) => {
 		() => ({ profile: props.profile, loading: props.loading }),
 		open,
 	);
+
 	const ExitHoldMarker = () => {
 		shown.track();
+
 		return null;
 	};
 
 	const name = () => {
 		const profile = shown.value().profile;
+
 		return profile ? (profile.nickname ?? profile.displayName) : "";
 	};
 
@@ -227,11 +241,16 @@ export const ProfilePopover = (props: ProfilePopoverProps) => {
 					onCloseAutoFocus={(event: Event) => {
 						if (focusMovedElsewhere(event.currentTarget)) {
 							event.preventDefault();
+
 							return;
 						}
+
 						const anchor = live.anchor();
+
 						if (!anchor) return;
+
 						event.preventDefault();
+
 						if (anchor.isConnected) anchor.focus({ preventScroll: true });
 					}}
 				>

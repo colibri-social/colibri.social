@@ -1,5 +1,7 @@
-const nativeRedirectScheme = (): string =>
-	new URL(import.meta.env.SITE).hostname.split(".").reverse().join(".");
+const nativeRedirectScheme = (): string => {
+	return new URL(import.meta.env.SITE).hostname.split(".").reverse().join(".");
+};
 
-export const nativeRedirectUri = (): string =>
-	`${nativeRedirectScheme()}:/oauth/callback`;
+export const nativeRedirectUri = (): string => {
+	return `${nativeRedirectScheme()}:/oauth/callback`;
+};

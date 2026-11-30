@@ -16,6 +16,7 @@ const meta = {
 } satisfies Meta<typeof StorageNotice>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const ENTRIES: SettingsEntryId[] = [
@@ -40,6 +41,7 @@ export const Hosted: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const notice = canvas.getByRole("status", {
 			name: STORAGE_NOTICE_COPY.hosted.title,
 		});
@@ -47,6 +49,7 @@ export const Hosted: Story = {
 		await expect(notice).toHaveTextContent(
 			STORAGE_NOTICE_COPY.hosted.description,
 		);
+
 		await expect(canvas.queryByRole("progressbar")).toBeNull();
 		await expectNoLayoutIssues(notice);
 	},
@@ -61,9 +64,11 @@ export const Moving: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const notice = canvas.getByRole("status", {
 			name: STORAGE_NOTICE_COPY.moving.title,
 		});
+
 		const bar = canvas.getByRole("progressbar", {
 			name: STORAGE_NOTICE_COPY.progressLabel,
 		});
@@ -88,6 +93,7 @@ export const MovingWithoutProgress: Story = {
 			"aria-valuenow",
 			"0",
 		);
+
 		await expectNoLayoutIssues(canvas.getByRole("status"));
 	},
 };
@@ -104,6 +110,7 @@ export const InSettingsIndex: Story = {
 	),
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		const index = canvasElement.querySelector(
 			"[data-settings-index]",
 		) as HTMLElement;
@@ -112,9 +119,11 @@ export const InSettingsIndex: Story = {
 			const notice = canvas.getByRole("status", {
 				name: STORAGE_NOTICE_COPY.hosted.title,
 			});
+
 			const lastAccountRow = canvas.getByRole("button", {
 				name: SETTINGS_ENTRY_INFO.blockedUsers.label,
 			});
+
 			const nextSection = canvas.getByRole("button", {
 				name: SETTINGS_ENTRY_INFO.voiceVideo.label,
 			});
@@ -123,10 +132,12 @@ export const InSettingsIndex: Story = {
 				lastAccountRow.compareDocumentPosition(notice) &
 					Node.DOCUMENT_POSITION_FOLLOWING,
 			).toBeTruthy();
+
 			await expect(
 				notice.compareDocumentPosition(nextSection) &
 					Node.DOCUMENT_POSITION_FOLLOWING,
 			).toBeTruthy();
+
 			await expectNoLayoutIssues(index);
 		});
 
@@ -134,6 +145,7 @@ export const InSettingsIndex: Story = {
 			const search = canvas.getByRole("searchbox", { name: "Search settings" });
 
 			await userEvent.type(search, "theme");
+
 			await waitFor(() =>
 				expect(
 					canvas.queryByRole("status", {
@@ -141,6 +153,7 @@ export const InSettingsIndex: Story = {
 					}),
 				).toBeNull(),
 			);
+
 			await userEvent.clear(search);
 		});
 	},
@@ -163,6 +176,7 @@ export const InDesktopSidebar: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const nav = canvas.getByRole("navigation", { name: "Settings" });
+
 		const notice = within(nav).getByRole("status", {
 			name: STORAGE_NOTICE_COPY.moving.title,
 		});

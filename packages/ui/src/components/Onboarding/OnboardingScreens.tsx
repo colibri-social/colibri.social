@@ -40,6 +40,7 @@ export const PROFILE_BANNER_MAX_BYTES = 1_000_000;
 
 const titleClass =
 	"m-0 w-full text-center text-4xl leading-tight font-extrabold text-balance";
+
 const descriptionClass =
 	"m-0 w-full text-center text-base font-medium text-balance text-muted-foreground";
 
@@ -49,6 +50,7 @@ export type WelcomeScreenProps = {
 
 export const WelcomeScreen = (props: WelcomeScreenProps) => {
 	const chrome = useOnboardingChrome();
+
 	return (
 		<div
 			data-onboarding-screen="welcome"
@@ -100,9 +102,12 @@ export type SignInScreenProps = {
 export const SignInScreen = (props: SignInScreenProps) => {
 	const [handle, setHandle] = createSignal("");
 	const formId = createUniqueId();
+
 	const submit = (event: SubmitEvent) => {
 		event.preventDefault();
+
 		const value = handle().trim().replace(/^@/, "");
+
 		if (value) props.onSignIn(value);
 	};
 
@@ -172,7 +177,11 @@ export type CreateAccountScreenProps = {
 
 export const CreateAccountScreen = (props: CreateAccountScreenProps) => {
 	const error = createSlot(() => props.error);
-	const host = () => props.host ?? "colibri.social";
+
+	const host = () => {
+		return props.host ?? "colibri.social";
+	};
+
 	return (
 		<div
 			data-onboarding-screen="create-account"
@@ -273,65 +282,87 @@ export const ProfileImagePicker = (props: ProfileImagePickerProps) => {
 	const [cropping, setCropping] = createSignal<File>();
 	const [cropOpen, setCropOpen] = createSignal(false);
 	const [reduce, setReduce] = createSignal<() => Promise<File | undefined>>();
+
 	const shrink = async (file: File, shape: ImageCropShape) => {
 		try {
 			const result = await shrinkAnimation(file, {
 				box: CROP_OUTPUT[shape],
 				maxBytes: props.maxBytes,
 			});
+
 			if (result.kind === "fits") {
 				props.onFile?.(result.file);
+
 				return;
 			}
+
 			setReduce(() => result.reduce);
 		} catch {
 			props.onError("This GIF couldn't be read.");
 		}
 	};
+
 	const applyReduced = async () => {
 		const reduced = await reduce()?.();
+
 		if (!reduced) {
 			props.onError(
 				"This GIF is still too large, even at lower quality. Try a shorter or smaller one.",
 			);
+
 			return;
 		}
+
 		props.onError(undefined);
 		props.onFile?.(reduced);
 	};
+
 	const pick = async (file: File | undefined) => {
 		if (!file) return;
+
 		const gif = file.type === "image/gif";
 		const frames = props.crop && gif ? await frameCountOf(file) : undefined;
 		const animated = gif && frames !== 1;
 		const crops = !!props.crop && !animated;
 		const shrinks = !!props.crop && animated && frames !== undefined;
+
 		const rejection = await validateImageFile(
 			file,
 			PROFILE_IMAGE_ACCEPT,
 			crops || shrinks ? PROFILE_CROP_INPUT_MAX_BYTES : props.maxBytes,
 		);
+
 		props.onError(rejection?.message);
+
 		if (rejection) return;
+
 		if (shrinks && props.crop) {
 			await shrink(file, props.crop);
+
 			return;
 		}
+
 		if (!crops) {
 			props.onFile?.(file);
+
 			return;
 		}
+
 		setCropping(file);
 		setCropOpen(true);
 	};
+
 	const applyCrop = (file: File) => {
 		if (file.size > props.maxBytes) {
 			props.onError("This image is still too large after cropping.");
+
 			return;
 		}
+
 		props.onError(undefined);
 		props.onFile?.(file);
 	};
+
 	return (
 		<>
 			<Show when={props.crop}>
@@ -398,22 +429,30 @@ export type ProfileEditorScreenProps = {
 	onNext: (profile: OnboardingProfile) => void;
 };
 
-export const resolveDisplayName = (displayName?: string, handle?: string) =>
-	displayName?.trim() || handle?.trim().replace(/^@/, "") || "";
+export const resolveDisplayName = (displayName?: string, handle?: string) => {
+	return displayName?.trim() || handle?.trim().replace(/^@/, "") || "";
+};
 
 export const ProfileEditorScreen = (props: ProfileEditorScreenProps) => {
 	const [imageError, setImageError] = createSignal<string>();
 	const errorId = createUniqueId();
 	const formId = createUniqueId();
 	const chrome = useOnboardingChrome();
-	const docked = () => chrome.variant() !== "mobile";
+
+	const docked = () => {
+		return chrome.variant() !== "mobile";
+	};
+
 	const avatar = createLocalPreview(() => props.avatarSrc);
 	const banner = createLocalPreview(() => props.bannerSrc);
-	const bannerRemovable = () =>
-		Boolean(banner.src()) && (props.onBannerRemove || !props.bannerSrc);
+
+	const bannerRemovable = () => {
+		return Boolean(banner.src()) && (props.onBannerRemove || !props.bannerSrc);
+	};
 
 	const submit = (event: SubmitEvent) => {
 		event.preventDefault();
+
 		props.onNext({
 			displayName: resolveDisplayName(props.displayName, props.handle),
 			nameColor: props.nameColor,
@@ -612,6 +651,7 @@ export type NotificationPermissionResult =
 export const requestBrowserNotificationPermission =
 	async (): Promise<NotificationPermissionResult> => {
 		if (typeof Notification === "undefined") return "unsupported";
+
 		try {
 			return await Notification.requestPermission();
 		} catch {
@@ -626,10 +666,14 @@ export type NotificationsScreenProps = {
 
 export const NotificationsScreen = (props: NotificationsScreenProps) => {
 	const [asking, setAsking] = createSignal(false);
+
 	const enable = async () => {
 		if (asking()) return;
+
 		setAsking(true);
+
 		let result: NotificationPermissionResult = "denied";
+
 		try {
 			result = await (
 				props.requestPermission ?? requestBrowserNotificationPermission
@@ -637,6 +681,7 @@ export const NotificationsScreen = (props: NotificationsScreenProps) => {
 		} catch {
 			result = "denied";
 		}
+
 		setAsking(false);
 		props.onDone(result);
 	};

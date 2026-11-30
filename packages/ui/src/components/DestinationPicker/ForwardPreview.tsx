@@ -40,32 +40,39 @@ const ORDER: ForwardPreviewAttachmentKind[] = [
 
 export const summarizeForwardAttachments = (
 	attachments: readonly Pick<ForwardPreviewAttachment, "kind">[],
-) =>
-	ORDER.flatMap((kind) => {
+) => {
+	return ORDER.flatMap((kind) => {
 		const count = attachments.filter((entry) => entry.kind === kind).length;
+
 		if (count === 0) return [];
+
 		const [one, many] = NOUNS[kind];
+
 		return [`${count} ${count === 1 ? one : many}`];
 	}).join(" · ");
+};
 
-const thumbnailOf = (attachments: readonly ForwardPreviewAttachment[]) =>
-	attachments.find(
+const thumbnailOf = (attachments: readonly ForwardPreviewAttachment[]) => {
+	return attachments.find(
 		(entry) => (entry.kind === "image" || entry.kind === "gif") && entry.src,
 	);
+};
 
-const SummaryIcon = (props: { kind: ForwardPreviewAttachmentKind }) => (
-	<Switch fallback={<FileIcon />}>
-		<Match when={props.kind === "image" || props.kind === "gif"}>
-			<GalleryMinimalisticIcon />
-		</Match>
-		<Match when={props.kind === "video"}>
-			<VideocameraIcon />
-		</Match>
-		<Match when={props.kind === "audio"}>
-			<MusicNoteIcon />
-		</Match>
-	</Switch>
-);
+const SummaryIcon = (props: { kind: ForwardPreviewAttachmentKind }) => {
+	return (
+		<Switch fallback={<FileIcon />}>
+			<Match when={props.kind === "image" || props.kind === "gif"}>
+				<GalleryMinimalisticIcon />
+			</Match>
+			<Match when={props.kind === "video"}>
+				<VideocameraIcon />
+			</Match>
+			<Match when={props.kind === "audio"}>
+				<MusicNoteIcon />
+			</Match>
+		</Switch>
+	);
+};
 
 export type ForwardPreviewProps = {
 	author: string;
@@ -80,7 +87,11 @@ export type ForwardPreviewProps = {
 
 export const ForwardPreview = (props: ForwardPreviewProps) => {
 	const text = createSlot(() => props.children);
-	const attachments = () => props.attachments ?? [];
+
+	const attachments = () => {
+		return props.attachments ?? [];
+	};
+
 	const summary = createMemo(() => summarizeForwardAttachments(attachments()));
 	const thumbnail = createMemo(() => thumbnailOf(attachments()));
 

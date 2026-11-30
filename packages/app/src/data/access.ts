@@ -3,8 +3,10 @@ import { clientOrigin } from "@colibri-social/lib";
 import type { CommunityView, Did, MemberView } from "./types";
 
 export type InvitationView = social.colibri.beta.community.defs.InvitationView;
+
 export type ApplicationView =
 	social.colibri.beta.community.defs.ApplicationView;
+
 export type BannedActorView =
 	social.colibri.beta.community.defs.BannedActorView;
 
@@ -73,7 +75,8 @@ export const inviteUrl = (
 	code: string,
 	community?: string,
 	origin = clientOrigin(),
-) =>
-	community
+) => {
+	return community
 		? `${origin}/invite/${community}/${encodeURIComponent(code)}`
 		: `${origin}/invite/${encodeURIComponent(code)}`;
+};

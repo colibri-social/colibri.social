@@ -17,7 +17,9 @@ const toneClass: Record<ComposerBarTone, string> = {
 		"bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] [--composer-bar-accent:var(--primary-highlight)]",
 };
 
-const keepEditorFocus = (event: Event) => event.preventDefault();
+const keepEditorFocus = (event: Event) => {
+	return event.preventDefault();
+};
 
 export type ComposerBarProps = {
 	open: boolean;
@@ -120,6 +122,7 @@ export const ReplyBar = (props: ReplyBarProps) => {
 		() => props.name,
 		() => props.open,
 	);
+
 	return (
 		<ComposerBar
 			ref={name.settle}
@@ -150,7 +153,9 @@ export const EditBar = (props: EditBarProps) => {
 		() => props.preview,
 		() => props.open,
 	);
+
 	const preview = createSlot(() => shown.value());
+
 	return (
 		<ComposerBar
 			ref={shown.settle}

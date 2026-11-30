@@ -19,6 +19,7 @@ export interface Logger {
 }
 
 const MAX_ENTRIES = 500;
+
 const LEVEL_ORDER: Record<LogLevel, number> = {
 	debug: 10,
 	info: 20,
@@ -39,6 +40,7 @@ const entries: Array<LogEntry> = [];
 
 const readVerbose = (): boolean => {
 	if (typeof localStorage === "undefined") return false;
+
 	try {
 		return localStorage.getItem(VERBOSE_STORAGE_KEY) === "1";
 	} catch {
@@ -50,6 +52,7 @@ let minLevel: LogLevel = readVerbose() ? "debug" : "info";
 
 export const configureLogger = (next: Partial<LoggerHost>): void => {
 	host = { ...host, ...next };
+
 	if (host.dev) minLevel = "debug";
 };
 
@@ -59,16 +62,22 @@ export const setLogLevel = (level: LogLevel): void => {
 
 export const setVerboseLogging = (enabled: boolean): void => {
 	minLevel = enabled ? "debug" : host.dev ? "debug" : "info";
+
 	if (typeof localStorage === "undefined") return;
+
 	try {
 		if (enabled) localStorage.setItem(VERBOSE_STORAGE_KEY, "1");
 		else localStorage.removeItem(VERBOSE_STORAGE_KEY);
 	} catch {}
 };
 
-export const isVerboseLogging = (): boolean => minLevel === "debug";
+export const isVerboseLogging = (): boolean => {
+	return minLevel === "debug";
+};
 
-export const logEntries = (): Array<LogEntry> => [...entries];
+export const logEntries = (): Array<LogEntry> => {
+	return [...entries];
+};
 
 export const resetLog = (): void => {
 	entries.length = 0;
@@ -85,9 +94,11 @@ const SCOPE_COLOURS = [
 
 const colourFor = (scope: string): string => {
 	let hash = 0;
+
 	for (let index = 0; index < scope.length; index += 1) {
 		hash = (hash * 31 + scope.charCodeAt(index)) % 4096;
 	}
+
 	return SCOPE_COLOURS[hash % SCOPE_COLOURS.length] ?? "#60a5fa";
 };
 
@@ -102,20 +113,24 @@ const emitToConsole = (entry: LogEntry): void => {
 	if (typeof console === "undefined") return;
 
 	const method = CONSOLE_METHOD[entry.level];
+
 	if (host.dev) {
 		const style = `color:${colourFor(entry.scope)};font-weight:bold`;
+
 		if (entry.data) {
 			console[method](`%c[${entry.scope}]`, style, entry.message, entry.data);
 		} else {
 			console[method](`%c[${entry.scope}]`, style, entry.message);
 		}
+
 		return;
 	}
 
 	if (entry.level !== "warn" && entry.level !== "error") return;
-	if (entry.data)
+
+	if (entry.data) {
 		console[method](`[${entry.scope}] ${entry.message}`, entry.data);
-	else console[method](`[${entry.scope}] ${entry.message}`);
+	} else console[method](`[${entry.scope}] ${entry.message}`);
 };
 
 const record = (
@@ -133,6 +148,7 @@ const record = (
 	};
 
 	entries.push(entry);
+
 	if (entries.length > MAX_ENTRIES) entries.shift();
 
 	if (LEVEL_ORDER[level] >= LEVEL_ORDER[minLevel]) emitToConsole(entry);
@@ -142,19 +158,23 @@ const record = (
 	}
 };
 
-export const createLogger = (scope: string): Logger => ({
-	debug: (message, data) => record("debug", scope, message, data),
-	info: (message, data) => record("info", scope, message, data),
-	warn: (message, data) => record("warn", scope, message, data),
-	error: (message, data) => record("error", scope, message, data),
-	child: (suffix) => createLogger(`${scope}/${suffix}`),
-});
+export const createLogger = (scope: string): Logger => {
+	return {
+		debug: (message, data) => record("debug", scope, message, data),
+		info: (message, data) => record("info", scope, message, data),
+		warn: (message, data) => record("warn", scope, message, data),
+		error: (message, data) => record("error", scope, message, data),
+		child: (suffix) => createLogger(`${scope}/${suffix}`),
+	};
+};
 
 export const formatLogEntry = (entry: LogEntry): string => {
 	const time = new Date(entry.atMs).toISOString().slice(11, 23);
 	const suffix = entry.data ? ` ${JSON.stringify(entry.data)}` : "";
+
 	return `${time} ${entry.level.toUpperCase().padEnd(5)} [${entry.scope}] ${entry.message}${suffix}`;
 };
 
-export const formatLog = (limit = MAX_ENTRIES): string =>
-	entries.slice(-limit).map(formatLogEntry).join("\n");
+export const formatLog = (limit = MAX_ENTRIES): string => {
+	return entries.slice(-limit).map(formatLogEntry).join("\n");
+};

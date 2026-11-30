@@ -34,10 +34,14 @@ const shakeKeyframes: Keyframe[] = [
 
 const flash = (card: HTMLElement | undefined) => {
 	if (!card?.animate) return;
+
 	const tone = getComputedStyle(card).getPropertyValue("--destructive").trim();
+
 	if (!tone) return;
+
 	const lit = { borderColor: tone, boxShadow: `0 0 0 2px ${tone}` };
 	const rest = { boxShadow: "0 0 0 0 transparent" };
+
 	card.animate([rest, lit, rest, lit, rest], {
 		duration: FLASH_MS * motionScale(),
 		easing: "ease-out",
@@ -48,7 +52,10 @@ const motion =
 	"transition-[opacity,translate] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))]";
 
 export const UnsavedChangesBar = (props: UnsavedChangesBarProps) => {
-	const mobile = () => props.platform === "mobile";
+	const mobile = () => {
+		return props.platform === "mobile";
+	};
+
 	let shaker: HTMLDivElement | undefined;
 	let card: HTMLDivElement | undefined;
 
@@ -57,18 +64,23 @@ export const UnsavedChangesBar = (props: UnsavedChangesBarProps) => {
 			() => props.attention ?? 0,
 			(count, previous) => {
 				if (!count || count === previous || !props.visible) return;
+
 				playKeyframes(shaker, shakeKeyframes, {
 					duration: SHAKE_MS,
 					easing: "ease-out",
 				});
+
 				flash(card);
 			},
 			{ defer: true },
 		),
 	);
 
-	const buttonSize = () =>
-		mobile() ? "h-11 rounded-control-lg px-4" : "h-8 rounded-control-sm px-3";
+	const buttonSize = () => {
+		return mobile()
+			? "h-11 rounded-control-lg px-4"
+			: "h-8 rounded-control-sm px-3";
+	};
 
 	return (
 		<div

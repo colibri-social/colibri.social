@@ -25,17 +25,27 @@ const setup = (theme?: ProfileTheme) => {
 	const sent: (VoiceState | undefined)[] = [];
 	const presence = new Map<string, Presence>();
 	const [version, setVersion] = createSignal(0);
-	const bump = () => setVersion((value) => value + 1);
+
+	const bump = () => {
+		return setVersion((value) => value + 1);
+	};
+
 	const setVoice = vi.fn(async (state: VoiceState | undefined) => {
 		sent.push(state);
+
 		const next: Presence = { onlineState: "online" };
+
 		if (state) next.voice = state;
+
 		presence.set(VIEWER, next);
 		bump();
+
 		return next;
 	});
+
 	const played: VoiceSound[] = [];
 	const { controller, connect } = createVoice((sound) => played.push(sound));
+
 	connect({
 		communities: { value: () => [], loading: () => false },
 		space: () => {
@@ -49,6 +59,7 @@ const setup = (theme?: ProfileTheme) => {
 		},
 		presenceOf: (did: Did) => {
 			version();
+
 			return presence.get(did);
 		},
 		inVoice: (channel: string) =>
@@ -59,19 +70,23 @@ const setup = (theme?: ProfileTheme) => {
 		isSpeaking: () => false,
 		setVoice,
 	} as unknown as Parameters<typeof connect>[0]);
+
 	const setPresence = (did: Did, voice: VoiceState) => {
 		presence.set(did, { onlineState: "online", voice });
 		bump();
 	};
+
 	return { voice: controller, sent, setVoice, played, setPresence };
 };
 
 describe("voice", () => {
 	it("joins expanded and publishes the viewer's voice state", () => {
 		const { voice, sent } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		expect(voice.current()).toEqual({ space: SPACE, channel: LOUNGE });
 		expect(voice.expanded()).toBe(true);
+
 		expect(sent.at(-1)).toEqual({
 			channel: LOUNGE,
 			muted: undefined,
@@ -81,6 +96,7 @@ describe("voice", () => {
 
 	it("joins muted when asked", () => {
 		const { voice, sent } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE }, { muted: true });
 		expect(voice.muted()).toBe(true);
 		expect(sent.at(-1)?.muted).toBe(true);
@@ -88,6 +104,7 @@ describe("voice", () => {
 
 	it("treats deafen as mute and restores the previous mic on undeafen", () => {
 		const { voice, sent } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		voice.toggleDeafen();
 		expect(voice.deafened()).toBe(true);
@@ -100,6 +117,7 @@ describe("voice", () => {
 
 	it("unmuting while deafened clears both", () => {
 		const { voice } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		voice.toggleDeafen();
 		voice.toggleMute();
@@ -109,6 +127,7 @@ describe("voice", () => {
 
 	it("switches the call when joining another channel", () => {
 		const { voice, sent } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		voice.toggleCamera();
 		voice.collapse();
@@ -121,6 +140,7 @@ describe("voice", () => {
 
 	it("re-joining the current channel only expands", () => {
 		const { voice, setVoice } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		voice.collapse();
 		voice.join({ space: SPACE, channel: LOUNGE });
@@ -130,6 +150,7 @@ describe("voice", () => {
 
 	it("leaves, clears local state and the published voice state", () => {
 		const { voice, sent } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		voice.toggleCamera();
 		voice.leave();
@@ -141,6 +162,7 @@ describe("voice", () => {
 
 	it("only expands and toggles the camera during a call", () => {
 		const { voice } = setup();
+
 		voice.expand();
 		voice.toggleCamera();
 		expect(voice.expanded()).toBe(false);
@@ -149,11 +171,14 @@ describe("voice", () => {
 
 	it("lists the viewer once they are in the channel", async () => {
 		const { voice } = setup();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		await Promise.resolve();
+
 		expect(voice.participants(LOUNGE).map((person) => person.id)).toEqual([
 			VIEWER,
 		]);
+
 		expect(voice.participants(STANDUP)).toEqual([]);
 	});
 
@@ -166,8 +191,10 @@ describe("voice", () => {
 			],
 			[undefined, undefined],
 		];
+
 		for (const [theme, fill] of cases) {
 			const { voice } = setup(theme);
+
 			voice.join({ space: SPACE, channel: LOUNGE });
 			await Promise.resolve();
 			expect(voice.participants(LOUNGE)[0]?.bannerFill).toBe(fill);
@@ -180,15 +207,19 @@ describe("voice", () => {
 		const alice = "did:plc:alice" as Did;
 		const bob = "did:plc:bob" as Did;
 		const carol = "did:plc:carol" as Did;
+
 		setPresence(alice, {
 			channel: STANDUP as VoiceState["channel"],
 			camera: true,
 		});
+
 		setPresence(bob, {
 			channel: STANDUP as VoiceState["channel"],
 			screen: true,
 		});
+
 		setPresence(carol, { channel: STANDUP as VoiceState["channel"] });
+
 		expect(
 			voice
 				.participants(STANDUP)
@@ -202,6 +233,7 @@ describe("voice", () => {
 
 	it("plays the call sounds for the viewer's own actions", () => {
 		const { voice, played } = setup();
+
 		voice.toggleMute();
 		expect(played).toEqual(["mute"]);
 		played.length = 0;
@@ -213,6 +245,7 @@ describe("voice", () => {
 		voice.toggleCamera();
 		voice.toggleCamera();
 		voice.leave();
+
 		expect(played).toEqual([
 			"join",
 			"unmute",
@@ -227,6 +260,7 @@ describe("voice", () => {
 
 	it("plays mute and deafen sounds without a call and publishes nothing", () => {
 		const { voice, played, sent } = setup();
+
 		voice.toggleMute();
 		voice.toggleMute();
 		voice.toggleDeafen();
@@ -245,16 +279,22 @@ const fakeMonitor = () => {
 		quality: "unknown",
 		latency: null,
 	});
+
 	const [speakers, setSpeakers] = createSignal<ReadonlySet<string>>(new Set());
 	const [videos, setVideos] = createSignal<readonly VoiceVideo[]>([]);
+
 	const [moderation, setModeration] = createSignal<
 		Record<string, VoiceModeration>
 	>({});
+
 	let endedListener: ((reason: VoiceEndReason) => void) | undefined;
+
 	let movedListener:
 		| ((channel: string, destination?: VoiceMoveDestination) => void)
 		| undefined;
+
 	let cameraResult = true;
+
 	const [permissions, setPermissions] = createSignal<VoicePermissions>(
 		new Set([
 			"voice.speak",
@@ -264,10 +304,12 @@ const fakeMonitor = () => {
 			"voice.chat",
 		]),
 	);
+
 	const [screenSharing, setScreenSharing] = createSignal(false);
 	const [micAvailable, setMicAvailable] = createSignal(true);
 	let screenShareListener: ((sharing: boolean) => void) | undefined;
 	let micListener: ((available: boolean) => void) | undefined;
+
 	const monitor = {
 		connection,
 		start: vi.fn((session?: VoiceSession) => {
@@ -280,6 +322,7 @@ const fakeMonitor = () => {
 		shareScreen: vi.fn(async () => {
 			setScreenSharing(true);
 			screenShareListener?.(true);
+
 			return true;
 		}),
 		stopScreen: vi.fn(() => {
@@ -291,12 +334,14 @@ const fakeMonitor = () => {
 		micAvailable,
 		onMicAvailable: (listener: (available: boolean) => void) => {
 			micListener = listener;
+
 			return () => {
 				micListener = undefined;
 			};
 		},
 		onScreenShare: (listener: (sharing: boolean) => void) => {
 			screenShareListener = listener;
+
 			return () => {
 				screenShareListener = undefined;
 			};
@@ -307,6 +352,7 @@ const fakeMonitor = () => {
 		permissions,
 		onEnded: (listener: (reason: VoiceEndReason) => void) => {
 			endedListener = listener;
+
 			return () => {
 				endedListener = undefined;
 			};
@@ -315,11 +361,13 @@ const fakeMonitor = () => {
 			listener: (channel: string, destination?: VoiceMoveDestination) => void,
 		) => {
 			movedListener = listener;
+
 			return () => {
 				movedListener = undefined;
 			};
 		},
 	} satisfies VoiceConnectionMonitor;
+
 	return {
 		monitor,
 		setMicAvailable: (available: boolean) => {
@@ -349,14 +397,17 @@ const setupWithMonitor = () => {
 	const presence = new Map<string, Presence>();
 	const [version, setVersion] = createSignal(0);
 	const played: VoiceSound[] = [];
+
 	const { controller, connect } = createVoice(
 		(sound) => played.push(sound),
 		() => fake.monitor,
 		(key, retry) => {
 			notices.push(key);
+
 			if (retry) retries.push(retry);
 		},
 	);
+
 	connect({
 		communities: { value: () => [], loading: () => false },
 		space: () => {
@@ -365,6 +416,7 @@ const setupWithMonitor = () => {
 		viewer: { did: VIEWER, handle: "viewer.test", displayName: "Viewer" },
 		presenceOf: (did: Did) => {
 			version();
+
 			return presence.get(did);
 		},
 		inVoice: (channel: string) =>
@@ -375,20 +427,27 @@ const setupWithMonitor = () => {
 		isSpeaking: () => true,
 		setVoice: async (state: VoiceState | undefined) => {
 			sent.push(state);
+
 			const next: Presence = { onlineState: "online" };
+
 			if (state) next.voice = state;
+
 			presence.set(VIEWER, next);
 			setVersion((value) => value + 1);
+
 			return next;
 		},
 	} as unknown as Parameters<typeof connect>[0]);
+
 	return { voice: controller, fake, notices, retries, sent, played };
 };
 
 describe("voice with a media engine", () => {
 	it("starts the engine with the viewer's mute state", () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE }, { muted: true });
+
 		expect(fake.monitor.start).toHaveBeenCalledWith({
 			channel: LOUNGE,
 			muted: true,
@@ -398,6 +457,7 @@ describe("voice with a media engine", () => {
 
 	it("shows the viewer muted when the call has no microphone", () => {
 		const { voice, fake, sent } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		expect(voice.muted()).toBe(false);
 		fake.setMicAvailable(false);
@@ -411,6 +471,7 @@ describe("voice with a media engine", () => {
 
 	it("passes mute and deafen changes to the engine", () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		voice.toggleDeafen();
 		expect(fake.monitor.setDeafened).toHaveBeenLastCalledWith(true);
@@ -422,6 +483,7 @@ describe("voice with a media engine", () => {
 
 	it("takes speaking state from the engine, only for the joined call", async () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		await Promise.resolve();
 		expect(voice.participants(LOUNGE)[0]?.speaking).toBe(false);
@@ -431,15 +493,18 @@ describe("voice with a media engine", () => {
 
 	it("takes streaming from the engine's videos, only for the joined call", async () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		await Promise.resolve();
 		expect(voice.participants(LOUNGE)[0]?.streaming).toBeUndefined();
 		fake.setVideos([{ did: VIEWER, source: "cam", stream: {} as MediaStream }]);
 		expect(voice.participants(LOUNGE)[0]?.streaming).toBeUndefined();
+
 		fake.setVideos([
 			{ did: VIEWER, source: "cam", stream: {} as MediaStream },
 			{ did: VIEWER, source: "screen", stream: {} as MediaStream },
 		]);
+
 		expect(voice.participants(LOUNGE)[0]?.streaming).toBe(true);
 		voice.leave();
 		expect(voice.participants(LOUNGE)).toEqual([]);
@@ -447,10 +512,13 @@ describe("voice with a media engine", () => {
 
 	it("keeps the viewer muted while a moderator has them muted", () => {
 		const { voice, fake, notices, played } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE }, { muted: true });
+
 		fake.setModeration({
 			[VIEWER]: { serverMuted: true, serverDeafened: false },
 		});
+
 		played.length = 0;
 		voice.toggleMute();
 		expect(voice.muted()).toBe(true);
@@ -461,6 +529,7 @@ describe("voice with a media engine", () => {
 
 	it("leaves and tells the viewer when the engine ends the call", () => {
 		const { voice, fake, notices, sent, played } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		played.length = 0;
 		fake.end("moderator");
@@ -472,6 +541,7 @@ describe("voice with a media engine", () => {
 
 	it("offers a retry that rejoins the call when every voice node failed", () => {
 		const { voice, fake, notices, retries } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE }, { muted: true });
 		fake.end("nodesDown");
 		expect(voice.current()).toBeUndefined();
@@ -480,6 +550,7 @@ describe("voice with a media engine", () => {
 		fake.monitor.start.mockClear();
 		retries[0]?.();
 		expect(voice.current()).toEqual({ space: SPACE, channel: LOUNGE });
+
 		expect(fake.monitor.start).toHaveBeenCalledWith({
 			channel: LOUNGE,
 			muted: true,
@@ -489,6 +560,7 @@ describe("voice with a media engine", () => {
 
 	it("offers no retry for other endings", () => {
 		const { fake, voice, retries } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		fake.end("failed");
 		expect(retries).toEqual([]);
@@ -496,17 +568,21 @@ describe("voice with a media engine", () => {
 
 	it("rejoins the destination when a moderator moves the viewer", () => {
 		const { voice, fake, notices, sent, played } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE }, { muted: true });
 		played.length = 0;
 		fake.move(STANDUP);
 		expect(voice.current()).toEqual({ space: SPACE, channel: STANDUP });
+
 		expect(fake.monitor.start).toHaveBeenLastCalledWith({
 			channel: STANDUP,
 			muted: true,
 			deafened: false,
 		});
+
 		expect(notices).toEqual(["moved"]);
 		expect(played).toEqual(["join"]);
+
 		expect(sent.at(-1)).toEqual({
 			channel: STANDUP,
 			muted: true,
@@ -516,6 +592,7 @@ describe("voice with a media engine", () => {
 
 	it("ignores a move while the viewer is not in a call", () => {
 		const { voice, fake, notices } = setupWithMonitor();
+
 		fake.move(STANDUP);
 		expect(voice.current()).toBeUndefined();
 		expect(notices).toEqual([]);
@@ -523,6 +600,7 @@ describe("voice with a media engine", () => {
 
 	it("turns the camera back off when the engine can't start it", async () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		fake.failCamera();
 		voice.toggleCamera();
@@ -533,14 +611,18 @@ describe("voice with a media engine", () => {
 
 	it("ignores camera toggles while the camera is starting", async () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
+
 		let finish: (on: boolean) => void = () => {};
+
 		fake.monitor.setCamera.mockImplementationOnce(
 			() =>
 				new Promise<boolean>((resolve) => {
 					finish = resolve;
 				}),
 		);
+
 		voice.toggleCamera();
 		expect(voice.camera()).toBe(true);
 		expect(voice.cameraPending()).toBe(true);
@@ -558,10 +640,13 @@ describe("voice with a media engine", () => {
 
 	it("clears the pending camera when the call ends", () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
+
 		fake.monitor.setCamera.mockImplementationOnce(
 			() => new Promise<boolean>(() => {}),
 		);
+
 		voice.toggleCamera();
 		expect(voice.cameraPending()).toBe(true);
 		voice.leave();
@@ -570,12 +655,15 @@ describe("voice with a media engine", () => {
 
 	it("shares the screen during a call and plays the share sounds", async () => {
 		const { voice, fake, played } = setupWithMonitor();
+
 		const capture = {
 			video: { stop: vi.fn() } as unknown as MediaStreamTrack,
 			audio: null,
 			release: vi.fn(),
 		};
+
 		const quality = { resolution: "1080", framerate: 30 } as const;
+
 		expect(await voice.shareScreen(capture, quality)).toBe(false);
 		expect(capture.release).toHaveBeenCalledOnce();
 		voice.join({ space: SPACE, channel: LOUNGE });
@@ -584,10 +672,12 @@ describe("voice with a media engine", () => {
 		expect(fake.monitor.shareScreen).toHaveBeenCalledWith(capture, quality);
 		expect(voice.screenSharing()).toBe(true);
 		voice.applyScreenQuality({ resolution: "720", framerate: 15 });
+
 		expect(fake.monitor.applyScreenQuality).toHaveBeenCalledWith({
 			resolution: "720",
 			framerate: 15,
 		});
+
 		voice.stopScreenShare();
 		expect(voice.screenSharing()).toBe(false);
 		expect(played).toEqual(["screenShared", "screenUnshared"]);
@@ -595,6 +685,7 @@ describe("voice with a media engine", () => {
 
 	it("plays the share sounds when someone else shares", () => {
 		const { voice, fake, played } = setupWithMonitor();
+
 		fake.peerScreen(true);
 		expect(played).toEqual([]);
 		voice.join({ space: SPACE, channel: LOUNGE });
@@ -606,7 +697,9 @@ describe("voice with a media engine", () => {
 
 	it("stays quiet about the share when leaving the call", async () => {
 		const { voice, played } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
+
 		await voice.shareScreen(
 			{
 				video: { stop: vi.fn() } as unknown as MediaStreamTrack,
@@ -615,6 +708,7 @@ describe("voice with a media engine", () => {
 			},
 			{ resolution: "1080", framerate: 30 },
 		);
+
 		played.length = 0;
 		voice.leave();
 		expect(voice.screenSharing()).toBe(false);
@@ -625,6 +719,7 @@ describe("voice with a media engine", () => {
 describe("call move notices", () => {
 	it("passes call move notices from the connection to the app", () => {
 		let emit: ((move: VoiceMoveNotice | null) => void) | undefined;
+
 		const monitor = {
 			connection: () => ({
 				state: "disconnected",
@@ -635,15 +730,18 @@ describe("call move notices", () => {
 			stop: () => {},
 			onMove: (listener: (move: VoiceMoveNotice | null) => void) => {
 				emit = listener;
+
 				return () => {
 					emit = undefined;
 				};
 			},
 		} as unknown as VoiceConnectionMonitor;
+
 		const voice = createVoice(
 			() => {},
 			() => monitor,
 		);
+
 		const seen: (VoiceMoveNotice | null)[] = [];
 		const moveNow = vi.fn();
 
@@ -657,17 +755,20 @@ describe("call move notices", () => {
 
 const HIDDEN = `at://${SPACE}/space/social.colibri.beta.channel.voice/office`;
 
-const hiddenView = (): ChannelView => ({
-	space: HIDDEN as ChannelView["space"],
-	type: "social.colibri.beta.channel.voice",
-	name: "Mod office",
-	private: true,
-	viewer: { canRead: false, canPost: false },
-});
+const hiddenView = (): ChannelView => {
+	return {
+		space: HIDDEN as ChannelView["space"],
+		type: "social.colibri.beta.channel.voice",
+		name: "Mod office",
+		private: true,
+		viewer: { canRead: false, canPost: false },
+	};
+};
 
 describe("voice permissions", () => {
 	it("treats every permission as granted outside a call", () => {
 		const { voice, fake } = setupWithMonitor();
+
 		fake.setPermissions([]);
 		expect(voice.micDenied()).toBe(false);
 		expect(voice.cameraDenied()).toBe(false);
@@ -675,6 +776,7 @@ describe("voice permissions", () => {
 
 	it("refuses denied controls with a notice and produces nothing", async () => {
 		const { voice, fake, notices } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		fake.setPermissions(["voice.chat"]);
 		expect(voice.micDenied()).toBe(true);
@@ -685,6 +787,7 @@ describe("voice permissions", () => {
 		voice.toggleMute();
 		voice.toggleDeafen();
 		voice.toggleCamera();
+
 		const shared = await voice.shareScreen(
 			{
 				video: { stop: vi.fn() } as unknown as MediaStreamTrack,
@@ -698,6 +801,7 @@ describe("voice permissions", () => {
 		expect(voice.camera()).toBe(false);
 		expect(fake.monitor.setCamera).not.toHaveBeenCalled();
 		expect(fake.monitor.shareScreen).not.toHaveBeenCalled();
+
 		expect(notices).toEqual([
 			"speakDenied",
 			"listenDenied",
@@ -708,13 +812,16 @@ describe("voice permissions", () => {
 
 	it("keeps a moved-into channel as the guest channel until the call ends", () => {
 		const { voice, fake, notices } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		fake.move(HIDDEN, { view: hiddenView(), after: LOUNGE });
+
 		expect(voice.guestChannel()).toMatchObject({
 			community: SPACE,
 			after: LOUNGE,
 			view: { name: "Mod office" },
 		});
+
 		expect(notices.at(-1)).toBe("movedPrivate");
 		voice.leave();
 		expect(voice.guestChannel()).toBeUndefined();
@@ -722,6 +829,7 @@ describe("voice permissions", () => {
 
 	it("drops the guest channel when the call moves or ends elsewhere", () => {
 		const { voice, fake } = setupWithMonitor();
+
 		voice.join({ space: SPACE, channel: LOUNGE });
 		fake.move(HIDDEN, { view: hiddenView() });
 		fake.move(STANDUP);

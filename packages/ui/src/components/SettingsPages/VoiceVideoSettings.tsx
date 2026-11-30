@@ -37,10 +37,13 @@ export const SCREEN_SHARE_FRAMERATES: readonly ScreenShareFramerate[] = [
 
 export const screenShareResolutionLabel = (
 	resolution: ScreenShareResolution,
-) => (resolution === "source" ? "Full size" : `${resolution}p`);
+) => {
+	return resolution === "source" ? "Full size" : `${resolution}p`;
+};
 
-export const screenShareFramerateLabel = (framerate: ScreenShareFramerate) =>
-	`${framerate} per second`;
+export const screenShareFramerateLabel = (framerate: ScreenShareFramerate) => {
+	return `${framerate} per second`;
+};
 
 export const MAX_DEVICE_VOLUME = 200;
 
@@ -48,8 +51,10 @@ const METER_SEGMENTS = 32;
 
 const segmentTone = (index: number) => {
 	const at = index / METER_SEGMENTS;
+
 	if (at < 0.6) return "bg-success";
 	if (at < 0.85) return "bg-warning";
+
 	return "bg-destructive";
 };
 
@@ -60,8 +65,14 @@ export type MicLevelMeterProps = {
 };
 
 export const MicLevelMeter = (props: MicLevelMeterProps) => {
-	const level = () => Math.min(1, Math.max(0, props.level));
-	const lit = () => (props.active === false ? 0 : level() * METER_SEGMENTS);
+	const level = () => {
+		return Math.min(1, Math.max(0, props.level));
+	};
+
+	const lit = () => {
+		return props.active === false ? 0 : level() * METER_SEGMENTS;
+	};
+
 	return (
 		<div
 			data-mic-meter=""
@@ -130,16 +141,22 @@ export type VoiceVideoSettingsProps = {
 	class?: string;
 };
 
-const deviceOptions = (devices: DeviceOption[]) =>
-	devices.map((device) => ({ value: device.id, label: device.label }));
+const deviceOptions = (devices: DeviceOption[]) => {
+	return devices.map((device) => ({ value: device.id, label: device.label }));
+};
 
-const percent = (value: number) => `${Math.round(value)}%`;
+const percent = (value: number) => {
+	return `${Math.round(value)}%`;
+};
 
 const VOLUME_MARKS = [{ value: 100 }];
 
 export const VoiceVideoSettings = (props: VoiceVideoSettingsProps) => {
 	const preview = createSlot(() => props.cameraPreview);
-	const previewState = () => props.cameraPreviewState ?? "idle";
+
+	const previewState = () => {
+		return props.cameraPreviewState ?? "idle";
+	};
 
 	return (
 		<SettingsPage class={props.class}>

@@ -14,8 +14,10 @@ import { BLUEMOJI, bluemojiProvider } from "./providers/bluemoji";
 
 const OWNER = "did:plc:space" as Did;
 const CREATED = "2026-10-12T10:00:00.000Z" as Datetime;
-const locate: BlobLocator = ({ did, cid }) =>
-	`https://blobs.test/${did}/${cid}`;
+
+const locate: BlobLocator = ({ did, cid }) => {
+	return `https://blobs.test/${did}/${cid}`;
+};
 
 const written = bluemojiProvider.writeItem({
 	owner: OWNER,
@@ -38,6 +40,7 @@ describe("Bluemoji adapter", () => {
 	it("writes items in the blue.moji.collection.item shape", () => {
 		expect(written.collection).toBe(BLUEMOJI.item);
 		expect(written.rkey).toBe("shipit");
+
 		expect(written.value).toMatchObject({
 			$type: BLUEMOJI.item,
 			name: ":shipit:",
@@ -58,6 +61,7 @@ describe("Bluemoji adapter", () => {
 			image: `https://blobs.test/${OWNER}/bafkreipng`,
 			ref: { provider: "blue.moji", owner: OWNER, cid: "bafyrecord" },
 		});
+
 		expect(shipit.images).toEqual([
 			expect.objectContaining({
 				format: "png",
@@ -90,6 +94,7 @@ describe("Bluemoji adapter", () => {
 			},
 			locate,
 		);
+
 		expect(legacy?.name).toBe("sonnamonndesu");
 		expect(legacy?.images.map((image) => image.format)).toEqual(["png"]);
 	});
@@ -102,7 +107,9 @@ describe("Bluemoji adapter", () => {
 			image: { cid: "bafkreirocket", mimeType: "image/png", size: 10 },
 			createdAt: CREATED,
 		});
+
 		expect(withFallback.value).toMatchObject({ fallbackText: "🚀" });
+
 		const rocket = bluemojiProvider.readItem(
 			{
 				uri: `at://${OWNER}/${BLUEMOJI.item}/rocket`,
@@ -110,6 +117,7 @@ describe("Bluemoji adapter", () => {
 			},
 			locate,
 		) as EmojiView;
+
 		expect(bluemojiProvider.fallbackText(rocket)).toBe("🚀");
 		expect(bluemojiProvider.altText(rocket)).toBe("🚀");
 	});
@@ -121,6 +129,7 @@ describe("Bluemoji adapter", () => {
 
 	it("builds packs from pack and packitem records in membership order", () => {
 		const pack = `at://${OWNER}/${BLUEMOJI.pack}/3pack`;
+
 		const packs = bluemojiProvider.readPacks?.({
 			packs: [
 				{
@@ -148,6 +157,7 @@ describe("Bluemoji adapter", () => {
 			],
 			emojis: [shipit],
 		});
+
 		expect(packs).toEqual([
 			expect.objectContaining({
 				id: pack,
@@ -166,6 +176,7 @@ const fakeProvider: EmojiProvider = {
 	collections: { item: "test.sticker.item" },
 	readItem: (record, find) => {
 		const value = record.value as { code: string; blob: string };
+
 		return {
 			id: record.uri,
 			ref: { provider: "test.sticker", uri: record.uri, owner: OWNER },
@@ -193,6 +204,7 @@ const fakeProvider: EmojiProvider = {
 
 describe("emoji registry", () => {
 	const registry = createEmojiRegistry([bluemojiProvider, fakeProvider]);
+
 	const sticker = registry.readItem(
 		{
 			uri: `at://${OWNER}/test.sticker.item/wave`,
@@ -204,9 +216,11 @@ describe("emoji registry", () => {
 	it("dispatches records to the provider that owns their collection", () => {
 		expect(registry.forUri(shipit.id)?.id).toBe("blue.moji");
 		expect(sticker.ref.provider).toBe("test.sticker");
+
 		expect(registry.forUri("at://did:plc:x/app.bsky.feed.post/1")).toBe(
 			undefined,
 		);
+
 		expect(registry.fallbackText(sticker)).toBe("👋");
 		expect(registry.altText(sticker)).toBe("Sticker wave");
 	});
@@ -217,17 +231,21 @@ describe("emoji registry", () => {
 			uri: shipit.id,
 			cid: "bafyrecord",
 		});
+
 		expect(emojiFeature(sticker)).toEqual({
 			$type: CUSTOM_EMOJI_FEATURE,
 			uri: sticker.id,
 		});
+
 		expect(readEmojiFeature(emojiFeature(shipit))).toEqual({
 			uri: shipit.id,
 			cid: "bafyrecord",
 		});
+
 		expect(
 			readEmojiFeature({ $type: "social.colibri.beta.richtext.facet#bold" }),
 		).toBe(undefined);
+
 		expect(readEmojiFeature({ $type: CUSTOM_EMOJI_FEATURE, uri: "x" })).toBe(
 			undefined,
 		);
@@ -237,9 +255,11 @@ describe("emoji registry", () => {
 		const text = "héllo :shipit: and `:wave:` :wave: :nope: **x**";
 		const encoder = new TextEncoder();
 		const codeStart = encoder.encode("héllo :shipit: and ").length;
+
 		const boldStart = encoder.encode(
 			"héllo :shipit: and `:wave:` :wave: :nope: ",
 		).length;
+
 		const facets: Facet[] = [
 			{
 				index: { byteStart: codeStart, byteEnd: codeStart + 8 },
@@ -250,32 +270,45 @@ describe("emoji registry", () => {
 				features: [{ $type: "social.colibri.beta.richtext.facet#bold" }],
 			},
 		];
-		const lookup = (name: string) =>
-			name === "shipit" ? shipit : name === "wave" ? sticker : undefined;
+
+		const lookup = (name: string) => {
+			return name === "shipit" ? shipit : name === "wave" ? sticker : undefined;
+		};
+
 		const result = attachEmojiFacets({ text, facets, lookup, registry });
+
 		expect(result.text).toBe("héllo :shipit: and `:wave:` 👋 :nope: **x**");
+
 		const bytes = encoder.encode(result.text);
-		const slice = (facet: Facet) =>
-			new TextDecoder().decode(
+
+		const slice = (facet: Facet) => {
+			return new TextDecoder().decode(
 				bytes.subarray(facet.index.byteStart, facet.index.byteEnd),
 			);
+		};
+
 		const emojiFacets = result.facets.filter((facet) =>
 			facet.features.some((feature) => feature.$type === CUSTOM_EMOJI_FEATURE),
 		);
+
 		expect(emojiFacets.map(slice)).toEqual([":shipit:", "👋"]);
+
 		expect(
 			emojiFacets.map(
 				(facet) => (facet.features[0] as { uri?: string } | undefined)?.uri,
 			),
 		).toEqual([shipit.id, sticker.id]);
+
 		const code = result.facets.find(
 			(facet) =>
 				facet.features[0]?.$type === "social.colibri.beta.richtext.facet#code",
 		) as Facet;
+
 		const bold = result.facets.find(
 			(facet) =>
 				facet.features[0]?.$type === "social.colibri.beta.richtext.facet#bold",
 		) as Facet;
+
 		expect(slice(code)).toBe("`:wave:`");
 		expect(slice(bold)).toBe("**x**");
 		expect(result.facets).toHaveLength(4);
@@ -283,6 +316,7 @@ describe("emoji registry", () => {
 
 	it("leaves shortcodes alone that already carry an emoji facet", () => {
 		const text = ":shipit:";
+
 		const facets: Facet[] = [
 			{
 				index: { byteStart: 0, byteEnd: 8 },
@@ -291,12 +325,14 @@ describe("emoji registry", () => {
 				],
 			},
 		];
+
 		const result = attachEmojiFacets({
 			text,
 			facets,
 			lookup: () => shipit,
 			registry,
 		});
+
 		expect(result.facets).toHaveLength(1);
 		expect(result.text).toBe(":shipit:");
 	});

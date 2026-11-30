@@ -39,17 +39,24 @@ export const adminEmoji = defineContract({
 		const [query, setQuery] = createSignal("");
 		const uploader = createEmojiUploader(admin);
 		const options = createEmojiOptions(admin);
+
 		const ungrouped = createMemo(() => {
 			const view = admin.view();
+
 			if (!view) return [];
+
 			return ungroupedEmoji(view).filter((emoji) =>
 				matchesQuery(emoji, query()),
 			);
 		});
+
 		const packs = createMemo((): PackSection[] => {
 			const view = admin.view();
+
 			if (!view) return [];
+
 			const searching = query().trim().length > 0;
+
 			return view.packs
 				.map((pack) => ({
 					pack,
@@ -59,17 +66,33 @@ export const adminEmoji = defineContract({
 				}))
 				.filter((section) => !searching || section.emojis.length > 0);
 		});
-		const empty = () =>
-			!admin.loading() &&
-			(admin.view()?.emojis.length ?? 0) === 0 &&
-			(admin.view()?.packs.length ?? 0) === 0;
-		const noMatches = () =>
-			!empty() &&
-			query().trim().length > 0 &&
-			ungrouped().length === 0 &&
-			packs().length === 0;
-		const openPack = (id: string) =>
-			stack.push({ kind: "admin", space: args.space, page: "emoji-pack", id });
+
+		const empty = () => {
+			return (
+				!admin.loading() &&
+				(admin.view()?.emojis.length ?? 0) === 0 &&
+				(admin.view()?.packs.length ?? 0) === 0
+			);
+		};
+
+		const noMatches = () => {
+			return (
+				!empty() &&
+				query().trim().length > 0 &&
+				ungrouped().length === 0 &&
+				packs().length === 0
+			);
+		};
+
+		const openPack = (id: string) => {
+			return stack.push({
+				kind: "admin",
+				space: args.space,
+				page: "emoji-pack",
+				id,
+			});
+		};
+
 		return {
 			...admin,
 			query,
@@ -216,14 +239,16 @@ export const adminEmoji = defineContract({
 	},
 });
 
-const EmptyEmoji = (props: { manage: boolean }) => (
-	<div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
-		<EmojiFunnyCircleIcon class="size-10 text-muted-foreground" />
-		<p class="m-0 text-base font-semibold">No custom emoji yet</p>
-		<p class="m-0 text-sm text-muted-foreground">
-			{props.manage
-				? "Upload an image to give this Space its own emoji. Members can use them in messages and reactions."
-				: "Members who manage this Space can upload custom emoji for everyone to use."}
-		</p>
-	</div>
-);
+const EmptyEmoji = (props: { manage: boolean }) => {
+	return (
+		<div class="flex flex-col items-center gap-2 px-6 py-10 text-center">
+			<EmojiFunnyCircleIcon class="size-10 text-muted-foreground" />
+			<p class="m-0 text-base font-semibold">No custom emoji yet</p>
+			<p class="m-0 text-sm text-muted-foreground">
+				{props.manage
+					? "Upload an image to give this Space its own emoji. Members can use them in messages and reactions."
+					: "Members who manage this Space can upload custom emoji for everyone to use."}
+			</p>
+		</div>
+	);
+};

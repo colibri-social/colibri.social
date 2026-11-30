@@ -35,6 +35,7 @@ export const buildMessageRecord = (
 	const parentUri = input.parent
 		? messageUri(input.space, input.parent)
 		: undefined;
+
 	return {
 		$type: COLLECTIONS.message,
 		text: input.text,
@@ -61,6 +62,7 @@ export const buildReactionRecord = (
 	space?: string,
 ): ReactionRecord => {
 	const uri = messageUri(space, target);
+
 	return {
 		$type: COLLECTIONS.reaction,
 		emoji,

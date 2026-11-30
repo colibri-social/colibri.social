@@ -166,6 +166,7 @@ export const createFederation = (input: {
 			const current = (await records.getInRepo(APPVIEW_COLLECTION, SELF)) as
 				| DeclaredRecord
 				| undefined;
+
 			const listed = current?.value?.appviews;
 
 			if (!Array.isArray(listed) || !listed.includes(self)) {
@@ -200,6 +201,7 @@ export const createFederation = (input: {
 				if (isMissingSpace(error)) return true;
 
 				listing = undefined;
+
 				log.warn("could not list the joined Space records", {
 					code: classifyThrown(error).code,
 				});

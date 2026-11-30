@@ -13,13 +13,15 @@ import {
 const codec = (
 	mimeType: string,
 	parameters: Record<string, unknown> = {},
-): types.RtpCodecCapability => ({
-	kind: mimeType.startsWith("audio") ? "audio" : "video",
-	mimeType,
-	clockRate: mimeType.startsWith("audio") ? 48000 : 90000,
-	preferredPayloadType: 100,
-	parameters,
-});
+): types.RtpCodecCapability => {
+	return {
+		kind: mimeType.startsWith("audio") ? "audio" : "video",
+		mimeType,
+		clockRate: mimeType.startsWith("audio") ? 48000 : 90000,
+		preferredPayloadType: 100,
+		parameters,
+	};
+};
 
 const VP8 = codec("video/VP8");
 const VP9 = codec("video/VP9", { "profile-id": 0 });
@@ -29,12 +31,11 @@ const OPUS = codec("audio/opus");
 
 const TARGET = { width: 1920, height: 1080, framerate: 30, bitrate: 4_500_000 };
 
-const probeWith =
-	(
-		table: Record<string, { supported: boolean; powerEfficient: boolean }>,
-	): VideoEncodingProbe =>
-	async (mimeType) =>
-		table[mimeType];
+const probeWith = (
+	table: Record<string, { supported: boolean; powerEfficient: boolean }>,
+): VideoEncodingProbe => {
+	return async (mimeType) => table[mimeType];
+};
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -48,6 +49,7 @@ describe("sendableVideoCodecs", () => {
 				sendRtpCapabilities: { codecs: [OPUS, VP9, RTX, VP8] },
 			}),
 		).toEqual([VP9, VP8]);
+
 		expect(sendableVideoCodecs({ rtpCapabilities: { codecs: [VP8] } })).toEqual(
 			[VP8],
 		);
@@ -97,6 +99,7 @@ describe("pickScreenCodec", () => {
 				"video/vp8": { supported: true, powerEfficient: false },
 			}),
 		);
+
 		expect(
 			await pickScreenCodec({
 				codecs: [VP8, VP9, H264],
@@ -110,6 +113,7 @@ describe("pickScreenCodec", () => {
 			scalabilityMode: "L2T3_KEY",
 			powerEfficient: false,
 		});
+
 		expect(probe).toHaveBeenCalledWith("video/vp9", TARGET, "L2T3_KEY");
 		expect(probe).toHaveBeenCalledWith("video/h264", TARGET, undefined);
 		expect(probe).toHaveBeenCalledWith("video/vp8", TARGET, "L1T3");
@@ -121,6 +125,7 @@ describe("pickScreenCodec", () => {
 			"video/h264": { supported: true, powerEfficient: true },
 			"video/vp8": { supported: true, powerEfficient: false },
 		});
+
 		expect(
 			await pickScreenCodec({
 				codecs: [VP8, VP9, H264],
@@ -129,11 +134,13 @@ describe("pickScreenCodec", () => {
 				probe: hardware,
 			}),
 		).toEqual({ codec: H264, mimeType: "video/h264", powerEfficient: true });
+
 		const software = probeWith({
 			"video/vp9": { supported: false, powerEfficient: false },
 			"video/h264": { supported: true, powerEfficient: false },
 			"video/vp8": { supported: true, powerEfficient: false },
 		});
+
 		expect(
 			await pickScreenCodec({
 				codecs: [VP8, VP9, H264],
@@ -162,6 +169,7 @@ describe("pickScreenCodec", () => {
 
 	it("sends the only listed codec without probing", async () => {
 		const probe = vi.fn<VideoEncodingProbe>();
+
 		expect(
 			await pickScreenCodec({
 				codecs: [VP8],
@@ -170,6 +178,7 @@ describe("pickScreenCodec", () => {
 				probe,
 			}),
 		).toEqual({ codec: VP8, mimeType: "video/vp8", scalabilityMode: "L1T3" });
+
 		expect(probe).not.toHaveBeenCalled();
 	});
 
@@ -192,6 +201,7 @@ describe("pickScreenCodec", () => {
 				"video/vp8": { supported: true, powerEfficient: false },
 			}),
 		);
+
 		const choice = await pickScreenCodec({
 			codecs: [VP8, VP9, H264],
 			handlerName: "Chrome111",
@@ -199,11 +209,13 @@ describe("pickScreenCodec", () => {
 			probe,
 			candidates: ["video/vp9", "video/h264", "video/vp8"],
 		});
+
 		expect(choice).toEqual({
 			codec: H264,
 			mimeType: "video/h264",
 			powerEfficient: true,
 		});
+
 		expect(probe).toHaveBeenCalledWith("video/vp9", TARGET, "L2T3_KEY");
 		expect(probe).toHaveBeenCalledWith("video/h264", TARGET, undefined);
 	});
@@ -215,6 +227,7 @@ describe("pickScreenCodec", () => {
 				"video/vp8": { supported: true, powerEfficient: false },
 			}),
 		);
+
 		const choice = await pickScreenCodec({
 			codecs: [VP8, VP9],
 			handlerName: "Chrome111",
@@ -230,6 +243,7 @@ describe("pickScreenCodec", () => {
 				scalabilityMode: "L1T3",
 			}),
 		);
+
 		expect(probe).toHaveBeenCalledWith("video/vp9", TARGET, "L1T3");
 	});
 
@@ -239,7 +253,9 @@ describe("pickScreenCodec", () => {
 			"video/vp9": { supported: true, powerEfficient: false },
 			"video/vp8": { supported: true, powerEfficient: false },
 		});
+
 		const candidates = ["video/h264", "video/vp9", "video/vp8"];
+
 		expect(
 			await pickScreenCodec({
 				codecs: [VP8, VP9, H264],
@@ -249,6 +265,7 @@ describe("pickScreenCodec", () => {
 				candidates,
 			}),
 		).toMatchObject({ codec: VP9, scalabilityMode: "L2T3_KEY" });
+
 		expect(
 			await pickScreenCodec({
 				codecs: [VP8, H264],
@@ -268,11 +285,14 @@ describe("browserEncodingProbe", () => {
 			powerEfficient: true,
 			smooth: true,
 		}));
+
 		vi.stubGlobal("navigator", { mediaCapabilities: { encodingInfo } });
+
 		expect(await browserEncodingProbe("video/VP9", TARGET, "L1T3")).toEqual({
 			supported: true,
 			powerEfficient: true,
 		});
+
 		expect(encodingInfo).toHaveBeenCalledWith({
 			type: "webrtc",
 			video: {
@@ -288,9 +308,11 @@ describe("browserEncodingProbe", () => {
 
 	it("reports nothing when the probe is missing or fails", async () => {
 		vi.stubGlobal("navigator", {});
+
 		expect(await browserEncodingProbe("video/VP8", TARGET, undefined)).toBe(
 			undefined,
 		);
+
 		vi.stubGlobal("navigator", {
 			mediaCapabilities: {
 				encodingInfo: async () => {
@@ -298,6 +320,7 @@ describe("browserEncodingProbe", () => {
 				},
 			},
 		});
+
 		expect(await browserEncodingProbe("video/VP8", TARGET, undefined)).toBe(
 			undefined,
 		);

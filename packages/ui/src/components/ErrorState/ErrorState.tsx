@@ -27,41 +27,55 @@ export const ErrorState = (props: ErrorStateProps) => {
 	const actions = createSlot(() => props.actions);
 	const report = createSlot(() => props.report);
 	const [pending, setPending] = createSignal(false);
-	const busy = () => !!props.retrying || pending();
+
+	const busy = () => {
+		return !!props.retrying || pending();
+	};
+
 	const retry = () => {
 		if (busy() || !props.onRetry) return;
+
 		const result = props.onRetry();
+
 		if (!(result instanceof Promise)) return;
+
 		setPending(true);
+
 		void result.then(
 			() => setPending(false),
 			() => setPending(false),
 		);
 	};
-	const retryButton = (block: boolean) => (
-		<Show when={props.onRetry}>
-			<Button
-				block={block}
-				variant="secondary"
-				loading={busy()}
-				onClick={retry}
-			>
-				{props.retryLabel ?? "Try again"}
-			</Button>
-		</Show>
-	);
-	const code = () => (
-		<Show when={props.code}>
-			{(value) => (
-				<span
-					data-error-code=""
-					class="mt-1 block font-mono text-xs text-muted-foreground"
+
+	const retryButton = (block: boolean) => {
+		return (
+			<Show when={props.onRetry}>
+				<Button
+					block={block}
+					variant="secondary"
+					loading={busy()}
+					onClick={retry}
 				>
-					{`Error code: ${value()}`}
-				</span>
-			)}
-		</Show>
-	);
+					{props.retryLabel ?? "Try again"}
+				</Button>
+			</Show>
+		);
+	};
+
+	const code = () => {
+		return (
+			<Show when={props.code}>
+				{(value) => (
+					<span
+						data-error-code=""
+						class="mt-1 block font-mono text-xs text-muted-foreground"
+					>
+						{`Error code: ${value()}`}
+					</span>
+				)}
+			</Show>
+		);
+	};
 
 	return (
 		<Show

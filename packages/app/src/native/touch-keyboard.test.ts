@@ -8,6 +8,7 @@ describe("createAndroidRestart", () => {
 	it("calls the window bridge", () => {
 		const restartInput = vi.fn();
 		const restart = createAndroidRestart(() => ({ restartInput }));
+
 		expect(restart()).toBe(true);
 		expect(restartInput).toHaveBeenCalledOnce();
 	});

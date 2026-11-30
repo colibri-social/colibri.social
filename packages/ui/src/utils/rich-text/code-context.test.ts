@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { codeContextAt } from "./code-context";
 
-const at = (text: string, index: number) => codeContextAt(text, index);
-const atEnd = (text: string) => codeContextAt(text, text.length);
+const at = (text: string, index: number) => {
+	return codeContextAt(text, index);
+};
+
+const atEnd = (text: string) => {
+	return codeContextAt(text, text.length);
+};
 
 describe("codeContextAt", () => {
 	it("treats an unclosed fence as a code block up to the end of the text", () => {

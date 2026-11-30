@@ -29,6 +29,7 @@ const disposalGif = (firstDisposal: number) => {
 	const transparentWithDot = new Uint8Array(4);
 
 	transparentWithDot[0] = 2;
+
 	encoder.writeFrame(new Uint8Array(4).fill(1), 2, 2, {
 		palette,
 		delay: 100,
@@ -36,6 +37,7 @@ const disposalGif = (firstDisposal: number) => {
 		transparentIndex: 0,
 		dispose: firstDisposal,
 	});
+
 	encoder.writeFrame(transparentWithDot, 2, 2, {
 		palette,
 		delay: 100,
@@ -43,6 +45,7 @@ const disposalGif = (firstDisposal: number) => {
 		transparentIndex: 0,
 		dispose: 1,
 	});
+
 	encoder.finish();
 
 	return encoder.bytes();
@@ -146,12 +149,14 @@ describe("script animation decoder", () => {
 		const delays = Array.from(decodeGif(stripPartGif(2), 300).frames).map(
 			(frame) => frameDelayMs(frame.delayMs * 1000),
 		);
+
 		const timeline = frameTimeline(delays);
 		const canvasStarts = [1_000, 1_437];
 		let elapsedClocksDisagree = false;
 
 		for (let now = 1_500; now < 1_500 + timeline.loopMs * 2; now += 7) {
 			const [first, second] = canvasStarts.map(() => frameAt(timeline, now));
+
 			const [firstElapsed, secondElapsed] = canvasStarts.map((start) =>
 				frameAt(timeline, now - start),
 			);

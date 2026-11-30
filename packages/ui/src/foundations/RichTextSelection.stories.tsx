@@ -9,6 +9,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const VALUE = build([
@@ -26,17 +27,23 @@ export const FullWidthWithUndraggableLinks: Story = {
 	play: async ({ canvasElement }) => {
 		const content = within(canvasElement).getByTestId("content");
 		const style = getComputedStyle(content);
+
 		await expect(style.display).toBe("block");
 		await expect(style.userSelect).toBe("text");
+
 		const frame = content.parentElement as HTMLElement;
+
 		const inner =
 			frame.clientWidth -
 			Number.parseFloat(getComputedStyle(frame).paddingLeft) -
 			Number.parseFloat(getComputedStyle(frame).paddingRight);
+
 		await expect(content.getBoundingClientRect().width).toBeCloseTo(inner, 0);
 
 		const link = content.querySelector("a");
+
 		if (!link) throw new Error("link missing");
+
 		await expect(
 			getComputedStyle(link).getPropertyValue("-webkit-user-drag"),
 		).toBe("none");

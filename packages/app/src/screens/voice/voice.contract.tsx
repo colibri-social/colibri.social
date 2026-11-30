@@ -76,27 +76,40 @@ export const voiceScreen = defineContract({
 		const pinned = createMemo<VoiceCall | undefined>(() => {
 			const space = args.space;
 			const slug = args.channel;
+
 			if (!space || !slug) return undefined;
+
 			const community = data.spaceByKey(space);
+
 			const view = community
 				? data.space(community).channelBySlug(slug)
 				: undefined;
+
 			return view ? { space, channel: view.space } : undefined;
 		});
-		const isPinned = () => !!args.channel;
+
+		const isPinned = () => {
+			return !!args.channel;
+		};
 
 		const liveMode = (): VoiceMode | undefined => {
 			if (isPinned()) {
 				const current = pinned();
+
 				if (!current) return undefined;
+
 				return voice.current()?.channel === current.channel ? "call" : "prompt";
 			}
+
 			if (voicePrompt()) return "prompt";
 			if (voice.current() && voice.expanded()) return "call";
+
 			return undefined;
 		};
+
 		const liveTarget = (): VoiceCall | undefined => {
 			if (isPinned()) return pinned();
+
 			return liveMode() === "prompt" ? voicePrompt() : voice.current();
 		};
 
@@ -105,39 +118,66 @@ export const voiceScreen = defineContract({
 		>((previous) => {
 			const mode = liveMode();
 			const target = liveTarget();
+
 			return mode && target ? { mode, target } : previous;
 		});
 
-		const open = () => liveMode() !== undefined;
-		const joined = () => shown()?.mode === "call";
-		const target = () => shown()?.target;
+		const open = () => {
+			return liveMode() !== undefined;
+		};
+
+		const joined = () => {
+			return shown()?.mode === "call";
+		};
+
+		const target = () => {
+			return shown()?.target;
+		};
 
 		const community = createMemo(() => {
 			const current = target();
+
 			return current ? data.spaceByKey(current.space) : undefined;
 		});
+
 		const channel = createMemo(() => {
 			const current = target();
 			const space = community();
+
 			if (!current || !space) return undefined;
+
 			return data.space(space).channelBySlug(skeyOf(current.channel));
 		});
-		const name = () => channel()?.name ?? VOICE_COPY.fallbackName;
-		const chatAvailable = () =>
-			voiceChatAvailable(data, community(), channel());
+
+		const name = () => {
+			return channel()?.name ?? VOICE_COPY.fallbackName;
+		};
+
+		const chatAvailable = () => {
+			return voiceChatAvailable(data, community(), channel());
+		};
+
 		const canJoin = () => {
 			const current = channel();
+
 			return !current || canJoinVoice(current);
 		};
-		const emptyText = () =>
-			canJoin() ? VOICE_COPY.empty : VOICE_COPY.emptyLocked;
+
+		const emptyText = () => {
+			return canJoin() ? VOICE_COPY.empty : VOICE_COPY.emptyLocked;
+		};
+
 		const participants = () => {
 			const current = target();
+
 			return current ? voice.participants(current.channel) : [];
 		};
+
 		const tiles = (): VoiceTileData[] => {
 			const current = target();
+
 			if (!current || !joined()) return participants();
+
 			return callTiles({
 				participants: participants(),
 				videos: voice.videos(),
@@ -145,17 +185,26 @@ export const voiceScreen = defineContract({
 				view: data.preferences.client().voiceView,
 			});
 		};
+
 		const platform = usePlatform();
 		const memberMenu = useMemberMenu();
+
 		const memberMenuFor = (did: string, element: JSX.Element) => {
 			const space = target()?.space;
+
 			if (!space || platform() !== "desktop") return element;
+
 			return memberMenu.contextMenu(did, space, element, "contents");
 		};
+
 		const tileMenuFor = (tile: VoiceTileData, element: JSX.Element) => {
 			if (tile.kind !== "screen") return memberMenuFor(tile.id, element);
 			if (platform() !== "desktop") return element;
-			const menu = () => streamVolumeMenu(data, tile.id);
+
+			const menu = () => {
+				return streamVolumeMenu(data, tile.id);
+			};
+
 			return (
 				<MemberContextMenu
 					name={tile.name}
@@ -167,45 +216,68 @@ export const voiceScreen = defineContract({
 				</MemberContextMenu>
 			);
 		};
+
 		const openMemberMenu = (did: string) => {
 			const space = target()?.space;
+
 			if (!space || platform() === "desktop") return;
+
 			close();
 			memberMenu.open(did, space);
 		};
+
 		const strip = voiceStripPrefs();
 		const [stripHeight, setStripHeight] = createSignal(strip.height());
+
 		const commitStripHeight = (height: number) => {
 			setStripHeight(height);
 			strip.setHeight(height);
 		};
-		const canManage = () => canInSpace(community(), "channel.update");
+
+		const canManage = () => {
+			return canInSpace(community(), "channel.update");
+		};
 
 		const guestTarget = () => {
 			const current = liveTarget();
 			const space = current ? data.spaceByKey(current.space) : undefined;
+
 			if (!current || !space) return undefined;
+
 			return data.space(space).isGuestChannel(current.channel)
 				? current
 				: undefined;
 		};
+
 		let lastGuest: VoiceCall | undefined;
+
 		createEffect(() => {
 			const guest = guestTarget();
+
 			if (guest) {
 				lastGuest = guest;
+
 				return;
 			}
+
 			const gone = lastGuest;
+
 			if (!gone) return;
+
 			lastGuest = undefined;
+
 			const space = data.spaceByKey(gone.space);
+
 			const listed =
 				!!space && !!data.space(space).channelBySlug(skeyOf(gone.channel));
+
 			if (listed) return;
+
 			untrack(() => {
 				if (voicePrompt()?.channel === gone.channel) closeVoicePrompt();
+
 				const top = stack.top();
+
 				if (
 					isPinned() &&
 					top?.kind === "chat" &&
@@ -216,19 +288,25 @@ export const voiceScreen = defineContract({
 				}
 			});
 		});
-		const profileSheet = useProfileSheet();
-		const openParticipant = (did: string) =>
-			profileSheet.open(did, target()?.space);
 
-		const close = () =>
-			batch(() => {
+		const profileSheet = useProfileSheet();
+
+		const openParticipant = (did: string) => {
+			return profileSheet.open(did, target()?.space);
+		};
+
+		const close = () => {
+			return batch(() => {
 				closeVoicePrompt();
 				voice.collapse();
 			});
+		};
 
 		const join = () => {
 			const current = isPinned() ? pinned() : voicePrompt();
+
 			if (!current || !canJoin()) return;
+
 			batch(() => {
 				voice.join(current, { muted: joinMuted() });
 				closeVoicePrompt();
@@ -236,23 +314,32 @@ export const voiceScreen = defineContract({
 			});
 		};
 
-		const leave = () => voice.leave();
+		const leave = () => {
+			return voice.leave();
+		};
 
 		const afterClose = (run: (current: VoiceCall) => void) => {
 			const current = target();
+
 			if (!current) return;
+
 			close();
 			void whenOverlaysClosed().then(() => run(current));
 		};
 
-		const chatOpen = () =>
-			desktop ? desktop.voiceChatOpen() && chatAvailable() : undefined;
+		const chatOpen = () => {
+			return desktop ? desktop.voiceChatOpen() && chatAvailable() : undefined;
+		};
+
 		const openChat = () => {
 			if (!chatAvailable()) return;
+
 			if (isPinned() && desktop) {
 				desktop.setVoiceChatOpen(!desktop.voiceChatOpen());
+
 				return;
 			}
+
 			afterClose((current) =>
 				stack.push({
 					kind: "chat",
@@ -263,8 +350,8 @@ export const voiceScreen = defineContract({
 			);
 		};
 
-		const openSettings = () =>
-			afterClose((current) =>
+		const openSettings = () => {
+			return afterClose((current) =>
 				stack.push({
 					kind: "admin",
 					space: current.space,
@@ -272,6 +359,7 @@ export const voiceScreen = defineContract({
 					id: skeyOf(current.channel),
 				}),
 			);
+		};
 
 		return {
 			open,

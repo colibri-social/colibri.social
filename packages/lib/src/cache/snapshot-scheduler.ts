@@ -32,8 +32,11 @@ export const createSnapshotScheduler = <T, H>(options: {
 			options.clock.clearTimer(timer);
 			timer = undefined;
 		}
+
 		const queued = pending;
+
 		if (queued === undefined) return;
+
 		pending = undefined;
 		lastWriteAt = options.clock.now();
 		options.write(queued);
@@ -41,11 +44,15 @@ export const createSnapshotScheduler = <T, H>(options: {
 
 	const schedule = (payload: T): void => {
 		pending = payload;
+
 		if (options.clock.now() - lastWriteAt >= options.maxIntervalMs) {
 			flush();
+
 			return;
 		}
+
 		if (timer !== undefined) options.clock.clearTimer(timer);
+
 		timer = options.clock.setTimer(flush, options.debounceMs);
 	};
 

@@ -10,6 +10,7 @@ describe("redactText", () => {
 
 	it("removes JWTs anywhere in the text", () => {
 		const jwt = "eyJhbGciOi.eyJzdWIiOi.sig";
+
 		expect(redactText(`token=${jwt} rest`)).toBe("token=[redacted] rest");
 	});
 
@@ -59,6 +60,7 @@ describe("redactData", () => {
 
 	it("stops recursing at a bounded depth", () => {
 		const deep = { a: { b: { c: { d: { e: 1 } } } } };
+
 		expect(redactData(deep)).toEqual({ a: { b: { c: { d: {} } } } });
 	});
 

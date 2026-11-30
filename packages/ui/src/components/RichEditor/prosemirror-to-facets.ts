@@ -16,6 +16,7 @@ export type ParsedText = {
 	facets: Array<ColibriRichTextFacet>;
 	suppressedEmbeds: string[];
 };
+
 type DocContent =
 	| ReturnType<Editor["getJSON"]>["content"]
 	| (NodeType<any, any, any, any> | TextType<MarkType<any, any>>)[];
@@ -93,19 +94,23 @@ const docToSource = (
 
 	const walk = (items: DocContent): void => {
 		let previousBlock = false;
+
 		for (const item of items) {
 			const isBlockLevelItem =
 				item.type !== "text" &&
 				item.type !== "hardBreak" &&
 				item.type !== "mention" &&
 				item.type !== "emoji";
+
 			if (isBlockLevelItem) {
 				if (previousBlock) source += "\n";
+
 				previousBlock = true;
 			}
 
 			if (item.type === "hardBreak") {
 				source += "\n";
+
 				continue;
 			}
 
@@ -115,6 +120,7 @@ const docToSource = (
 
 				if (mention.attrs.type === "member") {
 					source += `@${mention.attrs.label}`;
+
 					atoms.push({
 						start,
 						end: source.length,
@@ -127,6 +133,7 @@ const docToSource = (
 					});
 				} else if (mention.attrs.type === "channel") {
 					source += `#${mention.attrs.label}`;
+
 					atoms.push({
 						start,
 						end: source.length,
@@ -144,6 +151,7 @@ const docToSource = (
 					});
 				} else if (mention.attrs.type === "bridged") {
 					source += `@${mention.attrs.label}`;
+
 					atoms.push({
 						start,
 						end: source.length,
@@ -158,6 +166,7 @@ const docToSource = (
 					});
 				} else if (mention.attrs.type === "role") {
 					source += `@${mention.attrs.label}`;
+
 					atoms.push({
 						start,
 						end: source.length,
@@ -170,6 +179,7 @@ const docToSource = (
 					});
 				} else if (mention.attrs.type === "customEmoji") {
 					source += mention.attrs.label;
+
 					atoms.push({
 						start,
 						end: source.length,
@@ -183,6 +193,7 @@ const docToSource = (
 					});
 				} else if (mention.attrs.type === "time") {
 					source += mention.attrs.label;
+
 					atoms.push({
 						start,
 						end: source.length,
@@ -204,13 +215,17 @@ const docToSource = (
 			if (item.type === "emoji") {
 				const name = (item as unknown as { attrs: { name: string } }).attrs
 					.name;
+
 				const emojiItem = shortcodeToEmoji(name, TIPTAP_EMOJIS);
+
 				source += emojiItem?.emoji ?? `:${name}:`;
+
 				continue;
 			}
 
 			if (item.type === "text") {
 				source += (item as unknown as TextType).text;
+
 				continue;
 			}
 
@@ -221,6 +236,7 @@ const docToSource = (
 	};
 
 	walk(content);
+
 	return { source, atoms };
 };
 
@@ -228,6 +244,7 @@ export const proseMirrorToFacets = (
 	json: ReturnType<Editor["getJSON"]>,
 ): ParsedText => {
 	const { source, atoms } = docToSource(json.content);
+
 	const parsed = parseMarkdown(source, atoms, {
 		...MARKDOWN_LINK_POLICY,
 		autolink: true,

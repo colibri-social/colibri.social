@@ -16,6 +16,7 @@ const meta = {
 } satisfies Meta<typeof UnsavedChangesBar>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const FIELDS = ["Name", "Pronouns", "Website", "Location", "Bio", "Team"];
@@ -25,7 +26,11 @@ const SettingsForm = (props: { platform: UnsavedChangesBarPlatform }) => {
 	const [name, setName] = createSignal(saved());
 	const [saving, setSaving] = createSignal(false);
 	const [attention, setAttention] = createSignal(0);
-	const dirty = () => name() !== saved();
+
+	const dirty = () => {
+		return name() !== saved();
+	};
+
 	const save = async () => {
 		setSaving(true);
 		await new Promise((resolve) => setTimeout(resolve, 300));
@@ -33,10 +38,12 @@ const SettingsForm = (props: { platform: UnsavedChangesBarPlatform }) => {
 		setSaving(false);
 		setAttention(0);
 	};
+
 	const cancel = () => {
 		setName(saved());
 		setAttention(0);
 	};
+
 	return (
 		<div
 			data-story-scroll=""
@@ -69,64 +76,85 @@ const SettingsForm = (props: { platform: UnsavedChangesBarPlatform }) => {
 	);
 };
 
-const bar = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>("[data-unsaved-changes-bar]");
+const bar = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-unsaved-changes-bar]");
+};
 
-const scroller = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>("[data-story-scroll]") as HTMLElement;
+const scroller = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-story-scroll]") as HTMLElement;
+};
 
-const overlaps = (a: DOMRect, b: DOMRect) =>
-	a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5;
+const overlaps = (a: DOMRect, b: DOMRect) => {
+	return a.bottom > b.top + 0.5 && a.top < b.bottom - 0.5;
+};
 
 const playForm = async (canvasElement: HTMLElement) => {
 	const canvas = within(canvasElement);
+
 	expect(bar(canvasElement)?.dataset.visible).toBeUndefined();
 	expect(bar(canvasElement)?.hasAttribute("inert")).toBe(true);
 	expect(canvas.queryByText(UNSAVED_CHANGES_TEXT)).toBeNull();
 
 	const name = canvas.getByLabelText("Name");
+
 	await userEvent.clear(name);
 	await userEvent.type(name, "Colibri HQ");
+
 	await waitFor(() =>
 		expect(bar(canvasElement)?.dataset.visible).toBeDefined(),
 	);
+
 	expect(canvas.getByText(UNSAVED_CHANGES_TEXT)).toBeVisible();
 
 	await userEvent.click(canvas.getByRole("button", { name: "Try to leave" }));
+
 	await waitFor(() =>
 		expect(bar(canvasElement)?.dataset.attention).toBeDefined(),
 	);
 
 	await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+
 	await waitFor(() =>
 		expect(bar(canvasElement)?.dataset.visible).toBeUndefined(),
 	);
+
 	expect(name).toHaveValue("Colibri");
 
 	await userEvent.type(name, " Social");
+
 	await waitFor(() =>
 		expect(bar(canvasElement)?.dataset.visible).toBeDefined(),
 	);
+
 	await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+
 	await waitFor(() =>
 		expect(bar(canvasElement)?.dataset.visible).toBeUndefined(),
 	);
+
 	expect(name).toHaveValue("Colibri Social");
 
 	await userEvent.type(name, "!");
+
 	await waitFor(() =>
 		expect(bar(canvasElement)?.dataset.visible).toBeDefined(),
 	);
+
 	const scroll = scroller(canvasElement);
+
 	scroll.scrollTop = scroll.scrollHeight;
+
 	await waitFor(() => {
 		const last = canvas
 			.getByRole("button", { name: "Try to leave" })
 			.getBoundingClientRect();
+
 		const card = bar(canvasElement)?.getBoundingClientRect();
+
 		expect(card).toBeDefined();
 		expect(overlaps(last, card as DOMRect)).toBe(false);
 	});
+
 	await expectNoLayoutIssues(scroll);
 };
 
@@ -157,10 +185,12 @@ export const Saving: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		expect(canvas.getByRole("button", { name: "Save" })).toHaveAttribute(
 			"aria-busy",
 			"true",
 		);
+
 		expect(canvas.getByRole("button", { name: "Cancel" })).toBeDisabled();
 		await expectNoLayoutIssues(canvasElement);
 	},

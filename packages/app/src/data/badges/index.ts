@@ -17,19 +17,25 @@ export type { BadgeProfile, BadgeStore } from "./store";
 
 const SNAPSHOT_KEY = "colibri:badge-definitions:v1";
 
-const isSnapshot = (value: unknown): value is DefinitionSnapshot =>
-	typeof value === "object" &&
-	value !== null &&
-	Array.isArray((value as DefinitionSnapshot).definitions) &&
-	typeof (value as DefinitionSnapshot).ts === "number";
+const isSnapshot = (value: unknown): value is DefinitionSnapshot => {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		Array.isArray((value as DefinitionSnapshot).definitions) &&
+		typeof (value as DefinitionSnapshot).ts === "number"
+	);
+};
 
 const stores = new WeakMap<DataSource, BadgeStore>();
 
 export const badgeStoreFor = (source: DataSource): BadgeStore => {
 	const existing = stores.get(source);
+
 	if (existing) return existing;
+
 	const transport = source.labeler ?? emptyLabeler;
 	const persisted = transport !== emptyLabeler;
+
 	const store = createBadgeStore({
 		transport,
 		fallbacks: FALLBACK_BADGE_DEFINITIONS,
@@ -37,7 +43,9 @@ export const badgeStoreFor = (source: DataSource): BadgeStore => {
 		readSnapshot: persisted
 			? () => {
 					const stored = readStoredJSON(SNAPSHOT_KEY, isSnapshot);
+
 					if (!stored) return undefined;
+
 					return {
 						ts: stored.ts,
 						definitions: parseDefinitions({
@@ -50,8 +58,12 @@ export const badgeStoreFor = (source: DataSource): BadgeStore => {
 			? (snapshot) => writeStoredJSON(SNAPSHOT_KEY, snapshot)
 			: undefined,
 	});
+
 	stores.set(source, store);
+
 	return store;
 };
 
-export const useBadges = () => badgeStoreFor(useData().source);
+export const useBadges = () => {
+	return badgeStoreFor(useData().source);
+};

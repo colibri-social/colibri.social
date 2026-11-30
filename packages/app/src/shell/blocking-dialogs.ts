@@ -8,7 +8,9 @@ const [queue, setQueue] = createSignal<Entries>([]);
 const toggle = (update: typeof setClaims, id: symbol, active: boolean) => {
 	update((entries) => {
 		const present = entries.includes(id);
+
 		if (active === present) return entries;
+
 		return active ? [...entries, id] : entries.filter((entry) => entry !== id);
 	});
 };

@@ -22,6 +22,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 const value = build([
@@ -39,6 +40,7 @@ const Demo = (props: {
 	const [profile, setProfile] = createSignal<Member>();
 	const [anchor, setAnchor] = createSignal<HTMLElement>();
 	const [profileOpen, setProfileOpen] = createSignal(false);
+
 	const resolvers: RichTextResolvers = {
 		platform: props.platform,
 		role: (rkey) =>
@@ -52,7 +54,9 @@ const Demo = (props: {
 				members={props.members}
 				onOpenMember={(member, event) => {
 					props.onOpenMember(member);
+
 					if (!props.profiles) return;
+
 					setAnchor(event.currentTarget as HTMLElement);
 					setProfile(member);
 					setProfileOpen(true);
@@ -62,6 +66,7 @@ const Demo = (props: {
 			</RoleMention>
 		),
 	};
+
 	return (
 		<div class="p-4">
 			<RichTextProvider value={resolvers}>
@@ -89,30 +94,42 @@ const Demo = (props: {
 
 const hoverBackgrounds = (element: HTMLElement) => {
 	const found: string[] = [];
+
 	for (const sheet of Array.from(document.styleSheets)) {
 		let rules: CSSRuleList;
+
 		try {
 			rules = sheet.cssRules;
 		} catch {
 			continue;
 		}
+
 		const queue = Array.from(rules);
+
 		while (queue.length > 0) {
 			const rule = queue.shift();
+
 			if (rule && "cssRules" in rule && !(rule instanceof CSSStyleRule)) {
 				queue.push(...Array.from((rule as CSSGroupingRule).cssRules));
+
 				continue;
 			}
+
 			if (!(rule instanceof CSSStyleRule)) continue;
 			if (!rule.selectorText.includes(":hover")) continue;
+
 			const background = rule.style.backgroundColor;
+
 			if (!background) continue;
+
 			try {
-				if (element.matches(rule.selectorText.replace(/(?<!\\):hover/g, "")))
+				if (element.matches(rule.selectorText.replace(/(?<!\\):hover/g, ""))) {
 					found.push(background);
+				}
 			} catch {}
 		}
 	}
+
 	return found;
 };
 
@@ -137,41 +154,56 @@ export const Desktop: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		await openChip(canvasElement);
+
 		const popover = await screen.findByRole("dialog", {
 			name: "Moderators members",
 		});
+
 		await expect(popover.offsetWidth).toBe(320);
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await expectNoLayoutIssues(popover);
 		await expect(popover).toHaveTextContent(/\d+ members · \d+ online/);
+
 		const first = popover.querySelector<HTMLElement>("[data-member-row]");
+
 		if (!first) throw new Error("No member rows");
+
 		await expect(hoverBackgrounds(first)).toContain("var(--popover-highlight)");
 		await userEvent.click(first);
 		await expect(args.onOpenMember).toHaveBeenCalledOnce();
+
 		const profile = await screen.findByRole("dialog", { name: /'s profile$/ });
+
 		await waitFor(() => {
 			const row = first.getBoundingClientRect();
 			const box = profile.getBoundingClientRect();
+
 			expect(Math.abs(box.top - row.top)).toBeLessThan(2);
 			expect(box.left).toBeGreaterThanOrEqual(row.right);
 		});
+
 		await expect(popover).toBeInTheDocument();
 		await expect(first.isConnected).toBe(true);
 		await userEvent.click(profile);
+
 		await expect(
 			screen.getByRole("dialog", { name: "Moderators members" }),
 		).toBeVisible();
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: /'s profile$/ }),
 			).not.toBeInTheDocument(),
 		);
+
 		await expect(
 			screen.getByRole("dialog", { name: "Moderators members" }),
 		).toBeVisible();
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Moderators members" }),
@@ -190,12 +222,15 @@ export const DesktopManyMembers: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await openChip(canvasElement);
+
 		const popover = await screen.findByRole("dialog", {
 			name: "Moderators members",
 		});
+
 		await waitFor(() =>
 			expect(popover.getBoundingClientRect().height).toBeLessThanOrEqual(420),
 		);
+
 		await expect(popover).toHaveTextContent("400 members");
 	},
 };
@@ -211,25 +246,35 @@ export const Mobile: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		await openChip(canvasElement);
+
 		const drawer = await screen.findByRole("dialog", {
 			name: "Moderators members",
 		});
+
 		await waitFor(() => expect(drawer).toBeVisible());
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		await expectNoLayoutIssues(drawer);
+
 		const header = drawer.querySelector<HTMLElement>(
 			"[data-role-mention-header]",
 		);
+
 		if (!header) throw new Error("Missing header");
+
 		const box = drawer.getBoundingClientRect();
 		const inner = header.getBoundingClientRect();
+
 		await expect(Math.round(inner.left - box.left)).toBe(16);
 		await expect(inner.top - box.top).toBeGreaterThanOrEqual(16);
+
 		await expect(
 			document.activeElement?.closest("[data-member-row]"),
 		).toBeNull();
+
 		const first = drawer.querySelector<HTMLElement>("[data-member-row]");
+
 		if (!first) throw new Error("No member rows");
+
 		await userEvent.click(first);
 		await expect(args.onOpenMember).toHaveBeenCalledOnce();
 	},
@@ -240,9 +285,11 @@ export const Loading: Story = {
 	render: (args) => <Demo platform="mobile" onOpenMember={args.onOpenMember} />,
 	play: async ({ canvasElement }) => {
 		await openChip(canvasElement);
+
 		const drawer = await screen.findByRole("dialog", {
 			name: "Moderators members",
 		});
+
 		await waitFor(() =>
 			expect(
 				drawer.querySelectorAll("[aria-hidden='true']").length,

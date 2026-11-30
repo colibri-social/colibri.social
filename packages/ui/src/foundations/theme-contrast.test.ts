@@ -42,9 +42,11 @@ describe("parseColor", () => {
 		expect(parseColor("#fff")).toEqual([255, 255, 255, 1]);
 		expect(parseColor("#08080880")).toEqual([8, 8, 8, 128 / 255]);
 		expect(parseColor("rgb(0 0 0 / 0.1)")).toEqual([0, 0, 0, 0.1]);
+
 		expect(parseColor("rgba(255, 255, 255, 0.08)")).toEqual([
 			255, 255, 255, 0.08,
 		]);
+
 		expect(parseColor("rgb(8, 8, 8)")).toEqual([8, 8, 8, 1]);
 		expect(parseColor("rgb(100% 0% 0% / 50%)")).toEqual([255, 0, 0, 0.5]);
 	});
@@ -60,13 +62,16 @@ describe("contrastBetween", () => {
 	it("matches the WCAG reference values", () => {
 		const white = parseColor("#ffffff");
 		const black = parseColor("#000000");
+
 		if (!white || !black) throw new Error("unreachable");
+
 		expect(contrastBetween(white, black)).toBeCloseTo(21, 5);
 		expect(contrastBetween(white, white)).toBeCloseTo(1, 5);
 	});
 
 	it("composites translucent layers before measuring", () => {
 		const half = composite([0, 0, 0, 0.5], [255, 255, 255, 1]);
+
 		expect(half[0]).toBeCloseTo(127.5, 5);
 		expect(half[3]).toBe(1);
 	});
@@ -103,6 +108,7 @@ describe("light elevation parity", () => {
 	)("%s steps at least as far as in dark", (_, pair) => {
 		const dark = pairRatio(themes.dark, pair);
 		const light = pairRatio(themes.light, pair);
+
 		expect(light).toBeGreaterThan(1);
 		expect(light).toBeGreaterThanOrEqual(dark * PARITY_TOLERANCE);
 	});
@@ -111,8 +117,11 @@ describe("light elevation parity", () => {
 describe.each(THEMES)("%s name colors", (theme) => {
 	it.each(USER_COLORS)("keeps %s readable on every surface", (color) => {
 		const readable = readableUserColor(color, theme);
+
 		if (!readable) throw new Error(color);
+
 		const tokens = { ...themes[theme], "name-color": readable };
+
 		for (const surface of SURFACES) {
 			expect(
 				pairRatio(tokens, { foreground: "name-color", background: surface }),

@@ -26,14 +26,17 @@ export type UnsavedFormOptions = {
 
 export const createUnsavedForm = (options: UnsavedFormOptions): UnsavedForm => {
 	const [attention, setAttention] = createSignal(0);
+
 	createEffect(() => {
 		if (!options.dirty()) setAttention(0);
 	});
+
 	useUnsavedChanges({
 		depth: options.depth,
 		dirty: () => options.dirty() && !options.saving(),
 		onBlocked: () => setAttention((count) => count + 1),
 	});
+
 	return {
 		dirty: options.dirty,
 		saving: options.saving,
@@ -42,23 +45,26 @@ export const createUnsavedForm = (options: UnsavedFormOptions): UnsavedForm => {
 		save: () => void options.save(),
 		cancel: () => {
 			if (options.saving()) return;
+
 			options.reset();
 		},
 	};
 };
 
-export const UnsavedBar = (props: { form: UnsavedForm | undefined }) => (
-	<Show when={props.form}>
-		{(form) => (
-			<UnsavedChangesBar
-				platform={usePlatform()()}
-				visible={form().dirty() || form().saving()}
-				saving={form().saving()}
-				saveDisabled={form().saveDisabled()}
-				attention={form().attention()}
-				onCancel={form().cancel}
-				onSave={form().save}
-			/>
-		)}
-	</Show>
-);
+export const UnsavedBar = (props: { form: UnsavedForm | undefined }) => {
+	return (
+		<Show when={props.form}>
+			{(form) => (
+				<UnsavedChangesBar
+					platform={usePlatform()()}
+					visible={form().dirty() || form().saving()}
+					saving={form().saving()}
+					saveDisabled={form().saveDisabled()}
+					attention={form().attention()}
+					onCancel={form().cancel}
+					onSave={form().save}
+				/>
+			)}
+		</Show>
+	);
+};

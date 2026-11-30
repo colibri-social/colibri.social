@@ -64,6 +64,7 @@ export const connectionCardTitle = (
 	secondsLeft?: number,
 ) => {
 	if (state === "offline") return "You're offline";
+
 	if (state === "restarting") {
 		const minutes = minutesLeft(secondsLeft);
 
@@ -71,8 +72,10 @@ export const connectionCardTitle = (
 			? "Restarting for an update in under a minute"
 			: `Restarting for an update in ${shortDuration(minutes)}`;
 	}
+
 	if (state === "readOnly") return "Changes are on hold";
 	if (state === "unreachable") return "Can't connect right now";
+
 	return "Reconnecting";
 };
 
@@ -81,13 +84,21 @@ export const connectionCardDescription = (
 	secondsLeft: number | undefined,
 ) => {
 	if (state === "offline") return "Colibri picks up when you're back";
-	if (state === "readOnly")
+
+	if (state === "readOnly") {
 		return "You can still read. Your changes go out once Colibri can save them again";
-	if (state === "restarting")
+	}
+
+	if (state === "restarting") {
 		return "You may lose the connection for a few seconds";
-	if (state === "reconnecting")
+	}
+
+	if (state === "reconnecting") {
 		return "New messages show up once you're connected";
+	}
+
 	if (secondsLeft === undefined || secondsLeft <= 0) return "Trying again now";
+
 	return `Trying again in ${secondsLeft} s`;
 };
 
@@ -99,39 +110,61 @@ const createSecondsLeft = (
 	active: () => boolean,
 ) => {
 	const [now, setNow] = createSignal(Date.now());
+
 	createEffect(() => {
 		if (!active() || retryAt() === undefined) return;
+
 		setNow(Date.now());
+
 		const timer = setInterval(() => setNow(Date.now()), 250);
+
 		onCleanup(() => clearInterval(timer));
 	});
+
 	return () => {
 		const target = retryAt();
+
 		if (target === undefined) return undefined;
+
 		return Math.max(0, Math.ceil((target - now()) / 1000));
 	};
 };
 
 export const ConnectionCard = (props: ConnectionCardProps) => {
 	const titleId = createUniqueId();
-	const mobile = () => props.platform === "mobile";
-	const inset = () => CONNECTION_CARD_INSET[props.platform];
+
+	const mobile = () => {
+		return props.platform === "mobile";
+	};
+
+	const inset = () => {
+		return CONNECTION_CARD_INSET[props.platform];
+	};
+
 	const [shown, setShown] = createSignal(props.state);
+
 	createEffect(() => {
 		if (props.visible) setShown(props.state);
 	});
-	const unreachable = () => shown() === "unreachable";
+
+	const unreachable = () => {
+		return shown() === "unreachable";
+	};
+
 	const secondsLeft = createSecondsLeft(
 		() => (shown() === "restarting" ? props.deadline : props.retryAt),
 		() => props.visible && (unreachable() || shown() === "restarting"),
 	);
+
 	const title = createMemo(
 		() => props.title ?? connectionCardTitle(shown(), secondsLeft()),
 	);
+
 	const description = createMemo(
 		() =>
 			props.description ?? connectionCardDescription(shown(), secondsLeft()),
 	);
+
 	return (
 		<div
 			data-connection-card-slot=""

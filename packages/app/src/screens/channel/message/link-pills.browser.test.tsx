@@ -18,6 +18,7 @@ const linkFacet = (text: string, uri: string): Facet => {
 	const start = new TextEncoder().encode(
 		text.slice(0, text.indexOf(uri)),
 	).length;
+
 	return {
 		index: { byteStart: start, byteEnd: start + uri.length },
 		features: [
@@ -32,13 +33,19 @@ const linkFacet = (text: string, uri: string): Facet => {
 it("renders links into other Spaces as pills and locks the ones it can't open", async () => {
 	const { store, source } = await mount();
 	const other = store.communities.value()?.find((entry) => entry.did !== HQ);
+
 	if (!other) throw new Error("needs a second joined space");
+
 	const otherSpace = store.space(other);
+
 	await until(() => otherSpace.channels.value() !== undefined);
+
 	const target = otherSpace.channels
 		.value()
 		?.find((entry) => entry.viewer.canRead);
+
 	if (!target) throw new Error("needs a readable channel");
+
 	const slug = channelSlug(target);
 	const origin = location.origin;
 	const message = `${origin}/app/c/${other.did}/${TEXT}/${slug}/m/3kmsg`;
@@ -47,14 +54,21 @@ it("renders links into other Spaces as pills and locks the ones it can't open", 
 	const text = `Pills ${message} ${missing} ${stranger}`;
 
 	const hq = store.communities.value()?.find((entry) => entry.did === HQ);
+
 	if (!hq) throw new Error("hq missing");
+
 	const dev = store.space(hq).channelBySlug("dev");
+
 	if (!dev) throw new Error("dev missing");
+
 	const feed = store.channel(dev.space);
+
 	const author = feed
 		.messages()
 		.find((entry) => entry.author.did !== store.viewer.did)?.author.did;
+
 	if (!author) throw new Error("no other author");
+
 	source.simulateMessage({
 		author,
 		channel: feed.channel,
@@ -72,10 +86,13 @@ it("renders links into other Spaces as pills and locks the ones it can't open", 
 				"[data-facet-type='message']",
 			).length ?? 0) === 3,
 	);
+
 	const row = articleWithText(main(), "Pills") as HTMLElement;
+
 	const [ready, unreadable, unjoined] = Array.from(
 		row.querySelectorAll<HTMLElement>("[data-facet-type='message']"),
 	);
+
 	expect(ready?.getAttribute("data-space")).toBe(other.did);
 	expect(ready?.hasAttribute("data-locked")).toBe(false);
 	expect(ready?.textContent).toContain(`#${target.name}`);

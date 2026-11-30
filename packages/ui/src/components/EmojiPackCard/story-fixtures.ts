@@ -45,22 +45,26 @@ const WORDS = [
 	"zoom",
 ];
 
-const glyph = (fill: string, face: string) =>
-	`data:image/svg+xml,${encodeURIComponent(
+const glyph = (fill: string, face: string) => {
+	return `data:image/svg+xml,${encodeURIComponent(
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="${fill}"/><text x="24" y="29" font-size="13" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#111">${face}</text></svg>`,
 	)}`;
+};
 
-const fixtureEmoji = (index: number): EmojiPackCardEmoji => ({
-	id: `at://did:plc:lou/social.colibri.emoji/${index}`,
-	name: `${WORDS[index % WORDS.length]}_${Math.floor(index / WORDS.length) + 1}`,
-	src: glyph(
-		FILLS[index % FILLS.length] as string,
-		FACES[(index * 3) % FACES.length] as string,
-	),
-});
+const fixtureEmoji = (index: number): EmojiPackCardEmoji => {
+	return {
+		id: `at://did:plc:lou/social.colibri.emoji/${index}`,
+		name: `${WORDS[index % WORDS.length]}_${Math.floor(index / WORDS.length) + 1}`,
+		src: glyph(
+			FILLS[index % FILLS.length] as string,
+			FACES[(index * 3) % FACES.length] as string,
+		),
+	};
+};
 
-export const fixtureEmojis = (count: number) =>
-	Array.from({ length: count }, (_, index) => fixtureEmoji(index));
+export const fixtureEmojis = (count: number) => {
+	return Array.from({ length: count }, (_, index) => fixtureEmoji(index));
+};
 
 export const LOU = {
 	did: "did:plc:lou4colibri",

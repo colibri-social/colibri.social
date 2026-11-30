@@ -36,24 +36,32 @@ const APPVIEW_PAGE = new URL(
 	import.meta.url,
 );
 
-const mainOf = (doc: LexiconDoc) =>
-	doc.defs.main as LexXrpcQuery | LexXrpcProcedure;
+const mainOf = (doc: LexiconDoc) => {
+	return doc.defs.main as LexXrpcQuery | LexXrpcProcedure;
+};
 
-const docFor = (nsid: string) =>
-	LEXICON_DOCS.find((doc) => doc.id === nsid) as LexiconDoc | undefined;
+const docFor = (nsid: string) => {
+	return LEXICON_DOCS.find((doc) => doc.id === nsid) as LexiconDoc | undefined;
+};
 
 const collectRefs = (node: unknown, into: Array<string>): void => {
 	if (Array.isArray(node)) {
 		for (const item of node) collectRefs(item, into);
+
 		return;
 	}
+
 	if (!node || typeof node !== "object") return;
 
 	const record = node as Record<string, unknown>;
-	if (record.type === "ref" && typeof record.ref === "string")
+
+	if (record.type === "ref" && typeof record.ref === "string") {
 		into.push(record.ref);
-	if (record.type === "union" && Array.isArray(record.refs))
+	}
+
+	if (record.type === "union" && Array.isArray(record.refs)) {
 		for (const ref of record.refs) if (typeof ref === "string") into.push(ref);
+	}
 
 	for (const value of Object.values(record)) collectRefs(value, into);
 };
@@ -64,13 +72,16 @@ describe("lexicon documents", () => {
 
 		for (const doc of LEXICON_DOCS) {
 			const refs: Array<string> = [];
+
 			collectRefs(doc.defs, refs);
 
 			for (const raw of refs) {
 				const stripped = raw.replace(/^lex:/, "");
+
 				const uri = stripped.startsWith("#")
 					? `${doc.id}${stripped}`
 					: stripped;
+
 				if (!lexicon.getDef(uri)) unresolved.push(`${doc.id} → ${raw}`);
 			}
 		}
@@ -90,6 +101,7 @@ describe("lexicon documents", () => {
 	it("keep the schemaless exemptions honest", () => {
 		const stale = Object.keys(SCHEMALESS_METHODS).filter((id) => {
 			const doc = docFor(id);
+
 			return !doc || Boolean(mainOf(doc).output?.schema);
 		});
 
@@ -100,6 +112,7 @@ describe("lexicon documents", () => {
 describe("AppView reference page", () => {
 	it("places every method under exactly one rendered prefix", () => {
 		const prefixes = Object.values(XRPC_PREFIXES);
+
 		const misplaced = LEXICON_DOCS.filter(isXrpcMethod)
 			.filter((doc) => {
 				const owners = prefixes.filter((prefix) =>
@@ -115,6 +128,7 @@ describe("AppView reference page", () => {
 
 	it("renders every prefix exactly once", () => {
 		const page = readFileSync(APPVIEW_PAGE, "utf8");
+
 		const wrong = Object.keys(XRPC_PREFIXES).filter((key) => {
 			const uses = page.split(`<XRPCMethods prefix={XRPC_PREFIXES.${key}}`);
 

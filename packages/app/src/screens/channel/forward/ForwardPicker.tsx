@@ -74,30 +74,35 @@ export type ForwardPickerOptions = {
 	onOpen?: (place: ForwardPlace) => void;
 };
 
-const placeOf = (target: ForwardTarget): ForwardPlace => ({
-	space: target.space.did,
-	channel: target.skey,
-	channelType: target.channel.type,
-	...(target.thread ? { thread: skeyOf(target.thread.space) } : {}),
-});
+const placeOf = (target: ForwardTarget): ForwardPlace => {
+	return {
+		space: target.space.did,
+		channel: target.skey,
+		channelType: target.channel.type,
+		...(target.thread ? { thread: skeyOf(target.thread.space) } : {}),
+	};
+};
 
 const DISCARD_NOTE = "Your message won't be forwarded.";
 
 const EMPTY_NOTE: RichText = { text: "", facets: [] };
 
-const threadCount = (count: number) =>
-	`${count} ${count === 1 ? "thread" : "threads"}`;
+const threadCount = (count: number) => {
+	return `${count} ${count === 1 ? "thread" : "threads"}`;
+};
 
 const previewAttachments = (
 	attachments: readonly AttachmentView[] = [],
-): ForwardPreviewAttachment[] =>
-	attachments.map((attachment) => {
+): ForwardPreviewAttachment[] => {
+	return attachments.map((attachment) => {
 		const media = mediaKindOf(attachment.mimeType);
+
 		const kind = media
 			? media
 			: attachment.mimeType.toLowerCase().startsWith("audio/")
 				? "audio"
 				: "file";
+
 		return {
 			kind,
 			src: media === "image" || media === "gif" ? attachment.url : undefined,
@@ -105,6 +110,7 @@ const previewAttachments = (
 			spoiler: attachment.spoiler === true,
 		};
 	});
+};
 
 export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 	const [request, setRequest] = createSignal<ForwardRequest>();
@@ -114,7 +120,9 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 
 	const openPicker = (next: ForwardRequest) => {
 		setRequest(next);
+
 		const current = ++ticket;
+
 		void whenOverlaysClosed().then(() => {
 			if (current === ticket) setOpen(true);
 		});
@@ -123,34 +131,53 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 	const Sheet: Component = () => {
 		const data = useData();
 		const platform = usePlatform();
-		const desktop = () => platform() === "desktop";
+
+		const desktop = () => {
+			return platform() === "desktop";
+		};
+
 		const [query, setQuery] = createSignal("");
+
 		const [selected, setSelected] = createSignal<
 			ReadonlyMap<string, ForwardTarget>
 		>(new Map());
+
 		const [failed, setFailed] = createSignal<ReadonlySet<string>>(new Set());
 		const [note, setNote] = createSignal<RichText>(EMPTY_NOTE);
 		const [emojiOpen, setEmojiOpen] = createSignal(false);
 		const session = mediaSession();
 		let editor: RichEditorHandle | undefined;
 		const [sending, setSending] = createSignal(false);
+
 		const [expanded, setExpanded] = createSignal<ReadonlyMap<string, boolean>>(
 			new Map(),
 		);
+
 		const [requested, setRequested] = createSignal<ReadonlySet<string>>(
 			new Set(),
 		);
 
-		const searching = () => query().trim().replace(/^#/, "").length > 0;
-		const home = () => request()?.parent ?? request()?.channel;
+		const searching = () => {
+			return query().trim().replace(/^#/, "").length > 0;
+		};
+
+		const home = () => {
+			return request()?.parent ?? request()?.channel;
+		};
+
 		const fromSpace = () => {
 			const ref = request()?.channel;
+
 			return ref ? spaceAuthority(ref) : undefined;
 		};
-		const wantsThreads = (ref: SpaceRef, space: string) =>
-			ref === home() ||
-			requested().has(ref) ||
-			(searching() && space === fromSpace());
+
+		const wantsThreads = (ref: SpaceRef, space: string) => {
+			return (
+				ref === home() ||
+				requested().has(ref) ||
+				(searching() && space === fromSpace())
+			);
+		};
 
 		createEffect(
 			on(query, () => setExpanded(new Map<string, boolean>()), {
@@ -162,6 +189,7 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			forwardGroups(
 				(data.communities.value() ?? []).map((space) => {
 					const loaded = data.space(space);
+
 					return {
 						space,
 						channels: loaded.channels.value() ?? [],
@@ -169,9 +197,12 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 						threads: (channel) => {
 							if (!wantsThreads(channel.space, space.did)) {
 								const cached = data.cachedThreads(channel.space);
+
 								return cached ? { value: cached } : undefined;
 							}
+
 							const load = data.threadsOf(channel.space);
+
 							return {
 								value: load.value(),
 								loading: load.loading(),
@@ -183,19 +214,25 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 				request()?.channel,
 			),
 		);
+
 		const visible = createMemo(() => filterForwardGroups(groups(), query()));
+
 		const visibleBySpace = createMemo(
 			() =>
 				new Map<string, ForwardGroup>(
 					visible().map((group) => [group.space.did, group]),
 				),
 		);
-		const entryOf = (did: string, ref: string) =>
-			visibleBySpace()
+
+		const entryOf = (did: string, ref: string) => {
+			return visibleBySpace()
 				.get(did)
 				?.channels.find((entry) => entry.target.key === ref);
-		const threadOf = (entry: ForwardChannelGroup, ref: string) =>
-			entry.threads.find((thread) => thread.key === ref);
+		};
+
+		const threadOf = (entry: ForwardChannelGroup, ref: string) => {
+			return entry.threads.find((thread) => thread.key === ref);
+		};
 
 		const listOrder = createMemo(
 			() =>
@@ -206,43 +243,60 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 						.map((target, index) => [target.key as string, index]),
 				),
 		);
+
 		const targets = createMemo<ForwardTarget[]>(() => {
 			const order = listOrder();
-			const rank = (target: ForwardTarget) =>
-				order.get(target.key) ?? Number.MAX_SAFE_INTEGER;
+
+			const rank = (target: ForwardTarget) => {
+				return order.get(target.key) ?? Number.MAX_SAFE_INTEGER;
+			};
+
 			return [...selected().values()]
 				.filter((entry) => !entry.current)
 				.sort((a, b) => rank(a) - rank(b));
 		});
 
-		const isExpanded = (entry: ForwardChannelGroup) =>
-			expanded().get(entry.target.key) ??
-			(searching() ? entry.threadMatch : entry.target.key === home());
+		const isExpanded = (entry: ForwardChannelGroup) => {
+			return (
+				expanded().get(entry.target.key) ??
+				(searching() ? entry.threadMatch : entry.target.key === home())
+			);
+		};
 
 		const setGroupExpanded = (entry: ForwardChannelGroup, open: boolean) => {
 			const ref = entry.target.key;
+
 			setExpanded((current) => new Map(current).set(ref, open));
+
 			if (open && !requested().has(ref)) {
 				setRequested((current) => new Set(current).add(ref));
+
 				const load = data.threadsOf(ref);
+
 				if (load.error()) load.retry();
 			}
 		};
 
 		const without = <T,>(set: ReadonlySet<T>, key: T) => {
 			if (!set.has(key)) return set;
+
 			const next = new Set(set);
+
 			next.delete(key);
+
 			return next;
 		};
 
 		const toggle = (target: ForwardTarget, checked: boolean) => {
 			setSelected((previous) => {
 				const next = new Map(previous);
+
 				if (checked) next.set(target.key, target);
 				else next.delete(target.key);
+
 				return next;
 			});
+
 			if (!checked) setFailed((previous) => without(previous, target.key));
 		};
 
@@ -258,11 +312,15 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			setSending(false);
 		};
 
-		const unsent = () => !sending() && note().text.trim().length > 0;
+		const unsent = () => {
+			return !sending() && note().text.trim().length > 0;
+		};
 
 		const onOpenChange = (next: boolean) => {
 			if (sending()) return;
+
 			setOpen(next);
+
 			if (!next) reset();
 		};
 
@@ -272,33 +330,49 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 				.flatMap((entry) => [entry.target, ...entry.threads])
 				.find((target) => target.current),
 		);
+
 		const noteContext = createMemo<ForwardTarget[]>(() => {
 			const chosen = targets();
+
 			if (chosen.length > 0) return chosen;
+
 			const fallback = currentTarget();
+
 			return fallback ? [fallback] : [];
 		});
+
 		const noteSources = createNoteSources(data, noteContext, fromSpace);
+
 		const problem = createMemo(() =>
 			noteProblem(note(), targets(), noteSpaceOf(data)),
 		);
-		const forwardable = (value: RichText) =>
-			targets().length > 0 &&
-			!sending() &&
-			!problem() &&
-			utf8Length(value.text) <= CHARACTER_LIMIT;
+
+		const forwardable = (value: RichText) => {
+			return (
+				targets().length > 0 &&
+				!sending() &&
+				!problem() &&
+				utf8Length(value.text) <= CHARACTER_LIMIT
+			);
+		};
 
 		const insertEmoji = (pick: EmojiPick) => {
 			const host = editor?.element()?.closest('[role="dialog"]') ?? undefined;
+
 			void whenOverlaysClosed(host).then(() => {
 				if (pick.kind === "unicode") {
 					session.recordEmoji(pick.emoji);
 					editor?.insertText(pick.emoji);
+
 					return;
 				}
+
 				const picked = pick.emoji;
+
 				session.recordEmoji(picked.id);
+
 				const known = data.emoji.lookup(picked.id);
+
 				editor?.insertCustomEmoji(
 					known
 						? data.emoji.suggestion(known)
@@ -309,6 +383,7 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 
 		const announceSent = (sent: readonly ForwardTarget[]) => {
 			const [only] = sent;
+
 			if (sent.length === 1 && only) {
 				toast.success(`Forwarded to ${forwardTargetName(only)}`, {
 					action: options.onOpen
@@ -318,8 +393,10 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 							}
 						: undefined,
 				});
+
 				return;
 			}
+
 			toast.success(`Forwarded to ${forwardDestinationNoun(sent)}`, {
 				description: forwardChannelList(sent),
 			});
@@ -328,17 +405,22 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 		const forward = async (value: RichText = note()) => {
 			const current = request();
 			const destinations = targets();
+
 			if (!current || !forwardable(value)) return false;
+
 			setSending(true);
+
 			const comment = fromComposerValue(
 				value as Parameters<typeof fromComposerValue>[0],
 			);
+
 			const queued = destinations.map((destination) => {
 				const { text, facets } = data.emoji.withFacets(
 					destination.space.did,
 					comment.text,
 					comment.facets,
 				);
+
 				return data.forward({
 					from: current.channel,
 					rkey: current.rkey,
@@ -347,65 +429,85 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 					...(text && facets.length > 0 ? { facets } : {}),
 				});
 			});
+
 			if (isOffline()) {
 				setSending(false);
 				setOpen(false);
 				reset();
 				toast.success("Your forward sends when you're back online");
+
 				void Promise.allSettled(queued).then((late) => {
-					if (late.some((result) => result.status === "rejected"))
+					if (late.some((result) => result.status === "rejected")) {
 						toast.error("A forward couldn't be sent", {
 							description: "Open the message and forward it again.",
 						});
+					}
 				});
+
 				return true;
 			}
+
 			const results = await Promise.allSettled(queued);
+
 			setSending(false);
+
 			const sent = destinations.filter(
 				(_, index) => results[index]?.status === "fulfilled",
 			);
+
 			const missed = destinations.filter(
 				(_, index) => results[index]?.status !== "fulfilled",
 			);
+
 			if (missed.length === 0) {
 				setOpen(false);
 				reset();
 				announceSent(sent);
+
 				return true;
 			}
+
 			setSelected(new Map(missed.map((entry) => [entry.key, entry])));
 			setFailed(new Set(missed.map((entry) => entry.key)));
+
 			toast.error(`Couldn't forward to ${forwardChannelList(missed)}`, {
 				description:
 					sent.length > 0
 						? `Forwarded to ${forwardChannelList(sent)}. The rest stay selected so you can try again.`
 						: "They stay selected so you can try again.",
 			});
+
 			return false;
 		};
 
 		const forwardLabel = () => {
 			const count = targets().length;
+
 			return count > 1 ? `Send (${count})` : "Send";
 		};
 
-		const forwardButton = () => (
-			<Button
-				disabled={!sending() && !forwardable(note())}
-				loading={sending()}
-				onMouseDown={(event) => event.preventDefault()}
-				onClick={() => (editor ? editor.submit() : void forward())}
-				class={cx(FORWARD_NOTE_HEIGHT_CLASS, desktop() ? "shrink-0" : "w-full")}
-			>
-				<span data-forward-submit="" class="tabular-nums">
-					{forwardLabel()}
-				</span>
-			</Button>
-		);
+		const forwardButton = () => {
+			return (
+				<Button
+					disabled={!sending() && !forwardable(note())}
+					loading={sending()}
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={() => (editor ? editor.submit() : void forward())}
+					class={cx(
+						FORWARD_NOTE_HEIGHT_CLASS,
+						desktop() ? "shrink-0" : "w-full",
+					)}
+				>
+					<span data-forward-submit="" class="tabular-nums">
+						{forwardLabel()}
+					</span>
+				</Button>
+			);
+		};
 
 		const message = createMemo(() => {
 			const current = request();
+
 			return current
 				? data.peekMessage(current.channel, current.rkey)
 				: undefined;
@@ -413,7 +515,9 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 
 		const previewBody = () => {
 			const found = message();
+
 			if (!found) return request()?.preview;
+
 			return found.text.trim() ? (
 				<RichTextRenderer
 					value={toTextValue(found.text, found.facets)}
@@ -422,81 +526,94 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			) : undefined;
 		};
 
-		const previewCard = () => (
-			<ForwardPreview
-				author={displayNameOf(message()?.author)}
-				avatarSrc={message()?.author.avatar}
-				seed={message()?.author.did}
-				timestamp={message()?.createdAt}
-				attachments={previewAttachments(message()?.attachments)}
-			>
-				{previewBody()}
-			</ForwardPreview>
-		);
+		const previewCard = () => {
+			return (
+				<ForwardPreview
+					author={displayNameOf(message()?.author)}
+					avatarSrc={message()?.author.avatar}
+					seed={message()?.author.did}
+					timestamp={message()?.createdAt}
+					attachments={previewAttachments(message()?.attachments)}
+				>
+					{previewBody()}
+				</ForwardPreview>
+			);
+		};
 
-		const noteBox = () => (
-			<ForwardNote
-				platform={desktop() ? "desktop" : "mobile"}
-				sources={noteSources.sources}
-				problem={problem()}
-				disabled={sending()}
-				canSubmit={forwardable}
-				onSubmit={forward}
-				onChange={setNote}
-				ref={(handle) => {
-					editor = handle;
-				}}
-				emoji={{
-					open: emojiOpen(),
-					onOpenChange: setEmojiOpen,
-					usage: session.usage(),
-					skinTone: session.skinTone(),
-					onSkinToneChange: session.setSkinTone,
-					packs: noteSources.packs(),
-					onPick: insertEmoji,
-				}}
-			/>
-		);
+		const noteBox = () => {
+			return (
+				<ForwardNote
+					platform={desktop() ? "desktop" : "mobile"}
+					sources={noteSources.sources}
+					problem={problem()}
+					disabled={sending()}
+					canSubmit={forwardable}
+					onSubmit={forward}
+					onChange={setNote}
+					ref={(handle) => {
+						editor = handle;
+					}}
+					emoji={{
+						open: emojiOpen(),
+						onOpenChange: setEmojiOpen,
+						usage: session.usage(),
+						skinTone: session.skinTone(),
+						onSkinToneChange: session.setSkinTone,
+						packs: noteSources.packs(),
+						onPick: insertEmoji,
+					}}
+				/>
+			);
+		};
 
-		const footer = () => (
-			<div data-forward-actions="" class="flex min-w-0 flex-col gap-3">
-				{previewCard()}
+		const footer = () => {
+			return (
+				<div data-forward-actions="" class="flex min-w-0 flex-col gap-3">
+					{previewCard()}
+					<div
+						class={
+							desktop()
+								? "flex min-w-0 items-end gap-2"
+								: "flex min-w-0 flex-col gap-2"
+						}
+					>
+						{noteBox()}
+						{forwardButton()}
+					</div>
+				</div>
+			);
+		};
+
+		const search = (sticky: boolean) => {
+			return (
 				<div
 					class={
-						desktop()
-							? "flex min-w-0 items-end gap-2"
-							: "flex min-w-0 flex-col gap-2"
+						sticky ? "sticky top-0 z-10 -mx-4 bg-popover px-4 pb-1" : undefined
 					}
 				>
-					{noteBox()}
-					{forwardButton()}
+					<SearchField
+						aria-label="Search channels and threads"
+						placeholder="Search channels and threads"
+						value={query()}
+						onChange={setQuery}
+					/>
 				</div>
-			</div>
-		);
+			);
+		};
 
-		const search = (sticky: boolean) => (
-			<div
-				class={
-					sticky ? "sticky top-0 z-10 -mx-4 bg-popover px-4 pb-1" : undefined
-				}
-			>
-				<SearchField
-					aria-label="Search channels and threads"
-					placeholder="Search channels and threads"
-					value={query()}
-					onChange={setQuery}
-				/>
-			</div>
-		);
-
-		const failedNote = () => (
-			<span data-forward-failed="" class="text-destructive">
-				Couldn't forward
-			</span>
-		);
+		const failedNote = () => {
+			return (
+				<span data-forward-failed="" class="text-destructive">
+					Couldn't forward
+				</span>
+			);
+		};
 
 		const ThreadRows = (props: { did: string; channel: string }) => {
-			const entry = () => entryOf(props.did, props.channel);
+			const entry = () => {
+				return entryOf(props.did, props.channel);
+			};
+
 			return (
 				<Show when={entry()}>
 					{(group) => (
@@ -554,78 +671,83 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			);
 		};
 
-		const targetList = () => (
-			<DestinationList mode="multi" platform={desktop() ? "desktop" : "mobile"}>
-				<Show
-					when={visible().length > 0}
-					fallback={
-						<DestinationEmpty>
-							{groups().length === 0
-								? "There are no channels you can forward to."
-								: "Nothing matches your search."}
-						</DestinationEmpty>
-					}
+		const targetList = () => {
+			return (
+				<DestinationList
+					mode="multi"
+					platform={desktop() ? "desktop" : "mobile"}
 				>
-					<For each={visible().map((group) => group.space.did)}>
-						{(did) => (
-							<Show when={visibleBySpace().get(did)}>
-								{(group) => (
-									<DestinationSpace
-										name={group().space.name}
-										iconSrc={group().space.picture}
-									>
-										<For
-											each={group().channels.map((entry) => entry.target.key)}
+					<Show
+						when={visible().length > 0}
+						fallback={
+							<DestinationEmpty>
+								{groups().length === 0
+									? "There are no channels you can forward to."
+									: "Nothing matches your search."}
+							</DestinationEmpty>
+						}
+					>
+						<For each={visible().map((group) => group.space.did)}>
+							{(did) => (
+								<Show when={visibleBySpace().get(did)}>
+									{(group) => (
+										<DestinationSpace
+											name={group().space.name}
+											iconSrc={group().space.picture}
 										>
-											{(ref) => (
-												<Show when={entryOf(did, ref)}>
-													{(entry) => (
-														<DestinationChannel
-															value={ref}
-															name={
-																<span data-forward-channel="">
-																	{entry().target.channel.name}
-																</span>
-															}
-															hint={
-																entry().target.current
-																	? "Current channel"
-																	: failed().has(ref)
-																		? failedNote()
-																		: entry().target.category
-															}
-															meta={
-																entry().loaded && entry().threads.length > 0
-																	? threadCount(entry().threads.length)
-																	: undefined
-															}
-															expanded={isExpanded(entry())}
-															onExpandedChange={(open) =>
-																setGroupExpanded(entry(), open)
-															}
-															checked={
-																!entry().target.current && selected().has(ref)
-															}
-															onCheckedChange={(checked) =>
-																toggle(entry().target, checked)
-															}
-															disabled={entry().target.current || sending()}
-															toggleLabel={`Threads in #${entry().target.channel.name}`}
-														>
-															<ThreadRows did={did} channel={ref} />
-														</DestinationChannel>
-													)}
-												</Show>
-											)}
-										</For>
-									</DestinationSpace>
-								)}
-							</Show>
-						)}
-					</For>
-				</Show>
-			</DestinationList>
-		);
+											<For
+												each={group().channels.map((entry) => entry.target.key)}
+											>
+												{(ref) => (
+													<Show when={entryOf(did, ref)}>
+														{(entry) => (
+															<DestinationChannel
+																value={ref}
+																name={
+																	<span data-forward-channel="">
+																		{entry().target.channel.name}
+																	</span>
+																}
+																hint={
+																	entry().target.current
+																		? "Current channel"
+																		: failed().has(ref)
+																			? failedNote()
+																			: entry().target.category
+																}
+																meta={
+																	entry().loaded && entry().threads.length > 0
+																		? threadCount(entry().threads.length)
+																		: undefined
+																}
+																expanded={isExpanded(entry())}
+																onExpandedChange={(open) =>
+																	setGroupExpanded(entry(), open)
+																}
+																checked={
+																	!entry().target.current && selected().has(ref)
+																}
+																onCheckedChange={(checked) =>
+																	toggle(entry().target, checked)
+																}
+																disabled={entry().target.current || sending()}
+																toggleLabel={`Threads in #${entry().target.channel.name}`}
+															>
+																<ThreadRows did={did} channel={ref} />
+															</DestinationChannel>
+														)}
+													</Show>
+												)}
+											</For>
+										</DestinationSpace>
+									)}
+								</Show>
+							)}
+						</For>
+					</Show>
+				</DestinationList>
+			);
+		};
 
 		return (
 			<Show

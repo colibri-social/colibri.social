@@ -16,6 +16,7 @@ describe("report delivery", () => {
 
 	it("notifies a waiting listener once the event lands", () => {
 		const listener = vi.fn();
+
 		onReportDelivered("event-1", listener);
 
 		expect(listener).not.toHaveBeenCalled();
@@ -28,7 +29,9 @@ describe("report delivery", () => {
 
 	it("calls back immediately when the event already landed", () => {
 		markReportDelivered("event-1");
+
 		const listener = vi.fn();
+
 		onReportDelivered("event-1", listener);
 
 		expect(listener).toHaveBeenCalledTimes(1);
@@ -36,6 +39,7 @@ describe("report delivery", () => {
 
 	it("leaves other references alone", () => {
 		const listener = vi.fn();
+
 		onReportDelivered("event-1", listener);
 
 		markReportDelivered("event-2");
@@ -56,6 +60,7 @@ describe("report delivery", () => {
 	it("notifies every listener waiting on the same event", () => {
 		const first = vi.fn();
 		const second = vi.fn();
+
 		onReportDelivered("event-1", first);
 		onReportDelivered("event-1", second);
 
@@ -67,6 +72,7 @@ describe("report delivery", () => {
 
 	it("only notifies once for a repeated delivery", () => {
 		const listener = vi.fn();
+
 		onReportDelivered("event-1", listener);
 
 		markReportDelivered("event-1");

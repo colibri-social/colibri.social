@@ -62,6 +62,7 @@ type Press = {
 	at: number;
 	moved: boolean;
 };
+
 type Tap = { index: number; x: number; y: number; at: number };
 
 const HOVER_STEP_KEYS = new Set([
@@ -74,6 +75,7 @@ const HOVER_STEP_KEYS = new Set([
 	"PageUp",
 	"PageDown",
 ]);
+
 const NON_TEXT_INPUT_TYPES = new Set([
 	"button",
 	"checkbox",
@@ -92,6 +94,7 @@ let hoveredSlider: symbol | undefined;
 const isEditing = (element: Element | null) => {
 	if (!(element instanceof HTMLElement)) return false;
 	if (element.isContentEditable) return true;
+
 	if (element instanceof HTMLInputElement) {
 		return !NON_TEXT_INPUT_TYPES.has(element.type);
 	}
@@ -108,6 +111,7 @@ const ownsArrowKeys = (element: Element | null) => {
 
 const snapToStep = (value: number, min: number, max: number, step: number) => {
 	const remainder = (value - min) % step;
+
 	let snapped =
 		Math.abs(remainder) * 2 >= step
 			? value + Math.sign(remainder) * (step - Math.abs(remainder))
@@ -119,6 +123,7 @@ const snapToStep = (value: number, min: number, max: number, step: number) => {
 	const text = step.toString();
 	const dot = text.indexOf(".");
 	const precision = dot >= 0 ? text.length - dot : 0;
+
 	if (precision === 0) return snapped;
 
 	const scale = 10 ** precision;
@@ -152,32 +157,56 @@ export const Slider = (props: SliderProps) => {
 		"aria-label",
 		"name",
 	]);
+
 	const haptics = useHaptics();
 	const label = createSlot(() => local.label);
 	const description = createSlot(() => local.description);
 
-	const min = () => rest.minValue ?? DEFAULT_MIN;
-	const max = () => rest.maxValue ?? DEFAULT_MAX;
+	const min = () => {
+		return rest.minValue ?? DEFAULT_MIN;
+	};
+
+	const max = () => {
+		return rest.maxValue ?? DEFAULT_MAX;
+	};
+
 	const [internal, setInternal] = createSignal<number[]>(
 		local.value ?? local.defaultValue ?? [min()],
 	);
-	const values = () => local.value ?? internal();
-	const format = (value: number) =>
-		local.formatValue ? local.formatValue(value) : String(value);
-	const valueText = () => values().map(format).join(" to ");
+
+	const values = () => {
+		return local.value ?? internal();
+	};
+
+	const format = (value: number) => {
+		return local.formatValue ? local.formatValue(value) : String(value);
+	};
+
+	const valueText = () => {
+		return values().map(format).join(" to ");
+	};
+
 	const percent = (value: number) => {
 		const span = max() - min();
+
 		return span > 0 ? ((value - min()) / span) * 100 : 0;
 	};
 
-	const resetTarget = (index: number) => local.defaultValue?.[index];
+	const resetTarget = (index: number) => {
+		return local.defaultValue?.[index];
+	};
 
 	const resetThumb = (index: number) => {
 		const target = resetTarget(index);
+
 		if (target === undefined) return;
+
 		const current = values();
+
 		if (current[index] === target) return;
+
 		const next = current.slice();
+
 		next[index] = target;
 		setInternal(next);
 		local.onChange?.(next);
@@ -190,6 +219,7 @@ export const Slider = (props: SliderProps) => {
 
 	const onWindowPointerMove = (event: PointerEvent) => {
 		if (!press || press.moved) return;
+
 		if (
 			Math.hypot(event.clientX - press.x, event.clientY - press.y) >
 			TAP_MOVE_TOLERANCE
@@ -200,17 +230,25 @@ export const Slider = (props: SliderProps) => {
 
 	const settlePress = (event: PointerEvent) => {
 		const current = press;
+
 		press = undefined;
+
 		if (!current || event.type === "pointercancel") {
 			lastTap = undefined;
+
 			return;
 		}
+
 		const now = performance.now();
+
 		if (current.moved || now - current.at > TAP_MAX_MS) {
 			lastTap = undefined;
+
 			return;
 		}
+
 		const previous = lastTap;
+
 		if (
 			previous &&
 			previous.index === current.index &&
@@ -220,28 +258,36 @@ export const Slider = (props: SliderProps) => {
 		) {
 			lastTap = undefined;
 			resetThumb(current.index);
+
 			return;
 		}
+
 		lastTap = { index: current.index, x: current.x, y: current.y, at: now };
 	};
 
 	const [dragging, setDragging] = createSignal(false);
+
 	const stopDragging = (event?: PointerEvent) => {
 		setDragging(false);
 		window.removeEventListener("pointerup", stopDragging, true);
 		window.removeEventListener("pointercancel", stopDragging, true);
 		window.removeEventListener("pointermove", onWindowPointerMove, true);
+
 		if (event) settlePress(event);
 	};
+
 	const startDragging = () => {
 		if (local.disabled) return;
+
 		setDragging(true);
 		window.addEventListener("pointerup", stopDragging, true);
 		window.addEventListener("pointercancel", stopDragging, true);
 		window.addEventListener("pointermove", onWindowPointerMove, true);
 	};
+
 	const onThumbPointerDown = (event: PointerEvent, index: number) => {
 		if (local.disabled) return;
+
 		press = {
 			index,
 			x: event.clientX,
@@ -249,18 +295,25 @@ export const Slider = (props: SliderProps) => {
 			at: performance.now(),
 			moved: false,
 		};
+
 		startDragging();
 	};
+
 	onCleanup(() => stopDragging());
 
 	const snap = (next: number[]) => {
 		if (local.snap === false) return next;
+
 		const zone =
 			(local.snapZone ?? DEFAULT_SNAP_ZONE) * Math.max(0, max() - min());
+
 		if (zone <= 0) return next;
+
 		return next.map((value, index) => {
 			const target = resetTarget(index);
+
 			if (target === undefined) return value;
+
 			return Math.abs(value - target) <= zone ? target : value;
 		});
 	};
@@ -268,48 +321,66 @@ export const Slider = (props: SliderProps) => {
 	const markValues = createMemo(() =>
 		(local.marks ?? []).map((mark) => mark.value),
 	);
-	const crossedMark = (previous: number[], next: number[]) =>
-		next.some((value, index) => {
+
+	const crossedMark = (previous: number[], next: number[]) => {
+		return next.some((value, index) => {
 			const before = previous[index];
+
 			if (before === undefined || before === value) return false;
+
 			return markValues().some((mark) =>
 				value > before
 					? mark > before && mark <= value
 					: mark < before && mark >= value,
 			);
 		});
+	};
+
 	const markActive = (mark: number) => {
 		const current = values();
-		if (current.length > 1)
+
+		if (current.length > 1) {
 			return mark >= current[0] && mark <= current[current.length - 1];
+		}
+
 		return mark <= current[0];
 	};
+
 	const labelShift = (mark: number) => {
 		const position = percent(mark);
+
 		if (position <= 0) return "0%";
 		if (position >= 100) return "-100%";
+
 		return "-50%";
 	};
-	const hitEdge = (previous: number[], next: number[]) =>
-		next.some(
+
+	const hitEdge = (previous: number[], next: number[]) => {
+		return next.some(
 			(value, index) =>
 				previous[index] !== value && (value === min() || value === max()),
 		);
+	};
 
-	const snappedInto = (previous: number[], next: number[]) =>
-		next.some((value, index) => {
+	const snappedInto = (previous: number[], next: number[]) => {
+		return next.some((value, index) => {
 			const target = resetTarget(index);
+
 			return (
 				target !== undefined && value === target && previous[index] !== target
 			);
 		});
+	};
 
 	const onChange = (raw: number[]) => {
 		const previous = values();
 		const next = dragging() ? snap(raw) : raw;
+
 		if (next.every((value, index) => value === previous[index])) return;
+
 		setInternal(next);
 		local.onChange?.(next);
+
 		if (
 			crossedMark(previous, next) ||
 			hitEdge(previous, next) ||
@@ -325,16 +396,24 @@ export const Slider = (props: SliderProps) => {
 	let pointerX: number | undefined;
 	let hoverDirty = false;
 
-	const step = () => rest.step ?? 1;
-	const thumbGap = () => (rest.minStepsBetweenThumbs ?? 0) * step();
+	const step = () => {
+		return rest.step ?? 1;
+	};
+
+	const thumbGap = () => {
+		return (rest.minStepsBetweenThumbs ?? 0) * step();
+	};
+
 	const pageSize = () => {
 		const raw = (max() - min()) / 10;
 
 		return Math.max(snapToStep(raw, 0, raw + step(), step()), step());
 	};
+
 	const thumbMin = (current: number[], index: number) => {
 		return index === 0 ? min() : current[index - 1] + thumbGap();
 	};
+
 	const thumbMax = (current: number[], index: number) => {
 		return index === current.length - 1
 			? max()
@@ -343,13 +422,16 @@ export const Slider = (props: SliderProps) => {
 
 	const hoveredThumb = () => {
 		const thumbs = root?.querySelectorAll<HTMLElement>("[data-slider-thumb]");
+
 		if (!thumbs || thumbs.length < 2 || pointerX === undefined) return 0;
 
 		let nearest = 0;
 		let nearestDistance = Number.POSITIVE_INFINITY;
+
 		thumbs.forEach((thumb, index) => {
 			const rect = thumb.getBoundingClientRect();
 			const distance = Math.abs(rect.left + rect.width / 2 - (pointerX ?? 0));
+
 			if (distance < nearestDistance) {
 				nearest = index;
 				nearestDistance = distance;
@@ -362,12 +444,14 @@ export const Slider = (props: SliderProps) => {
 	const steppedValue = (key: string, shift: boolean, index: number) => {
 		const current = values();
 		const value = current[index];
+
 		if (value === undefined) return undefined;
 
 		const lower = thumbMin(current, index);
 		const upper = thumbMax(current, index);
 		const arrow = shift ? pageSize() : step();
 		const forward = locale.direction() === "rtl" ? -arrow : arrow;
+
 		const deltas: Record<string, number> = {
 			ArrowLeft: -forward,
 			ArrowDown: -forward,
@@ -378,11 +462,13 @@ export const Slider = (props: SliderProps) => {
 		};
 
 		let target: number;
+
 		if (key === "Home") target = lower;
 		else if (key === "End") target = upper;
 		else target = snapToStep(value + (deltas[key] ?? 0), min(), max(), step());
 
 		const next = current.slice();
+
 		next[index] = snapToStep(target, lower, upper, step());
 
 		return next;
@@ -395,6 +481,7 @@ export const Slider = (props: SliderProps) => {
 		if (!HOVER_STEP_KEYS.has(event.key)) return;
 
 		const active = document.activeElement;
+
 		if (isEditing(active) || ownsArrowKeys(active)) return;
 
 		event.preventDefault();
@@ -402,6 +489,7 @@ export const Slider = (props: SliderProps) => {
 
 		const previous = values();
 		const next = steppedValue(event.key, event.shiftKey, hoveredThumb());
+
 		if (!next || next.every((value, index) => value === previous[index])) {
 			return;
 		}
@@ -412,12 +500,15 @@ export const Slider = (props: SliderProps) => {
 
 	const endHover = () => {
 		if (hoveredSlider === hoverToken) hoveredSlider = undefined;
+
 		window.removeEventListener("keydown", onHoverKeyDown, true);
+
 		if (!hoverDirty) return;
 
 		hoverDirty = false;
 		local.onChangeEnd?.(values());
 	};
+
 	const startHover = (event: PointerEvent) => {
 		if (event.pointerType === "touch") return;
 
@@ -425,6 +516,7 @@ export const Slider = (props: SliderProps) => {
 		hoveredSlider = hoverToken;
 		window.addEventListener("keydown", onHoverKeyDown, true);
 	};
+
 	onCleanup(endHover);
 
 	return (

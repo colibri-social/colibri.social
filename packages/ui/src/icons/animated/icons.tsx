@@ -28,6 +28,7 @@ export const AnimatedBellIcon = (
 	props: AnimatedIconProps & { muted?: boolean },
 ) => {
 	const [local, rest] = splitProps(props, ["muted"]);
+
 	return (
 		<AnimatedIcon {...rest} name="bell" trigger="press">
 			<Slashed on={!!local.muted}>
@@ -51,6 +52,7 @@ export const AnimatedMicrophoneIcon = (
 	props: AnimatedIconProps & { muted?: boolean },
 ) => {
 	const [local, rest] = splitProps(props, ["muted"]);
+
 	return (
 		<AnimatedIcon {...rest} name="microphone" trigger="press">
 			<Slashed on={!!local.muted}>
@@ -63,23 +65,26 @@ export const AnimatedMicrophoneIcon = (
 	);
 };
 
-export const AnimatedSettingsIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="settings">
-		<SolarShape
-			path={settingsGear}
-			name="gear"
-			hover="spin"
-			attention="spin"
-			loop="spin"
-			origin="12.5px 12px"
-		/>
-	</AnimatedIcon>
-);
+export const AnimatedSettingsIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="settings">
+			<SolarShape
+				path={settingsGear}
+				name="gear"
+				hover="spin"
+				attention="spin"
+				loop="spin"
+				origin="12.5px 12px"
+			/>
+		</AnimatedIcon>
+	);
+};
 
 export const AnimatedCopyIcon = (
 	props: AnimatedIconProps & { copied?: boolean },
 ) => {
 	const [local, rest] = splitProps(props, ["copied"]);
+
 	return (
 		<AnimatedIcon {...rest} name="copy">
 			<Swap
@@ -101,23 +106,33 @@ export const AnimatedCopyIcon = (
 	);
 };
 
-export const AnimatedTrashIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="trash">
-		<SolarShape path={trashLid} name="lid" hover="tilt" origin="3.5px 6.4px" />
-		<SolarShape path={trashBin} name="bin" attention="shake" />
-	</AnimatedIcon>
-);
+export const AnimatedTrashIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="trash">
+			<SolarShape
+				path={trashLid}
+				name="lid"
+				hover="tilt"
+				origin="3.5px 6.4px"
+			/>
+			<SolarShape path={trashBin} name="bin" attention="shake" />
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedSendIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="send">
-		<SolarShape path={plane} name="plane" hover="nudge" attention="fly" />
-	</AnimatedIcon>
-);
+export const AnimatedSendIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="send">
+			<SolarShape path={plane} name="plane" hover="nudge" attention="fly" />
+		</AnimatedIcon>
+	);
+};
 
 export const AnimatedChevronIcon = (
 	props: AnimatedIconProps & { open?: boolean },
 ) => {
 	const [local, rest] = splitProps(props, ["open"]);
+
 	return (
 		<AnimatedIcon {...rest} name="chevron">
 			<Turn angle={local.open ? 180 : 0}>
@@ -132,15 +147,17 @@ export const AnimatedChevronIcon = (
 	);
 };
 
-export const AnimatedHeartIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="heart">
-		<SolarShape
-			path={heart}
-			name="heart"
-			hover="bounce"
-			attention="pop"
-			loop="heartbeat"
-			origin="12px 11.89px"
-		/>
-	</AnimatedIcon>
-);
+export const AnimatedHeartIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="heart">
+			<SolarShape
+				path={heart}
+				name="heart"
+				hover="bounce"
+				attention="pop"
+				loop="heartbeat"
+				origin="12px 11.89px"
+			/>
+		</AnimatedIcon>
+	);
+};

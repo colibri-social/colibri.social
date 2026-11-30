@@ -44,35 +44,37 @@ export type SpeakingAvatarProps = {
 	class?: string;
 };
 
-export const SpeakingAvatar = (props: SpeakingAvatarProps) => (
-	<span
-		aria-hidden="true"
-		data-speaking={props.speaking ? "" : undefined}
-		class={cx(
-			"relative inline-flex shrink-0 rounded-full",
-			speakingRingClass,
-			props.speaking
-				? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--primary)]"
-				: "shadow-[0_0_0_2px_transparent,0_0_0_4px_transparent]",
-			props.class,
-		)}
-		style={
-			props.pixels
-				? { width: `${props.pixels}px`, height: `${props.pixels}px` }
-				: undefined
-		}
-	>
-		<Avatar
-			name={props.name}
-			seed={props.seed}
-			src={props.src}
-			color={props.color}
-			presence={props.presence}
-			size={props.size ?? "md"}
-			class={props.pixels ? "size-full! [&>span:first-child]:size-full" : ""}
-		/>
-	</span>
-);
+export const SpeakingAvatar = (props: SpeakingAvatarProps) => {
+	return (
+		<span
+			aria-hidden="true"
+			data-speaking={props.speaking ? "" : undefined}
+			class={cx(
+				"relative inline-flex shrink-0 rounded-full",
+				speakingRingClass,
+				props.speaking
+					? "shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--primary)]"
+					: "shadow-[0_0_0_2px_transparent,0_0_0_4px_transparent]",
+				props.class,
+			)}
+			style={
+				props.pixels
+					? { width: `${props.pixels}px`, height: `${props.pixels}px` }
+					: undefined
+			}
+		>
+			<Avatar
+				name={props.name}
+				seed={props.seed}
+				src={props.src}
+				color={props.color}
+				presence={props.presence}
+				size={props.size ?? "md"}
+				class={props.pixels ? "size-full! [&>span:first-child]:size-full" : ""}
+			/>
+		</span>
+	);
+};
 
 export type VoiceStateIconsProps = {
 	muted?: boolean;
@@ -83,18 +85,28 @@ export type VoiceStateIconsProps = {
 	class?: string;
 };
 
-export const hasVoiceStateIcons = (state: VoiceStateIconsProps) =>
-	!!(
+export const hasVoiceStateIcons = (state: VoiceStateIconsProps) => {
+	return !!(
 		state.muted ||
 		state.deafened ||
 		state.serverMuted ||
 		state.serverDeafened
 	);
+};
 
 export const VoiceStateIcons = (props: VoiceStateIconsProps) => {
-	const size = () => props.size ?? 16;
-	const micOff = () => props.serverMuted || props.muted;
-	const audioOff = () => props.serverDeafened || props.deafened;
+	const size = () => {
+		return props.size ?? 16;
+	};
+
+	const micOff = () => {
+		return props.serverMuted || props.muted;
+	};
+
+	const audioOff = () => {
+		return props.serverDeafened || props.deafened;
+	};
+
 	return (
 		<Show when={micOff() || audioOff()}>
 			<span class={cx("flex shrink-0 items-center gap-1", props.class)}>
@@ -135,22 +147,32 @@ export const createTileFill = (
 	const [tint, setTint] = createSignal<string>();
 	const color = createMemo(() => source().color);
 	const tintFrom = createMemo(() => source().tintFrom);
+
 	createEffect(() => {
 		const from = tintFrom();
+
 		setTint(undefined);
+
 		if (color() || !from) return;
+
 		let active = true;
+
 		onCleanup(() => {
 			active = false;
 		});
+
 		void getImageTint(from).then((value) => {
 			if (active) setTint(value);
 		});
 	});
+
 	return () => {
 		const solid = color();
+
 		if (solid) return solid;
+
 		const value = tint();
+
 		return value ? tintGradient(value) : undefined;
 	};
 };
@@ -165,12 +187,15 @@ export const VideoSurface = (props: VideoSurfaceProps) => {
 	const [local, rest] = splitProps(props, ["stream", "mirror", "fit", "class"]);
 	let video: HTMLVideoElement | undefined;
 	const source = createMemo(() => local.stream);
+
 	createEffect(() => {
 		const stream = source();
+
 		if (!video) return;
 		if (video.srcObject !== (stream ?? null)) video.srcObject = stream ?? null;
 		if (stream) void video.play().catch(() => {});
 	});
+
 	return (
 		<Video
 			{...rest}

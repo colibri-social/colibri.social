@@ -6,13 +6,17 @@ import {
 	describeArrivals,
 } from "./message-list-model";
 
-const message = (id: string, author: string, minutes: number, day = 7) => ({
-	id,
-	author,
-	timestamp: new Date(2026, 9, day, 9, minutes),
-});
+const message = (id: string, author: string, minutes: number, day = 7) => {
+	return {
+		id,
+		author,
+		timestamp: new Date(2026, 9, day, 9, minutes),
+	};
+};
 
-const key = (entry: { id: string }) => entry.id;
+const key = (entry: { id: string }) => {
+	return entry.id;
+};
 
 describe("classifyChange", () => {
 	it("detects no change", () => {
@@ -49,6 +53,7 @@ describe("buildMessageEntries", () => {
 			[message("a", "lou", 0), message("b", "kris", 1)],
 			key,
 		);
+
 		expect(entries.map((entry) => [entry.key, entry.position])).toEqual([
 			["a", 1],
 			["b", 2],
@@ -61,11 +66,13 @@ describe("buildMessageEntries", () => {
 			key,
 			"a",
 		);
+
 		expect(entries.map((entry) => entry.unreadStart)).toEqual([
 			false,
 			true,
 			false,
 		]);
+
 		expect(entries[0]?.hasContinuation).toBe(false);
 		expect(entries[1]?.continuation).toBe(false);
 		expect(entries[2]?.continuation).toBe(true);
@@ -73,11 +80,13 @@ describe("buildMessageEntries", () => {
 
 	it("shows no unread divider after the newest message or an unknown key", () => {
 		const messages = [message("a", "lou", 0), message("b", "lou", 1)];
+
 		expect(
 			buildMessageEntries(messages, key, "b").some(
 				(entry) => entry.unreadStart,
 			),
 		).toBe(false);
+
 		expect(
 			buildMessageEntries(messages, key, "zz").some(
 				(entry) => entry.unreadStart,
@@ -93,6 +102,7 @@ describe("buildMessageEntries", () => {
 			undefined,
 			"b",
 		);
+
 		expect(entries.map((entry) => entry.seamEnd)).toEqual([false, true, false]);
 		expect(entries[1]?.hasContinuation).toBe(false);
 		expect(entries[2]?.continuation).toBe(false);
@@ -107,6 +117,7 @@ describe("buildMessageEntries", () => {
 			undefined,
 			"b",
 		);
+
 		expect(entries.at(-1)?.seamEnd).toBe(true);
 	});
 
@@ -115,6 +126,7 @@ describe("buildMessageEntries", () => {
 			[message("a", "lou", 0, 6), message("b", "lou", 1, 7)],
 			key,
 		);
+
 		expect(entries.map((entry) => entry.newDay)).toEqual([false, true]);
 		expect(entries[1]?.continuation).toBe(false);
 	});

@@ -31,8 +31,9 @@ export const WRITE_FAILURE_COPY: Record<
 const CODE_SPECIFIC_FAILURES = new Set<string>(["ServerFileTooLarge"]);
 
 export const writeFailureCopy = (failure: WriteFailure): WriteFailureCopy => {
-	if (!CODE_SPECIFIC_FAILURES.has(failure.code))
+	if (!CODE_SPECIFIC_FAILURES.has(failure.code)) {
 		return WRITE_FAILURE_COPY[failure.kind];
+	}
 
 	const copy = copyForCode(failure.code as ColibriErrorCode);
 

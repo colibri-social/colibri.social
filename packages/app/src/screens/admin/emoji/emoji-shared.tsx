@@ -38,9 +38,9 @@ import { afterClosed, EMOJI_POPOVER_SELECTOR } from "../desktop/after-closed";
 import { canInSpace, useAdminSpace } from "../space-admin";
 
 export const copyPackLink = async (packId: string) => {
-	if (await copyText(emojiPackShareUrl(packTargetOf(packId))))
+	if (await copyText(emojiPackShareUrl(packTargetOf(packId)))) {
 		toast.success("Pack link copied");
-	else toast.error("The pack link couldn't be copied");
+	} else toast.error("The pack link couldn't be copied");
 };
 
 const EMOJI_MAX_BYTES =
@@ -49,42 +49,68 @@ const EMOJI_MAX_BYTES =
 export const emojiFailure = (error: unknown, fallback: string) => {
 	if (error instanceof EmojiError) {
 		if (error.code === "NameTaken") return "That name is already taken.";
-		if (error.code === "Forbidden")
+
+		if (error.code === "Forbidden") {
 			return "You don't have permission to manage emoji here.";
+		}
+
 		if (error.code === "UploadFailed") return "Couldn't upload the image.";
-		if (error.code === "ImageTooLarge")
+
+		if (error.code === "ImageTooLarge") {
 			return `That image is too big. Emoji can be up to ${Math.floor(EMOJI_MAX_BYTES / 1000)} KB.`;
-		if (error.code === "UnsupportedImage")
+		}
+
+		if (error.code === "UnsupportedImage") {
 			return "That file isn't a supported image. Use a PNG, WebP or GIF.";
-		if (error.code === "InvalidName")
+		}
+
+		if (error.code === "InvalidName") {
 			return "Names can use lowercase letters, numbers and underscores.";
+		}
 	}
+
 	return fallback;
 };
 
 export const useEmojiAdmin = (space: string) => {
 	const admin = useAdminSpace(space);
+
 	const catalog = createMemo(() => {
 		const current = admin.community();
+
 		return current ? admin.data.emoji.catalog(current.did) : undefined;
 	});
+
 	const members = createMemo(() => {
 		const current = admin.community();
+
 		return current ? admin.data.space(current).members : undefined;
 	});
-	const view = () => catalog()?.value();
-	const canManage = () => canInSpace(admin.community(), EMOJI_PERMISSION);
+
+	const view = () => {
+		return catalog()?.value();
+	};
+
+	const canManage = () => {
+		return canInSpace(admin.community(), EMOJI_PERMISSION);
+	};
+
 	const takenNames = createMemo(
 		() => new Set((view()?.emojis ?? []).map((emoji) => emoji.name)),
 	);
+
 	const uploaderOf = (emoji: EmojiView) => {
 		if (!emoji.createdBy) return undefined;
+
 		const member = members()
 			?.value()
 			?.find((entry) => entry.actor.did === emoji.createdBy);
+
 		if (!member) return undefined;
+
 		return { handle: member.actor.handle, avatar: member.actor.avatar };
 	};
+
 	return {
 		...admin,
 		owner: () => admin.community()?.did,
@@ -111,19 +137,22 @@ export const matchesQuery = (emoji: EmojiView, query: string) => {
 		.trim()
 		.toLowerCase()
 		.replace(/^:+|:+$/g, "");
+
 	return !needle || emoji.name.includes(needle);
 };
 
-const focusedAnchor = () =>
-	document.activeElement instanceof HTMLElement &&
-	document.activeElement !== document.body
+const focusedAnchor = () => {
+	return document.activeElement instanceof HTMLElement &&
+		document.activeElement !== document.body
 		? document.activeElement
 		: undefined;
+};
 
 const EmojiEditor = (
 	props: EmojiDrawerProps & { anchor?: HTMLElement },
 ): JSX.Element => {
 	const platform = usePlatform();
+
 	return (
 		<Show when={platform() === "desktop"} fallback={<EmojiDrawer {...props} />}>
 			<EmojiPopover {...props} />
@@ -146,26 +175,33 @@ export const createEmojiUploader = (
 	const [preview, setPreview] = createSignal<string>();
 	const [suggested, setSuggested] = createSignal("");
 	const [open, setOpen] = createSignal(false);
+
 	const release = () => {
 		const url = preview();
+
 		if (url) URL.revokeObjectURL(url);
 	};
+
 	onCleanup(release);
 
 	const accept = (next: File) => {
 		release();
 		setFile(next);
 		setPreview(URL.createObjectURL(next));
+
 		setSuggested(
 			uniqueEmojiName(emojiNameFromFile(next.name), admin.takenNames()),
 		);
+
 		if (platform() !== "desktop") setOpen(true);
 	};
 
 	const upload = async (name: string) => {
 		const current = admin.owner();
 		const picked = file();
+
 		if (!current || !picked) return;
+
 		try {
 			const emoji = await admin.data.emoji.upload({
 				community: current,
@@ -173,70 +209,77 @@ export const createEmojiUploader = (
 				file: picked,
 				pack: options.pack?.(),
 			});
+
 			toast.success(`:${emoji.name}: added`);
 			options.onUploaded?.(emoji);
 		} catch (error) {
 			toast.error(emojiFailure(error, "Couldn't upload the emoji"));
+
 			throw error;
 		}
 	};
 
 	const Picker = (props: {
 		children: (pick: (event?: MouseEvent) => void) => JSX.Element;
-	}) => (
-		<>
-			<ProfileImagePicker
-				maxBytes={EMOJI_MAX_BYTES}
-				crop="emoji"
-				platform={usePlatform()()}
-				onFile={accept}
-				onError={(message) => {
-					if (message) toast.error(message);
-				}}
-			>
-				{(pick) => {
-					openFile = pick;
-					return props.children(() => {
-						if (platform() !== "desktop") {
-							pick();
-							return;
-						}
-						release();
-						setFile(undefined);
-						setPreview(undefined);
-						setSuggested("");
-						setModalOpen(true);
-					});
-				}}
-			</ProfileImagePicker>
-			<EmojiUploadModal
-				open={modalOpen()}
-				onOpenChange={setModalOpen}
-				src={preview()}
-				suggestedName={suggested()}
-				takenNames={admin.takenNames()}
-				packName={options.packName?.()}
-				imageHint="Square images work best. Bigger ones are scaled down to fit."
-				onPickImage={() => openFile?.()}
-				onUpload={upload}
-			/>
-			<Show when={platform() !== "desktop" && preview()}>
-				{(src) => (
-					<EmojiDrawer
-						open={open()}
-						onOpenChange={setOpen}
-						name={suggested()}
-						src={src()}
-						initialView="rename"
-						renameTitle="Name your emoji"
-						renameLabel="Upload emoji"
-						takenNames={admin.takenNames()}
-						onRename={upload}
-					/>
-				)}
-			</Show>
-		</>
-	);
+	}) => {
+		return (
+			<>
+				<ProfileImagePicker
+					maxBytes={EMOJI_MAX_BYTES}
+					crop="emoji"
+					platform={usePlatform()()}
+					onFile={accept}
+					onError={(message) => {
+						if (message) toast.error(message);
+					}}
+				>
+					{(pick) => {
+						openFile = pick;
+
+						return props.children(() => {
+							if (platform() !== "desktop") {
+								pick();
+
+								return;
+							}
+
+							release();
+							setFile(undefined);
+							setPreview(undefined);
+							setSuggested("");
+							setModalOpen(true);
+						});
+					}}
+				</ProfileImagePicker>
+				<EmojiUploadModal
+					open={modalOpen()}
+					onOpenChange={setModalOpen}
+					src={preview()}
+					suggestedName={suggested()}
+					takenNames={admin.takenNames()}
+					packName={options.packName?.()}
+					imageHint="Square images work best. Bigger ones are scaled down to fit."
+					onPickImage={() => openFile?.()}
+					onUpload={upload}
+				/>
+				<Show when={platform() !== "desktop" && preview()}>
+					{(src) => (
+						<EmojiDrawer
+							open={open()}
+							onOpenChange={setOpen}
+							name={suggested()}
+							src={src()}
+							initialView="rename"
+							renameTitle="Name your emoji"
+							renameLabel="Upload emoji"
+							takenNames={admin.takenNames()}
+							onRename={upload}
+						/>
+					)}
+				</Show>
+			</>
+		);
+	};
 
 	return { Picker };
 };
@@ -252,6 +295,7 @@ export const createEmojiOptions = (
 	const [open, setOpen] = createSignal(false);
 	const [confirming, setConfirming] = createSignal<EmojiView>();
 	const platform = usePlatform();
+
 	const whenEditorClosed = (run: () => void) => {
 		if (platform() === "desktop") afterClosed(EMOJI_POPOVER_SELECTOR, run);
 		else afterOverlaysClose(run);
@@ -259,22 +303,27 @@ export const createEmojiOptions = (
 
 	const show = (emoji: EmojiView, event?: MouseEvent) => {
 		setTarget(emoji);
+
 		setAnchor(
 			event?.currentTarget instanceof HTMLElement
 				? event.currentTarget
 				: focusedAnchor(),
 		);
+
 		setOpen(true);
 	};
 
 	const rename = async (name: string) => {
 		const current = admin.owner();
 		const emoji = target();
+
 		if (!current || !emoji) return;
+
 		try {
 			await admin.data.emoji.rename(current, emoji.id, name);
 		} catch (error) {
 			toast.error(emojiFailure(error, "Couldn't rename the emoji"));
+
 			throw error;
 		}
 	};
@@ -282,7 +331,9 @@ export const createEmojiOptions = (
 	const remove = async () => {
 		const current = admin.owner();
 		const emoji = confirming();
+
 		if (!current || !emoji) return;
+
 		try {
 			await admin.data.emoji.remove(current, emoji.id);
 			toast.success(`:${emoji.name}: deleted`);
@@ -291,41 +342,44 @@ export const createEmojiOptions = (
 		}
 	};
 
-	const Overlay: Component = () => (
-		<>
-			<Show when={target()}>
-				{(emoji) => (
-					<EmojiEditor
-						anchor={anchor()}
-						open={open()}
-						onOpenChange={setOpen}
-						name={emoji().name}
-						src={emoji().image}
-						takenNames={admin.takenNames()}
-						onRename={rename}
-						onDelete={() => {
-							const doomed = emoji();
-							whenEditorClosed(() => setConfirming(doomed));
-						}}
-					/>
-				)}
-			</Show>
-			<ConfirmDialog
-				open={!!confirming()}
-				onOpenChange={(next) => {
-					if (!next) setConfirming(undefined);
-				}}
-				title={`Delete :${confirming()?.name ?? ""}:?`}
-				description={
-					options.deleteDescription ??
-					"It's removed from every pack in this Space, and messages that use it show the plain shortcode."
-				}
-				confirmLabel="Delete emoji"
-				tone="destructive"
-				onConfirm={remove}
-			/>
-		</>
-	);
+	const Overlay: Component = () => {
+		return (
+			<>
+				<Show when={target()}>
+					{(emoji) => (
+						<EmojiEditor
+							anchor={anchor()}
+							open={open()}
+							onOpenChange={setOpen}
+							name={emoji().name}
+							src={emoji().image}
+							takenNames={admin.takenNames()}
+							onRename={rename}
+							onDelete={() => {
+								const doomed = emoji();
+
+								whenEditorClosed(() => setConfirming(doomed));
+							}}
+						/>
+					)}
+				</Show>
+				<ConfirmDialog
+					open={!!confirming()}
+					onOpenChange={(next) => {
+						if (!next) setConfirming(undefined);
+					}}
+					title={`Delete :${confirming()?.name ?? ""}:?`}
+					description={
+						options.deleteDescription ??
+						"It's removed from every pack in this Space, and messages that use it show the plain shortcode."
+					}
+					confirmLabel="Delete emoji"
+					tone="destructive"
+					onConfirm={remove}
+				/>
+			</>
+		);
+	};
 
 	return { show, Overlay };
 };
@@ -336,20 +390,22 @@ export const EmojiRows = (props: {
 	onMenu?: (emoji: EmojiView, event?: MouseEvent) => void;
 	selected?: ReadonlySet<string>;
 	onSelectedChange?: (emoji: EmojiView, selected: boolean) => void;
-}) => (
-	<For each={props.emojis}>
-		{(emoji) => (
-			<EmojiRow
-				name={emoji.name}
-				src={emoji.image}
-				uploader={props.admin.uploaderOf(emoji)}
-				onMenu={handlerWhen(props.onMenu, (event: MouseEvent) =>
-					props.onMenu?.(emoji, event),
-				)}
-				selectable={!!props.selected}
-				selected={props.selected?.has(emoji.id)}
-				onSelectedChange={(next) => props.onSelectedChange?.(emoji, next)}
-			/>
-		)}
-	</For>
-);
+}) => {
+	return (
+		<For each={props.emojis}>
+			{(emoji) => (
+				<EmojiRow
+					name={emoji.name}
+					src={emoji.image}
+					uploader={props.admin.uploaderOf(emoji)}
+					onMenu={handlerWhen(props.onMenu, (event: MouseEvent) =>
+						props.onMenu?.(emoji, event),
+					)}
+					selectable={!!props.selected}
+					selected={props.selected?.has(emoji.id)}
+					onSelectedChange={(next) => props.onSelectedChange?.(emoji, next)}
+				/>
+			)}
+		</For>
+	);
+};

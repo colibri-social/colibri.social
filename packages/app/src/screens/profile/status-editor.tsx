@@ -24,6 +24,7 @@ const draftFrom = (
 	emoji: StatusEmojiLookup,
 ): StatusDraft => {
 	const ref = statusCustomEmojiRef(status);
+
 	const customEmoji = ref
 		? (customEmojiOf(emoji.lookup(ref.uri)) ?? {
 				id: ref.uri,
@@ -31,6 +32,7 @@ const draftFrom = (
 				src: "",
 			})
 		: undefined;
+
 	return {
 		text: status?.text ?? "",
 		emoji: customEmoji ? undefined : status?.emoji,
@@ -49,12 +51,16 @@ export const statusInputFrom = (
 		emoji: draft.customEmoji ? "" : (draft.emoji ?? ""),
 		showWhileOffline: !!draft.showWhileOffline,
 	};
-	if (draft.customEmoji)
+
+	if (draft.customEmoji) {
 		input.customEmoji = { uri: draft.customEmoji.id } as ReactionEmojiRef;
-	else input.removeCustomEmoji = true;
+	} else input.removeCustomEmoji = true;
+
 	const expiresAt = statusExpiresAt(draft.clearAfter, options.now);
+
 	if (expiresAt) input.expiresAt = expiresAt.toISOString() as Datetime;
 	else if (!options.keepExpiry) input.removeExpiresAt = true;
+
 	return input;
 };
 
@@ -72,17 +78,26 @@ export const StatusEditor = (props: {
 	platform?: "mobile" | "desktop";
 }) => {
 	const data = useData();
-	const current = () => data.presenceOf(data.viewer.did)?.status;
+
+	const current = () => {
+		return data.presenceOf(data.viewer.did)?.status;
+	};
+
 	const [draft, setDraft] = createSignal<StatusDraft>(
 		draftFrom(current(), data.emoji),
 	);
-	const packs = () => data.emoji.packs(undefined);
+
+	const packs = () => {
+		return data.emoji.packs(undefined);
+	};
+
 	const [clearAfterTouched, setClearAfterTouched] = createSignal(false);
 	const [saving, setSaving] = createSignal(false);
 
 	const dirty = () => {
 		const initial = draftFrom(current(), data.emoji);
 		const next = draft();
+
 		return (
 			next.text !== initial.text ||
 			(next.emoji ?? "") !== (initial.emoji ?? "") ||
@@ -99,11 +114,13 @@ export const StatusEditor = (props: {
 
 	const change = (open: boolean) => {
 		if (open) reset();
+
 		props.onOpenChange(open);
 	};
 
 	const run = async (input: StatusInput, done: string) => {
 		setSaving(true);
+
 		try {
 			await data.setStatus(input);
 			props.onOpenChange(false);
@@ -115,13 +132,14 @@ export const StatusEditor = (props: {
 		}
 	};
 
-	const save = () =>
-		run(
+	const save = () => {
+		return run(
 			statusInputFrom(draft(), {
 				keepExpiry: !clearAfterTouched() && !!current()?.expiresAt,
 			}),
 			"Status updated",
 		);
+	};
 
 	return (
 		<Modal
@@ -162,6 +180,7 @@ export const StatusEditor = (props: {
 						showWhileOffline,
 					}) => {
 						if (clearAfter !== draft().clearAfter) setClearAfterTouched(true);
+
 						setDraft({
 							text,
 							emoji,

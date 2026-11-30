@@ -11,6 +11,7 @@ afterEach(cleanup);
 
 const Harness = () => {
 	const data = useData();
+
 	return (
 		<NotificationSettingsScreen
 			args={{
@@ -25,13 +26,16 @@ const Harness = () => {
 it("sets whether hidden messages show in one Space", async () => {
 	const { store } = await mountPage(() => <Harness />);
 	const group = page.getByRole("radiogroup", { name: "Hidden messages" });
+
 	await expect
 		.element(group.getByRole("radio", { name: /Follow my default/ }))
 		.toBeChecked();
+
 	await userEvent.click(group.getByText("Hide", { exact: true }));
 	await expect.poll(() => store.preferences.spaceModeration(HQ)).toBe(true);
 	expect(store.preferences.hidesModerated(HQ)).toBe(true);
 	await userEvent.click(group.getByText("Follow my default"));
+
 	await expect
 		.poll(() => store.preferences.spaceModeration(HQ))
 		.toBeUndefined();

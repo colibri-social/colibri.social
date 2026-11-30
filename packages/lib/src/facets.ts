@@ -48,9 +48,12 @@ export const TIMESTAMP_STYLES: ReadonlyArray<TimestampStyle> = [
 	"relative",
 ];
 
-export const isTimestampStyle = (value: unknown): value is TimestampStyle =>
-	typeof value === "string" &&
-	(TIMESTAMP_STYLES as ReadonlyArray<string>).includes(value);
+export const isTimestampStyle = (value: unknown): value is TimestampStyle => {
+	return (
+		typeof value === "string" &&
+		(TIMESTAMP_STYLES as ReadonlyArray<string>).includes(value)
+	);
+};
 
 export type ColibriRichTextTime = social.colibri.beta.richtext.facet.Time;
 

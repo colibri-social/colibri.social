@@ -31,6 +31,7 @@ const meta = {
 } satisfies Meta<typeof IconButton>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
@@ -103,6 +104,7 @@ export const AccessibleName: Story = {
 		const button = within(canvasElement).getByRole("button", {
 			name: "Settings",
 		});
+
 		await userEvent.click(button);
 		await expect(args.onClick).toHaveBeenCalledTimes(1);
 	},
@@ -123,15 +125,21 @@ export const LabelTooltip: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const settings = canvas.getByRole("button", { name: "Settings" });
+
 		await expect(settings).not.toHaveAttribute("title");
 		await userEvent.hover(settings);
+
 		await waitFor(
 			() => expect(screen.getByRole("tooltip")).toHaveTextContent("Settings"),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.unhover(settings);
+
 		const mute = canvas.getByRole("button", { name: "Mute" });
+
 		await userEvent.hover(mute);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -139,11 +147,15 @@ export const LabelTooltip: Story = {
 				),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.unhover(mute);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 		);
+
 		const copy = canvas.getByRole("button", { name: "Copy" });
+
 		await userEvent.hover(copy);
 		await new Promise((resolve) => setTimeout(resolve, 900));
 		await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -176,14 +188,18 @@ export const DisabledTooltip: Story = {
 	play: async ({ canvasElement }) => {
 		disabledClick.mockClear();
 		disabledSubmit.mockClear();
+
 		const canvas = within(canvasElement);
+
 		const button = canvas.getByRole("button", {
 			name: "Muted by a moderator",
 		});
+
 		await expect(button).toHaveAttribute("aria-disabled", "true");
 		await expect(button).not.toHaveAttribute("disabled");
 
 		await userEvent.hover(button);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -191,18 +207,22 @@ export const DisabledTooltip: Story = {
 				),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.click(button);
 		await expect(disabledClick).not.toHaveBeenCalled();
 		await expect(disabledSubmit).not.toHaveBeenCalled();
 		await userEvent.unhover(button);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 		);
 
 		const input = canvas.getByRole("textbox", { name: "Message" });
+
 		await userEvent.click(input);
 		await userEvent.tab();
 		await expect(button).toHaveFocus();
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -210,6 +230,7 @@ export const DisabledTooltip: Story = {
 				),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.keyboard("{Enter}");
 		await userEvent.keyboard(" ");
 		await expect(disabledClick).not.toHaveBeenCalled();

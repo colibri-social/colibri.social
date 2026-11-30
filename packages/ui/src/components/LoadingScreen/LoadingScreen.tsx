@@ -41,9 +41,16 @@ export type LoadingScreenProps = {
 export const LoadingScreen = (props: LoadingScreenProps) => {
 	const mountedAt = performance.now();
 	const startedAt = untrack(() => props.since) ?? mountedAt;
-	const since = () => startedAt;
+
+	const since = () => {
+		return startedAt;
+	};
+
 	const [now, setNow] = createSignal(mountedAt, { equals: false });
-	const size = () => props.birdSize ?? LOADING_BIRD_SIZE;
+
+	const size = () => {
+		return props.birdSize ?? LOADING_BIRD_SIZE;
+	};
 
 	const slot = createMemo(() =>
 		tipSlotAt(now() - since(), {
@@ -56,39 +63,54 @@ export const LoadingScreen = (props: LoadingScreenProps) => {
 
 	createEffect(() => {
 		const wait = slot().nextChangeIn;
+
 		if (wait === undefined) return;
+
 		const timer = setTimeout(
 			() => setNow(performance.now()),
 			Math.ceil(wait) + 1,
 		);
+
 		onCleanup(() => clearTimeout(timer));
 	});
 
 	const tip = () => {
 		const index = slot().index;
+
 		return index === undefined ? undefined : props.tips?.[index];
 	};
 
 	const shownAtMount = untrack(tip) !== undefined;
 	let firstTip = true;
+
 	const entrance = () => {
 		const quiet = firstTip;
+
 		firstTip = false;
+
 		return quiet ? undefined : ENTRANCE;
 	};
 
-	const tiredAfter = () => props.tiredAfter ?? DEFAULT_TIRED_AFTER;
+	const tiredAfter = () => {
+		return props.tiredAfter ?? DEFAULT_TIRED_AFTER;
+	};
+
 	const [tired, setTired] = createSignal(
 		untrack(() => mountedAt - since() >= tiredAfter()),
 	);
+
 	createEffect(() => {
 		if (tired()) return;
+
 		const wait = tiredAfter() - (performance.now() - since());
 		const timer = setTimeout(() => setTired(true), Math.max(0, wait));
+
 		onCleanup(() => clearTimeout(timer));
 	});
 
-	const sink = () => (tired() && !reducedMotionActive() ? TIRED_SINK : 0);
+	const sink = () => {
+		return tired() && !reducedMotionActive() ? TIRED_SINK : 0;
+	};
 
 	return (
 		<div

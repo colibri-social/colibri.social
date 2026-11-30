@@ -10,6 +10,7 @@ import type { Platform } from "../../../screen/platform";
 export default function AppearancePage(props: { platform: Platform }) {
 	const data = useData();
 	const [haptics, setHaptics] = hapticsSetting();
+
 	return (
 		<AppearanceSettings
 			theme={data.preferences.client().theme}

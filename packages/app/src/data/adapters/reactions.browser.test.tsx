@@ -17,10 +17,12 @@ describe("reaction names", () => {
 			},
 			{ emoji: "👍🏽", count: 1, reactors: [] },
 		] as unknown as ReactionView[];
+
 		const resolve = customReactionResolver(undefined, () => ({
 			name: "new_name",
 			src: "new.png",
 		}));
+
 		expect(
 			toReactions(views, members, resolve).map((entry) => entry.label),
 		).toEqual(["bird", "kek", "new_name", "+1"]);

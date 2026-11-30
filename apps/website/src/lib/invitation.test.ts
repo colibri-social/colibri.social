@@ -10,6 +10,7 @@ afterEach(() => {
 describe("parseInvite", () => {
 	it("reads a bare code and a code with the Space that issued it", () => {
 		expect(parseInvite("abc123")).toEqual({ code: "abc123" });
+
 		expect(parseInvite("did:plc:space/abc123")).toEqual({
 			code: "abc123",
 			community: "did:plc:space",

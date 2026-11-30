@@ -1,12 +1,16 @@
 export const fileTransfer = (...files: File[]) => {
 	const transfer = new DataTransfer();
+
 	for (const file of files) transfer.items.add(file);
+
 	return transfer;
 };
 
 export const textTransfer = (text: string) => {
 	const transfer = new DataTransfer();
+
 	transfer.setData("text/plain", text);
+
 	return transfer;
 };
 
@@ -20,11 +24,15 @@ export const fireDrag = (
 		cancelable: true,
 		dataTransfer,
 	});
+
 	target.dispatchEvent(event);
+
 	return event;
 };
 
-export const storyFiles = () => [
-	new File(["kingfisher"], "kingfisher.png", { type: "image/png" }),
-	new File(["notes"], "crow-notes.pdf", { type: "application/pdf" }),
-];
+export const storyFiles = () => {
+	return [
+		new File(["kingfisher"], "kingfisher.png", { type: "image/png" }),
+		new File(["notes"], "crow-notes.pdf", { type: "application/pdf" }),
+	];
+};

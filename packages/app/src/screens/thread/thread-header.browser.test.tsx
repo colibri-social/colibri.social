@@ -8,6 +8,7 @@ import { MobileShell } from "../../shell/MobileShell";
 import { DEV_PATH, HQ, until } from "../channel/desktop-test-kit";
 
 const THREAD_PATH = `${DEV_PATH}/t/spring-tuning`;
+
 const SPRING =
 	`at:space/${HQ}/social.colibri.beta.channel.thread/spring-tuning` as SpaceRef;
 
@@ -27,18 +28,21 @@ afterEach(() => {
 
 const TRIGGER = "Spring tuning, show members";
 
-const threadHeader = (root: HTMLElement) =>
-	Array.from(
+const threadHeader = (root: HTMLElement) => {
+	return Array.from(
 		root.querySelectorAll<HTMLElement>('[data-channel-header="mobile"]'),
 	).find((header) => !!buttonIn(header, TRIGGER));
+};
 
-const buttonIn = (scope: ParentNode | null | undefined, name: string) =>
-	Array.from(scope?.querySelectorAll<HTMLElement>("button") ?? []).find(
+const buttonIn = (scope: ParentNode | null | undefined, name: string) => {
+	return Array.from(scope?.querySelectorAll<HTMLElement>("button") ?? []).find(
 		(button) => button.getAttribute("aria-label") === name,
 	);
+};
 
-const infoBar = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>("[data-channel-info-bar]");
+const infoBar = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-channel-info-bar]");
+};
 
 const mount = async (
 	prepare?: (source: ReturnType<typeof createMockSource>) => void,
@@ -46,13 +50,18 @@ const mount = async (
 ) => {
 	setLatency(0);
 	history.replaceState(null, "", path);
+
 	const source = createMockSource({ live: false });
+
 	prepare?.(source);
+
 	const store = createDataStore(source);
 	const root = document.createElement("div");
+
 	host = root;
 	root.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(root);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -63,29 +72,38 @@ const mount = async (
 		),
 		root,
 	);
+
 	await until(() => !!threadHeader(root) || !!infoBar(root));
+
 	return { root, store };
 };
 
 it("opens the thread's info from the thread name and keeps the thread options", async () => {
 	const { root, store } = await mount();
 	const header = threadHeader(root);
+
 	expect(buttonIn(header, "Thread options")).toBeDefined();
 	buttonIn(header, TRIGGER)?.click();
 	await until(() => location.pathname === `${THREAD_PATH}/members`);
 	await until(() => !!buttonIn(infoBar(root), "Mute thread"));
+
 	const bar = infoBar(root);
+
 	expect(buttonIn(bar, "Back to Spring tuning")).toBeDefined();
 	expect(buttonIn(bar, "Channel settings")).toBeUndefined();
+
 	const summary = root.querySelector("[data-channel-info-summary]");
+
 	expect(summary?.querySelector("[data-channel-info-name]")?.textContent).toBe(
 		"Spring tuning",
 	);
+
 	expect(summary?.textContent).toContain("in #dev");
 	buttonIn(bar, "Mute thread")?.click();
 	await until(() => !!buttonIn(infoBar(root), "Unmute thread"));
 	expect(store.isMuted(SPRING)).toBe(true);
 	buttonIn(infoBar(root), "Thread options")?.click();
+
 	await until(
 		() => !!document.querySelector('[aria-label="Spring tuning options"]'),
 	);
@@ -96,7 +114,9 @@ it("restores the thread's info from its path and hides the options without manag
 		const record = source.world.spaces
 			.flatMap((space) => space.threads)
 			.find((entry) => entry.view.space === SPRING);
+
 		if (!record) throw new Error("Seed changed");
+
 		record.view = {
 			...record.view,
 			viewer: {
@@ -109,8 +129,11 @@ it("restores the thread's info from its path and hides the options without manag
 			},
 		};
 	}, `${THREAD_PATH}/members`);
+
 	await until(() => !!buttonIn(infoBar(root), "Mute thread"));
+
 	const bar = infoBar(root);
+
 	expect(buttonIn(bar, "Thread options")).toBeUndefined();
 	expect(buttonIn(bar, "Back to Spring tuning")).toBeDefined();
 	buttonIn(bar, "Back to Spring tuning")?.click();

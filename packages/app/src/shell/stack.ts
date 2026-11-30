@@ -63,7 +63,9 @@ export type StackOptions = {
 	canForward?: (top: Layer | undefined) => boolean;
 };
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const clamp01 = (value: number) => {
+	return Math.min(1, Math.max(0, value));
+};
 
 const PARKED_CLEARANCE_PX = 1;
 
@@ -73,6 +75,7 @@ const reducedMotion = () => {
 
 const boxSize = (node: HTMLElement) => {
 	const box = node.getBoundingClientRect();
+
 	return { width: box.width, height: box.height };
 };
 
@@ -109,25 +112,31 @@ export const createStack = (options: StackOptions) => {
 	const blocksPop = (next: number, retry: () => void) => {
 		return untrack(() => {
 			if (leave.bypassing()) return false;
+
 			if (popGuard && next < popGuard.depth && popGuard.blocked()) {
 				popGuard.onBlocked();
+
 				return true;
 			}
+
 			return leave.holds(next, retry);
 		});
 	};
 
 	const setPopGuard = (guard: PopGuard) => {
 		popGuard = guard;
+
 		return () => {
 			if (popGuard === guard) popGuard = undefined;
 		};
 	};
 
-	const committed = (): Route => ({
-		root: root(),
-		layers: mounted().slice(0, target),
-	});
+	const committed = (): Route => {
+		return {
+			root: root(),
+			layers: mounted().slice(0, target),
+		};
+	};
 
 	const history = createHistorySync({
 		port,
@@ -136,32 +145,44 @@ export const createStack = (options: StackOptions) => {
 		onExternal: (navigation) => {
 			if (blocksPop(navigation.depth, () => popTo(navigation.depth))) {
 				history.sync();
+
 				return;
 			}
+
 			const current = mounted();
+
 			setRootSignal(routeRoot(navigation.route) ?? root());
+
 			const mountedThere = current[navigation.depth - 1];
+
 			if (
 				navigation.depth > 0 &&
 				mountedThere &&
 				layerPath(mountedThere) === navigation.path
 			) {
 				animateTo(navigation.depth);
+
 				return;
 			}
+
 			const isPrefix = navigation.route.layers.every((layer, index) =>
 				sameLayer(layer, current[index]),
 			);
+
 			if (!isPrefix) {
 				setMounted(
 					navigation.route.layers.map((layer, index) => {
 						const kept = current[index];
+
 						return kept && sameLayer(layer, kept) ? kept : layer;
 					}),
 				);
+
 				jump(navigation.depth);
+
 				return;
 			}
+
 			animateTo(navigation.depth);
 		},
 	});
@@ -169,10 +190,14 @@ export const createStack = (options: StackOptions) => {
 	const render = () => {
 		const list = mounted();
 		const base = frames.get(0);
+
 		if (base) paint(base, 0, 1, clamp01(depth));
+
 		for (let index = 1; index <= list.length; index++) {
 			const entry = frames.get(index);
+
 			if (!entry) continue;
+
 			paint(entry, index, clamp01(depth - (index - 1)), clamp01(depth - index));
 		}
 	};
@@ -184,34 +209,43 @@ export const createStack = (options: StackOptions) => {
 		covered: number,
 	) => {
 		const style = entry.frame.style;
+
 		const sheet =
 			index > 0 && isSheetLayer(mounted()[index - 1]) && sheetAxis === "y";
+
 		const distance = sheet ? height : width;
+
 		const offset =
 			index === 0
 				? 0
 				: entered <= 0
 					? Math.ceil(distance) + PARKED_CLEARANCE_PX
 					: Math.round((1 - entered) * distance * 100) / 100;
+
 		style.transform =
 			offset === 0
 				? ""
 				: sheet
 					? `translate3d(0,${offset}px,0)`
 					: `translate3d(${offset}px,0,0)`;
+
 		const top = Math.ceil(depth - 0.0001);
 		const underTop = index === top - 1;
 		const parked = index === top + 1;
 		const buried = covered >= 1 && !underTop;
 		const offscreen = entered <= 0 && !parked;
 		const hidden = buried || offscreen;
+
 		style.visibility = hidden ? "hidden" : "";
 		style.willChange = index > 0 && !hidden && covered < 1 ? "transform" : "";
+
 		const transitioning = entered > 0 && entered < 1;
+
 		if (entry.scrim) {
 			entry.scrim.style.visibility = transitioning ? "" : "hidden";
 			entry.scrim.style.opacity = String(SCRIM_OPACITY * entered);
 		}
+
 		if (entry.edge) {
 			entry.edge.style.visibility = transitioning && !sheet ? "" : "hidden";
 		}
@@ -219,14 +253,18 @@ export const createStack = (options: StackOptions) => {
 
 	const stopLoop = () => {
 		if (frameRequest) cancelAnimationFrame(frameRequest);
+
 		frameRequest = 0;
 		lastTime = 0;
 	};
 
 	const blurInactive = () => {
 		const focused = document.activeElement;
+
 		if (!(focused instanceof HTMLElement)) return;
+
 		const pane = focused.closest<HTMLElement>("[data-pane-index]");
+
 		if (pane && Number(pane.dataset.paneIndex) !== target) focused.blur();
 	};
 
@@ -239,13 +277,16 @@ export const createStack = (options: StackOptions) => {
 		depth = target;
 		velocity = 0;
 		sheetAxis = "y";
+
 		batch(() => {
 			setMoving(false);
 			setActiveDepth(target);
+
 			setMounted((list) =>
 				list.slice(0, target + (parkable(list[target]) ? 1 : 0)),
 			);
 		});
+
 		render();
 		blurInactive();
 		history.sync();
@@ -253,35 +294,46 @@ export const createStack = (options: StackOptions) => {
 
 	const tick = (time: number) => {
 		const scale = motionScale();
+
 		if (!(scale > 0)) {
 			depth = target;
 			settle();
+
 			return;
 		}
+
 		const elapsed =
 			lastTime === 0
 				? 1 / 60
 				: Math.min(MAX_FRAME_SECONDS, (time - lastTime) / 1000);
+
 		const seconds = elapsed / scale;
+
 		lastTime = time;
+
 		const next: SpringState = stepSpring(
 			{ position: depth, velocity },
 			target,
 			paneSpring,
 			seconds,
 		);
+
 		depth = next.position;
 		velocity = next.velocity;
+
 		if (isAtRest(next, target)) {
 			settle();
+
 			return;
 		}
+
 		render();
 		frameRequest = requestAnimationFrame(tick);
 	};
 
 	const fadeIn = (index: number) => {
 		const entry = frames.get(index);
+
 		entry?.frame.animate([{ opacity: 0 }, { opacity: 1 }], {
 			duration: REDUCED_FADE_MS,
 			easing: "ease-out",
@@ -294,20 +346,28 @@ export const createStack = (options: StackOptions) => {
 		fromGesture = false,
 	) => {
 		const clamped = Math.max(0, Math.min(mounted().length, next));
+
 		target = clamped;
 		blurInactive();
 		setActiveDepth(clamped);
+
 		if (reducedMotion()) {
 			const opening = clamped > depth;
+
 			depth = clamped;
 			settle();
+
 			if (opening && !fromGesture) fadeIn(clamped);
+
 			return;
 		}
+
 		if (initialVelocity !== undefined) {
 			velocity = initialVelocity * motionScale();
 		}
+
 		setMoving(true);
+
 		if (!frameRequest) frameRequest = requestAnimationFrame(tick);
 	};
 
@@ -321,11 +381,15 @@ export const createStack = (options: StackOptions) => {
 	const setRoot = (next: Root, _options: SetRootOptions = {}) => {
 		untrack(() => {
 			const current = root();
+
 			if (current.tab !== next.tab || current.space !== next.space) {
 				for (const layer of mounted()) staleLayers.add(layer);
+
 				if (!moving()) setMounted((list) => list.slice(0, target));
 			}
+
 			setRootSignal(next);
+
 			if (target === 0 && !moving()) history.sync();
 		});
 	};
@@ -333,24 +397,32 @@ export const createStack = (options: StackOptions) => {
 	const push = (layer: Layer) => {
 		const list = mounted();
 		const top = list[target - 1];
+
 		if (sameLayer(top, layer)) return;
+
 		const existing = list[target];
 		const reused = sameLayer(existing, layer);
 		const next = target + 1;
+
 		setMounted([
 			...list.slice(0, target),
 			reused ? (existing as Layer) : layer,
 		]);
+
 		setActiveDepth(next);
 		target = next;
 		history.sync();
+
 		if (reused) {
 			animateTo(next, 0);
+
 			return;
 		}
+
 		setMoving(true);
 		render();
 		cancelAnimationFrame(pushRequest);
+
 		pushRequest = requestAnimationFrame(() => {
 			if (target === next && !gesture) animateTo(next, 0);
 		});
@@ -359,8 +431,10 @@ export const createStack = (options: StackOptions) => {
 	const replaceTop = (layer: Layer) => {
 		if (target === 0) {
 			push(layer);
+
 			return;
 		}
+
 		setMounted((list) => [...list.slice(0, target - 1), layer]);
 		history.sync();
 	};
@@ -368,20 +442,25 @@ export const createStack = (options: StackOptions) => {
 	const pop = () => {
 		if (target === 0) return false;
 		if (blocksPop(target - 1, () => void pop())) return true;
+
 		animateTo(target - 1, 0);
+
 		return true;
 	};
 
 	const popTo = (next: number) => {
 		if (next >= target) return;
 		if (blocksPop(next, () => popTo(next))) return;
+
 		animateTo(next, 0);
 	};
 
 	const forwardCandidate = (top: Layer | undefined) => {
 		if (options.canForward && !options.canForward(top)) return undefined;
+
 		const parked = mounted()[target];
 		const candidate = options.forward(top, root());
+
 		if (!candidate) return undefined;
 
 		return parked && sameLayer(parked, candidate) ? parked : candidate;
@@ -389,18 +468,24 @@ export const createStack = (options: StackOptions) => {
 
 	const allow = (direction: PanDirection) => {
 		if (held && depth !== Math.round(depth)) return true;
+
 		const top = mounted()[target - 1];
+
 		if (direction === "back") {
 			return target > 0 && !blocksPop(target - 1, () => void pop());
 		}
+
 		return !!forwardCandidate(top);
 	};
 
 	const startGesture = (direction: PanDirection) => {
 		if (element) width = boxSize(element).width || width;
+
 		sheetAxis = "x";
+
 		const rounded = Math.round(depth);
 		const midFlight = Math.abs(depth - rounded) > 0.001 || target !== rounded;
+
 		if (midFlight) {
 			gesture = {
 				start: depth,
@@ -412,11 +497,14 @@ export const createStack = (options: StackOptions) => {
 		} else {
 			const top = mounted()[rounded - 1];
 			const candidate = forwardCandidate(top);
+
 			if (candidate) {
 				setMounted((list) => [...list.slice(0, rounded), candidate]);
 			}
+
 			gesture = { start: depth, min: rounded, max: rounded + 1 };
 		}
+
 		held = false;
 		lastProjected = undefined;
 		setMoving(true);
@@ -425,44 +513,54 @@ export const createStack = (options: StackOptions) => {
 
 	const moveGesture = (dx: number) => {
 		if (!gesture) return;
+
 		const raw = gesture.start - dx / width;
+
 		depth = bandedValue(raw, gesture.min, gesture.max, 0.25);
+
 		const projected = Math.round(
 			Math.min(gesture.max, Math.max(gesture.min, depth)),
 		);
+
 		if (lastProjected !== undefined && projected !== lastProjected) {
 			haptics.selection();
 		}
+
 		lastProjected = projected;
 		render();
 	};
 
 	const endGesture = (_dx: number, velocityX: number) => {
 		if (!gesture) return;
+
 		const depthVelocity = -velocityX / width;
+
 		const next = projectedTarget({
 			position: depth,
 			velocity: depthVelocity,
 			min: gesture.min,
 			max: gesture.max,
 		});
+
 		gesture = undefined;
 		animateTo(next, depthVelocity, true);
 	};
 
 	const cancelGesture = () => {
 		if (!gesture) return;
+
 		gesture = undefined;
 		held = false;
 		animateTo(target, 0, true);
 	};
 
-	const bindSheet = (frame: HTMLElement, index: number) =>
-		bindSheetDrag(frame, {
+	const bindSheet = (frame: HTMLElement, index: number) => {
+		return bindSheetDrag(frame, {
 			enabled: () =>
 				target === index && !blocksPop(index - 1, () => popTo(index - 1)),
 			onStart: () => {
 				if (element) height = boxSize(element).height || height;
+
 				sheetAxis = "y";
 				stopLoop();
 				gesture = { start: depth, min: index - 1, max: index };
@@ -473,58 +571,77 @@ export const createStack = (options: StackOptions) => {
 			},
 			onMove: (dy) => {
 				if (!gesture) return;
+
 				const raw = gesture.start - dy / height;
+
 				depth = bandedValue(raw, gesture.min, gesture.max, 0.25);
 				render();
 			},
 			onEnd: (_dy, velocityY) => {
 				if (!gesture) return;
+
 				const depthVelocity = -velocityY / height;
+
 				const next = projectedTarget({
 					position: depth,
 					velocity: depthVelocity,
 					min: gesture.min,
 					max: gesture.max,
 				});
+
 				gesture = undefined;
 				animateTo(next, depthVelocity, true);
 			},
 		});
+	};
 
 	const attach = (node: HTMLElement) => {
 		element = node;
+
 		const measure = () => {
 			const size = boxSize(node);
+
 			width = size.width || width;
 			height = size.height || height;
 		};
+
 		measure();
+
 		const observer = new ResizeObserver(() => {
 			measure();
 			render();
 		});
+
 		observer.observe(node);
+
 		const swallowInactive = (event: MouseEvent) => {
 			if (!moving()) return;
+
 			const pane = (event.target as Element | null)?.closest?.<HTMLElement>(
 				"[data-pane-index]",
 			);
+
 			if (!pane || Number(pane.dataset.paneIndex) === target) return;
+
 			event.preventDefault();
 			event.stopPropagation();
 		};
+
 		node.addEventListener("click", swallowInactive, true);
+
 		const unbind = bindPan(node, {
 			enabled: () => true,
 			allow,
 			onPress: () => {
 				if (!frameRequest) return;
+
 				stopLoop();
 				held = true;
 				velocity = 0;
 			},
 			onRelease: () => {
 				if (!held) return;
+
 				held = false;
 				animateTo(target, 0, true);
 			},
@@ -533,6 +650,7 @@ export const createStack = (options: StackOptions) => {
 			onEnd: endGesture,
 			onCancel: cancelGesture,
 		});
+
 		onCleanup(() => {
 			observer.disconnect();
 			node.removeEventListener("click", swallowInactive, true);
@@ -541,12 +659,14 @@ export const createStack = (options: StackOptions) => {
 			cancelAnimationFrame(pushRequest);
 			history.dispose();
 		});
+
 		history.seed(committed());
 		render();
 	};
 
 	const registerFrame = (index: number, entry: Frame) => {
 		frames.set(index, entry);
+
 		if (element) render();
 	};
 
@@ -566,6 +686,7 @@ export const createStack = (options: StackOptions) => {
 		popTo,
 		forcePop: () => {
 			if (target === 0) return;
+
 			animateTo(target - 1, 0);
 		},
 		setPopGuard,
@@ -580,6 +701,7 @@ export const createStack = (options: StackOptions) => {
 		top: (): Layer | undefined => mounted()[activeDepth() - 1],
 		isVisible: (match: (layer: Layer) => boolean) => {
 			const top = mounted()[activeDepth() - 1];
+
 			return !!top && match(top);
 		},
 	};
@@ -612,6 +734,8 @@ export const StackContext = createContext<Navigator>();
 
 export const useStack = () => {
 	const stack = useContext(StackContext);
+
 	if (!stack) throw new Error("useStack needs a StackContext provider");
+
 	return stack;
 };

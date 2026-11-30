@@ -64,24 +64,26 @@ const SubviewHeader = (props: {
 	title: string;
 	subtitle: string;
 	onBack: () => void;
-}) => (
-	<div data-thread-drawer-header="" class="flex min-w-0 items-center gap-2">
-		<IconButton
-			variant="ghost"
-			size="md"
-			label="Back to thread options"
-			icon={<ArrowLeftIcon />}
-			onClick={props.onBack}
-			class="-ml-1.5 [&_svg]:size-5"
-		/>
-		<span class="flex min-w-0 flex-1 flex-col">
-			<span class="text-base leading-5 font-bold">{props.title}</span>
-			<span class="min-w-0 truncate text-sm text-muted-foreground">
-				{props.subtitle}
+}) => {
+	return (
+		<div data-thread-drawer-header="" class="flex min-w-0 items-center gap-2">
+			<IconButton
+				variant="ghost"
+				size="md"
+				label="Back to thread options"
+				icon={<ArrowLeftIcon />}
+				onClick={props.onBack}
+				class="-ml-1.5 [&_svg]:size-5"
+			/>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<span class="text-base leading-5 font-bold">{props.title}</span>
+				<span class="min-w-0 truncate text-sm text-muted-foreground">
+					{props.subtitle}
+				</span>
 			</span>
-		</span>
-	</div>
-);
+		</div>
+	);
+};
 
 export const ThreadDrawer = (props: ThreadDrawerProps) => {
 	const [view, setView] = createSignal<ThreadDrawerView>("actions");
@@ -91,35 +93,47 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 	const [failed, setFailed] = createSignal(false);
 
 	const open = createMemo(() => props.open);
+
 	createEffect(
 		on(open, (isOpen) => {
 			if (!isOpen) return;
+
 			setView("actions");
 			setBusy(false);
 			setFailed(false);
 		}),
 	);
 
-	const run = (action?: () => void) => () => {
-		props.onOpenChange(false);
-		action?.();
+	const run = (action?: () => void) => {
+		return () => {
+			props.onOpenChange(false);
+			action?.();
+		};
 	};
+
 	const show = (next: ThreadDrawerView) => {
 		setFailed(false);
+
 		if (next === "rename") setDraft(props.name);
 		if (next === "move") setTarget(props.moveTargets?.[0]?.id);
+
 		setView(next);
 	};
+
 	const back = (event: KeyboardEvent) => {
 		if (view() === "actions") return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		setView("actions");
 	};
+
 	const submit = async (action: () => Promise<void> | void) => {
 		if (busy()) return;
+
 		setBusy(true);
 		setFailed(false);
+
 		try {
 			await action();
 			props.onOpenChange(false);
@@ -129,44 +143,69 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 			setBusy(false);
 		}
 	};
-	const trimmed = () => draft().trim();
-	const canRename = () =>
-		trimmed().length > 0 && trimmed().length <= THREAD_NAME_MAX_LENGTH;
+
+	const trimmed = () => {
+		return draft().trim();
+	};
+
+	const canRename = () => {
+		return trimmed().length > 0 && trimmed().length <= THREAD_NAME_MAX_LENGTH;
+	};
+
 	const rename = () => {
 		const next = trimmed();
+
 		if (!canRename()) return;
+
 		if (next === props.name) {
 			props.onOpenChange(false);
+
 			return;
 		}
+
 		void submit(() => props.onRename?.(next));
 	};
+
 	const move = () => {
 		const next = target();
+
 		if (!next) return;
+
 		void submit(() => props.onMove?.(next));
 	};
 
-	const dirty = () =>
-		props.open &&
-		!busy() &&
-		((view() === "rename" && trimmed() !== props.name) ||
-			(view() === "move" && target() !== props.moveTargets?.[0]?.id));
-	const discardDescription = () =>
-		view() === "move"
+	const dirty = () => {
+		return (
+			props.open &&
+			!busy() &&
+			((view() === "rename" && trimmed() !== props.name) ||
+				(view() === "move" && target() !== props.moveTargets?.[0]?.id))
+		);
+	};
+
+	const discardDescription = () => {
+		return view() === "move"
 			? "The thread stays where it is."
 			: "The thread keeps its current name.";
+	};
 
-	const hasNotifications = () =>
-		!!(props.onFollowingChange || props.onMarkAsRead || props.onMutedChange);
-	const hasManage = () =>
-		!!(
+	const hasNotifications = () => {
+		return !!(
+			props.onFollowingChange ||
+			props.onMarkAsRead ||
+			props.onMutedChange
+		);
+	};
+
+	const hasManage = () => {
+		return !!(
 			props.onCopyLink ||
 			props.onRename ||
 			(props.onMove && (props.moveTargets?.length ?? 0) > 0) ||
 			props.onClosedChange ||
 			props.onLockedChange
 		);
+	};
 
 	return (
 		<Drawer

@@ -27,52 +27,54 @@ type ChannelManageActions = DeveloperMenuActions & {
 	onDelete?: () => void;
 };
 
-const manageSections = (actions: ChannelManageActions) => [
-	{
-		label: "Share",
-		items: [
-			actions.onCopyLink && {
-				label: "Copy channel link",
-				get icon() {
-					return <LinkIcon />;
+const manageSections = (actions: ChannelManageActions) => {
+	return [
+		{
+			label: "Share",
+			items: [
+				actions.onCopyLink && {
+					label: "Copy channel link",
+					get icon() {
+						return <LinkIcon />;
+					},
+					onSelect: actions.onCopyLink,
 				},
-				onSelect: actions.onCopyLink,
-			},
-		],
-	},
-	{
-		label: "Manage",
-		items: [
-			actions.onDuplicate && {
-				label: "Duplicate",
-				get icon() {
-					return <DocumentsIcon />;
+			],
+		},
+		{
+			label: "Manage",
+			items: [
+				actions.onDuplicate && {
+					label: "Duplicate",
+					get icon() {
+						return <DocumentsIcon />;
+					},
+					onSelect: actions.onDuplicate,
 				},
-				onSelect: actions.onDuplicate,
-			},
-			actions.onEdit && {
-				label: "Edit channel",
-				get icon() {
-					return <SettingsIcon />;
+				actions.onEdit && {
+					label: "Edit channel",
+					get icon() {
+						return <SettingsIcon />;
+					},
+					onSelect: actions.onEdit,
 				},
-				onSelect: actions.onEdit,
-			},
-		],
-	},
-	{ items: [developerEntry(actions)] },
-	{
-		items: [
-			actions.onDelete && {
-				label: "Delete channel",
-				get icon() {
-					return <TrashBinTrashIcon />;
+			],
+		},
+		{ items: [developerEntry(actions)] },
+		{
+			items: [
+				actions.onDelete && {
+					label: "Delete channel",
+					get icon() {
+						return <TrashBinTrashIcon />;
+					},
+					tone: "destructive" as const,
+					onSelect: actions.onDelete,
 				},
-				tone: "destructive" as const,
-				onSelect: actions.onDelete,
-			},
-		],
-	},
-];
+			],
+		},
+	];
+};
 
 export type ChannelMenuActions = ChannelManageActions & {
 	onMarkAsRead?: () => void;
@@ -84,8 +86,8 @@ export type ChannelMenuActions = ChannelManageActions & {
 
 export const channelMenuEntries = (
 	actions: ChannelMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			label: "Notifications",
 			items: [
@@ -114,21 +116,24 @@ export const channelMenuEntries = (
 		},
 		...manageSections(actions),
 	]);
+};
 
 export type ChannelContextMenuProps = ChannelMenuActions &
 	TargetContextMenuProps & { name: string };
 
-export const ChannelContextMenu = (props: ChannelContextMenuProps) => (
-	<EntryContextMenu
-		label={`${props.name} options`}
-		entries={() => channelMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+export const ChannelContextMenu = (props: ChannelContextMenuProps) => {
+	return (
+		<EntryContextMenu
+			label={`${props.name} options`}
+			entries={() => channelMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};
 
 export type VoiceChannelMenuActions = ChannelManageActions & {
 	connected?: boolean;
@@ -138,20 +143,22 @@ export type VoiceChannelMenuActions = ChannelManageActions & {
 
 const voiceEntry = (
 	actions: VoiceChannelMenuActions,
-): DropdownMenuItemEntry => ({
-	get label() {
-		return actions.connected ? "Leave voice" : "Join voice";
-	},
-	get icon() {
-		return actions.connected ? <EndCallRoundedIcon /> : <PhoneIcon />;
-	},
-	onSelect: () => actions.onConnectedChange?.(!actions.connected),
-});
+): DropdownMenuItemEntry => {
+	return {
+		get label() {
+			return actions.connected ? "Leave voice" : "Join voice";
+		},
+		get icon() {
+			return actions.connected ? <EndCallRoundedIcon /> : <PhoneIcon />;
+		},
+		onSelect: () => actions.onConnectedChange?.(!actions.connected),
+	};
+};
 
 export const voiceChannelMenuEntries = (
 	actions: VoiceChannelMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			label: "Voice",
 			items: [
@@ -167,20 +174,23 @@ export const voiceChannelMenuEntries = (
 		},
 		...manageSections(actions),
 	]);
+};
 
 export type VoiceChannelContextMenuProps = VoiceChannelMenuActions &
 	TargetContextMenuProps & { name: string };
 
 export const VoiceChannelContextMenu = (
 	props: VoiceChannelContextMenuProps,
-) => (
-	<EntryContextMenu
-		label={`${props.name} options`}
-		entries={() => voiceChannelMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+) => {
+	return (
+		<EntryContextMenu
+			label={`${props.name} options`}
+			entries={() => voiceChannelMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};

@@ -30,46 +30,62 @@ export const toDeviceLists = (
 		speakers: [],
 		cameras: [],
 	};
+
 	const target: Record<MediaDeviceKind, MediaDeviceOption[]> = {
 		audioinput: lists.microphones,
 		audiooutput: lists.speakers,
 		videoinput: lists.cameras,
 	};
+
 	for (const device of devices) {
 		if (!device.deviceId) continue;
+
 		const list = target[device.kind];
+
 		if (list.some((entry) => entry.id === device.deviceId)) continue;
+
 		list.push({
 			id: device.deviceId,
 			label:
 				device.label || `${FALLBACK_LABELS[device.kind]} ${list.length + 1}`,
 		});
 	}
+
 	return lists;
 };
 
-export const canPickSpeaker = () =>
-	typeof HTMLMediaElement !== "undefined" &&
-	"setSinkId" in HTMLMediaElement.prototype;
+export const canPickSpeaker = () => {
+	return (
+		typeof HTMLMediaElement !== "undefined" &&
+		"setSinkId" in HTMLMediaElement.prototype
+	);
+};
 
-const mediaDevices = () =>
-	typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
+const mediaDevices = () => {
+	return typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
+};
 
 export const listMediaDevices = async (): Promise<MediaDeviceLists> => {
 	const devices = mediaDevices();
+
 	if (!devices?.enumerateDevices) return EMPTY;
+
 	try {
 		return toDeviceLists(await devices.enumerateDevices());
 	} catch (error) {
 		log.warn("listing devices failed", { code: classifyThrown(error).code });
+
 		return EMPTY;
 	}
 };
 
 export const watchMediaDevices = (onChange: () => void) => {
 	const devices = mediaDevices();
+
 	if (!devices?.addEventListener) return () => {};
+
 	devices.addEventListener("devicechange", onChange);
+
 	return () => devices.removeEventListener("devicechange", onChange);
 };
 
@@ -79,14 +95,17 @@ const stopStream = (stream: MediaStream) => {
 
 export const microphoneConstraints = (input: {
 	noiseSuppression: boolean;
-}): MediaTrackConstraints => ({
-	noiseSuppression: input.noiseSuppression,
-	echoCancellation: true,
-	autoGainControl: true,
-});
+}): MediaTrackConstraints => {
+	return {
+		noiseSuppression: input.noiseSuppression,
+		echoCancellation: true,
+		autoGainControl: true,
+	};
+};
 
 const isMissingDevice = (error: unknown) => {
 	const name = (error as { name?: unknown } | null)?.name;
+
 	return name === "OverconstrainedError" || name === "NotFoundError";
 };
 
@@ -108,16 +127,20 @@ const openMediaDevice = async (
 	deviceId: string | undefined,
 ): Promise<MediaStream> => {
 	const key = STREAM_KEY[kind];
+
 	if (!deviceId) return getUserMedia({ [key]: constraints });
+
 	try {
 		return await getUserMedia({
 			[key]: { ...constraints, deviceId: { exact: deviceId } },
 		});
 	} catch (error) {
 		if (!isMissingDevice(error)) throw error;
+
 		log.info(`saved ${kind} is missing, using the system default`, {
 			code: classifyThrown(error).code,
 		});
+
 		return getUserMedia({ [key]: constraints });
 	}
 };
@@ -126,8 +149,9 @@ export const openMicrophone = (
 	getUserMedia: GetUserMedia,
 	constraints: MediaTrackConstraints,
 	microphone: string | undefined,
-): Promise<MediaStream> =>
-	openMediaDevice(getUserMedia, "microphone", constraints, microphone);
+): Promise<MediaStream> => {
+	return openMediaDevice(getUserMedia, "microphone", constraints, microphone);
+};
 
 const CAMERA_FRAMERATE = 30;
 
@@ -170,16 +194,21 @@ export const cameraEncodings = (
 export const openCamera = (
 	getUserMedia: GetUserMedia,
 	camera: string | undefined,
-): Promise<MediaStream> =>
-	openMediaDevice(getUserMedia, "camera", CAMERA_FRAME, camera);
+): Promise<MediaStream> => {
+	return openMediaDevice(getUserMedia, "camera", CAMERA_FRAME, camera);
+};
 
 export const levelOf = (samples: Uint8Array, gain = 1) => {
 	if (samples.length === 0) return 0;
+
 	let sum = 0;
+
 	for (const sample of samples) {
 		const centered = (sample - 128) / 128;
+
 		sum += centered * centered;
 	}
+
 	return Math.min(1, Math.sqrt(sum / samples.length) * 4 * gain);
 };
 
@@ -192,25 +221,34 @@ export const startMicTest = async (input: {
 	onLevel: (level: number) => void;
 }): Promise<MicTest> => {
 	const devices = mediaDevices();
-	if (!devices?.getUserMedia)
+
+	if (!devices?.getUserMedia) {
 		throw new ColibriError({ code: "DeviceUnavailable" });
+	}
+
 	const stream = await openMicrophone(
 		(constraints) => devices.getUserMedia(constraints),
 		microphoneConstraints(input),
 		input.microphone,
 	);
+
 	const context = new AudioContext({ latencyHint: "interactive" });
 	const analyser = context.createAnalyser();
+
 	analyser.fftSize = 1024;
 	context.createMediaStreamSource(stream).connect(analyser);
+
 	const samples = new Uint8Array(analyser.fftSize);
 	let frame = 0;
+
 	const tick = () => {
 		analyser.getByteTimeDomainData(samples);
 		input.onLevel(levelOf(samples, input.gain()));
 		frame = requestAnimationFrame(tick);
 	};
+
 	frame = requestAnimationFrame(tick);
+
 	return {
 		stop: () => {
 			cancelAnimationFrame(frame);
@@ -223,8 +261,11 @@ export const startMicTest = async (input: {
 
 export const startCameraPreview = async (camera?: string) => {
 	const devices = mediaDevices();
-	if (!devices?.getUserMedia)
+
+	if (!devices?.getUserMedia) {
 		throw new ColibriError({ code: "DeviceUnavailable" });
+	}
+
 	return devices.getUserMedia({
 		video: camera
 			? { ...CAMERA_FRAME, deviceId: { exact: camera } }

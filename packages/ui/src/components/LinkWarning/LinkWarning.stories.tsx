@@ -13,6 +13,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 const URL_VALUE =
@@ -27,6 +28,7 @@ const Demo = (props: {
 	onConfirm: Args["onConfirm"];
 }) => {
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<div class="min-h-dvh bg-background p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -48,12 +50,15 @@ const openWarning = async (canvasElement: HTMLElement) => {
 	await userEvent.click(
 		within(canvasElement).getByRole("button", { name: "Open the link" }),
 	);
+
 	const dialog = await screen.findByRole("dialog", {
 		name: "Open external link?",
 	});
+
 	await waitFor(() => expect(dialog).toBeVisible());
 	await new Promise((resolve) => setTimeout(resolve, 400));
 	await expectNoLayoutIssues(dialog);
+
 	return dialog;
 };
 
@@ -61,18 +66,23 @@ export const Desktop: Story = {
 	render: (args) => <Demo platform="desktop" onConfirm={args.onConfirm} />,
 	play: async ({ canvasElement, args }) => {
 		const dialog = await openWarning(canvasElement);
+
 		await expect(
 			dialog.querySelector("[data-link-warning-url]")?.textContent,
 		).toBe(URL_VALUE);
+
 		await userEvent.click(
 			within(dialog).getByRole("checkbox", {
 				name: "Always trust trails.example.org",
 			}),
 		);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Open link" }),
 		);
+
 		await expect(args.onConfirm).toHaveBeenCalledWith({ trustHost: true });
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Open external link?" }),
@@ -87,11 +97,15 @@ export const Mobile: Story = {
 	play: async ({ canvasElement, args }) => {
 		const dialog = await openWarning(canvasElement);
 		const url = dialog.querySelector("[data-link-warning-url]") as HTMLElement;
+
 		await expect(url.scrollWidth).toBeLessThanOrEqual(url.clientWidth + 1);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Cancel" }),
 		);
+
 		await expect(args.onConfirm).not.toHaveBeenCalled();
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Open external link?" }),
@@ -104,9 +118,11 @@ export const OpenWithoutTrust: Story = {
 	render: (args) => <Demo platform="desktop" onConfirm={args.onConfirm} />,
 	play: async ({ canvasElement, args }) => {
 		const dialog = await openWarning(canvasElement);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Open link" }),
 		);
+
 		await expect(args.onConfirm).toHaveBeenCalledWith({ trustHost: false });
 	},
 };
@@ -118,6 +134,7 @@ export const Disguised: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const dialog = await openWarning(canvasElement);
+
 		await expect(dialog).toHaveTextContent("different address");
 	},
 };
@@ -129,8 +146,10 @@ export const MixedCaseUrl: Story = {
 	play: async ({ canvasElement }) => {
 		const dialog = await openWarning(canvasElement);
 		const url = dialog.querySelector("[data-link-warning-url]") as HTMLElement;
+
 		await expect(url.textContent).toBe(MIXED_CASE_URL);
 		await expect(url.children).toHaveLength(0);
+
 		await expect(
 			within(dialog).getByRole("checkbox", {
 				name: "Always trust sharedcomputer.network",

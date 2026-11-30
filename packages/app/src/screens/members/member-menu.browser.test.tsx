@@ -8,13 +8,16 @@ import { useMemberMenu } from "./member-menu";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
 
 let stop: (() => void) | undefined;
+
 afterEach(() => {
 	stop?.();
 	document.body.innerHTML = "";
@@ -22,14 +25,21 @@ afterEach(() => {
 
 const setup = async (handle?: string) => {
 	setLatency(0);
+
 	const store = createDataStore(createMockSource({ live: false }));
+
 	await until(() => !!store.communities.value());
+
 	const hq = store.communities
 		.value()
 		?.find((entry) => entry.handle.startsWith("hq."));
+
 	if (!hq) throw new Error("hq missing");
+
 	const space = store.space(hq);
+
 	await until(() => !!space.members.value() && !!space.roles.value());
+
 	const target = space.members
 		.value()
 		?.find(
@@ -40,14 +50,21 @@ const setup = async (handle?: string) => {
 					.value()
 					?.some((role) => role.protected && member.roles.includes(role.rkey)),
 		);
+
 	if (!target) throw new Error("no target member");
+
 	let open: (did: string, space: string) => void = () => {};
+
 	const Capture = () => {
 		open = useMemberMenu().open;
+
 		return null;
 	};
+
 	const host = document.createElement("div");
+
 	document.body.append(host);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -58,18 +75,24 @@ const setup = async (handle?: string) => {
 		),
 		host,
 	);
+
 	return { store, space, target, open: () => open(target.actor.did, hq.did) };
 };
 
-const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
-const button = (name: RegExp) =>
-	Array.from(document.querySelectorAll<HTMLElement>("button")).find((element) =>
-		name.test(element.textContent?.trim() ?? ""),
+const dialog = () => {
+	return document.querySelector<HTMLElement>('[role="dialog"]');
+};
+
+const button = (name: RegExp) => {
+	return Array.from(document.querySelectorAll<HTMLElement>("button")).find(
+		(element) => name.test(element.textContent?.trim() ?? ""),
 	);
+};
 
 describe("member menu", () => {
 	it("opens for a member and bans them after confirming", async () => {
 		const { space, target, open } = await setup();
+
 		open();
 		await until(() => !!button(/^Ban /));
 		expect(button(/Roles/)).toBeDefined();
@@ -103,7 +126,9 @@ describe("member menu", () => {
 
 	it("shows the member's badge next to their name", async () => {
 		const { open } = await setup("noor.haddad.me");
+
 		open();
+
 		await until(
 			() =>
 				!!document.querySelector(
@@ -115,18 +140,23 @@ describe("member menu", () => {
 	it("updates roles in place", async () => {
 		const { space, target, open } = await setup();
 		const before = [...target.roles];
+
 		open();
 		await until(() => !!button(/Roles/));
 		button(/Roles/)?.click();
+
 		await until(
 			() =>
 				document.querySelectorAll('[role="checkbox"], input[type="checkbox"]')
 					.length > 0,
 		);
+
 		const toggle = document.querySelector<HTMLElement>(
 			'[role="checkbox"]:not([aria-disabled="true"]), input[type="checkbox"]:not(:disabled)',
 		);
+
 		toggle?.click();
+
 		await until(
 			() =>
 				JSON.stringify(space.memberByDid(target.actor.did as Did)?.roles) !==

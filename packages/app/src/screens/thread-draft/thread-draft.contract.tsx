@@ -47,21 +47,30 @@ export const threadDraft = defineContract({
 		const data = useData();
 		const stack = useStack();
 		const community = createMemo(() => data.spaceByKey(args.space));
+
 		const parent = createMemo(() => {
 			const current = community();
+
 			return current
 				? data.space(current).channelBySlug(args.channel)
 				: undefined;
 		});
+
 		const anchorMessage = createMemo(() => {
 			const ref = parent()?.space;
+
 			if (!ref || !args.anchor) return undefined;
+
 			return data
 				.channel(ref)
 				.messages()
 				.find((message) => message.rkey === args.anchor);
 		});
-		const suggested = () => suggestThreadName(anchorMessage()?.text);
+
+		const suggested = () => {
+			return suggestThreadName(anchorMessage()?.text);
+		};
+
 		const conversation = createConversation({
 			space: args.space,
 			channel: args.channel,
@@ -69,10 +78,13 @@ export const threadDraft = defineContract({
 			label: () => parent()?.name ?? args.channel,
 			isActive: () => false,
 		});
+
 		const draftKey = () => {
 			const ref = parent()?.space;
+
 			return ref ? threadStartDraftKey(ref, args.anchor) : undefined;
 		};
+
 		const draft = createComposerDraft({
 			key: draftKey,
 			attachments: {
@@ -80,42 +92,62 @@ export const threadDraft = defineContract({
 				add: (files) => conversation.attachments.addFiles(files),
 			},
 		});
-		const showLinkPreviews = () =>
-			draft.linkPreviews() ?? conversation.linkPreviewsByDefault();
-		const linkPreviews = () =>
-			conversation.chat.linkEmbedsEnabled?.() === false
+
+		const showLinkPreviews = () => {
+			return draft.linkPreviews() ?? conversation.linkPreviewsByDefault();
+		};
+
+		const linkPreviews = () => {
+			return conversation.chat.linkEmbedsEnabled?.() === false
 				? undefined
 				: showLinkPreviews();
+		};
+
 		const [name, setNameSignal] = createSignal("");
+
 		createEffect(
 			on(draftKey, (key) => {
 				if (key && !name()) setNameSignal(readThreadNameDraft(key));
 			}),
 		);
+
 		const setName = (next: string) => {
 			setNameSignal(next);
+
 			const key = draftKey();
+
 			if (key) writeThreadNameDraft(key, next);
 		};
+
 		const discardDraft = () => {
 			draft.clear();
+
 			const key = draftKey();
+
 			if (key) writeThreadNameDraft(key, "");
 		};
+
 		const discard = () => {
 			discardDraft();
 			closePane(stack);
 		};
+
 		const [busy, setBusy] = createSignal(false);
-		const tooLong = () => threadNameTooLong(name().trim());
+
+		const tooLong = () => {
+			return threadNameTooLong(name().trim());
+		};
 
 		const authorName = () => {
 			const message = anchorMessage();
 			const current = community();
+
 			if (!message) return "";
+
 			const member = current
 				? data.space(current).memberByDid(message.author.did)
 				: undefined;
+
 			return displayNameOf(member?.actor ?? message.author, member);
 		};
 
@@ -125,41 +157,55 @@ export const threadDraft = defineContract({
 			suppressedEmbeds?: string[];
 		}) => {
 			const ref = parent()?.space;
+
 			if (!ref || busy()) return false;
+
 			const payload = fromComposerValue(
 				value as Parameters<typeof fromComposerValue>[0],
 			);
+
 			if (!payload.text && !conversation.attachments.hasAttachments()) {
 				return false;
 			}
+
 			if (tooLong()) {
 				toast.error(
 					`Thread names can be up to ${THREAD_NAME_MAX_BYTES} bytes long`,
 				);
+
 				return false;
 			}
+
 			const message = anchorMessage();
+
 			const anchor: ThreadAnchor | undefined = message
 				? { space: ref, did: message.author.did, rkey: message.rkey }
 				: undefined;
+
 			const showPreviews = showLinkPreviews();
+
 			setBusy(true);
+
 			try {
 				const created = await data.channel(ref).createThread({
 					name: chooseThreadName(name(), suggested()),
 					anchor,
 				});
+
 				discardDraft();
+
 				const converted = data.emoji.withFacets(
 					community()?.did,
 					payload.text,
 					payload.facets,
 				);
+
 				const suppressedEmbeds = suppressedLinksFor(
 					converted.facets,
 					showPreviews,
 					value.suppressedEmbeds,
 				);
+
 				void data.channel(created.space).send({
 					...payload,
 					text: converted.text,
@@ -167,6 +213,7 @@ export const threadDraft = defineContract({
 					files: conversation.attachments.take(),
 					suppressedEmbeds,
 				});
+
 				stack.replaceTop({
 					kind: "thread",
 					space: args.space,
@@ -174,11 +221,13 @@ export const threadDraft = defineContract({
 					channelType: args.channelType,
 					thread: skeyOf(created.space),
 				});
+
 				return true;
 			} catch {
 				toast.error("Couldn't create the thread", {
 					description: "Your draft is still here. Try again in a moment.",
 				});
+
 				return false;
 			} finally {
 				setBusy(false);
@@ -302,6 +351,7 @@ export const threadDraft = defineContract({
 								? event.currentTarget
 								: undefined,
 						);
+
 						m.conversation.media.toggleEmoji();
 					}}
 					emojiPanelOpen={m.conversation.media.panelOpen()}
@@ -311,6 +361,7 @@ export const threadDraft = defineContract({
 								? event.currentTarget
 								: undefined,
 						);
+
 						m.conversation.media.openGif();
 					}}
 					editorRef={(handle) => {

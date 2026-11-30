@@ -14,9 +14,12 @@ const HOSTING = `/app/c/${HQ}/manage/hosting`;
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();
+
 	while (!check()) {
-		if (performance.now() - started > timeout)
+		if (performance.now() - started > timeout) {
 			throw new Error(`Timed out: ${check.toString().slice(0, 120)}`);
+		}
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
@@ -45,11 +48,14 @@ const mount = async (
 ) => {
 	setLatency(0);
 	history.replaceState(null, "", path);
+
 	const source = createMockSource({ live: false, hosting });
 	const store = createDataStore(source);
+
 	host = document.createElement("div");
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(host);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -60,19 +66,23 @@ const mount = async (
 		),
 		host,
 	);
+
 	await until(() => !store.communities.loading());
+
 	return { source, store, root: host };
 };
 
-const page = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>("[data-admin-hosting]");
+const page = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-admin-hosting]");
+};
 
-const buttonNamed = (scope: ParentNode, name: string) =>
-	Array.from(scope.querySelectorAll<HTMLElement>("button")).find(
+const buttonNamed = (scope: ParentNode, name: string) => {
+	return Array.from(scope.querySelectorAll<HTMLElement>("button")).find(
 		(element) =>
 			(element.getAttribute("aria-label") ?? element.textContent?.trim()) ===
 			name,
 	);
+};
 
 const NEEDS_SIGN_IN: Record<string, Partial<HostingView>> = {
 	[HQ]: {
@@ -87,10 +97,13 @@ const NEEDS_SIGN_IN: Record<string, Partial<HostingView>> = {
 describe("Space hosting", () => {
 	it("shows where a Space hosted by Colibri lives", async () => {
 		const { root } = await mount(HOSTING);
+
 		await until(() =>
 			(page(root)?.textContent ?? "").includes("Managed for you"),
 		);
+
 		const view = page(root) as HTMLElement;
+
 		expect(view.textContent).toContain("Hosted by Colibri");
 		expect(view.textContent).toContain("spaces-alpha.colibri.social");
 		expect(buttonNamed(view, "Move to another server")).toBeUndefined();
@@ -99,19 +112,25 @@ describe("Space hosting", () => {
 
 	it("asks the owner to sign in again and reconnects the Space", async () => {
 		const { root } = await mount(HOSTING, NEEDS_SIGN_IN);
+
 		await until(() => !!page(root)?.querySelector("[role='alert']"));
+
 		const view = page(root) as HTMLElement;
+
 		expect(view.textContent).toContain("Needs sign-in");
 		buttonNamed(view, "Sign in as hq.example.com")?.click();
+
 		await until(
 			() => (page(root)?.textContent ?? "").includes("Connected"),
 			8000,
 		);
+
 		expect(page(root)?.querySelector("[role='alert']")).toBeNull();
 	});
 
 	it("marks the Space for its owner while a sign-in is needed", async () => {
 		const { root } = await mount(`/app/c/${HQ}`, NEEDS_SIGN_IN);
+
 		await until(
 			() =>
 				!!Array.from(root.querySelectorAll("button")).find((element) =>
@@ -120,6 +139,7 @@ describe("Space hosting", () => {
 					),
 				),
 		);
+
 		expect(root.querySelector("[data-rail-attention]")).not.toBeNull();
 	});
 });

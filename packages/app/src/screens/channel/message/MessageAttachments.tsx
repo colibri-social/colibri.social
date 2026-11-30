@@ -109,9 +109,13 @@ const routeEmbedLink = (
 	onExternalLink?: (href: string, link: RichTextExternalLink) => void,
 ) => {
 	if (!onExternalLink || event.defaultPrevented || event.button !== 0) return;
+
 	const anchor = externalAnchorOf(event);
+
 	if (!anchor?.closest("[data-link-embed], [data-bluesky-embed]")) return;
+
 	event.preventDefault();
+
 	onExternalLink(anchor.href, {
 		label: anchor.textContent?.trim() ?? anchor.href,
 		disguised: false,
@@ -126,14 +130,18 @@ export type RemoveEmbed = (uri: string, event: MouseEvent) => void;
 
 export type InviteLink = { url: string; code: string; community?: string };
 
-const sameUris = (previous: readonly string[], next: readonly string[]) =>
-	previous.length === next.length &&
-	previous.every((uri, index) => uri === next[index]);
+const sameUris = (previous: readonly string[], next: readonly string[]) => {
+	return (
+		previous.length === next.length &&
+		previous.every((uri, index) => uri === next[index])
+	);
+};
 
 const sameFields = (previous: object, next: object) => {
 	const before = previous as Record<string, unknown>;
 	const after = next as Record<string, unknown>;
 	const keys = Object.keys(after);
+
 	return (
 		keys.length === Object.keys(before).length &&
 		keys.every((key) => before[key] === after[key])
@@ -146,8 +154,10 @@ const keepEqual = <T extends object>(
 ) => {
 	const kept = next.map((item, index) => {
 		const before = previous?.[index];
+
 		return before && sameFields(before, item) ? before : item;
 	});
+
 	return previous &&
 		kept.length === previous.length &&
 		kept.every((item, index) => item === previous[index])
@@ -162,6 +172,7 @@ export const keepSplitIdentity = (
 	const media = keepEqual(previous?.media, next.media);
 	const audio = keepEqual(previous?.audio, next.audio);
 	const files = keepEqual(previous?.files, next.files);
+
 	return previous &&
 		media === previous.media &&
 		audio === previous.audio &&
@@ -176,14 +187,17 @@ export const hasAttachmentContent = (
 	blueskyLinks: readonly string[] = [],
 	inviteLinks: readonly InviteLink[] = [],
 	packLinks: readonly string[] = [],
-) =>
-	split.media.length > 0 ||
-	split.audio.length > 0 ||
-	split.files.length > 0 ||
-	embeds.length > 0 ||
-	blueskyLinks.length > 0 ||
-	inviteLinks.length > 0 ||
-	packLinks.length > 0;
+) => {
+	return (
+		split.media.length > 0 ||
+		split.audio.length > 0 ||
+		split.files.length > 0 ||
+		embeds.length > 0 ||
+		blueskyLinks.length > 0 ||
+		inviteLinks.length > 0 ||
+		packLinks.length > 0
+	);
+};
 
 export const MediaWithLightbox = (props: {
 	items: MediaItem[];
@@ -195,17 +209,23 @@ export const MediaWithLightbox = (props: {
 	const [mounted, setMounted] = createSignal(false);
 	const [index, setIndex] = createSignal(0);
 	const links = useMediaLinkRefresher();
-	const srcAt = (at: number) => props.items[at]?.src;
+
+	const srcAt = (at: number) => {
+		return props.items[at]?.src;
+	};
+
 	return (
 		<>
 			<MediaGrid
 				items={props.items}
 				onMediaError={(at) => {
 					const src = srcAt(at);
+
 					return src && links ? links.refresh(src) : undefined;
 				}}
 				onRetry={(at) => {
 					const src = srcAt(at);
+
 					if (src) links?.retry(src);
 				}}
 				onOpen={(next) => {
@@ -215,7 +235,9 @@ export const MediaWithLightbox = (props: {
 				}}
 				onDownload={(at) => {
 					const item = props.items[at];
+
 					if (!item) return;
+
 					void downloadMedia({
 						src: item.downloadHref ?? item.src,
 						name: item.name,
@@ -226,7 +248,9 @@ export const MediaWithLightbox = (props: {
 					canOpenInPlayer()
 						? (at, progress) => {
 								const item = props.items[at];
+
 								if (!item) return;
+
 								return openMediaInPlayer(
 									{
 										src: item.downloadHref ?? item.src,
@@ -258,8 +282,10 @@ export const MediaWithLightbox = (props: {
 
 const embedMedia = (embed: LinkEmbedView): MediaItem[] => {
 	const media = linkEmbedMedia(embed);
+
 	if (media.length > 0) return lightboxMediaOf(media);
 	if (!embed.image) return [];
+
 	return [
 		{
 			src: embed.image.url,
@@ -281,23 +307,37 @@ const EmbedWithLightbox = (props: {
 	const [open, setOpen] = createSignal(false);
 	const [mounted, setMounted] = createSignal(false);
 	const [index, setIndex] = createSignal(0);
-	const post = () => toSocialPostProps(props.embed, { locale: props.locale });
+
+	const post = () => {
+		return toSocialPostProps(props.embed, { locale: props.locale });
+	};
+
 	const postItems = () => {
 		const view = post();
+
 		return view ? lightboxMediaOf(view.media ?? []) : [];
 	};
-	const quoteItems = () => lightboxMediaOf(post()?.quote?.media ?? []);
-	const items = () =>
-		post() ? [...postItems(), ...quoteItems()] : embedMedia(props.embed);
+
+	const quoteItems = () => {
+		return lightboxMediaOf(post()?.quote?.media ?? []);
+	};
+
+	const items = () => {
+		return post() ? [...postItems(), ...quoteItems()] : embedMedia(props.embed);
+	};
+
 	const openAt = (next: number) => {
 		setIndex(next);
 		setMounted(true);
 		setOpen(true);
 	};
-	const remove = () =>
-		props.onRemove
+
+	const remove = () => {
+		return props.onRemove
 			? (event: MouseEvent) => props.onRemove?.(props.embed.uri, event)
 			: undefined;
+	};
+
 	return (
 		<>
 			<Show
@@ -347,7 +387,11 @@ export const BlueskyEmbed = (props: {
 	onRemove?: RemoveEmbed;
 }) => {
 	const data = useData();
-	const client = () => blueskyClientOf(data.preferences);
+
+	const client = () => {
+		return blueskyClientOf(data.preferences);
+	};
+
 	const [post] = createResource(
 		() =>
 			props.load
@@ -355,22 +399,27 @@ export const BlueskyEmbed = (props: {
 				: undefined,
 		(url) => props.load?.(url).catch(() => undefined),
 	);
+
 	const [open, setOpen] = createSignal(false);
 	const [mounted, setMounted] = createSignal(false);
 	const [index, setIndex] = createSignal(0);
-	const fallback = () => (
-		<Show when={props.fallback}>
-			{(embed) => (
-				<EmbedWithLightbox
-					embed={embed()}
-					author={props.author}
-					timestamp={props.timestamp}
-					locale={props.locale}
-					onRemove={props.onRemove}
-				/>
-			)}
-		</Show>
-	);
+
+	const fallback = () => {
+		return (
+			<Show when={props.fallback}>
+				{(embed) => (
+					<EmbedWithLightbox
+						embed={embed()}
+						author={props.author}
+						timestamp={props.timestamp}
+						locale={props.locale}
+						onRemove={props.onRemove}
+					/>
+				)}
+			</Show>
+		);
+	};
+
 	return (
 		<Switch fallback={fallback()}>
 			<Match when={post.loading}>
@@ -434,9 +483,11 @@ export const MessageAttachments = (props: {
 		undefined,
 		{ equals: sameUris },
 	);
+
 	const embedByUri = createMemo(
 		() => new Map(props.embeds.map((embed) => [embed.uri, embed])),
 	);
+
 	return (
 		<div
 			data-message-attachments=""

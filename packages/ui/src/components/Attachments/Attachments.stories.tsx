@@ -36,44 +36,50 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const mobile = { viewport: { defaultViewport: "iphone" } };
 const NOW = new Date("2026-10-07T14:30:00");
 const AT = new Date("2026-10-07T14:02:00");
 
-const Screen = (props: { children: JSX.Element; desktop?: boolean }) => (
-	<div
-		class={
-			props.desktop
-				? "min-h-dvh max-w-[960px] bg-background py-4 text-foreground"
-				: "min-h-dvh bg-background py-2 text-foreground"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Screen = (props: { children: JSX.Element; desktop?: boolean }) => {
+	return (
+		<div
+			class={
+				props.desktop
+					? "min-h-dvh max-w-[960px] bg-background py-4 text-foreground"
+					: "min-h-dvh bg-background py-2 text-foreground"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
 const Message = (props: {
 	name?: string;
 	text?: string;
 	attachments: JSX.Element;
-}) => (
-	<MessageRow
-		author={{ name: props.name ?? "Lou" }}
-		timestamp={AT}
-		now={NOW}
-		locale="en-GB"
-		attachments={props.attachments}
-	>
-		{props.text}
-	</MessageRow>
-);
+}) => {
+	return (
+		<MessageRow
+			author={{ name: props.name ?? "Lou" }}
+			timestamp={AT}
+			now={NOW}
+			locale="en-GB"
+			attachments={props.attachments}
+		>
+			{props.text}
+		</MessageRow>
+	);
+};
 
 const onOpen = fn();
 
 const MediaCases = (props: { desktop?: boolean }) => {
 	const clip = createStoryClip(3);
+
 	return (
 		<Screen desktop={props.desktop}>
 			<Message
@@ -159,39 +165,55 @@ export const Media: Story = {
 	render: () => <MediaCases />,
 	play: async ({ canvasElement }) => {
 		onOpen.mockClear();
+
 		const canvas = within(canvasElement);
 		const pair = canvas.getByText("Two of them").closest("article");
+
 		const tiles = within(pair as HTMLElement).getAllByRole("button", {
 			name: /^Open image/,
 		});
+
 		await userEvent.click(tiles[1] as HTMLElement);
 		await expect(onOpen).toHaveBeenCalledWith(1);
+
 		const tiny = canvas
 			.getByText("Tiny one")
 			.closest("article")
 			?.querySelector("[data-media-grid]");
+
 		const box = (tiny as HTMLElement).getBoundingClientRect();
+
 		await expect(box.width).toBe(160);
 		await expect(box.height).toBe(120);
+
 		const unsized = canvas
 			.getByText("Unsized")
 			.closest("article")
 			?.querySelector("[data-media-grid]") as HTMLElement;
+
 		await waitFor(() => {
 			const measured = unsized.getBoundingClientRect();
+
 			expect(measured.width).toBe(140);
 			expect(measured.height).toBe(80);
 		});
+
 		await expect(canvas.getByText("+4")).toBeInTheDocument();
+
 		const more = canvas.getByRole("button", { name: "Show 4 more" });
+
 		await userEvent.click(more);
 		await expect(onOpen).toHaveBeenLastCalledWith(9);
+
 		const spoiler = canvas.getByRole("button", {
 			name: "Reveal spoiler image",
 		});
+
 		const calls = onOpen.mock.calls.length;
+
 		await userEvent.click(spoiler);
 		await expect(onOpen.mock.calls.length).toBe(calls);
+
 		await waitFor(() =>
 			expect(
 				canvas.queryByRole("button", { name: "Reveal spoiler image" }),
@@ -206,12 +228,14 @@ export const MediaDesktop: Story = {
 		const tile = within(canvasElement).getAllByRole("button", {
 			name: /^Open image/,
 		})[0] as HTMLElement;
+
 		await expectFocusRingVisible(tile);
 	},
 };
 
 const FileCases = (props: { desktop?: boolean }) => {
 	const [progress, setProgress] = createSignal<number | undefined>(0.42);
+
 	return (
 		<Screen desktop={props.desktop}>
 			<Message
@@ -277,30 +301,42 @@ export const Files: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const play = canvas.getByRole("button", { name: "Play dawn-chorus.mp3" });
+
 		await expect(play).toHaveAttribute("aria-pressed", "false");
 		await userEvent.click(play);
+
 		const pause = canvas.getByRole("button", { name: "Pause dawn-chorus.mp3" });
+
 		await expect(pause).toHaveAttribute("aria-pressed", "true");
+
 		await expect(
 			pause.querySelector(
 				'[data-animated-icon="play-pause"] [data-swap="second"]',
 			),
 		).not.toBeNull();
+
 		await userEvent.click(pause);
+
 		await expect(
 			canvas.getByRole("button", { name: "Play dawn-chorus.mp3" }),
 		).toHaveAttribute("aria-pressed", "false");
+
 		const mute = canvas.getByRole("button", { name: "Mute dawn-chorus.mp3" });
+
 		await userEvent.click(mute);
+
 		await expect(
 			canvas.getByRole("button", { name: "Unmute dawn-chorus.mp3" }),
 		).toHaveAttribute("aria-pressed", "true");
+
 		await expect(
 			canvas.getByRole("progressbar", { name: "Uploading flight-path.mp4" }),
 		).toHaveAttribute("aria-valuenow", "42");
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Cancel upload of flight-path.mp4" }),
 		);
+
 		await expect(
 			canvas.queryByRole("progressbar", { name: "Uploading flight-path.mp4" }),
 		).toBeNull();
@@ -373,6 +409,7 @@ export const FilesUploading: Story = {
 		await expect(
 			canvas.getByRole("progressbar", { name: "Uploading flight-path.mp4" }),
 		).toHaveAttribute("aria-valuenow", "42");
+
 		await expect(
 			canvas.getByRole("button", { name: "Cancel upload of flight-path.mp4" }),
 		).toBeInTheDocument();
@@ -383,9 +420,11 @@ export const FilesUploading: Story = {
 
 		await expect(sendingFile).toHaveAttribute("aria-busy", "true");
 		await expect(sendingFile).toHaveTextContent("Sending");
+
 		await expect(
 			canvas.queryByRole("progressbar", { name: "Uploading nest-assets.zip" }),
 		).toBeNull();
+
 		await expect(
 			canvas.queryByRole("button", {
 				name: "Cancel upload of nest-assets.zip",
@@ -395,68 +434,80 @@ export const FilesUploading: Story = {
 		await expect(
 			canvas.getByRole("progressbar", { name: "Uploading dawn-chorus.mp3" }),
 		).toHaveAttribute("aria-valuenow", "60");
+
 		await expect(
 			canvas.getByRole("status", { name: "Sending evening-chorus.mp3" }),
 		).toHaveAttribute("aria-busy", "true");
+
 		await expect(canvas.queryByRole("link", { name: /^Download/ })).toBeNull();
 		await expectNoLayoutIssues(canvas.getByTestId("files-uploading"));
 	},
 };
 
-const SpoilerFileCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<div data-testid="spoiler-files">
-			<Message
-				text="Do not open this before the finale"
-				attachments={
-					<FileAttachment
-						name="season-finale-script.pdf"
-						size={1_048_576}
-						href="data:text/plain,example"
-						spoiler
-					/>
-				}
-			/>
-			<Message
-				name="Lis"
-				attachments={
-					<AudioAttachment
-						name="final-track.mp3"
-						size={3_948_544}
-						duration={187}
-						href="data:text/plain,example"
-						spoiler
-					/>
-				}
-			/>
-		</div>
-	</Screen>
-);
+const SpoilerFileCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<div data-testid="spoiler-files">
+				<Message
+					text="Do not open this before the finale"
+					attachments={
+						<FileAttachment
+							name="season-finale-script.pdf"
+							size={1_048_576}
+							href="data:text/plain,example"
+							spoiler
+						/>
+					}
+				/>
+				<Message
+					name="Lis"
+					attachments={
+						<AudioAttachment
+							name="final-track.mp3"
+							size={3_948_544}
+							duration={187}
+							href="data:text/plain,example"
+							spoiler
+						/>
+					}
+				/>
+			</div>
+		</Screen>
+	);
+};
 
 export const SpoilerFiles: Story = {
 	parameters: mobile,
 	render: () => <SpoilerFileCases />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvas.getByTestId("spoiler-files"));
+
 		await expect(
 			canvas.queryByRole("link", { name: /season-finale-script/ }),
 		).toBeNull();
+
 		await expect(
 			canvas.queryByRole("button", { name: "Play final-track.mp3" }),
 		).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Reveal spoiler file" }),
 		);
+
 		await expect(
 			canvas.queryByRole("button", { name: "Reveal spoiler file" }),
 		).toBeNull();
+
 		await expect(
 			canvas.getByRole("link", { name: /season-finale-script/ }),
 		).toHaveAttribute("download", "season-finale-script.pdf");
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Reveal spoiler audio" }),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Play final-track.mp3" }),
 		).toBeInTheDocument();
@@ -503,34 +554,127 @@ Questions go to [the release thread](https://colibri.social).`;
 
 const onTextDownload = fn();
 
-const byteSize = (text: string) => new TextEncoder().encode(text).length;
+const byteSize = (text: string) => {
+	return new TextEncoder().encode(text).length;
+};
 
-const TextFileCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<div data-testid="text-files">
+const TextFileCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<div data-testid="text-files">
+				<Message
+					attachments={
+						<TextAttachment
+							name="message.txt"
+							size={byteSize(SHORT_PASTE)}
+							text={SHORT_PASTE}
+							onDownload={onTextDownload}
+						/>
+					}
+				/>
+				<Message
+					name="Lis"
+					attachments={
+						<TextAttachment
+							name="message.txt"
+							size={byteSize(LONG_PASTE)}
+							text={LONG_PASTE}
+							onDownload={onTextDownload}
+						/>
+					}
+				/>
+				<Message
+					name="Tim"
+					text="Notes for tomorrow"
+					attachments={
+						<TextAttachment
+							name="release-checklist.md"
+							size={byteSize(MARKDOWN_NOTES)}
+							text={MARKDOWN_NOTES}
+							onDownload={onTextDownload}
+						/>
+					}
+				/>
+				<Message
+					name="Lis"
+					attachments={<TextAttachment name="message.txt" size={6_214} />}
+				/>
+				<Message
+					name="Tim"
+					attachments={
+						<TextAttachment
+							name="server-log.txt"
+							size={12_288}
+							failed
+							onDownload={onTextDownload}
+						/>
+					}
+				/>
+				<Message
+					name="Lis"
+					text="Plot of the finale, do not open"
+					attachments={
+						<TextAttachment
+							name="finale.md"
+							size={byteSize(MARKDOWN_NOTES)}
+							text={MARKDOWN_NOTES}
+							spoiler
+						/>
+					}
+				/>
+			</div>
+		</Screen>
+	);
+};
+
+export const TextFiles: Story = {
+	parameters: mobile,
+	render: () => <TextFileCases />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const bodies = canvasElement.querySelectorAll<HTMLElement>(
+			"[data-text-attachment-body]",
+		);
+
+		await expect(bodies[0]).not.toHaveAttribute("data-clamped");
+		await waitFor(() => expect(bodies[1]).toHaveAttribute("data-clamped"));
+		await expect(bodies[1]?.getBoundingClientRect().height).toBe(160);
+		await expect(canvas.getAllByText(/^Markdown · \d+ B$/)[0]).toBeVisible();
+
+		await expect(
+			canvasElement.querySelector("[data-text-attachment-loading]"),
+		).toHaveAttribute("aria-busy", "true");
+
+		await expect(
+			canvas.getAllByRole("button", { name: "Expand message.txt" })[2],
+		).toHaveAttribute("aria-disabled", "true");
+
+		await expect(
+			canvasElement.querySelector("[data-file-attachment]"),
+		).toHaveTextContent("server-log.txt");
+
+		await expect(
+			canvas.getByRole("button", { name: "Reveal spoiler file" }),
+		).toBeVisible();
+
+		await userEvent.click(
+			canvas.getAllByRole("button", { name: "Download message.txt" })[0]!,
+		);
+
+		await expect(onTextDownload).toHaveBeenCalledTimes(1);
+		await expectNoLayoutIssues(canvas.getByTestId("text-files"));
+	},
+};
+
+export const TextFilesDesktop: Story = {
+	render: () => <TextFileCases desktop />,
+};
+
+const TextViewerCase = () => {
+	return (
+		<Screen>
 			<Message
-				attachments={
-					<TextAttachment
-						name="message.txt"
-						size={byteSize(SHORT_PASTE)}
-						text={SHORT_PASTE}
-						onDownload={onTextDownload}
-					/>
-				}
-			/>
-			<Message
-				name="Lis"
-				attachments={
-					<TextAttachment
-						name="message.txt"
-						size={byteSize(LONG_PASTE)}
-						text={LONG_PASTE}
-						onDownload={onTextDownload}
-					/>
-				}
-			/>
-			<Message
-				name="Tim"
 				text="Notes for tomorrow"
 				attachments={
 					<TextAttachment
@@ -543,98 +687,17 @@ const TextFileCases = (props: { desktop?: boolean }) => (
 			/>
 			<Message
 				name="Lis"
-				attachments={<TextAttachment name="message.txt" size={6_214} />}
-			/>
-			<Message
-				name="Tim"
 				attachments={
 					<TextAttachment
-						name="server-log.txt"
-						size={12_288}
-						failed
-						onDownload={onTextDownload}
+						name="message.txt"
+						size={byteSize(LONG_PASTE)}
+						text={LONG_PASTE}
 					/>
 				}
 			/>
-			<Message
-				name="Lis"
-				text="Plot of the finale, do not open"
-				attachments={
-					<TextAttachment
-						name="finale.md"
-						size={byteSize(MARKDOWN_NOTES)}
-						text={MARKDOWN_NOTES}
-						spoiler
-					/>
-				}
-			/>
-		</div>
-	</Screen>
-);
-
-export const TextFiles: Story = {
-	parameters: mobile,
-	render: () => <TextFileCases />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const bodies = canvasElement.querySelectorAll<HTMLElement>(
-			"[data-text-attachment-body]",
-		);
-
-		await expect(bodies[0]).not.toHaveAttribute("data-clamped");
-		await waitFor(() => expect(bodies[1]).toHaveAttribute("data-clamped"));
-		await expect(bodies[1]?.getBoundingClientRect().height).toBe(160);
-		await expect(canvas.getAllByText(/^Markdown · \d+ B$/)[0]).toBeVisible();
-		await expect(
-			canvasElement.querySelector("[data-text-attachment-loading]"),
-		).toHaveAttribute("aria-busy", "true");
-		await expect(
-			canvas.getAllByRole("button", { name: "Expand message.txt" })[2],
-		).toHaveAttribute("aria-disabled", "true");
-		await expect(
-			canvasElement.querySelector("[data-file-attachment]"),
-		).toHaveTextContent("server-log.txt");
-		await expect(
-			canvas.getByRole("button", { name: "Reveal spoiler file" }),
-		).toBeVisible();
-
-		await userEvent.click(
-			canvas.getAllByRole("button", { name: "Download message.txt" })[0]!,
-		);
-		await expect(onTextDownload).toHaveBeenCalledTimes(1);
-		await expectNoLayoutIssues(canvas.getByTestId("text-files"));
-	},
+		</Screen>
+	);
 };
-
-export const TextFilesDesktop: Story = {
-	render: () => <TextFileCases desktop />,
-};
-
-const TextViewerCase = () => (
-	<Screen>
-		<Message
-			text="Notes for tomorrow"
-			attachments={
-				<TextAttachment
-					name="release-checklist.md"
-					size={byteSize(MARKDOWN_NOTES)}
-					text={MARKDOWN_NOTES}
-					onDownload={onTextDownload}
-				/>
-			}
-		/>
-		<Message
-			name="Lis"
-			attachments={
-				<TextAttachment
-					name="message.txt"
-					size={byteSize(LONG_PASTE)}
-					text={LONG_PASTE}
-				/>
-			}
-		/>
-	</Screen>
-);
 
 const openViewer = async (canvasElement: HTMLElement, name: string) => {
 	await userEvent.click(
@@ -656,13 +719,17 @@ export const TextViewerMarkdown: Story = {
 				view.getByRole("heading", { name: "Release checklist" }),
 			).toBeVisible(),
 		);
+
 		await expect(view.getByRole("heading", { name: "Steps" })).toBeVisible();
+
 		await expect(
 			dialog.querySelector('ul[data-facet-type="list"]'),
 		).not.toBeNull();
+
 		await expect(
 			dialog.querySelector('ol[data-facet-type="list"]'),
 		).not.toBeNull();
+
 		await expect(view.getByText("every").tagName).toBe("STRONG");
 		await expect(dialog).toHaveTextContent("pnpm changeset version");
 		await expect(dialog).not.toHaveTextContent("```");
@@ -672,8 +739,10 @@ export const TextViewerMarkdown: Story = {
 		await userEvent.click(
 			view.getByRole("button", { name: "Download release-checklist.md" }),
 		);
+
 		await expect(onTextDownload).toHaveBeenCalled();
 		await userEvent.click(view.getByRole("button", { name: "Close" }));
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -694,68 +763,74 @@ export const TextViewerLongPaste: Story = {
 	render: () => <TextViewerCase />,
 	play: async ({ canvasElement }) => {
 		const dialog = await openViewer(canvasElement, "message.txt");
+
 		const scroller = dialog.querySelector<HTMLElement>(
 			"[data-text-attachment-viewer]",
 		);
 
 		await expect(dialog).toHaveTextContent("cursor 48201");
 		await expect(dialog).toHaveTextContent("cursor 48708");
+
 		await expect(
 			within(dialog).queryByRole("button", { name: /^Download/ }),
 		).toBeNull();
+
 		await waitFor(() =>
 			expect(scroller?.scrollHeight ?? 0).toBeGreaterThan(
 				scroller?.clientHeight ?? 0,
 			),
 		);
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
 
-const LinkCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<Message
-			text="This is how the firehose works"
-			attachments={
-				<LinkEmbed
-					url="https://atproto.com/guides/overview"
-					siteName="AT Protocol"
-					title="Protocol overview"
-					description="The AT Protocol is an open, decentralized network for building social applications."
-					image={fixtureImage(0, 1200, 630)}
-					accent="#1185fe"
-				/>
-			}
-		/>
-		<Message
-			name="Lis"
-			attachments={
-				<LinkEmbed
-					url="https://example.org/birds/kingfisher"
-					siteName="Bird atlas"
-					title="Common kingfisher"
-					description="A small, brightly coloured bird found near slow rivers and canals."
-					image={fixtureImage(2, 600, 600)}
-					accent="#2dd4bf"
-				/>
-			}
-		/>
-		<Message
-			name="Tim"
-			attachments={
-				<LinkEmbed
-					url="https://example.org/notes/release"
-					title="Release notes"
-					description="Everything that changed in this version, in one place."
-				/>
-			}
-		/>
-		<Message
-			name="Lis"
-			attachments={<LinkEmbedSkeleton imageStyle="large" />}
-		/>
-	</Screen>
-);
+const LinkCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<Message
+				text="This is how the firehose works"
+				attachments={
+					<LinkEmbed
+						url="https://atproto.com/guides/overview"
+						siteName="AT Protocol"
+						title="Protocol overview"
+						description="The AT Protocol is an open, decentralized network for building social applications."
+						image={fixtureImage(0, 1200, 630)}
+						accent="#1185fe"
+					/>
+				}
+			/>
+			<Message
+				name="Lis"
+				attachments={
+					<LinkEmbed
+						url="https://example.org/birds/kingfisher"
+						siteName="Bird atlas"
+						title="Common kingfisher"
+						description="A small, brightly coloured bird found near slow rivers and canals."
+						image={fixtureImage(2, 600, 600)}
+						accent="#2dd4bf"
+					/>
+				}
+			/>
+			<Message
+				name="Tim"
+				attachments={
+					<LinkEmbed
+						url="https://example.org/notes/release"
+						title="Release notes"
+						description="Everything that changed in this version, in one place."
+					/>
+				}
+			/>
+			<Message
+				name="Lis"
+				attachments={<LinkEmbedSkeleton imageStyle="large" />}
+			/>
+		</Screen>
+	);
+};
 
 export const Links: Story = {
 	parameters: mobile,
@@ -763,33 +838,44 @@ export const Links: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const link = canvas.getByRole("link", { name: /Protocol overview/ });
+
 		await expect(link).toHaveAttribute(
 			"href",
 			"https://atproto.com/guides/overview",
 		);
+
 		await expect(link).toHaveAttribute("target", "_blank");
 		await expect(link).toHaveAccessibleName("Protocol overview");
 		await expect(link).toHaveAttribute("draggable", "false");
+
 		await expect(
 			canvas.getByRole("link", { name: "Release notes" }),
 		).toBeInTheDocument();
+
 		const embed = link.closest("[data-link-embed]") as HTMLElement;
+
 		await expect(embed.querySelectorAll("a")).toHaveLength(1);
+
 		const site = canvas.getByText("AT Protocol");
 		const description = canvas.getByText(/open, decentralized network/);
+
 		await expect(site.closest("a")).toBeNull();
 		await expect(description.closest("a")).toBeNull();
 		await expect(getComputedStyle(site).userSelect).toBe("text");
 		await expect(getComputedStyle(description).userSelect).toBe("text");
 		await expect(getComputedStyle(embed).cursor).not.toBe("pointer");
+
 		await expect(
 			getComputedStyle(link, "::after").content === "none" ||
 				getComputedStyle(link, "::after").content === "normal",
 		).toBe(true);
+
 		const hit = description.getBoundingClientRect();
+
 		await expect(
 			document.elementFromPoint(hit.left + 4, hit.top + hit.height / 2),
 		).toBe(description);
+
 		link.focus();
 		await expect(document.activeElement).toBe(link);
 		await expect(link.className).toContain("focus-ring");
@@ -834,27 +920,29 @@ const post: BlueskyPost = {
 	stats: { replies: 12, reposts: 48, likes: 1_204 },
 };
 
-const BlueskyCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<Message
-			text="Look at this"
-			attachments={<BlueskyPostEmbed post={post} />}
-		/>
-		<Message
-			name="Tim"
-			attachments={
-				<BlueskyPostEmbed
-					post={{
-						...quoted,
-						replyTo: "lou.gg",
-						stats: { replies: 2, reposts: 0, likes: 31 },
-					}}
-				/>
-			}
-		/>
-		<Message name="Lis" attachments={<BlueskyPostEmbedSkeleton />} />
-	</Screen>
-);
+const BlueskyCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<Message
+				text="Look at this"
+				attachments={<BlueskyPostEmbed post={post} />}
+			/>
+			<Message
+				name="Tim"
+				attachments={
+					<BlueskyPostEmbed
+						post={{
+							...quoted,
+							replyTo: "lou.gg",
+							stats: { replies: 2, reposts: 0, likes: 31 },
+						}}
+					/>
+				}
+			/>
+			<Message name="Lis" attachments={<BlueskyPostEmbedSkeleton />} />
+		</Screen>
+	);
+};
 
 export const Bluesky: Story = {
 	parameters: mobile,
@@ -862,21 +950,27 @@ export const Bluesky: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const article = canvas.getByRole("article", { name: "Post by Lou" });
+
 		await expect(
 			within(article).getAllByRole("link", { name: "Open on Bluesky" })[0],
 		).toHaveAttribute("href", "https://bsky.app/profile/lou.gg");
+
 		await expect(within(article).getByText("1.2K")).toBeInTheDocument();
+
 		await expect(
 			within(article).getByRole("link", { name: "@lis.example.social" }),
 		).toHaveAttribute("href", "https://bsky.app/profile/did:plc:lis");
+
 		await expect(
 			within(article).getByRole("link", {
 				name: "birdwatch.example/canal-kingf...",
 			}),
 		).toHaveAttribute("href", "https://birdwatch.example/canal-kingfisher");
+
 		await expect(
 			within(article).getByRole("link", { name: "#crows" }),
 		).toHaveAttribute("href", "https://bsky.app/search?q=%23crows");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -892,25 +986,27 @@ const clients: BlueskyEmbedClient[] = [
 	{ id: "custom", name: "sky.example.org", accentColor: "var(--primary)" },
 ];
 
-const BlueskyClientCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		{clients.map((client) => (
-			<Message
-				name={client.name}
-				attachments={
-					<BlueskyPostEmbed
-						post={{
-							...quoted,
-							author: { name: client.name, handle: "lou.gg" },
-							url: `https://${client.id === "custom" ? client.name : "bsky.app"}/profile/lou.gg/post/3kingfisher`,
-						}}
-						client={client}
-					/>
-				}
-			/>
-		))}
-	</Screen>
-);
+const BlueskyClientCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			{clients.map((client) => (
+				<Message
+					name={client.name}
+					attachments={
+						<BlueskyPostEmbed
+							post={{
+								...quoted,
+								author: { name: client.name, handle: "lou.gg" },
+								url: `https://${client.id === "custom" ? client.name : "bsky.app"}/profile/lou.gg/post/3kingfisher`,
+							}}
+							client={client}
+						/>
+					}
+				/>
+			))}
+		</Screen>
+	);
+};
 
 export const BlueskyClients: Story = {
 	parameters: mobile,
@@ -918,19 +1014,25 @@ export const BlueskyClients: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const mu = canvas.getByRole("link", { name: "Open on Mu Social" });
+
 		await expect(mu.querySelector("[data-bluesky-client]")).toHaveAttribute(
 			"data-bluesky-client",
 			"mu",
 		);
+
 		await expect(mu.style.color).not.toBe("");
+
 		const custom = canvas.getByRole("link", {
 			name: "Open on sky.example.org",
 		});
+
 		await expect(custom.querySelector("[data-bluesky-client]")).toBeNull();
 		await expect(custom.querySelector("svg")).not.toBeNull();
+
 		await expect(
 			canvas.queryByRole("link", { name: "Open on Bluesky" }),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -941,25 +1043,29 @@ export const BlueskyClientsDesktop: Story = {
 
 const onOpenBluesky = fn();
 
-const blueskyVideo = (clip: StoryClip): MediaItem => ({
-	src: clip.src,
-	kind: "video",
-	mimeType: "video/webm",
-	poster: clip.poster,
-	width: 1280,
-	height: 720,
-	alt: "A heron lifting off the canal",
-	duration: "0:02",
-});
+const blueskyVideo = (clip: StoryClip): MediaItem => {
+	return {
+		src: clip.src,
+		kind: "video",
+		mimeType: "video/webm",
+		poster: clip.poster,
+		width: 1280,
+		height: 720,
+		alt: "A heron lifting off the canal",
+		duration: "0:02",
+	};
+};
 
-const videoPost = (clip: StoryClip): BlueskyPost => ({
-	author: { name: "Tim", handle: "tim.example.social" },
-	time: "3h",
-	text: "Heron take-off, filmed from the lock gate.",
-	url: "https://bsky.app/profile/tim.example.social/post/3heron",
-	media: [blueskyVideo(clip)],
-	stats: { replies: 4, reposts: 9, likes: 212 },
-});
+const videoPost = (clip: StoryClip): BlueskyPost => {
+	return {
+		author: { name: "Tim", handle: "tim.example.social" },
+		time: "3h",
+		text: "Heron take-off, filmed from the lock gate.",
+		url: "https://bsky.app/profile/tim.example.social/post/3heron",
+		media: [blueskyVideo(clip)],
+		stats: { replies: 4, reposts: 9, likes: 212 },
+	};
+};
 
 const quoteWithImages: BlueskyPost = {
 	...post,
@@ -972,13 +1078,15 @@ const quoteWithImages: BlueskyPost = {
 	},
 };
 
-const quoteWithVideo = (clip: StoryClip): BlueskyPost => ({
-	...post,
-	media: undefined,
-	text: "Sound on for the wingbeats.",
-	segments: undefined,
-	quote: { ...quoted, media: [blueskyVideo(clip)] },
-});
+const quoteWithVideo = (clip: StoryClip): BlueskyPost => {
+	return {
+		...post,
+		media: undefined,
+		text: "Sound on for the wingbeats.",
+		segments: undefined,
+		quote: { ...quoted, media: [blueskyVideo(clip)] },
+	};
+};
 
 const mediaAndQuote: BlueskyPost = {
 	...post,
@@ -1048,18 +1156,22 @@ export const BlueskyVideo: Story = {
 		const tile = video.closest<HTMLElement>("[data-media-tile]");
 
 		await expect(video.getAttribute("poster")).toMatch(/^data:image\/png/);
+
 		const box = tile?.getBoundingClientRect();
 
 		await expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(
 			1280 / 720,
 			1,
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-bluesky-embed] [data-media-grid]"),
 		).not.toBeNull();
+
 		await expect(
 			canvasElement.querySelector("[data-bluesky-quote]"),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -1086,27 +1198,36 @@ export const BlueskyQuoteImages: Story = {
 		const tiles = quote.querySelectorAll("[data-media-tile]");
 
 		await expect(tiles).toHaveLength(2);
+
 		const media = quote.querySelector<HTMLElement>(
 			"[data-bluesky-quote-media]",
 		);
+
 		await expect(media).not.toBeNull();
+
 		const style = getComputedStyle(quote);
+
 		const contentWidth =
 			quote.clientWidth -
 			Number.parseFloat(style.paddingLeft) -
 			Number.parseFloat(style.paddingRight);
+
 		const grid = media?.firstElementChild?.getBoundingClientRect();
+
 		await expect(
 			Math.abs((grid?.width ?? 0) - contentWidth),
 		).toBeLessThanOrEqual(1);
+
 		await expect(
 			canvasElement.querySelectorAll("[data-bluesky-embed] [data-media-tile]"),
 		).toHaveLength(2);
+
 		await userEvent.click(
 			within(quote).getByRole("button", {
 				name: "Open image: Example photo 2",
 			}),
 		);
+
 		await expect(onOpenBluesky).not.toHaveBeenCalled();
 		await expectNoLayoutIssues(canvasElement);
 	},
@@ -1126,12 +1247,15 @@ export const BlueskyQuoteVideo: Story = {
 		const quote = await waitFor(() => quoteOf(canvasElement), {
 			timeout: 8000,
 		});
+
 		const video = await waitForEmbedVideo(quote);
 
 		await expect(video.getAttribute("poster")).toMatch(/^data:image\/png/);
+
 		await expect(
 			canvasElement.querySelectorAll("[data-bluesky-embed] [data-media-tile]"),
 		).toHaveLength(1);
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -1152,101 +1276,116 @@ export const BlueskyMediaAndQuote: Story = {
 		onOpenBluesky.mockClear();
 
 		const quote = quoteOf(canvasElement);
+
 		const embed = canvasElement.querySelector<HTMLElement>(
 			"[data-bluesky-embed]",
 		);
+
 		const grids = embed?.querySelectorAll("[data-media-grid]") ?? [];
 		const own = grids[0] as HTMLElement;
 
 		await expect(grids).toHaveLength(2);
 		await expect(quote.contains(own)).toBe(false);
 		await expect(quote.querySelectorAll("[data-media-tile]")).toHaveLength(3);
+
 		await expect(
 			own.compareDocumentPosition(quote) & Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
+
 		await userEvent.click(
 			within(own).getByRole("button", { name: "Open image: Example photo 3" }),
 		);
+
 		await expect(onOpenBluesky).toHaveBeenCalledWith(0);
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
 
-const ContextCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<Message
-			attachments={
-				<ForwardedMessage
-					time="Yesterday at 18:12"
-					source={{ channel: "birdwatching", href: "#birdwatching" }}
-				>
-					Did you feed them once? They do not forget faces.
-				</ForwardedMessage>
-			}
-		/>
-		<Message
-			name="Tim"
-			attachments={
-				<ForwardedMessage
-					time="09:10"
-					source={{
-						channel: "general",
-						space: "Colibri Social Flock",
-						href: "#general",
-					}}
-				>
-					<span>Here are the photos</span>
-					<MediaGrid items={fixtureImages(2)} />
-				</ForwardedMessage>
-			}
-		/>
-		<Message
-			name="Lis"
-			attachments={
-				<ForwardedMessage time="12.03.26, 18:30">
-					This came from somewhere private.
-				</ForwardedMessage>
-			}
-		/>
-		<Message
-			name="Tim"
-			attachments={
-				<HiddenMessage reason="moderator">
-					<span>This message broke the rules.</span>
-				</HiddenMessage>
-			}
-		/>
-		<Message
-			name="Kris"
-			attachments={
-				<HiddenMessage reason="blocked">
-					<span>You blocked me but here I am.</span>
-				</HiddenMessage>
-			}
-		/>
-	</Screen>
-);
+const ContextCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<Message
+				attachments={
+					<ForwardedMessage
+						time="Yesterday at 18:12"
+						source={{ channel: "birdwatching", href: "#birdwatching" }}
+					>
+						Did you feed them once? They do not forget faces.
+					</ForwardedMessage>
+				}
+			/>
+			<Message
+				name="Tim"
+				attachments={
+					<ForwardedMessage
+						time="09:10"
+						source={{
+							channel: "general",
+							space: "Colibri Social Flock",
+							href: "#general",
+						}}
+					>
+						<span>Here are the photos</span>
+						<MediaGrid items={fixtureImages(2)} />
+					</ForwardedMessage>
+				}
+			/>
+			<Message
+				name="Lis"
+				attachments={
+					<ForwardedMessage time="12.03.26, 18:30">
+						This came from somewhere private.
+					</ForwardedMessage>
+				}
+			/>
+			<Message
+				name="Tim"
+				attachments={
+					<HiddenMessage reason="moderator">
+						<span>This message broke the rules.</span>
+					</HiddenMessage>
+				}
+			/>
+			<Message
+				name="Kris"
+				attachments={
+					<HiddenMessage reason="blocked">
+						<span>You blocked me but here I am.</span>
+					</HiddenMessage>
+				}
+			/>
+		</Screen>
+	);
+};
 
 export const Context: Story = {
 	parameters: mobile,
 	render: () => <ContextCases />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.queryByText("This message broke the rules."),
 		).toBeNull();
+
 		const shows = canvas.getAllByRole("button", { name: "Show" });
+
 		await userEvent.click(shows[0] as HTMLElement);
+
 		await expect(
 			canvas.getByText("This message broke the rules."),
 		).toBeInTheDocument();
+
 		await userEvent.click(canvas.getByRole("button", { name: "Hide again" }));
+
 		await expect(
 			canvas.queryByText("This message broke the rules."),
 		).toBeNull();
+
 		await expect(
 			canvas.getByText("From a private channel"),
 		).toBeInTheDocument();
+
 		await expect(
 			canvas.getByRole("link", {
 				name: /From #general in Colibri Social Flock/,
@@ -1259,12 +1398,14 @@ export const ContextDesktop: Story = {
 	render: () => <ContextCases desktop />,
 };
 
-const Pair = (props: { real: JSX.Element; skeleton: JSX.Element }) => (
-	<div data-pair-group="" class="flex flex-col gap-4">
-		<div data-pair="real">{props.real}</div>
-		<div data-pair="skeleton">{props.skeleton}</div>
-	</div>
-);
+const Pair = (props: { real: JSX.Element; skeleton: JSX.Element }) => {
+	return (
+		<div data-pair-group="" class="flex flex-col gap-4">
+			<div data-pair="real">{props.real}</div>
+			<div data-pair="skeleton">{props.skeleton}</div>
+		</div>
+	);
+};
 
 export const SkeletonParity: Story = {
 	parameters: mobile,
@@ -1327,15 +1468,21 @@ export const SkeletonParity: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const groups = canvasElement.querySelectorAll("[data-pair-group]");
+
 		for (const [index, group] of Array.from(groups).entries()) {
-			const box = (kind: string) =>
-				group
+			const box = (kind: string) => {
+				return group
 					.querySelector(`[data-pair=${kind}]`)
 					?.firstElementChild?.getBoundingClientRect();
+			};
+
 			const real = box("real");
 			const skeleton = box("skeleton");
+
 			await expect(real && skeleton).toBeTruthy();
+
 			if (!real || !skeleton) continue;
+
 			await expect({
 				index,
 				width: Math.round(skeleton.width),
@@ -1352,6 +1499,7 @@ export const SkeletonParity: Story = {
 export const ForwardSourceOpens: Story = {
 	render: () => {
 		const [opened, setOpened] = createSignal(0);
+
 		return (
 			<Screen>
 				<ForwardedMessage
@@ -1373,16 +1521,21 @@ export const ForwardSourceOpens: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const chip = canvas.getByRole("button", {
 			name: /From #general in Colibri Social Flock/,
 		});
+
 		await userEvent.click(chip);
+
 		await expect(
 			canvasElement.querySelector("[data-opened]")?.getAttribute("data-opened"),
 		).toBe("1");
+
 		await expect(
 			canvas.queryByRole("button", { name: /private channel/ }),
 		).not.toBeInTheDocument();
+
 		await expect(canvas.getByText("From a private channel")).toBeVisible();
 	},
 };
@@ -1390,6 +1543,7 @@ export const ForwardSourceOpens: Story = {
 export const LinkEmbedImageOpens: Story = {
 	render: () => {
 		const [opened, setOpened] = createSignal(0);
+
 		return (
 			<Screen>
 				<LinkEmbed
@@ -1406,15 +1560,20 @@ export const LinkEmbedImageOpens: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const before = window.location.href;
+
 		const image = canvas.getByRole("button", {
 			name: "Open image from AT Protocol",
 		});
+
 		await userEvent.click(image);
+
 		await expect(
 			canvasElement.querySelector("[data-opened]")?.getAttribute("data-opened"),
 		).toBe("1");
+
 		await expect(window.location.href).toBe(before);
 		await expect(image.closest("a")).toBeNull();
+
 		await expect(
 			canvas.getByRole("link", { name: /Protocol overview/ }),
 		).toHaveAttribute("href", "https://atproto.com/guides/overview");
@@ -1424,11 +1583,15 @@ export const LinkEmbedImageOpens: Story = {
 export const EmbedsRemovable: Story = {
 	render: () => {
 		const [removed, setRemoved] = createSignal<string[]>([]);
-		const record = (name: string) => (event: MouseEvent) =>
-			setRemoved((list) => [
-				...list,
-				`${name}${event.shiftKey ? "+shift" : ""}`,
-			]);
+
+		const record = (name: string) => {
+			return (event: MouseEvent) =>
+				setRemoved((list) => [
+					...list,
+					`${name}${event.shiftKey ? "+shift" : ""}`,
+				]);
+		};
+
 		return (
 			<Screen desktop>
 				<Message
@@ -1455,24 +1618,33 @@ export const EmbedsRemovable: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const removed = () =>
-			canvasElement
+
+		const removed = () => {
+			return canvasElement
 				.querySelector("[data-removed]")
 				?.getAttribute("data-removed");
+		};
+
 		const [linkRemove, blueskyRemove] = canvas.getAllByRole("button", {
 			name: "Remove link preview",
 		});
+
 		const before = window.location.href;
+
 		await userEvent.click(linkRemove as HTMLElement);
 		await expect(removed()).toBe("link");
 		await expect(window.location.href).toBe(before);
+
 		blueskyRemove?.dispatchEvent(
 			new MouseEvent("click", { bubbles: true, shiftKey: true }),
 		);
+
 		await expect(removed()).toBe("link,bluesky+shift");
+
 		const frame = linkRemove?.closest("[data-link-embed]") as HTMLElement;
 		const box = frame.getBoundingClientRect();
 		const button = (linkRemove as HTMLElement).getBoundingClientRect();
+
 		await expect(button.right).toBeLessThanOrEqual(box.right);
 		await expect(button.top).toBeGreaterThanOrEqual(box.top);
 	},
@@ -1498,9 +1670,11 @@ export const EmbedRemoveAboveImage: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const remove = canvas.getByRole("button", { name: "Remove link preview" });
+
 		const image = canvas.getByRole("button", {
 			name: "Open image from AT Protocol",
 		});
+
 		const box = remove.getBoundingClientRect();
 		const imageBox = image.getBoundingClientRect();
 		const x = box.left + box.width / 2;
@@ -1530,13 +1704,17 @@ export const MediaUploading: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const bar = await canvas.findByRole("progressbar", {
 			name: "Uploading photo-1.jpg",
 		});
+
 		await expect(bar).toHaveAttribute("aria-valuenow", "40");
+
 		await expect(
 			canvas.queryByRole("progressbar", { name: "Uploading photo-2.jpg" }),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvas.getByTestId("uploading-host"));
 	},
 };
@@ -1555,18 +1733,22 @@ export const MediaSending: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const sending = await canvas.findByRole("status", {
 			name: "Sending photo-1.jpg",
 		});
 
 		await expect(sending).toHaveAttribute("aria-busy", "true");
 		await expect(sending.querySelector("svg")).not.toBeNull();
+
 		await expect(
 			canvas.queryByRole("progressbar", { name: "Uploading photo-1.jpg" }),
 		).toBeNull();
+
 		await expect(
 			canvas.getByRole("progressbar", { name: "Uploading photo-2.jpg" }),
 		).toHaveAttribute("aria-valuenow", "70");
+
 		await expectNoLayoutIssues(canvas.getByTestId("sending-host"));
 	},
 };
@@ -1582,12 +1764,14 @@ const RefreshingGrid = () => {
 		fixtureImage(0, 1600, 1000, { src: BROKEN_IMAGE, name: "refreshes.png" }),
 		fixtureImage(1, 1600, 1000),
 	]);
+
 	return (
 		<MediaGrid
 			items={items()}
 			onMediaError={async (index) => {
 				mediaError(index);
 				await new Promise((resolve) => setTimeout(resolve, 150));
+
 				setItems((list) =>
 					list.map((item, at) =>
 						at === index ? fixtureImage(0, 1600, 1000) : item,
@@ -1598,59 +1782,64 @@ const RefreshingGrid = () => {
 	);
 };
 
-const MediaErrorCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<Message
-			text="This one failed and stays broken"
-			attachments={
-				<MediaGrid
-					items={[
-						fixtureImage(0, 1600, 1000, {
-							src: BROKEN_IMAGE,
-							name: "broken.png",
-						}),
-					]}
-					onMediaError={(index) => mediaError(index)}
-					onRetry={mediaRetry}
-				/>
-			}
-		/>
-		<Message
-			name="Lis"
-			text="A broken video next to a working photo"
-			attachments={
-				<MediaGrid
-					items={[
-						fixtureImage(1, 1280, 720, {
-							kind: "video",
-							mimeType: "video/mp4",
-							src: BROKEN_VIDEO,
-							name: "clip.mp4",
-						}),
-						fixtureImage(2, 1600, 1000),
-					]}
-					onMediaError={(index) => mediaError(index)}
-					onRetry={mediaRetry}
-					onOpenInPlayer={mediaOpenInPlayer}
-				/>
-			}
-		/>
-		<Message
-			name="Tim"
-			text="This one gets a fresh link and recovers"
-			attachments={<RefreshingGrid />}
-		/>
-	</Screen>
-);
+const MediaErrorCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<Message
+				text="This one failed and stays broken"
+				attachments={
+					<MediaGrid
+						items={[
+							fixtureImage(0, 1600, 1000, {
+								src: BROKEN_IMAGE,
+								name: "broken.png",
+							}),
+						]}
+						onMediaError={(index) => mediaError(index)}
+						onRetry={mediaRetry}
+					/>
+				}
+			/>
+			<Message
+				name="Lis"
+				text="A broken video next to a working photo"
+				attachments={
+					<MediaGrid
+						items={[
+							fixtureImage(1, 1280, 720, {
+								kind: "video",
+								mimeType: "video/mp4",
+								src: BROKEN_VIDEO,
+								name: "clip.mp4",
+							}),
+							fixtureImage(2, 1600, 1000),
+						]}
+						onMediaError={(index) => mediaError(index)}
+						onRetry={mediaRetry}
+						onOpenInPlayer={mediaOpenInPlayer}
+					/>
+				}
+			/>
+			<Message
+				name="Tim"
+				text="This one gets a fresh link and recovers"
+				attachments={<RefreshingGrid />}
+			/>
+		</Screen>
+	);
+};
 
 const brokenTileIn = async (canvasElement: HTMLElement, text: string) => {
 	const article = within(canvasElement).getByText(text).closest("article");
+
 	return waitFor(
 		() => {
 			const tile = (article as HTMLElement).querySelector(
 				"[data-media-status='broken']",
 			);
+
 			expect(tile).not.toBeNull();
+
 			return tile as HTMLElement;
 		},
 		{ timeout: 3000 },
@@ -1664,51 +1853,68 @@ export const MediaError: Story = {
 		mediaError.mockClear();
 		mediaRetry.mockClear();
 		mediaOpenInPlayer.mockClear();
+
 		const canvas = within(canvasElement);
+
 		const image = await brokenTileIn(
 			canvasElement,
 			"This one failed and stays broken",
 		);
+
 		await expect(image).toHaveTextContent("Couldn't load this image");
 		await expect(image.querySelector("[data-skeleton]")).toBeNull();
 		await expect(image.querySelector("img")).toBeNull();
 		await expect(image.querySelector("a[download]")).toBeNull();
+
 		const video = await brokenTileIn(
 			canvasElement,
 			"A broken video next to a working photo",
 		);
+
 		await expect(video).toHaveTextContent("Couldn't load this video");
 		await expect(video.querySelector("[data-video-player]")).toBeNull();
 		await expect(image.querySelector("[data-media-open-player]")).toBeNull();
+
 		await userEvent.click(
 			within(video).getByRole("button", { name: "Open in video player" }),
 		);
+
 		await expect(mediaOpenInPlayer).toHaveBeenCalledWith(
 			0,
 			expect.any(Function),
 		);
+
 		const calls = mediaError.mock.calls.length;
+
 		await userEvent.click(
 			within(image).getByRole("button", { name: "Try again" }),
 		);
+
 		await expect(mediaRetry).toHaveBeenCalledWith(0);
+
 		await waitFor(() =>
 			expect(mediaError.mock.calls.length).toBeGreaterThan(calls),
 		);
+
 		await brokenTileIn(canvasElement, "This one failed and stays broken");
+
 		const recovered = canvas
 			.getByText("This one gets a fresh link and recovers")
 			.closest("article") as HTMLElement;
+
 		await waitFor(
 			() => {
 				const tile = recovered.querySelector("[data-media-tile]");
+
 				expect(tile).toHaveAttribute("data-media-status", "ok");
+
 				expect(tile?.querySelector("img")?.getAttribute("src")).not.toBe(
 					BROKEN_IMAGE,
 				);
 			},
 			{ timeout: 3000 },
 		);
+
 		await expect(recovered.querySelector("[data-media-error]")).toBeNull();
 		await expectNoLayoutIssues(canvasElement);
 	},
@@ -1721,6 +1927,7 @@ export const MediaErrorDesktop: Story = {
 			canvasElement,
 			"This one failed and stays broken",
 		);
+
 		await expectFocusRingVisible(
 			within(tile).getByRole("button", { name: "Try again" }),
 		);
@@ -1734,74 +1941,94 @@ type PlayerDownloadControl = {
 
 const playerDownloads: PlayerDownloadControl[] = [];
 
-const PlayerDownloadCase = () => (
-	<Screen>
-		<Message
-			name="Dennis"
-			text="A screen recording the app can't play"
-			attachments={
-				<MediaGrid
-					items={[
-						fixtureImage(1, 1320, 2868, {
-							kind: "video",
-							mimeType: "video/mp4",
-							src: BROKEN_VIDEO,
-							name: "recording.mp4",
-						}),
-					]}
-					onMediaError={(index) => mediaError(index)}
-					onOpenInPlayer={(_, report) =>
-						new Promise<void>((finish) => {
-							playerDownloads.push({ report, finish });
-						})
-					}
-				/>
-			}
-		/>
-	</Screen>
-);
+const PlayerDownloadCase = () => {
+	return (
+		<Screen>
+			<Message
+				name="Dennis"
+				text="A screen recording the app can't play"
+				attachments={
+					<MediaGrid
+						items={[
+							fixtureImage(1, 1320, 2868, {
+								kind: "video",
+								mimeType: "video/mp4",
+								src: BROKEN_VIDEO,
+								name: "recording.mp4",
+							}),
+						]}
+						onMediaError={(index) => mediaError(index)}
+						onOpenInPlayer={(_, report) =>
+							new Promise<void>((finish) => {
+								playerDownloads.push({ report, finish });
+							})
+						}
+					/>
+				}
+			/>
+		</Screen>
+	);
+};
 
 export const OpenInPlayerDownload: Story = {
 	parameters: mobile,
 	render: () => <PlayerDownloadCase />,
 	play: async ({ canvasElement }) => {
 		playerDownloads.length = 0;
+
 		const tile = await brokenTileIn(
 			canvasElement,
 			"A screen recording the app can't play",
 		);
+
 		const open = within(tile).getByRole("button", {
 			name: "Open in video player",
 		});
+
 		await userEvent.click(open);
 		await expect(playerDownloads).toHaveLength(1);
+
 		const progress = await within(tile).findByRole("progressbar", {
 			name: "Downloading recording.mp4",
 		});
+
 		await expect(progress).toHaveAttribute("aria-valuenow", "0");
+
 		const [download] = playerDownloads;
+
 		download?.report(0.42);
+
 		await waitFor(() =>
 			expect(progress).toHaveAttribute("aria-valuenow", "42"),
 		);
+
 		await userEvent.click(open);
 		await expect(playerDownloads).toHaveLength(1);
 		await expectNoLayoutIssues(canvasElement);
 		download?.report(1);
+
 		await within(tile).findByRole("status", {
 			name: "Opening recording.mp4",
 		});
+
 		download?.finish();
+
 		await waitFor(() =>
 			expect(tile.querySelector("[data-media-player-download]")).toBeNull(),
 		);
+
 		await userEvent.click(open);
+
 		const [, unknown] = playerDownloads;
+
 		unknown?.report(undefined);
+
 		await within(tile).findByRole("status", {
 			name: "Downloading recording.mp4",
 		});
+
 		unknown?.finish();
+
 		await waitFor(() =>
 			expect(tile.querySelector("[data-media-player-download]")).toBeNull(),
 		);
@@ -1811,24 +2038,27 @@ export const OpenInPlayerDownload: Story = {
 const REBUILD_PHOTO = fixtureImage(5, 1600, 1000);
 const REBUILD_POSTER = fixtureImage(6, 1600, 1000).src;
 
-const rebuiltItems = (videoSrc: string): MediaItem[] => [
-	{ ...REBUILD_PHOTO },
-	{
-		src: videoSrc,
-		kind: "video",
-		mimeType: "video/webm",
-		poster: REBUILD_POSTER,
-		spoiler: true,
-		width: 1600,
-		height: 1000,
-		name: "clip.webm",
-	},
-];
+const rebuiltItems = (videoSrc: string): MediaItem[] => {
+	return [
+		{ ...REBUILD_PHOTO },
+		{
+			src: videoSrc,
+			kind: "video",
+			mimeType: "video/webm",
+			poster: REBUILD_POSTER,
+			spoiler: true,
+			width: 1600,
+			height: 1000,
+			name: "clip.webm",
+		},
+	];
+};
 
 export const MediaKeepsTilesOnRebuild: Story = {
 	parameters: mobile,
 	render: () => {
 		const [items, setItems] = createSignal(rebuiltItems("clip-a.webm"));
+
 		return (
 			<Screen>
 				<button
@@ -1846,20 +2076,33 @@ export const MediaKeepsTilesOnRebuild: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const images = () =>
-			Array.from(canvasElement.querySelectorAll("[data-media-tile] img"));
+
+		const images = () => {
+			return Array.from(
+				canvasElement.querySelectorAll("[data-media-tile] img"),
+			);
+		};
+
 		const allLoaded = () => {
 			const found = images();
+
 			expect(found).toHaveLength(2);
-			for (const image of found)
+
+			for (const image of found) {
 				expect(image.className).toContain("opacity-100");
+			}
+
 			expect(canvasElement.querySelector("[data-skeleton]")).toBeNull();
 		};
+
 		await waitFor(allLoaded, { timeout: 3000 });
+
 		const before = images();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Refresh links" }),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		allLoaded();
 		await expect(images()).toEqual(before);
@@ -1870,6 +2113,7 @@ export const MediaKeepsTilesOnRebuild: Story = {
 
 const PosterlessVideo = () => {
 	const clip = createStoryClip(3);
+
 	return (
 		<MediaGrid
 			items={[
@@ -1902,17 +2146,22 @@ export const PosterlessVideoFrame: Story = {
 				const found = canvasElement.querySelector(
 					"[data-media-tile][data-index='0'] video",
 				);
+
 				expect(found).not.toBeNull();
+
 				return found as HTMLVideoElement;
 			},
 			{ timeout: 8000 },
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-media-tile][data-index='0'] img"),
 		).toBeNull();
+
 		await waitFor(() => expect(tile.readyState).toBeGreaterThanOrEqual(2), {
 			timeout: 3000,
 		});
+
 		await expect(tile.querySelector("source")?.getAttribute("src")).toMatch(
 			/#t=0\.001$/,
 		);
@@ -1949,6 +2198,7 @@ const longBody: RichTextBlock[] = [
 
 const SocialPostCases = (props: { desktop?: boolean }) => {
 	const clip = createStoryClip(3);
+
 	return (
 		<Screen desktop={props.desktop}>
 			<div data-testid="social-posts">
@@ -2104,49 +2354,66 @@ export const SocialPosts: Story = {
 		const canvas = within(canvasElement);
 		const host = canvas.getByTestId("social-posts");
 		const author = canvas.getAllByRole("link", { name: /Lis \(@lis\)/ })[0];
+
 		await expect(author).toHaveAttribute("href", "https://x.com/lis");
 		await expect(author).toHaveAttribute("target", "_blank");
+
 		await expect(
 			canvas.getByText("Outlook has gone crazy"),
 		).toBeInTheDocument();
+
 		await expect(
 			canvas.getByText("Translated from Chinese"),
 		).toBeInTheDocument();
+
 		await expect(canvas.getByText("12K")).toBeInTheDocument();
 		await expect(canvas.getAllByText("Views")[0]).toHaveClass("sr-only");
+
 		await expect(canvas.getByRole("link", { name: "FixupX" })).toHaveAttribute(
 			"href",
 			"https://fixupx.com",
 		);
+
 		await expect(
 			canvas.getByText("<script>alert(1)</script> stays text"),
 		).toBeInTheDocument();
+
 		await expect(host.querySelector("script")).toBeNull();
+
 		await expect(
 			canvas.getByRole("link", { name: "@lis" }).closest("blockquote"),
 		).toBeNull();
 
 		const more = canvas.getByRole("button", { name: "Show more" });
+
 		const body = more.parentElement?.querySelector(
 			"[data-rich-body]",
 		) as HTMLElement;
+
 		const clamped = body.getBoundingClientRect().height;
+
 		await userEvent.click(more);
+
 		await waitFor(() =>
 			expect(body.getBoundingClientRect().height).toBeGreaterThan(clamped),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Show less" }),
 		).toBeVisible();
 
 		await expect(canvas.getByText("Spiders, close up")).toBeVisible();
+
 		const reveal = canvas.getByRole("button", {
 			name: "Reveal sensitive post",
 		});
+
 		await expect(
 			canvas.getByText("Found this one in the shed.").closest("[inert]"),
 		).not.toBeNull();
+
 		await userEvent.click(reveal);
+
 		await waitFor(() =>
 			expect(
 				canvas.getByText("Found this one in the shed.").closest("[inert]"),
@@ -2156,6 +2423,7 @@ export const SocialPosts: Story = {
 		await waitFor(() =>
 			expect(host.querySelector("video[loop]")).not.toBeNull(),
 		);
+
 		await expectNoLayoutIssues(host);
 	},
 };
@@ -2164,17 +2432,20 @@ export const SocialPostsDesktop: Story = {
 	render: () => <SocialPostCases desktop />,
 	play: async ({ canvasElement }) => {
 		const host = within(canvasElement).getByTestId("social-posts");
+
 		for (const card of host.querySelectorAll<HTMLElement>(
 			"[data-social-embed]",
 		)) {
 			await expect(card.getBoundingClientRect().width).toBeLessThanOrEqual(416);
 		}
+
 		await expectNoLayoutIssues(host);
 	},
 };
 
 const RichLinkCases = (props: { desktop?: boolean }) => {
 	const clip = createStoryClip(3);
+
 	return (
 		<Screen desktop={props.desktop}>
 			<div data-testid="rich-links">
@@ -2250,27 +2521,35 @@ export const RichLinks: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const host = canvas.getByTestId("rich-links");
+
 		await expect(
 			canvas.getByRole("link", { name: "Example Videos" }),
 		).toHaveAttribute("href", "https://videos.example");
+
 		await expect(
 			canvas.getByRole("link", { name: "Bird atlas" }),
 		).toHaveAttribute("href", "https://videos.example/birds");
+
 		const bar = host.querySelector<HTMLElement>(
 			"[data-link-embed] > span[aria-hidden]",
 		);
+
 		await expect(bar?.style.background).toBe("rgb(225, 29, 72)");
+
 		const thumbnail = canvas
 			.getByText("Birds return early this spring")
 			.closest("[data-link-embed]") as HTMLElement;
+
 		await expect(thumbnail.querySelector(".size-18")).not.toBeNull();
 		await waitFor(() => expect(host.querySelector("video")).not.toBeNull());
+
 		await expect(
 			canvas
 				.getByText("Morning at the lake")
 				.closest("[data-link-embed]")
 				?.querySelectorAll("[data-media-tile]"),
 		).toHaveLength(3);
+
 		await expectNoLayoutIssues(host);
 	},
 };
@@ -2279,16 +2558,21 @@ export const RichLinksDesktop: Story = {
 	render: () => <RichLinkCases desktop />,
 };
 
-const resigned = (src: string, signature: string) =>
-	`${src}?exp=${signature.length}&sig=${signature}`;
+const resigned = (src: string, signature: string) => {
+	return `${src}?exp=${signature.length}&sig=${signature}`;
+};
 
 const ResignedVideo = () => {
 	const clip = createStoryClip(3);
 	const [signature, setSignature] = createSignal<string>();
+
 	const items = (): MediaItem[] => {
 		const value = clip();
+
 		if (!value) return [];
+
 		const tag = signature();
+
 		return [
 			{
 				src: tag ? resigned(value.src, tag) : value.src,
@@ -2301,6 +2585,7 @@ const ResignedVideo = () => {
 			},
 		];
 	};
+
 	return (
 		<Screen>
 			<button type="button" onClick={() => setSignature("b7f2")}>
@@ -2321,33 +2606,42 @@ export const MediaVideoKeepsPlaybackOnResign: Story = {
 	render: () => <ResignedVideo />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const video = await waitFor(
 			() => {
 				const found = canvasElement.querySelector<HTMLVideoElement>(
 					"[data-media-tile] [data-video-player] video",
 				);
+
 				expect(found).not.toBeNull();
 				expect(Number.isFinite(found?.duration)).toBe(true);
 				expect(found?.seeking).toBe(false);
+
 				return found as HTMLVideoElement;
 			},
 			{ timeout: 8000 },
 		);
+
 		const resumeAt = Math.round(video.duration * 50) / 100;
+
 		video.currentTime = resumeAt;
 		await waitFor(() => expect(video.currentTime).toBeCloseTo(resumeAt, 1));
 		await userEvent.click(canvas.getByRole("button", { name: "Re-sign link" }));
 		await new Promise((resolve) => setTimeout(resolve, 300));
+
 		await expect(
 			canvasElement.querySelector(
 				"[data-media-tile] [data-video-player] video",
 			),
 		).toBe(video);
+
 		await expect(video.currentTime).toBeCloseTo(resumeAt, 1);
 		await expect(video.error).toBeNull();
+
 		await expect(
 			canvasElement.querySelector("[data-media-tile]"),
 		).toHaveAttribute("data-media-status", "ok");
+
 		await expect(canvasElement.querySelector("[data-skeleton]")).toBeNull();
 	},
 };
@@ -2371,22 +2665,32 @@ export const MediaSingleContains: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const imageIn = (text: string) =>
-			waitFor(() => {
+
+		const imageIn = (text: string) => {
+			return waitFor(() => {
 				const image = canvas
 					.getByText(text)
 					.closest("article")
 					?.querySelector<HTMLImageElement>("[data-media-tile] img");
+
 				expect(image?.className).toContain("opacity-100");
+
 				return image as HTMLImageElement;
 			});
+		};
+
 		const single = await imageIn("A photo taller than the tile allows");
+
 		await expect(getComputedStyle(single).objectFit).toBe("contain");
+
 		const tile = single.closest("[data-media-tile]") as HTMLElement;
+
 		await expect(getComputedStyle(tile).backgroundColor).not.toBe(
 			"rgba(0, 0, 0, 0)",
 		);
+
 		const grid = await imageIn("Two in a grid");
+
 		await expect(getComputedStyle(grid).objectFit).toBe("cover");
 		await expectNoLayoutIssues(canvas.getByTestId("fit-host"));
 	},
@@ -2401,24 +2705,26 @@ const WIDE_CASES = [
 	{ text: "A 10:1 panorama", width: 4000, height: 400 },
 ];
 
-const WideCases = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<div data-testid="wide-host">
-			{WIDE_CASES.map((wide, index) => (
-				<Message
-					name={index % 2 ? "Lis" : "Lou"}
-					text={wide.text}
-					attachments={
-						<MediaGrid
-							items={[fixtureImage(index, wide.width, wide.height)]}
-							onOpen={onOpen}
-						/>
-					}
-				/>
-			))}
-		</div>
-	</Screen>
-);
+const WideCases = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<div data-testid="wide-host">
+				{WIDE_CASES.map((wide, index) => (
+					<Message
+						name={index % 2 ? "Lis" : "Lou"}
+						text={wide.text}
+						attachments={
+							<MediaGrid
+								items={[fixtureImage(index, wide.width, wide.height)]}
+								onOpen={onOpen}
+							/>
+						}
+					/>
+				))}
+			</div>
+		</Screen>
+	);
+};
 
 const expectWideGeometry = async (
 	canvasElement: HTMLElement,
@@ -2437,22 +2743,27 @@ const expectWideGeometry = async (
 
 			return found as HTMLElement;
 		});
+
 		const grid = tile.closest<HTMLElement>("[data-media-grid]");
 		const column = grid?.parentElement?.getBoundingClientRect().width ?? 0;
 		const box = tile.getBoundingClientRect();
 		const width = Math.min(column, wide.width);
+
 		const todayHeight =
 			Math.min(SINGLE_TILE_WIDTH, wide.height * SINGLE_TILE_ASPECT) /
 			SINGLE_TILE_ASPECT;
+
 		const image = tile.querySelector("img") as HTMLImageElement;
 
 		await expect(grid).toHaveAttribute("data-media-wide", "");
 		await expect(Math.abs(box.width - width)).toBeLessThan(1);
+
 		await expect(
 			Math.abs(
 				box.height - Math.max((width * wide.height) / wide.width, todayHeight),
 			),
 		).toBeLessThan(1);
+
 		await expect(getComputedStyle(image).objectFit).toBe("contain");
 
 		const imageBox = image.getBoundingClientRect();
@@ -2544,17 +2855,20 @@ export const DownloadHandlers: Story = {
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Download photo-1.png" }),
 		);
+
 		await expect(onMediaDownload).toHaveBeenCalledWith(0);
 		await expect(onOpen).not.toHaveBeenCalledWith(0);
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: /^Download route-notes\.pdf/ }),
 		);
+
 		await expect(onFileDownload).toHaveBeenCalledOnce();
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Download dawn-chorus.mp3" }),
 		);
+
 		await expect(onAudioDownload).toHaveBeenCalledOnce();
 		await expect(host.querySelector("a[download]")).toBeNull();
 		await expectNoLayoutIssues(host);
@@ -2587,6 +2901,7 @@ export const MediaPreviewSource: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const host = canvas.getByTestId("preview-host");
+
 		const tile = await waitFor(() => {
 			const found = host.querySelector<HTMLElement>("[data-media-tile]");
 
@@ -2594,6 +2909,7 @@ export const MediaPreviewSource: Story = {
 
 			return found as HTMLElement;
 		});
+
 		const image = await waitFor(() => {
 			const found = tile.querySelector<HTMLImageElement>("img");
 
@@ -2601,6 +2917,7 @@ export const MediaPreviewSource: Story = {
 
 			return found as HTMLImageElement;
 		});
+
 		const preview = fixtureImage(2, 1200, 800).src;
 		const full = fixtureImage(1, 2400, 1600).src;
 
@@ -2635,29 +2952,40 @@ export const LinkEmbedImageFallback: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const missing = canvas
 			.getByText("Feedback board")
 			.closest("[data-link-embed]") as HTMLElement;
-		const srcOf = () => missing.querySelector("img")?.getAttribute("src");
+
+		const srcOf = () => {
+			return missing.querySelector("img")?.getAttribute("src");
+		};
+
 		await waitFor(() => expect(srcOf()).toContain("colibri-retry=1"), {
 			timeout: 3000,
 		});
+
 		await waitFor(
 			() => {
 				expect(
 					missing.querySelector("[data-embed-image-broken]"),
 				).not.toBeNull();
+
 				expect(missing.querySelector("img")).toBeNull();
 			},
 			{ timeout: 5000 },
 		);
+
 		await expect(
 			canvas.queryByRole("button", { name: "Open image from UserInput" }),
 		).toBeNull();
+
 		const working = canvas.getByRole("button", {
 			name: "Open image from AT Protocol",
 		});
+
 		const image = working.querySelector("img") as HTMLImageElement;
+
 		await expect(getComputedStyle(image).objectFit).toBe("contain");
 		await expect(image.getAttribute("src")).not.toContain("colibri-retry");
 		await expectNoLayoutIssues(canvas.getByTestId("embed-images"));
@@ -2698,30 +3026,42 @@ export const LinkEmbedImageFitsRatio: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const frameOf = (title: string) => {
 			const embed = canvas
 				.getByText(title)
 				.closest("[data-link-embed]") as HTMLElement;
+
 			return (embed.querySelector("[data-media-tile]") ??
 				embed.querySelector("img")) as HTMLElement;
 		};
+
 		const ratioOf = (element: HTMLElement) => {
 			const box = element.getBoundingClientRect();
+
 			return box.width / box.height;
 		};
+
 		await expect(ratioOf(frameOf("Known size banner"))).toBeCloseTo(3, 1);
+
 		await waitFor(() =>
 			expect(ratioOf(frameOf("Unsized banner"))).toBeCloseTo(3, 1),
 		);
+
 		const tall = frameOf("Tall poster").getBoundingClientRect();
+
 		await expect(tall.height).toBeLessThanOrEqual(320.5);
+
 		const tallEmbed = canvas
 			.getByText("Tall poster")
 			.closest("[data-link-embed]") as HTMLElement;
+
 		await expect(tallEmbed.getBoundingClientRect().width).toBeCloseTo(240, 0);
+
 		const wideEmbed = canvas
 			.getByText("Known size banner")
 			.closest("[data-link-embed]") as HTMLElement;
+
 		await expect(wideEmbed.getBoundingClientRect().width).toBeGreaterThan(240);
 		await expectNoLayoutIssues(canvas.getByTestId("embed-ratios"));
 	},

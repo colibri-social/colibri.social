@@ -18,8 +18,10 @@ import {
 
 const until = async (check: () => boolean, timeout = 4000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
@@ -49,8 +51,10 @@ const mount = (
 	const [online, setOnline] = createSignal(options.online);
 	const onRetry = vi.fn();
 	const host = document.createElement("div");
+
 	host.style.cssText = "position: relative; width: 402px; height: 600px;";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -67,20 +71,33 @@ const mount = (
 		),
 		host,
 	);
+
 	return { host, setStatus, setOnline, onRetry };
 };
 
-const slot = () =>
-	document.querySelector<HTMLElement>("[data-connection-card-slot]");
-const card = () =>
-	document.querySelector<HTMLElement>("[data-connection-card]");
-const visible = () => slot()?.hasAttribute("data-visible") ?? false;
-const retryButton = () =>
-	document.querySelector<HTMLButtonElement>("[data-connection-card-retry]");
+const slot = () => {
+	return document.querySelector<HTMLElement>("[data-connection-card-slot]");
+};
+
+const card = () => {
+	return document.querySelector<HTMLElement>("[data-connection-card]");
+};
+
+const visible = () => {
+	return slot()?.hasAttribute("data-visible") ?? false;
+};
+
+const retryButton = () => {
+	return document.querySelector<HTMLButtonElement>(
+		"[data-connection-card-retry]",
+	);
+};
 
 it("waits out the grace period before showing a reconnect", () => {
 	vi.useFakeTimers();
+
 	const { setStatus } = mount("open", { online: true });
+
 	expect(visible()).toBe(false);
 	expect(slot()?.hasAttribute("inert")).toBe(true);
 	setStatus("reconnecting");
@@ -91,16 +108,20 @@ it("waits out the grace period before showing a reconnect", () => {
 	expect(card()?.dataset.connectionCard).toBe("reconnecting");
 	expect(card()?.getAttribute("role")).toBe("status");
 	expect(card()?.textContent).toContain("Reconnecting");
+
 	expect(card()?.textContent).toContain(
 		"New messages show up once you're connected",
 	);
+
 	expect(card()?.textContent).not.toMatch(JARGON);
 	expect(retryButton()).toBeNull();
 });
 
 it("never shows a blip that recovers within the grace period", () => {
 	vi.useFakeTimers();
+
 	const { setStatus } = mount("open", { online: true });
+
 	setStatus("reconnecting");
 	vi.advanceTimersByTime(CONNECTION_GRACE_MS / 2);
 	setStatus("open");
@@ -110,7 +131,9 @@ it("never shows a blip that recovers within the grace period", () => {
 
 it("hides as soon as the connection is back", () => {
 	vi.useFakeTimers();
+
 	const { setStatus } = mount("reconnecting", { online: true });
+
 	vi.advanceTimersByTime(CONNECTION_GRACE_MS);
 	expect(visible()).toBe(true);
 	setStatus("open");
@@ -131,12 +154,16 @@ it("counts down to the next attempt and retries on request", async () => {
 		online: true,
 		retryAt: Date.now() + 9_000,
 	});
+
 	await until(() => visible(), CONNECTION_GRACE_MS + 2000);
 	expect(card()?.dataset.connectionCard).toBe("unreachable");
 	expect(card()?.textContent).toContain("Can't connect right now");
 	expect(card()?.textContent).toMatch(/Trying again in \d+ s/);
+
 	const retry = retryButton();
+
 	if (!retry) throw new Error("no retry button");
+
 	await userEvent.click(retry);
 	expect(onRetry).toHaveBeenCalledTimes(1);
 	await until(() => retry.getAttribute("aria-busy") === "true");
@@ -145,7 +172,9 @@ it("counts down to the next attempt and retries on request", async () => {
 
 it("clears the retry feedback when the status moves on", () => {
 	vi.useFakeTimers();
+
 	const { setStatus } = mount("unreachable", { online: true });
+
 	vi.advanceTimersByTime(CONNECTION_GRACE_MS);
 	retryButton()?.click();
 	expect(retryButton()?.getAttribute("aria-busy")).toBe("true");
@@ -160,11 +189,15 @@ it("clears the retry feedback when the status moves on", () => {
 it("sits at the card inset inside its pane", async () => {
 	const { host } = mount("reconnecting", { online: false });
 	const element = card();
+
 	if (!element) throw new Error("no card");
+
 	await until(() => getComputedStyle(slot() as HTMLElement).opacity === "1");
+
 	const box = element.getBoundingClientRect();
 	const pane = host.getBoundingClientRect();
 	const inset = CONNECTION_CARD_INSET.mobile;
+
 	expect(Math.abs(box.top - pane.top - inset.top)).toBeLessThan(1);
 	expect(Math.abs(box.left - pane.left - inset.side)).toBeLessThan(1);
 	expect(Math.abs(pane.right - box.right - inset.side)).toBeLessThan(1);
@@ -191,12 +224,15 @@ it("warns about a restart with the minutes left", () => {
 	});
 
 	expect(card()?.dataset.connectionCard).toBe("restarting");
+
 	expect(
 		card()?.querySelector("[data-connection-card-title]")?.textContent,
 	).toBe("Restarting for an update in 10m");
+
 	expect(
 		card()?.querySelector("[data-connection-card-description]")?.textContent,
 	).toBe("You may lose the connection for a few seconds");
+
 	expect(card()?.textContent).not.toMatch(JARGON);
 });
 
@@ -232,6 +268,7 @@ it("drops the minutes from a restart on the hour", () => {
 
 it("puts a lost connection ahead of the write notices", () => {
 	vi.useFakeTimers();
+
 	const { setStatus } = mount("open", { online: true, writeMode: "readOnly" });
 
 	setStatus("reconnecting");

@@ -26,13 +26,18 @@ const FOLLOWED_EMOJI_COPY = {
 const titleOf = (follow: EmojiFollowView) => {
 	if (follow.state === "available") {
 		if (follow.kind === "pack") return follow.pack?.name ?? "";
+
 		const emoji = follow.emojis[0];
+
 		return emoji ? `:${emoji.name}:` : "";
 	}
-	if (follow.state === "missing")
+
+	if (follow.state === "missing") {
 		return follow.kind === "pack"
 			? FOLLOWED_EMOJI_COPY.missingPack
 			: FOLLOWED_EMOJI_COPY.missingEmoji;
+	}
+
 	return follow.kind === "pack"
 		? FOLLOWED_EMOJI_COPY.unreachablePack
 		: FOLLOWED_EMOJI_COPY.unreachableEmoji;
@@ -41,34 +46,59 @@ const titleOf = (follow: EmojiFollowView) => {
 const detailOf = (follow: EmojiFollowView) => {
 	if (follow.state === "missing") return FOLLOWED_EMOJI_COPY.missing;
 	if (follow.state === "unreachable") return FOLLOWED_EMOJI_COPY.unreachable;
+
 	const owner = `by ${emojiOwnerName(follow.owner)}`;
+
 	if (follow.kind !== "pack") return owner;
+
 	return `${owner} · ${follow.emojis.length} emoji`;
 };
 
 const FollowRow = (props: { data: DataStore; follow: EmojiFollowView }) => {
 	const [busy, setBusy] = createSignal(false);
-	const title = () => titleOf(props.follow);
-	const preview = () =>
-		props.follow.state === "available" ? props.follow.emojis.slice(0, 3) : [];
-	const single = () => props.follow.kind === "emoji";
-	const shareable = () =>
-		props.follow.kind === "pack" && props.follow.state === "available";
-	const previewSize = () => (single() ? 32 : 18);
-	const previewClass = () => (single() ? "size-8" : "size-[18px]");
+
+	const title = () => {
+		return titleOf(props.follow);
+	};
+
+	const preview = () => {
+		return props.follow.state === "available"
+			? props.follow.emojis.slice(0, 3)
+			: [];
+	};
+
+	const single = () => {
+		return props.follow.kind === "emoji";
+	};
+
+	const shareable = () => {
+		return props.follow.kind === "pack" && props.follow.state === "available";
+	};
+
+	const previewSize = () => {
+		return single() ? 32 : 18;
+	};
+
+	const previewClass = () => {
+		return single() ? "size-8" : "size-[18px]";
+	};
+
 	const remove = async () => {
 		setBusy(true);
+
 		try {
 			await props.data.emoji.unfollow(props.follow.subject);
 		} catch (error) {
 			log.warn("removing a follow failed", {
 				code: classifyThrown(error, { method: "emoji.putFollow" }).code,
 			});
+
 			toast.error(FOLLOWED_EMOJI_COPY.removeFailed);
 		} finally {
 			setBusy(false);
 		}
 	};
+
 	return (
 		<div
 			data-emoji-follow={props.follow.subject}
@@ -131,8 +161,15 @@ export const FollowedEmoji = (props: {
 	const follows = createMemo(() =>
 		props.data.emoji.follows().filter(props.matches),
 	);
-	const packs = () => follows().filter((follow) => follow.kind === "pack");
-	const singles = () => follows().filter((follow) => follow.kind === "emoji");
+
+	const packs = () => {
+		return follows().filter((follow) => follow.kind === "pack");
+	};
+
+	const singles = () => {
+		return follows().filter((follow) => follow.kind === "emoji");
+	};
+
 	return (
 		<>
 			<Show when={packs().length > 0}>

@@ -106,28 +106,36 @@ const VIEW_CHANNEL = "social.colibri.beta.sync.defs#viewChannel";
 const ACTIVITY = "social.colibri.beta.sync.defs#activity";
 export const ACTIVITY_RESEND_MS = 60_000;
 
-const isViewChannel = (frame: ClientFrame): boolean =>
-	(frame as { $type?: string }).$type === VIEW_CHANNEL;
+const isViewChannel = (frame: ClientFrame): boolean => {
+	return (frame as { $type?: string }).$type === VIEW_CHANNEL;
+};
 
-const isActivity = (frame: ClientFrame): boolean =>
-	(frame as { $type?: string }).$type === ACTIVITY;
+const isActivity = (frame: ClientFrame): boolean => {
+	return (frame as { $type?: string }).$type === ACTIVITY;
+};
 
-const viewsChannel = (frame: ClientFrame): boolean =>
-	typeof (frame as { channel?: unknown }).channel === "string";
+const viewsChannel = (frame: ClientFrame): boolean => {
+	return typeof (frame as { channel?: unknown }).channel === "string";
+};
 
-const asWriteMode = (mode: string): WriteMode =>
-	mode === "queued" || mode === "readOnly" ? mode : "normal";
+const asWriteMode = (mode: string): WriteMode => {
+	return mode === "queued" || mode === "readOnly" ? mode : "normal";
+};
 
-const isRejection = (code: number): boolean =>
-	code === 1008 || (code >= 4400 && code <= 4499);
+const isRejection = (code: number): boolean => {
+	return code === 1008 || (code >= 4400 && code <= 4499);
+};
 
 export const socketUrl = (host: string): string => {
 	const url = new URL(/^[a-z]+:\/\//i.test(host) ? host : `https://${host}`);
+
 	url.protocol =
 		url.protocol === "http:" || url.protocol === "ws:" ? "ws:" : "wss:";
+
 	url.pathname = EVENTS_PATH;
 	url.search = "";
 	url.hash = "";
+
 	return url.toString();
 };
 
@@ -135,14 +143,17 @@ const browserEnvironment = (): LiveEnvironment | null => {
 	if (typeof window === "undefined" || typeof document === "undefined") {
 		return null;
 	}
+
 	return {
 		onWake: (wake) => {
 			const onVisible = () => {
 				if (document.visibilityState === "visible") wake();
 			};
+
 			document.addEventListener("visibilitychange", onVisible);
 			window.addEventListener("online", wake);
 			window.addEventListener("focus", wake);
+
 			return () => {
 				document.removeEventListener("visibilitychange", onVisible);
 				window.removeEventListener("online", wake);
@@ -163,8 +174,13 @@ export const createLiveConnection = (
 	const createSocket =
 		options.createSocket ??
 		((url: string, protocols: string[]) => new WebSocket(url, protocols));
+
 	const random = options.random ?? Math.random;
-	const sessionDead = () => options.isSessionDead?.() ?? false;
+
+	const sessionDead = () => {
+		return options.isSessionDead?.() ?? false;
+	};
+
 	const [host, setHost] = createSignal(socketUrl(options.appViewHost));
 	const [writeMode, setWriteMode] = createSignal<WriteMode>("normal");
 	const [drain, setDrain] = createSignal<DrainNotice>();
@@ -197,21 +213,27 @@ export const createLiveConnection = (
 
 	const backoffMs = (n: number): number => {
 		const capped = Math.min(RECONNECT_BASE_MS * 2 ** n, RECONNECT_MAX_MS);
+
 		return capped * (0.8 + random() * 0.4);
 	};
 
 	const settleFailure = () => {
 		failures++;
+
 		if (hadConnectedOnce) {
 			setStatus("reconnecting");
+
 			return;
 		}
+
 		setStatus(failures >= UNREACHABLE_AFTER ? "unreachable" : "connecting");
 	};
 
 	const scheduleReconnect = () => {
 		if (closed || sessionDead()) return;
+
 		const delay = backoffMs(attempt++);
+
 		setRetryAt(Date.now() + delay);
 		reconnectTimer = setTimeout(connect, delay);
 	};
@@ -220,7 +242,9 @@ export const createLiveConnection = (
 		if (isViewChannel(frame)) viewing = viewsChannel(frame) ? frame : null;
 		if (isActivity(frame)) active = { frame, at: Date.now() };
 		if (ws?.readyState !== OPEN) return false;
+
 		ws.send(encodeFrame(frame));
+
 		return true;
 	};
 
@@ -230,8 +254,11 @@ export const createLiveConnection = (
 
 	const flushSubscriptions = () => {
 		flushQueued = false;
+
 		const removals = pendingRemovals;
+
 		pendingRemovals = null;
+
 		if (removals && !isEmptyDelta(removals)) {
 			sendFrame(
 				unsubscribeFrame(
@@ -239,8 +266,11 @@ export const createLiveConnection = (
 				),
 			);
 		}
+
 		const adds = pendingAdds;
+
 		pendingAdds = null;
+
 		if (adds && !isEmptyDelta(adds)) {
 			sendFrame(
 				subscribeFrame(subscriptionTargets(adds.communities, adds.channels)),
@@ -250,6 +280,7 @@ export const createLiveConnection = (
 
 	const queueFlush = () => {
 		if (flushQueued) return;
+
 		flushQueued = true;
 		queueMicrotask(flushSubscriptions);
 	};
@@ -262,7 +293,9 @@ export const createLiveConnection = (
 		setGranted(NOTHING);
 		subscriptions += 1;
 		setEpoch(subscriptions);
+
 		const wanted = ledger.wanted();
+
 		if (wanted.communities.size > 0 || wanted.channels.size > 0) {
 			sendFrame(
 				subscribeFrame(
@@ -270,7 +303,9 @@ export const createLiveConnection = (
 				),
 			);
 		}
+
 		if (viewing) sendFrame(viewing);
+
 		if (
 			active &&
 			Date.now() - active.at < ACTIVITY_RESEND_MS &&
@@ -295,19 +330,23 @@ export const createLiveConnection = (
 
 	const stopHeartbeat = () => {
 		if (!heartbeat) return;
+
 		clearInterval(heartbeat);
 		heartbeat = null;
 	};
 
 	const clearProbe = () => {
 		if (!probeTimer) return;
+
 		clearTimeout(probeTimer);
 		probeTimer = null;
 	};
 
 	const clearReconnect = () => {
 		setRetryAt(undefined);
+
 		if (!reconnectTimer) return;
+
 		clearTimeout(reconnectTimer);
 		reconnectTimer = null;
 	};
@@ -358,6 +397,7 @@ export const createLiveConnection = (
 
 	async function connect(): Promise<void> {
 		if (closed || sessionDead()) return;
+
 		clearReconnect();
 
 		const url = nextUrl();
@@ -365,46 +405,58 @@ export const createLiveConnection = (
 		setHost(url);
 
 		const myGeneration = ++generation;
+
 		connectStartedAt = Date.now();
 
 		let token: string;
+
 		try {
 			const { data } = await options.agent.com.atproto.server.getServiceAuth({
 				aud: options.serviceRef,
 				lxm: EVENTS_LXM,
 			});
+
 			token = data.token;
 		} catch (err) {
 			const failure = classifyThrown(err, {
 				method: "com.atproto.server.getServiceAuth",
 			});
+
 			log.error("live token fetch failed", { code: failure.code });
+
 			if (closed || myGeneration !== generation) return;
+
 			reportAuthFailure(failure);
 			connectStartedAt = null;
 			settleFailure();
 			scheduleReconnect();
+
 			return;
 		}
 
 		if (closed || myGeneration !== generation) return;
 
 		let socket: LiveSocket;
+
 		try {
 			socket = createSocket(url, [AUTH_SUBPROTOCOL, token]);
 		} catch (err) {
 			log.error("live socket could not be created", {
 				code: classifyThrown(err).code,
 			});
+
 			connectStartedAt = null;
 			settleFailure();
 			scheduleReconnect();
+
 			return;
 		}
+
 		ws = socket;
 
 		socket.addEventListener("open", () => {
 			if (closed || ws !== socket) return;
+
 			connectStartedAt = null;
 			hadConnectedOnce = true;
 			attempt = 0;
@@ -412,65 +464,85 @@ export const createLiveConnection = (
 			lastFrameAt = Date.now();
 			setStatus("open");
 			stopHeartbeat();
+
 			heartbeat = setInterval(() => {
 				if (closed || ws !== socket) return;
+
 				probeLiveness();
 			}, HEARTBEAT_MS);
+
 			resubscribeAll();
 		});
 
 		socket.addEventListener("message", (message) => {
 			if (closed || (ws !== socket && previous !== socket)) {
 				socket.close();
+
 				return;
 			}
+
 			lastFrameAt = Date.now();
+
 			const raw = String(message.data);
 			const frame = decodeFrame(raw);
+
 			if (!frame) return;
 
 			if (frameIs(frame, "writeState")) {
 				if (ws === socket) setWriteMode(asWriteMode(frame.mode));
+
 				return;
 			}
 
 			if (frameIs(frame, "drainNotice")) {
 				if (ws === socket) handleDrain(socket, frame.deadline, frame.reason);
+
 				return;
 			}
 
 			if (frameIs(frame, "subscribed")) {
 				if (ws === socket && previous) retirePrevious();
+
 				setGranted({
 					communities: new Set(frame.communities),
 					channels: new Set(frame.channels),
 				});
+
 				setConfirmed(true);
+
 				return;
 			}
 
 			if (frameIs(frame, "error")) {
 				log.warn("the live socket reported an error", { error: frame.error });
+
 				return;
 			}
 
 			for (const event of toLiveEvents(frame, {
 				emojiBlobUrl: options.emojiBlobUrl,
-			}))
+			})) {
 				dispatch(event);
+			}
 		});
 
 		socket.addEventListener("close", (event) => {
 			if (previous === socket) {
 				previous = null;
+
 				return;
 			}
+
 			clearProbe();
+
 			if (ws !== socket) return;
+
 			stopHeartbeat();
 			ws = null;
 			setEpoch(undefined);
+
 			if (closed) return;
+
 			connectStartedAt = null;
 			log.warn("live socket closed", { code: event.code });
 
@@ -560,6 +632,7 @@ export const createLiveConnection = (
 		current: string,
 	): void {
 		setDrain({ deadline: until, reason, host: current });
+
 		log.info("the node is going offline and no other node is available", {
 			reason,
 		});
@@ -567,6 +640,7 @@ export const createLiveConnection = (
 
 	function handOver(socket: LiveSocket, target: string): void {
 		if (closed || sessionDead()) return;
+
 		retirePrevious();
 		previous = socket;
 		ws = null;
@@ -579,37 +653,52 @@ export const createLiveConnection = (
 
 	function forceReconnect(): void {
 		if (closed || sessionDead()) return;
+
 		if (connectStartedAt !== null && Date.now() - connectStartedAt < STALE_MS) {
 			return;
 		}
+
 		clearProbe();
 		clearReconnect();
 		stopHeartbeat();
 		attempt = 0;
+
 		const stale = ws;
+
 		ws = null;
 		setEpoch(undefined);
 		stale?.close();
+
 		if (hadConnectedOnce) setStatus("reconnecting");
+
 		void connect();
 	}
 
 	const probeLiveness = () => {
 		if (closed || sessionDead()) return;
+
 		if (ws?.readyState !== OPEN) {
 			forceReconnect();
+
 			return;
 		}
+
 		if (probeTimer) return;
+
 		const probedAt = Date.now();
+
 		if (!sendFrame(heartbeatFrame())) {
 			forceReconnect();
+
 			return;
 		}
+
 		probeTimer = setTimeout(() => {
 			probeTimer = null;
+
 			if (closed || ws?.readyState !== OPEN) return;
 			if (lastFrameAt >= probedAt) return;
+
 			log.warn("no reply to the liveness probe, reconnecting");
 			forceReconnect();
 		}, PROBE_TIMEOUT_MS);
@@ -619,6 +708,7 @@ export const createLiveConnection = (
 		options.environment === undefined
 			? browserEnvironment()
 			: options.environment;
+
 	const unwatchEnvironment = environment?.onWake(probeLiveness);
 
 	void connect();
@@ -626,6 +716,7 @@ export const createLiveConnection = (
 	return {
 		subscribe: (listener) => {
 			listeners.add(listener);
+
 			return () => {
 				listeners.delete(listener);
 			};
@@ -635,13 +726,16 @@ export const createLiveConnection = (
 		retryAt,
 		close: () => {
 			if (closed) return;
+
 			closed = true;
 			setEpoch(undefined);
 			unwatchEnvironment?.();
 			clearProbe();
 			clearReconnect();
 			stopHeartbeat();
+
 			const socket = ws;
+
 			ws = null;
 			socket?.close();
 			retirePrevious();
@@ -649,20 +743,27 @@ export const createLiveConnection = (
 		},
 		retry: () => {
 			if (closed || sessionDead()) return;
+
 			connectStartedAt = null;
 			forceReconnect();
 		},
 		watch: (target) => {
 			const added = ledger.retain(target);
+
 			if (!isEmptyDelta(added)) {
 				pendingAdds = mergeDelta(pendingAdds, added);
 				queueFlush();
 			}
+
 			let released = false;
+
 			return () => {
 				if (released) return;
+
 				released = true;
+
 				const dropped = ledger.release(target);
+
 				if (!isEmptyDelta(dropped)) {
 					pendingRemovals = mergeDelta(pendingRemovals, dropped);
 					queueFlush();
@@ -675,10 +776,13 @@ export const createLiveConnection = (
 		drain,
 		moveTo: (target) => {
 			if (closed || socketUrl(target) === host()) return;
+
 			if (ws?.readyState === OPEN) {
 				handOver(ws, target);
+
 				return;
 			}
+
 			pendingHost = target;
 			forceReconnect();
 		},

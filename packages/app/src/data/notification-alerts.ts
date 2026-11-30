@@ -28,14 +28,19 @@ export type RenderedMessages = {
 
 export const isPingNotification = (
 	view: Pick<NotificationView, "kind">,
-): boolean => view.kind === "mention" || view.kind === "reply";
+): boolean => {
+	return view.kind === "mention" || view.kind === "reply";
+};
 
 export const notificationTarget = (
 	view: Pick<NotificationView, "channel" | "thread">,
-): string => view.thread ?? view.channel;
+): string => {
+	return view.thread ?? view.channel;
+};
 
-const isVoiceChannelRef = (ref: string): boolean =>
-	ref.includes(`/${VOICE_CHANNEL}/`);
+const isVoiceChannelRef = (ref: string): boolean => {
+	return ref.includes(`/${VOICE_CHANNEL}/`);
+};
 
 export const shouldAlertNotification = (
 	view: NotificationView,
@@ -91,6 +96,7 @@ export const createRenderedMessages = (
 	const prune = (at: number) => {
 		for (const [key, recordedAt] of entries) {
 			if (at - recordedAt < ttl && entries.size <= limit) return;
+
 			entries.delete(key);
 		}
 	};

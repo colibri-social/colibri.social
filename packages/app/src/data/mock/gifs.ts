@@ -54,17 +54,20 @@ const SEEDS: GifSeed[] = [
 	},
 ];
 
-const gifView = (seed: GifSeed): GifView => ({
-	id: seed.id,
-	url: asUri(`https://media.giphy.com/media/${seed.id}/giphy.gif`),
-	previewUrl: asUri(`https://media.giphy.com/media/${seed.id}/200w.gif`),
-	width: seed.width,
-	height: seed.height,
-	title: seed.title,
-});
+const gifView = (seed: GifSeed): GifView => {
+	return {
+		id: seed.id,
+		url: asUri(`https://media.giphy.com/media/${seed.id}/giphy.gif`),
+		previewUrl: asUri(`https://media.giphy.com/media/${seed.id}/200w.gif`),
+		width: seed.width,
+		height: seed.height,
+		title: seed.title,
+	};
+};
 
 export const searchGifs = (query?: string): GifView[] => {
 	const needle = query?.trim().toLowerCase();
+
 	const matches = needle
 		? SEEDS.filter(
 				(seed) =>
@@ -72,13 +75,16 @@ export const searchGifs = (query?: string): GifView[] => {
 					seed.tags.some((tag) => tag.startsWith(needle)),
 			)
 		: SEEDS;
+
 	return matches.map(gifView);
 };
 
 const CATEGORY_NAMES = ["Happy", "Party", "Wow", "Thumbs up", "Cat", "Bird"];
 
-export const gifCategories = (): GifCategoryView[] =>
-	CATEGORY_NAMES.flatMap((name) => {
+export const gifCategories = (): GifCategoryView[] => {
+	return CATEGORY_NAMES.flatMap((name) => {
 		const [first] = searchGifs(name);
+
 		return first ? [{ name, previewUrl: first.previewUrl }] : [];
 	});
+};

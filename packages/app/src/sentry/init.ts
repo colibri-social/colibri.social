@@ -26,7 +26,9 @@ function dropUnreachableHandler(key: GlobalHandlerKey): void {
 
 	try {
 		const existing = target[key];
+
 		if (existing == null) return;
+
 		callable = typeof (existing as { apply?: unknown }).apply === "function";
 	} catch {
 		callable = false;
@@ -57,16 +59,19 @@ const scrubEvent = <T extends { message?: unknown; breadcrumbs?: unknown }>(
 	if (typeof event.message === "string") {
 		event.message = redactText(event.message);
 	}
+
 	if (Array.isArray(event.breadcrumbs)) {
 		for (const crumb of event.breadcrumbs) {
 			if (crumb && typeof crumb === "object") {
 				const record = crumb as { message?: unknown };
+
 				if (typeof record.message === "string") {
 					record.message = redactText(record.message);
 				}
 			}
 		}
 	}
+
 	return event;
 };
 
@@ -111,9 +116,11 @@ export function initSentry(options: InitSentryOptions): void {
 			) {
 				return null;
 			}
+
 			if (typeof breadcrumb.message === "string") {
 				breadcrumb.message = redactText(breadcrumb.message);
 			}
+
 			return breadcrumb;
 		},
 		beforeSend: (event) => (isDeclinedByUser(event) ? null : scrubEvent(event)),
@@ -122,8 +129,10 @@ export function initSentry(options: InitSentryOptions): void {
 	Sentry.getClient()?.on("afterSendEvent", (event, response) => {
 		const eventId = event.event_id;
 		const status = response.statusCode;
+
 		if (eventId === undefined) return;
 		if (typeof status !== "number" || status < 200 || status >= 300) return;
+
 		markReportDelivered(eventId);
 	});
 }

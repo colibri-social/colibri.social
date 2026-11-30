@@ -63,15 +63,20 @@ export const findBlueskyPost = (
 	now: number,
 ): BlueskyPostView | undefined => {
 	const ref = parseBlueskyPostUrl(url);
+
 	if (!ref) return undefined;
+
 	const seed = SEEDS.find(
 		(entry) =>
 			entry.rkey === ref.rkey &&
 			(entry.author.handle === ref.authority ||
 				entry.author.did === ref.authority),
 	);
+
 	if (!seed) return undefined;
+
 	const { rkey, minutesAgo, ...post } = seed;
+
 	return {
 		...post,
 		url: `https://bsky.app/profile/${seed.author.handle}/post/${rkey}`,

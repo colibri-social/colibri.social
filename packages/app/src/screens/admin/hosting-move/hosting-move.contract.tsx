@@ -32,11 +32,17 @@ export const spaceHostingMove = defineContract({
 		const admin = useAdminSpace(args.space);
 		const { data, community } = admin;
 		const hosting = communityHostingFor(data.source);
-		const allowed = () => HOST_MOVE_ENABLED && !!community()?.viewer.isOwner;
+
+		const allowed = () => {
+			return HOST_MOVE_ENABLED && !!community()?.viewer.isOwner;
+		};
+
 		const view = createMemo(() => {
 			const current = community();
+
 			return current && allowed() ? hosting.get(current.did)() : undefined;
 		});
+
 		const [localStep, setLocalStep] = createSignal<HostMoveStep>(1);
 		const [server, setServer] = createSignal("");
 		const [check, setCheck] = createSignal<HostCheckState>("idle");
@@ -45,13 +51,16 @@ export const spaceHostingMove = defineContract({
 		const [expiresAt, setExpiresAt] = createSignal<number>();
 		const [reconnecting, setReconnecting] = createSignal(false);
 		let waiting: AbortController | undefined;
+
 		onCleanup(() => waiting?.abort());
 
 		const step = (): HostMoveStep => {
 			const hosted = view();
 			const local = localStep();
+
 			if (hosted?.kind === "own" && !hosted.needsSignIn) return 5;
 			if (hosted?.needsSignIn && local !== 5) return 4;
+
 			if (
 				hosted?.handOverExpiresAt &&
 				Date.parse(hosted.handOverExpiresAt) > Date.now() &&
@@ -59,12 +68,15 @@ export const spaceHostingMove = defineContract({
 			) {
 				return 3;
 			}
+
 			return local;
 		};
 
 		const runCheck = async () => {
 			if (!server().trim()) return;
+
 			setCheck("checking");
+
 			try {
 				setCheck(
 					(await checkSpacesSupport(server())) ? "supported" : "unsupported",
@@ -76,19 +88,25 @@ export const spaceHostingMove = defineContract({
 
 		const handOver = async () => {
 			const current = community();
+
 			if (!current) return;
+
 			try {
 				const result = await hosting.handOver({
 					community: current.did,
 					email: email().trim(),
 				});
+
 				setPassword(result.password);
 				setExpiresAt(Date.parse(result.expiresAt));
 				setLocalStep(3);
 			} catch (error) {
 				log.warn("hand-over failed", { code: classifyThrown(error).code });
+
 				const copy = describeError(error);
+
 				toast.error(copy.title, { description: copy.description });
+
 				throw error;
 			}
 		};
@@ -96,12 +114,18 @@ export const spaceHostingMove = defineContract({
 		const reconnect = async () => {
 			const current = community();
 			const hosted = view();
+
 			if (!current || !hosted) return;
+
 			const tab = prepareExternalTab(openExternalUrl, isNativeShell());
+
 			waiting?.abort();
+
 			const controller = new AbortController();
+
 			waiting = controller;
 			setReconnecting(true);
+
 			try {
 				await hosting.reconnect({
 					community: current.did,
@@ -109,16 +133,23 @@ export const spaceHostingMove = defineContract({
 					tab,
 					signal: controller.signal,
 				});
+
 				setLocalStep(5);
 			} catch (error) {
 				if (controller.signal.aborted) return;
+
 				tab.close();
+
 				if (error instanceof HostSignInError) {
 					const copy = signInFailureCopy(error, hosted.account);
+
 					toast.error(copy.title, { description: copy.description });
+
 					return;
 				}
+
 				const copy = describeError(error);
+
 				toast.error(copy.title, { description: copy.description });
 			} finally {
 				if (waiting === controller) setReconnecting(false);
@@ -158,7 +189,9 @@ export const spaceHostingMove = defineContract({
 			openMoover: () => openExternalUrl(pdsMooverUrl(server())),
 			moved: () => {
 				const current = community();
+
 				setLocalStep(4);
+
 				if (current) void hosting.refresh(current.did);
 			},
 			reconnecting,

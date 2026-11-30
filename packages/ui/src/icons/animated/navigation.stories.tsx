@@ -17,6 +17,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const icons: { label: string; icon: () => JSX.Element }[] = [
@@ -57,6 +58,7 @@ export const Gallery: Story = {
 export const CaretToggle: Story = {
 	render: () => {
 		const [open, setOpen] = createSignal(false);
+
 		return (
 			<IconButton
 				size="xl"

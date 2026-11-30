@@ -18,6 +18,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const iphone = { viewport: { defaultViewport: "iphone" } };
@@ -25,20 +26,23 @@ const NOW = new Date("2026-10-07T14:30:00");
 const AT = new Date("2026-10-07T14:02:00");
 const SHARE_URL = "https://colibri.social/m/3kz2example";
 
-const withDownloads = (items: MediaItem[]) =>
-	items.map((item) => ({ ...item, downloadHref: item.src }));
+const withDownloads = (items: MediaItem[]) => {
+	return items.map((item) => ({ ...item, downloadHref: item.src }));
+};
 
-const Screen = (props: { children: JSX.Element; desktop?: boolean }) => (
-	<div
-		class={
-			props.desktop
-				? "min-h-dvh max-w-[960px] bg-background py-4 text-foreground"
-				: "min-h-dvh bg-background py-2 text-foreground"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Screen = (props: { children: JSX.Element; desktop?: boolean }) => {
+	return (
+		<div
+			class={
+				props.desktop
+					? "min-h-dvh max-w-[960px] bg-background py-4 text-foreground"
+					: "min-h-dvh bg-background py-2 text-foreground"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
 const Gallery = (props: {
 	items: MediaItem[];
@@ -47,6 +51,7 @@ const Gallery = (props: {
 }) => {
 	const lightbox = createLightbox();
 	let grid: HTMLDivElement | undefined;
+
 	return (
 		<Screen desktop={props.desktop}>
 			<MessageRow
@@ -86,6 +91,7 @@ const EmbedGallery = (props: { desktop?: boolean }) => {
 	const bluesky = createLightbox();
 	let linkBox: HTMLDivElement | undefined;
 	let blueskyBox: HTMLDivElement | undefined;
+
 	return (
 		<Screen desktop={props.desktop}>
 			<MessageRow
@@ -155,6 +161,7 @@ const EmbedGallery = (props: { desktop?: boolean }) => {
 
 const stubClipboard = () => {
 	const writes: string[] = [];
+
 	Object.defineProperty(navigator, "clipboard", {
 		configurable: true,
 		value: {
@@ -163,10 +170,13 @@ const stubClipboard = () => {
 			},
 		},
 	});
+
 	return writes;
 };
 
-const dialog = () => screen.findByRole("dialog");
+const dialog = () => {
+	return screen.findByRole("dialog");
+};
 
 const touch = (
 	type: string,
@@ -174,8 +184,8 @@ const touch = (
 	x: number,
 	y: number,
 	pointerId = 1,
-) =>
-	target.dispatchEvent(
+) => {
+	return target.dispatchEvent(
 		new PointerEvent(type, {
 			bubbles: true,
 			cancelable: true,
@@ -187,8 +197,11 @@ const touch = (
 			clientY: y,
 		}),
 	);
+};
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 export const Gallery5: Story = {
 	name: "Gallery",
@@ -203,11 +216,16 @@ export const Gallery5: Story = {
 		const tiles = within(canvasElement).getAllByRole("button", {
 			name: /^Open image/,
 		});
+
 		const second = tiles[1] as HTMLElement;
+
 		await userEvent.click(second);
+
 		const viewer = await dialog();
+
 		await expect(viewer).toHaveAccessibleName("Image 2 of 5 from Lou");
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 		await expect(
 			viewer.querySelector("[data-lightbox-counter]")?.textContent,
 		).toBe("2 / 5");
@@ -217,26 +235,32 @@ export const Gallery5: Story = {
 		await expect(viewer).toHaveAccessibleName("Image 3 of 5 from Lou");
 
 		const download = within(viewer).getByRole("link", { name: "Download" });
+
 		await expect(download).toHaveAttribute(
 			"href",
 			galleryItems[2]?.downloadHref,
 		);
 
 		const writes = stubClipboard();
+
 		await userEvent.click(
 			within(viewer).getByRole("button", { name: "Copy link" }),
 		);
+
 		await waitFor(() =>
 			expect(within(viewer).getByRole("status")).toHaveTextContent("Copied"),
 		);
+
 		await expect(writes).toEqual([SHARE_URL]);
 
 		await userEvent.keyboard("{ArrowLeft}");
 		await waitFor(() => expect(viewer).toHaveAttribute("data-index", "1"));
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
+
 		await waitFor(() => expect(second).toHaveFocus());
 	},
 };
@@ -248,8 +272,8 @@ const pointer = (
 	y: number,
 	pointerType = "mouse",
 	pointerId = 1,
-) =>
-	target.dispatchEvent(
+) => {
+	return target.dispatchEvent(
 		new PointerEvent(type, {
 			bubbles: true,
 			cancelable: true,
@@ -262,6 +286,7 @@ const pointer = (
 			clientY: y,
 		}),
 	);
+};
 
 const openFirst = async (canvasElement: HTMLElement) => {
 	await userEvent.click(
@@ -269,8 +294,11 @@ const openFirst = async (canvasElement: HTMLElement) => {
 			name: /^Open image/,
 		})[0] as HTMLElement,
 	);
+
 	const viewer = await dialog();
+
 	await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 	return viewer;
 };
 
@@ -284,33 +312,43 @@ export const ClickZoom: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const viewer = await openFirst(canvasElement);
+
 		const media = viewer.querySelector(
 			"[data-lightbox-slide='0'] [data-lightbox-media]",
 		) as HTMLElement;
+
 		const clickAt = (target: Element, x: number, y: number) => {
 			pointer("pointerdown", target, x, y);
 			pointer("pointerup", target, x, y);
 		};
+
 		const center = () => {
 			const rect = media.getBoundingClientRect();
+
 			return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 		};
+
 		clickAt(media, center().x, center().y);
 		await waitFor(() => expect(viewer).toHaveAttribute("data-zoomed"));
+
 		const slide = viewer.querySelector<HTMLElement>(
 			'[data-lightbox-slide="0"]',
 		);
+
 		const zoomedMedia = slide?.querySelector<HTMLElement>(
 			"[data-lightbox-media]",
 		);
+
 		await waitFor(() =>
 			expect(zoomedMedia?.getBoundingClientRect().width ?? 0).toBeGreaterThan(
 				(slide?.getBoundingClientRect().width ?? 0) * 2,
 			),
 		);
+
 		await expect(getComputedStyle(slide as HTMLElement).overflow).toBe(
 			"visible",
 		);
+
 		await wait(400);
 		clickAt(media, center().x, center().y);
 		await waitFor(() => expect(viewer).not.toHaveAttribute("data-zoomed"));
@@ -323,9 +361,12 @@ export const ClickZoom: Story = {
 		clickAt(media, center().x, center().y);
 		await waitFor(() => expect(viewer).not.toHaveAttribute("data-zoomed"));
 		await wait(400);
+
 		const stage = viewer.querySelector("[data-lightbox-stage]") as HTMLElement;
 		const rect = media.getBoundingClientRect();
+
 		clickAt(stage, Math.max(4, rect.left / 2), rect.top + rect.height - 4);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -343,17 +384,24 @@ export const SwipeDownToClose: Story = {
 				name: /^Open image/,
 			})[0] as HTMLElement,
 		);
+
 		const viewer = await dialog();
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 		const stage = viewer.querySelector("[data-lightbox-stage]") as HTMLElement;
 		const x = window.innerWidth / 2;
 		const y = window.innerHeight / 2;
+
 		touch("pointerdown", stage, x, y);
+
 		for (let step = 1; step <= 10; step++) {
 			await wait(16);
 			touch("pointermove", stage, x, y + step * 22);
 		}
+
 		touch("pointerup", stage, x, y + 220);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -371,19 +419,26 @@ export const SwipeBetweenImages: Story = {
 				name: /^Open image/,
 			})[0] as HTMLElement,
 		);
+
 		const viewer = await dialog();
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 		const stage = viewer.querySelector("[data-lightbox-stage]") as HTMLElement;
 		const x = window.innerWidth * 0.8;
 		const y = window.innerHeight / 2;
+
 		touch("pointerdown", stage, x, y);
+
 		for (let step = 1; step <= 10; step++) {
 			await wait(16);
 			touch("pointermove", stage, x - step * 25, y);
 		}
+
 		touch("pointerup", stage, x - 250, y);
 		await waitFor(() => expect(viewer).toHaveAttribute("data-index", "1"));
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -415,12 +470,17 @@ export const LongAltText: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: /^Open image/ }),
 		);
+
 		const viewer = await dialog();
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 		const more = within(viewer).getByRole("button", { name: "Show more" });
+
 		await userEvent.click(more);
 		await expect(more).toHaveAttribute("aria-expanded", "true");
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -429,8 +489,10 @@ export const LongAltText: Story = {
 
 const VideoGallery = (props: { desktop?: boolean }) => {
 	const [items, setItems] = createSignal<MediaItem[]>();
+
 	onMount(async () => {
 		const clip = await sharedClip(3);
+
 		setItems([
 			fixtureImage(0, 1600, 1000),
 			{
@@ -446,6 +508,7 @@ const VideoGallery = (props: { desktop?: boolean }) => {
 			},
 		]);
 	});
+
 	return (
 		<Show when={items()}>
 			{(list) => (
@@ -477,6 +540,7 @@ export const Desktop: Story = {
 const slideShift = (viewer: HTMLElement) => {
 	const slide = viewer.querySelector<HTMLElement>('[data-lightbox-slide="0"]');
 	const match = slide?.style.transform.match(/translate3d\((-?[\d.]+)px/);
+
 	return match ? Number.parseFloat(match[1] as string) : Number.NaN;
 };
 
@@ -494,28 +558,37 @@ export const RapidNavigation: Story = {
 				name: /^Open image/,
 			})[0] as HTMLElement,
 		);
+
 		const viewer = await dialog();
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 		const next = within(viewer).getByRole("button", { name: "Next" });
 		const previous = within(viewer).getByRole("button", { name: "Previous" });
 		const limit = window.innerWidth + 32;
 		const sequence = [next, next, next, previous, next, next, next, next, next];
 		let expected = 0;
+
 		for (const button of sequence) {
 			await userEvent.click(button);
+
 			expected = Math.min(
 				galleryItems.length - 1,
 				Math.max(0, expected + (button === next ? 1 : -1)),
 			);
+
 			await expect(viewer).toHaveAttribute("data-index", String(expected));
 			await expect(Math.abs(slideShift(viewer))).toBeLessThanOrEqual(limit);
 		}
+
 		await expect(viewer).toHaveAttribute(
 			"data-index",
 			String(galleryItems.length - 1),
 		);
+
 		await waitFor(() => expect(slideShift(viewer)).toBe(0), { timeout: 3000 });
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -524,6 +597,7 @@ export const RapidNavigation: Story = {
 
 const slideOffsetY = (viewer: HTMLElement) => {
 	const slide = viewer.querySelector<HTMLElement>('[data-lightbox-slide="0"]');
+
 	const match = slide?.style.transform.match(
 		/translate3d\(-?[\d.]+px, (-?[\d.]+)px/,
 	);
@@ -552,6 +626,7 @@ export const DesktopMouseDrag: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const viewer = await openFirst(canvasElement);
+
 		const media = viewer.querySelector(
 			"[data-lightbox-slide='0'] img[data-lightbox-media]",
 		) as HTMLImageElement;
@@ -587,9 +662,11 @@ export const DesktopMouseDrag: Story = {
 		await expect(dragStart(media).defaultPrevented).toBe(false);
 		pointer("pointerdown", media, x, y);
 		pointer("pointerup", media, x, y);
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-zoomed"), {
 			timeout: 3000,
 		});
+
 		await expect(media.draggable).toBe(false);
 		await expect(dragStart(media).defaultPrevented).toBe(true);
 
@@ -606,10 +683,13 @@ export const DesktopMouseDrag: Story = {
 		await expect(media.style.transform).not.toBe(before);
 		await expect(viewer).toHaveAttribute("data-index", "0");
 		await userEvent.keyboard("{ArrowRight}");
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-index", "1"), {
 			timeout: 3000,
 		});
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(
 			() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 			{ timeout: 3000 },
@@ -627,15 +707,20 @@ export const Embeds: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const link = canvas.getByRole("link", { name: /Protocol overview/ });
+
 		await expect(link).toHaveAttribute(
 			"href",
 			"https://atproto.com/guides/overview",
 		);
+
 		const image = canvas.getByRole("button", {
 			name: "Open image from AT Protocol",
 		});
+
 		await userEvent.click(image);
+
 		const viewer = await dialog();
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
 		await expect(viewer).toHaveAccessibleName("Image from Lou");
 		await userEvent.keyboard("{Escape}");
@@ -644,8 +729,11 @@ export const Embeds: Story = {
 	},
 };
 
-const playerVideo = (container: Element) =>
-	container.querySelector("[data-video-player] video") as HTMLVideoElement;
+const playerVideo = (container: Element) => {
+	return container.querySelector(
+		"[data-video-player] video",
+	) as HTMLVideoElement;
+};
 
 export const VideoHandoff: Story = {
 	parameters: iphone,
@@ -654,50 +742,72 @@ export const VideoHandoff: Story = {
 		const inlineVideo = await waitFor(
 			() => {
 				const video = playerVideo(canvasElement);
+
 				expect(video).not.toBeNull();
+
 				return video;
 			},
 			{ timeout: 8000 },
 		);
+
 		inlineVideo.muted = true;
+
 		const inline = inlineVideo.closest("[data-video-player]") as HTMLElement;
+
 		await waitFor(() =>
 			expect(Number.isFinite(inlineVideo.duration)).toBe(true),
 		);
+
 		await userEvent.click(within(inline).getByRole("button", { name: "Play" }));
+
 		await waitFor(() => expect(inlineVideo.currentTime).toBeGreaterThan(0.6), {
 			timeout: 3000,
 		});
+
 		await expect(
 			within(inline).getByRole("button", { name: "Fullscreen" }),
 		).toBeInTheDocument();
+
 		await expect(
 			within(inline).queryByRole("button", { name: "Expand video" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: /^Open image/ }),
 		);
+
 		const viewer = await dialog();
+
 		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
 		await userEvent.keyboard("{ArrowRight}");
 		await waitFor(() => expect(viewer).toHaveAttribute("data-index", "1"));
+
 		const viewerVideo = await waitFor(() => {
 			const video = playerVideo(viewer);
+
 			expect(video).not.toBeNull();
+
 			return video;
 		});
+
 		await waitFor(() => expect(inlineVideo.paused).toBe(true));
+
 		await waitFor(() =>
 			expect(Number.isFinite(viewerVideo.duration)).toBe(true),
 		);
+
 		viewerVideo.currentTime = 1.5;
 		await waitFor(() => expect(viewerVideo.currentTime).toBeCloseTo(1.5, 1));
 		viewerVideo.pause();
+
 		const closedAt = viewerVideo.currentTime;
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
+
 		await waitFor(() =>
 			expect(Math.abs(inlineVideo.currentTime - closedAt)).toBeLessThan(0.5),
 		);
@@ -716,6 +826,7 @@ export const ImageActionsAndScrims: Story = {
 	parameters: iphone,
 	render: () => {
 		const [open, setOpen] = createSignal(true);
+
 		return (
 			<Lightbox
 				items={[
@@ -738,29 +849,40 @@ export const ImageActionsAndScrims: Story = {
 	play: async () => {
 		onCopyImage.mockClear();
 		onDownloadImage.mockClear();
+
 		const top = await waitFor(() => {
 			const element = document.querySelector<HTMLElement>(
 				'[data-lightbox-scrim="top"]',
 			);
+
 			if (!element) throw new Error("no top scrim");
+
 			return element;
 		});
+
 		const bottom = document.querySelector<HTMLElement>(
 			'[data-lightbox-scrim="bottom"]',
 		);
+
 		await expect(bottom).not.toBeNull();
+
 		const copy = await screen.findByRole("button", { name: "Copy image" });
 		const download = screen.getByRole("button", { name: "Download image" });
 		const caption = document.querySelector<HTMLElement>("[data-lightbox-alt]");
+
 		if (!caption || !bottom) throw new Error("missing caption or scrim");
+
 		await waitFor(() => expect(getComputedStyle(top).opacity).toBe("1"));
 
 		const topBox = top.getBoundingClientRect();
 		const copyBox = copy.getBoundingClientRect();
+
 		await expect(topBox.top).toBeLessThanOrEqual(copyBox.top);
 		await expect(topBox.bottom).toBeGreaterThanOrEqual(copyBox.bottom);
+
 		const bottomBox = bottom.getBoundingClientRect();
 		const captionBox = caption.getBoundingClientRect();
+
 		await expect(bottomBox.top).toBeLessThanOrEqual(captionBox.top);
 		await expect(Math.round(bottomBox.bottom)).toBe(window.innerHeight);
 
@@ -768,25 +890,39 @@ export const ImageActionsAndScrims: Story = {
 			copyBox.left + copyBox.width / 2,
 			copyBox.top + copyBox.height / 2,
 		);
+
 		await expect(!!onCopy && copy.contains(onCopy)).toBe(true);
+
 		const onCaption = document.elementFromPoint(
 			captionBox.left + 4,
 			captionBox.top + captionBox.height / 2,
 		);
+
 		await expect(!!onCaption && caption.contains(onCaption)).toBe(true);
+
 		const stage = document.querySelector<HTMLElement>("[data-lightbox-stage]");
 		const toolbar = copy.closest<HTMLElement>("[data-lightbox-chrome]");
+
 		const captionChrome = caption.closest<HTMLElement>(
 			"[data-lightbox-chrome]",
 		);
+
 		if (!stage || !toolbar || !captionChrome) throw new Error("missing layers");
-		const after = (a: Node, b: Node) =>
-			!!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+		const after = (a: Node, b: Node) => {
+			return !!(
+				a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+			);
+		};
+
 		await expect(after(stage, top)).toBe(true);
 		await expect(after(top, toolbar)).toBe(true);
 		await expect(after(bottom, captionChrome)).toBe(true);
-		for (const layer of [top, bottom, toolbar, captionChrome])
+
+		for (const layer of [top, bottom, toolbar, captionChrome]) {
 			await expect(getComputedStyle(layer).zIndex).toBe("auto");
+		}
+
 		await expect(getComputedStyle(top).pointerEvents).toBe("none");
 
 		for (const element of [
@@ -798,6 +934,7 @@ export const ImageActionsAndScrims: Story = {
 				/^(none|)$/,
 			);
 		}
+
 		await expect(getComputedStyle(top).backgroundImage).toContain(
 			"linear-gradient",
 		);
@@ -867,6 +1004,7 @@ export const ImageMenuOnRightClick: Story = {
 	name: "Image menu on right-click",
 	render: () => {
 		const [open, setOpen] = createSignal(true);
+
 		return (
 			<Lightbox
 				items={[{ src: WHITE_IMAGE, width: 1200, height: 2400, kind: "image" }]}
@@ -879,45 +1017,60 @@ export const ImageMenuOnRightClick: Story = {
 	},
 	play: async () => {
 		onCopyImage.mockClear();
+
 		const media = await waitFor(() => {
 			const element = document.querySelector<HTMLElement>(
 				'[data-lightbox-slide="0"] [data-lightbox-media]',
 			);
+
 			if (!element) throw new Error("no media");
+
 			return element;
 		});
+
 		await new Promise((resolve) => setTimeout(resolve, 400));
+
 		const box = media.getBoundingClientRect();
+
 		const event = new MouseEvent("contextmenu", {
 			bubbles: true,
 			cancelable: true,
 			clientX: box.left + box.width / 2,
 			clientY: box.top + box.height / 2,
 		});
+
 		const hit = document.elementFromPoint(
 			box.left + box.width / 2,
 			box.top + box.height / 2,
 		);
+
 		if (!hit) throw new Error("nothing under the pointer");
+
 		hit.dispatchEvent(event);
 		await expect(event.defaultPrevented).toBe(true);
+
 		const menu = await screen.findByRole("menu", { name: "Image options" });
 		const copyItem = within(menu).getByRole("menuitem", { name: "Copy image" });
 		const itemBox = copyItem.getBoundingClientRect();
+
 		const topmost = document.elementFromPoint(
 			itemBox.left + itemBox.width / 2,
 			itemBox.top + itemBox.height / 2,
 		);
+
 		await expect(!!topmost && copyItem.contains(topmost)).toBe(true);
+
 		await userEvent.click(
 			within(menu).getByRole("menuitem", { name: "Copy image" }),
 		);
+
 		await expect(onCopyImage).toHaveBeenCalledWith(0);
 	},
 };
 
 const ImageActionsViewer = () => {
 	const [open, setOpen] = createSignal(true);
+
 	return (
 		<Lightbox
 			items={[
@@ -934,16 +1087,22 @@ const ImageActionsViewer = () => {
 
 const openViewerMedia = async () => {
 	const viewer = await dialog();
+
 	await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
 	const media = viewer.querySelector<HTMLElement>(
 		'[data-lightbox-slide="0"] [data-lightbox-media]',
 	);
+
 	if (!media) throw new Error("no media");
+
 	const box = media.getBoundingClientRect();
 	const x = box.left + box.width / 2;
 	const y = box.top + box.height / 2;
 	const hit = document.elementFromPoint(x, y);
+
 	if (!hit || !media.contains(hit)) throw new Error("media is not on top");
+
 	return { viewer, hit, x, y };
 };
 
@@ -953,37 +1112,50 @@ export const ImageActionsOnLongPress: Story = {
 	render: () => <ImageActionsViewer />,
 	play: async () => {
 		onCopyImage.mockClear();
+
 		const { viewer, hit, x, y } = await openViewerMedia();
+
 		touch("pointerdown", hit, x, y);
+
 		const nativeMenu = new MouseEvent("contextmenu", {
 			bubbles: true,
 			cancelable: true,
 			clientX: x,
 			clientY: y,
 		});
+
 		hit.dispatchEvent(nativeMenu);
 		await expect(nativeMenu.defaultPrevented).toBe(true);
 		await wait(600);
 		touch("pointerup", hit, x, y);
+
 		const drawer = await findSettledDrawer("Image actions");
+
 		await expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 		await expect(viewer).toHaveAttribute("data-phase", "open");
 		await expectNoLayoutIssues(drawer);
+
 		const copy = within(drawer).getByRole("button", { name: "Copy image" });
+
 		within(drawer).getByRole("button", { name: "Download image" });
+
 		const copyBox = copy.getBoundingClientRect();
+
 		const topmost = document.elementFromPoint(
 			copyBox.left + copyBox.width / 2,
 			copyBox.top + copyBox.height / 2,
 		);
+
 		await expect(!!topmost && copy.contains(topmost)).toBe(true);
 		await userEvent.click(copy);
 		await expect(onCopyImage).toHaveBeenCalledWith(0);
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Image actions" }),
 			).not.toBeInTheDocument(),
 		);
+
 		await expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 		await expect(viewer).toHaveAttribute("data-phase", "open");
 	},
@@ -995,14 +1167,18 @@ export const NoImageActionsWhileDragging: Story = {
 	render: () => <ImageActionsViewer />,
 	play: async () => {
 		const { viewer, hit, x, y } = await openViewerMedia();
-		const drawerShown = () =>
-			screen.queryByRole("dialog", { name: "Image actions" });
+
+		const drawerShown = () => {
+			return screen.queryByRole("dialog", { name: "Image actions" });
+		};
 
 		touch("pointerdown", hit, x, y);
+
 		for (let step = 1; step <= 3; step++) {
 			await wait(16);
 			touch("pointermove", hit, x + step * 4, y);
 		}
+
 		await wait(600);
 		touch("pointerup", hit, x + 12, y);
 		await expect(drawerShown()).not.toBeInTheDocument();
@@ -1017,8 +1193,11 @@ export const NoImageActionsWhileDragging: Story = {
 		touch("pointerup", hit, x, y, 1);
 		await expect(drawerShown()).not.toBeInTheDocument();
 		await expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
 		const toolbar = viewer.querySelector<HTMLElement>("[data-lightbox-chrome]");
+
 		if (!toolbar) throw new Error("missing toolbar");
+
 		await expectNoLayoutIssues(toolbar);
 	},
 };

@@ -58,35 +58,43 @@ const FORMAT_LABELS: Record<string, string> = {
 	"application/pdf": "PDF",
 };
 
-const acceptTokens = (accept: string) =>
-	accept
+const acceptTokens = (accept: string) => {
+	return accept
 		.split(",")
 		.map((token) => token.trim().toLowerCase())
 		.filter(Boolean);
+};
 
 const formatLabel = (token: string) => {
 	if (token === "image/*") return undefined;
 	if (token.startsWith(".")) return token.slice(1).toUpperCase();
+
 	return FORMAT_LABELS[token] ?? token.split("/").at(-1)?.toUpperCase();
 };
 
 const joinList = (items: string[]) => {
 	if (items.length <= 1) return items.join("");
+
 	return `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`;
 };
 
 export const describeImageFormats = (accept = "image/*") => {
 	const labels = acceptTokens(accept).map(formatLabel);
-	if (labels.length === 0 || labels.some((label) => label === undefined))
+
+	if (labels.length === 0 || labels.some((label) => label === undefined)) {
 		return "Any image";
+	}
+
 	return joinList([...new Set(labels as string[])]);
 };
 
-export const formatSizeLimit = (bytes: number) =>
-	formatBytes(bytes).replace(/\.0 /, " ");
+export const formatSizeLimit = (bytes: number) => {
+	return formatBytes(bytes).replace(/\.0 /, " ");
+};
 
 export const describeImageLimits = (accept?: string, maxBytes?: number) => {
 	const formats = describeImageFormats(accept);
+
 	return maxBytes === undefined
 		? formats
 		: `${formats}, up to ${formatSizeLimit(maxBytes)}`;
@@ -95,17 +103,22 @@ export const describeImageLimits = (accept?: string, maxBytes?: number) => {
 export const acceptsFile = (accept: string, file: File) => {
 	const type = file.type.toLowerCase();
 	const name = file.name.toLowerCase();
+
 	return acceptTokens(accept).some((token) => {
 		if (token.startsWith(".")) return name.endsWith(token);
 		if (token.endsWith("/*")) return type.startsWith(token.slice(0, -1));
-		if (token === "image/jpeg" || token === "image/jpg")
+
+		if (token === "image/jpeg" || token === "image/jpg") {
 			return type === "image/jpeg" || type === "image/jpg";
+		}
+
 		return type === token;
 	});
 };
 
 const extensionOf = (name: string) => {
 	const dot = name.lastIndexOf(".");
+
 	return dot > 0 && dot < name.length - 1
 		? name.slice(dot + 1).toUpperCase()
 		: undefined;
@@ -113,6 +126,7 @@ const extensionOf = (name: string) => {
 
 export const detectedFormat = (file: File) => {
 	const type = file.type.toLowerCase();
+
 	return FORMAT_LABELS[type] ?? extensionOf(file.name);
 };
 
@@ -123,6 +137,7 @@ export const checkImageFile = (
 ): ImageRejection | undefined => {
 	const wrongType = !acceptsFile(accept, file);
 	const tooLarge = maxBytes !== undefined && file.size > maxBytes;
+
 	if (!wrongType && !tooLarge) return undefined;
 
 	const formats = describeImageFormats(accept);
@@ -130,11 +145,13 @@ export const checkImageFile = (
 	const detected = detectedFormat(file);
 	const size = formatSizeLimit(file.size);
 	const limit = maxBytes === undefined ? "" : formatSizeLimit(maxBytes);
+
 	const unsupported = anyImage
 		? "This file isn't an image"
 		: detected
 			? `${detected} isn't supported`
 			: "This file type isn't supported";
+
 	const use = anyImage ? "Choose an image file" : `Use ${formats}`;
 
 	if (wrongType && tooLarge) {
@@ -145,6 +162,7 @@ export const checkImageFile = (
 			message: `${unsupported} and the file is ${size}. ${use} under ${limit}.`,
 		};
 	}
+
 	if (wrongType) {
 		return {
 			reason: "type",
@@ -153,6 +171,7 @@ export const checkImageFile = (
 			message: `${unsupported}. ${use}.`,
 		};
 	}
+
 	return {
 		reason: "size",
 		problems: ["size"],
@@ -161,27 +180,35 @@ export const checkImageFile = (
 	};
 };
 
-export const canDecodeImage = (file: File) =>
-	new Promise<boolean>((resolve) => {
+export const canDecodeImage = (file: File) => {
+	return new Promise<boolean>((resolve) => {
 		if (file.size === 0) {
 			resolve(false);
+
 			return;
 		}
+
 		if (typeof Image === "undefined" || typeof URL === "undefined") {
 			resolve(true);
+
 			return;
 		}
+
 		const url = URL.createObjectURL(file);
 		const image = new Image();
+
 		const done = (ok: boolean) => {
 			URL.revokeObjectURL(url);
 			resolve(ok);
 		};
+
 		image.onload = () =>
 			done(image.naturalWidth > 0 && image.naturalHeight > 0);
+
 		image.onerror = () => done(false);
 		image.src = url;
 	});
+};
 
 export const validateImageFile = async (
 	file: File,
@@ -189,8 +216,10 @@ export const validateImageFile = async (
 	maxBytes?: number,
 ): Promise<ImageRejection | undefined> => {
 	const rejected = checkImageFile(file, accept, maxBytes);
+
 	if (rejected) return rejected;
 	if (await canDecodeImage(file)) return undefined;
+
 	return {
 		reason: "unreadable",
 		problems: ["unreadable"],
@@ -216,17 +245,32 @@ export const ImageUploadTile = (props: ImageUploadTileProps) => {
 		"onReject",
 		"class",
 	]);
+
 	const id = createUniqueId();
 	const descriptionId = `${id}-description`;
 	const errorId = `${id}-error`;
 	const customDescription = createSlot(() => local.description);
 	const [rejection, setRejection] = createSignal<string>();
 	const preview = createLocalPreview(() => local.src);
-	const error = () => local.error ?? rejection();
-	const showDescription = () => local.showDescription !== false;
+
+	const error = () => {
+		return local.error ?? rejection();
+	};
+
+	const showDescription = () => {
+		return local.showDescription !== false;
+	};
+
 	let input: HTMLInputElement | undefined;
-	const size = () => local.size ?? 96;
-	const radius = () => (local.shape === "circle" ? size() / 2 : 16);
+
+	const size = () => {
+		return local.size ?? 96;
+	};
+
+	const radius = () => {
+		return local.shape === "circle" ? size() / 2 : 16;
+	};
+
 	const { pressed, pressProps } = createPress<HTMLButtonElement>({
 		disabled: () => local.disabled,
 	});
@@ -236,37 +280,50 @@ export const ImageUploadTile = (props: ImageUploadTileProps) => {
 		const corner = Math.max(0, radius() - STROKE / 2);
 		const perimeter = 4 * (side - 2 * corner) + 2 * Math.PI * corner;
 		const periods = Math.max(1, Math.round(perimeter / (DASH * 2)));
+
 		return { side, corner, pathLength: periods * DASH * 2 };
 	});
 
 	let latestPick = 0;
+
 	const onInputChange = async (
 		event: Event & { currentTarget: HTMLInputElement },
 	) => {
 		const file = event.currentTarget.files?.[0];
+
 		event.currentTarget.value = "";
+
 		if (!file) return;
+
 		const attempt = ++latestPick;
+
 		const rejected = await validateImageFile(
 			file,
 			local.accept,
 			local.maxBytes,
 		);
+
 		if (attempt !== latestPick) return;
+
 		if (rejected) {
 			setRejection(rejected.message);
 			local.onReject?.(rejected);
+
 			return;
 		}
+
 		setRejection(undefined);
 		preview.set(file);
 		local.onFileChange?.(file);
 	};
 
-	const describedBy = () =>
-		[showDescription() && descriptionId, error() && errorId]
-			.filter(Boolean)
-			.join(" ") || undefined;
+	const describedBy = () => {
+		return (
+			[showDescription() && descriptionId, error() && errorId]
+				.filter(Boolean)
+				.join(" ") || undefined
+		);
+	};
 
 	return (
 		<div

@@ -19,8 +19,9 @@ export type SkeletonProps = JSX.HTMLAttributes<HTMLSpanElement> & {
 	height?: number | string;
 };
 
-const toLength = (value: number | string | undefined) =>
-	typeof value === "number" ? `${value}px` : value;
+const toLength = (value: number | string | undefined) => {
+	return typeof value === "number" ? `${value}px` : value;
+};
 
 export const Skeleton = (props: SkeletonProps) => {
 	const [local, rest] = splitProps(props, [
@@ -29,6 +30,7 @@ export const Skeleton = (props: SkeletonProps) => {
 		"class",
 		"style",
 	]);
+
 	return (
 		<span
 			{...rest}
@@ -67,15 +69,30 @@ export type SkeletonTextProps = {
 };
 
 export const SkeletonText = (props: SkeletonTextProps) => {
-	const metrics = () => textMetrics[props.size ?? "base"];
-	const leading = () =>
-		props.leading ??
-		(props.prose ? metrics().font * PROSE_LEADING : metrics().leading);
-	const barHeight = () => Math.round(metrics().font * 0.72);
-	const lines = () => Array.from({ length: props.lines ?? 1 }, (_, i) => i);
+	const metrics = () => {
+		return textMetrics[props.size ?? "base"];
+	};
+
+	const leading = () => {
+		return (
+			props.leading ??
+			(props.prose ? metrics().font * PROSE_LEADING : metrics().leading)
+		);
+	};
+
+	const barHeight = () => {
+		return Math.round(metrics().font * 0.72);
+	};
+
+	const lines = () => {
+		return Array.from({ length: props.lines ?? 1 }, (_, i) => i);
+	};
+
 	const widthFor = (index: number) => {
 		const count = props.lines ?? 1;
+
 		if (count > 1 && index === count - 1) return props.lastLineWidth ?? "62%";
+
 		return props.width ?? "100%";
 	};
 
@@ -114,13 +131,15 @@ export type SkeletonCircleProps = {
 	class?: string;
 };
 
-export const SkeletonCircle = (props: SkeletonCircleProps) => (
-	<Skeleton
-		class={cx("rounded-full", props.class)}
-		width={props.size}
-		height={props.size}
-	/>
-);
+export const SkeletonCircle = (props: SkeletonCircleProps) => {
+	return (
+		<Skeleton
+			class={cx("rounded-full", props.class)}
+			width={props.size}
+			height={props.size}
+		/>
+	);
+};
 
 export type AvatarSkeletonProps = {
 	size?: AvatarSize;
@@ -129,7 +148,10 @@ export type AvatarSkeletonProps = {
 };
 
 export const AvatarSkeleton = (props: AvatarSkeletonProps) => {
-	const pixels = () => SKELETON_AVATAR_SIZES[props.size ?? "md"];
+	const pixels = () => {
+		return SKELETON_AVATAR_SIZES[props.size ?? "md"];
+	};
+
 	return (
 		<Skeleton
 			class={cx(
@@ -148,6 +170,7 @@ export type SkeletonGroupProps = JSX.HTMLAttributes<HTMLDivElement> & {
 
 export const SkeletonGroup = (props: SkeletonGroupProps) => {
 	const [local, rest] = splitProps(props, ["label", "children"]);
+
 	return (
 		<div {...rest} aria-busy="true" data-skeleton-group="">
 			<span role="status" aria-live="polite" class="sr-only">
@@ -172,9 +195,11 @@ export type LoadableProps = {
 
 export const Loadable = (props: LoadableProps) => {
 	const skeleton = createSlot(() => props.skeleton);
+
 	const [phase, setPhase] = createSignal<LoadablePhase>(
 		props.loading ? "waiting" : "content",
 	);
+
 	const [leaving, setLeaving] = createSignal(false);
 	const [entering, setEntering] = createSignal(false);
 	let delayTimer: ReturnType<typeof setTimeout> | undefined;
@@ -184,6 +209,7 @@ export const Loadable = (props: LoadableProps) => {
 		clearTimeout(delayTimer);
 		clearTimeout(fadeTimer);
 	};
+
 	onCleanup(clearTimers);
 
 	createEffect(
@@ -191,25 +217,34 @@ export const Loadable = (props: LoadableProps) => {
 			() => props.loading,
 			(loading) => {
 				clearTimers();
+
 				if (loading) {
 					setLeaving(false);
 					setEntering(false);
 					setPhase("waiting");
+
 					delayTimer = setTimeout(
 						() => setPhase("skeleton"),
 						props.delay ?? 150,
 					);
+
 					return;
 				}
+
 				const crossfade = phase() === "skeleton" && !prefersReducedMotion();
+
 				setPhase("content");
+
 				if (!crossfade) {
 					setLeaving(false);
 					setEntering(false);
+
 					return;
 				}
+
 				setLeaving(true);
 				setEntering(true);
+
 				fadeTimer = setTimeout(
 					() => {
 						setLeaving(false);

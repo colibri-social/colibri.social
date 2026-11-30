@@ -16,18 +16,23 @@ const PAGES: Record<string, { title: string; path: string }> = {
 	},
 };
 
-const fallback = () =>
-	pageTemplate({ title: "Colibri", path: "colibri.social" });
+const fallback = () => {
+	return pageTemplate({ title: "Colibri", path: "colibri.social" });
+};
 
 export const GET: APIRoute = ({ params }) => {
 	const id = params.id ?? "";
+
 	return respondOg(
 		`page:${id}`,
 		TTL.content,
 		async () => {
 			const page = PAGES[id];
+
 			if (!page) return null;
+
 			const entry = await getEntry("documents", id);
+
 			return pageTemplate({
 				title: page.title,
 				subtitle: entry?.data.description,

@@ -7,43 +7,51 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const collectRules = (rules: CSSRuleList, into: CSSRule[] = []) => {
 	for (const rule of Array.from(rules)) {
 		into.push(rule);
-		if ("cssRules" in rule)
+
+		if ("cssRules" in rule) {
 			collectRules((rule as CSSGroupingRule).cssRules, into);
+		}
 	}
+
 	return into;
 };
 
-const allRules = () =>
-	Array.from(document.styleSheets).flatMap((sheet) => {
+const allRules = () => {
+	return Array.from(document.styleSheets).flatMap((sheet) => {
 		try {
 			return collectRules(sheet.cssRules);
 		} catch {
 			return [];
 		}
 	});
+};
 
-const styleFor = (selector: string) =>
-	allRules().find(
+const styleFor = (selector: string) => {
+	return allRules().find(
 		(rule): rule is CSSStyleRule =>
 			rule instanceof CSSStyleRule &&
 			rule.selectorText === selector &&
 			rule.parentRule instanceof CSSMediaRule &&
 			rule.parentRule.conditionText === "(pointer: fine)",
 	)?.style;
+};
 
-const Lines = () => (
-	<div class="h-[480px] w-[480px] p-2 text-sm">
-		<button type="button">Start</button>
-		{Array.from({ length: 30 }, (_, index) => (
-			<p class="m-0">Line {index + 1}</p>
-		))}
-	</div>
-);
+const Lines = () => {
+	return (
+		<div class="h-[480px] w-[480px] p-2 text-sm">
+			<button type="button">Start</button>
+			{Array.from({ length: 30 }, (_, index) => (
+				<p class="m-0">Line {index + 1}</p>
+			))}
+		</div>
+	);
+};
 
 export const ThinTokenScrollbars: Story = {
 	render: () => (
@@ -67,15 +75,19 @@ export const ThinTokenScrollbars: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const thumb = styleFor("::-webkit-scrollbar-thumb");
+
 		if (!thumb) throw new Error("scrollbar thumb rule missing");
+
 		await expect(thumb.backgroundColor).toBe("var(--accent)");
 		await expect(thumb.borderRadius).toBe("9999px");
 		await expect(thumb.backgroundClip).toBe("padding-box");
+
 		await expect(
 			styleFor(
 				"::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active",
 			)?.backgroundColor,
 		).toBe("var(--muted-foreground)");
+
 		await expect(styleFor("::-webkit-scrollbar")?.width).toBe("10px");
 
 		const standard = allRules().find(
@@ -84,9 +96,11 @@ export const ThinTokenScrollbars: Story = {
 				rule.selectorText === "*" &&
 				rule.style.scrollbarWidth === "thin",
 		);
+
 		await expect(standard?.style.scrollbarColor).toBe(
 			"var(--accent) transparent",
 		);
+
 		await expect(standard?.parentRule?.cssText).toContain(
 			"not selector(::-webkit-scrollbar)",
 		);
@@ -94,6 +108,7 @@ export const ThinTokenScrollbars: Story = {
 		await expect(
 			getComputedStyle(canvas.getByTestId("default")).scrollbarWidth,
 		).toBe("auto");
+
 		await expect(
 			getComputedStyle(canvas.getByTestId("hidden")).scrollbarWidth,
 		).toBe("none");

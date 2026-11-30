@@ -21,45 +21,58 @@ const meta: Meta = {
 };
 
 export default meta;
+
 type Story = StoryObj;
 
-const Chrome = (props: { children: JSX.Element }) => (
-	<div class="flex h-dvh flex-col bg-background text-foreground">
-		<WindowBar
-			macInset
-			roundedCorners
-			title="Colibri"
-			class="[--titlebar-height:36px]"
-		/>
-		<div class="min-h-0 flex-1 p-4">{props.children}</div>
-	</div>
-);
+const Chrome = (props: { children: JSX.Element }) => {
+	return (
+		<div class="flex h-dvh flex-col bg-background text-foreground">
+			<WindowBar
+				macInset
+				roundedCorners
+				title="Colibri"
+				class="[--titlebar-height:36px]"
+			/>
+			<div class="min-h-0 flex-1 p-4">{props.children}</div>
+		</div>
+	);
+};
 
 const opened = () => {
 	const [open, setOpen] = createSignal(true);
+
 	return { open, setOpen };
 };
 
-const chromePlay = (selector: string) => async () => {
-	await waitFor(() =>
-		expect(
-			Number.parseFloat(
-				getComputedStyle(document.documentElement).getPropertyValue(
-					"--window-chrome-top",
+const chromePlay = (selector: string) => {
+	return async () => {
+		await waitFor(() =>
+			expect(
+				Number.parseFloat(
+					getComputedStyle(document.documentElement).getPropertyValue(
+						"--window-chrome-top",
+					),
 				),
-			),
-		).toBe(EMULATED_WINDOW_CHROME),
-	);
-	await waitFor(() => expect(document.querySelector(selector)).not.toBeNull());
-	await new Promise((resolve) => setTimeout(resolve, 450));
-	const surface = document.querySelector(selector) as HTMLElement;
-	await expectClearOfWindowChrome(surface);
+			).toBe(EMULATED_WINDOW_CHROME),
+		);
+
+		await waitFor(() =>
+			expect(document.querySelector(selector)).not.toBeNull(),
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 450));
+
+		const surface = document.querySelector(selector) as HTMLElement;
+
+		await expectClearOfWindowChrome(surface);
+	};
 };
 
 export const LightboxBelowChrome: Story = {
 	name: "Lightbox",
 	render: () => {
 		const state = opened();
+
 		return (
 			<Chrome>
 				<Lightbox
@@ -79,6 +92,7 @@ export const FullScreenSheetBelowChrome: Story = {
 	name: "Full screen sheet",
 	render: () => {
 		const state = opened();
+
 		return (
 			<Chrome>
 				<FullScreenSheet
@@ -99,6 +113,7 @@ export const ModalBelowChrome: Story = {
 	name: "Modal",
 	render: () => {
 		const state = opened();
+
 		return (
 			<Chrome>
 				<Modal open={state.open()} onOpenChange={state.setOpen}>
@@ -120,6 +135,7 @@ export const DrawerBelowChrome: Story = {
 	name: "Full-height drawer",
 	render: () => {
 		const state = opened();
+
 		return (
 			<Chrome>
 				<Drawer open={state.open()} onOpenChange={state.setOpen}>

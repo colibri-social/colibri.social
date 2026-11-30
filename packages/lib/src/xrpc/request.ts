@@ -87,16 +87,20 @@ export const setDpopDiagnosticsProvider = (
 
 const isDpopFailure = (error: ColibriError): boolean => {
 	const unknown = error.context.unknownCode;
+
 	return typeof unknown === "string" && DPOP_ENVELOPE_CODES.has(unknown);
 };
 
-const isDpopReplay = (error: ColibriError): boolean =>
-	error.context.unknownCode === DPOP_REPLAY_CODE;
+const isDpopReplay = (error: ColibriError): boolean => {
+	return error.context.unknownCode === DPOP_REPLAY_CODE;
+};
 
 const isExpected = (
 	code: ColibriErrorCode,
 	expected: ReadonlyArray<ColibriErrorCode> | undefined,
-): boolean => expected?.includes(code) ?? false;
+): boolean => {
+	return expected?.includes(code) ?? false;
+};
 
 const toColibriError = (lxm: string, cause: unknown): ColibriError => {
 	if (cause instanceof XrpcResponseError) {
@@ -110,8 +114,9 @@ const toColibriError = (lxm: string, cause: unknown): ColibriError => {
 	}
 
 	if (cause instanceof XrpcInvalidResponseError) {
-		if (isConnectivityError(cause))
+		if (isConnectivityError(cause)) {
 			return classifyThrown(cause, { method: lxm });
+		}
 
 		return new ColibriError({
 			code: "MalformedResponse",
@@ -133,6 +138,7 @@ const fail = (
 
 	if (!aborted && !isExpected(error.code, options?.expected)) {
 		const dpop = isDpopFailure(error) ? dpopDiagnostics?.() : undefined;
+
 		host.report(error, {
 			method: lxm,
 			stage: "xrpc",
@@ -144,24 +150,31 @@ const fail = (
 	return xrpcFail(error);
 };
 
-const isQuery = (method: Method): boolean => !("input" in method);
+const isQuery = (method: Method): boolean => {
+	return !("input" in method);
+};
 
 const backoff = (attempt: number): number => {
 	const capped = Math.min(RETRY_BASE_MS * 2 ** (attempt - 1), RETRY_MAX_MS);
+
 	return capped * (0.8 + Math.random() * 0.4);
 };
 
-const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
-	new Promise((resolve) => {
+const sleep = (ms: number, signal: AbortSignal): Promise<void> => {
+	return new Promise((resolve) => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
+
 		const done = () => {
 			if (timer !== undefined) clearTimeout(timer);
+
 			signal.removeEventListener("abort", done);
 			resolve();
 		};
+
 		timer = setTimeout(done, ms);
 		signal.addEventListener("abort", done, { once: true });
 	});
+};
 
 export const call = async <M extends Method>(
 	client: Client,
@@ -208,6 +221,7 @@ export const call = async <M extends Method>(
 			if (signal.aborted) {
 				return xrpcFail(new ColibriError({ code: "Timeout", method: lxm }));
 			}
+
 			return xrpcOk(
 				result.body as Output<M>,
 				result.headers.get(QUEUED_HEADER) === "1",
@@ -220,6 +234,7 @@ export const call = async <M extends Method>(
 
 		if (isDpopReplay(failure) && replayRetries < DPOP_REPLAY_ATTEMPTS) {
 			replayRetries += 1;
+
 			continue;
 		}
 
@@ -227,6 +242,7 @@ export const call = async <M extends Method>(
 		if (!RETRY_CODES.has(failure.code) || isOffline()) break;
 
 		await sleep(backoff(attempt), signal);
+
 		if (signal.aborted) break;
 	}
 

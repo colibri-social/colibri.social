@@ -14,6 +14,7 @@ const routableElement = (
 		sinkId,
 		setSinkId: vi.fn(async (id: string) => {
 			if (reject?.(id)) throw new Error("NotFoundError");
+
 			el.sinkId = id;
 		}),
 	};
@@ -42,6 +43,7 @@ describe("applyAudioSink", () => {
 		await expect(applyAudioSink(el, "unplugged")).resolves.toBe(
 			DEFAULT_SINK_ID,
 		);
+
 		expect(el.setSinkId).toHaveBeenLastCalledWith(DEFAULT_SINK_ID);
 	});
 
@@ -77,6 +79,7 @@ describe("applyAudioSink", () => {
 				defaultId: DEFAULT_CONTEXT_SINK_ID,
 			}),
 		).resolves.toBe(DEFAULT_CONTEXT_SINK_ID);
+
 		expect(context.setSinkId).toHaveBeenLastCalledWith(DEFAULT_CONTEXT_SINK_ID);
 	});
 });

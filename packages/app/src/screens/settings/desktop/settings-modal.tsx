@@ -25,50 +25,64 @@ import { SETTINGS_PAGES, settingsEntries } from "../registry";
 import SettingsScreen from "../settings.screen";
 import { AccountStorageNotice } from "../storage-notice";
 
-const settingsPageOf = (layer: Layer | undefined): SettingsPageId =>
-	settingsPage(layer?.kind === "settings" ? layer.page : undefined);
+const settingsPageOf = (layer: Layer | undefined): SettingsPageId => {
+	return settingsPage(layer?.kind === "settings" ? layer.page : undefined);
+};
 
 export default function SettingsModal(props: ModalAreaProps) {
 	const stack = useStack();
 	const data = useData();
 	const account = useAccountActions();
+
 	const pages = createMemo(() =>
 		props.layers.filter(
 			(layer): layer is SettingsLayer => layer.kind === "settings",
 		),
 	);
-	const top = () => settingsPageOf(pages().at(-1));
-	const root = () => settingsPageOf(pages()[0]);
 
-	const guarded = (action: () => void) =>
-		stack.confirmLeave(props.depth, action);
+	const top = () => {
+		return settingsPageOf(pages().at(-1));
+	};
+
+	const root = () => {
+		return settingsPageOf(pages()[0]);
+	};
+
+	const guarded = (action: () => void) => {
+		return stack.confirmLeave(props.depth, action);
+	};
 
 	const host: PageHost = {
 		depth: () => props.depth + pages().length,
 	};
 
-	const select = (page: SettingsPageId) =>
-		guarded(() => {
+	const select = (page: SettingsPageId) => {
+		return guarded(() => {
 			if (pages().length === 1 && top() === page) return;
 			if (pages().length > 1) stack.popTo(props.depth + 1);
+
 			stack.replaceTop({ kind: "settings", page });
 		});
+	};
 
 	const nav: SettingsNav = {
 		open: (page) => stack.push({ kind: "settings", page }),
 		back: () => guarded(() => stack.pop()),
 	};
 
-	const trail = () =>
-		pages()
+	const trail = () => {
+		return pages()
 			.slice(0, -1)
 			.map((layer, index) => ({
 				label: SETTINGS_PAGES[settingsPageOf(layer)].title,
 				onSelect: () => guarded(() => stack.popTo(props.depth + index + 1)),
 			}));
+	};
 
-	const presence = () =>
-		data.presenceOf(data.viewer.did) ?? data.viewer.presence;
+	const presence = () => {
+		return data.presenceOf(data.viewer.did) ?? data.viewer.presence;
+	};
+
 	const status = createMemo(() => uiStatus(presence()?.status, data.emoji));
 
 	const sidebarNav: SettingsNav = {

@@ -56,17 +56,25 @@ export const spaceMessages = defineContract({
 		const { data, community } = admin;
 		const [override, setOverride] = createSignal<boolean>();
 		const [saving, setSaving] = createSignal(false);
-		const linkEmbeds = () => override() ?? community()?.linkEmbeds ?? true;
+
+		const linkEmbeds = () => {
+			return override() ?? community()?.linkEmbeds ?? true;
+		};
+
 		const setLinkEmbeds = async (next: boolean) => {
 			const current = community();
+
 			if (!current || saving()) return;
+
 			setOverride(next);
 			setSaving(true);
+
 			try {
 				await data.community.update({
 					community: current.did,
 					linkEmbeds: next,
 				});
+
 				setOverride(undefined);
 			} catch {
 				setOverride(undefined);
@@ -75,14 +83,21 @@ export const spaceMessages = defineContract({
 				setSaving(false);
 			}
 		};
+
 		const [emojiOverride, setEmojiOverride] = createSignal<CustomEmojiPolicy>();
-		const customEmoji = () =>
-			emojiOverride() ?? emojiPolicy(community()?.customEmoji);
+
+		const customEmoji = () => {
+			return emojiOverride() ?? emojiPolicy(community()?.customEmoji);
+		};
+
 		const setCustomEmoji = async (next: CustomEmojiPolicy) => {
 			const current = community();
+
 			if (!current || saving() || next === customEmoji()) return;
+
 			setEmojiOverride(next);
 			setSaving(true);
+
 			try {
 				await data.community.update({
 					community: current.did,
@@ -95,6 +110,7 @@ export const spaceMessages = defineContract({
 				setSaving(false);
 			}
 		};
+
 		return {
 			...admin,
 			back: () => stack.pop(),

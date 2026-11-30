@@ -30,22 +30,29 @@ export const createCustomEmojiDrawer = (options: {
 
 	const details = createMemo(() => {
 		const current = target();
+
 		if (!current?.id) return undefined;
+
 		const source = current.id;
 		const owner = repoOfUri(source);
 		const packFollow = data.emoji.packFollowOf(source);
+
 		const pack =
 			data.emoji
 				.ownerCatalog(source)
 				?.value()
 				?.packs.find((entry) => entry.emojis.includes(source)) ??
 			packFollow?.pack;
+
 		const direct = data.emoji.followOf(source);
+
 		const space = (data.communities.value() ?? []).find(
 			(entry) => entry.did === owner,
 		);
+
 		const followOwner = (direct ?? packFollow)?.owner;
 		const own = owner === data.viewer.did;
+
 		return {
 			source,
 			own,
@@ -63,68 +70,84 @@ export const createCustomEmojiDrawer = (options: {
 
 	const ownerDid = createMemo(() => {
 		const source = target()?.id;
+
 		return source ? repoOfUri(source) || undefined : undefined;
 	});
+
 	const fetchedOwner = createFetchedOwner(data, () => {
 		opens();
+
 		const did = ownerDid();
+
 		return did && !knownOwner(data, did) ? did : undefined;
 	});
+
 	const ownerHandle = () => {
 		const did = ownerDid();
+
 		if (!did) return undefined;
+
 		const owner = knownOwner(data, did) ?? fetchedOwner();
+
 		return owner?.did === did && owner.handle ? owner.handle : undefined;
 	};
 
-	const fail = (message: string) => (error: unknown) => {
-		toast.error(message);
-		throw error;
+	const fail = (message: string) => {
+		return (error: unknown) => {
+			toast.error(message);
+
+			throw error;
+		};
 	};
 
 	const showPack = (id: string) => {
 		setOpen(false);
+
 		openAppLink(
 			`${clientOrigin()}${packPath({ did: repoOfUri(id), rkey: rkeyOfUri(id) })}`,
 		);
 	};
 
-	const Overlay = () => (
-		<Show when={target()}>
-			{(emoji) => (
-				<CustomEmojiDrawer
-					platform={platform()}
-					anchorElement={anchor()}
-					open={open()}
-					onOpenChange={setOpen}
-					name={emoji().name}
-					src={emoji().src}
-					alt={emoji().alt}
-					source={details()?.sourceLabel}
-					handle={ownerHandle()}
-					packName={details()?.pack?.name}
-					followed={details()?.followed}
-					onFollowChange={
-						details() && !details()?.own && !details()?.coveredByPack
-							? async (follow) => {
-									const source = details()?.source;
-									if (!source) return;
-									await (follow
-										? data.emoji.follow(source)
-										: data.emoji.unfollow(source)
-									).catch(fail("Couldn't update your emoji"));
-								}
-							: undefined
-					}
-					onShowPack={() => {
-						const pack = details()?.pack;
+	const Overlay = () => {
+		return (
+			<Show when={target()}>
+				{(emoji) => (
+					<CustomEmojiDrawer
+						platform={platform()}
+						anchorElement={anchor()}
+						open={open()}
+						onOpenChange={setOpen}
+						name={emoji().name}
+						src={emoji().src}
+						alt={emoji().alt}
+						source={details()?.sourceLabel}
+						handle={ownerHandle()}
+						packName={details()?.pack?.name}
+						followed={details()?.followed}
+						onFollowChange={
+							details() && !details()?.own && !details()?.coveredByPack
+								? async (follow) => {
+										const source = details()?.source;
 
-						if (pack) showPack(pack.id);
-					}}
-				/>
-			)}
-		</Show>
-	);
+										if (!source) return;
+
+										await (follow
+											? data.emoji.follow(source)
+											: data.emoji.unfollow(source)
+										).catch(fail("Couldn't update your emoji"));
+									}
+								: undefined
+						}
+						onShowPack={() => {
+							const pack = details()?.pack;
+
+							if (pack) showPack(pack.id);
+						}}
+					/>
+				)}
+			</Show>
+		);
+	};
 
 	return {
 		open: (emoji: RichTextCustomEmoji, element?: HTMLElement) => {
@@ -133,6 +156,7 @@ export const createCustomEmojiDrawer = (options: {
 			setOpen(true);
 			setOpens((count) => count + 1);
 			void data.emoji.library();
+
 			if (emoji.id) void data.emoji.ownerCatalog(emoji.id);
 		},
 		Overlay,

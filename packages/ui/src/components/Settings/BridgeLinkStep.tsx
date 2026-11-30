@@ -16,6 +16,7 @@ export type BridgeLinkStepProps = Omit<
 
 export const BridgeLinkStep = (props: BridgeLinkStepProps) => {
 	const headingId = createUniqueId();
+
 	const [local, links] = splitProps(props, [
 		"saving",
 		"saveDisabled",
@@ -23,7 +24,10 @@ export const BridgeLinkStep = (props: BridgeLinkStepProps) => {
 		"onSkip",
 		"class",
 	]);
-	const mobile = () => props.platform === "mobile";
+
+	const mobile = () => {
+		return props.platform === "mobile";
+	};
 
 	return (
 		<section

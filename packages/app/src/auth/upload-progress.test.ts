@@ -72,9 +72,11 @@ describe("xhrFetch", () => {
 
 	it("reports upload progress as a fraction", async () => {
 		const fractions: number[] = [];
+
 		const pending = xhrFetch(uploadRequest(), undefined, (fraction) =>
 			fractions.push(fraction),
 		);
+
 		const xhr = await openedXhr();
 
 		xhr.progress(0, 10);
@@ -100,9 +102,11 @@ describe("xhrFetch", () => {
 
 		expect(response.status).toBe(401);
 		expect(response.headers.get("dpop-nonce")).toBe("abc");
+
 		expect(response.headers.get("www-authenticate")).toBe(
 			'DPoP error="use_dpop_nonce"',
 		);
+
 		expect(await response.json()).toEqual({ error: "use_dpop_nonce" });
 	});
 
@@ -144,6 +148,7 @@ describe("xhrFetch", () => {
 		await expect(
 			xhrFetch(uploadRequest(), controller.signal, () => {}),
 		).rejects.toMatchObject({ name: "AbortError" });
+
 		expect(FakeXhr.instances).toHaveLength(0);
 	});
 });

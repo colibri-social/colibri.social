@@ -8,8 +8,9 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-const agent = (value: string) =>
-	vi.spyOn(navigator, "userAgent", "get").mockReturnValue(value);
+const agent = (value: string) => {
+	return vi.spyOn(navigator, "userAgent", "get").mockReturnValue(value);
+};
 
 describe("sellsThroughAppStore", () => {
 	it("is false on the web", () => {
@@ -19,6 +20,7 @@ describe("sellsThroughAppStore", () => {
 
 	it("is true in the Mac, iOS and Android apps", () => {
 		tauriWindow.__TAURI_INTERNALS__ = {};
+
 		for (const value of [
 			"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
 			"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",

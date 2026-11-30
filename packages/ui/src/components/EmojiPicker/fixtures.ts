@@ -1,10 +1,11 @@
 import type { EmojiUsage } from "../../utils/emoji-usage";
 import type { EmojiPack } from "./EmojiPicker";
 
-const glyph = (fill: string, text: string) =>
-	`data:image/svg+xml,${encodeURIComponent(
+const glyph = (fill: string, text: string) => {
+	return `data:image/svg+xml,${encodeURIComponent(
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="2" y="2" width="28" height="28" rx="8" fill="${fill}"/><text x="16" y="21" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></svg>`,
 	)}`;
+};
 
 export const fixturePacks: EmojiPack[] = [
 	{
@@ -30,6 +31,7 @@ export const fixturePacks: EmojiPack[] = [
 
 export const fixtureUsage = (): Record<string, EmojiUsage> => {
 	const now = Date.now();
+
 	return {
 		"🔥": { count: 12, lastUsed: now },
 		"👍🏽": { count: 9, lastUsed: now - 1000 },

@@ -362,14 +362,16 @@ export const createErrorCopy = (
 	catalog: ErrorCopyCatalog,
 	fallback: ErrorCopy = FALLBACK_COPY,
 ) => {
-	const copyForCode = (code: ColibriErrorCode): ErrorCopy =>
-		catalog[code] ?? fallback;
+	const copyForCode = (code: ColibriErrorCode): ErrorCopy => {
+		return catalog[code] ?? fallback;
+	};
 
 	const describeError = (err: unknown): ErrorCopy => {
 		const classified = isColibriError(err) ? err : classifyThrown(err);
 		const base = copyForCode(classified.code);
 
 		const fieldMessage = classified.fields[0]?.message;
+
 		if (fieldMessage) {
 			return { title: base.title, description: fieldMessage };
 		}

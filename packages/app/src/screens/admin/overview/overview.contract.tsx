@@ -71,9 +71,15 @@ export const overview = defineContract({
 		const [deleteOpen, setDeleteOpen] = createSignal(false);
 		const [confirmation, setConfirmation] = createSignal("");
 		const [deleting, setDeleting] = createSignal(false);
-		const open = (page: AdminPage) =>
-			stack.push({ kind: "admin", space: args.space, page });
-		const manage = () => can(SPACE_PERMISSIONS.manage);
+
+		const open = (page: AdminPage) => {
+			return stack.push({ kind: "admin", space: args.space, page });
+		};
+
+		const manage = () => {
+			return can(SPACE_PERMISSIONS.manage);
+		};
+
 		const sections: Section[] = [
 			{
 				page: "profile",
@@ -121,15 +127,23 @@ export const overview = defineContract({
 				visible: manage,
 			},
 		];
-		const matches = () => confirmation() === community()?.name;
+
+		const matches = () => {
+			return confirmation() === community()?.name;
+		};
+
 		const askDelete = () => {
 			setConfirmation("");
 			setDeleteOpen(true);
 		};
+
 		const remove = async () => {
 			const current = community();
+
 			if (!current || !matches() || deleting()) return;
+
 			setDeleting(true);
+
 			try {
 				await data.community.remove(current.did);
 				setDeleteOpen(false);
@@ -141,6 +155,7 @@ export const overview = defineContract({
 				setDeleting(false);
 			}
 		};
+
 		return {
 			...admin,
 			stack,
@@ -150,6 +165,7 @@ export const overview = defineContract({
 			developerMode: () => data.controls().developerMode,
 			developerTarget: () => {
 				const current = community();
+
 				return data.controls().developerMode && current
 					? { copyValue: `at://${current.did}` }
 					: undefined;
@@ -160,6 +176,7 @@ export const overview = defineContract({
 			deleteOpen,
 			setDeleteOpen: (next: boolean) => {
 				if (!next && deleting()) return;
+
 				setDeleteOpen(next);
 			},
 			askDelete,
@@ -300,6 +317,7 @@ export const overview = defineContract({
 										tone="destructive"
 										onClick={() => {
 											const current = m.community();
+
 											if (current) m.leave.open(current);
 										}}
 									/>
@@ -336,6 +354,7 @@ export const overview = defineContract({
 								block
 								onClick={() => {
 									const current = m.community();
+
 									if (current) m.leave.open(current);
 								}}
 							>

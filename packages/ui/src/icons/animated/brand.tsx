@@ -39,6 +39,7 @@ const BLUESKY_ORIGIN = "12px 10.57px";
 const PlayTesterBadgeMark = () => {
 	const maskId = `play-tester-badge-mask-${createUniqueId()}`;
 	const gradientId = `play-tester-badge-gradient-${createUniqueId()}`;
+
 	return (
 		<>
 			<defs>
@@ -71,6 +72,7 @@ const PlayTesterBadgeMark = () => {
 const BlueskyWings = (props: { animated: boolean }) => {
 	const leftId = `bluesky-left-${createUniqueId()}`;
 	const rightId = `bluesky-right-${createUniqueId()}`;
+
 	const wing = (side: "left" | "right", clipId: string) => {
 		const shape = (
 			<path
@@ -79,6 +81,7 @@ const BlueskyWings = (props: { animated: boolean }) => {
 				clip-path={`url(#${clipId})`}
 			/>
 		);
+
 		return props.animated ? (
 			<Part name={`wing-${side}`} origin={BLUESKY_ORIGIN}>
 				{shape}
@@ -87,6 +90,7 @@ const BlueskyWings = (props: { animated: boolean }) => {
 			shape
 		);
 	};
+
 	return (
 		<>
 			<defs>
@@ -103,39 +107,45 @@ const BlueskyWings = (props: { animated: boolean }) => {
 	);
 };
 
-export const AnimatedBlueskyIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="bluesky" viewBox={BLUESKY_VIEWBOX}>
-		<Part name="butterfly" attention="bounce" origin={BLUESKY_ORIGIN}>
-			<BlueskyWings animated />
-		</Part>
-	</AnimatedIcon>
-);
+export const AnimatedBlueskyIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="bluesky" viewBox={BLUESKY_VIEWBOX}>
+			<Part name="butterfly" attention="bounce" origin={BLUESKY_ORIGIN}>
+				<BlueskyWings animated />
+			</Part>
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedAtmosphereIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="atmosphere">
-		<LinearShape d={atmosphereRing} name="ring" attention="draw" />
-		<LinearShape
-			d={atmosphereAt}
-			name="at"
-			hover="spin"
-			attention="spin"
-			origin="12px 12px"
-			vars={{ "--fx-angle": "-360deg" }}
-		/>
-	</AnimatedIcon>
-);
+export const AnimatedAtmosphereIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="atmosphere">
+			<LinearShape d={atmosphereRing} name="ring" attention="draw" />
+			<LinearShape
+				d={atmosphereAt}
+				name="at"
+				hover="spin"
+				attention="spin"
+				origin="12px 12px"
+				vars={{ "--fx-angle": "-360deg" }}
+			/>
+		</AnimatedIcon>
+	);
+};
 
-export const AnimatedGifIcon = (props: AnimatedIconProps) => (
-	<AnimatedIcon {...props} name="gif" viewBox={GIF_VIEWBOX}>
-		<SolarShape
-			path={heroiconsGif}
-			name="gif"
-			hover="pop"
-			attention="bounce"
-			origin="10px 10px"
-		/>
-	</AnimatedIcon>
-);
+export const AnimatedGifIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="gif" viewBox={GIF_VIEWBOX}>
+			<SolarShape
+				path={heroiconsGif}
+				name="gif"
+				hover="pop"
+				attention="bounce"
+				origin="10px 10px"
+			/>
+		</AnimatedIcon>
+	);
+};
 
 export type LogoProps = Omit<
 	JSX.SvgSVGAttributes<SVGSVGElement>,
@@ -154,6 +164,7 @@ const StaticLogo = (
 		"viewBox",
 		"children",
 	]);
+
 	return (
 		<svg
 			{...rest}
@@ -170,11 +181,13 @@ const StaticLogo = (
 	);
 };
 
-export const PdslsLogo = (props: LogoProps) => (
-	<StaticLogo {...props} viewBox={PDSLS_VIEWBOX}>
-		<path d={pdslsMark.d} fill={pdslsColor} />
-	</StaticLogo>
-);
+export const PdslsLogo = (props: LogoProps) => {
+	return (
+		<StaticLogo {...props} viewBox={PDSLS_VIEWBOX}>
+			<path d={pdslsMark.d} fill={pdslsColor} />
+		</StaticLogo>
+	);
+};
 
 export const AtprotoAtLogo = (props: LogoProps) => {
 	return (
@@ -185,40 +198,48 @@ export const AtprotoAtLogo = (props: LogoProps) => {
 	);
 };
 
-export const BlueskyLogo = (props: LogoProps) => (
-	<StaticLogo {...props} viewBox={BLUESKY_VIEWBOX}>
-		<path d={blueskyButterfly.d} fill="currentColor" />
-	</StaticLogo>
-);
+export const BlueskyLogo = (props: LogoProps) => {
+	return (
+		<StaticLogo {...props} viewBox={BLUESKY_VIEWBOX}>
+			<path d={blueskyButterfly.d} fill="currentColor" />
+		</StaticLogo>
+	);
+};
 
-export const PlayTesterBadge = (props: LogoProps) => (
-	<StaticLogo {...props} viewBox={PLAY_TESTER_BADGE_VIEWBOX}>
-		<PlayTesterBadgeMark />
-	</StaticLogo>
-);
+export const PlayTesterBadge = (props: LogoProps) => {
+	return (
+		<StaticLogo {...props} viewBox={PLAY_TESTER_BADGE_VIEWBOX}>
+			<PlayTesterBadgeMark />
+		</StaticLogo>
+	);
+};
 
-export const AtmosphereGlyph = (props: LogoProps) => (
-	<StaticLogo {...props} viewBox="0 0 24 24">
-		<path d={atmosphereRing} stroke="currentColor" stroke-width="1.5" />
-		<path
-			d={atmosphereAt}
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-		/>
-	</StaticLogo>
-);
+export const AtmosphereGlyph = (props: LogoProps) => {
+	return (
+		<StaticLogo {...props} viewBox="0 0 24 24">
+			<path d={atmosphereRing} stroke="currentColor" stroke-width="1.5" />
+			<path
+				d={atmosphereAt}
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+			/>
+		</StaticLogo>
+	);
+};
 
-export const GifGlyph = (props: LogoProps) => (
-	<StaticLogo {...props} viewBox={GIF_VIEWBOX}>
-		<path
-			d={heroiconsGif.d}
-			fill="currentColor"
-			fill-rule="evenodd"
-			clip-rule="evenodd"
-		/>
-	</StaticLogo>
-);
+export const GifGlyph = (props: LogoProps) => {
+	return (
+		<StaticLogo {...props} viewBox={GIF_VIEWBOX}>
+			<path
+				d={heroiconsGif.d}
+				fill="currentColor"
+				fill-rule="evenodd"
+				clip-rule="evenodd"
+			/>
+		</StaticLogo>
+	);
+};
 
 export type BlueskyClientLogoId =
 	| "anisota"
@@ -248,14 +269,21 @@ export const BLUESKY_CLIENT_LOGO_IDS = Object.keys(
 	BLUESKY_CLIENT_MARKS,
 ) as BlueskyClientLogoId[];
 
-export const isBlueskyClientLogoId = (id: string): id is BlueskyClientLogoId =>
-	id in BLUESKY_CLIENT_MARKS;
+export const isBlueskyClientLogoId = (
+	id: string,
+): id is BlueskyClientLogoId => {
+	return id in BLUESKY_CLIENT_MARKS;
+};
 
-const MarkPaths = (props: { mark: BrandMark; fill: string }) => (
-	<For each={props.mark.paths}>
-		{(path) => <path d={path.d} transform={path.transform} fill={props.fill} />}
-	</For>
-);
+const MarkPaths = (props: { mark: BrandMark; fill: string }) => {
+	return (
+		<For each={props.mark.paths}>
+			{(path) => (
+				<path d={path.d} transform={path.transform} fill={props.fill} />
+			)}
+		</For>
+	);
+};
 
 export type BlueskyClientLogoProps = LogoProps & {
 	client: BlueskyClientLogoId;
@@ -264,7 +292,11 @@ export type BlueskyClientLogoProps = LogoProps & {
 export const BlueskyClientLogo = (props: BlueskyClientLogoProps) => {
 	const [local, rest] = splitProps(props, ["client"]);
 	const gradientId = `bluesky-client-gradient-${createUniqueId()}`;
-	const mark = () => BLUESKY_CLIENT_MARKS[local.client];
+
+	const mark = () => {
+		return BLUESKY_CLIENT_MARKS[local.client];
+	};
+
 	return (
 		<StaticLogo
 			{...rest}

@@ -11,39 +11,59 @@ export default overview.view({
 	render: ({ slots: s, model: m, args }) => {
 		const modal = useSpaceModal();
 		const stack = useStack();
-		const active = () => modal.pages()[0]?.page;
+
+		const active = () => {
+			return modal.pages()[0]?.page;
+		};
+
 		const select = (page: AdminPage) => {
 			const pages = modal.pages();
+
 			if (pages.length === 1 && pages[0]?.page === page) return;
+
 			const base = modal.baseDepth();
+
 			stack.confirmLeave(base, () =>
 				batch(() => {
 					if (stack.depth() > base) {
 						stack.popTo(base);
+
 						if (stack.depth() > base) return;
 					}
+
 					stack.push({ kind: "admin", space: args.space, page });
 				}),
 			);
 		};
+
 		let opened = false;
+
 		createEffect(() => {
 			if (modal.pages().length > 0) {
 				opened = true;
+
 				return;
 			}
+
 			if (m.missing() || !m.community()) return;
+
 			if (opened) {
 				untrack(() => stack.popTo(modal.areaDepth()));
+
 				return;
 			}
+
 			const first = m.sections()[0];
+
 			if (!first) return;
+
 			opened = true;
+
 			untrack(() =>
 				stack.push({ kind: "admin", space: args.space, page: first.page }),
 			);
 		});
+
 		return (
 			<>
 				<AdminModalFrame

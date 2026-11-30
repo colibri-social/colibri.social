@@ -52,10 +52,13 @@ export const adminCategory = defineContract({
 		const admin = useAdminSpace(args.space);
 		const { data, community, can } = admin;
 		const creating = args.id === NEW_ENTRY;
+
 		const space = createMemo(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
+
 		const category = createMemo(() =>
 			creating
 				? undefined
@@ -63,16 +66,34 @@ export const adminCategory = defineContract({
 						?.categories.value()
 						?.find((entry) => entry.rkey === args.id),
 		);
-		const loading = () =>
-			data.communities.loading() || !!space()?.categories.loading();
-		const unavailable = () =>
-			!loading() && (!community() || (!creating && !category()));
-		const canEdit = () => can("category.update");
-		const canDelete = () => can("category.delete");
-		const canEditChannels = () => can("channel.update");
-		const allowed = () =>
-			creating ? can("category.create") : canEdit() || canDelete();
-		const developerMode = () => data.controls().developerMode;
+
+		const loading = () => {
+			return data.communities.loading() || !!space()?.categories.loading();
+		};
+
+		const unavailable = () => {
+			return !loading() && (!community() || (!creating && !category()));
+		};
+
+		const canEdit = () => {
+			return can("category.update");
+		};
+
+		const canDelete = () => {
+			return can("category.delete");
+		};
+
+		const canEditChannels = () => {
+			return can("channel.update");
+		};
+
+		const allowed = () => {
+			return creating ? can("category.create") : canEdit() || canDelete();
+		};
+
+		const developerMode = () => {
+			return data.controls().developerMode;
+		};
 
 		const savedOverrides = createMemo((): PermissionOverride[] =>
 			(category()?.permissionOverrides ?? []).map((override) => ({
@@ -98,39 +119,63 @@ export const adminCategory = defineContract({
 		};
 
 		let seeded = creating;
+
 		createEffect(() => {
 			if (seeded) return;
+
 			const view = category();
+
 			if (!view) return;
+
 			seed(view);
 			seeded = true;
 		});
 
 		const options = createAudienceOptions(community, space);
-		const trimmed = () => name().trim();
-		const nameError = () =>
-			attempted() && !trimmed() ? "Give the category a name." : undefined;
+
+		const trimmed = () => {
+			return name().trim();
+		};
+
+		const nameError = () => {
+			return attempted() && !trimmed()
+				? "Give the category a name."
+				: undefined;
+		};
+
 		const targets = createOverrideTargets(community, space);
-		const canOverride = () => can("role.manage");
-		const canRestrict = () => canOverride() && !!targets.defaultRole();
-		const overridesChanged = () =>
-			!creating && !sameOverrides(overrides(), savedOverrides());
+
+		const canOverride = () => {
+			return can("role.manage");
+		};
+
+		const canRestrict = () => {
+			return canOverride() && !!targets.defaultRole();
+		};
+
+		const overridesChanged = () => {
+			return !creating && !sameOverrides(overrides(), savedOverrides());
+		};
+
 		const dirty = createMemo(() =>
 			creating
 				? !!trimmed() || restricted()
 				: trimmed() !== (category()?.name ?? trimmed()) || overridesChanged(),
 		);
 
-		const depth = () =>
-			stack
-				.mounted()
-				.findIndex(
-					(layer) =>
-						layer.kind === "admin" &&
-						layer.page === "category" &&
-						layer.space === args.space &&
-						layer.id === args.id,
-				) + 1;
+		const depth = () => {
+			return (
+				stack
+					.mounted()
+					.findIndex(
+						(layer) =>
+							layer.kind === "admin" &&
+							layer.page === "category" &&
+							layer.space === args.space &&
+							layer.id === args.id,
+					) + 1
+			);
+		};
 
 		onCleanup(
 			stack.setPopGuard({
@@ -141,6 +186,7 @@ export const adminCategory = defineContract({
 				onBlocked: () => setStep(1),
 			}),
 		);
+
 		if (creating) {
 			useUnsavedChanges({
 				depth,
@@ -149,10 +195,13 @@ export const adminCategory = defineContract({
 			});
 		}
 
-		const leave = () => stack.forcePop();
+		const leave = () => {
+			return stack.forcePop();
+		};
 
 		const run = async (work: () => Promise<void>, failure: string) => {
 			setSaving(true);
+
 			try {
 				await work();
 			} catch {
@@ -164,12 +213,16 @@ export const adminCategory = defineContract({
 
 		const create = async () => {
 			const current = community();
+
 			if (!current) return;
+
 			const picked = audience();
 			const fallback = targets.defaultRole();
+
 			const visibility = isRestricted(picked)
 				? picked
 				: { roles: [], members: [data.viewer.did] };
+
 			const created = await data.categories.create(
 				current.did,
 				trimmed(),
@@ -177,43 +230,61 @@ export const adminCategory = defineContract({
 					? { permissionOverrides: privateOverrides(fallback, visibility) }
 					: {},
 			);
+
 			toast.success(`Created ${created.name}`);
 			leave();
 		};
 
 		const submitDetails = () => {
 			setAttempted(true);
+
 			if (saving() || !trimmed()) return;
+
 			if (restricted()) {
 				setStep(2);
+
 				return;
 			}
+
 			void run(create, "Couldn't create the category");
 		};
 
 		const submitAudience = () => {
 			if (saving()) return;
+
 			void run(create, "Couldn't create the category");
 		};
 
-		const hasSelection = () => isRestricted(audience());
-		const createTitle = () =>
-			step() === 2 ? "Add members and roles" : "Create new category";
-		const submitLabel = () =>
-			step() === 2
+		const hasSelection = () => {
+			return isRestricted(audience());
+		};
+
+		const createTitle = () => {
+			return step() === 2 ? "Add members and roles" : "Create new category";
+		};
+
+		const submitLabel = () => {
+			return step() === 2
 				? hasSelection()
 					? "Create"
 					: "Skip"
 				: restricted()
 					? "Next"
 					: "Create";
-		const submit = () => (step() === 2 ? submitAudience() : submitDetails());
+		};
+
+		const submit = () => {
+			return step() === 2 ? submitAudience() : submitDetails();
+		};
 
 		const save = () => {
 			setAttempted(true);
+
 			const current = community();
 			const view = category();
+
 			if (!current || !view || saving() || !trimmed() || !dirty()) return;
+
 			void run(async () => {
 				const updated = await data.categories.update(current.did, view.rkey, {
 					...(trimmed() !== view.name ? { name: trimmed() } : {}),
@@ -221,6 +292,7 @@ export const adminCategory = defineContract({
 						? { permissionOverrides: cleanOverrides(overrides()) }
 						: {}),
 				});
+
 				seed(updated);
 				toast.success("Category settings saved");
 			}, "Couldn't save the category settings");
@@ -235,9 +307,11 @@ export const adminCategory = defineContract({
 					save,
 					reset: () => {
 						const view = category();
+
 						if (view) seed(view);
 					},
 				});
+
 		if (!creating) {
 			providePermissionDraft("category", args.space, args.id ?? "", {
 				overrides,
@@ -253,13 +327,17 @@ export const adminCategory = defineContract({
 		const remove = async () => {
 			const current = community();
 			const view = category();
+
 			if (!current || !view) return;
+
 			try {
 				await data.categories.remove(current.did, view);
 			} catch (error) {
 				toast.error("Couldn't delete the category");
+
 				throw error;
 			}
+
 			toast.success(`Deleted ${view.name}`);
 			leave();
 		};
@@ -435,6 +513,7 @@ export const adminCategory = defineContract({
 				target={(() => {
 					const category = m.category();
 					const community = m.community();
+
 					return m.developerMode() && category && community
 						? {
 								copyValue: `at://${community.did}/social.colibri.beta.category/${category.rkey}`,

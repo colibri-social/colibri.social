@@ -14,6 +14,7 @@ export type StatusScreenProps = {
 export const StatusScreen = (props: StatusScreenProps) => {
 	const actions = createSlot(() => props.actions);
 	const description = createSlot(() => props.description);
+
 	return (
 		<div
 			data-status-screen=""

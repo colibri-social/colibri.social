@@ -9,10 +9,12 @@ const meta = {
 } satisfies Meta<typeof Tabs>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const indicator = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>("[data-tabs-indicator]");
+const indicator = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-tabs-indicator]");
+};
 
 export const Horizontal: Story = {
 	render: () => (
@@ -38,21 +40,26 @@ export const Horizontal: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const gif = canvas.getByRole("tab", { name: "GIF" });
+
 		await userEvent.click(gif);
 		await expect(gif).toHaveAttribute("aria-selected", "true");
 		await expect(canvas.getByRole("tabpanel")).toHaveTextContent("GIF grid");
+
 		await waitFor(
 			() => {
 				expect(indicator(canvasElement)?.style.width).toBe(
 					`${gif.offsetWidth}px`,
 				);
+
 				expect(indicator(canvasElement)?.style.transform).toBe(
 					`translateX(${gif.offsetLeft}px)`,
 				);
 			},
 			{ timeout: 3000 },
 		);
+
 		await userEvent.keyboard("{ArrowRight}");
+
 		await expect(canvas.getByRole("tab", { name: "Stickers" })).toHaveAttribute(
 			"aria-selected",
 			"true",
@@ -63,6 +70,7 @@ export const Horizontal: Story = {
 export const Vertical: Story = {
 	render: () => {
 		const [value, setValue] = createSignal("general");
+
 		return (
 			<div class="w-96 bg-popover p-4">
 				<Tabs value={value()} onChange={setValue} orientation="vertical">
@@ -86,13 +94,16 @@ export const Vertical: Story = {
 		const canvas = within(canvasElement);
 		const general = canvas.getByRole("tab", { name: "general" });
 		const roles = canvas.getByRole("tab", { name: "roles" });
+
 		await expect(indicator(canvasElement)).not.toBeVisible();
 		await userEvent.click(roles);
 		await expect(roles).toHaveAttribute("data-selected");
 		await expect(general).not.toHaveAttribute("data-selected");
+
 		await expect(getComputedStyle(roles).transitionProperty).toBe(
 			"background-color",
 		);
+
 		await waitFor(() =>
 			expect(getComputedStyle(general).backgroundColor).toBe(
 				"rgba(0, 0, 0, 0)",
@@ -117,9 +128,13 @@ export const ManyTabsScroll: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const list = canvasElement.querySelector<HTMLElement>("[data-tabs-list]");
+
 		await expect(list?.scrollWidth).toBeGreaterThan(list?.clientWidth ?? 0);
+
 		const last = within(canvasElement).getByRole("tab", { name: "Tab 12" });
+
 		await userEvent.click(last);
+
 		await waitFor(() =>
 			expect(indicator(canvasElement)?.style.transform).toBe(
 				`translateX(${last.offsetLeft}px)`,

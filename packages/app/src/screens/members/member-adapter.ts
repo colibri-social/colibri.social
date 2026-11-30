@@ -26,6 +26,7 @@ export const toListMember = (
 	const roles = rolesOf(member, options.roleByKey);
 	const hoisted = topHoistedRole(roles);
 	const status = uiStatus(options.presence?.status, options.emoji);
+
 	return {
 		id: member.actor.did,
 		name: displayNameOf(member.actor, member),
@@ -43,8 +44,9 @@ export const toListMember = (
 	};
 };
 
-export const hoistedRoles = (roles: readonly RoleView[]): HoistedRole[] =>
-	visibleRoles(roles)
+export const hoistedRoles = (roles: readonly RoleView[]): HoistedRole[] => {
+	return visibleRoles(roles)
 		.filter((role) => role.hoisted)
 		.sort((a, b) => b.position - a.position)
 		.map((role) => ({ ...roleIdentity(role), id: role.rkey }));
+};

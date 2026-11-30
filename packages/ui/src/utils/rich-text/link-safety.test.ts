@@ -37,9 +37,11 @@ describe("isSafeLinkUri", () => {
 
 	it("accepts well-formed at uris", () => {
 		expect(isSafeLinkUri("at://did:plc:abc/app.bsky.feed.post/1")).toBe(true);
+
 		expect(
 			isSafeLinkUri("at://lou.colibri.social/blue.moji.packs.pack/x"),
 		).toBe(true);
+
 		expect(isSafeLinkUri("at://did:plc:abc/x?y=<z>")).toBe(false);
 		expect(isSafeLinkUri("at://")).toBe(false);
 	});
@@ -113,6 +115,7 @@ describe("isDisguisedLink", () => {
 		expect(
 			isDisguisedLink("README.md", "https://github.com/x/y/README.md"),
 		).toBe(false);
+
 		expect(
 			isDisguisedLink("main.ts", "https://github.com/x/blob/main/src/main.ts"),
 		).toBe(false);
@@ -134,9 +137,11 @@ describe("MARKDOWN_LINK_POLICY", () => {
 		expect(
 			MARKDOWN_LINK_POLICY.allowLink("https://good.com", "https://bad.com"),
 		).toBe(false);
+
 		expect(
 			MARKDOWN_LINK_POLICY.allowLink("click me", "javascript:alert(1)"),
 		).toBe(false);
+
 		expect(MARKDOWN_LINK_POLICY.allowLink("click me", "https://bad.com")).toBe(
 			true,
 		);

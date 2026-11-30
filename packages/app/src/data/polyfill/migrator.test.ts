@@ -30,7 +30,9 @@ type Write = {
 	value?: unknown;
 };
 
-const cidOf = (value: unknown) => `cid:${JSON.stringify(value)}`;
+const cidOf = (value: unknown) => {
+	return `cid:${JSON.stringify(value)}`;
+};
 
 const record = (
 	collection: string,
@@ -47,12 +49,13 @@ const record = (
 	};
 };
 
-const messages = (count: number) =>
-	Array.from({ length: count }, (_, index) =>
+const messages = (count: number) => {
+	return Array.from({ length: count }, (_, index) =>
 		record(MESSAGE, `m${String(index).padStart(4, "0")}`, {
 			text: `message ${index}`,
 		}),
 	);
+};
 
 const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 	const fake = createFakeSession(VIEWER);
@@ -76,8 +79,9 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 		return repo;
 	};
 
-	const pending = () =>
-		Object.keys(hosted).filter((space) => !verified.has(space));
+	const pending = () => {
+		return Object.keys(hosted).filter((space) => !verified.has(space));
+	};
 
 	const matches = (space: string) => {
 		const repo = repoOf(space);
@@ -94,11 +98,13 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 	fake.on(colibri.polyfill.getStatus.main.nsid, () =>
 		json({ mode, pdsSupportsSpaces: true }),
 	);
+
 	fake.on(colibri.polyfill.beginMigration.main.nsid, () => {
 		if (pending().length > 0) mode = "migrating";
 
 		return json({ spaces: pending() });
 	});
+
 	fake.on(colibri.polyfill.listForMigration.main.nsid, (call: RecordedCall) => {
 		const space = call.params.get("space") ?? "";
 		const limit = Number(call.params.get("limit"));
@@ -109,6 +115,7 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 
 		return json({ records: page, ...(next ? { cursor: next } : {}) });
 	});
+
 	fake.on(LIST, (call: RecordedCall) => {
 		const space = call.params.get("space") ?? "";
 
@@ -122,12 +129,14 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 
 		return json({ records });
 	});
+
 	fake.on(APPLY, (call: RecordedCall) => {
 		const body = call.body as { space: string; writes: Write[] };
 		const index = applied.length;
 
 		if (failApplyAt === index) {
 			failApplyAt = undefined;
+
 			return xrpcError(400, "InvalidRequest");
 		}
 
@@ -145,6 +154,7 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 
 		return json({ results: [] });
 	});
+
 	fake.on(
 		colibri.polyfill.completeMigration.main.nsid,
 		(call: RecordedCall) => {
@@ -154,6 +164,7 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 
 			if (!matches(space)) {
 				mode = "polyfill";
+
 				return json({ mode, missing: [`${space}/missing`] });
 			}
 
@@ -164,10 +175,12 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 			return json({ mode });
 		},
 	);
+
 	fake.on(
 		colibri.polyfill.getBlob.main.nsid,
 		() => new Response(new Uint8Array([1, 2, 3])),
 	);
+
 	fake.on(UPLOAD, json({ blob: {} }));
 	fake.on(CREATE_SPACE, json({}));
 
@@ -200,8 +213,10 @@ const startMigrator = (
 		session: world.fake.session,
 		appViewDid: "did:web:appview.test",
 	});
+
 	const host = createHostMode({ transport });
 	const wait = vi.fn(async (_ms: number) => {});
+
 	const migrator = createMigrator({
 		transport,
 		host,
@@ -209,6 +224,7 @@ const startMigrator = (
 		grantPreferences,
 		wait,
 	});
+
 	const seen: HostStatus[] = [];
 
 	host.subscribe((status) => seen.push(status));
@@ -232,6 +248,7 @@ describe("polyfill migrator", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const channel = [
 			...messages(119),
 			record(MESSAGE, "with-file", {
@@ -239,10 +256,12 @@ describe("polyfill migrator", () => {
 				attachments: [{ blob: attachment }],
 			}),
 		];
+
 		const world = createWorld({
 			[CHANNEL]: channel,
 			[PREFERENCES]: [record(SETTINGS, "self", { theme: "dark" })],
 		});
+
 		const { host, seen } = startMigrator(world);
 
 		await settled(host);
@@ -254,6 +273,7 @@ describe("polyfill migrator", () => {
 		expect(channelWrites.map((batch) => batch.writes.length)).toEqual([
 			50, 50, 20,
 		]);
+
 		expect(channelWrites.flatMap((batch) => batch.writes)).toEqual(
 			channel.map((entry) => ({
 				$type: "com.atproto.space.applyWrites#create",
@@ -262,7 +282,9 @@ describe("polyfill migrator", () => {
 				value: entry.value,
 			})),
 		);
+
 		expect(world.fake.callsTo(CREATE_SPACE)).toHaveLength(1);
+
 		expect(
 			world.fake
 				.callsTo(colibri.polyfill.getBlob.main.nsid)[0]
@@ -280,6 +302,7 @@ describe("polyfill migrator", () => {
 		expect(upload?.headers.get("content-type")).toBe("image/png");
 		expect(upload?.headers.get("atproto-proxy")).toBeNull();
 		expect(world.verified).toEqual(new Set([CHANNEL, PREFERENCES]));
+
 		expect(
 			seen
 				.filter((status) => status.mode === "migrating")
@@ -291,6 +314,7 @@ describe("polyfill migrator", () => {
 		const world = createWorld({
 			[PREFERENCES]: [record(SETTINGS, "self", { theme: "dark" })],
 		});
+
 		const { host } = startMigrator(world);
 
 		await settled(host);
@@ -303,6 +327,7 @@ describe("polyfill migrator", () => {
 		const world = createWorld({
 			[PREFERENCES]: [record(SETTINGS, "self", { theme: "dark" })],
 		});
+
 		const { host, wait } = startMigrator(world, async () => false);
 
 		await vi.waitFor(() => expect(wait).toHaveBeenCalled());
@@ -349,14 +374,17 @@ describe("polyfill migrator", () => {
 
 	it("picks up where a closed app left off", async () => {
 		const channel = messages(60);
+
 		const world = createWorld({
 			[CHANNEL]: channel,
 			[PREFERENCES]: [record(SETTINGS, "self", { theme: "dark" })],
 		});
+
 		const repo = world.repoOf(CHANNEL);
 
-		for (const entry of channel.slice(0, 50))
+		for (const entry of channel.slice(0, 50)) {
 			repo.set(`${entry.collection}/${entry.rkey}`, entry.cid);
+		}
 
 		world.verified.add(PREFERENCES);
 
@@ -365,9 +393,11 @@ describe("polyfill migrator", () => {
 		await settled(host);
 
 		expect(world.applied).toHaveLength(1);
+
 		expect(world.applied[0]?.writes.map((write) => write.rkey)).toEqual(
 			channel.slice(50).map((entry) => entry.rkey),
 		);
+
 		expect(world.fake.callsTo(CREATE_SPACE)).toHaveLength(0);
 	});
 
@@ -385,9 +415,11 @@ describe("polyfill migrator", () => {
 		await settled(host);
 
 		expect(world.completions()).toBe(2);
+
 		expect(
 			world.fake.callsTo(colibri.polyfill.beginMigration.main.nsid),
 		).toHaveLength(2);
+
 		expect(world.applied[1]?.writes).toEqual([
 			{
 				$type: "com.atproto.space.applyWrites#create",

@@ -24,11 +24,14 @@ export const HostReturnHost = () => {
 
 	const describe = async (request: string): Promise<Connected> => {
 		const outcome = await data.source.getCommunityHostAuthorization(request);
+
 		if (outcome.status !== "done") return {};
+
 		const [community, hosting] = await Promise.all([
 			data.source.getCommunity(outcome.community),
 			data.source.getCommunityHosting(outcome.community),
 		]);
+
 		return {
 			spaceName: community.name,
 			iconSrc: community.picture,
@@ -40,10 +43,14 @@ export const HostReturnHost = () => {
 	const settle = (outcome: HostReturn) => {
 		if (outcome.status === "failed") {
 			toast.error(hostReturnFailureMessage(outcome.failure));
+
 			return;
 		}
+
 		setConnected({});
+
 		if (!outcome.request) return;
+
 		void describe(outcome.request)
 			.then((details) => {
 				if (connected()) setConnected(details);

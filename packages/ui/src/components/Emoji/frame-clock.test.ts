@@ -23,6 +23,7 @@ describe("frame clock", () => {
 
 	it("picks the frame showing at a point in the loop", () => {
 		const timeline = frameTimeline([100, 50, 200]);
+
 		expect(frameAt(timeline, 0)).toBe(0);
 		expect(frameAt(timeline, 99.9)).toBe(0);
 		expect(frameAt(timeline, 100)).toBe(1);
@@ -33,6 +34,7 @@ describe("frame clock", () => {
 
 	it("wraps the clock so instances loaded at different times agree", () => {
 		const timeline = frameTimeline([100, 50, 200]);
+
 		expect(frameAt(timeline, 350)).toBe(0);
 		expect(frameAt(timeline, 350 * 7 + 120)).toBe(1);
 		expect(frameAt(timeline, 350 * 7 + 120)).toBe(frameAt(timeline, 120));

@@ -24,6 +24,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const IPHONE: SafeAreaInsets = { top: 62, bottom: 34, left: 0, right: 0 };
@@ -37,6 +38,7 @@ const utilities = [
 
 const InsetReadout = () => {
 	const insets = useSafeAreaInsets();
+
 	return (
 		<dl class="grid grid-cols-4 gap-2 text-sm">
 			<For each={["top", "bottom", "left", "right"] as const}>
@@ -53,6 +55,7 @@ const InsetReadout = () => {
 
 const Tabs = () => {
 	const [value, setValue] = createSignal("home");
+
 	return (
 		<TabBar
 			value={value()}
@@ -104,6 +107,7 @@ export const Overview: Story = {
 const WithInsets = (props: { insets: SafeAreaInsets | null }) => {
 	onMount(() => applySafeAreaInsets(props.insets));
 	onCleanup(() => applySafeAreaInsets(null));
+
 	return (
 		<div class="-m-6 flex min-h-dvh flex-col bg-background text-foreground">
 			<Drawer initialOpen>
@@ -119,18 +123,24 @@ const WithInsets = (props: { insets: SafeAreaInsets | null }) => {
 	);
 };
 
-const paddingBottom = (element: Element | null) =>
-	element ? Number.parseFloat(getComputedStyle(element).paddingBottom) : NaN;
+const paddingBottom = (element: Element | null) => {
+	return element
+		? Number.parseFloat(getComputedStyle(element).paddingBottom)
+		: NaN;
+};
 
-const tabBarContainer = (canvasElement: HTMLElement) =>
-	canvasElement.ownerDocument.querySelector("[data-tab-bar-container]");
+const tabBarContainer = (canvasElement: HTMLElement) => {
+	return canvasElement.ownerDocument.querySelector("[data-tab-bar-container]");
+};
 
 export const InjectedInsets: Story = {
 	render: () => <WithInsets insets={IPHONE} />,
 	play: async ({ canvasElement }) => {
 		await waitFor(() => expect(readSafeAreaInsets()).toEqual(IPHONE));
 		await expect(paddingBottom(tabBarContainer(canvasElement))).toBe(8 + 34);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await expect(
 			paddingBottom(dialog.querySelector("[data-drawer-scroll]")),
 		).toBe(16 + 34);
@@ -146,11 +156,15 @@ export const NoInsets: Story = {
 			left: 0,
 			right: 0,
 		});
+
 		await expect(paddingBottom(tabBarContainer(canvasElement))).toBe(8);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await expect(
 			paddingBottom(dialog.querySelector("[data-drawer-scroll]")),
 		).toBe(16);
+
 		await expect(
 			within(canvasElement).getByRole("navigation", { name: "Main" }),
 		).toBeVisible();

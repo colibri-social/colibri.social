@@ -43,9 +43,11 @@ const stubGithub = (tag: string, version: string) => {
 					},
 				]);
 			}
+
 			if (input === MANIFEST_URL) {
 				return Response.json({ version, platforms });
 			}
+
 			return new Response(null, { status: 404 });
 		}),
 	);
@@ -68,10 +70,13 @@ const call = async (
 		route === "stable"
 			? await stableRoutes[params.target]()
 			: await import("../pages/beta/[target]/[arch]/[version].ts");
+
 	const prefix = route === "beta" ? "/beta" : "";
+
 	const url = new URL(
 		`https://colibri.social${prefix}/${params.target}/${params.arch}/${params.version}${query}`,
 	);
+
 	return module.GET({ params, url } as unknown as APIContext);
 };
 
@@ -97,6 +102,7 @@ describe.each([
 		["RPM", "https://example.test/app.rpm", "s-rpm"],
 	])("serves the %s bundle when one is listed", async (bundle, url, signature) => {
 		const res = await call(route, linux, `?bundle=${bundle}`);
+
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({ version, url, signature });
 	});
@@ -107,6 +113,7 @@ describe.each([
 		["an unrecognized bundle", "?bundle=snap"],
 	])("falls back to the target-arch key for %s", async (_label, query) => {
 		const res = await call(route, linux, query);
+
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({ signature: "s-default" });
 	});
@@ -117,6 +124,7 @@ describe.each([
 			{ target: "darwin", arch: "aarch64", version: "0.1.0" },
 			"?bundle=app",
 		);
+
 		expect(res.status).toBe(200);
 		expect(await res.json()).toMatchObject({ signature: "s-mac" });
 	});
@@ -127,11 +135,13 @@ describe.each([
 			{ target: "windows", arch: "x86_64", version: "0.1.0" },
 			"?bundle=nsis",
 		);
+
 		expect(res.status).toBe(404);
 	});
 
 	it("returns 204 when the client is current", async () => {
 		const res = await call(route, { ...linux, version }, "?bundle=rpm");
+
 		expect(res.status).toBe(204);
 	});
 });

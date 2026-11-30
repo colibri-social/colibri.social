@@ -100,6 +100,7 @@ const PRIMARY_DATABASE = {
 	durability: "strict",
 	cleanupInterval: 300_000,
 } as const;
+
 const FALLBACK_DATABASE = {
 	backend: "localstorage",
 	name: "@atproto-oauth-client-fallback",
@@ -210,32 +211,35 @@ const defaultLoadClient: LoadOAuthClient = async (options) => {
 
 const safeStorage = (
 	pick: () => Pick<Storage, "getItem" | "setItem" | "removeItem">,
-) => ({
-	get: (key: string): string | null => {
-		try {
-			return pick().getItem(key);
-		} catch {
-			return null;
-		}
-	},
-	set: (key: string, value: string) => {
-		try {
-			pick().setItem(key, value);
-		} catch {}
-	},
-	remove: (key: string) => {
-		try {
-			pick().removeItem(key);
-		} catch {}
-	},
-});
+) => {
+	return {
+		get: (key: string): string | null => {
+			try {
+				return pick().getItem(key);
+			} catch {
+				return null;
+			}
+		},
+		set: (key: string, value: string) => {
+			try {
+				pick().setItem(key, value);
+			} catch {}
+		},
+		remove: (key: string) => {
+			try {
+				pick().removeItem(key);
+			} catch {}
+		},
+	};
+};
 
-const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
-	withDeadline(
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
+	return withDeadline(
 		promise,
 		ms,
 		() => new DOMException("Sign-in timed out", "TimeoutError"),
 	);
+};
 
 const hostOf = (url: string): string | undefined => {
 	try {
@@ -247,11 +251,15 @@ const hostOf = (url: string): string | undefined => {
 
 const asSignInError = (err: unknown): ColibriError => {
 	if (isColibriError(err)) return err;
+
 	const fromProvider = classifyOAuthError(err);
+
 	if (fromProvider) return fromProvider;
+
 	if (isStorageFailure(err)) {
 		return new ColibriError({ code: "StorageStalled", cause: err });
 	}
+
 	return classifyThrown(err);
 };
 
@@ -279,14 +287,17 @@ const refreshPending = async (oauth: OAuthSession) => {
 	}
 };
 
-const isReturnablePath = (path: string) =>
-	path.startsWith("/app") && !path.startsWith(SIGN_IN_PATH);
+const isReturnablePath = (path: string) => {
+	return path.startsWith("/app") && !path.startsWith(SIGN_IN_PATH);
+};
 
 const readStringList = (raw: string | null, field: string): string[] => {
 	if (!raw) return [];
+
 	try {
 		const parsed = JSON.parse(raw) as Record<string, unknown>;
 		const list = parsed[field];
+
 		return Array.isArray(list)
 			? list.filter((item): item is string => typeof item === "string")
 			: [];
@@ -297,6 +308,7 @@ const readStringList = (raw: string | null, field: string): string[] => {
 
 const readField = (raw: string | null, field: string): unknown => {
 	if (!raw) return undefined;
+
 	try {
 		return (JSON.parse(raw) as Record<string, unknown>)[field];
 	} catch {
@@ -304,20 +316,26 @@ const readField = (raw: string | null, field: string): unknown => {
 	}
 };
 
-const scopeNoticeKey = (method: string) =>
-	method === UNATTRIBUTED_REJECTION || isRequestedScopeResource(method)
+const scopeNoticeKey = (method: string) => {
+	return method === UNATTRIBUTED_REJECTION || isRequestedScopeResource(method)
 		? method
 		: UNATTRIBUTED_REJECTION;
+};
 
 export const createAuth = (options: AuthOptions = {}): Auth => {
 	const native = options.native ?? isNativeShell();
 	const loadClient = options.loadClient ?? defaultLoadClient;
 	const local = safeStorage(() => options.storage ?? localStorage);
 	const session = safeStorage(() => options.session ?? sessionStorage);
-	const location = () => options.location ?? window.location;
+
+	const location = () => {
+		return options.location ?? window.location;
+	};
+
 	const navigate =
 		options.navigate ??
 		((path: string) => window.history.replaceState(null, "", path));
+
 	const openBrowser =
 		options.openBrowser ??
 		((url: string) => {
@@ -325,38 +343,53 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				openExternalUrl(url),
 			);
 		});
+
 	const webAuth = options.webAuth ?? startWebAuth;
 	const startupTimeoutMs = options.startupTimeoutMs ?? STARTUP_TIMEOUT_MS;
+
 	const beforeSignOutTimeoutMs =
 		options.beforeSignOutTimeoutMs ?? BEFORE_SIGN_OUT_TIMEOUT_MS;
+
 	const appVersion =
 		options.appVersion ?? import.meta.env.VITE_APP_VERSION ?? "development";
+
 	const reconnectBaseMs = options.reconnectBaseMs ?? RECONNECT_BASE_MS;
 
 	const readPaused = (): ReadonlySet<string> => {
 		const raw = local.get(SCOPE_PAUSED_KEY);
+
 		if (readField(raw, "version") === appVersion) {
 			return new Set(readStringList(raw, "methods"));
 		}
+
 		if (raw !== null) local.remove(SCOPE_PAUSED_KEY);
+
 		return new Set();
 	};
+
 	const [pausedMethods, setPausedMethods] = createSignal(readPaused());
+
 	const [dismissedMethods, setDismissedMethods] = createSignal<
 		ReadonlySet<string>
 	>(new Set());
+
 	let justReapproved: ReadonlySet<string> = new Set();
 
 	const pauseMethods = (methods: readonly string[]) => {
 		const current = pausedMethods();
 		const added = methods.filter((method) => !current.has(method));
+
 		if (added.length === 0) return;
+
 		const next = new Set([...current, ...added]);
+
 		setPausedMethods(next);
+
 		local.set(
 			SCOPE_PAUSED_KEY,
 			JSON.stringify({ version: appVersion, methods: [...next] }),
 		);
+
 		log.info("access is still missing after approval, pausing the prompt", {
 			count: added.length,
 		});
@@ -385,6 +418,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	const health = createSessionHealth(Date.now, {
 		onScopesRejected: (method) => {
 			const key = scopeNoticeKey(method);
+
 			if (justReapproved.has(key)) pauseMethods([key]);
 		},
 		refresh: () => {
@@ -394,6 +428,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			return activeOAuth ? expiresSoon(activeOAuth) : Promise.resolve(false);
 		},
 	});
+
 	const [base, setBase] = createSignal<AuthStatus>("loading");
 	const [agent, setAgent] = createSignal<Agent>();
 	const [grantedScope, setGrantedScope] = createSignal<string>();
@@ -405,33 +440,43 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const status = createMemo<AuthStatus>(() => {
 		const current = base();
+
 		if (current === "signedIn" && health.dead()) return "expired";
+
 		return current;
 	});
+
 	const missingScopes = createMemo(() => getMissingScopeSets(grantedScope()));
 
 	const neededMethods = createMemo(() => {
 		const fromGrant = getMissingScopeMethods(grantedScope());
 		const rejected = [...health.rejectedMethods()].map(scopeNoticeKey);
+
 		return [...new Set([...fromGrant, ...rejected])];
 	});
 
 	const scopeNotice = createMemo<ScopeNotice | undefined>(() => {
 		if (status() !== "signedIn" || missingScopes().length > 0) return;
+
 		const paused = pausedMethods();
 		const dismissed = dismissedMethods();
+
 		const methods = neededMethods().filter(
 			(method) => !paused.has(method) && !dismissed.has(method),
 		);
+
 		if (methods.length === 0) return;
+
 		const features = [
 			...new Set(
 				methods.flatMap((method) => {
 					const label = scopeFeatureLabel(method);
+
 					return label ? [label] : [];
 				}),
 			),
 		];
+
 		return { methods, features };
 	});
 
@@ -445,21 +490,26 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	let offlineAgent: BoundAgent | undefined;
 	let stopReconnect: (() => void) | undefined;
 
-	const clientInput = () => ({ native, location: location() });
+	const clientInput = () => {
+		return { native, location: location() };
+	};
 
-	const load = (database: DatabaseOptions) =>
-		loadClient({
+	const load = (database: DatabaseOptions) => {
+		return loadClient({
 			clientId: makeClientId(clientInput()),
 			clientMetadata: makeClientMetadata(clientInput()),
 			database,
 			onSessionDeleted: (sub, cause) => {
 				if (agent()?.did !== sub) return;
+
 				health.noteSessionDeleted(cause);
 			},
 		});
+	};
 
 	const boundAgent = (did: string): BoundAgent => {
 		let bound: OAuthSession | undefined;
+
 		const next = new Agent({
 			did,
 			fetchHandler: (url, init) => {
@@ -506,6 +556,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		stopReconnecting();
 		offlineAgent = undefined;
 		activeOAuth = undefined;
+
 		batch(() => {
 			setAgent(undefined);
 			setGrantedScope(undefined);
@@ -517,44 +568,58 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	const applyGrant = (owner: Agent, scope: string | undefined) => {
 		if (agent() !== owner) return;
 		if (scope !== untrack(grantedScope)) health.clearScopeRejections();
+
 		setGrantedScope(scope);
 	};
 
-	const refreshGrant = (oauth: OAuthSession, owner: Agent) =>
-		refreshWhenVisible(oauth).then(
+	const refreshGrant = (oauth: OAuthSession, owner: Agent) => {
+		return refreshWhenVisible(oauth).then(
 			(info) => applyGrant(owner, info.scope),
 			(err: unknown) => {
 				const failure =
 					classifyOAuthError(err) ??
 					classifyThrown(err, { method: "oauth.getTokenInfo" });
+
 				log.warn("refreshing access failed", { code: failure.code });
 				health.noteAuthFailure(failure.code);
 			},
 		);
+	};
 
 	const refreshGrantIfExpiring = async (oauth: OAuthSession, owner: Agent) => {
 		let info: Awaited<ReturnType<OAuthSession["getTokenInfo"]>>;
+
 		try {
 			info = await oauth.getTokenInfo(false);
 		} catch {
 			return;
 		}
+
 		if (!isNearExpiry(info.expiresAt)) {
 			applyGrant(owner, info.scope);
+
 			return;
 		}
+
 		return refreshGrant(oauth, owner);
 	};
 
-	const isOnline = () => typeof navigator === "undefined" || navigator.onLine;
+	const isOnline = () => {
+		return typeof navigator === "undefined" || navigator.onLine;
+	};
 
 	const settleReapproval = (did: string, scope: string | undefined) => {
 		const raw = session.get(SCOPE_REAPPROVAL_KEY);
+
 		session.remove(SCOPE_REAPPROVAL_KEY);
+
 		if (readField(raw, "did") !== did) return;
+
 		const asked = readStringList(raw, "methods");
 		const stillMissing = new Set(getMissingScopeMethods(scope));
+
 		pauseMethods(asked.filter((method) => stillMissing.has(method)));
+
 		justReapproved = new Set(
 			asked.filter((method) => !stillMissing.has(method)),
 		);
@@ -565,25 +630,32 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			!fresh && offlineAgent?.agent.did === oauth.did
 				? offlineAgent
 				: undefined;
+
 		const bound = reused ?? boundAgent(oauth.did);
 		const next = bound.agent;
 
 		bound.bind(oauth);
 		offlineAgent = undefined;
 		stopReconnecting();
+
 		let scope: string | undefined;
 		let host: string | undefined;
 		let issuer: string | undefined;
+
 		try {
 			const info = await oauth.getTokenInfo(false);
+
 			scope = info.scope;
 			host = hostOf(info.aud);
 			issuer = info.iss;
 		} catch {}
+
 		local.set(SUB_KEY, oauth.sub);
 		health.reset();
 		activeOAuth = oauth;
+
 		if (fresh) settleReapproval(oauth.did, scope);
+
 		batch(() => {
 			setAgent(next);
 			setGrantedScope(scope);
@@ -592,9 +664,15 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			setDismissedMethods(new Set<string>());
 			setBase("signedIn");
 		});
-		const refreshable = () =>
-			isOnline() && getMissingScopeSets(untrack(grantedScope)).length === 0;
+
+		const refreshable = () => {
+			return (
+				isOnline() && getMissingScopeSets(untrack(grantedScope)).length === 0
+			);
+		};
+
 		stopGrantRefresh?.();
+
 		stopGrantRefresh = watchResume({
 			onResume: () => {
 				if (agent() === next && untrack(grantedScope) && refreshable()) {
@@ -604,7 +682,9 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			afterMs: GRANT_REFRESH_AFTER_MS,
 			environment: options.resumeEnvironment,
 		});
+
 		stopWakeWatch?.();
+
 		stopWakeWatch = watchWake({
 			onWake: health.noteResume,
 			environment: options.resumeEnvironment,
@@ -613,51 +693,70 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const returnAfterSignIn = () => {
 		const target = session.get(RETURN_KEY);
+
 		session.remove(RETURN_KEY);
+
 		const destination = target && isReturnablePath(target) ? target : "/app";
+
 		rememberLaunchPath(destination);
 		navigate(destination);
 	};
 
 	const rememberReturn = () => {
 		const here = `${location().pathname}${location().search}`;
+
 		if (isReturnablePath(here)) session.set(RETURN_KEY, here);
 	};
 
 	const completeCallback = async (params: URLSearchParams) => {
 		const active = client;
+
 		if (!active) return false;
+
 		const kind = classifyCallback(params);
+
 		if (!kind) return false;
+
 		if (kind === "failure") {
 			try {
 				await active.callback(params);
 			} catch {}
+
 			const failure = classifyOAuthParams(params);
+
 			batch(() => {
 				setPhase(undefined);
 				setError(isSignInDenial(failure) ? undefined : failure);
 				setBase(restingStatus());
 			});
+
 			if (isSignInDenial(failure)) log.info("sign-in was declined");
 			else log.warn("sign-in ended with an error", { code: failure.code });
+
 			return false;
 		}
+
 		setBase("completing");
+
 		try {
 			const { session: oauth } = await active.callback(params);
+
 			await adopt(oauth, true);
 			setPhase(undefined);
 			returnAfterSignIn();
+
 			return true;
 		} catch (err) {
 			const failure = asSignInError(err);
+
 			log.error("finishing sign-in failed", { code: failure.code });
+
 			batch(() => {
 				setPhase(undefined);
 				setError(failure);
 				setBase(restingStatus());
 			});
+
 			return false;
 		}
 	};
@@ -673,7 +772,10 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 		const delay = Math.min(reconnectBaseMs * 2 ** attempt, RECONNECT_MAX_MS);
 		const timer = setTimeout(() => void reconnect(attempt + 1), delay);
-		const onOnline = () => void reconnect(0);
+
+		const onOnline = () => {
+			return void reconnect(0);
+		};
 
 		if (typeof window !== "undefined") {
 			window.addEventListener("online", onOnline);
@@ -681,6 +783,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 		stopReconnect = () => {
 			clearTimeout(timer);
+
 			if (typeof window !== "undefined") {
 				window.removeEventListener("online", onOnline);
 			}
@@ -696,6 +799,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			setAgent(pending.agent);
 			setBase("offline");
 		});
+
 		scheduleReconnect(0);
 	};
 
@@ -704,11 +808,14 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		const sub = local.get(SUB_KEY);
 
 		stopReconnecting();
+
 		if (!active || !sub || base() !== "offline") return;
 
 		try {
 			const restored = await active.restore(sub);
+
 			if (base() !== "offline") return;
+
 			await adopt(restored, false);
 			log.info("the saved sign-in is back after being offline");
 		} catch (err) {
@@ -719,48 +826,69 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			if (failure.needsReauth) {
 				forget(failure);
 				setBase("signedOut");
+
 				return;
 			}
+
 			log.info("the saved sign-in is still out of reach", {
 				code: failure.code,
 			});
+
 			scheduleReconnect(attempt);
 		}
 	};
 
 	const restore = async (active: OAuthClientLike, current: () => boolean) => {
 		const sub = local.get(SUB_KEY);
+
 		try {
 			const result = await active.init();
+
 			if (!current()) return;
+
 			if (result) {
 				await adopt(result.session, false);
+
 				return;
 			}
+
 			if (!sub) return;
+
 			const restored = await active.restore(sub);
+
 			if (!current()) return;
+
 			await adopt(restored, false);
 		} catch (err) {
 			if (!current()) return;
+
 			if (isStorageFailure(err)) {
 				log.warn("local storage was unusable while restoring", {
 					code: classifyThrown(err).code,
 				});
+
 				return;
 			}
+
 			const failure = classifyThrown(err);
+
 			if (failure.needsReauth) {
 				forget(failure);
+
 				return;
 			}
+
 			log.warn("refreshing the sign-in at launch failed", {
 				code: failure.code,
 			});
+
 			if (!sub) return;
+
 			try {
 				const stored = await active.restore(sub, false);
+
 				if (!current()) return;
+
 				await adopt(stored, false);
 			} catch (stale) {
 				if (!current()) return;
@@ -769,11 +897,14 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 				if (staleFailure.needsReauth) {
 					forget(staleFailure);
+
 					return;
 				}
+
 				log.warn("opening from this device until the sign-in loads", {
 					code: staleFailure.code,
 				});
+
 				goOffline(sub);
 			}
 		}
@@ -783,41 +914,59 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		const handle = (urls: string[]) => {
 			for (const url of urls) {
 				session.set(HANDLED_LINK_KEY, url);
+
 				if (openNotificationLink(url)) continue;
+
 				const params = nativeCallbackParams(url);
+
 				if (params) {
 					void completeCallback(params);
+
 					return;
 				}
+
 				openAppLink(url);
 			}
 		};
+
 		try {
 			stopDeepLinks = await listenForDeepLinks(handle);
+
 			const handled = session.get(HANDLED_LINK_KEY);
+
 			handle((await currentDeepLinks()).filter((url) => url !== handled));
 		} catch {}
 	};
 
 	const boot = async (current: () => boolean) => {
 		let loaded: OAuthClientLike;
+
 		try {
 			loaded = await load(usingFallback ? FALLBACK_DATABASE : PRIMARY_DATABASE);
 		} catch (err) {
 			if (!current()) return;
+
 			log.error("loading sign-in failed", { code: classifyThrown(err).code });
 			setError(asSignInError(err));
 			setBase("signedOut");
+
 			return;
 		}
+
 		if (!current()) return;
+
 		client = loaded;
+
 		const params = native ? undefined : callbackParamsFrom(location());
+
 		if (params) {
 			navigate(location().pathname);
+
 			if (await completeCallback(params)) return;
 		}
+
 		await restore(loaded, current);
+
 		if (!current()) return;
 		if (base() === "loading") setBase(restingStatus());
 		if (native && !stopDeepLinks) void watchDeepLinks();
@@ -825,7 +974,11 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const start = async () => {
 		const attempt = ++startup;
-		const current = () => attempt === startup;
+
+		const current = () => {
+			return attempt === startup;
+		};
+
 		try {
 			await withDeadline(
 				boot(current),
@@ -833,11 +986,16 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				() => new ColibriError({ code: "Timeout", method: "auth.init" }),
 			);
 		} catch (err) {
-			if (!current() || (base() !== "loading" && base() !== "completing"))
+			if (!current() || (base() !== "loading" && base() !== "completing")) {
 				return;
+			}
+
 			startup += 1;
+
 			const failure = classifyThrown(err, { method: "auth.init" });
+
 			log.error("starting up failed", { code: failure.code });
+
 			batch(() => {
 				setStartupError(failure);
 				setBase("failed");
@@ -847,17 +1005,21 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const init = () => {
 		initializing ??= start();
+
 		return initializing;
 	};
 
 	const retryInit = () => {
 		if (base() !== "failed") return init();
+
 		initializing = undefined;
 		client = undefined;
+
 		batch(() => {
 			setStartupError(undefined);
 			setBase("loading");
 		});
+
 		return init();
 	};
 
@@ -873,26 +1035,34 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			}),
 			SIGN_IN_TIMEOUT_MS,
 		);
+
 		const redirectUri = active.clientMetadata.redirect_uris[0] ?? "";
 		const scheme = redirectUri.split(":")[0] ?? "";
 		let callbackUrl: string | undefined;
+
 		try {
 			callbackUrl = await webAuth(url.toString(), scheme);
 		} catch (err) {
 			if (isNativeErrorEnvelope(err) && err.code === "Cancelled") {
 				setPhase(undefined);
+
 				return;
 			}
+
 			if (!isNativeErrorEnvelope(err) || err.code !== "Unsupported") {
 				throw classifyNativeError(err, "start_web_auth");
 			}
 		}
+
 		if (callbackUrl !== undefined) {
 			const params = nativeCallbackParams(callbackUrl);
+
 			if (params) await completeCallback(params);
 			else setPhase(undefined);
+
 			return;
 		}
+
 		openBrowser(url.toString());
 		setPhase("browser");
 	};
@@ -903,15 +1073,20 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		create: boolean,
 	) => {
 		const scope = buildScopes(appViewDid()).join(" ");
+
 		const request: AuthorizeOptions = create
 			? { scope, prompt: "create" }
 			: { scope };
+
 		if (native) {
 			await authorizeNative(active, input, request);
+
 			return;
 		}
+
 		rememberReturn();
 		setPhase("redirecting");
+
 		await withTimeout(
 			active.signIn(input, {
 				...request,
@@ -923,12 +1098,16 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const run = async (input: string, create: boolean) => {
 		await init();
+
 		const active = client;
+
 		if (!active) return;
+
 		try {
 			await authorize(active, input, create);
 		} catch (err) {
 			if (!isStorageFailure(err) || usingFallback) throw err;
+
 			log.warn("sign-in stalled in local storage, retrying with a fallback");
 			local.set(FALLBACK_FLAG_KEY, "1");
 			usingFallback = true;
@@ -944,12 +1123,16 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		signInOptions: { create?: boolean } = {},
 	) => {
 		if (phase()) return;
+
 		const create = signInOptions.create === true;
+
 		lastSignIn = { handle, create };
+
 		batch(() => {
 			setError(undefined);
 			setPhase("checking");
 		});
+
 		try {
 			const input = create
 				? handle
@@ -958,7 +1141,9 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			await run(input, create);
 		} catch (err) {
 			const failure = asSignInError(err);
+
 			log.warn("sign-in failed", { code: failure.code });
+
 			batch(() => {
 				setPhase(undefined);
 				setError(failure.code === "NativeCancelled" ? undefined : failure);
@@ -968,18 +1153,23 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const reauthorize = async () => {
 		const did = agent()?.did ?? local.get(SUB_KEY) ?? undefined;
+
 		if (!did) return;
+
 		session.set(
 			SCOPE_REAPPROVAL_KEY,
 			JSON.stringify({ did, methods: untrack(neededMethods) }),
 		);
+
 		await signIn(did);
 	};
 
 	const signOut = async (signOutOptions: SignOutOptions = {}) => {
 		health.suspend();
+
 		const did = agent()?.did;
 		const before = signOutOptions.beforeSignOut;
+
 		if (before) {
 			await withDeadline(
 				Promise.resolve().then(before),
@@ -992,6 +1182,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				});
 			});
 		}
+
 		try {
 			if (did) await client?.revoke(did);
 		} catch (err) {
@@ -1000,11 +1191,13 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			});
 		} finally {
 			clearSession();
+
 			batch(() => {
 				setPhase(undefined);
 				setError(undefined);
 				setBase("signedOut");
 			});
+
 			navigate(SIGN_IN_PATH);
 			await options.onSignedOut?.();
 		}
@@ -1039,6 +1232,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		scopeNotice,
 		dismissScopeNotice: () => {
 			const shown = untrack(scopeNotice)?.methods ?? [];
+
 			setDismissedMethods(new Set([...untrack(dismissedMethods), ...shown]));
 		},
 		expiredCode: health.deadCode,
@@ -1053,11 +1247,14 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		cancelSignIn: () => setPhase(undefined),
 		retrySignIn: async () => {
 			const last = lastSignIn;
+
 			setPhase(undefined);
+
 			if (last) await signIn(last.handle, { create: last.create });
 		},
 		redirectToSignIn: () => {
 			if (location().pathname === SIGN_IN_PATH) return;
+
 			rememberReturn();
 			navigate(SIGN_IN_PATH);
 		},

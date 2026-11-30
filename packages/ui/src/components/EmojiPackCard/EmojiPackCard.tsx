@@ -39,16 +39,19 @@ export type EmojiPackCardProps = EmojiPackFollowProps & {
 	class?: string;
 };
 
-const totalOf = (pack: EmojiPackCardPack) =>
-	Math.max(pack.total ?? 0, pack.emojis.length);
+const totalOf = (pack: EmojiPackCardPack) => {
+	return Math.max(pack.total ?? 0, pack.emojis.length);
+};
 
-export const emojiCountLabel = (count: number) =>
-	`${formatCompact(count)} emoji`;
+export const emojiCountLabel = (count: number) => {
+	return `${formatCompact(count)} emoji`;
+};
 
 const frameMaxWidth = "w-full max-w-[416px]";
 
-export const fitEmojiTiles = (width: number, tile: number, gap: number) =>
-	Math.max(1, Math.floor((width + gap) / (tile + gap)));
+export const fitEmojiTiles = (width: number, tile: number, gap: number) => {
+	return Math.max(1, Math.floor((width + gap) / (tile + gap)));
+};
 
 export const visibleEmojiTiles = (
 	capacity: number,
@@ -57,6 +60,7 @@ export const visibleEmojiTiles = (
 ) => {
 	const overflow = total > capacity;
 	const shown = Math.min(available, overflow ? capacity - 1 : total);
+
 	return { shown, rest: total - shown };
 };
 
@@ -71,19 +75,28 @@ type EmojiStripProps = {
 
 const EmojiStrip = (props: EmojiStripProps) => {
 	const [width, setWidth] = createSignal(0);
-	const columns = () =>
-		width() > 0 ? fitEmojiTiles(width(), props.tile, props.gap) : 0;
-	const tiles = () =>
-		visibleEmojiTiles(
+
+	const columns = () => {
+		return width() > 0 ? fitEmojiTiles(width(), props.tile, props.gap) : 0;
+	};
+
+	const tiles = () => {
+		return visibleEmojiTiles(
 			columns(),
 			props.emojis.length,
 			columns() === 0 ? 0 : props.total,
 		);
+	};
 
 	const measure = (element: HTMLElement) => {
-		const update = () => setWidth(element.clientWidth);
+		const update = () => {
+			return setWidth(element.clientWidth);
+		};
+
 		update();
+
 		const observer = new ResizeObserver(update);
+
 		observer.observe(element);
 		onCleanup(() => observer.disconnect());
 	};
@@ -154,11 +167,15 @@ type FollowState = {
 const createFollowAction = (props: EmojiPackFollowProps): FollowState => {
 	const [pending, setPending] = createSignal(false);
 	const [failed, setFailed] = createSignal(false);
+
 	const toggle = async () => {
 		const action = props.onFollowChange;
+
 		if (!action || pending()) return;
+
 		setPending(true);
 		setFailed(false);
+
 		try {
 			await action(!props.followed);
 		} catch {
@@ -167,6 +184,7 @@ const createFollowAction = (props: EmojiPackFollowProps): FollowState => {
 			setPending(false);
 		}
 	};
+
 	return {
 		pending,
 		failed,
@@ -180,82 +198,95 @@ const FollowButton = (props: {
 	followed?: boolean;
 	block?: boolean;
 	class?: string;
-}) => (
-	<Button
-		block={props.block}
-		variant={props.followed ? "secondary" : "primary"}
-		loading={props.state.pending()}
-		onClick={() => props.state.toggle()}
-		class={props.class}
-	>
-		{props.followed ? "Unfollow pack" : "Follow pack"}
-	</Button>
-);
+}) => {
+	return (
+		<Button
+			block={props.block}
+			variant={props.followed ? "secondary" : "primary"}
+			loading={props.state.pending()}
+			onClick={() => props.state.toggle()}
+			class={props.class}
+		>
+			{props.followed ? "Unfollow pack" : "Follow pack"}
+		</Button>
+	);
+};
 
-const followError = (followed: boolean | undefined) =>
-	followed
+const followError = (followed: boolean | undefined) => {
+	return followed
 		? "Couldn't unfollow this pack. Try again."
 		: "Couldn't follow this pack. Try again.";
+};
 
-const FollowError = (props: { state: FollowState; followed?: boolean }) => (
-	<Show when={props.state.failed()}>
-		<p role="alert" class="m-0 text-sm leading-prose text-destructive">
-			{followError(props.followed)}
-		</p>
-	</Show>
-);
+const FollowError = (props: { state: FollowState; followed?: boolean }) => {
+	return (
+		<Show when={props.state.failed()}>
+			<p role="alert" class="m-0 text-sm leading-prose text-destructive">
+				{followError(props.followed)}
+			</p>
+		</Show>
+	);
+};
 
-const OwnBadge = () => (
-	<span
-		data-own-pack=""
-		class="inline-flex h-6 shrink-0 items-center rounded-badge bg-secondary px-2 text-xs font-semibold text-muted-foreground"
-	>
-		Your pack
-	</span>
-);
-
-const canFollow = (props: EmojiPackFollowProps) =>
-	!props.own && !!props.onFollowChange;
-
-const OwnerLine = (props: { owner: EmojiPackCardOwner; suffix?: string }) => (
-	<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-		<Avatar
-			name={props.owner.name}
-			seed={props.owner.did}
-			src={props.owner.avatarSrc}
-			size="xs"
-			class="shrink-0"
-		/>
-		<span class="min-w-0 truncate">
-			{[`by ${props.owner.name}`, props.suffix].filter(Boolean).join(" · ")}
+const OwnBadge = () => {
+	return (
+		<span
+			data-own-pack=""
+			class="inline-flex h-6 shrink-0 items-center rounded-badge bg-secondary px-2 text-xs font-semibold text-muted-foreground"
+		>
+			Your pack
 		</span>
-	</span>
-);
+	);
+};
+
+const canFollow = (props: EmojiPackFollowProps) => {
+	return !props.own && !!props.onFollowChange;
+};
+
+const OwnerLine = (props: { owner: EmojiPackCardOwner; suffix?: string }) => {
+	return (
+		<span class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+			<Avatar
+				name={props.owner.name}
+				seed={props.owner.did}
+				src={props.owner.avatarSrc}
+				size="xs"
+				class="shrink-0"
+			/>
+			<span class="min-w-0 truncate">
+				{[`by ${props.owner.name}`, props.suffix].filter(Boolean).join(" · ")}
+			</span>
+		</span>
+	);
+};
 
 const PackLink = (props: {
 	url: string;
 	name: string;
 	onOpen: () => void;
 	class?: string;
-}) => (
-	<a
-		href={props.url}
-		target="_blank"
-		rel="noreferrer"
-		data-emoji-pack-title=""
-		onClick={(event) => {
-			if (event.button !== 0) return;
-			event.preventDefault();
-			props.onOpen();
-		}}
-		class={cx(
-			"min-w-0 truncate font-semibold text-foreground no-underline outline-none select-text hover:underline focus-ring",
-			props.class,
-		)}
-	>
-		{props.name}
-	</a>
-);
+}) => {
+	return (
+		<a
+			href={props.url}
+			target="_blank"
+			rel="noreferrer"
+			data-emoji-pack-title=""
+			onClick={(event) => {
+				if (event.button !== 0) return;
+
+				event.preventDefault();
+				props.onOpen();
+			}}
+			class={cx(
+				"min-w-0 truncate font-semibold text-foreground no-underline outline-none select-text hover:underline focus-ring",
+				props.class,
+			)}
+		>
+			{props.name}
+		</a>
+	);
+};
 
 const FAN_LIMIT = 3;
 const FAN_STEP = { x: 44, rotate: 12 };
@@ -265,9 +296,11 @@ const FAN_SIDE = { y: 6, size: 52 };
 export const fanSlots = (count: number) => {
 	const shown = Math.max(0, Math.min(FAN_LIMIT, Math.floor(count)));
 	const middle = (shown - 1) / 2;
+
 	return Array.from({ length: shown }, (_, index) => {
 		const offset = index - middle;
 		const tier = offset === 0 ? FAN_CENTER : FAN_SIDE;
+
 		return {
 			x: offset * FAN_STEP.x,
 			rotate: offset * FAN_STEP.rotate,
@@ -284,11 +317,13 @@ type BannerCardProps = EmojiPackCardProps & {
 const BannerCard = (props: BannerCardProps) => {
 	const fan = () => {
 		const slots = fanSlots(props.pack.emojis.length);
+
 		return slots.map((slot, index) => ({
 			emoji: props.pack.emojis[index],
 			...slot,
 		}));
 	};
+
 	return (
 		<article
 			aria-label={`Emoji pack ${props.pack.name}`}
@@ -359,6 +394,7 @@ const BannerCard = (props: BannerCardProps) => {
 export const EmojiPackCard = (props: EmojiPackCardProps) => {
 	const [open, setOpen] = createSignal(false);
 	const follow = createFollowAction(props);
+
 	return (
 		<>
 			<BannerCard {...props} follow={follow} onOpen={() => setOpen(true)} />
@@ -382,11 +418,13 @@ export type EmojiPackViewAllProps = EmojiPackFollowProps & {
 	platform?: "mobile" | "desktop";
 };
 
-export const emojiPackSummary = (pack: EmojiPackCardPack) =>
-	`by ${pack.owner.name} · ${emojiCountLabel(totalOf(pack))}`;
+export const emojiPackSummary = (pack: EmojiPackCardPack) => {
+	return `by ${pack.owner.name} · ${emojiCountLabel(totalOf(pack))}`;
+};
 
 export const EmojiPackFollow = (props: EmojiPackFollowProps) => {
 	const follow = createFollowAction(props);
+
 	return (
 		<Show when={canFollow(props)}>
 			<div class="flex w-full flex-col gap-2 md:w-auto">
@@ -397,41 +435,49 @@ export const EmojiPackFollow = (props: EmojiPackFollowProps) => {
 	);
 };
 
-export const EmojiPackGrid = (props: { emojis: EmojiPackCardEmoji[] }) => (
-	<ul
-		data-emoji-pack-grid=""
-		class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-1 p-0"
-	>
-		<For each={props.emojis}>
-			{(emoji) => (
-				<li class="flex min-w-0 flex-col items-center gap-1.5 rounded-control-sm px-1 py-2">
-					<img
-						src={emoji.src}
-						alt=""
-						draggable={false}
-						class="size-10 object-contain"
-					/>
-					<span
-						title={`:${emoji.name}:`}
-						class="w-full min-w-0 truncate text-center text-xs text-muted-foreground select-text"
-					>
-						:{emoji.name}:
-					</span>
-				</li>
-			)}
-		</For>
-	</ul>
-);
+export const EmojiPackGrid = (props: { emojis: EmojiPackCardEmoji[] }) => {
+	return (
+		<ul
+			data-emoji-pack-grid=""
+			class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-1 p-0"
+		>
+			<For each={props.emojis}>
+				{(emoji) => (
+					<li class="flex min-w-0 flex-col items-center gap-1.5 rounded-control-sm px-1 py-2">
+						<img
+							src={emoji.src}
+							alt=""
+							draggable={false}
+							class="size-10 object-contain"
+						/>
+						<span
+							title={`:${emoji.name}:`}
+							class="w-full min-w-0 truncate text-center text-xs text-muted-foreground select-text"
+						>
+							:{emoji.name}:
+						</span>
+					</li>
+				)}
+			</For>
+		</ul>
+	);
+};
 
 export const EmojiPackViewAll = (props: EmojiPackViewAllProps) => {
 	const follow = createFollowAction(props);
-	const description = () => emojiPackSummary(props.pack);
-	const footer = () => (
-		<div class="flex w-full flex-col gap-2 md:w-auto">
-			<FollowError state={follow} followed={props.followed} />
-			<FollowButton state={follow} followed={props.followed} block />
-		</div>
-	);
+
+	const description = () => {
+		return emojiPackSummary(props.pack);
+	};
+
+	const footer = () => {
+		return (
+			<div class="flex w-full flex-col gap-2 md:w-auto">
+				<FollowError state={follow} followed={props.followed} />
+				<FollowButton state={follow} followed={props.followed} block />
+			</div>
+		);
+	};
 
 	createEffect(
 		on(
@@ -484,26 +530,28 @@ export type EmojiPackCardSkeletonProps = {
 	class?: string;
 };
 
-export const EmojiPackCardSkeleton = (props: EmojiPackCardSkeletonProps) => (
-	<div
-		aria-hidden="true"
-		data-emoji-pack-card-skeleton=""
-		class={cx(embedSurface, "flex flex-col", frameMaxWidth, props.class)}
-	>
-		<Skeleton height={96} class="w-full rounded-t-surface" />
-		<div class="flex flex-col gap-3 p-3">
-			<span class="flex flex-col gap-1">
-				<SkeletonText size="lg" width="55%" />
-				<span class="flex items-center gap-1.5">
-					<AvatarSkeleton size="xs" />
-					<SkeletonText size="xs" width="40%" />
+export const EmojiPackCardSkeleton = (props: EmojiPackCardSkeletonProps) => {
+	return (
+		<div
+			aria-hidden="true"
+			data-emoji-pack-card-skeleton=""
+			class={cx(embedSurface, "flex flex-col", frameMaxWidth, props.class)}
+		>
+			<Skeleton height={96} class="w-full rounded-t-surface" />
+			<div class="flex flex-col gap-3 p-3">
+				<span class="flex flex-col gap-1">
+					<SkeletonText size="lg" width="55%" />
+					<span class="flex items-center gap-1.5">
+						<AvatarSkeleton size="xs" />
+						<SkeletonText size="xs" width="40%" />
+					</span>
 				</span>
-			</span>
-			<Skeleton height={32} class="w-full rounded-control-sm" />
-			<Skeleton height={36} class="w-full rounded-control" />
+				<Skeleton height={32} class="w-full rounded-control-sm" />
+				<Skeleton height={36} class="w-full rounded-control" />
+			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 export type EmojiPackCardUnavailableReason = "missing" | "failed";
 
@@ -530,7 +578,10 @@ export type EmojiPackCardUnavailableProps = {
 export const EmojiPackCardUnavailable = (
 	props: EmojiPackCardUnavailableProps,
 ) => {
-	const copy = () => EMOJI_PACK_UNAVAILABLE_COPY[props.reason];
+	const copy = () => {
+		return EMOJI_PACK_UNAVAILABLE_COPY[props.reason];
+	};
+
 	return (
 		<div
 			data-emoji-pack-card-unavailable={props.reason}

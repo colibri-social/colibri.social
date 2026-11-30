@@ -60,35 +60,46 @@ export const matchesFilter = (
 ) => {
 	if (filter === "all") return true;
 	if (filter === "replies") return notification.kind === "reply";
+
 	return notification.kind !== "reply";
 };
 
-const toTime = (value: TimeInput) =>
-	value instanceof Date ? value.getTime() : new Date(value).getTime();
+const toTime = (value: TimeInput) => {
+	return value instanceof Date ? value.getTime() : new Date(value).getTime();
+};
 
-export const newestFirst = (notifications: InboxNotification[]) =>
-	[...notifications].sort((a, b) => toTime(b.timestamp) - toTime(a.timestamp));
+export const newestFirst = (notifications: InboxNotification[]) => {
+	return [...notifications].sort(
+		(a, b) => toTime(b.timestamp) - toTime(a.timestamp),
+	);
+};
 
-export const unreadCount = (notifications: InboxNotification[]) =>
-	notifications.filter((notification) => !notification.read).length;
+export const unreadCount = (notifications: InboxNotification[]) => {
+	return notifications.filter((notification) => !notification.read).length;
+};
 
 export const countFor = (
 	notifications: InboxNotification[],
 	filter: InboxFilter,
-) =>
-	unreadCount(
+) => {
+	return unreadCount(
 		notifications.filter((notification) => matchesFilter(notification, filter)),
 	);
+};
 
 export const kindLabel = (notification: InboxNotification) => {
 	if (notification.kind === "reply") return "Replied to you";
-	if (notification.kind === "roleMention" && notification.mentionLabel)
+
+	if (notification.kind === "roleMention" && notification.mentionLabel) {
 		return `Mentioned you via ${notification.mentionLabel}`;
+	}
+
 	return "Mentioned you";
 };
 
 const startOfDay = (value: TimeInput) => {
 	const date = new Date(toTime(value));
+
 	return new Date(
 		date.getFullYear(),
 		date.getMonth(),
@@ -104,9 +115,12 @@ export const dayLabel = (
 	const days = Math.round(
 		(startOfDay(now) - startOfDay(value)) / (24 * 60 * 60 * 1000),
 	);
+
 	if (days <= 0) return "Today";
 	if (days === 1) return "Yesterday";
+
 	const date = new Date(toTime(value));
+
 	return new Intl.DateTimeFormat(locale, {
 		weekday: days < 7 ? "long" : undefined,
 		day: "numeric",
@@ -130,21 +144,26 @@ export const groupByDay = (
 	locale?: string,
 ): InboxDayGroup[] => {
 	const groups: InboxDayGroup[] = [];
+
 	for (const notification of newestFirst(notifications)) {
 		const key = startOfDay(notification.timestamp);
 		const last = groups.at(-1);
+
 		if (last && last.key === key) last.notifications.push(notification);
-		else
+		else {
 			groups.push({
 				key,
 				label: dayLabel(notification.timestamp, now, locale),
 				notifications: [notification],
 			});
+		}
 	}
+
 	return groups;
 };
 
-export const channelLabel = (notification: InboxNotification) =>
-	notification.threadName
+export const channelLabel = (notification: InboxNotification) => {
+	return notification.threadName
 		? `#${notification.channelName} › ${notification.threadName}`
 		: `#${notification.channelName}`;
+};

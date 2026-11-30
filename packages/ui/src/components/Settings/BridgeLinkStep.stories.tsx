@@ -26,6 +26,7 @@ const meta = {
 } satisfies Meta<typeof BridgeLinkStep>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const desktop = { viewport: { defaultViewport: "desktop" } };
@@ -72,9 +73,11 @@ const checkActions = async (canvasElement: HTMLElement) => {
 
 	onSave.mockClear();
 	onSkip.mockClear();
+
 	await expect(
 		canvas.getByRole("heading", { name: "Choose channels to link" }),
 	).toBeVisible();
+
 	await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 	await userEvent.click(canvas.getByRole("button", { name: "Skip" }));
 	await expect(onSave).toHaveBeenCalledTimes(1);
@@ -91,13 +94,16 @@ export const Desktop: Story = {
 		const skip = canvas.getByRole("button", { name: "Skip" });
 
 		await checkActions(canvasElement);
+
 		await expect(save.getBoundingClientRect().left).toBeGreaterThan(
 			skip.getBoundingClientRect().right,
 		);
+
 		await expect(save.getBoundingClientRect().top).toBeCloseTo(
 			skip.getBoundingClientRect().top,
 			0,
 		);
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -111,12 +117,15 @@ export const Mobile: Story = {
 		const skip = canvas.getByRole("button", { name: "Skip" });
 
 		await checkActions(canvasElement);
+
 		await expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			skip.getBoundingClientRect().top,
 		);
+
 		await expect(save.getBoundingClientRect().width).toBe(
 			skip.getBoundingClientRect().width,
 		);
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -133,6 +142,7 @@ export const NoRoomsYet: Story = {
 				name: "Waiting for the bridge to report its channels",
 			}),
 		).toBeVisible();
+
 		await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
 		await expectNoLayoutIssues(canvasElement);
 	},

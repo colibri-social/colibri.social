@@ -14,29 +14,47 @@ const NESTED: readonly string[] = ["permissions", "audience"];
 
 export default function ChannelSettingsModal(props: ModalAreaProps) {
 	const stack = useStack();
-	const pages = () => props.layers as AdminLayer[];
-	const root = () => pages()[0] as AdminLayer;
-	const kind = () =>
-		root().page.startsWith("category") ? "category" : "channel";
-	const settingsRoot = () => root().page === kind();
-	const active = (): Section =>
-		pages().some((layer) =>
+
+	const pages = () => {
+		return props.layers as AdminLayer[];
+	};
+
+	const root = () => {
+		return pages()[0] as AdminLayer;
+	};
+
+	const kind = () => {
+		return root().page.startsWith("category") ? "category" : "channel";
+	};
+
+	const settingsRoot = () => {
+		return root().page === kind();
+	};
+
+	const active = (): Section => {
+		return pages().some((layer) =>
 			NESTED.some((suffix) => layer.page.endsWith(`-${suffix}`)),
 		)
 			? "permissions"
 			: "general";
+	};
+
 	const select = (section: Section) => {
 		if (section === active()) {
 			if (section === "permissions" && pages().length > 2) {
 				stack.popTo(props.depth + 2);
 			}
+
 			return;
 		}
+
 		batch(() => {
 			if (section === "general") {
 				stack.popTo(props.depth + 1);
+
 				return;
 			}
+
 			stack.push({
 				kind: "admin",
 				space: root().space,
@@ -45,8 +63,11 @@ export default function ChannelSettingsModal(props: ModalAreaProps) {
 			});
 		});
 	};
-	const label = () =>
-		kind() === "category" ? "Category settings" : "Channel settings";
+
+	const label = () => {
+		return kind() === "category" ? "Category settings" : "Channel settings";
+	};
+
 	return (
 		<AdminModalFrame
 			pages={pages()}

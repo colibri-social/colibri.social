@@ -26,13 +26,14 @@ export type NetworkLabelerOptions = {
 	resolvePds?: (did: string) => Promise<string | undefined>;
 };
 
-const failure = async (res: Response, method: string) =>
-	classifyResponse({
+const failure = async (res: Response, method: string) => {
+	return classifyResponse({
 		status: res.status,
 		body: await res.text().catch(() => ""),
 		method,
 		retryAfter: res.headers.get("retry-after"),
 	});
+};
 
 export const createNetworkLabeler = (
 	options: NetworkLabelerOptions = {},
@@ -47,12 +48,17 @@ export const createNetworkLabeler = (
 			sources: did,
 			limit: String(QUERY_LIMIT),
 		});
+
 		for (const entry of dids) params.append("uriPatterns", entry);
+
 		if (cursor) params.set("cursor", cursor);
+
 		const res = await fetcher(`${url}/xrpc/${QUERY_LABELS_METHOD}?${params}`, {
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
+
 		if (!res.ok) throw await failure(res, QUERY_LABELS_METHOD);
+
 		return (await res.json()) as { labels?: RawLabel[]; cursor?: string };
 	};
 
@@ -60,32 +66,44 @@ export const createNetworkLabeler = (
 		queryLabels: async (dids) => {
 			const labels: RawLabel[] = [];
 			let cursor: string | undefined;
+
 			for (let index = 0; index < MAX_PAGES; index++) {
 				const body = await page(dids, cursor);
 				const rows = body.labels ?? [];
+
 				labels.push(...rows);
+
 				if (rows.length < QUERY_LIMIT) return { labels, truncated: false };
+
 				if (!body.cursor || body.cursor === cursor) {
 					return { labels, truncated: false };
 				}
+
 				cursor = body.cursor;
 			}
+
 			return { labels, truncated: true };
 		},
 		definitions: async () => {
 			const host = await resolvePds(did);
+
 			if (!host) return [];
+
 			const params = new URLSearchParams({
 				repo: did,
 				collection: DEFINITIONS_COLLECTION,
 				rkey: "self",
 			});
+
 			const res = await fetcher(
 				`https://${host}/xrpc/${DEFINITIONS_METHOD}?${params}`,
 				{ signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
 			);
+
 			if (!res.ok) throw await failure(res, DEFINITIONS_METHOD);
+
 			const body = (await res.json()) as { value?: unknown };
+
 			return parseDefinitions(body.value);
 		},
 	};

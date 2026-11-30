@@ -33,6 +33,7 @@ import { useSettingsNav } from "../nav";
 const appVersion = async () => {
 	try {
 		const { getVersion } = await import("@tauri-apps/api/app");
+
 		return await getVersion();
 	} catch {
 		return undefined;
@@ -66,6 +67,7 @@ export default function AdvancedPage(props: { platform: Platform }) {
 	const [includeAccount, setIncludeAccount] = reportAttribution();
 	const [systemControls, setSystemControls] = systemWindowControls();
 	const [customExplorer, setCustomExplorer] = customRecordExplorer();
+
 	const changeRecordExplorer = (explorer: RecordExplorerChoice) => {
 		if (explorer === "custom") {
 			setCustomExplorer({ ...customExplorer(), enabled: true });
@@ -77,17 +79,22 @@ export default function AdvancedPage(props: { platform: Platform }) {
 
 		void data.preferences.setClient({ recordExplorer: explorer });
 	};
+
 	const changeSystemControls = (enabled: boolean) => {
 		setSystemControls(enabled);
 		void nativeWindow.setSystemControls(enabled);
 	};
+
 	const [version] = createResource(
 		() => updaterSupported() || undefined,
 		appVersion,
 	);
+
 	const updates = () => {
 		const current = version();
+
 		if (!updaterSupported() || !current) return undefined;
+
 		return {
 			version: current,
 			state: updateState(),
@@ -95,6 +102,7 @@ export default function AdvancedPage(props: { platform: Platform }) {
 			onRestart: () => void restartToApply(),
 		};
 	};
+
 	return (
 		<AdvancedSettings
 			updates={updates()}

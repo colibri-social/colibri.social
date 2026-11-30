@@ -18,10 +18,12 @@ describe("role form", () => {
 			permissions: ["channel.view", "message.send", "voice.connect"],
 			default: true,
 		} as unknown as RoleView;
+
 		const form = newRoleForm(
 			members,
 			(permission) => permission !== "voice.connect",
 		);
+
 		expect(form.name).toBe("New Role");
 		expect(form.permissions).toEqual(["channel.view", "message.send"]);
 		expect(newRoleForm(undefined, () => true).permissions).toEqual([]);
@@ -39,7 +41,9 @@ describe("role form", () => {
 				icon: "shield-check",
 			},
 		} as unknown as RoleView);
+
 		expect(rolePatch(base, { ...base })).toEqual({});
+
 		expect(
 			rolePatch(base, {
 				...base,
@@ -54,6 +58,7 @@ describe("role form", () => {
 			removeBadge: true,
 			permissions: ["member.kick", "member.ban"],
 		});
+
 		expect(
 			rolePatch(base, {
 				...base,
@@ -65,6 +70,7 @@ describe("role form", () => {
 	it("maps emoji badges both ways", () => {
 		const uri =
 			"at://did:plc:colibrihqspace2a4b6c8d/blue.moji.collection.item/lgtm";
+
 		const unicode = formOf({
 			rkey: "parrots",
 			name: "Parrots",
@@ -75,8 +81,10 @@ describe("role form", () => {
 				emoji: "🦜",
 			},
 		} as unknown as RoleView);
+
 		expect(unicode.badge).toEqual({ kind: "emoji", emoji: "🦜" });
 		expect(rolePatch(unicode, { ...unicode })).toEqual({});
+
 		expect(
 			rolePatch(unicode, {
 				...unicode,
@@ -90,6 +98,7 @@ describe("role form", () => {
 				},
 			}),
 		).toEqual({ emojiBadge: { customEmoji: { uri } } });
+
 		expect(
 			draftOf({ ...unicode, badge: { kind: "emoji", emoji: "🎉" } }).emojiBadge,
 		).toEqual({ emoji: "🎉" });
@@ -106,6 +115,7 @@ describe("role form", () => {
 				image: "https://example.com/lgtm.png",
 			},
 		} as unknown as RoleView);
+
 		expect(resolved.badge).toEqual({
 			kind: "emoji",
 			custom: { id: uri, name: "lgtm", src: "https://example.com/lgtm.png" },
@@ -121,6 +131,7 @@ describe("role form", () => {
 				customEmoji: { uri },
 			},
 		} as unknown as RoleView);
+
 		expect(unresolved.badge).toBeUndefined();
 	});
 
@@ -129,6 +140,7 @@ describe("role form", () => {
 		expect(roleNameError("x".repeat(33))).toContain("at most 32");
 		expect(roleNameError("Crew")).toBeUndefined();
 		expect(deleteDescription(0)).toBe("This action cannot be undone.");
+
 		expect(deleteDescription(1)).toBe(
 			"This role will be removed from 1 member. This action cannot be undone.",
 		);

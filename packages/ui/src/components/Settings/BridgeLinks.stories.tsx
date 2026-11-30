@@ -29,6 +29,7 @@ const meta = {
 } satisfies Meta<typeof BridgeLinks>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const desktop = { viewport: { defaultViewport: "desktop" } };
@@ -101,6 +102,7 @@ const Stateful = (props: {
 	rooms: BridgeRoom[];
 }) => {
 	const [channels, setChannels] = createSignal(props.channels);
+
 	const patch = (id: string, change: Partial<BridgeLinkChannel>) => {
 		setChannels((current) =>
 			current.map((channel) =>
@@ -136,9 +138,11 @@ export const Fresh: Story = {
 		const canvas = within(canvasElement);
 
 		onRoomChange.mockClear();
+
 		await expect(
 			canvas.queryByRole("button", { name: /Import earlier messages/ }),
 		).not.toBeInTheDocument();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: /Room linked to general/ }),
 		);
@@ -156,17 +160,22 @@ export const Fresh: Story = {
 			"development (Text Channels)",
 			"news (Info)",
 		]);
+
 		await expectNoLayoutIssues(listbox);
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: "news (Info)" }),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 		await expect(onRoomChange).toHaveBeenCalledWith("general", "r3");
+
 		await expect(
 			canvas.getByRole("button", {
 				name: /Import earlier messages into general/,
 			}),
 		).toHaveTextContent("Don't import");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -180,28 +189,35 @@ export const SavedImports: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const history = canvas.getByRole("button", {
 			name: /Import earlier messages into general/,
 		});
 
 		onHistoryChange.mockClear();
 		await expect(history).toHaveTextContent("Last 7 days");
+
 		await expect(
 			canvas.getByText("Imported 12 Nov 2026, 1,284 messages."),
 		).toBeVisible();
+
 		await userEvent.click(history);
 
 		const listbox = await screen.findByRole("listbox");
 
 		await expectNoLayoutIssues(listbox);
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: "Last 7 days" }),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 		await expect(onHistoryChange).toHaveBeenCalledWith("general", "week");
+
 		await expect(
 			canvas.getByText("A new import starts when you save."),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -216,6 +232,7 @@ export const SavedImportsMobile: Story = {
 		const canvas = within(canvasElement);
 
 		onHistoryChange.mockClear();
+
 		await userEvent.click(
 			canvas.getByRole("button", {
 				name: /Import earlier messages into general/,
@@ -227,9 +244,11 @@ export const SavedImportsMobile: Story = {
 		);
 
 		await expectNoLayoutIssues(drawer);
+
 		await userEvent.click(
 			within(drawer).getByRole("radio", { name: /Last 7 days/ }),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await expect(onHistoryChange).toHaveBeenCalledWith("general", "week");
 		await expectNoLayoutIssues(canvasElement);
@@ -245,21 +264,25 @@ export const RunningImport: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const progress = canvas.getByRole("progressbar", {
 			name: "History import",
 		});
 
 		await expect(progress).toHaveAttribute("aria-valuenow", "40");
+
 		await expect(
 			canvas.getByText(
 				"Importing since 22 Nov 2026: 40%, 312 messages, up to 4 Nov 2026.",
 			),
 		).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", {
 				name: /Import earlier messages into general/,
 			}),
 		).toHaveTextContent("Last 30 days");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -273,16 +296,19 @@ export const FailedImport: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const status = canvas.getByText(
 			"The import from 20 Nov 2026 stopped after 57 messages. Choose a range again to retry.",
 		);
 
 		await expect(status).toHaveClass("text-destructive");
+
 		await expect(
 			canvas.getByRole("button", {
 				name: /Import earlier messages into general/,
 			}),
 		).toHaveTextContent("All history");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -301,9 +327,11 @@ export const NoRoomsYet: Story = {
 				name: "Waiting for the bridge to report its channels",
 			}),
 		).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: /#general/ }),
 		).toHaveTextContent("Not linked");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -314,6 +342,7 @@ export const Loading: Story = {
 		await expect(
 			within(canvasElement).getByRole("status", { name: "" }),
 		).toHaveTextContent("Loading channels");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

@@ -49,23 +49,29 @@ const RELATIVE_MINUTES: Partial<Record<StatusClearAfter, number>> = {
 	"4h": 240,
 };
 
-const startOfDay = (date: Date) =>
-	new Date(date.getFullYear(), date.getMonth(), date.getDate());
+const startOfDay = (date: Date) => {
+	return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
 
-const addDays = (date: Date, days: number) =>
-	new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+const addDays = (date: Date, days: number) => {
+	return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+};
 
 export const statusExpiresAt = (
 	clearAfter: StatusClearAfter,
 	now: Date = new Date(),
 ): Date | undefined => {
 	const minutes = RELATIVE_MINUTES[clearAfter];
+
 	if (minutes !== undefined) return new Date(now.getTime() + minutes * MINUTE);
 	if (clearAfter === "today") return addDays(startOfDay(now), 1);
+
 	if (clearAfter === "week") {
 		const daysUntilMonday = (8 - now.getDay()) % 7 || 7;
+
 		return addDays(startOfDay(now), daysUntilMonday);
 	}
+
 	return undefined;
 };
 
@@ -74,21 +80,28 @@ const graphemes = (text: string): string[] => {
 		const segmenter = new Intl.Segmenter(undefined, {
 			granularity: "grapheme",
 		});
+
 		return Array.from(segmenter.segment(text), (part) => part.segment);
 	}
+
 	return Array.from(text);
 };
 
 export const clampToBytes = (text: string, maxBytes: number) => {
 	if (utf8Length(text) <= maxBytes) return text;
+
 	let kept = "";
 	let used = 0;
+
 	for (const grapheme of graphemes(text)) {
 		const size = utf8Length(grapheme);
+
 		if (used + size > maxBytes) break;
+
 		kept += grapheme;
 		used += size;
 	}
+
 	return kept;
 };
 
@@ -120,27 +133,49 @@ export const StatusField = (props: StatusFieldProps) => {
 		clearAfter: props.defaultValue?.clearAfter ?? "never",
 		showWhileOffline: props.defaultValue?.showWhileOffline ?? false,
 	});
+
 	const [pickerOpen, setPickerOpen] = createSignal(false);
-	const draft = () => props.value ?? internal();
-	const maxBytes = () => props.maxBytes ?? STATUS_TEXT_MAX_BYTES;
-	const bytes = () => utf8Length(draft().text);
-	const ringVisible = () => bytes() / maxBytes() >= STATUS_RING_THRESHOLD;
-	const hasDraft = () =>
-		draft().text.length > 0 || !!draft().emoji || !!draft().customEmoji;
+
+	const draft = () => {
+		return props.value ?? internal();
+	};
+
+	const maxBytes = () => {
+		return props.maxBytes ?? STATUS_TEXT_MAX_BYTES;
+	};
+
+	const bytes = () => {
+		return utf8Length(draft().text);
+	};
+
+	const ringVisible = () => {
+		return bytes() / maxBytes() >= STATUS_RING_THRESHOLD;
+	};
+
+	const hasDraft = () => {
+		return draft().text.length > 0 || !!draft().emoji || !!draft().customEmoji;
+	};
+
 	const emojiLabel = () => {
 		const custom = draft().customEmoji;
+
 		if (custom) return `Status emoji :${custom.name}:`;
+
 		const emoji = draft().emoji;
+
 		return emoji ? `Status emoji ${emoji}` : "Choose a status emoji";
 	};
+
 	let input: HTMLInputElement | undefined;
 
 	const commit = (next: StatusDraft) => {
 		setInternal(next);
+
 		const expiresAt = statusExpiresAt(
 			next.clearAfter,
 			props.now?.() ?? new Date(),
 		);
+
 		props.onChange?.({
 			...next,
 			showWhileOffline: next.showWhileOffline ?? false,
@@ -150,7 +185,9 @@ export const StatusField = (props: StatusFieldProps) => {
 
 	const onText = (text: string) => {
 		const clamped = clampToBytes(text, maxBytes());
+
 		if (clamped !== text && input) input.value = clamped;
+
 		commit({ ...draft(), text: clamped });
 	};
 
@@ -224,8 +261,10 @@ export const StatusField = (props: StatusFieldProps) => {
 									emoji: undefined,
 									customEmoji: pick.emoji,
 								});
+
 								return;
 							}
+
 							commit({
 								...draft(),
 								emoji: pick.emoji,

@@ -111,8 +111,10 @@ beforeEach(() => {
 	try {
 		localStorage.clear();
 		localStorage.setItem("colibri:notification-prompt-answered", "true");
+
 		if (newestRelease) localStorage.setItem(WHATS_NEW_SEEN_KEY, newestRelease);
 	} catch {}
+
 	clearAttachmentDrafts();
 	clearToasts();
 	setAppActive(true);

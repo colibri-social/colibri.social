@@ -183,8 +183,9 @@ const APPVIEW_CODES = new Set<string>([
 
 export const isAppViewErrorCode = (
 	value: string,
-): value is AppViewErrorCode | SocketErrorCode | LabelerErrorCode =>
-	APPVIEW_CODES.has(value);
+): value is AppViewErrorCode | SocketErrorCode | LabelerErrorCode => {
+	return APPVIEW_CODES.has(value);
+};
 
 const DOMAIN_BY_CODE: Partial<Record<ColibriErrorCode, ErrorDomain>> = {
 	InternalError: "appview",
@@ -245,8 +246,11 @@ export const ALL_ERROR_CODES: ReadonlyArray<ColibriErrorCode> = [
 	...NON_APPVIEW_CODES,
 ];
 
-export const domainOf = (code: ColibriErrorCode): ErrorDomain =>
-	DOMAIN_BY_CODE[code] ?? (isAppViewErrorCode(code) ? "appview" : "client");
+export const domainOf = (code: ColibriErrorCode): ErrorDomain => {
+	return (
+		DOMAIN_BY_CODE[code] ?? (isAppViewErrorCode(code) ? "appview" : "client")
+	);
+};
 
 const RETRYABLE_CODES = new Set<ColibriErrorCode>([
 	"Offline",
@@ -262,8 +266,9 @@ const RETRYABLE_CODES = new Set<ColibriErrorCode>([
 	"UploadFailed",
 ]);
 
-export const isRetryableCode = (code: ColibriErrorCode): boolean =>
-	RETRYABLE_CODES.has(code);
+export const isRetryableCode = (code: ColibriErrorCode): boolean => {
+	return RETRYABLE_CODES.has(code);
+};
 
 export const GONE_CODES: ReadonlyArray<ColibriErrorCode> = [
 	"NotFound",
@@ -281,14 +286,17 @@ export const GONE_CODES: ReadonlyArray<ColibriErrorCode> = [
 	"Banned",
 ];
 
-export const isGoneCode = (code: ColibriErrorCode): boolean =>
-	GONE_CODES.includes(code);
+export const isGoneCode = (code: ColibriErrorCode): boolean => {
+	return GONE_CODES.includes(code);
+};
 
 const PDS_SESSION_CODES = new Set<string>(["ExpiredToken", "InvalidToken"]);
 
 export const isPdsSessionErrorCode = (
 	value: string,
-): value is ColibriErrorCode => PDS_SESSION_CODES.has(value);
+): value is ColibriErrorCode => {
+	return PDS_SESSION_CODES.has(value);
+};
 
 const SESSION_RECOVERY_CODES = new Set<ColibriErrorCode>([
 	"InvalidToken",
@@ -297,8 +305,9 @@ const SESSION_RECOVERY_CODES = new Set<ColibriErrorCode>([
 	"ScopesMissing",
 ]);
 
-export const needsReauthentication = (code: ColibriErrorCode): boolean =>
-	SESSION_RECOVERY_CODES.has(code);
+export const needsReauthentication = (code: ColibriErrorCode): boolean => {
+	return SESSION_RECOVERY_CODES.has(code);
+};
 
 const UNREPORTED_CODES = new Set<ColibriErrorCode>([
 	"DevicePermissionDenied",
@@ -309,5 +318,6 @@ const UNREPORTED_CODES = new Set<ColibriErrorCode>([
 	"Offline",
 ]);
 
-export const isReportableCode = (code: ColibriErrorCode): boolean =>
-	!UNREPORTED_CODES.has(code);
+export const isReportableCode = (code: ColibriErrorCode): boolean => {
+	return !UNREPORTED_CODES.has(code);
+};

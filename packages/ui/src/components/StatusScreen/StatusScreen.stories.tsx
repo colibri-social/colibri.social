@@ -21,6 +21,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 export const ChannelGone: Story = {
@@ -40,15 +41,19 @@ export const ChannelGone: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", {
 				name: "This channel doesn't exist anymore",
 			}),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Back to channels" }),
 		);
+
 		await expect(args.onBack).toHaveBeenCalledOnce();
 	},
 };
@@ -102,17 +107,23 @@ export const NoSpaces: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "You're not in any Spaces yet" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Create a Space" }),
 		);
+
 		await expect(args.onCreate).toHaveBeenCalledOnce();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Discover Spaces" }),
 		);
+
 		await expect(args.onDiscover).toHaveBeenCalledOnce();
 	},
 };

@@ -27,6 +27,7 @@ const formatRelative = (
 				division.unit,
 			);
 		}
+
 		duration /= division.amount;
 	}
 
@@ -43,6 +44,7 @@ export const formatTimestamp = (
 	locale?: string,
 ): string => {
 	const date = new Date(datetime);
+
 	if (Number.isNaN(date.getTime())) return datetime;
 
 	switch (style) {
@@ -87,6 +89,7 @@ export const formatMessageTimestamp = (
 	now: Date = new Date(),
 ): string => {
 	const date = new Date(datetime);
+
 	if (Number.isNaN(date.getTime())) return datetime;
 
 	if (
@@ -94,6 +97,7 @@ export const formatMessageTimestamp = (
 	) {
 		return formatTimestamp(datetime, "time-short", now);
 	}
+
 	return formatTimestamp(datetime, "datetime-short", now);
 };
 
@@ -109,14 +113,18 @@ export const formatCompactAge = (
 	now: Date = new Date(),
 ): string => {
 	const date = new Date(datetime);
+
 	if (Number.isNaN(date.getTime())) return "";
 
 	const elapsed = now.getTime() - date.getTime();
-	if (elapsed < COMPACT_AGE_UNITS[COMPACT_AGE_UNITS.length - 1].ms)
+
+	if (elapsed < COMPACT_AGE_UNITS[COMPACT_AGE_UNITS.length - 1].ms) {
 		return "now";
+	}
 
 	for (const { ms, suffix } of COMPACT_AGE_UNITS) {
 		if (elapsed >= ms) return `${Math.floor(elapsed / ms)}${suffix}`;
 	}
+
 	return "now";
 };

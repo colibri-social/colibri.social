@@ -22,6 +22,7 @@ export type SettingsArgs = { page?: SettingsPageId };
 
 const useMobileNav = (): SettingsNav => {
 	const stack = useStack();
+
 	return {
 		open: (page) =>
 			stack.push(
@@ -39,6 +40,7 @@ export const settings = defineContract({
 		const data = useData();
 		const nav = useContext(SettingsNavContext) ?? useMobileNav();
 		const account = useAccountActions();
+
 		return {
 			args,
 			data,

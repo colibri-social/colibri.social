@@ -290,6 +290,7 @@ const appliesTo = (key: string, scope: ChannelPermissionScope) => {
 	if (!CHANNEL_SCOPED_PERMISSIONS.includes(key)) return false;
 	if (scope === "text") return !key.startsWith("voice.");
 	if (scope === "voice") return !TEXT_ONLY.has(key);
+
 	return true;
 };
 
@@ -322,12 +323,18 @@ export const togglePermission = (
 	on: boolean,
 ) => {
 	const rest = value.filter((entry) => entry !== key);
+
 	return on ? [...rest, key] : rest;
 };
 
 export const RolePermissionList = (props: RolePermissionListProps) => {
-	const granted = (key: string) => props.value.includes(key);
-	const allowed = (key: string) => props.canGrant?.(key) ?? true;
+	const granted = (key: string) => {
+		return props.value.includes(key);
+	};
+
+	const allowed = (key: string) => {
+		return props.canGrant?.(key) ?? true;
+	};
 
 	return (
 		<div

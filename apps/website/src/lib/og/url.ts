@@ -33,5 +33,6 @@ const pathFor = (image: OgImage) => {
 
 export const ogImageFor = (image: OgImage, site?: URL | string) => {
 	const path = pathFor(image);
+
 	return site ? new URL(path, site).toString() : path;
 };

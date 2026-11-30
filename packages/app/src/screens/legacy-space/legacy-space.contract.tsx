@@ -25,9 +25,12 @@ export type LegacySpaceArgs = { did: string };
 const movedFrom = (
 	community: Pick<CommunityView, "did" | "migratedFrom">,
 	legacy: string,
-) =>
-	community.did === legacy ||
-	community.migratedFrom?.startsWith(`at://${legacy}/`) === true;
+) => {
+	return (
+		community.did === legacy ||
+		community.migratedFrom?.startsWith(`at://${legacy}/`) === true
+	);
+};
 
 const variantOf = (
 	entry: LegacyCommunityView,
@@ -37,6 +40,7 @@ const variantOf = (
 	if (isLegacyMigrating(entry)) return "moving";
 	if (entry.progress?.failed) return "failed";
 	if (!entry.viewerIsAdmin) return "waiting";
+
 	return reviewing ? "review" : "migratable";
 };
 
@@ -44,12 +48,14 @@ const migrateFailureCopy = (thrown: unknown) => {
 	const code = classifyThrown(thrown, {
 		method: "social.colibri.beta.community.migrate",
 	}).code;
+
 	if (code === "AlreadyExists") {
 		return {
 			title: "It already moved to Spaces",
 			description: "Look for it in your Spaces.",
 		};
 	}
+
 	return describeError(thrown);
 };
 
@@ -61,13 +67,22 @@ export const legacySpace = defineContract({
 		const [reviewing, setReviewing] = createSignal(false);
 		const [busy, setBusy] = createSignal(false);
 		const [lastSeen, setLastSeen] = createSignal<LegacyCommunityView>();
-		const live = () => data.legacy.byDid(args.did);
+
+		const live = () => {
+			return data.legacy.byDid(args.did);
+		};
+
 		const entry = (): LegacyCommunityView | undefined => {
 			const current = live();
+
 			if (current) return current;
+
 			const previous = lastSeen();
+
 			if (!previous || !isLegacyMigrating(previous)) return undefined;
+
 			const total = previous.progress?.total ?? 0;
+
 			return {
 				...previous,
 				progress: {
@@ -77,8 +92,10 @@ export const legacySpace = defineContract({
 				},
 			};
 		};
+
 		const variant = () => {
 			const current = entry();
+
 			return current ? variantOf(current, reviewing()) : undefined;
 		};
 
@@ -87,16 +104,22 @@ export const legacySpace = defineContract({
 		};
 
 		let opened = false;
+
 		createEffect(() => {
 			const current = live();
+
 			if (current) {
 				setLastSeen(current);
+
 				return;
 			}
+
 			const moved = data.communities
 				.value()
 				?.find((community) => movedFrom(community, args.did));
+
 			if (!lastSeen() || !moved || opened) return;
+
 			opened = true;
 			toast.success(`${moved.name} is on Spaces now`);
 			stack.setRoot({ tab: "spaces", space: spaceKey(moved) });
@@ -105,8 +128,11 @@ export const legacySpace = defineContract({
 
 		const migrate = async () => {
 			const current = entry();
+
 			if (!current || busy()) return;
+
 			setBusy(true);
+
 			try {
 				await data.legacy.migrate(current.did as Did);
 				setReviewing(false);
@@ -114,7 +140,9 @@ export const legacySpace = defineContract({
 				log.warn("starting a move failed", {
 					code: classifyThrown(thrown).code,
 				});
+
 				const copy = migrateFailureCopy(thrown);
+
 				toast.error(copy.title, { description: copy.description });
 			} finally {
 				setBusy(false);
@@ -123,16 +151,23 @@ export const legacySpace = defineContract({
 
 		const dismiss = async () => {
 			const current = entry();
+
 			if (!current || busy()) return;
+
 			setBusy(true);
+
 			const saved = await data.legacy.dismiss(current.did as Did);
+
 			setBusy(false);
+
 			if (!saved) {
 				toast.error("Colibri couldn't remove it", {
 					description: "Give it another try in a moment.",
 				});
+
 				return;
 			}
+
 			stack.pop();
 		};
 
@@ -146,10 +181,13 @@ export const legacySpace = defineContract({
 			migrate,
 			retry: () => {
 				const current = entry();
+
 				if (current && isLegacyBlocked(current)) {
 					void data.legacy.refresh();
+
 					return;
 				}
+
 				void migrate();
 			},
 			dismiss,

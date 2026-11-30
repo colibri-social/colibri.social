@@ -44,10 +44,13 @@ export async function createRnnoiseNode(
 
 	node.port.onmessage = (event) => {
 		const data = event.data;
+
 		if (data?.type === "speaking") {
 			options.onSpeaking?.(Boolean(data.value));
+
 			return;
 		}
+
 		if (data?.type === "error") {
 			log.warn("RNNoise worklet failed to start", {
 				code: classifyThrown(new Error(String(data.message))).code,

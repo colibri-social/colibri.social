@@ -42,12 +42,13 @@ const buildFan = (
 	axis: number,
 	forward: number,
 	maxBlur: number,
-): FanCopy[] =>
-	Array.from({ length: count }, (_, index) => {
+): FanCopy[] => {
+	return Array.from({ length: count }, (_, index) => {
 		const u = (1 - Math.cos((Math.PI * index) / (count - 1))) / 2;
 		const length = Math.cos(u * Math.PI);
 		const lean = u * forward;
 		const velocity = Math.sin(u * Math.PI);
+
 		return {
 			transform: `rotateZ(${(lean - axis).toFixed(2)}deg) scale(1, ${length.toFixed(3)}) rotateZ(${axis}deg)`,
 			opacity: (0.05 + 0.15 * Math.abs(length) ** 1.5).toFixed(3),
@@ -55,11 +56,14 @@ const buildFan = (
 			delay: `${(-index * 0.083).toFixed(3)}s`,
 		};
 	});
+};
 
-const fanFor = (counts: { near: number; far: number }) => ({
-	near: buildFan(counts.near, NEAR_AXIS, -FORWARD_ANGLE, SMEAR),
-	far: buildFan(counts.far, FAR_AXIS, -(FORWARD_ANGLE - 5), SMEAR * 1.15),
-});
+const fanFor = (counts: { near: number; far: number }) => {
+	return {
+		near: buildFan(counts.near, NEAR_AXIS, -FORWARD_ANGLE, SMEAR),
+		far: buildFan(counts.far, FAR_AXIS, -(FORWARD_ANGLE - 5), SMEAR * 1.15),
+	};
+};
 
 const FANS = { full: fanFor(FULL_FAN), small: fanFor(SMALL_FAN) };
 
@@ -78,8 +82,14 @@ export type HummingbirdProps = {
 
 export const Hummingbird = (props: HummingbirdProps) => {
 	const uid = createUniqueId();
-	const size = () => props.size ?? 240;
-	const fan = () => (size() < SMALL_FAN_BELOW ? FANS.small : FANS.full);
+
+	const size = () => {
+		return props.size ?? 240;
+	};
+
+	const fan = () => {
+		return size() < SMALL_FAN_BELOW ? FANS.small : FANS.full;
+	};
 
 	const [hop, setHop] = createSignal({ x: 0, y: 0 });
 	const [startled, setStartled] = createSignal(false);
@@ -89,17 +99,22 @@ export const Hummingbird = (props: HummingbirdProps) => {
 
 	onMount(() => {
 		if (!props.dart) return;
+
 		let timer: ReturnType<typeof setTimeout>;
+
 		const next = () => {
 			if (!reducedMotionActive() && appActive()) {
 				const range = props.dartRange ?? DEFAULT_DART_RANGE;
+
 				setHop({
 					x: (Math.random() - 0.5) * range.x,
 					y: (Math.random() - 0.5) * range.y,
 				});
 			}
+
 			timer = setTimeout(next, DART_MIN_GAP + Math.random() * DART_EXTRA_GAP);
 		};
+
 		timer = setTimeout(next, DART_FIRST_DELAY);
 		onCleanup(() => clearTimeout(timer));
 	});
@@ -108,33 +123,48 @@ export const Hummingbird = (props: HummingbirdProps) => {
 
 	const startle = (event: PointerEvent) => {
 		if (!props.poke || reducedMotionActive()) return;
+
 		const box = rig?.getBoundingClientRect();
+
 		if (!box) return;
+
 		const dx = event.clientX - (box.left + box.width / 2);
 		const dy = event.clientY - (box.top + box.height / 2);
 		const distance = Math.hypot(dx, dy) || 1;
+
 		setHop({
 			x: (-dx / distance) * POKE_DISTANCE,
 			y: (-dy / distance) * POKE_DISTANCE,
 		});
+
 		setStartled(true);
 		clearTimeout(startleTimer);
 		startleTimer = setTimeout(() => setStartled(false), POKE_DURATION);
 	};
 
-	const tempo = () =>
-		(props.tempo ?? TEMPO) * (startled() ? POKE_TEMPO_FACTOR : 1);
+	const tempo = () => {
+		return (props.tempo ?? TEMPO) * (startled() ? POKE_TEMPO_FACTOR : 1);
+	};
 
-	const paused = () => props.paused || !appActive();
-	const stalled = () => paused() || props.frozen;
-	const hopTransform = () =>
-		reducedMotionActive()
+	const paused = () => {
+		return props.paused || !appActive();
+	};
+
+	const stalled = () => {
+		return paused() || props.frozen;
+	};
+
+	const hopTransform = () => {
+		return reducedMotionActive()
 			? "translate(0px, 0px)"
 			: `translate(${hop().x}px, ${hop().y}px)`;
+	};
 
 	const layer = "absolute inset-0 h-full w-full overflow-visible";
+
 	const wing =
 		"will-change-transform motion-reduce:opacity-100 motion-reduce:blur-none reduced-motion:opacity-100 reduced-motion:blur-none";
+
 	const fanClass =
 		"hb-fan will-change-[opacity] motion-reduce:hidden reduced-motion:hidden";
 

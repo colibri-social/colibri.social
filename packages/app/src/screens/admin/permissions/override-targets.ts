@@ -31,6 +31,7 @@ export const createOverrideTargets = (
 		if (key.startsWith("role:")) {
 			const rkey = key.slice("role:".length);
 			const role = roles().find((entry) => entry.rkey === rkey);
+
 			if (!role || !isVisibleRole(role)) return undefined;
 
 			return {

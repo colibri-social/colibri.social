@@ -17,6 +17,7 @@ export type NotificationContent = {
 const kindLabel = (view: NotificationView): string | undefined => {
 	if (view.kind === "reply") return "Replied to you";
 	if (view.kind !== "mention") return undefined;
+
 	return view.mentionRole ? `Mentioned @${view.mentionRole}` : "Mentioned you";
 };
 
@@ -26,8 +27,10 @@ export const describeNotification = (
 ): NotificationContent => {
 	const community = data.spaceByKey(view.community);
 	const space = community ? data.space(community) : undefined;
+
 	const channelName =
 		space?.channelBySlug(skeyOf(view.channel))?.name ?? skeyOf(view.channel);
+
 	const threadName = view.thread
 		? (view.threadName ??
 			data
@@ -35,11 +38,14 @@ export const describeNotification = (
 				.value()
 				?.find((thread) => thread.space === view.thread)?.name)
 		: undefined;
+
 	const location = view.thread
 		? (threadName ?? `Thread in #${channelName}`)
 		: `#${channelName}`;
+
 	const place = community?.name ? `${community.name} › ${location}` : location;
 	const label = kindLabel(view);
+
 	return {
 		authorName: displayNameOf(
 			view.author,

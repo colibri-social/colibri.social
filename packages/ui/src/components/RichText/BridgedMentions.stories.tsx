@@ -9,6 +9,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const KNOWN: Record<string, string> = {
@@ -19,6 +20,7 @@ const bridged: RichTextResolvers = {
 	bridgePlatformName: (platform) => (platform === "chat" ? "Chat" : platform),
 	bridgedMember: ({ registration, remoteId }) => {
 		const name = KNOWN[`${registration} ${remoteId}`];
+
 		return name ? { did: `${registration} ${remoteId}`, name } : undefined;
 	},
 	plainUnresolvedMentions: true,
@@ -61,10 +63,12 @@ export const ResolvedAndUnresolved: Story = {
 		</p>
 	),
 	play: async ({ canvasElement }) => {
-		const at = (name: string) =>
-			canvasElement.querySelector<HTMLElement>(
+		const at = (name: string) => {
+			return canvasElement.querySelector<HTMLElement>(
 				`[data-case='${name}'] [data-facet-type]`,
 			);
+		};
+
 		await expect(at("resolved")).toHaveTextContent("@Robin");
 		await expect(at("resolved")).toHaveAttribute("data-chip");
 		await expect(at("resolved")).toHaveAttribute("title", "On Chat");
@@ -74,6 +78,7 @@ export const ResolvedAndUnresolved: Story = {
 		await expect(at("unknown-did")).not.toHaveAttribute("data-chip");
 		await expect(at("legacy")).toHaveAttribute("data-chip");
 		await expect(at("legacy")).toHaveTextContent("@Sam");
+
 		await expect(at("legacy-did")).toHaveAttribute(
 			"data-mention-kind",
 			"unknown",

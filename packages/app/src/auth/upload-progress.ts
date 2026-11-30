@@ -65,7 +65,9 @@ export const xhrFetch = async (
 	return new Promise<Response>((resolve, reject) => {
 		const xhr = new XMLHttpRequest();
 
-		const onAbort = () => xhr.abort();
+		const onAbort = () => {
+			return xhr.abort();
+		};
 
 		const settle = () => {
 			signal?.removeEventListener("abort", onAbort);
@@ -117,6 +119,7 @@ export const xhrFetch = async (
 
 		xhr.onabort = () => {
 			settle();
+
 			reject(
 				signal?.aborted
 					? abortReasonOf(signal)

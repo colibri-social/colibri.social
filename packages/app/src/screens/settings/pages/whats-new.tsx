@@ -12,10 +12,12 @@ export default function WhatsNewPage(props: {
 	platform: Platform;
 	notes?: readonly ReleaseNoteSummary[];
 }) {
-	const notes = () =>
-		(
+	const notes = () => {
+		return (
 			props.notes ??
 			releaseNotesFor(APP_RELEASE_NOTES, currentReleasePlatform())
 		).map(releaseNoteView);
+	};
+
 	return <WhatsNewSettings notes={notes()} historyHref={RELEASE_HISTORY_URL} />;
 }

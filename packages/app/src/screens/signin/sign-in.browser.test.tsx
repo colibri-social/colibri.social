@@ -43,6 +43,7 @@ const stubResolve = (did: string | undefined) => {
 					? Response.json({ did })
 					: Response.json({ error: "InvalidRequest" }, { status: 400 });
 			}
+
 			return Response.json({ actors: [] });
 		}),
 	);
@@ -64,10 +65,14 @@ const mount = async (
 	const fake: FakeClientState = { calls: [], ...state };
 	const { load } = fakeClient(fake);
 	const host = document.createElement("div");
+
 	document.body.append(host);
+
 	let auth!: Auth;
+
 	const stop = createRoot((disposeRoot) => {
 		auth = createAuth({ native: false, loadClient: load, ...options });
+
 		const unmount = render(
 			() => (
 				<Providers>
@@ -84,20 +89,24 @@ const mount = async (
 			),
 			host,
 		);
+
 		return () => {
 			unmount();
 			disposeRoot();
 		};
 	});
+
 	dispose = stop;
 	await auth.init();
+
 	return { auth, fake };
 };
 
-const screenOf = () =>
-	document
+const screenOf = () => {
+	return document
 		.querySelector("[data-onboarding-screen]")
 		?.getAttribute("data-onboarding-screen");
+};
 
 describe("sign-in", () => {
 	it("walks from welcome to the sign-in form and moves the address to the sign-in path", async () => {
@@ -105,13 +114,17 @@ describe("sign-in", () => {
 		await mount({});
 		await expect.poll(screenOf).toBe("welcome");
 		expect(location.pathname).toBe("/app/login");
+
 		expect(sessionStorage.getItem("colibri:return-to")).toBe(
 			"/app/c/did:plc:space",
 		);
+
 		await expect.element(page.getByText("Beta", { exact: true })).toBeVisible();
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await expect.poll(screenOf).toBe("sign-in");
+
 		const login = page.getByRole("button", { name: "Log in" });
+
 		await expect.element(login).toBeDisabled();
 	});
 
@@ -120,13 +133,17 @@ describe("sign-in", () => {
 		await mount({});
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await userEvent.type(page.getByRole("combobox"), "nobody.example{Enter}");
+
 		await expect
 			.element(page.getByText(/We couldn't find that username/))
 			.toBeVisible();
+
 		const text =
 			document.querySelector("[data-sign-in-error]")?.textContent ?? "";
+
 		expect(text).not.toMatch(/handle|DID|PDS|OAuth|AppView/i);
 		await userEvent.type(page.getByRole("combobox"), "x");
+
 		await expect
 			.poll(() => document.querySelector("[data-sign-in-error]"))
 			.toBeNull();
@@ -134,15 +151,20 @@ describe("sign-in", () => {
 
 	it("shows the button as busy while handing off", async () => {
 		stubResolve(DID);
+
 		const { fake } = await mount({});
+
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await userEvent.type(page.getByRole("combobox"), "alice.example{Enter}");
+
 		await expect
 			.poll(() => fake.calls.some((call) => call.method === "signIn"))
 			.toBe(true);
+
 		const button = document.querySelector<HTMLButtonElement>(
 			"button[type='submit']",
 		);
+
 		expect(
 			button?.getAttribute("aria-busy") === "true" ||
 				button?.disabled === true ||
@@ -154,6 +176,7 @@ describe("sign-in", () => {
 		await mount({});
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await expect.poll(screenOf).toBe("sign-in");
+
 		expect(
 			[...document.querySelectorAll("button")].some(
 				(button) => button.textContent?.trim() === "Create account",
@@ -163,20 +186,25 @@ describe("sign-in", () => {
 
 	it("starts sign-up on the configured server", async () => {
 		const checkSignup = vi.fn(async () => true);
+
 		const { fake } = await mount(
 			{},
 			{ signupPds: "https://pds.example", checkSignup },
 		);
+
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await userEvent.click(page.getByRole("button", { name: "Create account" }));
 		await expect.poll(screenOf).toBe("create-account");
+
 		await expect
 			.element(
 				page.getByRole("heading", { name: "Create an account on pds.example" }),
 			)
 			.toBeVisible();
+
 		await userEvent.click(page.getByRole("button", { name: "Open browser" }));
 		expect(checkSignup).toHaveBeenCalledWith("https://pds.example");
+
 		await expect
 			.poll(() => fake.calls.find((call) => call.method === "signIn"))
 			.toMatchObject({
@@ -190,11 +218,17 @@ describe("sign-in", () => {
 			{},
 			{ signupPds: "https://pds.example", checkSignup: async () => false },
 		);
+
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await userEvent.click(page.getByRole("button", { name: "Create account" }));
 		await userEvent.click(page.getByRole("button", { name: "Open browser" }));
-		const errorText = () =>
-			document.querySelector("[data-create-account-error]")?.textContent ?? "";
+
+		const errorText = () => {
+			return (
+				document.querySelector("[data-create-account-error]")?.textContent ?? ""
+			);
+		};
+
 		await expect.poll(errorText).toContain("Sign-up isn't available right now");
 		expect(errorText()).not.toMatch(/pds|oauth|prompt|server|metadata/i);
 		expect(fake.calls.some((call) => call.method === "signIn")).toBe(false);
@@ -207,16 +241,19 @@ describe("sign-in", () => {
 			{ stored: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await expect.element(page.getByTestId("signed-in")).toMatchTextContent(DID);
 		expect(screenOf()).toBeUndefined();
 	});
 
 	it("opens the app from this device when the saved sign-in can't load", async () => {
 		history.replaceState(null, "", "/app/inbox");
+
 		await mount(
 			{ restoreError: new ColibriError({ code: "Offline" }) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await expect.element(page.getByTestId("signed-in")).toMatchTextContent(DID);
 		expect(screenOf()).toBeUndefined();
 		expect(location.pathname).toBe("/app/inbox");
@@ -225,11 +262,15 @@ describe("sign-in", () => {
 	it("shows the launch screen while starting, then a retry when starting hangs", async () => {
 		const { client } = fakeClient({ calls: [], stored: fakeSession(DID) });
 		let attempts = 0;
+
 		const loadClient: LoadOAuthClient = async () => {
 			attempts += 1;
+
 			if (attempts > 1) return client;
+
 			return { ...client, init: () => new Promise<never>(() => {}) };
 		};
+
 		const mounting = mount(
 			{},
 			{
@@ -238,22 +279,27 @@ describe("sign-in", () => {
 				storage: memoryStorage({ sub: DID }),
 			},
 		);
+
 		expect(document.querySelector("[data-launch-screen]")).not.toBeNull();
 		await mounting;
 		expect(document.querySelector("[data-launch-screen]")).toBeNull();
+
 		await expect
 			.element(page.getByText("Colibri can't connect right now"))
 			.toBeVisible();
+
 		await userEvent.click(page.getByRole("button", { name: "Try again" }));
 		await expect.element(page.getByTestId("signed-in")).toMatchTextContent(DID);
 	});
 
 	it("sends an expired session back to sign-in and remembers where it was", async () => {
 		history.replaceState(null, "", "/app/inbox");
+
 		const { auth } = await mount(
 			{ stored: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await expect.element(page.getByTestId("signed-in")).toBeVisible();
 		auth.onAuthFailure("ExpiredToken");
 		await expect.poll(screenOf).toBe("sign-in");
@@ -268,13 +314,17 @@ describe("sign-in", () => {
 			{ stored: fakeSession(DID, "atproto") },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await expect.poll(screenOf).toBe("reapprove");
+
 		await expect
 			.element(
 				page.getByRole("heading", { name: "Colibri needs a quick approval" }),
 			)
 			.toBeVisible();
+
 		await userEvent.click(page.getByRole("button", { name: "Continue" }));
+
 		await expect
 			.poll(() => fake.calls.find((call) => call.method === "signIn")?.input)
 			.toBe(DID);
@@ -284,6 +334,7 @@ describe("sign-in", () => {
 		const scope = expandedScope({
 			omitMethods: ["social.colibri.beta.emoji.getCatalog"],
 		});
+
 		const { fake } = await mount(
 			{ stored: fakeSession(DID, scope) },
 			{
@@ -291,16 +342,22 @@ describe("sign-in", () => {
 				resumeEnvironment: null,
 			},
 		);
+
 		await expect.element(page.getByTestId("signed-in")).toBeVisible();
 		expect(screenOf()).toBeUndefined();
+
 		const notice = page.getByRole("status").filter({
 			hasText: "Colibri needs one more permission for custom emoji.",
 		});
+
 		await expect.element(notice).toBeVisible();
+
 		const slot = document.querySelector("[data-permission-notice-slot]");
+
 		expect(slot?.hasAttribute("inert")).toBe(false);
 		stubResolve(DID);
 		await userEvent.click(page.getByRole("button", { name: "Review" }));
+
 		await expect
 			.poll(() => fake.calls.find((call) => call.method === "signIn")?.input)
 			.toBe(DID);
@@ -310,7 +367,9 @@ describe("sign-in", () => {
 		const scope = expandedScope({
 			omitMethods: ["social.colibri.beta.emoji.getCatalog"],
 		});
+
 		setOnboardingActive(true);
+
 		try {
 			await mount(
 				{ stored: fakeSession(DID, scope) },
@@ -319,9 +378,13 @@ describe("sign-in", () => {
 					resumeEnvironment: null,
 				},
 			);
+
 			await expect.element(page.getByTestId("signed-in")).toBeVisible();
-			const slot = () =>
-				document.querySelector("[data-permission-notice-slot]");
+
+			const slot = () => {
+				return document.querySelector("[data-permission-notice-slot]");
+			};
+
 			await expect.poll(() => slot()?.hasAttribute("inert")).toBe(true);
 			setOnboardingActive(false);
 			await expect.poll(() => slot()?.hasAttribute("inert")).toBe(false);
@@ -334,6 +397,7 @@ describe("sign-in", () => {
 		const scope = expandedScope({
 			omitMethods: ["social.colibri.beta.emoji.getCatalog"],
 		});
+
 		await mount(
 			{ stored: fakeSession(DID, scope) },
 			{
@@ -341,7 +405,9 @@ describe("sign-in", () => {
 				resumeEnvironment: null,
 			},
 		);
+
 		await userEvent.click(page.getByRole("button", { name: "Dismiss" }));
+
 		await expect
 			.poll(() =>
 				document
@@ -349,6 +415,7 @@ describe("sign-in", () => {
 					?.hasAttribute("inert"),
 			)
 			.toBe(true);
+
 		await expect.element(page.getByTestId("signed-in")).toBeVisible();
 	});
 
@@ -356,6 +423,7 @@ describe("sign-in", () => {
 		const scope = expandedScope({
 			omitSets: ["social.colibri.beta.permissionMessaging"],
 		});
+
 		await mount(
 			{ stored: fakeSession(DID, scope) },
 			{
@@ -363,6 +431,7 @@ describe("sign-in", () => {
 				resumeEnvironment: null,
 			},
 		);
+
 		await expect.poll(screenOf).toBe("reapprove");
 		expect(document.querySelector("[data-testid='signed-in']")).toBeNull();
 		expect(document.querySelector("[data-permission-notice]")).toBeNull();
@@ -370,7 +439,9 @@ describe("sign-in", () => {
 
 	it("waits for the browser where the native sheet isn't available", async () => {
 		stubResolve(DID);
+
 		const openBrowser = vi.fn();
+
 		await mount(
 			{},
 			{
@@ -381,6 +452,7 @@ describe("sign-in", () => {
 				},
 			},
 		);
+
 		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
 		await userEvent.type(page.getByRole("combobox"), "alice.example{Enter}");
 		await expect.poll(screenOf).toBe("browser");
@@ -395,12 +467,15 @@ describe("sign-in", () => {
 	it("uses the split layout on desktop", async () => {
 		await mount({}, { platform: "desktop" });
 		await expect.poll(screenOf).toBe("welcome");
+
 		expect(
 			document.querySelector("[data-onboarding][data-platform='desktop']"),
 		).not.toBeNull();
+
 		const steps = [...document.querySelectorAll("[data-onboarding-step]")].map(
 			(step) => step.getAttribute("data-onboarding-step"),
 		);
+
 		expect(steps).toEqual(["welcome", "sign-in"]);
 	});
 });

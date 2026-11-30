@@ -7,7 +7,9 @@ describe("keepUnchanged", () => {
 			{ space: "a", name: "one", viewer: { hasUnread: false } },
 			{ space: "b", name: "two", viewer: { hasUnread: true } },
 		];
+
 		const next = structuredClone(previous);
+
 		expect(keepUnchanged(previous, next)).toBe(previous);
 	});
 
@@ -16,11 +18,14 @@ describe("keepUnchanged", () => {
 			{ space: "a", name: "one" },
 			{ space: "b", name: "two" },
 		];
+
 		const next = [
 			{ space: "a", name: "one" },
 			{ space: "b", name: "renamed" },
 		];
+
 		const merged = keepUnchanged(previous, next);
+
 		expect(merged).not.toBe(previous);
 		expect(merged[0]).toBe(previous[0]);
 		expect(merged[1]).toEqual({ space: "b", name: "renamed" });
@@ -29,10 +34,12 @@ describe("keepUnchanged", () => {
 	it("matches rows by identity when they move or arrive", () => {
 		const first = { did: "did:plc:a", roles: ["x"] };
 		const second = { did: "did:plc:b", roles: [] };
+
 		const merged = keepUnchanged(
 			[first, second],
 			[{ did: "did:plc:c", roles: [] }, { ...second }, { ...first }],
 		);
+
 		expect(merged[1]).toBe(second);
 		expect(merged[2]).toBe(first);
 		expect(merged[0]).toEqual({ did: "did:plc:c", roles: [] });
@@ -40,10 +47,12 @@ describe("keepUnchanged", () => {
 
 	it("matches members by their actor", () => {
 		const member = { actor: { did: "did:plc:a", handle: "a" }, roles: [] };
+
 		const merged = keepUnchanged(
 			[member],
 			[{ actor: { did: "did:plc:a", handle: "a" }, roles: [] }],
 		);
+
 		expect(merged).toEqual([member]);
 		expect(merged[0]).toBe(member);
 	});
@@ -51,6 +60,7 @@ describe("keepUnchanged", () => {
 	it("keeps nested arrays that did not change", () => {
 		const channels = [{ space: "c1" }, { space: "c2" }];
 		const previous = [{ rkey: "cat", name: "General", channels }];
+
 		const next = [
 			{
 				rkey: "cat",
@@ -58,7 +68,9 @@ describe("keepUnchanged", () => {
 				channels: [{ space: "c1" }, { space: "c2" }],
 			},
 		];
+
 		const merged = keepUnchanged(previous, next);
+
 		expect(merged[0]?.name).toBe("Renamed");
 		expect(merged[0]?.channels).toBe(channels);
 	});
@@ -68,7 +80,9 @@ describe("keepUnchanged", () => {
 			name: string;
 			description?: string;
 		};
+
 		const merged = keepUnchanged(previous, { name: "a" });
+
 		expect(merged).toEqual({ name: "a" });
 	});
 });

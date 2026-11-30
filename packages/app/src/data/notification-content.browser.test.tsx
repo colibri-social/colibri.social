@@ -5,18 +5,19 @@ import type { NotificationView } from "./types";
 const COMMUNITY = "did:plc:communityxxxxxxxxxxxxxxxxxxx";
 const CHANNEL = `at://${COMMUNITY}/social.colibri.beta.channel.text/3lkchannelaaaa`;
 
-const dataWithNickname = (nickname: string) =>
-	({
+const dataWithNickname = (nickname: string) => {
+	return {
 		spaceByKey: () => ({ name: "Protocol Nerds" }),
 		space: () => ({
 			channelBySlug: () => ({ name: "general" }),
 			memberByDid: () => ({ nickname }),
 		}),
 		threadsOf: () => ({ value: () => [] }),
-	}) as unknown as Parameters<typeof describeNotification>[0];
+	} as unknown as Parameters<typeof describeNotification>[0];
+};
 
-const view = (author: Partial<NotificationView["author"]>) =>
-	({
+const view = (author: Partial<NotificationView["author"]>) => {
+	return {
 		id: "1",
 		kind: "mention",
 		author: {
@@ -30,7 +31,8 @@ const view = (author: Partial<NotificationView["author"]>) =>
 		channel: CHANNEL,
 		community: COMMUNITY,
 		indexedAt: "2026-10-18T00:00:00.000Z",
-	}) as unknown as NotificationView;
+	} as unknown as NotificationView;
+};
 
 describe("describeNotification", () => {
 	it("uses the bridged author's name over the community's nickname", () => {
@@ -44,6 +46,7 @@ describe("describeNotification", () => {
 				},
 			}),
 		);
+
 		expect(content.authorName).toBe("Remote Ruth");
 	});
 
@@ -52,6 +55,7 @@ describe("describeNotification", () => {
 			dataWithNickname("Ruthie"),
 			view({ displayName: "Ruth" }),
 		);
+
 		expect(content.authorName).toBe("Ruthie");
 	});
 });

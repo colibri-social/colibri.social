@@ -4,14 +4,15 @@ import { indexThreadAnchors, threadAnchorKey } from "./thread-anchors";
 
 const CHANNEL =
 	"at://did:plc:space/space/social.colibri.beta.channel.text/dev" as SpaceRef;
+
 const OTHER =
 	"at://did:plc:space/space/social.colibri.beta.channel.text/general" as SpaceRef;
 
 const listed = (
 	name: string,
 	anchor?: { space: SpaceRef; did: string; rkey: string },
-): ThreadView =>
-	({
+): ThreadView => {
+	return {
 		space: `at://did:plc:space/space/social.colibri.beta.channel.thread/${name}`,
 		channel: CHANNEL,
 		community: "did:plc:space",
@@ -23,7 +24,8 @@ const listed = (
 		messageCount: 1,
 		participants: [],
 		viewer: { canRead: true, canPost: true, following: false, muted: false },
-	}) as unknown as ThreadView;
+	} as unknown as ThreadView;
+};
 
 describe("indexThreadAnchors", () => {
 	it("keys list-shaped threads by anchor author and rkey", () => {
@@ -32,7 +34,9 @@ describe("indexThreadAnchors", () => {
 			did: "did:plc:alice",
 			rkey: "3abc",
 		});
+
 		const map = indexThreadAnchors([thread], CHANNEL);
+
 		expect(thread.anchorMessage).toBeUndefined();
 		expect(map.get(threadAnchorKey("did:plc:alice", "3abc"))).toBe(thread);
 		expect(map.get(threadAnchorKey("did:plc:bob", "3abc"))).toBeUndefined();
@@ -44,7 +48,9 @@ describe("indexThreadAnchors", () => {
 			did: "did:plc:alice",
 			rkey: "3abc",
 		});
+
 		const scratch = listed("scratch");
+
 		expect(indexThreadAnchors([moved, scratch], CHANNEL).size).toBe(0);
 	});
 
@@ -54,6 +60,7 @@ describe("indexThreadAnchors", () => {
 			did: "did:plc:alice",
 			rkey: "3abc",
 		});
+
 		expect(indexThreadAnchors([thread], undefined).size).toBe(0);
 	});
 });

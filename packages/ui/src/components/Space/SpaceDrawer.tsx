@@ -35,28 +35,44 @@ export type SpaceDrawerProps = SpaceContextMenuActions & {
 };
 
 export const SpaceDrawer = (props: SpaceDrawerProps) => {
-	const run = (action?: () => void) => () => {
-		props.onOpenChange(false);
-		action?.();
+	const run = (action?: () => void) => {
+		return () => {
+			props.onOpenChange(false);
+			action?.();
+		};
 	};
-	const tileCount = () =>
-		[
+
+	const tileCount = () => {
+		return [
 			props.onInvite,
 			props.onOpenNotificationSettings,
 			props.onOpenSettings,
 		].filter(Boolean).length;
-	const hasTiles = () => tileCount() > 1;
-	const loneTile = () => tileCount() === 1;
-	const notificationRow = () =>
-		loneTile() && !!props.onOpenNotificationSettings;
-	const hasNotifications = () =>
-		!!(props.onMarkAsRead || props.onMutedChange || notificationRow());
-	const hasChannels = () =>
-		!!(
+	};
+
+	const hasTiles = () => {
+		return tileCount() > 1;
+	};
+
+	const loneTile = () => {
+		return tileCount() === 1;
+	};
+
+	const notificationRow = () => {
+		return loneTile() && !!props.onOpenNotificationSettings;
+	};
+
+	const hasNotifications = () => {
+		return !!(props.onMarkAsRead || props.onMutedChange || notificationRow());
+	};
+
+	const hasChannels = () => {
+		return !!(
 			props.onCreateChannel ||
 			props.onCreateCategory ||
 			props.onReorderChannels
 		);
+	};
 
 	return (
 		<Drawer

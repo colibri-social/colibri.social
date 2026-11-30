@@ -34,8 +34,9 @@ const ARROW_SIZE = 14;
 let lastClosedAt = Number.NEGATIVE_INFINITY;
 let openCount = 0;
 
-const isWarm = () =>
-	openCount > 0 || performance.now() - lastClosedAt < TOOLTIP_SKIP_DELAY;
+const isWarm = () => {
+	return openCount > 0 || performance.now() - lastClosedAt < TOOLTIP_SKIP_DELAY;
+};
 
 type TooltipState = {
 	instant: () => boolean;
@@ -68,15 +69,19 @@ export const Tooltip = (props: TooltipProps) => {
 	const [instant, setInstant] = createSignal(false);
 	const [hoverCapable, setHoverCapable] = createSignal(true);
 	const [focusSuppressed, setFocusSuppressed] = createSignal(false);
+
 	const [uncontrolledOpen, setUncontrolledOpen] = createSignal(
 		props.defaultOpen ?? false,
 	);
+
 	let pressed = false;
 	let counted = false;
 
 	const onOpenChange = (open: boolean) => {
 		if (open && pressed) return;
+
 		setUncontrolledOpen(open);
+
 		if (open && !counted) {
 			setInstant(isWarm());
 			counted = true;
@@ -86,11 +91,13 @@ export const Tooltip = (props: TooltipProps) => {
 			openCount = Math.max(0, openCount - 1);
 			lastClosedAt = performance.now();
 		}
+
 		props.onOpenChange?.(open);
 	};
 
 	onCleanup(() => {
 		if (!counted) return;
+
 		counted = false;
 		openCount = Math.max(0, openCount - 1);
 		lastClosedAt = performance.now();
@@ -131,8 +138,9 @@ export const Tooltip = (props: TooltipProps) => {
 
 const callUserHandler = (handler: unknown, event: Event) => {
 	if (typeof handler === "function") handler(event);
-	else if (Array.isArray(handler) && typeof handler[0] === "function")
+	else if (Array.isArray(handler) && typeof handler[0] === "function") {
 		handler[0](handler[1], event);
+	}
 };
 
 const TooltipTriggerImpl = (props: Record<string, unknown>) => {
@@ -142,14 +150,18 @@ const TooltipTriggerImpl = (props: Record<string, unknown>) => {
 		"onFocus",
 		"onBlur",
 	]);
+
 	const state = useContext(TooltipStateContext);
+
 	return (
 		<KobalteTooltip.Trigger
 			{...rest}
 			onPointerEnter={(event: PointerEvent) => {
 				state.setPressed(false);
 				state.setHoverCapable(isHoverPointer(event));
+
 				if (isHoverPointer(event)) state.setFocusSuppressed(false);
+
 				callUserHandler(local.onPointerEnter, event);
 			}}
 			onPointerDown={(event: PointerEvent) => {
@@ -159,6 +171,7 @@ const TooltipTriggerImpl = (props: Record<string, unknown>) => {
 			}}
 			onFocus={(event: FocusEvent) => {
 				if (focusFollowsNavigationKey()) state.setPressed(false);
+
 				state.setFocusSuppressed(!focusFollowsNavigationKey());
 				callUserHandler(local.onFocus, event);
 			}}
@@ -183,6 +196,7 @@ export type TooltipContentProps = {
 export const TooltipContent = (props: TooltipContentProps) => {
 	const [local, rest] = splitProps(props, ["class", "children", "arrow"]);
 	const state = useContext(TooltipStateContext);
+
 	return (
 		<KobalteTooltip.Portal>
 			<KobalteTooltip.Content

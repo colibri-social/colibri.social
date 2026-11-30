@@ -23,6 +23,7 @@ const headerAction =
 
 export const CategoryHeader = (props: CategoryHeaderProps) => {
 	const ripple = createRipple();
+
 	return (
 		<div
 			ref={(element) => props.ref?.(element)}
@@ -84,11 +85,16 @@ export type ChannelCategoryProps = Omit<
 export const ChannelCategory = (props: ChannelCategoryProps) => {
 	const listId = `category-${createUniqueId()}`;
 	const [inner, setInner] = createSignal(props.defaultCollapsed ?? false);
-	const collapsed = () => props.collapsed ?? inner();
+
+	const collapsed = () => {
+		return props.collapsed ?? inner();
+	};
+
 	const rows = createSlot(() => props.children);
 
 	const toggle = () => {
 		const next = !collapsed();
+
 		setInner(next);
 		props.onCollapsedChange?.(next);
 	};
@@ -102,18 +108,21 @@ export const ChannelCategory = (props: ChannelCategoryProps) => {
 			class={cx("flex w-full flex-col p-2", props.class)}
 		>
 			{(() => {
-				const header = () => (
-					<CategoryHeader
-						name={props.name}
-						collapsed={collapsed()}
-						onToggle={toggle}
-						onCreateChannel={props.onCreateChannel}
-						onOpenSettings={props.onOpenSettings}
-						controls={listId}
-						trailing={props.headerTrailing}
-						ref={(element) => props.headerRef?.(element)}
-					/>
-				);
+				const header = () => {
+					return (
+						<CategoryHeader
+							name={props.name}
+							collapsed={collapsed()}
+							onToggle={toggle}
+							onCreateChannel={props.onCreateChannel}
+							onOpenSettings={props.onOpenSettings}
+							controls={listId}
+							trailing={props.headerTrailing}
+							ref={(element) => props.headerRef?.(element)}
+						/>
+					);
+				};
+
 				return (
 					<Show when={props.wrapHeader} fallback={header()}>
 						{(wrap) => wrap()(header())}

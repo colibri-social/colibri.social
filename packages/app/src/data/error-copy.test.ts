@@ -16,6 +16,7 @@ describe("app error copy", () => {
 	it("stays free of technical jargon", () => {
 		for (const code of ALL_ERROR_CODES) {
 			const { title, description } = copyForCode(code);
+
 			expect(title, code).not.toMatch(JARGON);
 			expect(description ?? "", code).not.toMatch(JARGON);
 		}
@@ -29,6 +30,7 @@ describe("app error copy", () => {
 
 	it("uses the app catalog when describing errors", () => {
 		const copy = describeError(new ColibriError({ code: "NetworkFailed" }));
+
 		expect(copy.title).toBe("Can't connect right now");
 	});
 });

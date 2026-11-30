@@ -30,6 +30,7 @@ const meta = {
 } satisfies Meta<typeof RadioGroup>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
@@ -39,6 +40,7 @@ export const Playground: Story = {
 export const Selects: Story = {
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByLabelText("Voice"));
 		await expect(canvas.getByLabelText("Voice")).toBeChecked();
 		await expect(args.onChange).toHaveBeenLastCalledWith("voice");
@@ -49,6 +51,7 @@ export const ArrowKeys: Story = {
 	args: { defaultValue: "text" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		canvas.getByLabelText("Text").focus();
 		await userEvent.keyboard("{ArrowDown}");
 		await expect(canvas.getByLabelText("Voice")).toBeChecked();

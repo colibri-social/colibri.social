@@ -5,12 +5,16 @@ import { type DeveloperTarget, useModalPage } from "./desktop/page-header";
 
 export const AdminDeveloper = (props: { target?: DeveloperTarget }) => {
 	const page = useModalPage();
+
 	if (page) {
 		createEffect(() => page.developer(props.target));
 		onCleanup(() => page.developer(undefined));
+
 		return null;
 	}
+
 	const platform = usePlatform();
+
 	return (
 		<Show when={props.target}>
 			{(target) => (

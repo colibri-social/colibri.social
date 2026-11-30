@@ -222,51 +222,82 @@ export type SettingsIndexProps = {
 export const SettingsIndex = (props: SettingsIndexProps) => {
 	const header = createSlot(() => props.header);
 	const accountNotice = createSlot(() => props.accountNotice);
+
 	const [internalQuery, setInternalQuery] = createSignal(
 		props.defaultQuery ?? "",
 	);
-	const query = () => props.query ?? internalQuery();
+
+	const query = () => {
+		return props.query ?? internalQuery();
+	};
+
 	const setQuery = (next: string) => {
 		setInternalQuery(next);
 		props.onQueryChange?.(next);
 	};
-	const desktop = () => props.variant === "desktop";
-	const noticeAfter = (section: EntrySection) =>
-		section.label === ACCOUNT_SECTION &&
-		accountNotice.has() &&
-		query().trim() === "";
 
-	const present = (section: EntrySection) =>
-		section.entries.filter((id) => props.entries[id]);
+	const desktop = () => {
+		return props.variant === "desktop";
+	};
 
-	const visible = (list: EntrySection[]) =>
-		list
+	const noticeAfter = (section: EntrySection) => {
+		return (
+			section.label === ACCOUNT_SECTION &&
+			accountNotice.has() &&
+			query().trim() === ""
+		);
+	};
+
+	const present = (section: EntrySection) => {
+		return section.entries.filter((id) => props.entries[id]);
+	};
+
+	const visible = (list: EntrySection[]) => {
+		return list
 			.map((section) => ({ label: section.label, entries: present(section) }))
 			.filter((section) => section.entries.length > 0);
-	const mainSections = () => visible(SECTIONS);
-	const developerSections = () => visible([DEVELOPER_SECTION]);
+	};
+
+	const mainSections = () => {
+		return visible(SECTIONS);
+	};
+
+	const developerSections = () => {
+		return visible([DEVELOPER_SECTION]);
+	};
 
 	const { copied, copy } = createCopied();
 	const [copiedId, setCopiedId] = createSignal<SettingsEntryId>();
-	const select = (id: SettingsEntryId) => (event?: MouseEvent) => {
-		const entry = props.entries[id];
-		if (entry?.href && entry.onSelect) event?.preventDefault();
-		if (entry?.copyValue === undefined) {
-			entry?.onSelect?.();
-			return;
-		}
-		const anchor = event?.currentTarget as HTMLElement;
-		setCopiedId(id);
-		void copy(entry.copyValue, anchor).then((done) => {
-			if (!done) entry.onCopyFailed?.();
-		});
+
+	const select = (id: SettingsEntryId) => {
+		return (event?: MouseEvent) => {
+			const entry = props.entries[id];
+
+			if (entry?.href && entry.onSelect) event?.preventDefault();
+
+			if (entry?.copyValue === undefined) {
+				entry?.onSelect?.();
+
+				return;
+			}
+
+			const anchor = event?.currentTarget as HTMLElement;
+
+			setCopiedId(id);
+
+			void copy(entry.copyValue, anchor).then((done) => {
+				if (!done) entry.onCopyFailed?.();
+			});
+		};
 	};
-	const icon = (id: SettingsEntryId) =>
-		copied() && copiedId() === id ? (
+
+	const icon = (id: SettingsEntryId) => {
+		return copied() && copiedId() === id ? (
 			<CheckCircleIcon class="text-success" />
 		) : (
 			SETTINGS_ENTRY_INFO[id].icon()
 		);
+	};
 
 	return (
 		<SettingsSearch query={query()}>
@@ -383,22 +414,24 @@ const MobileSection = (props: {
 	entries: SettingsEntries;
 	select: (id: SettingsEntryId) => (event?: MouseEvent) => void;
 	icon: (id: SettingsEntryId) => JSX.Element;
-}) => (
-	<ListGroup label={props.section.label}>
-		<For each={props.section.entries}>
-			{(id) => (
-				<NavRow
-					icon={props.icon(id)}
-					label={SETTINGS_ENTRY_INFO[id].label}
-					keywords={SETTINGS_ENTRY_INFO[id].keywords}
-					href={props.entries[id]?.href}
-					external={props.entries[id]?.external}
-					onClick={props.select(id)}
-				/>
-			)}
-		</For>
-	</ListGroup>
-);
+}) => {
+	return (
+		<ListGroup label={props.section.label}>
+			<For each={props.section.entries}>
+				{(id) => (
+					<NavRow
+						icon={props.icon(id)}
+						label={SETTINGS_ENTRY_INFO[id].label}
+						keywords={SETTINGS_ENTRY_INFO[id].keywords}
+						href={props.entries[id]?.href}
+						external={props.entries[id]?.external}
+						onClick={props.select(id)}
+					/>
+				)}
+			</For>
+		</ListGroup>
+	);
+};
 
 const DesktopSection = (props: {
 	section: { label: string; entries: SettingsEntryId[] };
@@ -406,20 +439,22 @@ const DesktopSection = (props: {
 	active?: SettingsEntryId;
 	select: (id: SettingsEntryId) => (event?: MouseEvent) => void;
 	icon: (id: SettingsEntryId) => JSX.Element;
-}) => (
-	<SidebarNavSection label={props.section.label}>
-		<For each={props.section.entries}>
-			{(id) => (
-				<SidebarNavItem
-					icon={props.icon(id)}
-					label={SETTINGS_ENTRY_INFO[id].label}
-					keywords={SETTINGS_ENTRY_INFO[id].keywords}
-					href={props.entries[id]?.href}
-					external={props.entries[id]?.external}
-					active={props.active === id}
-					onClick={props.select(id)}
-				/>
-			)}
-		</For>
-	</SidebarNavSection>
-);
+}) => {
+	return (
+		<SidebarNavSection label={props.section.label}>
+			<For each={props.section.entries}>
+				{(id) => (
+					<SidebarNavItem
+						icon={props.icon(id)}
+						label={SETTINGS_ENTRY_INFO[id].label}
+						keywords={SETTINGS_ENTRY_INFO[id].keywords}
+						href={props.entries[id]?.href}
+						external={props.entries[id]?.external}
+						active={props.active === id}
+						onClick={props.select(id)}
+					/>
+				)}
+			</For>
+		</SidebarNavSection>
+	);
+};

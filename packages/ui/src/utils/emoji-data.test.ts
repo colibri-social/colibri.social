@@ -4,23 +4,27 @@ import { EMOJI_ALIASES, EMOJI_DATA_RECORD, searchEmojis } from "./emoji-data";
 describe("searchEmojis", () => {
 	it("finds the saluting face for salute", () => {
 		const results = searchEmojis("salute", 10);
+
 		expect(results[0]?.emoji).toBe("🫡");
 	});
 
 	it("returns thumbs up exactly once for thumb", () => {
 		const results = searchEmojis("thumb", 10);
 		const thumbs = results.filter((r) => r.emoji === "👍");
+
 		expect(thumbs.length).toBe(1);
 	});
 
 	it("ranks exact shortcode matches first", () => {
 		const results = searchEmojis("joy", 10);
+
 		expect(results[0]?.name).toBe("joy");
 		expect(results[0]?.emoji).toBe("😂");
 	});
 
 	it("matches by keyword concept", () => {
 		const results = searchEmojis("angry", 10);
+
 		expect(results.some((r) => r.emoji === "😠")).toBe(true);
 	});
 
@@ -30,6 +34,7 @@ describe("searchEmojis", () => {
 
 	it("ranks the bird above emoji that only list bird as a keyword", () => {
 		const results = searchEmojis("bird", 10);
+
 		expect(results[0]?.emoji).toBe("🐦");
 		expect(results.slice(0, 3).map((r) => r.emoji)).not.toContain("🖕");
 	});
@@ -53,6 +58,7 @@ describe("searchEmojis", () => {
 
 	it("prefers the canonical slug as the label", () => {
 		const results = searchEmojis("thumbs", 10);
+
 		expect(results[0]?.name).toBe("thumbs_up");
 	});
 
@@ -63,6 +69,7 @@ describe("searchEmojis", () => {
 
 	it("ranks the waving hand first for wav and labels it wave", () => {
 		const results = searchEmojis("wav", 10);
+
 		expect(results[0]?.emoji).toBe("👋");
 		expect(results[0]?.name).toBe("wave");
 		expect(results.findIndex((r) => r.emoji === "〰️")).toBeGreaterThan(0);
@@ -70,6 +77,7 @@ describe("searchEmojis", () => {
 
 	it("ranks thumbs up first for thu", () => {
 		const results = searchEmojis("thu", 10);
+
 		expect(results[0]?.emoji).toBe("👍");
 		expect(results[0]?.name).toBe("thumbs_up");
 		expect(results.findIndex((r) => r.emoji === "👎")).toBeGreaterThan(0);
@@ -77,17 +85,20 @@ describe("searchEmojis", () => {
 
 	it("ranks the red heart first for hea and labels it heart", () => {
 		const results = searchEmojis("hea", 10);
+
 		expect(results[0]?.emoji).toBe("❤️");
 		expect(results[0]?.name).toBe("heart");
 	});
 
 	it("ranks short shortcodes first for smi", () => {
 		const results = searchEmojis("smi", 10);
+
 		expect(results.slice(0, 3).map((r) => r.emoji)).toEqual(["😏", "😄", "😃"]);
 	});
 
 	it("breaks label length ties within a tier by frequency", () => {
 		const results = searchEmojis("fi", 10);
+
 		expect(results[0]?.emoji).toBe("🔥");
 	});
 
@@ -105,6 +116,7 @@ describe("searchEmojis", () => {
 			"💌": { count: 0, lastUsed: 0 },
 			"🤟": { count: 25, lastUsed: 1 },
 		};
+
 		const withoutUsage = searchEmojis("love", 10);
 		const withUsage = searchEmojis("love", 10, usage);
 
@@ -132,6 +144,7 @@ describe("EMOJI_ALIASES", () => {
 		const broken = Object.entries(EMOJI_ALIASES).filter(
 			([, slug]) => !slugs.has(slug),
 		);
+
 		expect(broken).toEqual([]);
 	});
 
@@ -139,6 +152,7 @@ describe("EMOJI_ALIASES", () => {
 		const shadowing = Object.keys(EMOJI_ALIASES).filter((alias) =>
 			slugs.has(alias),
 		);
+
 		expect(shadowing).toEqual([]);
 	});
 
@@ -146,6 +160,7 @@ describe("EMOJI_ALIASES", () => {
 		const flagCodes = Object.keys(EMOJI_ALIASES).filter((alias) =>
 			/^flag_[a-z]{2}$/.test(alias),
 		);
+
 		expect(flagCodes.length).toBe(259);
 	});
 });

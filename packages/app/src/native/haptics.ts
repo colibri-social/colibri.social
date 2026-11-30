@@ -20,24 +20,30 @@ type HapticsPlugin = {
 	selectionFeedback: () => Promise<unknown>;
 };
 
-const loadPlugin = (): Promise<HapticsPlugin> =>
-	import("@tauri-apps/plugin-haptics");
+const loadPlugin = (): Promise<HapticsPlugin> => {
+	return import("@tauri-apps/plugin-haptics");
+};
 
 export const createNativeHaptics = (
 	load: () => Promise<HapticsPlugin> = loadPlugin,
 ): Haptics => {
 	let plugin: Promise<HapticsPlugin> | undefined;
 	let reported = false;
+
 	const run = (method: string, call: (loaded: HapticsPlugin) => unknown) => {
 		plugin ??= load();
+
 		void plugin.then(call).catch((thrown: unknown) => {
 			if (reported) return;
+
 			reported = true;
+
 			log.warn("haptic feedback failed", {
 				code: classifyThrown(thrown, { method }).code,
 			});
 		});
 	};
+
 	return {
 		impact: (style) =>
 			run("haptics.impact", (loaded) => loaded.impactFeedback(style)),
@@ -59,7 +65,10 @@ export const silentHaptics: Haptics = {
 export const createAndroidHaptics = (
 	bridge: AndroidHapticsBridge | undefined = androidHapticsBridge(),
 ): Haptics => {
-	const perform = (kind: string) => bridge?.perform(kind);
+	const perform = (kind: string) => {
+		return bridge?.perform(kind);
+	};
+
 	return {
 		impact: (style) => perform(`impact:${style}`),
 		selection: () => perform("selection"),
@@ -70,27 +79,33 @@ export const createAndroidHaptics = (
 export const gateHaptics = (
 	haptics: Haptics,
 	allowed: () => boolean,
-): Haptics => ({
-	impact: (style) => {
-		if (allowed()) haptics.impact(style);
-	},
-	selection: () => {
-		if (allowed()) haptics.selection();
-	},
-	notification: (type) => {
-		if (allowed()) haptics.notification(type);
-	},
-});
+): Haptics => {
+	return {
+		impact: (style) => {
+			if (allowed()) haptics.impact(style);
+		},
+		selection: () => {
+			if (allowed()) haptics.selection();
+		},
+		notification: (type) => {
+			if (allowed()) haptics.notification(type);
+		},
+	};
+};
 
-const hapticsAllowed = () => hapticsSetting()[0]() && systemHapticsEnabled();
+const hapticsAllowed = () => {
+	return hapticsSetting()[0]() && systemHapticsEnabled();
+};
 
 export const resolveHaptics = (
 	platform: string = currentReleasePlatform(),
 	allowed: () => boolean = hapticsAllowed,
 ): Haptics => {
 	if (platform === "ios") return gateHaptics(createNativeHaptics(), allowed);
+
 	if (platform === "android") {
 		return gateHaptics(createAndroidHaptics(), allowed);
 	}
+
 	return silentHaptics;
 };

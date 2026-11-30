@@ -14,14 +14,18 @@ const AXIS_RATIO = 1.2;
 
 const inHandle = (event: PointerEvent, root: HTMLElement) => {
 	const target = event.target;
+
 	if (target instanceof Element && target.closest("[data-sheet-handle]")) {
 		return true;
 	}
+
 	const top = root.getBoundingClientRect().top;
+
 	const safeTop =
 		Number.parseFloat(
 			getComputedStyle(root).getPropertyValue("--safe-area-top"),
 		) || 0;
+
 	return event.clientY - top <= SHEET_HANDLE_ZONE + safeTop;
 };
 
@@ -44,8 +48,11 @@ export const bindSheetDrag = (
 
 	const onDown = (event: PointerEvent) => {
 		if (!event.isPrimary || event.button > 0 || !handlers.enabled()) return;
+
 		swallowClick = false;
+
 		if (!inHandle(event, root)) return;
+
 		pointerId = event.pointerId;
 		startX = event.clientX;
 		startY = event.clientY;
@@ -56,46 +63,60 @@ export const bindSheetDrag = (
 
 	const onMove = (event: PointerEvent) => {
 		if (event.pointerId !== pointerId) return;
+
 		const dx = event.clientX - startX;
 		const dy = event.clientY - startY;
+
 		tracker.add(event.clientY, event.timeStamp);
+
 		if (!claimed) {
 			if (Math.abs(dx) > CLAIM_PX && Math.abs(dx) > Math.abs(dy)) {
 				reset();
+
 				return;
 			}
+
 			if (dy < CLAIM_PX || dy < Math.abs(dx) * AXIS_RATIO) return;
+
 			claimed = true;
+
 			try {
 				root.setPointerCapture?.(event.pointerId);
 			} catch {}
+
 			handlers.onStart();
 		}
+
 		handlers.onMove(dy);
 	};
 
 	const onUp = (event: PointerEvent) => {
 		if (event.pointerId !== pointerId) return;
+
 		if (claimed) {
 			swallowClick = true;
 			handlers.onEnd(event.clientY - startY, tracker.velocity(event.timeStamp));
 		}
+
 		reset();
 	};
 
 	const onClick = (event: MouseEvent) => {
 		if (!swallowClick) return;
+
 		swallowClick = false;
 		event.preventDefault();
 		event.stopPropagation();
 	};
 
 	const unblock = blockTouchScroll(root, () => claimed);
+
 	root.addEventListener("pointerdown", onDown);
 	root.addEventListener("pointermove", onMove);
 	root.addEventListener("pointerup", onUp);
 	root.addEventListener("pointercancel", onUp);
 	root.addEventListener("click", onClick, true);
+
 	return () => {
 		unblock();
 		root.removeEventListener("pointerdown", onDown);

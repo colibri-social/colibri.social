@@ -10,10 +10,13 @@ const [pending, setPending] = createSignal<MessageTarget>();
 
 export const pendingMessageJump = pending;
 
-const requestMessageJump = (target: MessageTarget) => setPending({ ...target });
+const requestMessageJump = (target: MessageTarget) => {
+	return setPending({ ...target });
+};
 
 export const requestRouteJump = (route: Route) => {
 	const target = messageTargetOf(route);
+
 	if (target) requestMessageJump(target);
 };
 
@@ -23,6 +26,7 @@ export const takeMessageJump = (scope: {
 	thread?: string;
 }) => {
 	const current = untrack(pending);
+
 	if (
 		!current ||
 		current.space !== scope.space ||
@@ -31,7 +35,9 @@ export const takeMessageJump = (scope: {
 	) {
 		return undefined;
 	}
+
 	setPending(undefined);
+
 	return current.rkey;
 };
 
@@ -44,6 +50,8 @@ export const rememberLaunchPath = (path: string) => {
 
 export const requestLaunchJump = () => {
 	const path = launchPath;
+
 	launchPath = undefined;
+
 	if (path) requestRouteJump(parsePath(path));
 };

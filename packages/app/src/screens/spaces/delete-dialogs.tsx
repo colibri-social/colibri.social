@@ -33,10 +33,12 @@ export const createDeleteDialogs = (options: {
 	const [channelOpen, setChannelOpen] = createSignal(false);
 	const [confirmation, setConfirmation] = createSignal("");
 	const [deleting, setDeleting] = createSignal(false);
+
 	const [category, setCategory] = createSignal<{
 		community: Did;
 		view: CategoryView;
 	}>();
+
 	const [categoryOpen, setCategoryOpen] = createSignal(false);
 
 	const requestChannel = (view: ChannelView) => {
@@ -53,13 +55,17 @@ export const createDeleteDialogs = (options: {
 
 	const matches = () => {
 		const view = channel();
+
 		return !!view && confirmation() === view.name;
 	};
 
 	const removeChannel = async () => {
 		const view = channel();
+
 		if (!view || !matches() || deleting()) return;
+
 		setDeleting(true);
+
 		try {
 			await data.channels.remove(view);
 			setChannelOpen(false);
@@ -74,82 +80,89 @@ export const createDeleteDialogs = (options: {
 
 	const removeCategory = async () => {
 		const target = category();
+
 		if (!target) return;
+
 		try {
 			await data.categories.remove(target.community, target.view);
 		} catch (error) {
 			toast.error(DELETE_COPY.categoryFailed);
+
 			throw error;
 		}
+
 		toast.success(DELETE_COPY.categoryDeleted(target.view.name));
 	};
 
-	const Dialogs = () => (
-		<>
-			<Modal
-				open={channelOpen()}
-				onOpenChange={(open) => {
-					if (!open && deleting()) return;
-					setChannelOpen(open);
-				}}
-			>
-				<ModalContent
-					title={DELETE_COPY.channelTitle(channel()?.name ?? "")}
-					description={DELETE_COPY.channelDescription}
-					footer={
-						<>
-							<Button
-								variant="secondary"
-								disabled={deleting()}
-								onClick={() => setChannelOpen(false)}
-							>
-								Cancel
-							</Button>
-							<Button
-								variant="destructive"
-								disabled={!matches()}
-								loading={deleting()}
-								onClick={() => void removeChannel()}
-							>
-								Delete channel
-							</Button>
-						</>
-					}
+	const Dialogs = () => {
+		return (
+			<>
+				<Modal
+					open={channelOpen()}
+					onOpenChange={(open) => {
+						if (!open && deleting()) return;
+
+						setChannelOpen(open);
+					}}
 				>
-					<form
-						data-delete-channel=""
-						onSubmit={(event) => {
-							event.preventDefault();
-							void removeChannel();
-						}}
+					<ModalContent
+						title={DELETE_COPY.channelTitle(channel()?.name ?? "")}
+						description={DELETE_COPY.channelDescription}
+						footer={
+							<>
+								<Button
+									variant="secondary"
+									disabled={deleting()}
+									onClick={() => setChannelOpen(false)}
+								>
+									Cancel
+								</Button>
+								<Button
+									variant="destructive"
+									disabled={!matches()}
+									loading={deleting()}
+									onClick={() => void removeChannel()}
+								>
+									Delete channel
+								</Button>
+							</>
+						}
 					>
-						<TextField
-							label="Channel name"
-							value={confirmation()}
-							onChange={setConfirmation}
-							placeholder={channel()?.name}
-							maxLength={CHANNEL_NAME_MAX}
-							disabled={deleting()}
-							autocomplete="off"
+						<form
+							data-delete-channel=""
+							onSubmit={(event) => {
+								event.preventDefault();
+								void removeChannel();
+							}}
+						>
+							<TextField
+								label="Channel name"
+								value={confirmation()}
+								onChange={setConfirmation}
+								placeholder={channel()?.name}
+								maxLength={CHANNEL_NAME_MAX}
+								disabled={deleting()}
+								autocomplete="off"
+							/>
+						</form>
+					</ModalContent>
+				</Modal>
+				<Show when={category()}>
+					{(target) => (
+						<ConfirmDialog
+							open={categoryOpen()}
+							onOpenChange={setCategoryOpen}
+							title={DELETE_COPY.categoryTitle(target().view.name)}
+							description={DELETE_COPY.categoryDescription}
+							confirmLabel="Delete category"
+							tone="destructive"
+							onConfirm={removeCategory}
 						/>
-					</form>
-				</ModalContent>
-			</Modal>
-			<Show when={category()}>
-				{(target) => (
-					<ConfirmDialog
-						open={categoryOpen()}
-						onOpenChange={setCategoryOpen}
-						title={DELETE_COPY.categoryTitle(target().view.name)}
-						description={DELETE_COPY.categoryDescription}
-						confirmLabel="Delete category"
-						tone="destructive"
-						onConfirm={removeCategory}
-					/>
-				)}
-			</Show>
-		</>
-	);
+					)}
+				</Show>
+			</>
+		);
+	};
 
 	return { requestChannel, requestCategory, Dialogs };
 };

@@ -38,11 +38,15 @@ const PHRASES = [
 
 const mulberry32 = (seed: number) => {
 	let state = seed >>> 0;
+
 	return () => {
 		state = (state + 0x6d2b79f5) >>> 0;
+
 		let value = state;
+
 		value = Math.imul(value ^ (value >>> 15), value | 1);
 		value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+
 		return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
 	};
 };
@@ -61,19 +65,26 @@ export const createListMessages = (
 	let time = (options.start ?? new Date(2026, 6, 1, 8, 0)).getTime();
 	let author = AUTHORS[0] as (typeof AUTHORS)[number];
 	const messages: ListFixtureMessage[] = [];
+
 	for (let index = 0; index < count; index++) {
 		const roll = random();
+
 		time +=
 			roll < 0.6
 				? 20_000 + random() * 120_000
 				: roll < 0.95
 					? 600_000 + random() * 3_600_000
 					: 10 * 3_600_000 + random() * 20 * 3_600_000;
-		if (random() > 0.55)
+
+		if (random() > 0.55) {
 			author = AUTHORS[Math.floor(random() * AUTHORS.length)] ?? author;
+		}
+
 		const text =
 			PHRASES[Math.floor(random() * PHRASES.length)] ?? PHRASES[0] ?? "";
+
 		const withImage = options.images !== false && random() < 0.06;
+
 		messages.push({
 			id: `m${index}`,
 			author: author.did,
@@ -93,6 +104,7 @@ export const createListMessages = (
 			edited: random() < 0.04,
 		});
 	}
+
 	return messages;
 };
 
@@ -101,13 +113,15 @@ export const createListMessage = (
 	text: string,
 	timestamp: Date,
 	author = AUTHORS[0] as (typeof AUTHORS)[number],
-): ListFixtureMessage => ({
-	id,
-	author: author.did,
-	name: author.name,
-	color: author.color,
-	timestamp,
-	text,
-});
+): ListFixtureMessage => {
+	return {
+		id,
+		author: author.did,
+		name: author.name,
+		color: author.color,
+		timestamp,
+		text,
+	};
+};
 
 export const listFixtureAuthors = AUTHORS;

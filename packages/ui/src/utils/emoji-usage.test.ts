@@ -6,7 +6,9 @@ import {
 	topEmoji,
 } from "./emoji-usage";
 
-const usage = (count: number, lastUsed: number) => ({ count, lastUsed });
+const usage = (count: number, lastUsed: number) => {
+	return { count, lastUsed };
+};
 
 describe("topEmoji", () => {
 	it("returns the defaults when there is no history", () => {
@@ -39,6 +41,7 @@ describe("topEmoji", () => {
 
 	it("does not repeat a default that is already in the history", () => {
 		const result = topEmoji({ "😂": usage(7, 10) }, 4);
+
 		expect(result).toEqual(["😂", "👍", "❤️", "😮"]);
 		expect(new Set(result).size).toBe(result.length);
 	});
@@ -48,11 +51,13 @@ describe("topEmoji", () => {
 			{ "🎉": usage(1, 1), "🔥": usage(2, 2), "🙏": usage(3, 3) },
 			2,
 		);
+
 		expect(result).toEqual(["🙏", "🔥"]);
 	});
 
 	it("keeps the desktop three a prefix of the mobile four", () => {
 		const store = { "🔥": usage(5, 20), "🙏": usage(2, 10) };
+
 		expect(topEmoji(store, 4).slice(0, 3)).toEqual(topEmoji(store, 3));
 	});
 });
@@ -60,6 +65,7 @@ describe("topEmoji", () => {
 describe("pruneEmojiUsage", () => {
 	it("returns the map untouched when it fits", () => {
 		const store = { "🔥": usage(1, 1) };
+
 		expect(pruneEmojiUsage(store, 2)).toBe(store);
 	});
 
@@ -88,6 +94,7 @@ describe("topEmoji with custom emoji", () => {
 		expect(
 			topEmoji({ [uri]: usage(9, 10), "🔥": usage(2, 10) }, 2, () => undefined),
 		).toEqual(["🔥", DEFAULT_QUICK_REACTIONS[0]]);
+
 		expect(topEmoji({ [uri]: usage(9, 10) }, 1)).toEqual([
 			DEFAULT_QUICK_REACTIONS[0],
 		]);
@@ -134,6 +141,7 @@ describe("frecency ranking", () => {
 			"🔥": usage(2, now),
 			"🙏": usage(3, now - 7 * DAY),
 		};
+
 		expect(topEmoji(store, 3, undefined, now)).toEqual(["🔥", "🎉", "🙏"]);
 	});
 

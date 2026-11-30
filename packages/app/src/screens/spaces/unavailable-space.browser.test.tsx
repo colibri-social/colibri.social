@@ -58,6 +58,7 @@ const mount = async () => {
 
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -78,7 +79,9 @@ const mount = async () => {
 	return { store, listCommunities, goUnreachable };
 };
 
-const railButton = (name: RegExp) => page.getByRole("button", { name });
+const railButton = (name: RegExp) => {
+	return page.getByRole("button", { name });
+};
 
 it("names the host of an AppView by its did:web", () => {
 	expect(appViewHost(REMOTE_APP)).toBe("market.example.org");
@@ -105,6 +108,7 @@ it("keeps an unreachable Space in the rail under its last known name and explain
 
 	await expect.element(item).toBeVisible();
 	await userEvent.click(item);
+
 	await expect
 		.element(
 			page.getByRole("heading", {
@@ -112,6 +116,7 @@ it("keeps an unreachable Space in the rail under its last known name and explain
 			}),
 		)
 		.toBeVisible();
+
 	await expect
 		.element(page.getByText(/hosted by market\.example\.org/))
 		.toBeVisible();
@@ -119,6 +124,7 @@ it("keeps an unreachable Space in the rail under its last known name and explain
 	const calls = listCommunities.mock.calls.length;
 
 	await userEvent.click(page.getByRole("button", { name: "Try again" }));
+
 	await expect
 		.poll(() => listCommunities.mock.calls.length)
 		.toBeGreaterThan(calls);
@@ -128,6 +134,7 @@ it("calls a Space it has never loaded This Space", async () => {
 	const { goUnreachable } = await mount();
 
 	await goUnreachable([{ did: NEVER_SEEN, managingApp: REMOTE_APP }]);
+
 	await expect
 		.element(railButton(/^This Space, can't be reached right now/))
 		.toBeVisible();
@@ -141,7 +148,10 @@ it("checks again less often the longer a Space can't be reached", async () => {
 	try {
 		await goUnreachable([{ did: NEVER_SEEN, managingApp: REMOTE_APP }]);
 
-		const calls = () => listCommunities.mock.calls.length;
+		const calls = () => {
+			return listCommunities.mock.calls.length;
+		};
+
 		const before = calls();
 
 		vi.advanceTimersByTime(60_000);

@@ -40,12 +40,14 @@ type ServerDescription = {
 	contact?: { email?: string };
 };
 
-const hostOf = (description: ServerDescription): DeletionHost => ({
-	name: description.did?.startsWith("did:web:")
-		? description.did.slice("did:web:".length)
-		: undefined,
-	contactEmail: description.contact?.email || undefined,
-});
+const hostOf = (description: ServerDescription): DeletionHost => {
+	return {
+		name: description.did?.startsWith("did:web:")
+			? description.did.slice("did:web:".length)
+			: undefined,
+		contactEmail: description.contact?.email || undefined,
+	};
+};
 
 export const createDeletion = (input: {
 	transport: Transport;
@@ -65,6 +67,7 @@ export const createDeletion = (input: {
 			log.warn("could not describe the account host", {
 				code: classifyThrown(error).code,
 			});
+
 			return {};
 		}
 	};
@@ -74,6 +77,7 @@ export const createDeletion = (input: {
 			transport.query(colibri.actor.getDeletionStatus.main),
 			describeHost(),
 		]);
+
 		return {
 			soleOwned: status.soleOwnedCommunities as CommunityView[],
 			host,
@@ -82,19 +86,24 @@ export const createDeletion = (input: {
 
 	const listPersonal = async () => {
 		const found: { collection: string; rkey: string }[] = [];
+
 		for (const collection of PERSONAL_COLLECTIONS) {
 			try {
 				const listed = await records.listInSpace({
 					space: space.space,
 					collection,
 				});
-				for (const record of listed)
+
+				for (const record of listed) {
 					found.push({ collection, rkey: record.rkey });
+				}
 			} catch (error) {
 				if (error instanceof ColibriError && MISSING.has(error.code)) continue;
+
 				throw error;
 			}
 		}
+
 		return found;
 	};
 
@@ -102,29 +111,38 @@ export const createDeletion = (input: {
 		onProgress?: (progress: DeletionProgress) => void,
 	): Promise<DeletionResult> => {
 		let incomplete = false;
+
 		const personal = await listPersonal().catch((error: unknown) => {
 			incomplete = true;
+
 			log.warn("could not list personal records", {
 				code: classifyThrown(error).code,
 			});
+
 			return [];
 		});
+
 		const total = personal.length + 1;
 		let done = 0;
+
 		onProgress?.({ step: "records", done, total });
+
 		for (const entry of personal) {
 			try {
 				await records.deleteInSpace({ space: space.space, ...entry });
 			} catch (error) {
 				incomplete = true;
+
 				log.warn("could not delete a personal record", {
 					collection: entry.collection,
 					code: classifyThrown(error).code,
 				});
 			}
+
 			done += 1;
 			onProgress?.({ step: "records", done, total });
 		}
+
 		for (const collection of [PROFILE_COLLECTION, APPVIEW_COLLECTION]) {
 			try {
 				await transport.pdsProcedure("com.atproto.repo.deleteRecord", {
@@ -132,15 +150,18 @@ export const createDeletion = (input: {
 				});
 			} catch (error) {
 				const { code } = classifyThrown(error);
+
 				if (!MISSING.has(code)) {
 					incomplete = true;
 					log.warn("could not delete a public record", { collection, code });
 				}
 			}
 		}
+
 		onProgress?.({ step: "records", done: total, total });
 		onProgress?.({ step: "server" });
 		await transport.procedure(colibri.actor.deleteAccount.main, { body: {} });
+
 		return { incomplete };
 	};
 

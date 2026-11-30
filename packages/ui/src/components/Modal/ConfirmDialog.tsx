@@ -18,6 +18,7 @@ export const ConfirmDialog = (props: ConfirmDialogProps) => {
 	let confirmButton: HTMLButtonElement | undefined;
 
 	const open = createMemo(() => props.open);
+
 	createEffect(
 		on(open, (isOpen) => {
 			if (isOpen) setBusy(false);
@@ -26,11 +27,13 @@ export const ConfirmDialog = (props: ConfirmDialogProps) => {
 
 	const handleOpenChange = (next: boolean) => {
 		if (!next && busy()) return;
+
 		props.onOpenChange(next);
 	};
 
 	const confirm = () => {
 		setBusy(true);
+
 		Promise.resolve()
 			.then(() => props.onConfirm())
 			.then(

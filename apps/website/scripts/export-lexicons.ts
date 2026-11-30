@@ -9,8 +9,9 @@ const outDir = join(
 	"../src/utils/atproto/lexicons/generated",
 );
 
-const sha256 = (value: string) =>
-	createHash("sha256").update(value).digest("hex");
+const sha256 = (value: string) => {
+	return createHash("sha256").update(value).digest("hex");
+};
 
 const docs = await readColibriLexicons();
 
@@ -24,6 +25,7 @@ const manifest: Record<string, string> = {};
 
 for (const doc of docs) {
 	const json = `${JSON.stringify(doc, null, "\t")}\n`;
+
 	manifest[doc.id] = sha256(json);
 	await writeFile(join(outDir, `${doc.id}.json`), json, "utf8");
 }

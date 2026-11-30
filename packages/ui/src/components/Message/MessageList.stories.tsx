@@ -47,11 +47,13 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Channel: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -87,6 +89,7 @@ export const ChannelMobile: Story = {
 	parameters: iphone,
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -100,23 +103,30 @@ export const ChannelMobile: Story = {
 export const ScrollUpSurvivesResizeBeforeScrollEvent: Story = {
 	render: () => {
 		const channel = createChannel({ paging: false });
+
 		return <ChannelView channel={channel} height="800px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+
 		const feed = canvasElement.querySelector<HTMLElement>(
 			"[data-message-feed]",
 		) as HTMLElement;
+
 		const before = scroller.scrollTop;
 		const up = scroller.clientHeight * (JUMP_SHOW_VIEWPORTS + 0.1);
+
 		scroller.scrollTop = before - up;
 		feed.style.setProperty("--resize-probe", "1");
 		await Promise.resolve();
 		await expect(scroller.scrollTop).toBeLessThanOrEqual(before - up + 1);
 		await frames(3);
 		await expect(distanceOf(scroller)).toBeGreaterThan(up - 100);
+
 		await waitFor(() =>
 			expect(jumpCardOf(canvasElement)).toHaveAttribute("data-visible"),
 		);
@@ -126,16 +136,23 @@ export const ScrollUpSurvivesResizeBeforeScrollEvent: Story = {
 export const BoundedDom: Story = {
 	render: () => {
 		const channel = createChannel({ paging: false });
+
 		return <ChannelView channel={channel} height="800px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
 		await expect(articlesOf(canvasElement).length).toBeLessThan(120);
+
 		const feed = canvasElement.querySelector("[role='feed']") as HTMLElement;
+
 		await expect(feed).toHaveAccessibleName("Messages in general");
+
 		const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+
 		await expect(last).toHaveAttribute("aria-setsize", "10000");
 		await expect(last).toHaveAttribute("aria-posinset", "10000");
 		await expect(last).toHaveAttribute("tabindex", "0");
@@ -143,17 +160,21 @@ export const BoundedDom: Story = {
 		await scrollTo(scroller, scroller.scrollHeight / 2);
 		await waitFor(() => expect(visibleArticle(canvasElement)).toBeDefined());
 		await expect(articlesOf(canvasElement).length).toBeLessThan(120);
+
 		const middle = visibleArticle(canvasElement) as HTMLElement;
 		const position = Number(middle.getAttribute("aria-posinset"));
+
 		await expect(position).toBeGreaterThan(1000);
 		await expect(position).toBeLessThan(9000);
 
 		await scrollTo(scroller, 0);
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector("[data-message-key='m0']"),
 			).not.toBeNull(),
 		);
+
 		await expect(articlesOf(canvasElement).length).toBeLessThan(120);
 	},
 };
@@ -161,6 +182,7 @@ export const BoundedDom: Story = {
 export const PinnedOnAppend: Story = {
 	render: () => {
 		const channel = createChannel({ source: createListMessages(300) });
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -171,25 +193,32 @@ export const PinnedOnAppend: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 		const receive = canvas.getByRole("button", { name: "Receive message" });
 
 		await step("Stays pinned while at the bottom", async () => {
 			await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+
 			for (let index = 0; index < 3; index++) {
 				await userEvent.click(receive);
 				await frames(2);
 			}
+
 			await waitFor(() => {
 				expect(
 					canvasElement.querySelector("[data-message-key='live3']"),
 				).not.toBeNull();
+
 				expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
 			});
+
 			const last = canvasElement.querySelector(
 				"[data-message-key='live3']",
 			) as HTMLElement;
+
 			await expect(inView(last, scroller)).toBe(true);
 		});
 
@@ -197,28 +226,39 @@ export const PinnedOnAppend: Story = {
 			"Holds position and counts unseen when scrolled up",
 			async () => {
 				await scrollTo(scroller, scroller.scrollTop - 600);
+
 				const before = scroller.scrollTop;
+
 				await userEvent.click(receive);
 				await frames(4);
+
 				await expect(Math.abs(scroller.scrollTop - before)).toBeLessThanOrEqual(
 					1,
 				);
+
 				const jump = await waitFor(() => {
 					const button = canvas.getByRole("button", {
 						name: "Jump to bottom",
 					});
+
 					expect(button).toHaveAccessibleDescription("1 new message");
+
 					return button;
 				});
+
 				await userEvent.click(receive);
+
 				await waitFor(() =>
 					expect(jump).toHaveAccessibleDescription("2 new messages"),
 				);
+
 				await userEvent.click(jump);
+
 				await waitFor(
 					() => expect(distanceOf(scroller)).toBeLessThanOrEqual(1),
 					{ timeout: 3000 },
 				);
+
 				await waitFor(() =>
 					expect(
 						canvasElement.querySelector("[data-message-list-jump]"),
@@ -233,6 +273,7 @@ export const HoldsSmallScrollUp: Story = {
 	name: "Holds a small scroll up",
 	render: () => {
 		const channel = createChannel({ source: createListMessages(300) });
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -243,26 +284,36 @@ export const HoldsSmallScrollUp: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+
 		scroller.dispatchEvent(
 			new WheelEvent("wheel", { deltaY: -20, bubbles: true }),
 		);
+
 		scroller.scrollTop -= 20;
 		await frames(3);
+
 		const before = scroller.scrollTop;
 		const receive = canvas.getByRole("button", { name: "Receive message" });
+
 		for (let index = 0; index < 3; index++) {
 			await userEvent.click(receive);
 			await sleep(300);
 		}
+
 		await sleep(1200);
 		await expect(Math.abs(scroller.scrollTop - before)).toBeLessThanOrEqual(1);
 		await expect(distanceOf(scroller)).toBeGreaterThan(20);
+
 		scroller.dispatchEvent(
 			new WheelEvent("wheel", { deltaY: 400, bubbles: true }),
 		);
+
 		scroller.scrollTop = scroller.scrollHeight;
 		await frames(3);
 		await userEvent.click(receive);
@@ -273,34 +324,48 @@ export const HoldsSmallScrollUp: Story = {
 export const PrependKeepsPosition: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const root = canvasElement.querySelector(
 			"[data-story-root]",
 		) as HTMLElement;
+
 		const scroller = scrollerOf(canvasElement);
+
 		await expect(root.dataset.loaded).toBe("120");
+
 		const skeleton = canvasElement.querySelector(
 			"[data-message-list-skeleton='top']",
 		) as HTMLElement;
+
 		await expect(skeleton).not.toBeNull();
+
 		const feed = canvasElement.querySelector("[role='feed']") as HTMLElement;
+
 		await scrollTo(scroller, feed.offsetTop + 150);
+
 		const anchor = visibleArticle(canvasElement) as HTMLElement;
 		const key = anchor.dataset.messageKey;
 		const position = Number(anchor.getAttribute("aria-posinset"));
 		const before = topWithin(anchor, scroller);
+
 		await waitFor(() => expect(root.dataset.loaded).toBe("220"), {
 			timeout: 3000,
 		});
+
 		await frames(4);
+
 		const after = canvasElement.querySelector(
 			`[data-message-key='${key}']`,
 		) as HTMLElement;
+
 		await expect(after).toBe(anchor);
 		await expect(Math.abs(topWithin(after, scroller) - before)).toBeLessThan(1);
+
 		await expect(after).toHaveAttribute(
 			"aria-posinset",
 			String(position + 100),
@@ -314,28 +379,39 @@ export const ResizeAboveKeepsPosition: Story = {
 			source: createListMessages(400, { images: false }),
 			paging: false,
 		});
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await scrollTo(scroller, scroller.scrollHeight / 2);
+
 		const anchor = visibleArticle(canvasElement) as HTMLElement;
 		const before = topWithin(anchor, scroller);
 		const box = scroller.getBoundingClientRect();
+
 		const above = articlesOf(canvasElement).find(
 			(article) => article.getBoundingClientRect().bottom < box.top - 4,
 		) as HTMLElement;
+
 		await expect(above).toBeDefined();
+
 		const growth = document.createElement("div");
+
 		growth.style.height = "180px";
 		above.append(growth);
 		await frames(4);
+
 		await expect(Math.abs(topWithin(anchor, scroller) - before)).toBeLessThan(
 			1,
 		);
+
 		growth.style.height = "20px";
 		await frames(4);
+
 		await expect(Math.abs(topWithin(anchor, scroller) - before)).toBeLessThan(
 			1,
 		);
@@ -348,13 +424,16 @@ export const GrowsWhilePinned: Story = {
 			source: createListMessages(200, { images: false }),
 			paging: false,
 		});
+
 		return <ChannelView channel={channel} height="600px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 		const last = articlesOf(canvasElement).at(-1) as HTMLElement;
 		const growth = document.createElement("div");
+
 		growth.style.height = "240px";
 		last.append(growth);
 		await frames(3);
@@ -368,11 +447,14 @@ export const ImagesLoadWhilePinned: Story = {
 			source: createListMessages(150, { seed: 11 }),
 			paging: false,
 		});
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await sleep(800);
 		await frames(2);
 		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
@@ -382,6 +464,7 @@ export const ImagesLoadWhilePinned: Story = {
 export const JumpToMessage: Story = {
 	render: () => {
 		const channel = createChannel({ paging: false });
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -396,28 +479,37 @@ export const JumpToMessage: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Jump to message 1234" }),
 		);
+
 		const target = await waitFor(
 			() => {
 				const element = canvasElement.querySelector(
 					"[data-message-key='m1234']",
 				) as HTMLElement;
+
 				expect(element).not.toBeNull();
 				expect(inView(element, scroller)).toBe(true);
 				expect(element).toHaveAttribute("data-highlight", "jumped");
+
 				return element;
 			},
 			{ timeout: 3000 },
 		);
+
 		const rect = target.getBoundingClientRect();
 		const box = scroller.getBoundingClientRect();
+
 		await expect(rect.top).toBeGreaterThanOrEqual(box.top);
 		await expect(rect.bottom).toBeLessThanOrEqual(box.bottom);
 		await expect(target).toHaveAttribute("tabindex", "0");
+
 		await expect(
 			canvasElement.querySelector("[data-message-list-jump]"),
 		).toHaveAttribute("data-visible");
@@ -427,6 +519,7 @@ export const JumpToMessage: Story = {
 export const TouchStopsScroll: Story = {
 	render: () => {
 		const channel = createChannel({ paging: false });
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -444,17 +537,25 @@ export const TouchStopsScroll: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await scrollTo(scroller, scroller.scrollTop - scroller.clientHeight * 2);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Scroll to bottom" }),
 		);
+
 		await waitFor(() =>
 			expect(distanceOf(scroller)).toBeLessThan(scroller.clientHeight * 1.9),
 		);
+
 		scroller.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+
 		const stoppedAt = scroller.scrollTop;
+
 		await sleep(400);
 		await expect(Math.abs(scroller.scrollTop - stoppedAt)).toBeLessThan(2);
 		await expect(distanceOf(scroller)).toBeGreaterThan(50);
@@ -464,6 +565,7 @@ export const TouchStopsScroll: Story = {
 export const JumpIntoHistory: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -484,27 +586,33 @@ export const JumpIntoHistory: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 
 		await step("Opens a window around the target", async () => {
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Jump to message 5000" }),
 			);
+
 			await waitFor(
 				() => {
 					const target = canvasElement.querySelector(
 						"[data-message-key='m5000']",
 					) as HTMLElement;
+
 					expect(target).not.toBeNull();
 					expect(inView(target, scroller)).toBe(true);
 					expect(target).toHaveAttribute("data-highlight", "jumped");
 				},
 				{ timeout: 3000 },
 			);
+
 			await expect(
 				canvasElement.querySelector("[data-message-list-skeleton='bottom']"),
 			).not.toBeNull();
+
 			await waitFor(() =>
 				expect(
 					canvas.getByRole("button", { name: "Jump to present" }),
@@ -516,11 +624,13 @@ export const JumpIntoHistory: Story = {
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Jump to present" }),
 			);
+
 			await waitFor(
 				() => {
 					const last = canvasElement.querySelector(
 						"[data-message-key='m9999']",
 					) as HTMLElement;
+
 					expect(last).not.toBeNull();
 					expect(inView(last, scroller)).toBe(true);
 					expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
@@ -537,17 +647,21 @@ export const FocusSurvivesScroll: Story = {
 			source: createListMessages(2000, { images: false }),
 			paging: false,
 		});
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement, step }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 		const last = articlesOf(canvasElement).at(-1) as HTMLElement;
 
 		await step("Arrow keys move between messages", async () => {
 			last.focus();
 			await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}");
+
 			const focused = document.activeElement as HTMLElement;
+
 			await expect(focused).toHaveAttribute("aria-posinset", "1997");
 			await expect(focused).toHaveAttribute("tabindex", "0");
 			await expect(last).toHaveAttribute("tabindex", "-1");
@@ -555,12 +669,15 @@ export const FocusSurvivesScroll: Story = {
 
 		await step("Focus survives scrolling the row out", async () => {
 			const focused = document.activeElement as HTMLElement;
+
 			await scrollTo(scroller, 0);
+
 			await waitFor(() =>
 				expect(
 					canvasElement.querySelector("[data-message-key='m0']"),
 				).not.toBeNull(),
 			);
+
 			await frames(4);
 			await expect(document.activeElement).toBe(focused);
 			await expect(focused.isConnected).toBe(true);
@@ -570,20 +687,26 @@ export const FocusSurvivesScroll: Story = {
 		await step("The next arrow brings the next message into view", async () => {
 			await userEvent.keyboard("{ArrowDown}");
 			await frames(4);
+
 			const next = document.activeElement as HTMLElement;
+
 			await expect(next).toHaveAttribute("aria-posinset", "1998");
 			await waitFor(() => expect(inView(next, scroller)).toBe(true));
 		});
 
 		await step("Home and End reach both ends", async () => {
 			await userEvent.keyboard("{Home}");
+
 			await waitFor(() =>
 				expect(document.activeElement).toHaveAttribute("aria-posinset", "1"),
 			);
+
 			await userEvent.keyboard("{End}");
+
 			await waitFor(() =>
 				expect(document.activeElement).toHaveAttribute("aria-posinset", "2000"),
 			);
+
 			await waitFor(() =>
 				expect(inView(document.activeElement as HTMLElement, scroller)).toBe(
 					true,
@@ -599,10 +722,12 @@ export const OverlayHoldsRow: Story = {
 			source: createListMessages(2000, { images: false }),
 			paging: false,
 		});
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement, step }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 		const held = articlesOf(canvasElement).at(-1) as HTMLElement;
 		const key = held.dataset.messageKey as string;
@@ -615,12 +740,15 @@ export const OverlayHoldsRow: Story = {
 					detail: { release: (callback) => releases.push(callback) },
 				}),
 			);
+
 			await scrollTo(scroller, 0);
+
 			await waitFor(() =>
 				expect(
 					canvasElement.querySelector("[data-message-key='m0']"),
 				).not.toBeNull(),
 			);
+
 			await frames(4);
 			await expect(held.isConnected).toBe(true);
 			await expect(inView(held, scroller)).toBe(false);
@@ -628,6 +756,7 @@ export const OverlayHoldsRow: Story = {
 
 		await step("Releasing the hold unmounts it", async () => {
 			for (const release of releases) release();
+
 			await waitFor(() =>
 				expect(
 					canvasElement.querySelector(
@@ -643,10 +772,12 @@ export const KeyboardInset: Story = {
 	parameters: iphone,
 	render: () => {
 		const [inset, setInset] = createSignal(0);
+
 		const channel = createChannel({
 			source: createListMessages(300, { images: false }),
 			paging: false,
 		});
+
 		return (
 			<div class="flex h-[874px] flex-col bg-background">
 				<div class="flex gap-2 p-2">
@@ -668,29 +799,38 @@ export const KeyboardInset: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 
 		await step("Pinned content follows the keyboard", async () => {
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Open keyboard" }),
 			);
+
 			await frames(3);
 			await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Close keyboard" }),
 			);
+
 			await frames(3);
 			await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
 		});
 
 		await step("Scrolled content keeps its bottom edge", async () => {
 			await scrollTo(scroller, scroller.scrollTop - 500);
+
 			const before = distanceOf(scroller);
+
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Open keyboard" }),
 			);
+
 			await frames(3);
+
 			await expect(Math.abs(distanceOf(scroller) - before)).toBeLessThanOrEqual(
 				1,
 			);
@@ -703,9 +843,11 @@ let heldHandle: MessageListHandle | undefined;
 
 const heldRowNearTop = (canvas: HTMLElement, scroller: HTMLElement) => {
 	const box = scroller.getBoundingClientRect();
+
 	return articlesOf(canvas)
 		.filter((article) => {
 			const rect = article.getBoundingClientRect();
+
 			return rect.height > 0 && rect.top >= box.top + 60;
 		})
 		.sort(
@@ -720,6 +862,7 @@ export const ReplyHoldsRowInView: Story = {
 			source: createListMessages(300, { images: false }),
 			paging: false,
 		});
+
 		return (
 			<div
 				data-held-shell=""
@@ -747,16 +890,22 @@ export const ReplyHoldsRowInView: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		const shell = canvasElement.querySelector<HTMLElement>(
 			"[data-held-shell]",
 		) as HTMLElement;
+
 		const follow = canvasElement.querySelector<HTMLElement>(
 			"[data-held-follow]",
 		) as HTMLElement;
+
 		const handle = heldHandle as MessageListHandle;
+
 		const offsetTo = (offset: number) => {
 			follow.style.transform = offset ? `translate3d(0, ${-offset}px, 0)` : "";
+
 			follow.dispatchEvent(
 				new CustomEvent(KEYBOARD_OFFSET_EVENT, {
 					bubbles: true,
@@ -764,6 +913,7 @@ export const ReplyHoldsRowInView: Story = {
 				}),
 			);
 		};
+
 		const reset = async () => {
 			handle.releaseHold();
 			offsetTo(0);
@@ -775,17 +925,22 @@ export const ReplyHoldsRowInView: Story = {
 
 		await step("Shell resizes keep the held row in place", async () => {
 			const row = heldRowNearTop(canvasElement, scroller);
+
 			await expect(handle.holdInView(row.dataset.messageKey as string)).toBe(
 				true,
 			);
+
 			const before = row.getBoundingClientRect().top;
+
 			for (let index = 1; index <= 10; index++) {
 				shell.style.height = `${HELD_SHELL_PX - index * 30}px`;
 				await frames(1);
+
 				await expect(
 					Math.abs(row.getBoundingClientRect().top - before),
 				).toBeLessThan(1);
 			}
+
 			await expectNoLayoutIssues(shell);
 			await reset();
 		});
@@ -794,16 +949,21 @@ export const ReplyHoldsRowInView: Story = {
 			"A row the keyboard would cover is clamped into view",
 			async () => {
 				const row = articlesOf(canvasElement).at(-1) as HTMLElement;
+
 				await scrollTo(scroller, scroller.scrollTop - 200);
 				handle.holdInView(row.dataset.messageKey as string);
+
 				for (let index = 1; index <= 10; index++) {
 					shell.style.height = `${HELD_SHELL_PX - index * 30}px`;
 					await frames(1);
+
 					const rect = row.getBoundingClientRect();
 					const box = scroller.getBoundingClientRect();
+
 					await expect(rect.bottom).toBeLessThanOrEqual(box.bottom - 7);
 					await expect(rect.top).toBeGreaterThanOrEqual(box.top);
 				}
+
 				await reset();
 			},
 		);
@@ -812,51 +972,70 @@ export const ReplyHoldsRowInView: Story = {
 			"The Android transform phase keeps the row in place",
 			async () => {
 				const row = heldRowNearTop(canvasElement, scroller);
+
 				handle.holdInView(row.dataset.messageKey as string);
+
 				const before = row.getBoundingClientRect().top;
+
 				for (let index = 1; index <= 10; index++) {
 					offsetTo(index * 30);
 					await frames(1);
+
 					await expect(
 						Math.abs(row.getBoundingClientRect().top - before),
 					).toBeLessThan(1);
 				}
+
 				offsetTo(0);
 				shell.style.height = `${HELD_SHELL_PX - 300}px`;
 				await frames(2);
+
 				await expect(
 					Math.abs(row.getBoundingClientRect().top - before),
 				).toBeLessThan(1);
+
 				await reset();
 			},
 		);
 
 		await step("Touching the list releases the hold", async () => {
 			await scrollTo(scroller, scroller.scrollTop - 400);
+
 			const row = heldRowNearTop(canvasElement, scroller);
+
 			handle.holdInView(row.dataset.messageKey as string);
+
 			const before = row.getBoundingClientRect().top;
+
 			scroller.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
 			scroller.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
 			shell.style.height = `${HELD_SHELL_PX - 200}px`;
 			await frames(2);
+
 			await expect(before - row.getBoundingClientRect().top).toBeGreaterThan(
 				150,
 			);
+
 			await reset();
 		});
 
 		await step("The hold ends once the keyboard settles", async () => {
 			await scrollTo(scroller, scroller.scrollTop - 400);
+
 			const row = heldRowNearTop(canvasElement, scroller);
+
 			handle.holdInView(row.dataset.messageKey as string);
+
 			const before = row.getBoundingClientRect().top;
+
 			await sleep(1100);
 			shell.style.height = `${HELD_SHELL_PX - 200}px`;
 			await frames(2);
+
 			await expect(before - row.getBoundingClientRect().top).toBeGreaterThan(
 				150,
 			);
+
 			await reset();
 		});
 	},
@@ -866,6 +1045,7 @@ export const PrefetchesOlderTwoScreensAhead: Story = {
 	name: "Prefetches older messages two screens ahead",
 	render: () => {
 		const [requests, setRequests] = createSignal(0);
+
 		return (
 			<div
 				class="flex h-[600px] min-h-0 flex-col bg-background text-foreground"
@@ -885,10 +1065,12 @@ export const PrefetchesOlderTwoScreensAhead: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const root = canvasElement.querySelector("[data-requests]") as HTMLElement;
 		const scroller = scrollerOf(canvasElement);
 		const feed = canvasElement.querySelector("[role='feed']") as HTMLElement;
 		const reach = scroller.clientHeight * OLDER_PREFETCH_VIEWPORTS;
+
 		await scrollTo(scroller, feed.offsetTop + reach + 120);
 		await frames(4);
 		await expect(root.dataset.requests).toBe("0");
@@ -934,31 +1116,40 @@ export const LoadingStates: Story = {
 		const initial = canvasElement.querySelector(
 			"[data-case='initial']",
 		) as HTMLElement;
+
 		await expect(initial.querySelector("[role='feed']")).toHaveAttribute(
 			"aria-busy",
 			"true",
 		);
+
 		await expect(
 			initial.querySelectorAll("[data-message-skeleton]").length,
 		).toBeGreaterThan(6);
+
 		const history = canvasElement.querySelector(
 			"[data-case='history']",
 		) as HTMLElement;
+
 		await expect(
 			history.querySelector("[data-message-list-skeleton='top']"),
 		).not.toBeNull();
+
 		await expect(
 			history.querySelector("[data-message-list-skeleton='bottom']"),
 		).not.toBeNull();
+
 		await expect(
 			within(history).getByRole("button", { name: "Jump to present" }),
 		).toBeInTheDocument();
+
 		const article = history.querySelector("article") as HTMLElement;
+
 		await expect(article).toHaveAttribute("aria-setsize", "-1");
 	},
 };
 
 const DIVIDER_NOW = new Date(2026, 9, 7, 12, 0);
+
 const dividerMessages = [
 	createListMessage("a", "Two days ago", new Date(2026, 9, 5, 9, 0)),
 	createListMessage("b", "Yesterday morning", new Date(2026, 9, 6, 9, 0)),
@@ -995,20 +1186,27 @@ export const Dividers: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const labels = Array.from(
 			canvasElement.querySelectorAll("[data-day-divider]"),
 		).map((divider) => divider.textContent);
+
 		await expect(labels).toEqual(["Yesterday", "Today"]);
+
 		const unread = canvasElement.querySelector(
 			"[data-new-messages]",
 		) as HTMLElement;
+
 		const item = unread.closest("[data-message-list-item]") as HTMLElement;
 		const article = item.querySelector("article") as HTMLElement;
+
 		await expect(article).toHaveAttribute("data-message-key", "f");
 		await expect(article).not.toHaveAttribute("data-continuation");
+
 		const previous = canvasElement.querySelector(
 			"[data-message-key='e']",
 		) as HTMLElement;
+
 		await expect(previous).toHaveAttribute("data-continuation");
 	},
 };
@@ -1044,22 +1242,32 @@ export const MigrationSeam: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const seams = canvasElement.querySelectorAll("[data-migration-divider]");
+
 		await expect(seams).toHaveLength(1);
+
 		const seam = seams[0] as HTMLElement;
+
 		await expect(seam).toHaveTextContent(SEAM_LABEL);
+
 		const item = seam.closest("[data-message-list-item]") as HTMLElement;
+
 		await expect(item.querySelector("article")).toHaveAttribute(
 			"data-message-key",
 			"d",
 		);
+
 		const after = canvasElement.querySelector(
 			"[data-message-key='e']",
 		) as HTMLElement;
+
 		await expect(after).not.toHaveAttribute("data-continuation");
+
 		const label = seam.querySelector("span:not([aria-hidden])") as HTMLElement;
 		const row = seam.getBoundingClientRect();
 		const text = label.getBoundingClientRect();
+
 		await expect(text.left).toBeGreaterThanOrEqual(row.left);
 		await expect(text.right).toBeLessThanOrEqual(row.right);
 		await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
@@ -1082,14 +1290,16 @@ const stableRowMessage = (
 	minute: number,
 	text: string,
 	image?: MediaItem,
-): StableRowMessage => ({
-	id,
-	author: "did:plc:lou",
-	name: "Lou",
-	text,
-	timestamp: new Date(2026, 9, 7, 11, minute),
-	image,
-});
+): StableRowMessage => {
+	return {
+		id,
+		author: "did:plc:lou",
+		name: "Lou",
+		text,
+		timestamp: new Date(2026, 9, 7, 11, minute),
+		image,
+	};
+};
 
 const stableRowRebuilds = new Map<string, number>();
 
@@ -1099,7 +1309,9 @@ export const AppendKeepsRowContent: Story = {
 			stableRowMessage("s1", 0, "Morning, the herons are back."),
 			stableRowMessage("s2", 1, "Here they are.", STABLE_ROW_IMAGE),
 		]);
+
 		stableRowRebuilds.clear();
+
 		return (
 			<div class="flex h-dvh flex-col bg-background text-foreground">
 				<Button
@@ -1125,15 +1337,21 @@ export const AppendKeepsRowContent: Story = {
 					locale="en-GB"
 				>
 					{(entry) => {
-						const message = () => entry().message;
+						const message = () => {
+							return entry().message;
+						};
+
 						const media = createMemo(() => {
 							const value = message();
+
 							stableRowRebuilds.set(
 								value.id,
 								(stableRowRebuilds.get(value.id) ?? 0) + 1,
 							);
+
 							return value.image ? [value.image] : [];
 						});
+
 						return (
 							<MessageRow
 								author={{ name: message().name }}
@@ -1155,21 +1373,31 @@ export const AppendKeepsRowContent: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
-		const imageRow = () =>
-			canvasElement.querySelector("[data-message-key='s2']") as HTMLElement;
+
+		const imageRow = () => {
+			return canvasElement.querySelector(
+				"[data-message-key='s2']",
+			) as HTMLElement;
+		};
+
 		await waitFor(() =>
 			expect(imageRow().querySelector("img")?.className).toContain(
 				"opacity-100",
 			),
 		);
+
 		const image = imageRow().querySelector("img");
+
 		await userEvent.click(canvas.getByRole("button", { name: "Send message" }));
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector("[data-message-key='s3']"),
 			).toHaveAttribute("data-continuation"),
 		);
+
 		await frames(2);
 		await expect(imageRow().querySelector("img")).toBe(image);
 		await expect(imageRow().querySelector("[data-skeleton]")).toBeNull();
@@ -1180,6 +1408,7 @@ export const AppendKeepsRowContent: Story = {
 export const JumpWaitsForOlderPage: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -1200,19 +1429,25 @@ export const JumpWaitsForOlderPage: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		await expect(
 			canvasElement.querySelector("[data-message-key='m9820']"),
 		).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Jump to an unloaded reply" }),
 		);
+
 		await waitFor(
 			() => {
 				const target = canvasElement.querySelector(
 					"[data-message-key='m9820']",
 				) as HTMLElement;
+
 				expect(target).not.toBeNull();
 				expect(inView(target, scroller)).toBe(true);
 				expect(target).toHaveAttribute("data-highlight", "jumped");
@@ -1228,57 +1463,78 @@ export const ReachingStartKeepsPosition: Story = {
 			source: createListMessages(260, { images: false }),
 			page: 200,
 		});
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const root = canvasElement.querySelector(
 			"[data-story-root]",
 		) as HTMLElement;
+
 		const scroller = scrollerOf(canvasElement);
 		const feed = canvasElement.querySelector("[role='feed']") as HTMLElement;
+
 		await scrollTo(scroller, feed.offsetTop + 120);
+
 		const anchor = visibleArticle(canvasElement) as HTMLElement;
 		const before = topWithin(anchor, scroller);
+
 		await waitFor(() => expect(root.dataset.loaded).toBe("260"), {
 			timeout: 3000,
 		});
+
 		await frames(4);
+
 		await expect(
 			canvasElement.querySelector("[data-message-list-skeleton='top']"),
 		).toBeNull();
+
 		await expect(
 			within(canvasElement).getByText("This is the start of #general."),
 		).toBeInTheDocument();
+
 		await expect(anchor.isConnected).toBe(true);
+
 		await expect(Math.abs(topWithin(anchor, scroller) - before)).toBeLessThan(
 			1,
 		);
 	},
 };
 
-const pillOf = (canvas: HTMLElement) =>
-	canvas.querySelector<HTMLElement>("[data-message-list-jump]") as HTMLElement;
+const pillOf = (canvas: HTMLElement) => {
+	return canvas.querySelector<HTMLElement>(
+		"[data-message-list-jump]",
+	) as HTMLElement;
+};
 
 export const JumpCardMotion: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return <ChannelView channel={channel} height="700px" />;
 	},
 	play: async ({ canvasElement, step }) => {
 		await settled(canvasElement);
+
 		const jump = pillOf(canvasElement);
 		const root = document.documentElement;
+
 		await step("Hidden pills exit blurred and shifted", async () => {
 			await waitFor(() => {
 				expect(getComputedStyle(jump).transitionDuration).toBe("0.15s");
 				expect(getComputedStyle(jump).filter).toBe("blur(4px)");
 			});
+
 			await expect(getComputedStyle(jump).opacity).toBe("0");
 		});
+
 		await step("Reduced motion drops the transition", async () => {
 			const previous = root.dataset.reducedMotion;
+
 			root.dataset.reducedMotion = "true";
+
 			try {
 				await expect(getComputedStyle(jump).transitionProperty).toBe("none");
 			} finally {
@@ -1294,6 +1550,7 @@ export const AnnouncesWhilePinned: Story = {
 		const channel = createChannel({
 			source: createListMessages(200, { images: false }),
 		});
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -1317,16 +1574,21 @@ export const AnnouncesWhilePinned: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const status = canvasElement.querySelector(
 			"[data-message-list-announcer]",
 		) as HTMLElement;
+
 		await expect(status).toHaveAttribute("role", "status");
+
 		const receive = canvas.getByRole("button", { name: "Receive message" });
 		const send = canvas.getByRole("button", { name: "Send message" });
 
 		await step("Announces the first arrival right away", async () => {
 			await userEvent.click(receive);
+
 			await waitFor(() =>
 				expect(status).toHaveTextContent("New message from Kris"),
 			);
@@ -1338,6 +1600,7 @@ export const AnnouncesWhilePinned: Story = {
 			await userEvent.click(receive);
 			await sleep(400);
 			await expect(status).toHaveTextContent("New message from Kris");
+
 			await waitFor(
 				() => expect(status).toHaveTextContent("2 new messages from Kris"),
 				{ timeout: 4000 },
@@ -1349,7 +1612,9 @@ export const AnnouncesWhilePinned: Story = {
 			await userEvent.click(send);
 			await sleep(300);
 			await expect(status).toHaveTextContent("2 new messages from Kris");
+
 			const scroller = scrollerOf(canvasElement);
+
 			await scrollTo(scroller, scroller.scrollTop - 600);
 			await userEvent.click(receive);
 			await sleep(300);
@@ -1358,12 +1623,16 @@ export const AnnouncesWhilePinned: Story = {
 	},
 };
 
-const dividerOf = (canvas: HTMLElement) =>
-	canvas.querySelector<HTMLElement>("[data-new-messages]") as HTMLElement;
+const dividerOf = (canvas: HTMLElement) => {
+	return canvas.querySelector<HTMLElement>(
+		"[data-new-messages]",
+	) as HTMLElement;
+};
 
 export const OpensAtUnread: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -1378,23 +1647,32 @@ export const OpensAtUnread: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 
 		await step("The divider sits near the top with context above", async () => {
 			await waitFor(() => {
 				const divider = dividerOf(canvasElement);
+
 				expect(divider).not.toBeNull();
+
 				const top = topWithin(divider, scroller);
+
 				expect(top).toBeGreaterThanOrEqual(40);
 				expect(top).toBeLessThanOrEqual(130);
 			});
+
 			await expect(distanceOf(scroller)).toBeGreaterThan(200);
+
 			const first = canvasElement.querySelector(
 				"[data-message-key='m9951']",
 			) as HTMLElement;
+
 			await expect(first).not.toHaveAttribute("data-highlight");
 			await frames(6);
+
 			await expect(jumpCardOf(canvasElement)).not.toHaveAttribute(
 				"data-visible",
 			);
@@ -1403,21 +1681,27 @@ export const OpensAtUnread: Story = {
 		await step("Arrivals count on the jump button and stay quiet", async () => {
 			const divider = dividerOf(canvasElement);
 			const before = topWithin(divider, scroller);
+
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Receive message" }),
 			);
+
 			await frames(4);
+
 			await expect(
 				Math.abs(topWithin(divider, scroller) - before),
 			).toBeLessThan(1);
+
 			await waitFor(() =>
 				expect(
 					canvas.getByRole("button", { name: "Jump to bottom" }),
 				).toHaveAccessibleDescription("1 new message"),
 			);
+
 			const status = canvasElement.querySelector(
 				"[data-message-list-announcer]",
 			) as HTMLElement;
+
 			await expect(status).toHaveTextContent("");
 		});
 
@@ -1425,12 +1709,15 @@ export const OpensAtUnread: Story = {
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Jump to bottom" }),
 			);
+
 			await waitFor(() => expect(distanceOf(scroller)).toBeLessThanOrEqual(1), {
 				timeout: 3000,
 			});
+
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Receive message" }),
 			);
+
 			await waitFor(() => expect(distanceOf(scroller)).toBeLessThanOrEqual(1));
 		});
 	},
@@ -1439,6 +1726,7 @@ export const OpensAtUnread: Story = {
 export const OpensAtUnloadedUnread: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -1449,20 +1737,29 @@ export const OpensAtUnloadedUnread: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
+
 		const root = canvasElement.querySelector(
 			"[data-story-root]",
 		) as HTMLElement;
+
 		await waitFor(() => expect(root.dataset.loaded).toBe("220"), {
 			timeout: 3000,
 		});
+
 		await waitFor(
 			() => {
 				const divider = dividerOf(canvasElement);
+
 				expect(divider).not.toBeNull();
+
 				const item = divider.closest("[data-message-list-item]") as HTMLElement;
+
 				expect(item.querySelector("[data-message-key='m9821']")).not.toBeNull();
+
 				const top = topWithin(divider, scroller);
+
 				expect(top).toBeGreaterThanOrEqual(40);
 				expect(top).toBeLessThanOrEqual(130);
 			},
@@ -1474,6 +1771,7 @@ export const OpensAtUnloadedUnread: Story = {
 export const OpensPinnedWithoutUnread: Story = {
 	render: () => {
 		const channel = createChannel();
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -1552,40 +1850,53 @@ const JumpCardScenario = (props: { platform: "desktop" | "mobile" }) => {
 	);
 };
 
-const jumpCountOf = (canvas: HTMLElement) =>
-	canvas.querySelector("[data-jump-count]")?.textContent;
+const jumpCountOf = (canvas: HTMLElement) => {
+	return canvas.querySelector("[data-jump-count]")?.textContent;
+};
 
-const jumpCardOf = (canvas: HTMLElement) =>
-	canvas.querySelector<HTMLElement>("[data-message-list-jump]") as HTMLElement;
+const jumpCardOf = (canvas: HTMLElement) => {
+	return canvas.querySelector<HTMLElement>(
+		"[data-message-list-jump]",
+	) as HTMLElement;
+};
 
-const jumpCardButton = (canvas: HTMLElement) =>
-	within(jumpCardOf(canvas)).getByRole("button");
+const jumpCardButton = (canvas: HTMLElement) => {
+	return within(jumpCardOf(canvas)).getByRole("button");
+};
 
 const expectMobileJumpCardInsets = async (canvas: HTMLElement) => {
 	const list = scrollerOf(canvas).getBoundingClientRect();
+
 	const card = jumpCardOf(canvas).querySelector(
 		"[data-jump-card]",
 	) as HTMLElement;
+
 	const composer = canvas.querySelector("[data-composer-box]") as HTMLElement;
 	const surface = card.getBoundingClientRect();
 	const box = composer.getBoundingClientRect();
 	const left = surface.left - list.left;
 	const right = list.right - surface.right;
 	const gap = box.top - surface.bottom;
+
 	await expect(left).toBeGreaterThan(0);
 	await expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
 	await expect(Math.abs(left - gap)).toBeLessThanOrEqual(1);
 	await expect(Math.abs(surface.left - box.left)).toBeLessThanOrEqual(1);
 	await expect(Math.abs(surface.width - box.width)).toBeLessThanOrEqual(1);
+
 	const status = card.querySelector("p") as HTMLElement;
+
 	for (const element of [status, ...status.querySelectorAll("*")]) {
 		await expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+
 		await expect(element.scrollHeight).toBeLessThanOrEqual(
 			element.clientHeight,
 		);
 	}
+
 	await expect(status.textContent).not.toMatch(/\.\.\.|\u2026/);
 	await expect(status.getClientRects()[0]?.height ?? 0).toBeGreaterThan(0);
+
 	await expectNoLayoutIssues(
 		canvas.querySelector("[data-jump-scenario]") as HTMLElement,
 	);
@@ -1598,10 +1909,13 @@ const expectJumpCardGeometry = async (
 	const mobile = platform === "mobile";
 	const minimumTarget = mobile ? 44 : 32;
 	const list = scrollerOf(canvas).getBoundingClientRect();
+
 	const card = jumpCardOf(canvas).querySelector(
 		"[data-jump-card]",
 	) as HTMLElement;
+
 	const surface = card.getBoundingClientRect();
+
 	await expect(surface.top).toBeGreaterThanOrEqual(list.top);
 
 	if (mobile) {
@@ -1609,6 +1923,7 @@ const expectJumpCardGeometry = async (
 	} else {
 		const left = surface.left - list.left;
 		const right = list.right - surface.right;
+
 		const content = Array.from(card.children).reduce(
 			(total, child) => total + child.getBoundingClientRect().width,
 			0,
@@ -1623,45 +1938,53 @@ const expectJumpCardGeometry = async (
 	}
 
 	const text = card.querySelector("p") as HTMLElement;
+
 	await expect(text).not.toHaveAttribute("title");
 	await expect(text.getBoundingClientRect().width).toBeGreaterThan(40);
+
 	const button = jumpCardButton(canvas);
 	const box = button.getBoundingClientRect();
+
 	await expect(box.height).toBeGreaterThanOrEqual(minimumTarget);
 	await expect(box.width).toBeGreaterThanOrEqual(minimumTarget);
+
 	const radius = Number.parseFloat(getComputedStyle(card).borderTopLeftRadius);
 	const inner = Number.parseFloat(getComputedStyle(button).borderTopLeftRadius);
 	const padding = Number.parseFloat(getComputedStyle(card).paddingTop);
+
 	await expect(radius).toBe(inner + padding);
 	await expect(radius).toBe(mobile ? 16 : 12);
 };
 
-const scrollToDistance = (scroller: HTMLElement, distance: number) =>
-	waitFor(
+const scrollToDistance = (scroller: HTMLElement, distance: number) => {
+	return waitFor(
 		async () => {
 			await scrollTo(
 				scroller,
 				scroller.scrollHeight - scroller.clientHeight - distance,
 			);
+
 			expect(distanceOf(scroller)).toBeGreaterThan(distance - 2);
 		},
 		{ timeout: 3000 },
 	);
+};
 
-const waitJumpCard = (canvas: HTMLElement, mode: string) =>
-	waitFor(
+const waitJumpCard = (canvas: HTMLElement, mode: string) => {
+	return waitFor(
 		() => {
 			const control = jumpCardOf(canvas);
+
 			expect(control).toHaveAttribute("data-visible");
 			expect(control).toHaveAttribute("data-mode", mode);
 			expect(getComputedStyle(control).opacity).toBe("1");
 		},
 		{ timeout: 3000 },
 	);
+};
 
-const playJumpCard =
-	(platform: "desktop" | "mobile") =>
-	async ({
+const playJumpCard = (platform: "desktop" | "mobile") => {
+	return async ({
 		canvasElement,
 		step,
 	}: {
@@ -1669,14 +1992,18 @@ const playJumpCard =
 		step: (name: string, run: () => Promise<void>) => Promise<void> | void;
 	}) => {
 		const canvas = within(canvasElement);
+
 		await settled(canvasElement);
+
 		const scroller = scrollerOf(canvasElement);
 		const control = jumpCardOf(canvasElement);
+
 		await expect(control).not.toHaveAttribute("data-visible");
 		await expect(control).toHaveAttribute("inert");
 
 		await step("Stays hidden four screens up", async () => {
 			const target = scroller.clientHeight * (JUMP_SHOW_VIEWPORTS - 1);
+
 			await scrollToDistance(scroller, target);
 			await expect(distanceOf(scroller)).toBeGreaterThan(target - 2);
 			await frames(6);
@@ -1690,9 +2017,11 @@ const playJumpCard =
 			);
 
 			await waitJumpCard(canvasElement, "bottom");
+
 			await expect(jumpCardButton(canvasElement)).toHaveAccessibleName(
 				"Jump to bottom",
 			);
+
 			await expectJumpCardGeometry(canvasElement, platform);
 		});
 
@@ -1701,19 +2030,24 @@ const playJumpCard =
 				scroller,
 				scroller.clientHeight * (JUMP_HIDE_VIEWPORTS + 0.5),
 			);
+
 			await frames(6);
 			await expect(control).toHaveAttribute("data-visible");
+
 			await scrollToDistance(
 				scroller,
 				scroller.clientHeight * (JUMP_HIDE_VIEWPORTS - 0.2),
 			);
+
 			await waitFor(() => expect(control).not.toHaveAttribute("data-visible"), {
 				timeout: 3000,
 			});
+
 			await scrollToDistance(
 				scroller,
 				scroller.clientHeight * (JUMP_SHOW_VIEWPORTS + 0.1),
 			);
+
 			await waitJumpCard(canvasElement, "bottom");
 		});
 
@@ -1722,6 +2056,7 @@ const playJumpCard =
 				await userEvent.click(
 					canvas.getByRole("button", { name: "Open keyboard" }),
 				);
+
 				await frames(6);
 				await waitJumpCard(canvasElement, "bottom");
 				await expectJumpCardGeometry(canvasElement, platform);
@@ -1730,20 +2065,25 @@ const playJumpCard =
 
 		await step("Counts new messages", async () => {
 			const receive = canvas.getByRole("button", { name: "Receive message" });
+
 			await userEvent.click(receive);
 			await userEvent.click(receive);
 			await waitJumpCard(canvasElement, "new");
+
 			await expect(jumpCardButton(canvasElement)).toHaveAccessibleDescription(
 				"2 new messages",
 			);
+
 			await expectJumpCardGeometry(canvasElement, platform);
 		});
 
 		await step("Keyboard Enter jumps to the bottom", async () => {
 			const button = jumpCardButton(canvasElement);
+
 			button.focus();
 			await expect(document.activeElement).toBe(button);
 			await userEvent.keyboard("{Enter}");
+
 			await waitFor(
 				() => {
 					expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
@@ -1751,6 +2091,7 @@ const playJumpCard =
 				},
 				{ timeout: 3000 },
 			);
+
 			await expect(control).toHaveAttribute("inert");
 			await expect(jumpCountOf(canvasElement)).toBe("1");
 		});
@@ -1759,29 +2100,38 @@ const playJumpCard =
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Open history" }),
 			);
+
 			await waitJumpCard(canvasElement, "present");
 			await expect(jumpCountOf(canvasElement)).toBe("1");
+
 			const button = jumpCardButton(canvasElement);
+
 			await expect(button).toHaveAccessibleName("Jump to present");
+
 			await expect(button).toHaveAccessibleDescription(
 				"Viewing older messages",
 			);
+
 			await expectJumpCardGeometry(canvasElement, platform);
 			await userEvent.click(button);
+
 			await waitFor(
 				() => {
 					const last = canvasElement.querySelector(
 						"[data-message-key='live2']",
 					) as HTMLElement;
+
 					expect(last).not.toBeNull();
 					expect(inView(last, scroller)).toBe(true);
 					expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
 				},
 				{ timeout: 8000 },
 			);
+
 			await expect(jumpCountOf(canvasElement)).toBe("2");
 		});
 	};
+};
 
 export const JumpCardDesktop: Story = {
 	render: () => <JumpCardScenario platform="desktop" />,

@@ -6,11 +6,12 @@ type Doc = Parameters<typeof proseMirrorToFacets>[0];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const paragraph = (text: string): Doc =>
-	({
+const paragraph = (text: string): Doc => {
+	return {
 		type: "doc",
 		content: [{ type: "paragraph", content: [{ type: "text", text }] }],
-	}) as unknown as Doc;
+	} as unknown as Doc;
+};
 
 describe("paragraph lines", () => {
 	it("keeps blank lines between paragraphs", () => {
@@ -104,16 +105,19 @@ describe("autolinked absolute urls", () => {
 
 	it("keeps a balanced closing paren", () => {
 		const uri = "https://en.wikipedia.org/wiki/Bracket_(disambiguation)";
+
 		expect(linksIn(`read ${uri} first`)).toEqual([{ uri, covers: uri }]);
 	});
 
 	it("keeps a path and query intact", () => {
 		const uri = "https://example.com/a/b?c=d&e=f";
+
 		expect(linksIn(`open ${uri} now`)).toEqual([{ uri, covers: uri }]);
 	});
 
 	it("keeps a trailing slash", () => {
 		const uri = "https://example.com/docs/";
+
 		expect(linksIn(`open ${uri} now`)).toEqual([{ uri, covers: uri }]);
 	});
 
@@ -127,17 +131,20 @@ describe("autolinked absolute urls", () => {
 describe("autolinked at uris", () => {
 	it("links a record uri", () => {
 		const uri = "at://did:plc:abc123/app.bsky.feed.post/3kabc";
+
 		expect(linksIn(`see ${uri} now`)).toEqual([{ uri, covers: uri }]);
 	});
 
 	it("links a space record uri and drops a trailing full stop", () => {
 		const uri =
 			"at://did:plc:space/space/social.colibri.beta.channel.text/general";
+
 		expect(linksIn(`over in ${uri}.`)).toEqual([{ uri, covers: uri }]);
 	});
 
 	it("links a handle authority", () => {
 		const uri = "at://lou.colibri.social/blue.moji.packs.pack/3kowls";
+
 		expect(linksIn(uri)).toEqual([{ uri, covers: uri }]);
 	});
 
@@ -147,6 +154,7 @@ describe("autolinked at uris", () => {
 
 	it("keeps an at uri as a markdown link target", () => {
 		const uri = "at://did:plc:abc123/app.bsky.feed.post/3kabc";
+
 		expect(linksIn(`[the post](${uri})`)).toEqual([
 			{ uri, covers: "the post" },
 		]);

@@ -11,6 +11,7 @@ describe("transfer error copy", () => {
 			title: TRANSFER_COPY.failed,
 			description: TRANSFER_COPY.errors.AlreadyOwner,
 		});
+
 		expect(transferErrorCopy(new TransferOwnershipError("Banned"))).toEqual({
 			title: TRANSFER_COPY.failed,
 			description: TRANSFER_COPY.errors.Banned,
@@ -25,6 +26,7 @@ describe("transfer error copy", () => {
 			description:
 				"The owner has to sign in again before new messages and changes can be saved.",
 		});
+
 		expect(transferErrorCopy(new Error("boom")).description).toBe(
 			"Give it another try. If it keeps happening, restart Colibri.",
 		);

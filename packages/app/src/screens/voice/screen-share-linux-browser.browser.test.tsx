@@ -68,6 +68,7 @@ vi.mock("../../shell/desktop/window-chrome", async (importOriginal) => ({
 
 const LINUX_AGENT =
 	"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
+
 const originalAgent = navigator.userAgent;
 
 beforeAll(() => {
@@ -114,12 +115,15 @@ afterEach(() => {
 
 const fakeStream = (displaySurface: string | undefined, painting = true) => {
 	const canvas = document.createElement("canvas");
+
 	canvas.width = 64;
 	canvas.height = 36;
+
 	const context = canvas.getContext("2d");
 	const source = canvas.captureStream(30);
 	const video = source.getVideoTracks()[0] as MediaStreamTrack;
 	const stop = video.stop.bind(video);
+
 	Object.assign(video, {
 		stop: vi.fn(stop),
 		getSettings: () => ({
@@ -127,25 +131,34 @@ const fakeStream = (displaySurface: string | undefined, painting = true) => {
 			displaySurface,
 		}),
 	});
+
 	const paint = setInterval(() => {
 		if (!painting) return;
+
 		context?.fillRect(0, 0, 8, 8);
 	}, 20);
+
 	video.addEventListener("ended", () => clearInterval(paint));
+
 	return { video, stream: source };
 };
 
-const fakeSound = () => ({
-	track: { kind: "audio", stop: vi.fn() } as unknown as MediaStreamTrack,
-	stop: vi.fn(),
-});
+const fakeSound = () => {
+	return {
+		track: { kind: "audio", stop: vi.fn() } as unknown as MediaStreamTrack,
+		stop: vi.fn(),
+	};
+};
 
-const stubShare = () =>
-	vi.spyOn(voice, "shareScreen").mockImplementation(async () => true);
+const stubShare = () => {
+	return vi.spyOn(voice, "shareScreen").mockImplementation(async () => true);
+};
 
 const openPicker = async () => {
 	const root = document.createElement("div");
+
 	document.body.append(root);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -154,8 +167,10 @@ const openPicker = async () => {
 		),
 		root,
 	);
+
 	await new Promise((resolve) => setTimeout(resolve, 50));
 	await toggleScreenShare();
+
 	await expect
 		.element(page.getByRole("radio", { name: /Whole screen/ }))
 		.toBeInTheDocument();
@@ -166,9 +181,11 @@ const shareFrom = async (
 	painting = true,
 ) => {
 	const { video, stream } = fakeStream(displaySurface, painting);
+
 	const display = vi
 		.spyOn(navigator.mediaDevices, "getDisplayMedia")
 		.mockResolvedValue(stream);
+
 	return { video, display };
 };
 
@@ -176,21 +193,27 @@ const sharedCapture = async (
 	share: ReturnType<typeof stubShare>,
 ): Promise<Capture> => {
 	await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+
 	return share.mock.calls[0]?.[0] as Capture;
 };
 
 it("shares the whole screen through the system dialog without a source list", async () => {
 	const { video, display } = await shareFrom("monitor");
 	const share = stubShare();
+
 	await openPicker();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
+
 	const capture = await sharedCapture(share);
+
 	expect(capture.video).toBe(video);
 	expect(capture.audio).toBeNull();
+
 	const request = display.mock.calls[0]?.[0] as {
 		video: MediaTrackConstraints;
 		audio: unknown;
 	};
+
 	expect(request.audio).toBe(false);
 	expect(request.video.displaySurface).toBe("monitor");
 	expect(native.prepare).toHaveBeenCalledTimes(1);
@@ -205,19 +228,26 @@ it("shares the whole screen through the system dialog without a source list", as
 
 it("shares at 60 per second and hides the frame rate whatever was stored", async () => {
 	changeScreenShareSettings({ framerate: 15 });
+
 	const { display } = await shareFrom("monitor");
 	const share = stubShare();
+
 	await openPicker();
+
 	await expect
 		.element(page.getByRole("button", { name: /Resolution/ }))
 		.toBeInTheDocument();
+
 	expect(page.getByRole("button", { name: /Frame rate/ }).query()).toBeNull();
 	expect(screenShareSettings().framerate).toBeUndefined();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
+
 	const capture = await sharedCapture(share);
+
 	const request = display.mock.calls[0]?.[0] as {
 		video: MediaTrackConstraints;
 	};
+
 	expect(request.video.frameRate).toEqual({ ideal: 60, max: 60 });
 	expect(share.mock.calls[0]?.[1]).toMatchObject({ framerate: 60 });
 	capture.release();
@@ -227,15 +257,20 @@ it("adds the sound of the whole screen without the routing apps", async () => {
 	const { video } = await shareFrom("monitor");
 	const share = stubShare();
 	const sound = fakeSound();
+
 	native.startAudio.mockResolvedValue(SESSION);
 	native.audioTrack.mockResolvedValue(sound);
 	changeScreenShareSettings({ shareAudio: true });
 	await openPicker();
+
 	await expect
 		.element(page.getByRole("checkbox", { name: "Easy Effects" }))
 		.not.toBeChecked();
+
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
+
 	const capture = await sharedCapture(share);
+
 	expect(native.startAudio).toHaveBeenCalledWith("display", ["process-7"]);
 	expect(native.audioTrack.mock.calls[0]?.[0]).toBe(SESSION);
 	expect(capture.video).toBe(video);
@@ -248,7 +283,9 @@ it("adds the sound of the whole screen without the routing apps", async () => {
 
 it("takes the sound of the picked app when the system shares a window", async () => {
 	await shareFrom("window");
+
 	const share = stubShare();
+
 	native.startAudio.mockResolvedValue(SESSION);
 	native.audioTrack.mockResolvedValue(fakeSound());
 	changeScreenShareSettings({ shareAudio: true });
@@ -262,7 +299,9 @@ it("takes the sound of the picked app when the system shares a window", async ()
 
 it("keeps a whole screen share when the system reports another surface", async () => {
 	await shareFrom(undefined);
+
 	const share = stubShare();
+
 	native.startAudio.mockResolvedValue(SESSION);
 	native.audioTrack.mockResolvedValue(fakeSound());
 	changeScreenShareSettings({ shareAudio: true });
@@ -275,10 +314,13 @@ it("keeps a whole screen share when the system reports another surface", async (
 
 it("takes everything except Colibri when a window share has no app picked", async () => {
 	await shareFrom("window");
+
 	native.apps.mockImplementation(async () =>
 		native.audioApps.map((app) => ({ ...app, preselected: false })),
 	);
+
 	const share = stubShare();
+
 	native.startAudio.mockResolvedValue(SESSION);
 	native.audioTrack.mockResolvedValue(fakeSound());
 	changeScreenShareSettings({ shareAudio: true });
@@ -291,7 +333,9 @@ it("takes everything except Colibri when a window share has no app picked", asyn
 
 it("leaves a newer share's sound running when an older share is released", async () => {
 	await shareFrom("monitor");
+
 	const share = stubShare();
+
 	native.startAudio.mockResolvedValue(SESSION);
 	native.audioTrack.mockImplementation(async () => fakeSound());
 	changeScreenShareSettings({ shareAudio: true });
@@ -301,7 +345,9 @@ it("leaves a newer share's sound running when an older share is released", async
 	await toggleScreenShare();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
 	await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+
 	const [older, newer] = share.mock.calls.map((call) => call[0] as Capture);
+
 	older?.release();
 	expect(native.stop).not.toHaveBeenCalled();
 	newer?.release();
@@ -311,6 +357,7 @@ it("leaves a newer share's sound running when an older share is released", async
 it("follows the surface the system shared, not the one picked in the sheet", async () => {
 	const { display } = await shareFrom("window");
 	const share = stubShare();
+
 	native.startAudio.mockResolvedValue(SESSION);
 	native.audioTrack.mockResolvedValue(fakeSound());
 	changeScreenShareSettings({ shareAudio: true });
@@ -318,9 +365,11 @@ it("follows the surface the system shared, not the one picked in the sheet", asy
 	await userEvent.click(page.getByText("Whole screen"));
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
 	await sharedCapture(share);
+
 	const request = display.mock.calls[0]?.[0] as {
 		video: MediaTrackConstraints;
 	};
+
 	expect(request.video.displaySurface).toBe("monitor");
 	expect(native.startAudio.mock.calls[0]?.[0]).toBe("window");
 });
@@ -328,28 +377,35 @@ it("follows the surface the system shared, not the one picked in the sheet", asy
 it("keeps sharing the video when the sound fails to start", async () => {
 	const { video } = await shareFrom("monitor");
 	const share = stubShare();
+
 	native.startAudio.mockRejectedValue(
 		new ColibriError({
 			code: "NativeFailed",
 			method: "screen_capture_start_audio",
 		}),
 	);
+
 	changeScreenShareSettings({ shareAudio: true });
 	await openPicker();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
+
 	const capture = await sharedCapture(share);
+
 	expect(capture.video).toBe(video);
 	expect(capture.audio).toBeNull();
 	expect(native.audioTrack).not.toHaveBeenCalled();
+
 	await expect
 		.element(page.getByText("Your screen is shared without sound"))
 		.toBeInTheDocument();
+
 	expect(video.stop).not.toHaveBeenCalled();
 });
 
 it("sends nothing when the shared surface ends before its first picture", async () => {
 	const { video } = await shareFrom("monitor", false);
 	const share = stubShare();
+
 	await openPicker();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));
 	await new Promise((resolve) => setTimeout(resolve, 100));
@@ -364,7 +420,9 @@ it("closes quietly when the system dialog is cancelled", async () => {
 	vi.spyOn(navigator.mediaDevices, "getDisplayMedia").mockRejectedValue(
 		new DOMException("Permission denied", "NotAllowedError"),
 	);
+
 	const share = stubShare();
+
 	changeScreenShareSettings({ shareAudio: true });
 	await openPicker();
 	await userEvent.click(page.getByRole("button", { name: "Continue" }));

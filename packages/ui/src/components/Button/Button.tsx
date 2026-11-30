@@ -79,9 +79,14 @@ export const Button = (props: ButtonProps) => {
 			"onBlur",
 		],
 	);
+
 	const haptics = useHaptics();
 	const icon = createSlot(() => local.icon);
-	const inactive = () => local.disabled || local.loading;
+
+	const inactive = () => {
+		return local.disabled || local.loading;
+	};
+
 	const { pressed, pressProps } = createPress({
 		disabled: inactive,
 		handlers,

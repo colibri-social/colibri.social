@@ -52,10 +52,13 @@ describe("createGifSource", () => {
 
 	it("retries after a failed load", async () => {
 		let fail = true;
+
 		const data = fakeData(async () => {
 			if (fail) throw new Error("upstream");
+
 			return [gif("a")];
 		});
+
 		const source = createGifSource(data);
 
 		await expect(source.trending()).rejects.toThrow("upstream");

@@ -12,9 +12,12 @@ export type ParticipantVolumes = Readonly<Record<string, ParticipantVolume>>;
 
 const DEFAULT_PARTICIPANT_VOLUME = 100;
 
-const isVolume = (value: unknown) =>
-	value === undefined ||
-	(typeof value === "number" && value >= 0 && value <= MAX_VOLUME);
+const isVolume = (value: unknown) => {
+	return (
+		value === undefined ||
+		(typeof value === "number" && value >= 0 && value <= MAX_VOLUME)
+	);
+};
 
 export const isParticipantVolumes = (
 	value: unknown,
@@ -22,9 +25,12 @@ export const isParticipantVolumes = (
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		return false;
 	}
+
 	return Object.values(value).every((entry) => {
 		if (typeof entry !== "object" || entry === null) return false;
+
 		const volume = entry as Record<string, unknown>;
+
 		return (
 			isVolume(volume.voice) &&
 			isVolume(volume.stream) &&
@@ -34,26 +40,31 @@ export const isParticipantVolumes = (
 	});
 };
 
-export const clampVolume = (value: number) =>
-	Math.max(0, Math.min(MAX_VOLUME, Math.round(value)));
+export const clampVolume = (value: number) => {
+	return Math.max(0, Math.min(MAX_VOLUME, Math.round(value)));
+};
 
 export const volumeOf = (
 	volumes: ParticipantVolumes,
 	did: string,
 	channel: VolumeChannel,
-) => volumes[did]?.[channel] ?? DEFAULT_PARTICIPANT_VOLUME;
+) => {
+	return volumes[did]?.[channel] ?? DEFAULT_PARTICIPANT_VOLUME;
+};
 
-export const streamMutedOf = (volumes: ParticipantVolumes, did: string) =>
-	volumes[did]?.streamMuted === true;
+export const streamMutedOf = (volumes: ParticipantVolumes, did: string) => {
+	return volumes[did]?.streamMuted === true;
+};
 
 export const playbackVolumeOf = (
 	volumes: ParticipantVolumes,
 	did: string,
 	channel: VolumeChannel,
-) =>
-	channel === "stream" && streamMutedOf(volumes, did)
+) => {
+	return channel === "stream" && streamMutedOf(volumes, did)
 		? 0
 		: volumeOf(volumes, did, channel);
+};
 
 const withEntry = (
 	volumes: ParticipantVolumes,
@@ -61,8 +72,10 @@ const withEntry = (
 	entry: ParticipantVolume,
 ): ParticipantVolumes => {
 	const next = { ...volumes };
+
 	if (Object.keys(entry).length === 0) delete next[did];
 	else next[did] = entry;
+
 	return next;
 };
 
@@ -74,8 +87,10 @@ export const withVolume = (
 ): ParticipantVolumes => {
 	const nextValue = clampVolume(value);
 	const entry: ParticipantVolume = { ...volumes[did] };
+
 	if (nextValue === DEFAULT_PARTICIPANT_VOLUME) delete entry[channel];
 	else entry[channel] = nextValue;
+
 	return withEntry(volumes, did, entry);
 };
 
@@ -85,13 +100,16 @@ export const withStreamMuted = (
 	muted: boolean,
 ): ParticipantVolumes => {
 	const entry: ParticipantVolume = { ...volumes[did] };
+
 	if (muted) entry.streamMuted = true;
 	else delete entry.streamMuted;
+
 	return withEntry(volumes, did, entry);
 };
 
-export const playbackGain = (output: number, participant: number) =>
-	Math.max(0, (output / 100) * (participant / 100));
+export const playbackGain = (output: number, participant: number) => {
+	return Math.max(0, (output / 100) * (participant / 100));
+};
 
 const createParticipantVolumes = () => {
 	const [volumes, setVolumes] = devicePref<ParticipantVolumes>(
@@ -99,6 +117,7 @@ const createParticipantVolumes = () => {
 		{},
 		isParticipantVolumes,
 	);
+
 	return {
 		volumes,
 		volume: (did: string, channel: VolumeChannel) =>
@@ -117,5 +136,6 @@ let shared: ParticipantVolumeStore | undefined;
 
 export const participantVolumes = () => {
 	shared ??= createRoot(() => createParticipantVolumes());
+
 	return shared;
 };

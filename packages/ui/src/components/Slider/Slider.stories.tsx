@@ -27,13 +27,17 @@ const meta = {
 } satisfies Meta<typeof Slider>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const percent = (value: number) => `${value}%`;
+const percent = (value: number) => {
+	return `${value}%`;
+};
 
 export const Volume: Story = {
 	render: () => {
 		const [volume, setVolume] = createSignal([100]);
+
 		return (
 			<>
 				<Slider
@@ -54,20 +58,27 @@ export const Volume: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const thumb = canvas.getByRole("slider", { name: "Microphone volume" });
+
 		await expect(thumb).toHaveAttribute("aria-valuetext", "100%");
 		thumb.focus();
 		await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("value")).toHaveTextContent("102"),
 		);
+
 		await expect(thumb).toHaveAttribute("aria-valuetext", "102%");
+
 		await expect(
 			canvasElement.querySelector("[data-slider-mark]"),
 		).toHaveAttribute("data-active");
+
 		await userEvent.keyboard("{Home}");
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("value")).toHaveTextContent("0"),
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-slider-mark]"),
 		).not.toHaveAttribute("data-active");
@@ -77,6 +88,7 @@ export const Volume: Story = {
 export const DragGrowsThumb: Story = {
 	render: () => {
 		const [value, setValue] = createSignal([20]);
+
 		return (
 			<>
 				<Slider aria-label="Brightness" value={value()} onChange={setValue} />
@@ -88,24 +100,31 @@ export const DragGrowsThumb: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const root =
 			canvasElement.querySelector<HTMLElement>(
 				"[data-slider-rail]",
 			)?.parentElement;
+
 		if (!root) throw new Error("Missing track");
+
 		const rect = root.getBoundingClientRect();
 		const y = rect.top + rect.height / 2;
+
 		await fireEvent.pointerDown(root, {
 			pointerId: 1,
 			button: 0,
 			clientX: rect.left + rect.width * 0.75,
 			clientY: y,
 		});
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("value")).toHaveTextContent("75"),
 		);
+
 		await expect(root.closest("[data-dragging]")).not.toBeNull();
 		await fireEvent.pointerUp(window, { pointerId: 1 });
+
 		await waitFor(() =>
 			expect(canvasElement.querySelector("[data-dragging]")).toBeNull(),
 		);
@@ -114,12 +133,14 @@ export const DragGrowsThumb: Story = {
 
 const pressThumb = async (thumb: HTMLElement) => {
 	const rect = thumb.getBoundingClientRect();
+
 	const point = {
 		pointerId: 1,
 		button: 0,
 		clientX: rect.left + rect.width / 2,
 		clientY: rect.top + rect.height / 2,
 	};
+
 	await fireEvent.pointerDown(thumb, point);
 	await fireEvent.pointerUp(thumb, point);
 };
@@ -127,6 +148,7 @@ const pressThumb = async (thumb: HTMLElement) => {
 export const ResetAndSnap: Story = {
 	render: () => {
 		const [volume, setVolume] = createSignal([150]);
+
 		return (
 			<>
 				<Slider
@@ -148,10 +170,16 @@ export const ResetAndSnap: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
-		const value = () => canvas.getByTestId("value");
+
+		const value = () => {
+			return canvas.getByTestId("value");
+		};
+
 		const thumb = canvas.getByRole("slider", { name: "Output volume" });
 		const capture = Element.prototype.setPointerCapture;
+
 		Element.prototype.setPointerCapture = () => {};
+
 		try {
 			await step("Double-press resets to the default", async () => {
 				await pressThumb(thumb);
@@ -174,23 +202,29 @@ export const ResetAndSnap: Story = {
 					canvasElement.querySelector<HTMLElement>(
 						"[data-slider-rail]",
 					)?.parentElement;
+
 				if (!track) throw new Error("Missing track");
+
 				const rect = track.getBoundingClientRect();
 				const y = rect.top + rect.height / 2;
+
 				await fireEvent.pointerDown(track, {
 					pointerId: 2,
 					button: 0,
 					clientX: rect.left + rect.width * 0.52,
 					clientY: y,
 				});
+
 				await waitFor(() => expect(value()).toHaveTextContent("100"));
 				await fireEvent.pointerUp(window, { pointerId: 2 });
+
 				await fireEvent.pointerDown(track, {
 					pointerId: 3,
 					button: 0,
 					clientX: rect.left + rect.width * 0.7,
 					clientY: y,
 				});
+
 				await waitFor(() => expect(value()).toHaveTextContent("140"));
 				await fireEvent.pointerUp(window, { pointerId: 3 });
 			});
@@ -203,6 +237,7 @@ export const ResetAndSnap: Story = {
 export const Range: Story = {
 	render: () => {
 		const [range, setRange] = createSignal([20, 80]);
+
 		return (
 			<Slider
 				label="Price range"
@@ -219,6 +254,7 @@ export const Range: Story = {
 		const canvas = within(canvasElement);
 		const minimum = canvas.getByRole("slider", { name: /Minimum price/ });
 		const maximum = canvas.getByRole("slider", { name: /Maximum price/ });
+
 		await expect(minimum).toHaveAttribute("aria-valuetext", "$20");
 		await expect(maximum).toHaveAttribute("aria-valuetext", "$80");
 		await expect(canvas.getByText("$20 to $80")).toBeVisible();
@@ -243,6 +279,7 @@ export const SteppedWithMarks: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const thumb = canvas.getByRole("slider", { name: "Message density" });
+
 		thumb.focus();
 		await userEvent.keyboard("{ArrowRight}");
 		await waitFor(() => expect(thumb).toHaveAttribute("aria-valuenow", "75"));
@@ -267,6 +304,7 @@ export const Disabled: Story = {
 	render: () => <Slider label="Volume" disabled defaultValue={[40]} />,
 	play: async ({ canvasElement }) => {
 		const slider = canvasElement.querySelector("[data-disabled]");
+
 		await expect(slider).not.toBeNull();
 	},
 };
@@ -274,6 +312,7 @@ export const Disabled: Story = {
 export const SnapOff: Story = {
 	render: () => {
 		const [volume, setVolume] = createSignal([150]);
+
 		return (
 			<>
 				<Slider
@@ -296,24 +335,34 @@ export const SnapOff: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
-		const value = () => canvas.getByTestId("value");
+
+		const value = () => {
+			return canvas.getByTestId("value");
+		};
+
 		const thumb = canvas.getByRole("slider", { name: "Output volume" });
 		const capture = Element.prototype.setPointerCapture;
+
 		Element.prototype.setPointerCapture = () => {};
+
 		try {
 			await step("Dragging near the default does not snap", async () => {
 				const track =
 					canvasElement.querySelector<HTMLElement>(
 						"[data-slider-rail]",
 					)?.parentElement;
+
 				if (!track) throw new Error("Missing track");
+
 				const rect = track.getBoundingClientRect();
+
 				await fireEvent.pointerDown(track, {
 					pointerId: 2,
 					button: 0,
 					clientX: rect.left + rect.width * 0.52,
 					clientY: rect.top + rect.height / 2,
 				});
+
 				await waitFor(() => expect(value()).toHaveTextContent("104"));
 				await fireEvent.pointerUp(window, { pointerId: 2 });
 			});
@@ -333,6 +382,7 @@ export const HoverArrowKeys: Story = {
 	render: () => {
 		const [volume, setVolume] = createSignal([50]);
 		const [committed, setCommitted] = createSignal<number>();
+
 		return (
 			<>
 				<Slider
@@ -358,10 +408,15 @@ export const HoverArrowKeys: Story = {
 	},
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
-		const value = () => canvas.getByTestId("value");
+
+		const value = () => {
+			return canvas.getByTestId("value");
+		};
+
 		const thumb = canvas.getByRole("slider", { name: "Notification volume" });
 		const slider = thumb.closest<HTMLElement>("[role='group']") ?? thumb;
 		const input = canvas.getByRole("textbox", { name: "Nickname" });
+
 		(document.activeElement as HTMLElement | null)?.blur();
 
 		await step("Arrows step the hovered slider without focus", async () => {
@@ -389,9 +444,11 @@ export const HoverArrowKeys: Story = {
 
 		await step("Leaving commits and stops stepping", async () => {
 			await userEvent.unhover(slider);
+
 			await waitFor(() =>
 				expect(canvas.getByTestId("committed")).toHaveTextContent("0"),
 			);
+
 			await userEvent.keyboard("{ArrowRight}");
 			await expect(value()).toHaveTextContent("0");
 		});
@@ -418,6 +475,7 @@ export const HoverArrowKeys: Story = {
 export const HoverArrowKeysInMenu: Story = {
 	render: () => {
 		const [volume, setVolume] = createSignal(60);
+
 		const items: DropdownMenuEntry[] = [
 			{
 				kind: "slider",
@@ -432,6 +490,7 @@ export const HoverArrowKeysInMenu: Story = {
 			{ label: "Mute stream" },
 			{ label: "Hide stream" },
 		];
+
 		return (
 			<div class="flex min-h-[360px] justify-start bg-background p-8">
 				<DropdownMenu
@@ -450,19 +509,27 @@ export const HoverArrowKeysInMenu: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Call options" }));
+
 		const menu = await screen.findByRole("menu");
 		const thumb = within(menu).getByRole("slider", { name: "Stream volume" });
 		const slider = thumb.closest<HTMLElement>("[role='group']") ?? thumb;
 		const focused = document.activeElement;
-		const highlighted = () => menu.querySelector("[data-highlighted]");
+
+		const highlighted = () => {
+			return menu.querySelector("[data-highlighted]");
+		};
+
 		const highlightBefore = highlighted();
 
 		await userEvent.hover(slider);
 		await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("value")).toHaveTextContent("58"),
 		);
+
 		await expect(document.activeElement).toBe(focused);
 		await expect(highlighted()).toBe(highlightBefore);
 		await expect(screen.getByRole("menu")).toBeInTheDocument();

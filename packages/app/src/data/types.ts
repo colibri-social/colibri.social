@@ -6,16 +6,21 @@ export type Status = social.colibri.beta.actor.defs.Status;
 export type VoiceState = social.colibri.beta.actor.defs.VoiceState;
 
 const CUSTOM_EMOJI_POLICIES = ["all", "local", "none"] as const;
+
 export type CustomEmojiPolicy = (typeof CUSTOM_EMOJI_POLICIES)[number];
 export type MigrationInfo = social.colibri.beta.community.defs.MigrationInfo;
+
 export type CommunityView = social.colibri.beta.community.defs.CommunityView & {
 	customEmoji?: CustomEmojiPolicy | (string & {});
 	hideOwnerBadge?: boolean;
 };
+
 export type MigrationProgressView =
 	social.colibri.beta.community.defs.MigrationProgress;
+
 export type LegacyCommunityView =
 	social.colibri.beta.community.defs.LegacyCommunityView;
+
 export type CategoryView = social.colibri.beta.community.defs.CategoryView;
 export type PermissionOverride = social.colibri.beta.defs.PermissionOverride;
 export type ChannelView = social.colibri.beta.community.defs.ChannelView;
@@ -25,48 +30,61 @@ export type MemberView = social.colibri.beta.community.defs.MemberView;
 export type MessageView = social.colibri.beta.channel.defs.MessageView & {
 	forward?: ForwardView;
 };
+
 export type DeletedMessageView =
 	social.colibri.beta.channel.defs.DeletedMessageView;
+
 export type AttachmentView = social.colibri.beta.channel.defs.AttachmentView;
 export type ReactionEmojiRef = social.colibri.beta.richtext.facet.CustomEmoji;
 export type ReactionView = social.colibri.beta.channel.defs.ReactionView;
+
 export type ForwardView = social.colibri.beta.channel.defs.ForwardView & {
 	embeds?: LinkEmbed[];
 };
+
 export type UnreadStatus = social.colibri.beta.channel.defs.UnreadStatus;
 
 export type BridgeRegistrationView =
 	social.colibri.beta.bridge.defs.RegistrationView;
+
 export type BridgePairingView = social.colibri.beta.bridge.defs.PairingView;
 export type BridgeRemoteRoom = social.colibri.beta.bridge.defs.RemoteRoom;
 export type BridgeLink = social.colibri.beta.bridge.defs.Link;
+
 export type BridgeBackfillStatus =
 	social.colibri.beta.bridge.defs.BackfillStatus;
+
 export type BridgeRoomReport = {
 	rooms: BridgeRemoteRoom[];
 	updatedAt?: Datetime;
 };
 
 export type ThreadView = social.colibri.beta.thread.defs.ThreadView;
+
 export type NotificationView =
 	social.colibri.beta.notification.defs.NotificationView;
+
 export type RecordRef = social.colibri.beta.defs.RecordRef;
+
 type EmbedRichSpan = {
 	text: string;
 	bold?: boolean;
 	italic?: boolean;
 	href?: string;
 };
+
 export type EmbedRichBlock = {
 	kind: "paragraph" | "quote" | (string & {});
 	spans: EmbedRichSpan[];
 };
+
 export type EmbedAuthor = {
 	name: string;
 	handle?: string;
 	url?: string;
 	avatar?: string;
 };
+
 export type EmbedMedia = {
 	kind: "image" | "video" | "gifv" | (string & {});
 	url: string;
@@ -76,12 +94,14 @@ export type EmbedMedia = {
 	height?: number;
 	alt?: string;
 };
+
 type EmbedStats = {
 	replies?: number;
 	reposts?: number;
 	likes?: number;
 	views?: number;
 };
+
 type EmbedQuote = {
 	uri: string;
 	author: EmbedAuthor;
@@ -90,6 +110,7 @@ type EmbedQuote = {
 	publishedAt?: string;
 	translatedFrom?: string;
 };
+
 type EmbedPost = {
 	body: EmbedRichBlock[];
 	sensitive?: boolean;
@@ -98,6 +119,7 @@ type EmbedPost = {
 	quote?: EmbedQuote;
 	translatedFrom?: string;
 };
+
 export type LinkEmbed = social.colibri.beta.embed.defs.LinkEmbed & {
 	themeColor?: string;
 	layout?: "summary" | "largeImage" | "player" | (string & {});
@@ -107,6 +129,7 @@ export type LinkEmbed = social.colibri.beta.embed.defs.LinkEmbed & {
 	media?: EmbedMedia[];
 	post?: EmbedPost;
 };
+
 export type GifView = social.colibri.beta.embed.defs.GifView;
 export type GifCategoryView = social.colibri.beta.embed.defs.GifCategory;
 export type Facet = social.colibri.beta.richtext.facet.Main;

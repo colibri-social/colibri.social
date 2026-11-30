@@ -26,23 +26,31 @@ export const AppLinkHost = (props: {
 }) => {
 	const data = useData();
 	const badges = useBadges();
+
 	const open = (route: Route) => {
 		requestRouteJump(route);
+
 		const plain = withoutMessages(route);
 		const root = routeRoot(plain);
+
 		if (root) props.stack.setRoot(root);
+
 		for (const layer of plain.layers) props.stack.push(layer);
 	};
+
 	const settle = (outcome: LinkOutcome) => {
 		badges.invalidate(data.viewer.did);
 		bumpSupporterLink();
 		open(parsePath(`${SETTINGS_PATH}/support`));
+
 		if (outcome.status === "linked") toast.success(linkSuccessMessage(outcome));
 		else toast.error(linkErrorMessage(outcome.reason));
 	};
+
 	requestLaunchJump();
 	onCleanup(listenForAppLinks(open));
 	onCleanup(listenForLinkOutcomes(settle));
 	onCleanup(listenForSettingsShortcut(props.stack));
+
 	return null;
 };

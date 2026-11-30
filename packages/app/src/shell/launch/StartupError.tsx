@@ -41,8 +41,14 @@ export const StartupError = (props: {
 	const platform = usePlatform();
 	const account = useAccountActions();
 	const [signingOut, setSigningOut] = createSignal(false);
-	const copy = () => startupCopy(props.error);
-	const signOut = () => props.onSignOut ?? account?.signOut;
+
+	const copy = () => {
+		return startupCopy(props.error);
+	};
+
+	const signOut = () => {
+		return props.onSignOut ?? account?.signOut;
+	};
 
 	const logOut = (run: () => Promise<void>) => {
 		if (signingOut()) return;

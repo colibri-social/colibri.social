@@ -12,28 +12,40 @@ const facet = (
 	byteStart: number,
 	byteEnd: number,
 	...features: Array<Feature>
-): ColibriRichTextFacet =>
-	({
+): ColibriRichTextFacet => {
+	return {
 		$type: "social.colibri.beta.richtext.facet",
 		index: { byteStart, byteEnd },
 		features,
-	}) as ColibriRichTextFacet;
+	} as ColibriRichTextFacet;
+};
 
 const bold = { $type: "social.colibri.beta.richtext.facet#bold" } as Feature;
+
 const italic = {
 	$type: "social.colibri.beta.richtext.facet#italic",
 } as Feature;
+
 const quote = { $type: "social.colibri.beta.richtext.facet#quote" } as Feature;
-const heading = (level: number) =>
-	({ $type: "social.colibri.beta.richtext.facet#heading", level }) as Feature;
-const link = (uri: string) =>
-	({ $type: "social.colibri.beta.richtext.facet#link", uri }) as Feature;
 
-const ranges = (facets: Array<ColibriRichTextFacet>) =>
-	facets.map((f) => `${f.index.byteStart}-${f.index.byteEnd}`);
+const heading = (level: number) => {
+	return {
+		$type: "social.colibri.beta.richtext.facet#heading",
+		level,
+	} as Feature;
+};
 
-const kinds = (f: ColibriRichTextFacet) =>
-	f.features.map((feature) => (feature.$type ?? "").split("#")[1]);
+const link = (uri: string) => {
+	return { $type: "social.colibri.beta.richtext.facet#link", uri } as Feature;
+};
+
+const ranges = (facets: Array<ColibriRichTextFacet>) => {
+	return facets.map((f) => `${f.index.byteStart}-${f.index.byteEnd}`);
+};
+
+const kinds = (f: ColibriRichTextFacet) => {
+	return f.features.map((feature) => (feature.$type ?? "").split("#")[1]);
+};
 
 describe("stableStringify", () => {
 	it("orders object keys so equal objects stringify identically", () => {
@@ -127,6 +139,7 @@ describe("normalizeFacets", () => {
 
 	it("still merges two quotes covering the same range", () => {
 		const result = normalizeFacets([facet(0, 5, quote), facet(0, 5, quote)]);
+
 		expect(result).toHaveLength(1);
 	});
 
@@ -146,11 +159,13 @@ describe("normalizeFacets", () => {
 
 	it("breaks ties on start offset using the end offset", () => {
 		const result = normalizeFacets([facet(0, 9, bold), facet(0, 4, italic)]);
+
 		expect(ranges(result)).toEqual(["0-4", "0-9"]);
 	});
 
 	it("keeps distinct ranges separate", () => {
 		const result = normalizeFacets([facet(0, 5, bold), facet(6, 9, bold)]);
+
 		expect(result).toHaveLength(2);
 	});
 
@@ -159,6 +174,7 @@ describe("normalizeFacets", () => {
 			$type: "social.colibri.beta.richtext.facet#list",
 			ordered: false,
 		} as Feature;
+
 		const nested = {
 			$type: "social.colibri.beta.richtext.facet#list",
 			ordered: false,
@@ -166,6 +182,7 @@ describe("normalizeFacets", () => {
 		} as Feature;
 
 		const result = normalizeFacets([facet(0, 4, outer), facet(0, 4, nested)]);
+
 		expect(result).toHaveLength(1);
 		expect(result[0].features).toHaveLength(2);
 	});

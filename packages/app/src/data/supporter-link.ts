@@ -21,16 +21,19 @@ export type SupporterAccount = {
 	verifiedAt?: string;
 };
 
-const asRecord = (value: unknown): Record<string, unknown> | undefined =>
-	typeof value === "object" && value !== null && !Array.isArray(value)
+const asRecord = (value: unknown): Record<string, unknown> | undefined => {
+	return typeof value === "object" && value !== null && !Array.isArray(value)
 		? (value as Record<string, unknown>)
 		: undefined;
+};
 
 export const parseAttestation = (value: unknown): SupporterAccount | null => {
 	const raw = asRecord(value);
+
 	if (!raw) return null;
 	if (typeof raw.platform !== "string" || !raw.platform) return null;
 	if (typeof raw.accountId !== "string" || !raw.accountId) return null;
+
 	return {
 		account:
 			typeof raw.accountSlug === "string" && raw.accountSlug
@@ -48,8 +51,11 @@ export const formatVerifiedAt = (
 	locale?: string,
 ) => {
 	if (!value) return undefined;
+
 	const parsed = new Date(value);
+
 	if (Number.isNaN(parsed.getTime())) return undefined;
+
 	return parsed.toLocaleDateString(locale, {
 		year: "numeric",
 		month: "short",
@@ -67,34 +73,45 @@ export const fetchSupporterAccount = async (
 ): Promise<SupporterAccount | null> => {
 	const labeler = options.labeler ?? LABELER_DID;
 	const fetcher = options.fetcher ?? fetch;
+
 	try {
 		const host = await (options.resolvePds ?? resolvePdsHost)(labeler);
+
 		if (!host) {
 			log.warn("the labeler has no server we can reach");
+
 			return null;
 		}
+
 		const params = new URLSearchParams({
 			repo: labeler,
 			collection: COLLECTION,
 			rkey: subject,
 		});
+
 		const res = await fetcher(`https://${host}/xrpc/${METHOD}?${params}`, {
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
+
 		if (res.status === 400 || res.status === 404) return null;
-		if (!res.ok)
+
+		if (!res.ok) {
 			throw classifyResponse({
 				status: res.status,
 				body: await res.text().catch(() => ""),
 				method: METHOD,
 				retryAfter: res.headers.get("retry-after"),
 			});
+		}
+
 		const body = (await res.json()) as { value?: unknown };
+
 		return parseAttestation(body.value);
 	} catch (error) {
 		log.warn("could not read the Open Collective link", {
 			code: classifyThrown(error, { method: METHOD }).code,
 		});
+
 		throw error;
 	}
 };
@@ -138,6 +155,7 @@ export const createSupporterLinkTransport = (options: {
 				lxm: method,
 				exp: Math.floor(now() / 1000) + TOKEN_LIFETIME_S,
 			});
+
 			const res = await fetcher(`${url}/xrpc/${method}`, {
 				method: "POST",
 				headers: {
@@ -147,19 +165,24 @@ export const createSupporterLinkTransport = (options: {
 				body: JSON.stringify(input),
 				signal: AbortSignal.timeout(LINK_TIMEOUT_MS),
 			});
-			if (!res.ok)
+
+			if (!res.ok) {
 				throw classifyResponse({
 					status: res.status,
 					body: await res.text().catch(() => ""),
 					method,
 					retryAfter: res.headers.get("retry-after"),
 				});
+			}
+
 			return (await res.json()) as T;
 		} catch (error) {
 			const classified = classifyThrown(error, { method });
+
 			log.warn("the labeler rejected the Open Collective request", {
 				code: classified.code,
 			});
+
 			throw classified;
 		}
 	};
@@ -170,11 +193,14 @@ export const createSupporterLinkTransport = (options: {
 				LINK_METHOD,
 				{ platform: OPEN_COLLECTIVE_PLATFORM, native: options.native() },
 			);
-			if (typeof authorizeUrl !== "string" || !authorizeUrl)
+
+			if (typeof authorizeUrl !== "string" || !authorizeUrl) {
 				throw new ColibriError({
 					code: "MalformedResponse",
 					method: LINK_METHOD,
 				});
+			}
+
 			return authorizeUrl;
 		},
 		unlink: async () => {
@@ -182,6 +208,7 @@ export const createSupporterLinkTransport = (options: {
 				unlinked?: boolean;
 				negatedLabelVals?: string[];
 			}>(UNLINK_METHOD, { platform: OPEN_COLLECTIVE_PLATFORM });
+
 			return {
 				unlinked: result.unlinked === true,
 				negatedLabelVals: result.negatedLabelVals ?? [],
@@ -200,20 +227,27 @@ export const readLinkOutcome = (
 	params: URLSearchParams,
 ): LinkOutcome | undefined => {
 	const status = params.get("oc");
+
 	if (status === "linked") {
 		log.info("returned from a completed Open Collective link");
+
 		return { status: "linked", account: params.get("account") || undefined };
 	}
+
 	if (status !== "error") return undefined;
+
 	const reason = params.get("reason") || "LinkFailed";
+
 	log.warn("returned from a failed Open Collective link", { code: reason });
+
 	return { status: "error", reason };
 };
 
-export const linkSuccessMessage = (outcome: { account?: string }) =>
-	outcome.account
+export const linkSuccessMessage = (outcome: { account?: string }) => {
+	return outcome.account
 		? `Linked @${outcome.account}. Your badge is on its way.`
 		: "Open Collective linked. Your badge is on its way.";
+};
 
 export const linkErrorMessage = (reason: string): string => {
 	switch (reason) {
@@ -237,8 +271,10 @@ let pendingOutcome: LinkOutcome | undefined;
 export const deliverLinkOutcome = (outcome: LinkOutcome) => {
 	if (outcomeHandlers.size === 0) {
 		pendingOutcome = outcome;
+
 		return;
 	}
+
 	for (const handler of [...outcomeHandlers]) handler(outcome);
 };
 
@@ -246,9 +282,13 @@ export const listenForLinkOutcomes = (
 	handler: (outcome: LinkOutcome) => void,
 ) => {
 	outcomeHandlers.add(handler);
+
 	const pending = pendingOutcome;
+
 	pendingOutcome = undefined;
+
 	if (pending) handler(pending);
+
 	return () => {
 		outcomeHandlers.delete(handler);
 	};
@@ -260,8 +300,11 @@ export const captureWebLinkOutcome = (
 ) => {
 	const url = new URL(location.href);
 	const outcome = readLinkOutcome(url.searchParams);
+
 	if (!outcome) return;
+
 	for (const param of LINK_OUTCOME_PARAMS) url.searchParams.delete(param);
+
 	history.replaceState(history.state, "", url);
 	deliverLinkOutcome(outcome);
 };
@@ -270,4 +313,6 @@ const [linkVersion, setLinkVersion] = createSignal(0);
 
 export const supporterLinkVersion = linkVersion;
 
-export const bumpSupporterLink = () => setLinkVersion((value) => value + 1);
+export const bumpSupporterLink = () => {
+	return setLinkVersion((value) => value + 1);
+};

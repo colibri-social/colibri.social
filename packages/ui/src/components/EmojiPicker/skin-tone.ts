@@ -18,32 +18,48 @@ const MODIFIER_BASE = /\p{Emoji_Modifier_Base}/u;
 const ZERO_WIDTH_JOINER = "\u200d";
 const HANDSHAKE = String.fromCodePoint(0x1f91d);
 
-const isModifier = (point: number) =>
-	point >= MODIFIER_FIRST && point <= MODIFIER_LAST;
+const isModifier = (point: number) => {
+	return point >= MODIFIER_FIRST && point <= MODIFIER_LAST;
+};
 
 export const stripSkinTone = (emoji: string) => {
 	let result = "";
+
 	for (const character of emoji) {
 		const point = character.codePointAt(0) ?? 0;
+
 		if (!isModifier(point)) result += character;
 	}
+
 	return result;
 };
 
 export const applySkinTone = (emoji: string, tone: SkinTone) => {
 	if (tone === 0) return emoji;
+
 	const modifier = String.fromCodePoint(MODIFIER_FIRST + tone - 1);
 	const characters = Array.from(stripSkinTone(emoji));
 	let result = "";
+
 	for (let index = 0; index < characters.length; index++) {
 		const character = characters[index];
+
 		result += character;
+
 		if (!MODIFIER_BASE.test(character)) continue;
-		if (character === HANDSHAKE && characters[index - 1] === ZERO_WIDTH_JOINER)
+
+		if (
+			character === HANDSHAKE &&
+			characters[index - 1] === ZERO_WIDTH_JOINER
+		) {
 			continue;
+		}
+
 		result += modifier;
+
 		if (characters[index + 1]?.codePointAt(0) === VARIATION_SELECTOR) index++;
 	}
+
 	return result;
 };
 

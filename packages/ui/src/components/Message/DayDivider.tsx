@@ -3,11 +3,17 @@ import type { TimeInput } from "../../utils/time";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const toDate = (value: TimeInput) =>
-	value instanceof Date ? value : new Date(value);
+const toDate = (value: TimeInput) => {
+	return value instanceof Date ? value : new Date(value);
+};
 
-const dayStart = (date: Date) =>
-	new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+const dayStart = (date: Date) => {
+	return new Date(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate(),
+	).getTime();
+};
 
 export const formatDayLabel = (
 	value: TimeInput,
@@ -15,11 +21,15 @@ export const formatDayLabel = (
 	locale?: string,
 ) => {
 	const date = toDate(value);
+
 	if (Number.isNaN(date.getTime())) return "";
+
 	const reference = toDate(now);
 	const days = Math.round((dayStart(reference) - dayStart(date)) / DAY_MS);
+
 	if (days === 0) return "Today";
 	if (days === 1) return "Yesterday";
+
 	return new Intl.DateTimeFormat(locale, {
 		weekday: "long",
 		day: "numeric",
@@ -37,7 +47,10 @@ export type DayDividerProps = {
 };
 
 export const DayDivider = (props: DayDividerProps) => {
-	const label = () => formatDayLabel(props.date, props.now, props.locale);
+	const label = () => {
+		return formatDayLabel(props.date, props.now, props.locale);
+	};
+
 	return (
 		<div
 			data-day-divider=""

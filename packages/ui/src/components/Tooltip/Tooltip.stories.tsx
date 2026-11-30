@@ -30,6 +30,7 @@ const meta = {
 } satisfies Meta<typeof Tooltip>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const IconTip = (props: {
@@ -37,18 +38,20 @@ const IconTip = (props: {
 	icon: JSX.Element;
 	placement?: TooltipPlacement;
 	defaultOpen?: boolean;
-}) => (
-	<Tooltip placement={props.placement} defaultOpen={props.defaultOpen}>
-		<TooltipTrigger
-			as={IconButton}
-			variant="ghost"
-			tooltip={false}
-			label={props.label}
-			icon={props.icon}
-		/>
-		<TooltipContent>{props.label}</TooltipContent>
-	</Tooltip>
-);
+}) => {
+	return (
+		<Tooltip placement={props.placement} defaultOpen={props.defaultOpen}>
+			<TooltipTrigger
+				as={IconButton}
+				variant="ghost"
+				tooltip={false}
+				label={props.label}
+				icon={props.icon}
+			/>
+			<TooltipContent>{props.label}</TooltipContent>
+		</Tooltip>
+	);
+};
 
 const PLACEMENTS: TooltipPlacement[] = ["top", "right", "bottom", "left"];
 
@@ -71,7 +74,9 @@ export const Placements: Story = {
 		await waitFor(() =>
 			expect(document.querySelectorAll("[data-tooltip]")).toHaveLength(4),
 		);
+
 		const arrow = document.querySelector("[data-tooltip-arrow]");
+
 		await expect(arrow).not.toBeNull();
 	},
 };
@@ -97,18 +102,24 @@ export const DelayGroup: Story = {
 		const canvas = within(canvasElement);
 		const search = canvas.getByRole("button", { name: "Search" });
 		const members = canvas.getByRole("button", { name: "Members" });
+
 		await userEvent.hover(search);
 		await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
 		const first = await screen.findByRole("tooltip", {}, { timeout: 2000 });
+
 		await expect(first).toHaveTextContent("Search");
 		await expect(first).not.toHaveAttribute("data-instant");
 		await userEvent.unhover(search);
 		await userEvent.hover(members);
+
 		await waitFor(() =>
 			expect(screen.getByRole("tooltip")).toHaveTextContent("Members"),
 		);
+
 		await expect(screen.getByRole("tooltip")).toHaveAttribute("data-instant");
 		await userEvent.unhover(members);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 		);
@@ -133,6 +144,7 @@ export const LongText: Story = {
 	),
 	play: async () => {
 		const tooltip = await screen.findByRole("tooltip");
+
 		await expect(tooltip.getBoundingClientRect().width).toBeLessThanOrEqual(
 			256,
 		);
@@ -143,6 +155,7 @@ const firePointerEnter = (element: Element, pointerType: string) => {
 	element.dispatchEvent(
 		new PointerEvent("pointerenter", { pointerType, bubbles: false }),
 	);
+
 	element.dispatchEvent(
 		new PointerEvent("pointerover", { pointerType, bubbles: true }),
 	);
@@ -154,9 +167,11 @@ export const FocusAfterTouchSuppressed: Story = {
 		const trigger = within(canvasElement).getByRole("button", {
 			name: "Pinned messages",
 		});
+
 		document.body.dispatchEvent(
 			new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }),
 		);
+
 		trigger.focus();
 		await new Promise((resolve) => setTimeout(resolve, 900));
 		await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -168,8 +183,11 @@ export const FocusAfterTouchSuppressed: Story = {
 	},
 };
 
-const waitPastOpenDelay = () =>
-	new Promise((resolve) => setTimeout(resolve, TOOLTIP_OPEN_DELAY + 300));
+const waitPastOpenDelay = () => {
+	return new Promise((resolve) =>
+		setTimeout(resolve, TOOLTIP_OPEN_DELAY + 300),
+	);
+};
 
 export const PopoverAutoFocusSuppressed: Story = {
 	render: () => (
@@ -192,8 +210,10 @@ export const PopoverAutoFocusSuppressed: Story = {
 
 		await step("Opening with a click shows no tooltip", async () => {
 			await userEvent.click(trigger);
+
 			const dialog = await screen.findByRole("dialog", { name: "Roles" });
 			const first = within(dialog).getByRole("button", { name: "Moderators" });
+
 			await waitFor(() => expect(first).toHaveFocus());
 			await waitPastOpenDelay();
 			await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -201,6 +221,7 @@ export const PopoverAutoFocusSuppressed: Story = {
 
 		await step("Tab reveals the next tooltip", async () => {
 			await userEvent.tab();
+
 			await waitFor(
 				() =>
 					expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -212,25 +233,32 @@ export const PopoverAutoFocusSuppressed: Story = {
 
 		await step("Escape restores focus without a tooltip", async () => {
 			await userEvent.keyboard("{Escape}");
+
 			await waitFor(() =>
 				expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 			);
+
 			await userEvent.keyboard("{Escape}");
+
 			await waitFor(() =>
 				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 			);
+
 			await waitFor(() => expect(trigger).toHaveFocus());
 			await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 		});
 
 		await step("Opening with Enter shows no tooltip", async () => {
 			await userEvent.keyboard("{Enter}");
+
 			const dialog = await screen.findByRole("dialog", { name: "Roles" });
 			const first = within(dialog).getByRole("button", { name: "Moderators" });
+
 			await waitFor(() => expect(first).toHaveFocus());
 			await waitPastOpenDelay();
 			await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 			await userEvent.keyboard("{Escape}");
+
 			await waitFor(() =>
 				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 			);
@@ -244,6 +272,7 @@ export const TouchSuppressed: Story = {
 		const trigger = within(canvasElement).getByRole("button", {
 			name: "Pinned messages",
 		});
+
 		firePointerEnter(trigger, "touch");
 		firePointerEnter(trigger, "pen");
 		await new Promise((resolve) => setTimeout(resolve, 900));

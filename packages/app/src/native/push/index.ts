@@ -44,27 +44,34 @@ export type Push = {
 	dismissRead: (channels: string[]) => Promise<void>;
 };
 
-const pushPort = (): PushPort => ({
-	...tauriPort(),
-	pluginListener: async (plugin, event, handler) => {
-		const { addPluginListener } = await import("@tauri-apps/api/core");
-		const listener = await addPluginListener(plugin, event, handler);
-		return () => {
-			void listener.unregister();
-		};
-	},
-});
+const pushPort = (): PushPort => {
+	return {
+		...tauriPort(),
+		pluginListener: async (plugin, event, handler) => {
+			const { addPluginListener } = await import("@tauri-apps/api/core");
+			const listener = await addPluginListener(plugin, event, handler);
+
+			return () => {
+				void listener.unregister();
+			};
+		},
+	};
+};
 
 const resolvePushProvider = (
 	port: PushPort = pushPort(),
 ): PushProvider | undefined => {
 	const platform = currentReleasePlatform();
+
 	if (platform === "ios" || platform === "macos") {
 		return createApnsProvider({ port, platform });
 	}
+
 	if (platform === "android") return createFcmProvider({ port });
 	if (platform !== "web") return undefined;
+
 	const environment = webPushEnvironment();
+
 	return environment ? createWebPushProvider({ environment }) : undefined;
 };
 
@@ -72,17 +79,22 @@ export const listenForPushActivations = (
 	port: TauriPort = tauriPort(),
 ): (() => void) => {
 	const platform = currentReleasePlatform();
+
 	if (platform === "ios" || platform === "macos") {
 		return listenForApnsActivations(port, pushActivations.emit);
 	}
+
 	const environment = platform === "web" ? webPushEnvironment() : undefined;
+
 	return environment
 		? listenForWorkerActivations(environment.workers, pushActivations.emit)
 		: () => {};
 };
 
-const failed = (message: string, method: string) => (thrown: unknown) => {
-	log.warn(message, { code: classifyThrown(thrown, { method }).code });
+const failed = (message: string, method: string) => {
+	return (thrown: unknown) => {
+		log.warn(message, { code: classifyThrown(thrown, { method }).code });
+	};
 };
 
 export const createPush = (options: {
@@ -96,6 +108,7 @@ export const createPush = (options: {
 		options.provider === null
 			? undefined
 			: (options.provider ?? resolvePushProvider());
+
 	const port = options.port ?? tauriPort();
 	const native = provider?.kind === "apns" || provider?.kind === "fcm";
 	const [active, setActive] = createSignal(false);
@@ -104,11 +117,13 @@ export const createPush = (options: {
 
 	const enable = (): Promise<boolean> => {
 		if (!provider) return Promise.resolve(false);
+
 		pending ??= provider
 			.subscribe(options.source)
 			.then(
 				(subscribed) => {
 					setActive(subscribed);
+
 					return subscribed;
 				},
 				(thrown: unknown) => {
@@ -116,19 +131,24 @@ export const createPush = (options: {
 						"registering for push failed, using live notifications",
 						"push.register",
 					)(thrown);
+
 					setActive(false);
+
 					return false;
 				},
 			)
 			.finally(() => {
 				pending = undefined;
 			});
+
 		return pending;
 	};
 
 	const disable = async () => {
 		setActive(false);
+
 		if (!provider) return;
+
 		await provider
 			.unsubscribe(options.source)
 			.catch(failed("unregistering from push failed", "push.unregister"));
@@ -136,26 +156,36 @@ export const createPush = (options: {
 
 	const reassert = async () => {
 		if (!provider) return;
+
 		await options.device.refresh?.().catch(() => undefined);
+
 		if (options.device.active()) {
 			await enable();
+
 			return;
 		}
+
 		const leftover = await provider.hasLeftover().catch(() => false);
+
 		if (active() || leftover) await disable();
 	};
 
 	const watch = () => {
 		if (!provider) return () => {};
+
 		const onVisible = () => {
 			if (document.visibilityState === "visible") void reassert();
 		};
+
 		document.addEventListener("visibilitychange", onVisible);
+
 		const interval = setInterval(
 			() => void reassert(),
 			options.reassertMs ?? PUSH_REASSERT_INTERVAL_MS,
 		);
+
 		const stopProvider = provider.watch(() => void reassert());
+
 		const stopDevice = createRoot((dispose) => {
 			createEffect(
 				on(
@@ -167,9 +197,12 @@ export const createPush = (options: {
 					{ defer: true },
 				),
 			);
+
 			return dispose;
 		});
+
 		void reassert();
+
 		return () => {
 			document.removeEventListener("visibilitychange", onVisible);
 			clearInterval(interval);
@@ -187,6 +220,7 @@ export const createPush = (options: {
 		watch,
 		setLive: (live) => {
 			if (!native || live === lastLive) return;
+
 			lastLive = live;
 			void port.invoke("push_set_live", { live }).catch(() => undefined);
 		},
@@ -195,6 +229,7 @@ export const createPush = (options: {
 		},
 		dismissRead: async (channels) => {
 			if (!native || channels.length === 0) return;
+
 			await port
 				.invoke("push_dismiss_read", { channels })
 				.catch(
@@ -208,7 +243,9 @@ export const teardownLeftoverPush = async (
 	provider: PushProvider | undefined = resolvePushProvider(),
 ): Promise<void> => {
 	pushActivations.discard();
+
 	if (!provider) return;
+
 	try {
 		if (await provider.hasLeftover()) await provider.unsubscribe();
 	} catch (thrown) {
@@ -225,6 +262,7 @@ export const currentPush: Accessor<Push | undefined> = current;
 
 export const bindPush = (push: Push): (() => void) => {
 	setCurrent(() => push);
+
 	return () => {
 		if (current() === push) setCurrent(undefined);
 	};

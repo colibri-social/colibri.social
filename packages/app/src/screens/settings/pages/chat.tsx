@@ -17,15 +17,24 @@ import { createReactionPicker } from "../../channel/composer/media/reaction-pick
 
 export default function ChatPage(props: { platform: Platform }) {
 	const data = useData();
-	const client = () => data.preferences.client();
+
+	const client = () => {
+		return data.preferences.client();
+	};
+
 	const [domainError, setDomainError] = createSignal<string>();
 	const picker = createReactionPicker();
-	const moderatesAnySpace = () =>
-		(data.communities.value() ?? []).some(canSeeHiddenMessages);
+
+	const moderatesAnySpace = () => {
+		return (data.communities.value() ?? []).some(canSeeHiddenMessages);
+	};
+
 	const choice = () => {
 		const id = client().blueskyClient;
+
 		return isKnownBlueskyClientID(id) ? id : "bluesky";
 	};
+
 	return (
 		<div class="flex w-full min-w-0 flex-col gap-6">
 			<ChatSettings
@@ -46,8 +55,10 @@ export default function ChatPage(props: { platform: Platform }) {
 				onCustomClientDomainSave={(domain) => {
 					if (!normalizeBskyClientBase(domain)) {
 						setDomainError("Enter an address like example.com.");
+
 						return;
 					}
+
 					setDomainError(undefined);
 					void setBlueskyClient(data.preferences, "custom", domain);
 				}}

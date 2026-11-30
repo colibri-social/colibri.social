@@ -6,7 +6,9 @@ const EMOJI_USAGE_HALF_LIFE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isEmojiUsage(value: unknown): value is EmojiUsage {
 	if (typeof value !== "object" || value === null) return false;
+
 	const { count, lastUsed } = value as Record<string, unknown>;
+
 	return (
 		typeof count === "number" &&
 		Number.isFinite(count) &&
@@ -19,6 +21,7 @@ export function normalizeEmojiUsage(
 	value: unknown,
 ): Record<string, EmojiUsage> {
 	if (typeof value !== "object" || value === null) return {};
+
 	return Object.fromEntries(
 		Object.entries(value as Record<string, unknown>).filter(
 			([emoji, usage]) => emoji.length > 0 && isEmojiUsage(usage),
@@ -49,7 +52,9 @@ export function pruneEmojiUsage(
 	now = Date.now(),
 ): Record<string, EmojiUsage> {
 	const ranked = rankedEmoji(usage, now);
+
 	if (ranked.length <= max) return usage;
+
 	return Object.fromEntries(
 		ranked.slice(0, max).map((emoji) => [emoji, usage[emoji]]),
 	);
@@ -66,14 +71,19 @@ export function topEmoji(
 	now = Date.now(),
 ): string[] {
 	const ranked: string[] = [];
+
 	for (const key of rankedEmoji(usage, now)) {
 		if (ranked.length >= limit) break;
+
 		const shown = isCustomEmojiKey(key) ? resolveCustom?.(key) : key;
+
 		if (shown && !ranked.includes(shown)) ranked.push(shown);
 	}
+
 	for (const fallback of DEFAULT_QUICK_REACTIONS) {
 		if (ranked.length >= limit) break;
 		if (!ranked.includes(fallback)) ranked.push(fallback);
 	}
+
 	return ranked;
 }

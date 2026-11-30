@@ -20,7 +20,9 @@ describe("space snapshot helpers", () => {
 			c: { ts: 2 },
 			gone: { ts: 9 },
 		};
+
 		const pruned = pruneSnapshotEntries(entries, new Set(["a", "b", "c"]), 2);
+
 		expect(Object.keys(pruned).sort()).toEqual(["b", "c"]);
 	});
 
@@ -30,6 +32,7 @@ describe("space snapshot helpers", () => {
 			undefined,
 			5,
 		);
+
 		expect(Object.keys(pruned).sort()).toEqual(["a", "b"]);
 	});
 

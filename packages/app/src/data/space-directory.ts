@@ -40,17 +40,21 @@ export const IMAGES_NOT_SAVED =
 const replaceCommunity = (
 	list: readonly CommunityView[],
 	community: CommunityView,
-) => list.map((entry) => (entry.did === community.did ? community : entry));
+) => {
+	return list.map((entry) => (entry.did === community.did ? community : entry));
+};
 
 const createLoadable = <T>(fetch: () => Promise<T>) => {
 	const [value, setValue] = createSignal<T>();
 	const [loading, setLoading] = createSignal(false);
 	const [failed, setFailed] = createSignal(false);
 	let started = false;
+
 	const refresh = () => {
 		started = true;
 		setLoading(value() === undefined);
 		setFailed(false);
+
 		return fetch().then(
 			(result) =>
 				batch(() => {
@@ -64,16 +68,20 @@ const createLoadable = <T>(fetch: () => Promise<T>) => {
 				}),
 		);
 	};
+
 	const ensure = () => {
 		if (!started) void refresh();
 	};
+
 	return {
 		value: () => {
 			ensure();
+
 			return value();
 		},
 		loading: () => {
 			ensure();
+
 			return loading();
 		},
 		failed,
@@ -111,10 +119,11 @@ export type BridgeData = {
 export const createSpaceDirectory = (
 	source: DataSource,
 	communities: Refreshable<CommunityView[]>,
-) =>
-	createRoot(() => {
+) => {
+	return createRoot(() => {
 		const discoverable = createLoadable(() => source.listDiscoverable());
 		const bridgeData = new Map<Did, BridgeData>();
+
 		const [roomVersions, setRoomVersions] = createSignal<
 			Record<string, number>
 		>({});
@@ -125,6 +134,7 @@ export const createSpaceDirectory = (
 			const data = bridgeData.get(event.community);
 
 			if (!data) return;
+
 			if (event.event === "rooms") {
 				setRoomVersions((current) => ({
 					...current,
@@ -141,21 +151,27 @@ export const createSpaceDirectory = (
 					? replaceCommunity(list, community)
 					: [...list, community],
 			);
+
 			discoverable.update((list) => replaceCommunity(list, community));
 		};
 
 		source.subscribe((event) => {
 			if (event.$type !== "communityEvent") return;
+
 			if (event.event === "delete") {
 				discoverable.update((list) =>
 					list.filter((entry) => entry.did !== event.community.did),
 				);
+
 				return;
 			}
+
 			if (event.event === "create" && event.community.viewer.isMember) {
 				remember(event.community);
+
 				return;
 			}
+
 			discoverable.update((list) => replaceCommunity(list, event.community));
 		});
 
@@ -170,23 +186,30 @@ export const createSpaceDirectory = (
 				description: input.description,
 				requiresApprovalToJoin: input.requiresApprovalToJoin,
 			});
+
 			host.open(authorizeUrl);
+
 			const outcome = await waitForHostAuthorization(source, request, {
 				signal: host.signal,
 			});
+
 			if (outcome.status === "failed") {
 				throw new HostSignInError(outcome.failure, outcome.signedInAs);
 			}
+
 			host.onSignedIn?.();
+
 			return source.getCommunity(outcome.community);
 		};
 
 		const watchCreated = async (community: CommunityView) => {
 			remember(community);
 			await communities.refresh();
+
 			const listed = untrack(communities.value)?.some(
 				(entry) => entry.did === community.did,
 			);
+
 			if (!listed) remember(community);
 		};
 
@@ -194,32 +217,40 @@ export const createSpaceDirectory = (
 			request: CreateSpaceRequest,
 		): Promise<CreateSpaceResult> => {
 			const { picture, banner, host, ...input } = request;
+
 			let community = host
 				? await adopt(input, host)
 				: await source.createCommunity(input);
+
 			await watchCreated(community);
+
 			let imagesFailed = false;
+
 			for (const [kind, file] of [
 				["picture", picture],
 				["banner", banner],
 			] as const) {
 				if (!file) continue;
+
 				try {
 					community = await source.putCommunityImage({
 						community: community.did,
 						kind,
 						file,
 					});
+
 					remember(community);
 				} catch {
 					imagesFailed = true;
 				}
 			}
+
 			return { community, imagesFailed };
 		};
 
 		const join = async (community: Did) => {
 			const result = await source.joinCommunity({ community });
+
 			if (result.status === "pending") {
 				discoverable.update((list) =>
 					list.map((entry) =>
@@ -233,23 +264,30 @@ export const createSpaceDirectory = (
 				);
 			} else {
 				const fresh = await source.getCommunity(community);
+
 				remember(fresh);
 			}
+
 			return result;
 		};
 
 		const bridges = (community: Did): BridgeData => {
 			const existing = bridgeData.get(community);
+
 			if (existing) return existing;
+
 			const list = createLoadable(() => source.listBridges(community));
-			const replace = (registration: BridgeRegistrationView) =>
-				list.update((entries) =>
+
+			const replace = (registration: BridgeRegistrationView) => {
+				return list.update((entries) =>
 					entries.some((entry) => entry.id === registration.id)
 						? entries.map((entry) =>
 								entry.id === registration.id ? registration : entry,
 							)
 						: [registration, ...entries],
 				);
+			};
+
 			const data: BridgeData = {
 				registrations: list.value,
 				loading: list.loading,
@@ -266,7 +304,9 @@ export const createSpaceDirectory = (
 						community,
 						code,
 					});
+
 					replace(registration);
+
 					return registration;
 				},
 				install: async (bridge) => {
@@ -274,7 +314,9 @@ export const createSpaceDirectory = (
 						community,
 						bridge,
 					});
+
 					replace(registration);
+
 					return registration;
 				},
 				update: async (registration, changes) => {
@@ -283,17 +325,22 @@ export const createSpaceDirectory = (
 						registration,
 						...changes,
 					});
+
 					replace(next);
+
 					return next;
 				},
 				disconnect: async (registration) => {
 					await source.revokeBridge({ community, registration });
+
 					list.update((entries) =>
 						entries.filter((entry) => entry.id !== registration),
 					);
 				},
 			};
+
 			bridgeData.set(community, data);
+
 			return data;
 		};
 
@@ -309,3 +356,4 @@ export const createSpaceDirectory = (
 			bridges,
 		};
 	});
+};

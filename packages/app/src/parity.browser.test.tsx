@@ -13,6 +13,7 @@ describe("screen parity", () => {
 
 	for (const [path, module] of Object.entries(screens)) {
 		const screen = module.default;
+
 		describe(screen.contract.id, () => {
 			it(`has a mobile view (${path})`, () => {
 				expect(screen.variants.mobile).toBeTypeOf("function");
@@ -25,9 +26,12 @@ describe("screen parity", () => {
 			for (const platform of ["mobile", "desktop"] as const) {
 				it(`only omits real slots on ${platform}`, async () => {
 					const load = screen.variants[platform];
+
 					if (!load) return;
+
 					const view = (await load()).default;
 					const names = new Set(screen.contract.slotNames);
+
 					for (const name of [...view.omitted, ...view.hidden]) {
 						expect(names.has(name)).toBe(true);
 					}

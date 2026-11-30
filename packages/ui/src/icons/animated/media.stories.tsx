@@ -27,14 +27,19 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const Cell = (props: { label: string; children: JSX.Element }) => (
-	<div class="flex w-28 flex-col items-center gap-2">
-		{props.children}
-		<span class="text-center text-xs text-muted-foreground">{props.label}</span>
-	</div>
-);
+const Cell = (props: { label: string; children: JSX.Element }) => {
+	return (
+		<div class="flex w-28 flex-col items-center gap-2">
+			{props.children}
+			<span class="text-center text-xs text-muted-foreground">
+				{props.label}
+			</span>
+		</div>
+	);
+};
 
 const gallery: { label: string; icon: () => JSX.Element }[] = [
 	{ label: "Headphones", icon: () => <AnimatedHeadphonesIcon /> },
@@ -80,7 +85,10 @@ export const VoiceControls: Story = {
 		const [levelIndex, setLevelIndex] = createSignal(0);
 		const [playing, setPlaying] = createSignal(false);
 		const [speaking, setSpeaking] = createSignal(true);
-		const level = () => volumeLevels[levelIndex()];
+
+		const level = () => {
+			return volumeLevels[levelIndex()];
+		};
 
 		return (
 			<div class="flex flex-col gap-6">
@@ -152,15 +160,20 @@ export const VoiceControls: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Deafen" }));
+
 		const icon = canvasElement.querySelector(
 			'[data-animated-icon="headphones"]',
 		)!;
+
 		await expect(icon.querySelector("[data-slashed]")).toHaveAttribute(
 			"data-slashed",
 			"on",
 		);
+
 		const slash = icon.querySelector("[data-slash]:not(mask [data-slash])")!;
+
 		await waitFor(() =>
 			expect(getComputedStyle(slash).strokeDashoffset).toBe("0px"),
 		);

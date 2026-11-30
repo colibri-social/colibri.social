@@ -17,11 +17,14 @@ const until = async (check: () => boolean, timeout = 8000) => {
 
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 let stop: (() => void) | undefined;
 
@@ -45,6 +48,7 @@ const menuItem = (name: RegExp) => {
 
 const isRegularMember = (community: CommunityView) => {
 	const viewer = community.viewer;
+
 	if (!viewer?.isMember || viewer.isOwner) return false;
 
 	return !viewer.permissions?.some((permission) =>
@@ -86,14 +90,18 @@ const mount = async (
 
 	let open: ReturnType<typeof useProfileSheet>["open"] = () => {};
 	let anchor: HTMLButtonElement | undefined;
+
 	const Capture = () => {
 		open = useProfileSheet().open;
+
 		return null;
 	};
+
 	const host = document.createElement("div");
 
 	host.style.cssText = `position:fixed;inset:0;width:${width}px;height:${height}px`;
 	document.body.append(host);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -127,11 +135,13 @@ describe("profile moderation", () => {
 
 		open();
 		await until(() => !!document.querySelector("[data-profile-menu-trigger]"));
+
 		await userEvent.click(
 			document.querySelector<HTMLElement>(
 				"[data-profile-menu-trigger]",
 			) as HTMLElement,
 		);
+
 		await until(() => !!menuItem(/^Ban /));
 
 		expect(menuItem(/^Roles/)).toBeTruthy();

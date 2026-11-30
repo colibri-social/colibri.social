@@ -58,18 +58,21 @@ export type VoiceFloatingWindowProps = {
 	class?: string;
 };
 
-const clamp = (value: number, min: number, max: number) =>
-	Math.max(min, Math.min(max, value));
+const clamp = (value: number, min: number, max: number) => {
+	return Math.max(min, Math.min(max, value));
+};
 
-export const clampFloatingWidth = (width: number) =>
-	clamp(width, FLOATING_MIN_WIDTH, FLOATING_MAX_WIDTH);
+export const clampFloatingWidth = (width: number) => {
+	return clamp(width, FLOATING_MIN_WIDTH, FLOATING_MAX_WIDTH);
+};
 
 export const cornerFor = (
 	centerX: number,
 	centerY: number,
 	viewport: { w: number; h: number },
-): FloatingCorner =>
-	`${centerY > viewport.h / 2 ? "b" : "t"}${centerX > viewport.w / 2 ? "r" : "l"}` as FloatingCorner;
+): FloatingCorner => {
+	return `${centerY > viewport.h / 2 ? "b" : "t"}${centerX > viewport.w / 2 ? "r" : "l"}` as FloatingCorner;
+};
 
 const KEY_CORNERS: Record<string, (corner: FloatingCorner) => FloatingCorner> =
 	{
@@ -86,7 +89,9 @@ const resizeHandleClass: Record<FloatingCorner, string> = {
 	tl: "bottom-0 right-0 cursor-nwse-resize",
 };
 
-const stop = (event: Event) => event.stopPropagation();
+const stop = (event: Event) => {
+	return event.stopPropagation();
+};
 
 const capture = (element: Element, pointerId: number) => {
 	try {
@@ -98,35 +103,51 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 	const [innerCorner, setInnerCorner] = createSignal<FloatingCorner>(
 		props.defaultCorner ?? "br",
 	);
+
 	const [innerWidth, setInnerWidth] = createSignal(
 		clampFloatingWidth(props.defaultWidth ?? FLOATING_DEFAULT_WIDTH),
 	);
+
 	const [viewport, setViewport] = createSignal({
 		w: window.innerWidth,
 		h: window.innerHeight,
 	});
+
 	const [drag, setDrag] = createSignal<{ x: number; y: number }>();
 	const [resizing, setResizing] = createSignal(false);
 
-	const corner = () => props.corner ?? innerCorner();
-	const width = () => clampFloatingWidth(props.width ?? innerWidth());
-	const height = () => Math.round((width() * 9) / 16);
+	const corner = () => {
+		return props.corner ?? innerCorner();
+	};
+
+	const width = () => {
+		return clampFloatingWidth(props.width ?? innerWidth());
+	};
+
+	const height = () => {
+		return Math.round((width() * 9) / 16);
+	};
+
 	const setCorner = (next: FloatingCorner) => {
 		setInnerCorner(next);
 		props.onCornerChange?.(next);
 	};
+
 	const setWidth = (next: number) => {
 		const value = clampFloatingWidth(next);
+
 		setInnerWidth(value);
 		props.onWidthChange?.(value);
 	};
 
-	const inset = (side: keyof FloatingInsets) =>
-		FLOATING_MARGIN + (props.insets?.[side] ?? 0);
+	const inset = (side: keyof FloatingInsets) => {
+		return FLOATING_MARGIN + (props.insets?.[side] ?? 0);
+	};
 
 	const rest = createMemo(() => {
 		const { w, h } = viewport();
 		const current = corner();
+
 		return {
 			x: current[1] === "l" ? inset("left") : w - inset("right") - width(),
 			y: current[0] === "t" ? inset("top") : h - inset("bottom") - height(),
@@ -134,8 +155,10 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 	});
 
 	onMount(() => {
-		const onResize = () =>
-			setViewport({ w: window.innerWidth, h: window.innerHeight });
+		const onResize = () => {
+			return setViewport({ w: window.innerWidth, h: window.innerHeight });
+		};
+
 		window.addEventListener("resize", onResize);
 		onCleanup(() => window.removeEventListener("resize", onResize));
 	});
@@ -148,18 +171,26 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (!start) return;
+
 		const dx = event.clientX - start.px;
 		const dy = event.clientY - start.py;
+
 		if (!moved && Math.hypot(dx, dy) <= DRAG_SLOP) return;
+
 		moved = true;
+
 		const now = event.timeStamp;
 		const elapsed = Math.max(1, now - last.t);
+
 		velocity = {
 			x: (event.clientX - last.x) / elapsed,
 			y: (event.clientY - last.y) / elapsed,
 		};
+
 		last = { x: event.clientX, y: event.clientY, t: now };
+
 		const { w, h } = viewport();
+
 		setDrag({
 			x: clamp(start.x + dx, 0, w - width()),
 			y: clamp(start.y + dy, 0, h - height()),
@@ -168,22 +199,29 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 
 	const endDrag = () => {
 		const position = drag();
+
 		if (position && moved) {
 			const centerX = position.x + width() / 2 + velocity.x * FLING_MS;
 			const centerY = position.y + height() / 2 + velocity.y * FLING_MS;
+
 			setCorner(cornerFor(centerX, centerY, viewport()));
 		}
+
 		start = undefined;
 		setDrag(undefined);
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
 		if (event.button !== 0 || !box) return;
+
 		if (
 			(event.target as Element).closest("button:not([data-floating-surface])")
-		)
+		) {
 			return;
+		}
+
 		const rect = box.getBoundingClientRect();
+
 		start = { px: event.clientX, py: event.clientY, x: rect.left, y: rect.top };
 		moved = false;
 		velocity = { x: 0, y: 0 };
@@ -193,34 +231,44 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 
 	const onDoubleClick = (event: MouseEvent) => {
 		if (moved) return;
+
 		const target = event.target as Element;
+
 		if (
 			target.closest("button:not([data-floating-surface])") ||
 			target.closest("[data-floating-resize]")
-		)
+		) {
 			return;
+		}
+
 		props.onReturn();
 	};
 
 	const onResizeDown = (event: PointerEvent) => {
 		event.stopPropagation();
+
 		if (event.button !== 0) return;
+
 		capture(event.currentTarget as HTMLElement, event.pointerId);
 		setResizing(true);
 	};
 
 	const onResizeMove = (event: PointerEvent) => {
 		if (!resizing()) return;
+
 		const { w } = viewport();
 		const right = corner()[1] === "r";
+
 		const raw = right
 			? w - inset("right") - event.clientX
 			: event.clientX - inset("left");
+
 		setWidth(Math.min(raw, maxWidth()));
 	};
 
 	const maxWidth = () => {
 		const { w, h } = viewport();
+
 		return Math.min(
 			w - inset("left") - inset("right"),
 			((h - inset("top") - inset("bottom")) * 16) / 9,
@@ -230,27 +278,38 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.shiftKey && event.key in KEY_CORNERS) {
 			event.preventDefault();
+
 			const grow = event.key === "ArrowUp" || event.key === "ArrowRight";
+
 			const next =
 				width() + (grow ? FLOATING_RESIZE_STEP : -FLOATING_RESIZE_STEP);
+
 			setWidth(Math.min(next, Math.max(FLOATING_MIN_WIDTH, maxWidth())));
+
 			return;
 		}
+
 		const move = KEY_CORNERS[event.key];
+
 		if (move) {
 			event.preventDefault();
 			setCorner(move(corner()));
+
 			return;
 		}
 	};
 
-	const position = () => drag() ?? rest();
+	const position = () => {
+		return drag() ?? rest();
+	};
 
-	const style = (): JSX.CSSProperties => ({
-		width: `${width()}px`,
-		height: `${height()}px`,
-		transform: `translate3d(${Math.round(position().x)}px, ${Math.round(position().y)}px, 0)`,
-	});
+	const style = (): JSX.CSSProperties => {
+		return {
+			width: `${width()}px`,
+			height: `${height()}px`,
+			transform: `translate3d(${Math.round(position().x)}px, ${Math.round(position().y)}px, 0)`,
+		};
+	};
 
 	const keyboardFocus = keyboardFocusWithin();
 

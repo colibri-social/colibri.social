@@ -27,20 +27,24 @@ export interface NoiseSuppressorOptions {
 	onSpeaking?: (speaking: boolean) => void;
 }
 
-export const captureConstraints = (): MediaTrackConstraints => ({
-	echoCancellation: true,
-	autoGainControl: false,
-	noiseSuppression: false,
-	channelCount: 1,
-});
+export const captureConstraints = (): MediaTrackConstraints => {
+	return {
+		echoCancellation: true,
+		autoGainControl: false,
+		noiseSuppression: false,
+		channelCount: 1,
+	};
+};
 
-const passthrough = (rawTrack: MediaStreamTrack): NoiseSuppressor => ({
-	outputTrack: rawTrack,
-	setSuppression: () => {},
-	setGate: () => {},
-	setInputGain: () => {},
-	destroy: () => {},
-});
+const passthrough = (rawTrack: MediaStreamTrack): NoiseSuppressor => {
+	return {
+		outputTrack: rawTrack,
+		setSuppression: () => {},
+		setGate: () => {},
+		setInputGain: () => {},
+		destroy: () => {},
+	};
+};
 
 export async function createNoiseSuppressor(
 	rawTrack: MediaStreamTrack,
@@ -52,6 +56,7 @@ export async function createNoiseSuppressor(
 		log.warn("capture graph unavailable, using the raw input", {
 			code: classifyThrown(err).code,
 		});
+
 		return passthrough(rawTrack);
 	}
 }
@@ -61,10 +66,12 @@ async function buildProcessingGraph(
 	options: NoiseSuppressorOptions,
 ): Promise<NoiseSuppressor> {
 	const ctx = new AudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
+
 	try {
 		return await connectProcessingGraph(ctx, rawTrack, options);
 	} catch (err) {
 		ctx.close().catch(() => {});
+
 		throw err;
 	}
 }
@@ -77,9 +84,11 @@ async function connectProcessingGraph(
 	const source = ctx.createMediaStreamSource(new MediaStream([rawTrack]));
 
 	const destination = ctx.createMediaStreamDestination();
+
 	destination.channelCount = 1;
 
 	const leveler = ctx.createDynamicsCompressor();
+
 	leveler.threshold.value = LEVELER_THRESHOLD_DB;
 	leveler.knee.value = LEVELER_KNEE_DB;
 	leveler.ratio.value = LEVELER_RATIO;
@@ -87,6 +96,7 @@ async function connectProcessingGraph(
 	leveler.release.value = LEVELER_RELEASE_S;
 
 	const makeup = ctx.createGain();
+
 	makeup.gain.value = LEVELER_MAKEUP * (options.inputGain ?? 1);
 
 	let rnnoise: RnnoiseNode | null = null;
@@ -106,6 +116,7 @@ async function connectProcessingGraph(
 
 	if (rnnoise) source.connect(rnnoise.node).connect(leveler);
 	else source.connect(leveler);
+
 	leveler.connect(makeup).connect(destination);
 
 	return {
@@ -117,6 +128,7 @@ async function connectProcessingGraph(
 		},
 		destroy: () => {
 			if (destroyed) return;
+
 			destroyed = true;
 			source.disconnect();
 			rnnoise?.destroy();

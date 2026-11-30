@@ -18,6 +18,7 @@ let running: VoiceEngine[] = [];
 
 const track = <T extends { engine: VoiceEngine }>(harness: T): T => {
 	running.push(harness.engine);
+
 	return harness;
 };
 
@@ -27,14 +28,15 @@ beforeEach(() => {
 
 afterEach(() => {
 	for (const engine of running) engine.dispose();
+
 	running = [];
 	vi.unstubAllGlobals();
 });
 
-const pickFrom =
-	(nodes: string[]) =>
-	(avoid: ReadonlySet<string>): string | null =>
+const pickFrom = (nodes: string[]) => {
+	return (avoid: ReadonlySet<string>): string | null =>
 		nodes.find((node) => !avoid.has(node)) ?? null;
+};
 
 const twoNodes = (overrides: Parameters<typeof setup>[0] = {}) => {
 	return track(
@@ -62,11 +64,13 @@ const socketAt = async (
 	return socket;
 };
 
-const serverError = (error: string) => ({
-	$type: `${DEFS}error`,
-	error,
-	message: "the node is unwell",
-});
+const serverError = (error: string) => {
+	return {
+		$type: `${DEFS}error`,
+		error,
+		message: "the node is unwell",
+	};
+};
 
 const join = (harness: ReturnType<typeof setup>) => {
 	harness.engine.start({ channel: CHANNEL, muted: false, deafened: false });
@@ -114,6 +118,7 @@ describe("voice node fallback", () => {
 		const harness = twoNodes();
 		const { socket } = await connect(harness);
 		const transport = harness.devices[0]?.send;
+
 		const onState = transport?.handlers.get("connectionstatechange") as
 			| ((state: string) => void)
 			| undefined;
@@ -176,10 +181,12 @@ describe("voice node fallback", () => {
 
 		socket.open();
 		await reply(socket, "join", { $type: `${DEFS}joined`, channel: CHANNEL });
+
 		await reply(socket, "getRtpCapabilities", {
 			$type: `${DEFS}rtpCapabilities`,
 			payload: { codecs: [] },
 		});
+
 		await reply(socket, "createTransport", {
 			$type: `${DEFS}transportOptions`,
 			id: "send-1",
@@ -188,6 +195,7 @@ describe("voice node fallback", () => {
 			dtlsParameters: { fingerprints: [], role: "auto" },
 			direction: "send",
 		});
+
 		await reply(socket, "createTransport", {
 			$type: `${DEFS}transportOptions`,
 			id: "recv-1",
@@ -200,6 +208,7 @@ describe("voice node fallback", () => {
 		await vi.waitFor(() =>
 			expect(harness.engine.connection().state).toBe("connected"),
 		);
+
 		expect(harness.engine.micAvailable()).toBe(false);
 		expect(harness.notices).toContain("noMicrophone");
 		expect(harness.sockets).toHaveLength(1);
@@ -229,6 +238,7 @@ describe("voice node fallback", () => {
 		await vi.waitFor(() => expect(harness.sockets.length).toBeGreaterThan(1), {
 			timeout: 3_000,
 		});
+
 		expect(harness.sockets[1]?.url).toBe(voiceSocketUrl(NODE_B));
 		expect(harness.ended).toEqual([]);
 	});
@@ -242,6 +252,7 @@ describe("voice node fallback", () => {
 		await vi.waitFor(() => expect(harness.sockets.length).toBeGreaterThan(1), {
 			timeout: 3_000,
 		});
+
 		expect(harness.sockets[1]?.url).toBe(voiceSocketUrl(NODE_A));
 	});
 
@@ -261,7 +272,9 @@ describe("voice node fallback", () => {
 			relayOnly: false,
 			hops: 0,
 		});
+
 		expect(snapshot.failedHosts).toEqual([NODE_A]);
+
 		expect(snapshot.transports.map((entry) => entry.direction)).toEqual([
 			"send",
 			"recv",

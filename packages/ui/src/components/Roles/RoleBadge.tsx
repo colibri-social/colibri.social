@@ -79,14 +79,19 @@ export type RoleBadgeValue =
 	| { kind: "emoji"; emoji: string; custom?: undefined }
 	| { kind: "emoji"; custom: RoleBadgeCustomEmoji; emoji?: undefined };
 
-export const isRoleBadgeShown = (badge: RoleBadgeValue | undefined) =>
-	!!badge && (badge.kind !== "emoji" || !!badge.emoji || !!badge.custom?.src);
+export const isRoleBadgeShown = (badge: RoleBadgeValue | undefined) => {
+	return (
+		!!badge && (badge.kind !== "emoji" || !!badge.emoji || !!badge.custom?.src)
+	);
+};
 
-const customEmojiOf = (badge: RoleBadgeValue) =>
-	badge.kind === "emoji" ? badge.custom : undefined;
+const customEmojiOf = (badge: RoleBadgeValue) => {
+	return badge.kind === "emoji" ? badge.custom : undefined;
+};
 
-export const shownRoleBadge = (badge: RoleBadgeValue | undefined) =>
-	isRoleBadgeShown(badge) ? badge : undefined;
+export const shownRoleBadge = (badge: RoleBadgeValue | undefined) => {
+	return isRoleBadgeShown(badge) ? badge : undefined;
+};
 
 export const roleBadgeImageSrc = (badge: RoleBadgeValue | undefined) => {
 	if (badge?.kind === "image") return badge.url;
@@ -101,11 +106,15 @@ export type RoleIdentity = {
 	badge?: RoleBadgeValue;
 };
 
-export const roleBadgeIcon = (name: string) =>
-	ROLE_BADGE_ICONS.find((entry) => entry.name === name);
+export const roleBadgeIcon = (name: string) => {
+	return ROLE_BADGE_ICONS.find((entry) => entry.name === name);
+};
 
-export const isRoleBadgeIconName = (name: string): name is RoleBadgeIconName =>
-	!!roleBadgeIcon(name);
+export const isRoleBadgeIconName = (
+	name: string,
+): name is RoleBadgeIconName => {
+	return !!roleBadgeIcon(name);
+};
 
 export type RoleBadgeSize = "sm" | "md" | "lg";
 
@@ -121,10 +130,11 @@ const sizePx: Record<RoleBadgeSize, number> = {
 	lg: 24,
 };
 
-export const roleBadgeTint = (badge: RoleBadgeValue, roleColor?: string) =>
-	badge.kind === "icon"
+export const roleBadgeTint = (badge: RoleBadgeValue, roleColor?: string) => {
+	return badge.kind === "icon"
 		? (badge.color ?? roleColor ?? DEFAULT_ROLE_BADGE_COLOR)
 		: undefined;
+};
 
 export type RoleBadgeGlyphProps = {
 	badge: RoleBadgeValue;
@@ -136,8 +146,13 @@ export type RoleBadgeGlyphProps = {
 };
 
 export const RoleBadgeGlyph = (props: RoleBadgeGlyphProps) => {
-	const size = () => props.size ?? "sm";
-	const tint = () => themedColor(roleBadgeTint(props.badge, props.roleColor));
+	const size = () => {
+		return props.size ?? "sm";
+	};
+
+	const tint = () => {
+		return themedColor(roleBadgeTint(props.badge, props.roleColor));
+	};
 
 	return (
 		<span
@@ -213,7 +228,11 @@ export type RoleBadgeProps = {
 
 export const RoleBadge = (props: RoleBadgeProps) => {
 	const image = createImageRetry(() => roleBadgeImageSrc(props.role.badge));
-	const label = () => `${props.role.name} role`;
+
+	const label = () => {
+		return `${props.role.name} role`;
+	};
+
 	const visibleBadge = () => {
 		const badge = shownRoleBadge(props.role.badge);
 
@@ -221,15 +240,18 @@ export const RoleBadge = (props: RoleBadgeProps) => {
 			? badge
 			: undefined;
 	};
-	const glyph = (badge: RoleBadgeValue) => (
-		<RoleBadgeGlyph
-			badge={badge}
-			roleColor={props.role.color}
-			size={props.size}
-			imageSrc={image.src()}
-			onImageError={image.fail}
-		/>
-	);
+
+	const glyph = (badge: RoleBadgeValue) => {
+		return (
+			<RoleBadgeGlyph
+				badge={badge}
+				roleColor={props.role.color}
+				size={props.size}
+				imageSrc={image.src()}
+				onImageError={image.fail}
+			/>
+		);
+	};
 
 	return (
 		<Show when={visibleBadge()} fallback={props.fallback}>
@@ -264,21 +286,26 @@ export const RoleBadge = (props: RoleBadgeProps) => {
 	);
 };
 
-export const RoleColorDot = (props: { color?: string; class?: string }) => (
-	<span
-		aria-hidden="true"
-		data-role-color-dot=""
-		class={cx("flex size-4 shrink-0 items-center justify-center", props.class)}
-	>
+export const RoleColorDot = (props: { color?: string; class?: string }) => {
+	return (
 		<span
-			class="size-3 rounded-full bg-(--role-dot-dark) light:bg-(--role-dot-light)"
-			style={themedColorStyle(
-				"role-dot",
-				themedColor(props.color ?? "#a1a1a1"),
+			aria-hidden="true"
+			data-role-color-dot=""
+			class={cx(
+				"flex size-4 shrink-0 items-center justify-center",
+				props.class,
 			)}
-		/>
-	</span>
-);
+		>
+			<span
+				class="size-3 rounded-full bg-(--role-dot-dark) light:bg-(--role-dot-light)"
+				style={themedColorStyle(
+					"role-dot",
+					themedColor(props.color ?? "#a1a1a1"),
+				)}
+			/>
+		</span>
+	);
+};
 
 export type RoleMarkProps = {
 	role: RoleIdentity;
@@ -286,11 +313,13 @@ export type RoleMarkProps = {
 	class?: string;
 };
 
-export const RoleMark = (props: RoleMarkProps): JSX.Element => (
-	<RoleBadge
-		role={props.role}
-		interactive={props.interactive}
-		fallback={<RoleColorDot color={props.role.color} class={props.class} />}
-		class={props.class}
-	/>
-);
+export const RoleMark = (props: RoleMarkProps): JSX.Element => {
+	return (
+		<RoleBadge
+			role={props.role}
+			interactive={props.interactive}
+			fallback={<RoleColorDot color={props.role.color} class={props.class} />}
+			class={props.class}
+		/>
+	);
+};

@@ -22,38 +22,40 @@ export type DebugInformationProps = {
 	class?: string;
 };
 
-export const DiagnosticsFieldRow = (props: { field: DiagnosticsField }) => (
-	<div class="flex min-w-0 flex-col gap-0.5 px-3 py-2">
-		<span class="text-xs text-muted-foreground">{props.field.label}</span>
-		<Switch>
-			<Match when={props.field.kind === "value" && props.field}>
-				{(field) => (
-					<code class="font-mono text-xs leading-relaxed break-all text-foreground">
-						{field().value}
-					</code>
-				)}
-			</Match>
-			<Match when={props.field.kind === "list" && props.field}>
-				{(field) => (
-					<Show
-						when={field().items.length > 0}
-						fallback={<span class="text-xs text-foreground">None</span>}
-					>
-						<ul class="flex list-disc flex-col gap-0.5 pl-4">
-							<For each={field().items}>
-								{(item) => (
-									<li class="font-mono text-xs break-all text-foreground">
-										{item}
-									</li>
-								)}
-							</For>
-						</ul>
-					</Show>
-				)}
-			</Match>
-		</Switch>
-	</div>
-);
+export const DiagnosticsFieldRow = (props: { field: DiagnosticsField }) => {
+	return (
+		<div class="flex min-w-0 flex-col gap-0.5 px-3 py-2">
+			<span class="text-xs text-muted-foreground">{props.field.label}</span>
+			<Switch>
+				<Match when={props.field.kind === "value" && props.field}>
+					{(field) => (
+						<code class="font-mono text-xs leading-relaxed break-all text-foreground">
+							{field().value}
+						</code>
+					)}
+				</Match>
+				<Match when={props.field.kind === "list" && props.field}>
+					{(field) => (
+						<Show
+							when={field().items.length > 0}
+							fallback={<span class="text-xs text-foreground">None</span>}
+						>
+							<ul class="flex list-disc flex-col gap-0.5 pl-4">
+								<For each={field().items}>
+									{(item) => (
+										<li class="font-mono text-xs break-all text-foreground">
+											{item}
+										</li>
+									)}
+								</For>
+							</ul>
+						</Show>
+					)}
+				</Match>
+			</Switch>
+		</div>
+	);
+};
 
 export const DebugInformation = (props: DebugInformationProps) => {
 	const { copied, copy } = createCopied();
@@ -75,7 +77,9 @@ export const DebugInformation = (props: DebugInformationProps) => {
 				}
 				onClick={(event) => {
 					const value = props.copyValue;
+
 					if (!value) return;
+
 					void copy(value, event.currentTarget).then((done) => {
 						if (done) props.onCopy?.();
 					});

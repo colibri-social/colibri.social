@@ -53,25 +53,29 @@ const NO_RECORDS = { colibriProfile: false, blueskyProfile: false };
 
 const titleClass =
 	"m-0 w-full text-center text-4xl leading-tight font-extrabold text-balance";
+
 const descriptionClass =
 	"m-0 w-full text-center text-base font-medium text-balance text-muted-foreground";
 
-const ErrorMessage = (props: { copy: ErrorCopy }) => (
-	<span data-sign-in-error="">
-		{props.copy.description
-			? `${props.copy.title}. ${props.copy.description}`
-			: props.copy.title}
-	</span>
-);
+const ErrorMessage = (props: { copy: ErrorCopy }) => {
+	return (
+		<span data-sign-in-error="">
+			{props.copy.description
+				? `${props.copy.title}. ${props.copy.description}`
+				: props.copy.title}
+		</span>
+	);
+};
 
-const stepItems = (step: SignedOutStep): OnboardingStepItem[] =>
-	onboardingStepItems(step, NO_RECORDS)
+const stepItems = (step: SignedOutStep): OnboardingStepItem[] => {
+	return onboardingStepItems(step, NO_RECORDS)
 		.filter((item) => SIGNED_OUT_PHASES.has(item.id))
 		.map((item) =>
 			item.id === "welcome" && item.status === "completed"
 				? { ...item, target: "welcome" }
 				: item,
 		);
+};
 
 const createAccountSearch = (
 	search: (query: string, signal: AbortSignal) => Promise<AccountSuggestion[]>,
@@ -80,21 +84,31 @@ const createAccountSearch = (
 ) => {
 	const [suggestions, setSuggestions] = createSignal<HandleSuggestion[]>([]);
 	let controller: AbortController | undefined;
+
 	const query = (value: string) => {
 		controller?.abort();
+
 		if (!value) {
 			setSuggestions([]);
+
 			return;
 		}
+
 		const early = peek(value);
+
 		if (early) setSuggestions(early);
+
 		const current = new AbortController();
+
 		controller = current;
+
 		void search(value, current.signal).then((results) => {
 			if (!current.signal.aborted) setSuggestions(results);
 		});
 	};
+
 	onCleanup(() => controller?.abort());
+
 	return { suggestions, query };
 };
 
@@ -107,39 +121,58 @@ export type SignInFlowProps = {
 };
 
 export const SignInFlow = (props: SignInFlowProps) => {
-	const resumed = () =>
-		props.auth.status() === "expired" || props.auth.error() !== undefined;
+	const resumed = () => {
+		return (
+			props.auth.status() === "expired" || props.auth.error() !== undefined
+		);
+	};
+
 	const [step, setStep] = createSignal<SignedOutStep>(
 		resumed() ? "sign-in" : "welcome",
 	);
+
 	const accounts = createAccountSearch(props.search ?? searchAccounts);
-	const signupPds = () =>
-		props.signupPds === null ? undefined : (props.signupPds ?? signupPdsUrl());
+
+	const signupPds = () => {
+		return props.signupPds === null
+			? undefined
+			: (props.signupPds ?? signupPdsUrl());
+	};
+
 	const [checkingSignup, setCheckingSignup] = createSignal(false);
 	const [signupBlocked, setSignupBlocked] = createSignal(false);
 
 	const startSignup = async () => {
 		const pds = signupPds();
+
 		if (!pds || checkingSignup() || props.auth.phase()) return;
+
 		props.auth.clearError();
 		setSignupBlocked(false);
 		setCheckingSignup(true);
+
 		const supported = await (props.checkSignup ?? supportsSignup)(pds);
+
 		setCheckingSignup(false);
+
 		if (!supported) {
 			setSignupBlocked(true);
+
 			return;
 		}
+
 		await props.auth.signIn(pds, { create: true });
 	};
 
 	const signupHost = () => {
 		const pds = signupPds();
+
 		return pds ? signupHostLabel(pds) : undefined;
 	};
 
 	const signupNotice = (): ErrorCopy | undefined => {
 		if (signupBlocked()) return SIGNUP_UNAVAILABLE;
+
 		const failure = props.auth.error();
 
 		return failure ? describeError(failure) : undefined;
@@ -147,9 +180,13 @@ export const SignInFlow = (props: SignInFlowProps) => {
 
 	const notice = (): ErrorCopy | undefined => {
 		const failure: ColibriError | undefined = props.auth.error();
+
 		if (failure) return describeError(failure);
+
 		const expired = props.auth.status() === "expired";
+
 		if (expired) return copyForCode(props.auth.expiredCode() ?? "ExpiredToken");
+
 		return undefined;
 	};
 
@@ -163,36 +200,39 @@ export const SignInFlow = (props: SignInFlowProps) => {
 		if (props.auth.phase()) return undefined;
 		if (step() === "sign-in") return () => goTo("welcome");
 		if (step() === "create-account") return () => goTo("sign-in");
+
 		return undefined;
 	};
 
-	const browserWait = (): JSX.Element => (
-		<div
-			data-onboarding-screen="browser"
-			class="flex w-full flex-col items-center gap-4"
-		>
-			<EntranceText
-				as="h1"
-				group={0}
-				class={titleClass}
-				lines="Finish signing in in your browser"
-			/>
-			<EntranceText
-				group={1}
-				class={descriptionClass}
-				lines="We opened your browser. Sign in there, and Colibri picks up right where you left off."
-			/>
-			<OnboardingActions
-				group={2}
-				inline="grid"
-				back={{ label: "Back", onClick: () => props.auth.cancelSignIn() }}
-				primary={{
-					label: "Try again",
-					onClick: () => void props.auth.retrySignIn(),
-				}}
-			/>
-		</div>
-	);
+	const browserWait = (): JSX.Element => {
+		return (
+			<div
+				data-onboarding-screen="browser"
+				class="flex w-full flex-col items-center gap-4"
+			>
+				<EntranceText
+					as="h1"
+					group={0}
+					class={titleClass}
+					lines="Finish signing in in your browser"
+				/>
+				<EntranceText
+					group={1}
+					class={descriptionClass}
+					lines="We opened your browser. Sign in there, and Colibri picks up right where you left off."
+				/>
+				<OnboardingActions
+					group={2}
+					inline="grid"
+					back={{ label: "Back", onClick: () => props.auth.cancelSignIn() }}
+					primary={{
+						label: "Try again",
+						onClick: () => void props.auth.retrySignIn(),
+					}}
+				/>
+			</div>
+		);
+	};
 
 	return (
 		<OnboardingFlow
@@ -247,23 +287,25 @@ export const SignInFlow = (props: SignInFlowProps) => {
 	);
 };
 
-export const SigningInScreen = (props: { platform: OnboardingPlatform }) => (
-	<OnboardingFlow platform={props.platform} title="Signing you in">
-		<div
-			data-onboarding-screen="completing"
-			role="status"
-			class="flex w-full flex-col items-center gap-6"
-		>
-			<Spinner size={32} label="Signing you in" />
-			<EntranceText
-				as="h1"
-				group={0}
-				class={titleClass}
-				lines="Signing you in"
-			/>
-		</div>
-	</OnboardingFlow>
-);
+export const SigningInScreen = (props: { platform: OnboardingPlatform }) => {
+	return (
+		<OnboardingFlow platform={props.platform} title="Signing you in">
+			<div
+				data-onboarding-screen="completing"
+				role="status"
+				class="flex w-full flex-col items-center gap-6"
+			>
+				<Spinner size={32} label="Signing you in" />
+				<EntranceText
+					as="h1"
+					group={0}
+					class={titleClass}
+					lines="Signing you in"
+				/>
+			</div>
+		</OnboardingFlow>
+	);
+};
 
 export type ReapproveScreenProps = {
 	auth: Auth;
@@ -271,7 +313,10 @@ export type ReapproveScreenProps = {
 };
 
 export const ReapproveScreen = (props: ReapproveScreenProps) => {
-	const copy = () => copyForCode("ScopesMissing");
+	const copy = () => {
+		return copyForCode("ScopesMissing");
+	};
+
 	return (
 		<OnboardingFlow platform={props.platform} title={copy().title}>
 			<div

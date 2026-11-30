@@ -46,72 +46,78 @@ export type BridgeOverviewProps = {
 
 const listClass = "m-0 flex list-none flex-col gap-4 p-0";
 
-const FeaturedBridgeCardSkeleton = () => (
-	<Card
-		tone="secondary"
-		aria-hidden="true"
-		class="flex h-full flex-col gap-2 p-4"
-	>
-		<div class="flex flex-col gap-1">
-			<SkeletonText size="xl" leading={28} width={120} />
-			<SkeletonText size="xs" width={110} />
-		</div>
-		<div class="flex flex-1 flex-col gap-2">
-			<div class="flex min-h-6 items-center gap-2">
-				<Skeleton class="size-6 rounded-full" />
-				<SkeletonText size="sm" width={170} />
-			</div>
-			<div class="flex min-h-6 items-center gap-2">
-				<Skeleton class="size-6 rounded-full" />
-				<SkeletonText size="sm" width={140} />
-			</div>
-		</div>
-		<Skeleton class="h-9 w-full rounded-control" />
-	</Card>
-);
-
-const DesktopSkeleton = () => (
-	<SkeletonGroup label="Loading bridges" class="flex items-start gap-8">
-		<div class="flex w-56 shrink-0 flex-col gap-2">
-			<SkeletonText size="sm" width={84} />
-			<div class="flex flex-col gap-0.5">
-				<Skeleton class="h-9 w-full rounded-control-sm" />
-				<Skeleton class="h-9 w-full rounded-control-sm" />
-				<Skeleton class="mt-3 h-9 w-full rounded-control-sm" />
-			</div>
-		</div>
-		<div class="flex min-w-0 flex-1 flex-col gap-6">
+const FeaturedBridgeCardSkeleton = () => {
+	return (
+		<Card
+			tone="secondary"
+			aria-hidden="true"
+			class="flex h-full flex-col gap-2 p-4"
+		>
 			<div class="flex flex-col gap-1">
-				<SkeletonText size="2xl" leading={32} width={160} />
-				<SkeletonText size="sm" width={220} />
+				<SkeletonText size="xl" leading={28} width={120} />
+				<SkeletonText size="xs" width={110} />
 			</div>
-			<div class="flex flex-col gap-2">
-				<SkeletonText size="sm" width={96} />
-				<Skeleton class="h-33 w-full rounded-control" />
+			<div class="flex flex-1 flex-col gap-2">
+				<div class="flex min-h-6 items-center gap-2">
+					<Skeleton class="size-6 rounded-full" />
+					<SkeletonText size="sm" width={170} />
+				</div>
+				<div class="flex min-h-6 items-center gap-2">
+					<Skeleton class="size-6 rounded-full" />
+					<SkeletonText size="sm" width={140} />
+				</div>
 			</div>
-		</div>
-	</SkeletonGroup>
-);
+			<Skeleton class="h-9 w-full rounded-control" />
+		</Card>
+	);
+};
 
-const MobileSkeleton = () => (
-	<SkeletonGroup label="Loading bridges" class="flex flex-col gap-6">
-		<section class="flex flex-col gap-2">
-			<SkeletonText size="sm" width={84} />
-			<div class="flex flex-col gap-4">
-				<BridgeCardSkeleton class="h-full" />
-				<BridgeCardSkeleton class="h-full" />
+const DesktopSkeleton = () => {
+	return (
+		<SkeletonGroup label="Loading bridges" class="flex items-start gap-8">
+			<div class="flex w-56 shrink-0 flex-col gap-2">
+				<SkeletonText size="sm" width={84} />
+				<div class="flex flex-col gap-0.5">
+					<Skeleton class="h-9 w-full rounded-control-sm" />
+					<Skeleton class="h-9 w-full rounded-control-sm" />
+					<Skeleton class="mt-3 h-9 w-full rounded-control-sm" />
+				</div>
 			</div>
-		</section>
-		<section class="flex flex-col gap-2">
-			<SkeletonText size="sm" width={120} />
-			<div class="flex flex-col gap-4">
-				<FeaturedBridgeCardSkeleton />
-				<FeaturedBridgeCardSkeleton />
-				<FeaturedBridgeCardSkeleton />
+			<div class="flex min-w-0 flex-1 flex-col gap-6">
+				<div class="flex flex-col gap-1">
+					<SkeletonText size="2xl" leading={32} width={160} />
+					<SkeletonText size="sm" width={220} />
+				</div>
+				<div class="flex flex-col gap-2">
+					<SkeletonText size="sm" width={96} />
+					<Skeleton class="h-33 w-full rounded-control" />
+				</div>
 			</div>
-		</section>
-	</SkeletonGroup>
-);
+		</SkeletonGroup>
+	);
+};
+
+const MobileSkeleton = () => {
+	return (
+		<SkeletonGroup label="Loading bridges" class="flex flex-col gap-6">
+			<section class="flex flex-col gap-2">
+				<SkeletonText size="sm" width={84} />
+				<div class="flex flex-col gap-4">
+					<BridgeCardSkeleton class="h-full" />
+					<BridgeCardSkeleton class="h-full" />
+				</div>
+			</section>
+			<section class="flex flex-col gap-2">
+				<SkeletonText size="sm" width={120} />
+				<div class="flex flex-col gap-4">
+					<FeaturedBridgeCardSkeleton />
+					<FeaturedBridgeCardSkeleton />
+					<FeaturedBridgeCardSkeleton />
+				</div>
+			</section>
+		</SkeletonGroup>
+	);
+};
 
 const MobileOverview = (props: BridgeOverviewProps) => {
 	const connectedId = createUniqueId();
@@ -200,7 +206,9 @@ const MobileOverview = (props: BridgeOverviewProps) => {
 };
 
 export const BridgeOverview = (props: BridgeOverviewProps) => {
-	const platform = () => props.platform ?? "mobile";
+	const platform = () => {
+		return props.platform ?? "mobile";
+	};
 
 	return (
 		<div

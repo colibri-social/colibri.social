@@ -45,6 +45,7 @@ export const createHostSignIn = (data: DataStore) => {
 	const hosting = communityHostingFor(data.source);
 	const [busy, setBusy] = createSignal(false);
 	let waiting: AbortController | undefined;
+
 	onCleanup(() => waiting?.abort());
 
 	const signIn = async (
@@ -52,11 +53,16 @@ export const createHostSignIn = (data: DataStore) => {
 		account: string,
 	): Promise<boolean> => {
 		if (busy()) return false;
+
 		const tab = prepareExternalTab(openExternalUrl, isNativeShell());
+
 		waiting?.abort();
+
 		const controller = new AbortController();
+
 		waiting = controller;
 		setBusy(true);
+
 		try {
 			await hosting.reconnect({
 				community: community.did,
@@ -64,19 +70,29 @@ export const createHostSignIn = (data: DataStore) => {
 				tab,
 				signal: controller.signal,
 			});
+
 			toast.success(`${community.name} is connected again`);
+
 			return true;
 		} catch (error) {
 			if (controller.signal.aborted) return false;
+
 			tab.close();
+
 			if (error instanceof HostSignInError) {
 				const copy = signInFailureCopy(error, account);
+
 				toast.error(copy.title, { description: copy.description });
+
 				return false;
 			}
+
 			log.warn("reconnecting failed", { code: classifyThrown(error).code });
+
 			const copy = describeError(error);
+
 			toast.error(copy.title, { description: copy.description });
+
 			return false;
 		} finally {
 			if (waiting === controller) setBusy(false);
@@ -85,8 +101,11 @@ export const createHostSignIn = (data: DataStore) => {
 
 	const attention = (community: CommunityView): SpaceAttention | undefined => {
 		if (!community.viewer.isOwner) return undefined;
+
 		const view = hosting.get(community.did)();
+
 		if (!view?.needsSignIn) return undefined;
+
 		return hostSignInAttention(community.name, view.account, () => {
 			void signIn(community, view.account);
 		});

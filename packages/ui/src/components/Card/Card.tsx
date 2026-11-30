@@ -15,8 +15,9 @@ const interactiveToneClass: Record<CardTone, string> = {
 	secondary: "hover:bg-secondary-highlight",
 };
 
-export const cardSurface = (tone: CardTone = "card") =>
-	cx("border border-border", toneClass[tone]);
+export const cardSurface = (tone: CardTone = "card") => {
+	return cx("border border-border", toneClass[tone]);
+};
 
 export type CardProps = Omit<JSX.HTMLAttributes<HTMLDivElement>, "onClick"> & {
 	tone?: CardTone;
@@ -37,8 +38,15 @@ export const Card = (props: CardProps) => {
 		"class",
 		"children",
 	]);
-	const tone = () => local.tone ?? "card";
-	const interactive = () => !!(local.onClick || local.href);
+
+	const tone = () => {
+		return local.tone ?? "card";
+	};
+
+	const interactive = () => {
+		return !!(local.onClick || local.href);
+	};
+
 	const ripple = createRipple({ placement: "over", ...local.ripple });
 
 	return (
@@ -46,7 +54,9 @@ export const Card = (props: CardProps) => {
 			{...rest}
 			ref={(element: HTMLElement) => {
 				if (interactive()) ripple(element);
+
 				const forwarded = (rest as { ref?: unknown }).ref;
+
 				if (typeof forwarded === "function") forwarded(element);
 			}}
 			component={local.href ? "a" : interactive() ? "button" : "div"}

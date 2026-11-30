@@ -17,11 +17,13 @@ const ALICE = "did:plc:alice";
 const BOB = "did:plc:bob";
 const ME = "did:plc:me";
 
-const inVoice = (did: string, vc: string, extra?: Partial<PresenceMember>) => ({
-	did,
-	vc,
-	...extra,
-});
+const inVoice = (did: string, vc: string, extra?: Partial<PresenceMember>) => {
+	return {
+		did,
+		vc,
+		...extra,
+	};
+};
 
 const sync = (args: {
 	members: Array<PresenceMember>;
@@ -29,8 +31,8 @@ const sync = (args: {
 	ownChannel?: string | null;
 	communityAuthority?: string;
 	pinned?: ReadonlySet<string>;
-}) =>
-	computePresenceSync({
+}) => {
+	return computePresenceSync({
 		communityAuthority: args.communityAuthority ?? HOME,
 		members: args.members,
 		presence: args.presence ?? {},
@@ -38,11 +40,14 @@ const sync = (args: {
 		ownDid: ME,
 		pinned: args.pinned,
 	});
+};
 
 const planFor = (
 	plan: ReturnType<typeof computePresenceSync>,
 	channel: string,
-) => plan.channels.find((c) => c.channel === channel);
+) => {
+	return plan.channels.find((c) => c.channel === channel);
+};
 
 describe("authorityOf", () => {
 	it("reads the authority out of an at-uri", () => {
@@ -61,6 +66,7 @@ describe("computePresenceSync", () => {
 		const plan = sync({ members: [inVoice(ALICE, VC_A)] });
 
 		expect(planFor(plan, VC_A)?.added).toEqual([ALICE]);
+
 		expect(plan.states).toEqual([
 			{
 				did: ALICE,
@@ -219,13 +225,15 @@ describe("computePresenceSync", () => {
 });
 
 describe("effectiveMuted / effectiveDeafened", () => {
-	const state = (patch: Partial<SelfVoiceState> = {}): SelfVoiceState => ({
-		micEnabled: true,
-		deafened: false,
-		serverMuted: false,
-		serverDeafened: false,
-		...patch,
-	});
+	const state = (patch: Partial<SelfVoiceState> = {}): SelfVoiceState => {
+		return {
+			micEnabled: true,
+			deafened: false,
+			serverMuted: false,
+			serverDeafened: false,
+			...patch,
+		};
+	};
 
 	it("follows local intent when no moderator flag is set", () => {
 		expect(effectiveMuted(state())).toBe(false);
@@ -241,10 +249,13 @@ describe("effectiveMuted / effectiveDeafened", () => {
 
 	it("returns the untouched local intent once the flag is lifted", () => {
 		expect(effectiveMuted(state({ serverMuted: false }))).toBe(false);
+
 		expect(
 			effectiveMuted(state({ micEnabled: false, serverMuted: false })),
 		).toBe(true);
+
 		expect(effectiveDeafened(state({ serverDeafened: false }))).toBe(false);
+
 		expect(
 			effectiveDeafened(state({ deafened: true, serverDeafened: false })),
 		).toBe(true);

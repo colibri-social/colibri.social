@@ -144,5 +144,6 @@ self.onmessage = (event) => {
 };
 `;
 
-export const workerSource = (): string =>
-	`${WIRE_PARSER_SOURCE}\n${WORKER_SHELL}`;
+export const workerSource = (): string => {
+	return `${WIRE_PARSER_SOURCE}\n${WORKER_SHELL}`;
+};

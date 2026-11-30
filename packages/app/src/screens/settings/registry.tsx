@@ -121,30 +121,40 @@ export const SETTINGS_PAGES: Record<SettingsPageId, PageInfo> = {
 export const SettingsPageView = (props: {
 	page: SettingsPageId;
 	platform: Platform;
-}) => (
-	<Dynamic
-		component={SETTINGS_PAGES[props.page].view}
-		platform={props.platform}
-	/>
-);
+}) => {
+	return (
+		<Dynamic
+			component={SETTINGS_PAGES[props.page].view}
+			platform={props.platform}
+		/>
+	);
+};
 
-const copyDidFailed = () =>
-	toast.error("Couldn't copy your DID", {
+const copyDidFailed = () => {
+	return toast.error("Couldn't copy your DID", {
 		description: "Give it another try.",
 	});
+};
 
 export const settingsEntries = (
 	data: DataStore,
 	nav: SettingsNav,
 ): SettingsEntries => {
-	const page = (id: SettingsPageId) => ({ onSelect: () => nav.open(id) });
-	const external = (href: string) => ({
-		href,
-		external: true,
-		onSelect: () => openExternalUrl(href),
-	});
+	const page = (id: SettingsPageId) => {
+		return { onSelect: () => nav.open(id) };
+	};
+
+	const external = (href: string) => {
+		return {
+			href,
+			external: true,
+			onSelect: () => openExternalUrl(href),
+		};
+	};
+
 	const developer = data.preferences.client().developerMode;
 	const accountPage = accountPageOf(data);
+
 	return {
 		profile: page("profile"),
 		emojiPacks: page("emojiPacks"),

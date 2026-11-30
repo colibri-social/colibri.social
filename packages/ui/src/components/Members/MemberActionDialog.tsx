@@ -13,10 +13,11 @@ export type MemberActionDialogProps = {
 	onConfirm: () => void | Promise<void>;
 };
 
-export const memberActionTitle = (kind: MemberAction, name: string) =>
-	kind === "kick"
+export const memberActionTitle = (kind: MemberAction, name: string) => {
+	return kind === "kick"
 		? `Kick ${name} from this Space?`
 		: `Ban ${name} from this Space?`;
+};
 
 export const memberActionDescription = (
 	kind: MemberAction,
@@ -25,6 +26,7 @@ export const memberActionDescription = (
 	if (kind === "ban") {
 		return "They lose access to this Space, but their existing messages stay as they are. Revoke the ban to let them back in.";
 	}
+
 	return requiresApproval
 		? "Their request to rejoin will need approval again."
 		: "They can rejoin with an invite link at any time.";
@@ -34,6 +36,7 @@ export const MemberActionDialog = (props: MemberActionDialogProps) => {
 	const [busy, setBusy] = createSignal(false);
 
 	const open = createMemo(() => props.open);
+
 	createEffect(
 		on(open, (isOpen) => {
 			if (isOpen) setBusy(false);
@@ -42,11 +45,13 @@ export const MemberActionDialog = (props: MemberActionDialogProps) => {
 
 	const handleOpenChange = (open: boolean) => {
 		if (!open && busy()) return;
+
 		props.onOpenChange(open);
 	};
 
 	const confirm = () => {
 		setBusy(true);
+
 		Promise.resolve()
 			.then(() => props.onConfirm())
 			.then(

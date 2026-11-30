@@ -18,17 +18,19 @@ const sizeClass: Record<SpaceIconSize, string> = {
 	64: "size-16 rounded-surface text-xl",
 };
 
-export const spaceInitials = (name: string) =>
-	name
+export const spaceInitials = (name: string) => {
+	return name
 		.trim()
 		.split(/\s+/)
 		.filter(Boolean)
 		.slice(0, 2)
 		.map((word) => Array.from(word)[0]?.toUpperCase() ?? "")
 		.join("");
+};
 
 export const SpaceIcon = (props: SpaceIconProps) => {
 	const [failed, setFailed] = createSignal(false);
+
 	return (
 		<span
 			data-space-icon=""

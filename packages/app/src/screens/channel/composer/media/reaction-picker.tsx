@@ -29,30 +29,36 @@ export const createReactionPicker = (
 		session.recordEmoji(
 			value.kind === "unicode" ? value.emoji : value.emoji.id,
 		);
+
 		setOpen(false);
+
 		if (value.kind === "unicode") {
 			handler?.(value.emoji);
+
 			return;
 		}
+
 		handler?.(`:${value.emoji.name}:`, value.emoji.id);
 	};
 
-	const Sheet: Component = () => (
-		<Drawer open={open()} onOpenChange={setOpen} initialFocus="content">
-			<DrawerContent aria-label="Add a reaction">
-				<EmojiPicker
-					platform="mobile"
-					usage={session.usage()}
-					skinTone={session.skinTone()}
-					onSkinToneChange={session.setSkinTone}
-					packs={options.packs?.()}
-					customEmoji={options.customEmoji}
-					onPick={pick}
-					searchPlaceholder="Search reactions"
-				/>
-			</DrawerContent>
-		</Drawer>
-	);
+	const Sheet: Component = () => {
+		return (
+			<Drawer open={open()} onOpenChange={setOpen} initialFocus="content">
+				<DrawerContent aria-label="Add a reaction">
+					<EmojiPicker
+						platform="mobile"
+						usage={session.usage()}
+						skinTone={session.skinTone()}
+						onSkinToneChange={session.setSkinTone}
+						packs={options.packs?.()}
+						customEmoji={options.customEmoji}
+						onPick={pick}
+						searchPlaceholder="Search reactions"
+					/>
+				</DrawerContent>
+			</Drawer>
+		);
+	};
 
 	return {
 		open: (onPick) => {

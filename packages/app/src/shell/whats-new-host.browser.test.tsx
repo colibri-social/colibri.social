@@ -28,23 +28,27 @@ import type { Layer } from "./layers";
 import { NotificationPrompt } from "./NotificationPrompt";
 import { WhatsNewHost } from "./WhatsNewHost";
 
-const note = (version: string): ReleaseNoteSummary => ({
-	version,
-	date: "November 20, 2026",
-	title: "Fresh paint",
-	entries: [
-		{
-			title: "A new look",
-			body: "Everything got a new design.",
-			icon: ICON,
-			kind: "feature",
-		},
-	],
-});
+const note = (version: string): ReleaseNoteSummary => {
+	return {
+		version,
+		date: "November 20, 2026",
+		title: "Fresh paint",
+		entries: [
+			{
+				title: "A new look",
+				body: "Everything got a new design.",
+				icon: ICON,
+				kind: "feature",
+			},
+		],
+	};
+};
 
 const RELEASE = note("0.8.0");
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 let dispose: (() => void) | undefined;
 
@@ -62,6 +66,7 @@ afterEach(() => {
 const fakeStack = () => {
 	const [top, setTop] = createSignal<Layer>();
 	const pushed: Layer[] = [];
+
 	return {
 		top,
 		setTop,
@@ -79,7 +84,9 @@ const mount = (
 ) => {
 	const stack = fakeStack();
 	const host = document.createElement("div");
+
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -89,15 +96,19 @@ const mount = (
 		),
 		host,
 	);
+
 	return stack;
 };
 
-const popup = () => page.getByRole("dialog", { name: "Fresh paint" });
+const popup = () => {
+	return page.getByRole("dialog", { name: "Fresh paint" });
+};
 
-const popupOpen = () =>
-	[...document.querySelectorAll('[role="dialog"]')].some((dialog) =>
+const popupOpen = () => {
+	return [...document.querySelectorAll('[role="dialog"]')].some((dialog) =>
 		dialog.textContent?.includes("Fresh paint"),
 	);
+};
 
 const expectHidden = async () => {
 	await wait(300);
@@ -119,10 +130,13 @@ it("shows the newest release after an upgrade", async () => {
 	localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.7.0");
 	mount([RELEASE, note("0.7.0")]);
 	await expect.element(popup()).toBeVisible();
+
 	await expect
 		.element(page.getByText("Version 0.8.0, November 20, 2026"))
 		.toBeVisible();
+
 	const icon = document.querySelector("[data-release-note-item] svg");
+
 	expect(icon?.getAttribute("class")).toContain(`solar-${ICON}-bold`);
 });
 
@@ -131,6 +145,7 @@ it("shows the release to people coming from the old app", async () => {
 		LEGACY_PREFERENCES_KEY,
 		JSON.stringify({ theme: "dark", lastSeenReleaseNote: "0.5.1" }),
 	);
+
 	mount();
 	await expect.element(popup()).toBeVisible();
 });
@@ -155,7 +170,9 @@ it("stores the release when closed and doesn't show it again", async () => {
 
 it("opens the full list from the popup and counts that as seen", async () => {
 	localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.7.0");
+
 	const stack = mount();
+
 	await expect.element(popup()).toBeVisible();
 	await page.getByRole("button", { name: "See all updates" }).click();
 	expect(stack.pushed).toEqual([{ kind: "settings", page: "whatsNew" }]);
@@ -176,11 +193,15 @@ it("shows the preview release until the preview itself is seen", async () => {
 
 it("waits while another blocking dialog is open", async () => {
 	localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.7.0");
+
 	const [blocking, setBlocking] = createSignal(true);
+
 	mount([RELEASE], () => {
 		claimBlockingDialog(blocking);
+
 		return null;
 	});
+
 	await expectHidden();
 	setBlocking(false);
 	await expect.element(popup()).toBeVisible();
@@ -189,6 +210,7 @@ it("waits while another blocking dialog is open", async () => {
 it("keeps the notification prompt waiting until it's closed", async () => {
 	localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.7.0");
 	localStorage.removeItem(DEVICE_KEYS.notificationPrompt);
+
 	const notifier: OsNotifier = {
 		kind: "native",
 		permission: async () => "default",
@@ -198,16 +220,22 @@ it("keeps the notification prompt waiting until it's closed", async () => {
 		clearAll: async () => {},
 		onActivation: () => () => {},
 	};
+
 	const device = createDeviceNotifications(async () => notifier);
+
 	mount([RELEASE], () => (
 		<NotificationPrompt device={device} notifier={async () => notifier} />
 	));
+
 	await expect.element(popup()).toBeVisible();
 	await wait(300);
+
 	expect(
 		document.querySelectorAll('[role="dialog"], [role="alertdialog"]'),
 	).toHaveLength(1);
+
 	await closePopup();
+
 	await expect
 		.element(page.getByRole("dialog", { name: "Turn on notifications?" }))
 		.toBeVisible();
@@ -215,10 +243,15 @@ it("keeps the notification prompt waiting until it's closed", async () => {
 
 it("waits while an invite is open", async () => {
 	localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.7.0");
+
 	const stack = fakeStack();
+
 	stack.setTop({ kind: "join", code: "abc" });
+
 	const host = document.createElement("div");
+
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -227,6 +260,7 @@ it("waits while an invite is open", async () => {
 		),
 		host,
 	);
+
 	await expectHidden();
 	stack.setTop(undefined);
 	await expect.element(popup()).toBeVisible();
@@ -236,15 +270,18 @@ it("keeps working when storage throws", async () => {
 	vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
 		throw new Error("storage blocked");
 	});
+
 	vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
 		throw new Error("storage blocked");
 	});
+
 	mount();
 	await expectHidden();
 });
 
 it("shows on desktop as a dialog", async () => {
 	await page.viewport(1200, 900);
+
 	try {
 		localStorage.setItem(WHATS_NEW_SEEN_KEY, "0.7.0");
 		mount();

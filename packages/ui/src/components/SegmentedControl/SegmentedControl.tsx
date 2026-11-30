@@ -43,7 +43,10 @@ export const SegmentedControl = (props: SegmentedControlProps) => {
 		"onReselect",
 		"iconOnly",
 	]);
-	const size = () => local.size ?? "md";
+
+	const size = () => {
+		return local.size ?? "md";
+	};
 
 	return (
 		<KobalteSegmentedControl

@@ -7,6 +7,7 @@ export const mockThreadRights = (
 	channelCanPost: boolean,
 ) => {
 	const opener = view.createdBy === viewer;
+
 	return {
 		canPost: channelCanPost && (!view.locked || manages),
 		canManage: manages,

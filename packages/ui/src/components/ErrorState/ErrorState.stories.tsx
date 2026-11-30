@@ -21,6 +21,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 export const LoadFailed: Story = {
@@ -36,12 +37,15 @@ export const LoadFailed: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Couldn't reach Colibri" }),
 		).toBeVisible();
+
 		await expect(
 			canvas.getByText("Error code: NetworkFailed"),
 		).toBeInTheDocument();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
 		await expect(args.onRetry).toHaveBeenCalledOnce();
@@ -62,12 +66,16 @@ export const WithFeedback: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
+
 		const retry = canvas.getByRole("button", { name: "Try again" });
 		const feedback = canvas.getByRole("button", { name: "Send feedback" });
+
 		await expect(feedback.getBoundingClientRect().top).toBeGreaterThan(
 			retry.getBoundingClientRect().bottom,
 		);
+
 		await userEvent.click(feedback);
 		await expect(args.onFeedback).toHaveBeenCalledOnce();
 		await expect(args.onRetry).not.toHaveBeenCalled();
@@ -89,9 +97,12 @@ export const CrashWithReportAndFeedback: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
+
 		const report = canvas.getByRole("region", { name: "Error report" });
 		const feedback = canvas.getByRole("button", { name: "Send feedback" });
+
 		await expect(feedback.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			report.getBoundingClientRect().bottom,
 		);
@@ -101,6 +112,7 @@ export const CrashWithReportAndFeedback: Story = {
 export const RetryInFlight: Story = {
 	render: () => {
 		let resolve: () => void = () => {};
+
 		return (
 			<div class="flex h-[640px] w-full max-w-[402px] flex-col bg-background">
 				<ErrorState
@@ -119,6 +131,7 @@ export const RetryInFlight: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const retry = canvas.getByRole("button", { name: "Try again" });
+
 		await userEvent.click(retry);
 		await waitFor(() => expect(retry).toHaveAttribute("aria-busy", "true"));
 		await userEvent.click(canvas.getByRole("button", { name: "Finish" }));
@@ -139,6 +152,7 @@ export const InlineInSidebar: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
 		await expect(args.onRetry).toHaveBeenCalledOnce();
@@ -160,10 +174,13 @@ export const WithExtraAction: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Back to channels" }),
 		);
+
 		await expect(args.onBack).toHaveBeenCalledOnce();
 	},
 };
@@ -188,6 +205,7 @@ export const WithLogOut: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Log out" }));
 		await expect(args.onLogOut).toHaveBeenCalledOnce();
@@ -205,9 +223,11 @@ export const PageNotFound: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Page not found" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Go to Spaces" }));
 		await expect(args.onBack).toHaveBeenCalledOnce();
@@ -218,10 +238,12 @@ const REFERENCE = "3f9a2c71e4b04d8a9c1e6b2f7d5a0e13";
 
 const stubClipboard = () => {
 	const writeText = fn(async (_value: string) => {});
+
 	Object.defineProperty(navigator, "clipboard", {
 		configurable: true,
 		value: { writeText },
 	});
+
 	return writeText;
 };
 
@@ -231,10 +253,12 @@ const CrashScreen = (props: {
 	height?: number;
 }) => {
 	const [account, setAccount] = createSignal(props.account);
+
 	const send = () => {
 		setAccount("sending");
 		setTimeout(() => setAccount("sent"), 300);
 	};
+
 	return (
 		<div
 			class="flex w-full max-w-[402px] flex-col bg-background"
@@ -262,28 +286,39 @@ export const CrashWithReport: Story = {
 	play: async ({ canvasElement }) => {
 		const writeText = stubClipboard();
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
+
 		const report = canvas.getByRole("region", { name: "Error report" });
+
 		await expect(
 			within(report).getByRole("textbox", { name: "Error reference" }),
 		).toHaveValue(REFERENCE);
+
 		await userEvent.click(
 			within(report).getByRole("button", { name: "Copy reference" }),
 		);
+
 		await expect(writeText).toHaveBeenCalledWith(REFERENCE);
+
 		await waitFor(() =>
 			expect(within(report).getAllByRole("status")[0]).toHaveTextContent(
 				"Reference copied",
 			),
 		);
+
 		const send = within(report).getByRole("button", {
 			name: "Send my account with this report",
 		});
+
 		const retry = canvas.getByRole("button", { name: "Try again" });
+
 		await expect(
 			send.getBoundingClientRect().top - retry.getBoundingClientRect().bottom,
 		).toBeGreaterThanOrEqual(16);
+
 		await userEvent.click(send);
+
 		await waitFor(() =>
 			expect(
 				within(report).getByText(
@@ -291,11 +326,13 @@ export const CrashWithReport: Story = {
 				),
 			).toBeVisible(),
 		);
+
 		await expect(
 			within(report).queryByRole("button", {
 				name: "Send my account with this report",
 			}),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 	},
 };
@@ -304,14 +341,17 @@ export const CrashWithAccountIncluded: Story = {
 	render: (args) => <CrashScreen account="included" onRetry={args.onRetry} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByText("Your account is already included in this report."),
 		).toBeVisible();
+
 		await expect(
 			canvas.queryByRole("button", {
 				name: "Send my account with this report",
 			}),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 	},
 };
@@ -322,21 +362,28 @@ export const CrashOnShortScreen: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const screen = canvasElement.querySelector(
 			"[data-status-screen]",
 		) as HTMLElement;
+
 		await expect(screen.scrollHeight).toBeGreaterThan(screen.clientHeight);
 		screen.scrollTop = 0;
+
 		const heading = canvas.getByRole("heading", {
 			name: "Something went wrong",
 		});
+
 		await expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 			screen.getBoundingClientRect().top,
 		);
+
 		screen.scrollTop = screen.scrollHeight;
+
 		const send = canvas.getByRole("button", {
 			name: "Send my account with this report",
 		});
+
 		await waitFor(() =>
 			expect(send.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 				screen.getBoundingClientRect().bottom,

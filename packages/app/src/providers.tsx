@@ -24,6 +24,7 @@ const haptics = resolveHaptics();
 
 export const Providers: ParentComponent = (props) => {
 	const platform = usePlatform();
+
 	return (
 		<HapticsProvider haptics={haptics}>
 			{props.children}

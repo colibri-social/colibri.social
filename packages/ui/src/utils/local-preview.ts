@@ -23,6 +23,7 @@ export const createLocalPreview = (
 
 	const revoke = () => {
 		const current = local();
+
 		if (current) URL.revokeObjectURL(current.url);
 	};
 
@@ -32,6 +33,7 @@ export const createLocalPreview = (
 	};
 
 	const source = createMemo(controlled);
+
 	createEffect(on(source, clear, { defer: true }));
 	onCleanup(revoke);
 
@@ -40,6 +42,7 @@ export const createLocalPreview = (
 		animated: () => (local() ? local()?.animated : undefined),
 		set: (file) => {
 			revoke();
+
 			setLocal({
 				url: URL.createObjectURL(file),
 				animated: ANIMATED_TYPES.has(file.type),

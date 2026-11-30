@@ -28,13 +28,19 @@ export const SelectableCardGroup = (props: SelectableCardGroupProps) => {
 		"class",
 		"children",
 	]);
+
 	const haptics = useHaptics();
 	const [internal, setInternal] = createSignal(local.defaultValue ?? "");
-	const value = () => local.value ?? internal();
+
+	const value = () => {
+		return local.value ?? internal();
+	};
+
 	const label = createSlot(() => local.label);
 
 	const onChange = (next: string) => {
 		if (next === value()) return;
+
 		setInternal(next);
 		local.onChange?.(next);
 		haptics.selection();
@@ -79,7 +85,10 @@ export const SelectableCard = (props: SelectableCardProps) => {
 	const icon = createSlot(() => props.icon);
 	const description = createSlot(() => props.description);
 	const ripple = createRipple();
-	const isRow = () => props.layout === "row";
+
+	const isRow = () => {
+		return props.layout === "row";
+	};
 
 	return (
 		<KobalteRadioGroup.Item

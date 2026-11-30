@@ -10,35 +10,48 @@ afterEach(() => {
 	cleanupMounted();
 });
 
-const lastOf = (selector: string) =>
-	Array.from(main().querySelectorAll<HTMLElement>(selector)).at(-1);
+const lastOf = (selector: string) => {
+	return Array.from(main().querySelectorAll<HTMLElement>(selector)).at(-1);
+};
 
 const authorAvatar = () => {
 	const button = lastOf(
 		'article[data-message-key] button[aria-label$="\'s profile"]:not([data-chip-button])',
 	);
+
 	if (!button) throw new Error("missing author avatar");
+
 	return button;
 };
 
 const authorName = () => {
 	const button = lastOf("article[data-message-key] button[data-author-name]");
+
 	if (!button) throw new Error("missing author name");
+
 	return button;
 };
 
-const popoverOpen = () => !!document.querySelector("[data-profile-popover]");
+const popoverOpen = () => {
+	return !!document.querySelector("[data-profile-popover]");
+};
 
 const focusArticleOnPress = () => {
 	const onMouseDown = (event: MouseEvent) => {
 		const target = event.target;
+
 		if (!(target instanceof Element)) return;
+
 		const article = target.closest<HTMLElement>("article[data-message-key]");
+
 		if (!article || !target.closest("button")) return;
+
 		event.preventDefault();
 		article.focus();
 	};
+
 	window.addEventListener("mousedown", onMouseDown, true);
+
 	restoreFocus = () =>
 		window.removeEventListener("mousedown", onMouseDown, true);
 };

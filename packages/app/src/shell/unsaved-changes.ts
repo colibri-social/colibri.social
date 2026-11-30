@@ -4,5 +4,6 @@ import { useStack } from "./stack";
 
 export const useUnsavedChanges = (changes: LeaveSource) => {
 	const stack = useStack();
+
 	onCleanup(stack.registerLeave(changes));
 };
