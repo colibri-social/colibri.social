@@ -3315,10 +3315,34 @@ export const createDataStore = (
 					);
 				},
 				markRead: () => {
-					const current = unread[community]?.[skeyOf(ref)];
 					const thread = untrack(() => findThread(ref));
+
+					if (thread) {
+						markThreadSeen(ref);
+
+						const ids = untrack(notifications.items)
+							.filter((entry) => entry.thread === ref && !entry.seenAt)
+							.map((entry) => entry.id);
+
+						if (ids.length) void notifications.markRead(ids).catch(() => {});
+					}
+
+					if (!ready()) return;
+
 					const behind = !!untrack(gap);
-					if (!behind && (current?.hasUnread || current?.mentions)) {
+
+					if (provisionalFrom === undefined) {
+						readThrough = messages().at(-1)?.rkey ?? readThrough;
+					}
+
+					const through = readThrough;
+
+					if (!through) return;
+
+					const current = unread[community]?.[skeyOf(ref)];
+					const caughtUp = !behind && untrack(confirmed);
+
+					if (caughtUp && (current?.hasUnread || current?.mentions)) {
 						setUnread(community, skeyOf(ref), {
 							...current,
 							hasUnread: false,
@@ -3330,25 +3354,20 @@ export const createDataStore = (
 						const ids = untrack(notifications.items)
 							.filter(
 								(entry) =>
-									entry.channel === ref && !entry.thread && !entry.seenAt,
+									entry.channel === ref &&
+									!entry.thread &&
+									!entry.seenAt &&
+									!!entry.message &&
+									entry.message.rkey <= through,
 							)
 							.map((entry) => entry.id);
 
 						if (ids.length) void notifications.markRead(ids).catch(() => {});
 					}
 
-					if (thread) {
-						markThreadSeen(ref);
-						const ids = untrack(notifications.items)
-							.filter((entry) => entry.thread === ref && !entry.seenAt)
-							.map((entry) => entry.id);
-						if (ids.length) void notifications.markRead(ids).catch(() => {});
-					}
-					if (!ready()) return;
-					if (provisionalFrom === undefined)
-						readThrough = messages().at(-1)?.rkey ?? readThrough;
-					noteRead(ref, readThrough);
-					void source.markRead(ref, behind ? readThrough : undefined);
+					if (caughtUp) noteRead(ref, through);
+
+					void source.markRead(ref, through);
 				},
 				clearUnreadMarker: () => setUnreadAfter(undefined),
 			};

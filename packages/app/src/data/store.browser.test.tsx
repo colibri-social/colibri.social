@@ -1783,7 +1783,48 @@ describe("catch-up on resume", () => {
 
 		general.jumpToLatest();
 		general.markRead();
-		expect(marked.at(-1)).toBeUndefined();
+		expect(marked.at(-1)).toBe(general.messages().at(-1)?.rkey);
+		base.markRead = markRead;
+		store.setViewing(undefined);
+	});
+
+	it("reads only through the shown messages while missed ones are unloaded", async () => {
+		const { base, store, ref } = await setupQuiet();
+		const general = store.channel(ref("general"));
+		await until(() => general.ready());
+		store.setViewing(ref("general"));
+		general.markRead();
+
+		const shownNewest = general.messages().at(-1)?.rkey;
+		const author = general
+			.messages()
+			.find((entry) => entry.author.did !== store.viewer.did)?.author;
+
+		if (!shownNewest || !author) throw new Error("fixtures missing");
+
+		const missed = base.simulateMessage({
+			author: author.did,
+			channel: ref("general"),
+			text: "sent while offline",
+		});
+
+		const marked: (string | undefined)[] = [];
+		const markRead = base.markRead;
+
+		base.markRead = (channel, through) => {
+			marked.push(through);
+			return markRead(channel, through);
+		};
+
+		general.markRead();
+
+		expect(marked).toEqual([shownNewest]);
+
+		store.catchUp();
+		await until(() => general.messages().some((m) => m.rkey === missed.rkey));
+		general.markRead();
+
+		expect(marked.at(-1)).toBe(missed.rkey);
 		base.markRead = markRead;
 		store.setViewing(undefined);
 	});
