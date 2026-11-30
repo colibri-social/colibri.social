@@ -50,7 +50,7 @@ The test reads a lexicon's `errors` array and its schema directly from the JSON.
 
 ## Integration tests
 
-`pnpm test:integration` runs `apps/appview/test/integration/spaces.test.ts` against a spaces-alpha PDS and its own PLC directory in Docker:
+`pnpm test:integration` runs `apps/appview/test/integration/spaces.test.ts` against a PDS with spaces support and its own PLC directory in Docker:
 
 ```sh
 docker compose -f docker-compose.integration.yml up -d --wait --build
