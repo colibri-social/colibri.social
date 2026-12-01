@@ -422,9 +422,7 @@ mod tests {
         assert!(enabled_features(&chromium_switches(false, false)).is_empty());
     }
 
-    fn sysctls(
-        pairs: &'static [(&'static str, &'static str)],
-    ) -> impl Fn(&str) -> Option<String> {
+    fn sysctls(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
         move |path| {
             pairs
                 .iter()
@@ -436,7 +434,10 @@ mod tests {
     #[test]
     fn the_ubuntu_apparmor_knob_restricts_user_namespaces() {
         assert!(userns_restricted(sysctls(&[(APPARMOR_USERNS_SYSCTL, "1")])));
-        assert!(!userns_restricted(sysctls(&[(APPARMOR_USERNS_SYSCTL, "0")])));
+        assert!(!userns_restricted(sysctls(&[(
+            APPARMOR_USERNS_SYSCTL,
+            "0"
+        )])));
     }
 
     #[test]

@@ -1,3 +1,5 @@
+import { foldText } from "@colibri-social/ui";
+
 type SenderMessage = {
 	author: {
 		did: string;
@@ -47,13 +49,13 @@ export const rankMembers = <T>(
 	query: string,
 	fields: RankFields<T>,
 ) => {
-	const needle = query.toLowerCase();
+	const needle = foldText(query);
 	const scored: { candidate: T; name: string; score: number }[] = [];
 
 	for (const candidate of candidates) {
 		const name = fields.name(candidate);
-		const handle = fields.handle(candidate).toLowerCase();
-		const score = matchScore(name.toLowerCase(), handle, needle);
+		const handle = foldText(fields.handle(candidate));
+		const score = matchScore(foldText(name), handle, needle);
 
 		if (score !== undefined) scored.push({ candidate, name, score });
 	}

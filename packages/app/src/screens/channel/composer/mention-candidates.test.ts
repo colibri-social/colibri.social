@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { rankMembers, recentSenders } from "./mention-candidates";
+
+vi.mock(
+	"@colibri-social/ui",
+	() => import("../../../../../ui/src/utils/fold-text"),
+);
 
 const message = (did: string, bridge?: object) => {
 	return { author: { did, ...(bridge ? { bridge } : {}) } };
@@ -82,5 +87,27 @@ describe("rankMembers", () => {
 
 	it("returns nothing without a match", () => {
 		expect(rankMembers(people, "zz", fields)).toEqual([]);
+	});
+
+	it("ignores accents on either side", () => {
+		const accented = [
+			{ name: "José", handle: "jose.example" },
+			{ name: "Jose", handle: "other.example" },
+			{ name: "Zoë", handle: "zoe.example" },
+		];
+
+		expect(rankMembers(accented, "jose", fields).map((p) => p.name)).toEqual([
+			"Jose",
+			"José",
+		]);
+
+		expect(rankMembers(accented, "josé", fields).map((p) => p.name)).toEqual([
+			"Jose",
+			"José",
+		]);
+
+		expect(rankMembers(accented, "zo", fields).map((p) => p.name)).toEqual([
+			"Zoë",
+		]);
 	});
 });
