@@ -31,6 +31,8 @@ mod screen_capture;
 mod titlebar;
 #[cfg(all(desktop, feature = "updater"))]
 mod update_restart;
+#[cfg(windows)]
+mod webview2_check;
 
 #[cfg(target_os = "linux")]
 pub type AppRuntime = tauri_runtime_cef::CefRuntime<tauri::EventLoopMessage>;
@@ -237,6 +239,11 @@ pub fn run() {
 
     #[cfg(feature = "sentry")]
     let _sentry = init_sentry();
+
+    #[cfg(windows)]
+    if !webview2_check::ensure_runtime() {
+        return;
+    }
 
     let mut builder = tauri::Builder::<AppRuntime>::new();
 
