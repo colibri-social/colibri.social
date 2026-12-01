@@ -19,10 +19,14 @@ const HapticsContext = createContext<Haptics>(noopHaptics);
 
 export const HapticsProvider: ParentComponent<{ haptics: Haptics }> = (
 	props,
-) => (
-	<HapticsContext.Provider value={props.haptics}>
-		{props.children}
-	</HapticsContext.Provider>
-);
+) => {
+	return (
+		<HapticsContext.Provider value={props.haptics}>
+			{props.children}
+		</HapticsContext.Provider>
+	);
+};
 
-export const useHaptics = () => useContext(HapticsContext);
+export const useHaptics = () => {
+	return useContext(HapticsContext);
+};

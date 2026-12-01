@@ -36,6 +36,7 @@ class VideoDevice extends FakeDevice {
 
 afterEach(() => {
 	for (const engine of running) engine.dispose();
+
 	running = [];
 	vi.unstubAllGlobals();
 });
@@ -48,7 +49,9 @@ const tracked = (video = false) => {
 				}
 			: {},
 	);
+
 	running.push(harness.engine);
+
 	return harness;
 };
 
@@ -58,34 +61,44 @@ const joinWith = async (
 ) => {
 	harness.engine.start({ channel: CHANNEL, muted: false, deafened: false });
 	await vi.waitFor(() => expect(harness.sockets).toHaveLength(1));
+
 	const socket = harness.sockets[0] as FakeSocket;
+
 	socket.open();
+
 	await reply(socket, "join", {
 		$type: `${DEFS}joined`,
 		channel: CHANNEL,
 		permissions,
 	});
+
 	await reply(socket, "getRtpCapabilities", {
 		$type: `${DEFS}rtpCapabilities`,
 		payload: { codecs: [] },
 	});
+
 	await reply(socket, "createTransport", transportOptions("send-1", "send"));
 	await reply(socket, "createTransport", transportOptions("recv-1", "recv"));
+
 	await vi.waitFor(() =>
 		expect(harness.engine.connection().state).toBe("connected"),
 	);
+
 	await reply(socket, "setSelfState", { $type: `${DEFS}ack` });
+
 	return socket;
 };
 
-const producedSources = (socket: FakeSocket) =>
-	socket.sent
+const producedSources = (socket: FakeSocket) => {
+	return socket.sent
 		.filter((frame) => frame.$type === `${DEFS}produce`)
 		.map((frame) => frame.source);
+};
 
 const capture = () => {
 	const video = new FakeTrack("video");
 	const release = vi.fn();
+
 	return {
 		video,
 		release,
@@ -100,7 +113,9 @@ const capture = () => {
 describe("voice permissions", () => {
 	it("treats a joined frame without permissions as all granted", async () => {
 		const harness = tracked();
+
 		await connect(harness);
+
 		expect([...harness.engine.permissions()].sort()).toEqual([
 			"voice.camera",
 			"voice.chat",
@@ -113,6 +128,7 @@ describe("voice permissions", () => {
 	it("skips the microphone and refuses camera and screen when denied", async () => {
 		const harness = tracked();
 		const socket = await joinWith(harness, ["voice.listen", "voice.chat"]);
+
 		expect([...harness.engine.permissions()].sort()).toEqual([
 			"voice.chat",
 			"voice.listen",
@@ -122,12 +138,14 @@ describe("voice permissions", () => {
 		expect(harness.engine.camera()).toBe(false);
 
 		const screen = capture();
+
 		expect(
 			await harness.engine.shareScreen(screen.value, {
 				resolution: "1080",
 				framerate: 30,
 			}),
 		).toBe(false);
+
 		expect(screen.video.stopped).toBe(true);
 		expect(screen.release).toHaveBeenCalled();
 
@@ -140,6 +158,7 @@ describe("voice permissions", () => {
 	it("closes the microphone when speaking is revoked and reopens it when granted", async () => {
 		const harness = tracked();
 		const { socket } = await connect(harness);
+
 		expect(producedSources(socket)).toEqual(["microphone"]);
 
 		socket.serve({
@@ -147,8 +166,10 @@ describe("voice permissions", () => {
 			channel: CHANNEL,
 			permissions: ["voice.listen"],
 		});
+
 		expect(harness.engine.permissions().has("voice.speak")).toBe(false);
 		await flush();
+
 		expect(
 			socket.sent.some((frame) => frame.$type === `${DEFS}closeProducer`),
 		).toBe(false);
@@ -158,6 +179,7 @@ describe("voice permissions", () => {
 			channel: CHANNEL,
 			permissions: ["voice.listen", "voice.speak"],
 		});
+
 		await reply(socket, "produce", {
 			$type: `${DEFS}producerInfo`,
 			producerId: "mic-2",
@@ -165,19 +187,23 @@ describe("voice permissions", () => {
 			kind: "audio",
 			source: "microphone",
 		});
+
 		expect(producedSources(socket)).toEqual(["microphone", "microphone"]);
 	});
 
 	it("stops the camera and screen locally when those permissions go away", async () => {
 		vi.stubGlobal("MediaStream", FakeStream);
+
 		const harness = tracked(true);
 		const { socket } = await connect(harness);
 		const cameraOff = vi.fn();
 		const sharing: boolean[] = [];
+
 		harness.engine.onCameraOff(cameraOff);
 		harness.engine.onScreenShare((value) => sharing.push(value));
 
 		const cameraOn = harness.engine.setCamera(true);
+
 		await reply(socket, "produce", {
 			$type: `${DEFS}producerInfo`,
 			producerId: "cam-1",
@@ -185,13 +211,16 @@ describe("voice permissions", () => {
 			kind: "video",
 			source: "camera",
 		});
+
 		expect(await cameraOn).toBe(true);
 
 		const screen = capture();
+
 		const shared = harness.engine.shareScreen(screen.value, {
 			resolution: "1080",
 			framerate: 30,
 		});
+
 		await reply(socket, "produce", {
 			$type: `${DEFS}producerInfo`,
 			producerId: "screen-1",
@@ -199,14 +228,17 @@ describe("voice permissions", () => {
 			kind: "video",
 			source: "screen",
 		});
+
 		expect(await shared).toBe(true);
 
 		const sentBefore = socket.sent.length;
+
 		socket.serve({
 			$type: `${DEFS}permissionsChanged`,
 			channel: CHANNEL,
 			permissions: ["voice.speak", "voice.listen", "voice.chat"],
 		});
+
 		await flush();
 
 		expect(harness.engine.camera()).toBe(false);
@@ -214,6 +246,7 @@ describe("voice permissions", () => {
 		expect(harness.engine.screenSharing()).toBe(false);
 		expect(sharing.at(-1)).toBe(false);
 		expect(screen.video.stopped).toBe(true);
+
 		expect(
 			socket.sent
 				.slice(sentBefore)
@@ -224,11 +257,13 @@ describe("voice permissions", () => {
 	it("ignores a permission change for another channel", async () => {
 		const harness = tracked();
 		const { socket } = await connect(harness);
+
 		socket.serve({
 			$type: `${DEFS}permissionsChanged`,
 			channel: OTHER_CHANNEL,
 			permissions: [],
 		});
+
 		expect(harness.engine.permissions().size).toBe(5);
 	});
 
@@ -236,9 +271,11 @@ describe("voice permissions", () => {
 		const harness = tracked();
 		const { socket } = await connect(harness);
 		const moves: [string, string | undefined, string | undefined][] = [];
+
 		harness.engine.onMoved((channel, destination) =>
 			moves.push([channel, destination?.view.name, destination?.after]),
 		);
+
 		socket.serve({
 			$type: `${DEFS}moved`,
 			channel: OTHER_CHANNEL,
@@ -251,6 +288,7 @@ describe("voice permissions", () => {
 			},
 			after: CHANNEL,
 		});
+
 		expect(moves).toEqual([[OTHER_CHANNEL, "Mod office", CHANNEL]]);
 	});
 });

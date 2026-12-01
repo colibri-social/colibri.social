@@ -33,8 +33,8 @@ export type SpaceContextMenuActions = DeveloperMenuActions & {
 
 export const spaceContextMenuEntries = (
 	actions: SpaceContextMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			label: "Space",
 			items: [
@@ -96,7 +96,7 @@ export const spaceContextMenuEntries = (
 				},
 			],
 		},
-		{ items: [developerEntry(actions)] },
+		{ items: [developerEntry(actions, "Copy DID")] },
 		{
 			items: [
 				actions.onLeave && {
@@ -110,18 +110,21 @@ export const spaceContextMenuEntries = (
 			],
 		},
 	]);
+};
 
 export type SpaceContextMenuProps = SpaceContextMenuActions &
 	TargetContextMenuProps & { name: string };
 
-export const SpaceContextMenu = (props: SpaceContextMenuProps) => (
-	<EntryContextMenu
-		label={`${props.name}, Space options`}
-		entries={() => spaceContextMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+export const SpaceContextMenu = (props: SpaceContextMenuProps) => {
+	return (
+		<EntryContextMenu
+			label={`${props.name}, Space options`}
+			entries={() => spaceContextMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};

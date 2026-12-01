@@ -20,7 +20,7 @@ Colibri is split across two repositories, and local development normally involve
 
 The AppView stores its data in a libSQL file by default, so it starts with no database service. You'll need two more things:
 
-- **A PDS running the spaces alpha**, which hosts the account of every Space you create. `PDS_URL` is required. [Snowglobe](#start-a-local-network-with-snowglobe) runs one together with test accounts, and the AppView repository ships a [compose overlay](#start-a-local-pds) that runs one on its own.
+- **A PDS with spaces support**, which hosts the account of every Space you create. `PDS_URL` is required. [Snowglobe](#start-a-local-network-with-snowglobe) runs one together with test accounts, and the AppView repository ships a [compose overlay](#start-a-local-pds) that runs one on its own.
 - **Postgres**, which is optional. An overlay switches the AppView to it. See [AppView development](/docs/developers/development/appview#storage).
 
 To work on the client's interface alone, skip the AppView. `VITE_COLIBRI_MOCK=1 pnpm dev:app` runs the client on built-in mock data with no sign-in.
@@ -37,7 +37,7 @@ To work on the client's interface alone, skip the AppView. `VITE_COLIBRI_MOCK=1 
 
 Snowglobe runs on Linux, on Windows under WSL 2, and on macOS with Docker Desktop, Apple silicon included.
 
-The AppView repository includes everything Snowglobe needs. `snowglobe.yml` in its root describes a network named `colibri` with one spaces alpha PDS, the accounts `alice` and `bob`, and the AppView as an app on port `3000`. It publishes every `social.colibri.beta.*` lexicon to an account on the network. Snowglobe is a dev dependency, so `pnpm exec snowglobe` runs it without a global install.
+The AppView repository includes everything Snowglobe needs. `snowglobe.yml` in its root describes a network named `colibri` with one PDS with spaces support, the accounts `alice` and `bob`, and the AppView as an app on port `3000`. It publishes every `social.colibri.beta.*` lexicon to an account on the network. Snowglobe is a dev dependency, so `pnpm exec snowglobe` runs it without a global install.
 
 <Steps>
 
@@ -55,8 +55,6 @@ The AppView repository includes everything Snowglobe needs. `snowglobe.yml` in i
    pnpm snowglobe:up
    pnpm exec snowglobe trust
    ```
-
-   `snowglobe:up` runs the images as `linux/amd64`, the only platform the spaces alpha PDS image is published for. On an ARM machine, Docker runs them under emulation.
 
    `snowglobe trust` adds the certificate authority to the system store that Chrome, Edge, and Safari read. On macOS, that's your login keychain. A Firefox-based browser keeps its own list. Import `~/.local/share/snowglobe/ca/ca.crt` there under **Settings** > **Privacy & Security** > **View Certificates** > **Authorities**.
 
@@ -102,7 +100,7 @@ The AppView repository includes everything Snowglobe needs. `snowglobe.yml` in i
 - **The sign-in request to `plc.directory` fails.** The client looks up accounts in the public PLC directory unless `VITE_COLIBRI_PLC_URL` names the network's own.
 - **`/oauth/par` answers `invalid_scope` with "Unable to resolve Lexicon schema social.colibri.beta.permissionAccount".** The PDS found no published lexicon. Run `pnpm snowglobe:up` again. The PDS stores a failed lookup for five minutes. **A restart does not fix this.** Wait five minutes, or run `pnpm exec snowglobe down -v` and `pnpm snowglobe:up` to start from an empty network.
 - **The browser rejects the certificate.** Run `pnpm exec snowglobe trust` and restart the browser, or import the certificate authority by hand in a Firefox-based browser.
-- **Creating a Space fails with `UpstreamFailure`.** The `image` in `snowglobe.yml` is Snowglobe's built-in `spaces-alpha` name, which is pinned to a build without `com.atproto.space.createSpace`. Set it to `ghcr.io/bluesky-social/atproto:pds-spaces-alpha`.
+- **Creating a Space fails with `UpstreamFailure`.** The PDS in `snowglobe.yml` has no spaces support. Set its `image` to `ghcr.io/bluesky-social/pds:0.4.600` or later.
 
 `pnpm snowglobe:down` stops the network and keeps its data. `pnpm exec snowglobe down -v` deletes the data as well. `pnpm exec snowglobe account carol CAROL` adds another account.
 

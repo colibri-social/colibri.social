@@ -27,6 +27,7 @@ let disposers: Array<() => void> = [];
 
 afterEach(() => {
 	for (const dispose of disposers) dispose();
+
 	disposers = [];
 	vi.unstubAllGlobals();
 });
@@ -40,8 +41,10 @@ const setup = (
 	const navigate = vi.fn<(path: string) => void>();
 	const storage = options.storage ?? memoryStorage();
 	const session = options.session ?? memoryStorage();
+
 	const auth = createRoot((dispose) => {
 		disposers.push(dispose);
+
 		return createAuth({
 			native: false,
 			loadClient: load,
@@ -52,6 +55,7 @@ const setup = (
 			...options,
 		});
 	});
+
 	return { auth, fake, navigate, storage, session };
 };
 
@@ -70,6 +74,7 @@ const stubResolve = (did: string | undefined) => {
 							{ status: 400 },
 						);
 			}
+
 			return new Response("", { status: 404 });
 		}),
 	);
@@ -78,6 +83,7 @@ const stubResolve = (did: string | undefined) => {
 describe("createAuth", () => {
 	it("stays signed out without a saved account", async () => {
 		const { auth } = setup({});
+
 		expect(auth.status()).toBe("loading");
 		await auth.init();
 		expect(auth.status()).toBe("signedOut");
@@ -89,6 +95,7 @@ describe("createAuth", () => {
 			{ stored: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("signedIn");
 		expect(auth.did()).toBe(DID);
@@ -97,12 +104,14 @@ describe("createAuth", () => {
 
 	it("asks to sign in again when the saved account was revoked", async () => {
 		const storage = memoryStorage({ sub: DID });
+
 		const { auth } = setup(
 			{
 				restoreError: new ColibriError({ code: "InvalidToken" }),
 			},
 			{ storage },
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("signedOut");
 		expect(auth.error()?.code).toBe("InvalidToken");
@@ -111,6 +120,7 @@ describe("createAuth", () => {
 
 	it("finishes a web sign-in and returns to the saved path", async () => {
 		const session = memoryStorage({ "colibri:return-to": "/app/inbox" });
+
 		const { auth, navigate } = setup(
 			{ callbackSession: fakeSession(DID) },
 			{
@@ -118,6 +128,7 @@ describe("createAuth", () => {
 				location: fakeLocation("/app/login", { hash: "#state=s&code=c&iss=x" }),
 			},
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("signedIn");
 		expect(navigate).toHaveBeenLastCalledWith("/app/inbox");
@@ -133,6 +144,7 @@ describe("createAuth", () => {
 				}),
 			},
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("signedOut");
 		expect(auth.error()).toBeUndefined();
@@ -140,7 +152,9 @@ describe("createAuth", () => {
 
 	it("reports a username that doesn't exist", async () => {
 		stubResolve(undefined);
+
 		const { auth, fake } = setup({});
+
 		await auth.init();
 		await auth.signIn("nobody.example");
 		expect(auth.error()?.code).toBe("HandleNotFound");
@@ -150,28 +164,37 @@ describe("createAuth", () => {
 
 	it("hands off to the account provider with the resolved account", async () => {
 		stubResolve(DID);
+
 		const { auth, fake, session } = setup(
 			{},
 			{ location: fakeLocation("/app/c/did:plc:space") },
 		);
+
 		await auth.init();
 		void auth.signIn("@Alice.example");
 		await vi.waitFor(() => expect(auth.phase()).toBe("redirecting"));
+
 		const call = fake.calls.find((entry) => entry.method === "signIn");
+
 		expect(call?.input).toBe(DID);
+
 		expect(String((call?.options as { scope: string }).scope)).toContain(
 			"include:social.colibri.beta.permissionAccount",
 		);
+
 		expect(session.getItem("colibri:return-to")).toBe("/app/c/did:plc:space");
 	});
 
 	it("hands off to a provider without Spaces support like any other", async () => {
 		stubResolve(DID);
+
 		const { auth, fake } = setup({});
+
 		await auth.init();
 		void auth.signIn("alice.example");
 		await vi.waitFor(() => expect(auth.phase()).toBe("redirecting"));
 		expect(auth.error()).toBeUndefined();
+
 		expect(fake.calls.find((call) => call.method === "signIn")?.input).toBe(
 			DID,
 		);
@@ -179,29 +202,37 @@ describe("createAuth", () => {
 
 	it("creates an account with any provider", async () => {
 		const { auth, fake } = setup({});
+
 		await auth.init();
 		void auth.signIn("https://signup.example", { create: true });
+
 		await vi.waitFor(() =>
 			expect(fake.calls.some((call) => call.method === "signIn")).toBe(true),
 		);
+
 		expect(auth.error()).toBeUndefined();
 	});
 
 	it("opens the native sign-in sheet and finishes inline", async () => {
 		stubResolve(DID);
+
 		const webAuth = vi.fn(
 			async () => "social.colibri:/oauth/callback?state=s&code=c&iss=x",
 		);
+
 		const { auth, fake, navigate } = setup(
 			{ callbackSession: fakeSession(DID) },
 			{ native: true, webAuth },
 		);
+
 		await auth.init();
 		await auth.signIn("alice.example");
+
 		expect(webAuth).toHaveBeenCalledWith(
 			"https://pds.example/authorize",
 			"social.colibri",
 		);
+
 		expect(fake.calls.some((call) => call.method === "callback")).toBe(true);
 		expect(auth.status()).toBe("signedIn");
 		expect(navigate).toHaveBeenLastCalledWith("/app");
@@ -209,10 +240,13 @@ describe("createAuth", () => {
 
 	it("stays quiet when the native sheet is cancelled", async () => {
 		stubResolve(DID);
+
 		const webAuth = vi.fn(async () => {
 			throw { code: "Cancelled", message: "cancelled" };
 		});
+
 		const { auth } = setup({}, { native: true, webAuth });
+
 		await auth.init();
 		await auth.signIn("alice.example");
 		expect(auth.error()).toBeUndefined();
@@ -222,11 +256,15 @@ describe("createAuth", () => {
 
 	it("falls back to the browser where the native sheet isn't available", async () => {
 		stubResolve(DID);
+
 		const openBrowser = vi.fn();
+
 		const webAuth = vi.fn(async () => {
 			throw { code: "Unsupported", message: "unsupported" };
 		});
+
 		const { auth } = setup({}, { native: true, webAuth, openBrowser });
+
 		await auth.init();
 		await auth.signIn("alice.example");
 		expect(openBrowser).toHaveBeenCalledWith("https://pds.example/authorize");
@@ -239,6 +277,7 @@ describe("createAuth", () => {
 			{ stored: fakeSession(DID), callbackSession: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
 		auth.onAuthFailure("ExpiredToken");
 		expect(auth.status()).toBe("expired");
@@ -252,6 +291,7 @@ describe("createAuth", () => {
 			{ stored: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }), resumeEnvironment: null },
 		);
+
 		await auth.init();
 		auth.onAuthFailure("AuthRequired");
 		auth.onAuthFailure("AuthRequired");
@@ -267,16 +307,20 @@ describe("createAuth", () => {
 
 	it("lists missing access and asks again with the same account", async () => {
 		stubResolve(DID);
+
 		const { auth, fake } = setup(
 			{ stored: fakeSession(DID, "atproto") },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
 		expect(auth.missingScopes().length).toBeGreaterThan(0);
 		void auth.reauthorize();
+
 		await vi.waitFor(() =>
 			expect(fake.calls.some((call) => call.method === "signIn")).toBe(true),
 		);
+
 		expect(fake.calls.find((call) => call.method === "signIn")?.input).toBe(
 			DID,
 		);
@@ -285,10 +329,12 @@ describe("createAuth", () => {
 	it("signs out, revokes and goes back to sign-in", async () => {
 		const storage = memoryStorage({ sub: DID });
 		const onSignedOut = vi.fn();
+
 		const { auth, fake, navigate } = setup(
 			{ stored: fakeSession(DID) },
 			{ storage, onSignedOut },
 		);
+
 		await auth.init();
 		await auth.signOut();
 		expect(fake.calls.at(-1)).toEqual({ method: "revoke", input: DID });
@@ -301,10 +347,12 @@ describe("createAuth", () => {
 	it("signs out of a saved account after a failed startup", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
 		const storage = memoryStorage({ sub: DID });
+
 		const { auth, navigate } = setup(
 			{},
 			{ loadClient: hangingOnce(fake), startupTimeoutMs: 50, storage },
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("failed");
 		expect(auth.hasStoredAccount()).toBe(true);
@@ -320,8 +368,11 @@ describe("createAuth", () => {
 			{ stored: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
+
 		let revokedBeforeCleanup: boolean | undefined;
+
 		await auth.signOut({
 			beforeSignOut: async () => {
 				revokedBeforeCleanup = fake.calls.some(
@@ -329,6 +380,7 @@ describe("createAuth", () => {
 				);
 			},
 		});
+
 		expect(revokedBeforeCleanup).toBe(false);
 		expect(fake.calls.at(-1)).toEqual({ method: "revoke", input: DID });
 	});
@@ -338,6 +390,7 @@ describe("createAuth", () => {
 			{ stored: fakeSession(DID) },
 			{ storage: memoryStorage({ sub: DID }), beforeSignOutTimeoutMs: 30 },
 		);
+
 		await auth.init();
 		await auth.signOut({ beforeSignOut: () => new Promise(() => {}) });
 		expect(fake.calls.at(-1)).toEqual({ method: "revoke", input: DID });
@@ -348,20 +401,25 @@ describe("createAuth", () => {
 const hangingOnce = (state: FakeClientState, settle?: () => Promise<never>) => {
 	const { client } = fakeClient(state);
 	let attempts = 0;
+
 	const loadClient: LoadOAuthClient = async () => {
 		attempts += 1;
+
 		if (attempts > 1) return client;
+
 		return {
 			...client,
 			init: () => settle?.() ?? new Promise<never>(() => {}),
 		};
 	};
+
 	return loadClient;
 };
 
 describe("startup", () => {
 	it("lands on a failure that can be retried when restoring hangs", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
+
 		const { auth } = setup(
 			{},
 			{
@@ -370,6 +428,7 @@ describe("startup", () => {
 				storage: memoryStorage({ sub: DID }),
 			},
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("failed");
 		expect(auth.startupError()?.code).toBe("Timeout");
@@ -381,10 +440,13 @@ describe("startup", () => {
 
 	it("ignores a restore that finishes after the deadline", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
-		const late = () =>
-			new Promise<never>((_, reject) =>
+
+		const late = () => {
+			return new Promise<never>((_, reject) =>
 				setTimeout(() => reject(new Error("too late")), 120),
 			);
+		};
+
 		const { auth } = setup(
 			{},
 			{
@@ -393,6 +455,7 @@ describe("startup", () => {
 				storage: memoryStorage({ sub: DID }),
 			},
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("failed");
 		await new Promise((resolve) => setTimeout(resolve, 200));
@@ -412,6 +475,7 @@ describe("startup", () => {
 				}),
 			},
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("failed");
 		expect(auth.startupError()?.code).toBe("Unexpected");
@@ -428,6 +492,7 @@ const scopeSetup = (
 	options: Partial<AuthOptions> & { callbackScope?: string } = {},
 ) => {
 	const { callbackScope, ...rest } = options;
+
 	return setup(
 		{
 			stored: fakeSession(DID, scope),
@@ -448,17 +513,21 @@ const reapprove = async (
 ) => {
 	stubResolve(DID);
 	void auth.reauthorize();
+
 	await vi.waitFor(() =>
 		expect(fake.calls.some((call) => call.method === "signIn")).toBe(true),
 	);
+
 	await auth.completeCallback(CALLBACK);
 };
 
 describe("scope notice", () => {
 	it("shows a notice and no gate for a method missing from an approved set", async () => {
 		const { auth } = scopeSetup(expandedScope({ omitMethods: [GET_CATALOG] }));
+
 		await auth.init();
 		expect(auth.missingScopes()).toEqual([]);
+
 		expect(auth.scopeNotice()).toEqual({
 			methods: [GET_CATALOG],
 			features: ["Custom emoji"],
@@ -467,6 +536,7 @@ describe("scope notice", () => {
 
 	it("keeps the gate and no notice when a whole set is missing", async () => {
 		const { auth } = scopeSetup(expandedScope({ omitSets: [COMMUNITY] }));
+
 		await auth.init();
 		expect(auth.missingScopes()).toEqual([COMMUNITY]);
 		expect(auth.scopeNotice()).toBeUndefined();
@@ -474,10 +544,12 @@ describe("scope notice", () => {
 
 	it("turns a rejected call into a notice without the gate", async () => {
 		const { auth } = scopeSetup(FULL_SCOPE);
+
 		await auth.init();
 		expect(auth.scopeNotice()).toBeUndefined();
 		auth.health.noteScopesRejected(LIST_BANS);
 		expect(auth.missingScopes()).toEqual([]);
+
 		expect(auth.scopeNotice()).toEqual({
 			methods: [LIST_BANS],
 			features: ["Communities & channels"],
@@ -486,6 +558,7 @@ describe("scope notice", () => {
 
 	it("shows a generic notice for a rejection outside Colibri's own access", async () => {
 		const { auth } = scopeSetup(FULL_SCOPE);
+
 		await auth.init();
 		auth.health.noteScopesRejected("com.atproto.space.putRecord");
 		expect(auth.scopeNotice()).toEqual({ methods: [""], features: [] });
@@ -495,6 +568,7 @@ describe("scope notice", () => {
 
 	it("ignores a rejection without a method once one with a method is known", async () => {
 		const { auth } = scopeSetup(FULL_SCOPE);
+
 		await auth.init();
 		auth.health.noteScopesRejected(LIST_BANS);
 		auth.health.noteScopesRejected();
@@ -503,6 +577,7 @@ describe("scope notice", () => {
 
 	it("stays dismissed for the session until something new is missing", async () => {
 		const { auth } = scopeSetup(expandedScope({ omitMethods: [GET_CATALOG] }));
+
 		await auth.init();
 		auth.dismissScopeNotice();
 		expect(auth.scopeNotice()).toBeUndefined();
@@ -515,11 +590,14 @@ describe("scope notice", () => {
 			expandedScope({ omitMethods: [GET_CATALOG] }),
 			{ callbackScope: expandedScope() },
 		);
+
 		await auth.init();
 		await reapprove(auth, fake);
+
 		expect(fake.calls.find((call) => call.method === "signIn")?.input).toBe(
 			DID,
 		);
+
 		expect(auth.scopeNotice()).toBeUndefined();
 	});
 });
@@ -529,10 +607,12 @@ describe("scope prompt loop guard", () => {
 		const storage = memoryStorage({ sub: DID });
 		const stale = expandedScope({ omitMethods: [GET_CATALOG] });
 		const { auth, fake } = scopeSetup(stale, { storage });
+
 		await auth.init();
 		await reapprove(auth, fake);
 		expect(auth.status()).toBe("signedIn");
 		expect(auth.scopeNotice()).toBeUndefined();
+
 		expect(
 			JSON.parse(storage.getItem("colibri:scope-prompt-paused") ?? ""),
 		).toEqual({
@@ -541,10 +621,12 @@ describe("scope prompt loop guard", () => {
 		});
 
 		const sameVersion = scopeSetup(stale, { storage });
+
 		await sameVersion.auth.init();
 		expect(sameVersion.auth.scopeNotice()).toBeUndefined();
 
 		const nextVersion = scopeSetup(stale, { storage, appVersion: "1.1.0" });
+
 		await nextVersion.auth.init();
 		expect(nextVersion.auth.scopeNotice()?.methods).toEqual([GET_CATALOG]);
 		expect(storage.getItem("colibri:scope-prompt-paused")).toBeNull();
@@ -553,6 +635,7 @@ describe("scope prompt loop guard", () => {
 	it("pauses a method rejected again right after approval", async () => {
 		const storage = memoryStorage({ sub: DID });
 		const { auth, fake } = scopeSetup(FULL_SCOPE, { storage });
+
 		await auth.init();
 		auth.health.noteScopesRejected(LIST_BANS);
 		await reapprove(auth, fake);
@@ -564,6 +647,7 @@ describe("scope prompt loop guard", () => {
 
 	it("keeps prompting for methods that were not part of the approval", async () => {
 		const { auth, fake } = scopeSetup(FULL_SCOPE);
+
 		await auth.init();
 		await reapprove(auth, fake);
 		auth.health.noteScopesRejected(LIST_BANS);
@@ -576,12 +660,14 @@ const fakeResume = () => {
 	const window = new EventTarget();
 	let visible = true;
 	let now = 0;
+
 	const environment: ResumeEnvironment = {
 		document,
 		window,
 		visible: () => visible,
 		now: () => now,
 	};
+
 	const awayFor = (ms: number) => {
 		visible = false;
 		document.dispatchEvent(new Event("visibilitychange"));
@@ -589,14 +675,17 @@ const fakeResume = () => {
 		visible = true;
 		document.dispatchEvent(new Event("visibilitychange"));
 	};
+
 	const hide = () => {
 		visible = false;
 		document.dispatchEvent(new Event("visibilitychange"));
 	};
+
 	const show = () => {
 		visible = true;
 		document.dispatchEvent(new Event("visibilitychange"));
 	};
+
 	return { environment, awayFor, hide, show };
 };
 
@@ -605,17 +694,21 @@ const refreshingSession = (
 	expiry: { inMs?: number } = {},
 ) => {
 	const forced: boolean[] = [];
+
 	const session = {
 		...fakeSession(DID),
 		getTokenInfo: async (force: boolean) => {
 			forced.push(force);
+
 			const expiresAt =
 				expiry.inMs === undefined
 					? undefined
 					: new Date(Date.now() + expiry.inMs);
+
 			return { scope: scopes.current, expiresAt };
 		},
 	} as unknown as OAuthSession;
+
 	return { session, forced };
 };
 
@@ -624,6 +717,7 @@ describe("grant refresh", () => {
 		const scopes = { current: expandedScope({ omitMethods: [GET_CATALOG] }) };
 		const { session, forced } = refreshingSession(scopes);
 		const resume = fakeResume();
+
 		const { auth } = setup(
 			{ stored: session },
 			{
@@ -631,6 +725,7 @@ describe("grant refresh", () => {
 				resumeEnvironment: resume.environment,
 			},
 		);
+
 		await auth.init();
 		expect(forced).toEqual([false]);
 		expect(auth.scopeNotice()?.methods).toEqual([GET_CATALOG]);
@@ -649,6 +744,7 @@ describe("grant refresh", () => {
 		const expiry = { inMs: NEAR_EXPIRY_MS + 60_000 };
 		const { session, forced } = refreshingSession(scopes, expiry);
 		const resume = fakeResume();
+
 		const { auth } = setup(
 			{ stored: session },
 			{
@@ -656,6 +752,7 @@ describe("grant refresh", () => {
 				resumeEnvironment: resume.environment,
 			},
 		);
+
 		await auth.init();
 		expect(forced).toEqual([false]);
 
@@ -666,10 +763,13 @@ describe("grant refresh", () => {
 
 	it("reads the stored grant on resume without refreshing a token that is still fresh", async () => {
 		const scopes = { current: FULL_SCOPE };
+
 		const { session, forced } = refreshingSession(scopes, {
 			inMs: NEAR_EXPIRY_MS + 60_000,
 		});
+
 		const resume = fakeResume();
+
 		const { auth } = setup(
 			{ stored: session },
 			{
@@ -677,6 +777,7 @@ describe("grant refresh", () => {
 				resumeEnvironment: resume.environment,
 			},
 		);
+
 		await auth.init();
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(forced).toEqual([false]);
@@ -691,6 +792,7 @@ describe("grant refresh", () => {
 		const scopes = { current: FULL_SCOPE };
 		const { session } = refreshingSession(scopes);
 		const resume = fakeResume();
+
 		const { auth } = setup(
 			{ stored: session },
 			{
@@ -698,6 +800,7 @@ describe("grant refresh", () => {
 				resumeEnvironment: resume.environment,
 			},
 		);
+
 		await auth.init();
 		auth.health.noteScopesRejected(LIST_BANS);
 		expect(auth.scopeNotice()?.methods).toEqual([LIST_BANS]);
@@ -710,6 +813,7 @@ describe("grant refresh", () => {
 		const scopes = { current: FULL_SCOPE };
 		const { session, forced } = refreshingSession(scopes);
 		const resume = fakeResume();
+
 		const { auth } = setup(
 			{ stored: session },
 			{
@@ -717,6 +821,7 @@ describe("grant refresh", () => {
 				resumeEnvironment: resume.environment,
 			},
 		);
+
 		await auth.init();
 		expect(forced).toEqual([false]);
 		await auth.signOut();
@@ -727,10 +832,12 @@ describe("grant refresh", () => {
 
 const sleepingSession = (expiresInMs: number) => {
 	const forced: boolean[] = [];
+
 	const fetchHandler = vi.fn(
 		async (_url: string, _init: RequestInit) =>
 			new Response("{}", { status: 200 }),
 	);
+
 	const session = {
 		...fakeSession(DID),
 		fetchHandler,
@@ -747,12 +854,15 @@ const sleepingSession = (expiresInMs: number) => {
 	return { session, fetchHandler, forced };
 };
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
+const tick = () => {
+	return new Promise((resolve) => setTimeout(resolve, 20));
+};
 
 describe("refresh while hidden", () => {
 	const signedIn = async (expiresInMs: number) => {
 		const sleeping = sleepingSession(expiresInMs);
 		const resume = fakeResume();
+
 		const { auth } = setup(
 			{ stored: sleeping.session },
 			{
@@ -794,6 +904,7 @@ describe("refresh while hidden", () => {
 		await expect(
 			auth.agent()?.fetchHandler("/xrpc/test", {}),
 		).resolves.toBeInstanceOf(Response);
+
 		expect(fetchHandler).toHaveBeenCalledTimes(1);
 	});
 
@@ -801,6 +912,7 @@ describe("refresh while hidden", () => {
 		const { auth, resume, fetchHandler } = await signedIn(
 			REFRESH_LEAD_MS - 1_000,
 		);
+
 		const controller = new AbortController();
 
 		resume.hide();
@@ -836,33 +948,42 @@ describe("refresh while hidden", () => {
 
 const statusHistory = (auth: ReturnType<typeof setup>["auth"]) => {
 	const seen: string[] = [];
+
 	createRoot((dispose) => {
 		disposers.push(dispose);
 		createComputed(() => seen.push(auth.status()));
 	});
+
 	return seen;
 };
 
 const capturingLoad = (state: FakeClientState) => {
 	const { client } = fakeClient(state);
+
 	const captured: {
 		onSessionDeleted?: (sub: string, cause: unknown) => void;
 	} = {};
+
 	const loadClient: LoadOAuthClient = async (options) => {
 		captured.onSessionDeleted = options.onSessionDeleted;
+
 		return client;
 	};
+
 	return { loadClient, captured };
 };
 
 describe("offline launch", () => {
 	it("opens from this device with a saved account and no network", async () => {
 		const storage = memoryStorage({ sub: DID });
+
 		const { auth, fake } = setup(
 			{ restoreError: new ColibriError({ code: "Offline" }) },
 			{ storage },
 		);
+
 		const seen = statusHistory(auth);
+
 		await auth.init();
 		expect(auth.status()).toBe("offline");
 		expect(seen).not.toContain("signedOut");
@@ -871,6 +992,7 @@ describe("offline launch", () => {
 		expect(storage.getItem("sub")).toBe(DID);
 
 		const pending = auth.agent();
+
 		fake.restoreError = undefined;
 		fake.stored = fakeSession(DID);
 		window.dispatchEvent(new Event("online"));
@@ -884,10 +1006,13 @@ describe("offline launch", () => {
 			{ restoreError: new ColibriError({ code: "NetworkFailed" }) },
 			{ storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
+
 		await expect(
 			auth.agent()?.com.atproto.server.getSession(),
 		).rejects.toBeDefined();
+
 		expect(auth.health.dead()).toBe(false);
 		expect(auth.status()).toBe("offline");
 	});
@@ -895,6 +1020,7 @@ describe("offline launch", () => {
 	it("keeps the saved account when restoring fails unexpectedly", async () => {
 		const storage = memoryStorage({ sub: DID });
 		const { auth } = setup({ restoreError: new Error("boom") }, { storage });
+
 		await auth.init();
 		expect(auth.status()).toBe("offline");
 		expect(storage.getItem("sub")).toBe(DID);
@@ -905,6 +1031,7 @@ describe("offline launch", () => {
 			{ restoreError: new ColibriError({ code: "Unreachable" }) },
 			{ storage: memoryStorage({ sub: DID }), reconnectBaseMs: 5 },
 		);
+
 		await auth.init();
 		expect(auth.status()).toBe("offline");
 		fake.restoreError = undefined;
@@ -914,10 +1041,12 @@ describe("offline launch", () => {
 
 	it("asks to sign in again when the session turns out to be revoked", async () => {
 		const storage = memoryStorage({ sub: DID });
+
 		const { auth, fake } = setup(
 			{ restoreError: new ColibriError({ code: "Offline" }) },
 			{ storage },
 		);
+
 		await auth.init();
 		fake.restoreError = new ColibriError({ code: "InvalidToken" });
 		window.dispatchEvent(new Event("online"));
@@ -931,14 +1060,18 @@ describe("session deletion", () => {
 	it("keeps the session alive when a token refresh failed on the network", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
 		const { loadClient, captured } = capturingLoad(fake);
+
 		const { auth } = setup(
 			{},
 			{ loadClient, storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
+
 		const cause = new Error("token refresh failed", {
 			cause: new TypeError("Failed to fetch"),
 		});
+
 		cause.name = "TokenRefreshError";
 		captured.onSessionDeleted?.(DID, cause);
 		expect(auth.status()).toBe("signedIn");
@@ -947,12 +1080,16 @@ describe("session deletion", () => {
 	it("expires when the provider refused the refresh", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
 		const { loadClient, captured } = capturingLoad(fake);
+
 		const { auth } = setup(
 			{},
 			{ loadClient, storage: memoryStorage({ sub: DID }) },
 		);
+
 		await auth.init();
+
 		const cause = new Error("The session was revoked");
+
 		cause.name = "TokenRefreshError";
 		captured.onSessionDeleted?.(DID, cause);
 		expect(auth.status()).toBe("expired");

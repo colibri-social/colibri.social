@@ -112,20 +112,29 @@ const IMAGE_PREFERENCE: readonly EmojiFormat[] = [
 export const bestImage = (images: readonly EmojiImage[]) => {
 	for (const format of IMAGE_PREFERENCE) {
 		const match = images.find((image) => image.format === format && image.src);
+
 		if (match) return match;
 	}
+
 	return undefined;
 };
 
-export const shortcodeOf = (name: string) => `:${name}:`;
+export const shortcodeOf = (name: string) => {
+	return `:${name}:`;
+};
 
-export const bareName = (shortcode: string) =>
-	shortcode.replace(/^:+/, "").replace(/:+$/, "");
+export const bareName = (shortcode: string) => {
+	return shortcode.replace(/^:+/, "").replace(/:+$/, "");
+};
 
-export const rkeyOfUri = (uri: string) => uri.split("/").at(-1) ?? "";
+export const rkeyOfUri = (uri: string) => {
+	return uri.split("/").at(-1) ?? "";
+};
 
-export const collectionOfUri = (uri: string) =>
-	uri.startsWith("at://") ? (uri.slice(5).split("/")[1] ?? "") : "";
+export const collectionOfUri = (uri: string) => {
+	return uri.startsWith("at://") ? (uri.slice(5).split("/")[1] ?? "") : "";
+};
 
-export const repoOfUri = (uri: string) =>
-	(uri.startsWith("at://") ? uri.slice(5).split("/")[0] : "") as Did;
+export const repoOfUri = (uri: string) => {
+	return (uri.startsWith("at://") ? uri.slice(5).split("/")[0] : "") as Did;
+};

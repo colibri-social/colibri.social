@@ -21,8 +21,11 @@ export type ForwardedMessageProps = {
 	class?: string;
 };
 
-const sourceLabel = (source: ForwardSource) =>
-	source.space ? `#${source.channel} in ${source.space}` : `#${source.channel}`;
+const sourceLabel = (source: ForwardSource) => {
+	return source.space
+		? `#${source.channel} in ${source.space}`
+		: `#${source.channel}`;
+};
 
 const chipClass =
 	"inline-flex w-fit max-w-full items-center gap-1 rounded-control-xs bg-muted px-1.5 py-0.5 text-xs text-muted-foreground select-none [&>svg]:size-3.5 [&>svg]:shrink-0";
@@ -33,26 +36,29 @@ const interactiveChipClass = cx(
 	pressSurface,
 );
 
-const SourceChipBody = (props: { source: ForwardSource }) => (
-	<>
-		<Show when={props.source.space}>
-			{(space) => (
-				<Avatar
-					name={space()}
-					src={props.source.spaceIconSrc}
-					size="xs"
-					shape="square"
-					class="size-3.5"
-				/>
-			)}
-		</Show>
-		<span class="truncate">From {sourceLabel(props.source)}</span>
-		<AltArrowRightIcon />
-	</>
-);
+const SourceChipBody = (props: { source: ForwardSource }) => {
+	return (
+		<>
+			<Show when={props.source.space}>
+				{(space) => (
+					<Avatar
+						name={space()}
+						src={props.source.spaceIconSrc}
+						size="xs"
+						shape="square"
+						class="size-3.5"
+					/>
+				)}
+			</Show>
+			<span class="truncate">From {sourceLabel(props.source)}</span>
+			<AltArrowRightIcon />
+		</>
+	);
+};
 
 const SourceChip = (props: { source?: ForwardSource }) => {
 	const press = createPressRipple();
+
 	return (
 		<Show
 			when={props.source?.channel ? props.source : undefined}

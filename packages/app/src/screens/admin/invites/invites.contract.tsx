@@ -50,21 +50,34 @@ export const invites = defineContract({
 		const stack = useStack();
 		const admin = useAdminSpace(args.space);
 		const { data, community, can } = admin;
-		const canCreate = () => can(SPACE_PERMISSIONS.createInvite);
-		const canDelete = () => can(SPACE_PERMISSIONS.deleteInvite);
+
+		const canCreate = () => {
+			return can(SPACE_PERMISSIONS.createInvite);
+		};
+
+		const canDelete = () => {
+			return can(SPACE_PERMISSIONS.deleteInvite);
+		};
+
 		const list = createMemo(() => {
 			const current = community();
+
 			return current && canCreate()
 				? data.access.invitations(current.did)
 				: undefined;
 		});
+
 		const space = createMemo(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
+
 		const [now, setNow] = createSignal(new Date());
 		const timer = setInterval(() => setNow(new Date()), 60_000);
+
 		onCleanup(() => clearInterval(timer));
+
 		const creatorOf = (did: InvitationView["createdBy"]) => {
 			if (did === data.viewer.did) {
 				return {
@@ -73,13 +86,16 @@ export const invites = defineContract({
 					avatar: data.viewer.avatar,
 				};
 			}
+
 			const actor = space()?.memberByDid(did)?.actor;
+
 			return {
 				did,
 				handle: actor?.handle ?? "former member",
 				avatar: actor?.avatar,
 			};
 		};
+
 		const summaries = createMemo(() => {
 			const summaries = (list()?.value() ?? []).map((invitation) =>
 				toInviteSummary(
@@ -88,8 +104,11 @@ export const invites = defineContract({
 					community()?.did,
 				),
 			);
-			const active = (summary: InviteSummary) =>
-				inviteState(summary, now()) === "active" ? 0 : 1;
+
+			const active = (summary: InviteSummary) => {
+				return inviteState(summary, now()) === "active" ? 0 : 1;
+			};
+
 			return summaries
 				.map((summary, index) => ({ summary, index }))
 				.sort(
@@ -97,27 +116,37 @@ export const invites = defineContract({
 				)
 				.map((entry) => entry.summary);
 		});
+
 		const [menuTarget, setMenuTarget] = createSignal<InviteSummary>();
 		const [menuOpen, setMenuOpen] = createSignal(false);
 		const [deleteTarget, setDeleteTarget] = createSignal<InviteSummary>();
 		const [deleteOpen, setDeleteOpen] = createSignal(false);
+
 		const copy = async (invite: InviteSummary) => {
 			if (await copyText(invite.url)) toast.success("Invite link copied");
 			else toast.error("The invite link couldn't be copied");
 		};
+
 		const share = async (invite: InviteSummary) => {
 			const result = await shareOrCopy({
 				title: `Join ${community()?.name ?? "this Space"} on Colibri`,
 				url: invite.url,
 			});
+
 			if (result === "copied") toast.success("Invite link copied");
-			if (result === "failed")
+
+			if (result === "failed") {
 				toast.error("The invite link couldn't be shared");
+			}
 		};
+
 		const entries = () => {
 			const invite = menuTarget();
+
 			if (!invite) return [];
+
 			const active = inviteState(invite, now()) === "active";
+
 			return inviteMenuEntries({
 				onCopyLink: active ? () => void copy(invite) : undefined,
 				onShare: active ? () => void share(invite) : undefined,
@@ -129,17 +158,22 @@ export const invites = defineContract({
 					: undefined,
 			});
 		};
+
 		const remove = async () => {
 			const current = community();
 			const invite = deleteTarget();
+
 			if (!current || !invite) return;
+
 			try {
 				await data.access.deleteInvitation(current.did, invite.code);
 			} catch (error) {
 				toast.error("Failed to delete invite link.");
+
 				throw error;
 			}
 		};
+
 		return {
 			...admin,
 			back: () => stack.pop(),
@@ -171,17 +205,22 @@ export const invites = defineContract({
 			canDelete,
 			removeInvite: async (invite: InviteSummary) => {
 				const current = community();
+
 				if (!current) return;
+
 				try {
 					await data.access.deleteInvitation(current.did, invite.code);
 				} catch (error) {
 					toast.error("Failed to delete invite link.");
+
 					throw error;
 				}
 			},
 			createInvite: async (request: InviteRequest) => {
 				const current = community();
+
 				if (!current) return;
+
 				await data.access.createInvitation({
 					community: current.did,
 					...request,

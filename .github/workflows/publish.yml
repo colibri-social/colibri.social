@@ -105,9 +105,56 @@ jobs:
             exit 1
           fi
 
+  release:
+    name: Create GitHub release
+    needs: channel
+    if: ${{ !inputs.appstore_only && !inputs.msstore_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find or create the release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+          HOLD: ${{ inputs.hold }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          ID=$(gh api "repos/$REPO/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$TAG\")][0].id // \"\"")
+
+          if [ -n "$ID" ]; then
+            echo "Using existing release $ID for $TAG"
+            echo "id=$ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ANDROID_VERSION=$(node packages/wrapper/scripts/appstore-version.mjs "$VERSION")
+          BODY="$RUNNER_TEMP/release-body.md"
+          sed -e "s/{{VERSION}}/$VERSION/g" -e "s/{{ANDROID_VERSION}}/$ANDROID_VERSION/g" ".github/release-notes/$CHANNEL.md" > "$BODY"
+
+          ID=$(gh api -X POST "repos/$REPO/releases" \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f name="Colibri Social $VERSION" \
+            -F body=@"$BODY" \
+            -F draft="$HOLD" \
+            -F prerelease=true \
+            --jq .id)
+
+          echo "Created release $ID for $TAG"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
   publish-tauri:
     name: Publish (${{ matrix.label }})
-    needs: channel
+    needs: [channel, release]
     if: ${{ !inputs.appstore_only && !inputs.msstore_only }}
     permissions:
       contents: write
@@ -257,20 +304,6 @@ jobs:
         if: matrix.is-android
         run: echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
-      - name: Render release body
-        shell: bash
-        env:
-          VERSION: ${{ inputs.version }}
-          CHANNEL: ${{ inputs.channel }}
-        run: |
-          set -euo pipefail
-          ANDROID_VERSION=$(node packages/wrapper/scripts/appstore-version.mjs "$VERSION")
-          {
-            echo "RELEASE_BODY<<RELEASE_BODY_EOF"
-            sed -e "s/{{VERSION}}/$VERSION/g" -e "s/{{ANDROID_VERSION}}/$ANDROID_VERSION/g" ".github/release-notes/$CHANNEL.md"
-            echo "RELEASE_BODY_EOF"
-          } >> "$GITHUB_ENV"
-
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -293,11 +326,7 @@ jobs:
           ANDROID_VERSION_CODE: ${{ env.ANDROID_VERSION_CODE }}
         with:
           projectPath: "packages/wrapper"
-          tagName: v${{ inputs.version }}
-          releaseName: "Colibri Social ${{ inputs.version }}"
-          releaseBody: ${{ env.RELEASE_BODY }}
-          releaseDraft: ${{ inputs.hold }}
-          prerelease: true
+          releaseId: ${{ needs.release.outputs.id }}
           args: ${{ matrix.args }}${{ inputs.channel == 'spaces' && !matrix.is-android && format(' --config {0}/packages/wrapper/src-tauri/tauri.spaces.conf.json', github.workspace) || '' }}
           mobile: ${{ matrix.mobile }}
 
@@ -548,7 +577,8 @@ jobs:
             --expire-build-submitted-for-review \
             --beta-group "$SPACES_TESTFLIGHT_GROUP" \
             --whats-new "Colibri Spaces beta ${{ inputs.version }}" \
-            --max-build-processing-wait 45
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
 
       - name: Upload and submit to App Store
         if: steps.validate.outputs.validated == 'true' && inputs.channel == 'stable' && !inputs.hold
@@ -565,7 +595,8 @@ jobs:
             --release-type AFTER_APPROVAL \
             --cancel-previous-submissions \
             --whats-new "@file:$RUNNER_TEMP/whats-new.txt" \
-            --max-build-processing-wait 45
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
 
       - name: Upload to App Store without submitting
         if: steps.validate.outputs.validated == 'true' && inputs.channel == 'stable' && inputs.hold
@@ -576,7 +607,8 @@ jobs:
           set -euo pipefail
           app-store-connect publish \
             --path "$PKG_PATH" \
-            --max-build-processing-wait 45
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
 
       - name: Upload package artifact
         if: always()
@@ -775,7 +807,8 @@ jobs:
             --expire-build-submitted-for-review \
             --beta-group "$SPACES_TESTFLIGHT_GROUP" \
             --whats-new "Colibri Spaces beta ${{ inputs.version }}" \
-            --max-build-processing-wait 45
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
 
       - name: Upload and submit to App Store
         if: steps.validate.outputs.validated == 'true' && inputs.channel == 'stable' && !inputs.hold
@@ -792,7 +825,8 @@ jobs:
             --release-type AFTER_APPROVAL \
             --cancel-previous-submissions \
             --whats-new "@file:$RUNNER_TEMP/whats-new.txt" \
-            --max-build-processing-wait 45
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
 
       - name: Upload to App Store without submitting
         if: steps.validate.outputs.validated == 'true' && inputs.channel == 'stable' && inputs.hold
@@ -803,7 +837,8 @@ jobs:
           set -euo pipefail
           app-store-connect publish \
             --path "$IPA_PATH" \
-            --max-build-processing-wait 45
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
 
       - name: Upload IPA artifact
         if: always()

@@ -11,9 +11,13 @@ export const openVoicePrompt = (target: VoicePromptTarget) => {
 	if (voice.current()?.channel === target.channel) {
 		setPrompt(undefined);
 		voice.expand();
+
 		return;
 	}
+
 	setPrompt({ ...target });
 };
 
-export const closeVoicePrompt = () => setPrompt(undefined);
+export const closeVoicePrompt = () => {
+	return setPrompt(undefined);
+};

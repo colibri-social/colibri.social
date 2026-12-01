@@ -17,10 +17,13 @@ export type VoiceChatAccess = {
 export const canSeeVoiceChat = (access: VoiceChatAccess) => {
 	if (!isVoiceChannel(access.channel)) return true;
 	if (access.guest) return false;
+
 	if (access.callPermissions && !access.callPermissions.has(VOICE_CHAT)) {
 		return false;
 	}
+
 	if (access.isOwner) return true;
+
 	const granted = access.channel.viewer.permissions;
 
 	return !granted || granted.includes(VOICE_CHAT);
@@ -32,6 +35,7 @@ export const voiceChatAvailable = (
 	channel: ChannelView | undefined,
 ) => {
 	if (!community || !channel) return true;
+
 	const call = voice.current();
 	const inCall = !!call && sameChannel(call.channel, channel.space);
 

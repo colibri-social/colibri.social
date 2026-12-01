@@ -1,13 +1,13 @@
 ---
 title: Running a PDS
-description: "Which PDS has to run the spaces alpha, and how to run one locally in Docker."
+description: "Which PDS needs spaces support, and how to run one locally in Docker."
 sidebar:
   order: 4
 ---
 
-A Colibri Space is an AT Protocol account that owns a set of ATproto **spaces** (see [Spaces](/docs/developers/architecture/spaces) and [Communities](/docs/developers/architecture/communities)). The AppView creates that account on the PDS named in `PDS_URL`, so that PDS has to run the spaces alpha image, `ghcr.io/bluesky-social/atproto:pds-spaces-alpha`. `com.atproto.space` and `com.atproto.managedspace` exist only in that image.
+A Colibri Space is an AT Protocol account that owns a set of ATproto **spaces** (see [Spaces](/docs/developers/architecture/spaces) and [Communities](/docs/developers/architecture/communities)). The AppView creates that account on the PDS named in `PDS_URL`, so that PDS needs spaces support: `@atproto/pds` 0.6.0 or later, which the `ghcr.io/bluesky-social/pds:0.4` image ships. `com.atproto.space` and `com.atproto.managedspace` exist only from that version on.
 
-## Which PDS needs the spaces alpha
+## Which PDS needs spaces support
 
 - **The PDS at `PDS_URL`** needs it. `social.colibri.beta.community.create` fails with `SpacesUnsupported` on a PDS without the `com.atproto.space` policy methods.
 - **The PDS of an existing account that hosts a Space** needs it. `social.colibri.beta.community.adopt` fails with the same error.
@@ -17,15 +17,15 @@ A Colibri Space is an AT Protocol account that owns a set of ATproto **spaces** 
 
 ## Snowglobe
 
-[Snowglobe](https://snowglobe.at) runs the spaces alpha PDS as part of a private local network with a PLC directory, Jetstream, and test accounts. [The development overview](/docs/developers/development/overview#start-a-local-network-with-snowglobe) covers the `snowglobe.yml` in the AppView repository and the steps to run the AppView against it.
+[Snowglobe](https://snowglobe.at) runs a PDS with spaces support as part of a private local network with a PLC directory, Jetstream, and test accounts. [The development overview](/docs/developers/development/overview#start-a-local-network-with-snowglobe) covers the `snowglobe.yml` in the AppView repository and the steps to run the AppView against it.
 
 ## The compose overlay
 
-`docker-compose.pds.yml` in the AppView repository adds a spaces-alpha PDS and a private PLC directory. DIDs minted on it stay on your machine.
+`docker-compose.pds.yml` in the AppView repository adds a PDS with spaces support and a private PLC directory. DIDs minted on it stay on your machine.
 
 | Service | Image | Published on |
 | --- | --- | --- |
-| `pds` | `ghcr.io/bluesky-social/atproto:pds-spaces-alpha` | `127.0.0.1:3001` |
+| `pds` | `ghcr.io/bluesky-social/pds:0.4.600` | `127.0.0.1:3001` |
 | `plc` | Built from `docker/plc` | `127.0.0.1:2582` |
 | `plc-db` | `postgres:18-alpine` | |
 
@@ -77,7 +77,6 @@ openssl ecparam -name secp256k1 -genkey -noout -outform DER \
 - **`PDS_DEV_MODE=true`.** In dev mode the PDS calls an AppView whose `PUBLIC_URL` is plain HTTP on a local address.
 - **`PDS_HOSTNAME=localhost` and `PDS_PORT=3001`.** The PDS advertises `http://localhost:3001` in the DID documents it writes, and the overlay publishes the same port on the host. A process on the host that resolves a space host from one of those documents reaches the PDS at that address.
 - **`PDS_INVITE_REQUIRED=false`.** Accounts are created with no invite code.
-- **`platform: linux/amd64`.** The spaces-alpha image is published for `amd64` only.
 
 ### The PLC directory
 

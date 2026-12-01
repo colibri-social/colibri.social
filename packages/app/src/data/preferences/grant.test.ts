@@ -14,15 +14,20 @@ const APPVIEW_RENEW_WINDOW_MS = 120_000;
 const GRANT = colibri.actor.grantSpaceAccess.main.nsid;
 const DELEGATE = "com.atproto.space.getDelegationToken";
 
-const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
+const inMs = (ms: number) => {
+	return new Date(Date.now() + ms).toISOString();
+};
 
 const setup = () => {
 	const fake = createFakeSession(VIEWER);
+
 	const transport = createTransport({
 		session: fake.session,
 		appViewDid: "did:web:appview.test",
 	});
+
 	const space = createPreferencesSpace(transport);
+
 	return { fake, grant: createPreferencesGrant({ transport, space }) };
 };
 
@@ -59,16 +64,19 @@ describe("regrantRetryDelay", () => {
 describe("createPreferencesGrant", () => {
 	it("hands the AppView a delegation token for the preferences space", async () => {
 		const { fake, grant } = setup();
+
 		fake.on(DELEGATE, json({ token: "delegation" }));
 		fake.on(GRANT, json({ expiresAt: inMs(600_000) }));
 
 		await expect(grant.grant()).resolves.toBeDefined();
 
 		const [call] = fake.callsTo(GRANT);
+
 		expect(call?.body).toEqual({
 			space: `at:space/${VIEWER}/social.colibri.beta.actor.preferences/self`,
 			delegationToken: "delegation",
 		});
+
 		expect(call?.headers.get("atproto-proxy")).toContain(
 			"did:web:appview.test",
 		);
@@ -76,11 +84,13 @@ describe("createPreferencesGrant", () => {
 
 	it("creates a missing space before granting", async () => {
 		const { fake, grant } = setup();
+
 		fake.on(
 			DELEGATE,
 			xrpcError(400, "SpaceNotFound"),
 			json({ token: "delegation" }),
 		);
+
 		fake.on("com.atproto.space.createSpace", json({}));
 		fake.on(GRANT, json({ expiresAt: inMs(600_000) }));
 
@@ -91,7 +101,9 @@ describe("createPreferencesGrant", () => {
 
 	it("regrants before expiry and retries a grant that did not land", async () => {
 		const { fake, grant } = setup();
+
 		fake.on(DELEGATE, json({ token: "delegation" }));
+
 		fake.on(
 			GRANT,
 			json({ expiresAt: inMs(200_000) }),
@@ -100,6 +112,7 @@ describe("createPreferencesGrant", () => {
 		);
 
 		const stop = grant.start();
+
 		await vi.advanceTimersByTimeAsync(0);
 		expect(fake.callsTo(GRANT)).toHaveLength(1);
 
@@ -114,10 +127,12 @@ describe("createPreferencesGrant", () => {
 
 	it("stops the chain when disposed", async () => {
 		const { fake, grant } = setup();
+
 		fake.on(DELEGATE, json({ token: "delegation" }));
 		fake.on(GRANT, json({ expiresAt: inMs(200_000) }));
 
 		const stop = grant.start();
+
 		await vi.advanceTimersByTimeAsync(0);
 		stop();
 

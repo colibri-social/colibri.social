@@ -15,15 +15,18 @@ const GIF_URL = "https://static.klipy.com/ii/e7539ef2/abc.gif";
 
 const KEK = "at://did:plc:hq/blue.moji.collection.item/kek";
 
-const emojiFacet = (byteStart: number, byteEnd: number, uri = KEK): Facet => ({
-	index: { byteStart, byteEnd },
-	features: [
-		{ $type: "social.colibri.beta.richtext.facet#customEmoji", uri },
-	] as Facet["features"],
-});
+const emojiFacet = (byteStart: number, byteEnd: number, uri = KEK): Facet => {
+	return {
+		index: { byteStart, byteEnd },
+		features: [
+			{ $type: "social.colibri.beta.richtext.facet#customEmoji", uri },
+		] as Facet["features"],
+	};
+};
 
-const emojiFor = (feature: Facet["features"][number]) =>
-	"uri" in feature && feature.uri === KEK ? { name: "kek" } : undefined;
+const emojiFor = (feature: Facet["features"][number]) => {
+	return "uri" in feature && feature.uri === KEK ? { name: "kek" } : undefined;
+};
 
 const MU_LINK = "https://mu.social/profile/lou.gg";
 
@@ -33,12 +36,14 @@ const linkFacet = (
 	byteStart: number,
 	byteEnd: number,
 	uri = MU_LINK,
-): Facet => ({
-	index: { byteStart, byteEnd },
-	features: [
-		{ $type: "social.colibri.beta.richtext.facet#link", uri },
-	] as Facet["features"],
-});
+): Facet => {
+	return {
+		index: { byteStart, byteEnd },
+		features: [
+			{ $type: "social.colibri.beta.richtext.facet#link", uri },
+		] as Facet["features"],
+	};
+};
 
 const toBluesky = blueskyUrlRewriter({
 	client: () => ({ blueskyClient: "bluesky", customBlueskyClientBase: "" }),
@@ -48,8 +53,8 @@ const byteLength = (text: string) => {
 	return new TextEncoder().encode(text).length;
 };
 
-const message = (overrides: Partial<MessageView> = {}): MessageView =>
-	({
+const message = (overrides: Partial<MessageView> = {}): MessageView => {
+	return {
 		uri: "at://did:plc:a/social.colibri.beta.channel.message/r1",
 		rkey: "r1",
 		channel: "at:space/did:plc:hq/c1",
@@ -60,7 +65,8 @@ const message = (overrides: Partial<MessageView> = {}): MessageView =>
 		reactions: [],
 		labels: [],
 		...overrides,
-	}) as MessageView;
+	} as MessageView;
+};
 
 describe("channel summary", () => {
 	it("collapses whitespace and keeps the author and time", () => {
@@ -84,6 +90,7 @@ describe("channel summary", () => {
 		expect(
 			summarizeMessage(message({ author } as Partial<MessageView>)),
 		).toMatchObject({ author: "did:plc:hq", authorProfile: author });
+
 		expect(
 			summarizeMessage(
 				message({ text: GIF_URL, author } as Partial<MessageView>),
@@ -98,14 +105,17 @@ describe("channel summary", () => {
 	it("describes attachment-only messages", () => {
 		const image = { url: "https://x/a.png", mimeType: "image/png" };
 		const file = { url: "https://x/a.pdf", mimeType: "application/pdf" };
+
 		expect(
 			summarizeMessage(message({ text: "", attachments: [image] as never })),
 		).toMatchObject({ text: "Sent an image", attachment: "image" });
+
 		expect(
 			summarizeMessage(
 				message({ text: "", attachments: [file, file] as never }),
 			),
 		).toMatchObject({ text: "Sent 2 files", attachment: "file" });
+
 		expect(
 			summarizeMessage(
 				message({ text: "look", attachments: [image] as never }),
@@ -115,9 +125,11 @@ describe("channel summary", () => {
 
 	it("keeps the newest summary", () => {
 		const old = summarizeMessage(message());
+
 		const next = summarizeMessage(
 			message({ rkey: "r2", createdAt: "2026-10-12T11:00:00.000Z" }),
 		);
+
 		expect(newerSummary(undefined, old)).toBe(true);
 		expect(newerSummary(next, old)).toBe(false);
 		expect(newerSummary(old, next)).toBe(true);
@@ -131,8 +143,10 @@ describe("channel summary", () => {
 				facets: [emojiFacet(19, 24)],
 			}),
 		);
+
 		expect(summary.text).toBe("It'll be fine :kek:");
 		expect(summary.facets?.[0]?.index).toEqual({ byteStart: 14, byteEnd: 19 });
+
 		expect(summaryParts(summary, emojiFor)).toEqual([
 			"It'll be fine ",
 			{ name: "kek" },
@@ -150,6 +164,7 @@ describe("channel summary", () => {
 			forward: false,
 			createdAt: "2026-10-12T10:00:00.000Z",
 		} as Parameters<typeof summarizeChannel>[0]);
+
 		expect(summaryParts(summary, emojiFor)).toEqual([
 			"🦉 ",
 			{ name: "kek" },
@@ -167,6 +182,7 @@ describe("channel summary", () => {
 			forward: false,
 			createdAt: "2026-10-12T10:00:00.000Z",
 		};
+
 		const authorProfile = {
 			did: "did:plc:hq",
 			handle: "hq.test",
@@ -180,6 +196,7 @@ describe("channel summary", () => {
 				authorProfile,
 			} as Parameters<typeof summarizeChannel>[0]).authorProfile,
 		).toEqual(authorProfile);
+
 		expect(
 			summarizeChannel({
 				...served,
@@ -197,6 +214,7 @@ describe("channel summary", () => {
 				],
 			}),
 		);
+
 		expect(summaryParts(summary, emojiFor)).toEqual([":owl: hi"]);
 	});
 
@@ -208,6 +226,7 @@ describe("channel summary", () => {
 				attachments: [{ mimeType: "image/png" }] as MessageView["attachments"],
 			}),
 		);
+
 		expect(summary.facets).toBeUndefined();
 	});
 
@@ -222,6 +241,7 @@ describe("channel summary", () => {
 			],
 			createdAt: "2026-10-12T10:00:00.000Z",
 		};
+
 		expect(summarizePending(pending, "did:plc:me")).toEqual({
 			channel: "at:space/did:plc:hq/c1",
 			rkey: "r2",
@@ -230,6 +250,7 @@ describe("channel summary", () => {
 			attachment: "image",
 			createdAt: "2026-10-12T10:00:00.000Z",
 		});
+
 		expect(
 			summarizePending({ ...pending, text: "hi\n there" }, "did:plc:me").text,
 		).toBe("hi there");
@@ -299,10 +320,12 @@ describe("channel summary", () => {
 		const start = byteLength(prefix);
 		const text = `${prefix}${MU_LINK} :kek:`;
 		const linkEnd = start + byteLength(MU_LINK);
+
 		const summary = {
 			text,
 			facets: [linkFacet(start, linkEnd), emojiFacet(linkEnd + 1, linkEnd + 6)],
 		};
+
 		expect(summaryParts(summary, emojiFor, toBluesky)).toEqual([
 			`${prefix}${BSKY_LINK} `,
 			{ name: "kek" },
@@ -314,6 +337,7 @@ describe("channel summary", () => {
 			text: "my profile",
 			facets: [linkFacet(3, 10)],
 		};
+
 		expect(summaryParts(summary, emojiFor, toBluesky)).toEqual(["my profile"]);
 	});
 
@@ -322,6 +346,7 @@ describe("channel summary", () => {
 			text: MU_LINK,
 			facets: [linkFacet(0, byteLength(MU_LINK))],
 		};
+
 		expect(summaryParts(summary, emojiFor)).toEqual([MU_LINK]);
 	});
 });

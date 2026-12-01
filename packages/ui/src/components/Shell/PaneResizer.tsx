@@ -12,7 +12,9 @@ export const clampPaneWidth = (
 	value: number,
 	min = MIN_THREAD_PANE_WIDTH,
 	max = MAX_THREAD_PANE_WIDTH,
-) => Math.max(min, Math.min(max, Math.round(value)));
+) => {
+	return Math.max(min, Math.min(max, Math.round(value)));
+};
 
 export type PaneResizerEdge = "start" | "end";
 
@@ -34,15 +36,18 @@ export type PaneResizerProps = {
 
 const lockDocument = (cursor: string) => {
 	const style = document.documentElement.style;
+
 	const previous = {
 		userSelect: style.userSelect,
 		webkitUserSelect: style.getPropertyValue("-webkit-user-select"),
 		cursor: style.cursor,
 	};
+
 	style.userSelect = "none";
 	style.setProperty("-webkit-user-select", "none");
 	style.cursor = cursor;
 	window.getSelection()?.removeAllRanges();
+
 	return () => {
 		style.userSelect = previous.userSelect;
 		style.setProperty("-webkit-user-select", previous.webkitUserSelect);
@@ -63,23 +68,42 @@ export const PaneResizer = (props: PaneResizerProps) => {
 	let startWidth = 0;
 	let latest = 0;
 
-	const min = () => props.min ?? MIN_THREAD_PANE_WIDTH;
-	const max = () => props.max ?? MAX_THREAD_PANE_WIDTH;
-	const growth = () => (props.edge === "end" ? 1 : -1);
-	const vertical = () => props.axis === "y";
-	const position = (event: PointerEvent) =>
-		vertical() ? event.clientY : event.clientX;
+	const min = () => {
+		return props.min ?? MIN_THREAD_PANE_WIDTH;
+	};
+
+	const max = () => {
+		return props.max ?? MAX_THREAD_PANE_WIDTH;
+	};
+
+	const growth = () => {
+		return props.edge === "end" ? 1 : -1;
+	};
+
+	const vertical = () => {
+		return props.axis === "y";
+	};
+
+	const position = (event: PointerEvent) => {
+		return vertical() ? event.clientY : event.clientX;
+	};
+
 	const resolve = (raw: number) => {
 		const limit = Math.max(
 			min(),
 			Math.min(max(), props.availableMax?.() ?? max()),
 		);
+
 		return clampPaneWidth(raw, min(), limit);
 	};
-	const visible = () => (hovered() && hintReady()) || resizing() || focused();
+
+	const visible = () => {
+		return (hovered() && hintReady()) || resizing() || focused();
+	};
 
 	const clearHint = () => {
 		if (hintTimer !== undefined) clearTimeout(hintTimer);
+
 		hintTimer = undefined;
 	};
 
@@ -95,13 +119,17 @@ export const PaneResizer = (props: PaneResizerProps) => {
 		window.removeEventListener("keydown", onDragKeyDown, true);
 		window.removeEventListener("blur", onWindowBlur);
 		handle?.removeEventListener("lostpointercapture", onLostCapture);
+
 		const pointer = activePointer;
+
 		activePointer = undefined;
+
 		if (pointer !== undefined && handle?.hasPointerCapture?.(pointer)) {
 			try {
 				handle.releasePointerCapture(pointer);
 			} catch {}
 		}
+
 		unlock?.();
 		unlock = undefined;
 		setResizing(false);
@@ -109,12 +137,14 @@ export const PaneResizer = (props: PaneResizerProps) => {
 
 	const end = () => {
 		if (activePointer === undefined) return;
+
 		teardown();
 		props.onWidthCommit?.(latest);
 	};
 
 	const cancel = () => {
 		if (activePointer === undefined) return;
+
 		teardown();
 		latest = startWidth;
 		props.onWidthChange(startWidth);
@@ -122,38 +152,50 @@ export const PaneResizer = (props: PaneResizerProps) => {
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (event.pointerId !== activePointer) return;
+
 		if (event.pointerType === "mouse" && event.buttons === 0) {
 			end();
+
 			return;
 		}
+
 		event.preventDefault();
+
 		const next = resolve(
 			startWidth + growth() * (position(event) - startPosition),
 		);
+
 		if (next === latest) return;
+
 		latest = next;
 		props.onWidthChange(latest);
 	};
 
 	const onPointerUp = (event: PointerEvent) => {
 		if (event.pointerId !== activePointer) return;
+
 		end();
 	};
 
 	const onPointerCancel = (event: PointerEvent) => {
 		if (event.pointerId !== activePointer) return;
+
 		end();
 	};
 
 	const onLostCapture = (event: PointerEvent) => {
 		if (event.pointerId !== activePointer) return;
+
 		end();
 	};
 
-	const onWindowBlur = () => end();
+	const onWindowBlur = () => {
+		return end();
+	};
 
 	const onDragKeyDown = (event: KeyboardEvent) => {
 		if (event.key !== "Escape") return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		cancel();
@@ -161,7 +203,9 @@ export const PaneResizer = (props: PaneResizerProps) => {
 
 	const onPointerDown = (event: PointerEvent) => {
 		event.stopPropagation();
+
 		if (event.button !== 0 || activePointer !== undefined) return;
+
 		event.preventDefault();
 		clearHint();
 		setHintReady(true);
@@ -171,14 +215,17 @@ export const PaneResizer = (props: PaneResizerProps) => {
 		latest = startWidth;
 		setResizing(true);
 		unlock = lockDocument(vertical() ? "row-resize" : "col-resize");
+
 		window.addEventListener("pointermove", onPointerMove, {
 			capture: true,
 			passive: false,
 		});
+
 		window.addEventListener("pointerup", onPointerUp, true);
 		window.addEventListener("pointercancel", onPointerCancel, true);
 		window.addEventListener("keydown", onDragKeyDown, true);
 		window.addEventListener("blur", onWindowBlur);
+
 		try {
 			handle?.setPointerCapture(event.pointerId);
 			handle?.addEventListener("lostpointercapture", onLostCapture);
@@ -188,12 +235,14 @@ export const PaneResizer = (props: PaneResizerProps) => {
 	const onKeyDown = (event: KeyboardEvent) => {
 		const forward = vertical() ? "ArrowDown" : "ArrowRight";
 		const backward = vertical() ? "ArrowUp" : "ArrowLeft";
+
 		const step =
 			event.key === forward
 				? PANE_RESIZE_STEP
 				: event.key === backward
 					? -PANE_RESIZE_STEP
 					: 0;
+
 		if (step !== 0) {
 			event.preventDefault();
 			commit(resolve(props.width + growth() * step));
@@ -205,6 +254,7 @@ export const PaneResizer = (props: PaneResizerProps) => {
 
 	onCleanup(() => {
 		clearHint();
+
 		if (activePointer !== undefined) teardown();
 	});
 

@@ -21,8 +21,9 @@ type ClientInput = {
 	appView?: string;
 };
 
-const isLoopback = (location: ClientLocation): boolean =>
-	LOOPBACK_HOSTS.has(location.hostname);
+const isLoopback = (location: ClientLocation): boolean => {
+	return LOOPBACK_HOSTS.has(location.hostname);
+};
 
 const NATIVE_REDIRECT_URI = `${new URL(NATIVE_CLIENT_ORIGIN).hostname
 	.split(".")
@@ -61,6 +62,7 @@ export const makeClientMetadata = (
 
 	const origin = new URL(clientId).origin;
 	const appView = input.appView ?? appViewUrl();
+
 	const redirectUri = input.native
 		? NATIVE_REDIRECT_URI
 		: (`${origin}${SIGN_IN_PATH}` as RedirectUri);

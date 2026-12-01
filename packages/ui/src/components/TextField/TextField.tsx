@@ -109,6 +109,7 @@ export const TextField = (props: TextFieldProps) => {
 			"aria-label",
 		],
 	);
+
 	const error = createSlot(() => local.error);
 	const leading = createSlot(() => local.leading);
 	const trailing = createSlot(() => local.trailing);
@@ -168,17 +169,25 @@ export const TextArea = (props: TextAreaProps) => {
 		"onChange",
 		"aria-label",
 	]);
+
 	const [internal, setInternal] = createSignal(local.defaultValue ?? "");
-	const value = () => local.value ?? internal();
+
+	const value = () => {
+		return local.value ?? internal();
+	};
+
 	const onChange = (next: string) => {
 		setInternal(next);
 		local.onChange?.(next);
 	};
+
 	const error = createSlot(() => local.error);
-	const remaining = () =>
-		local.maxLength === undefined
+
+	const remaining = () => {
+		return local.maxLength === undefined
 			? undefined
 			: local.maxLength - value().length;
+	};
 
 	return (
 		<KobalteTextField
@@ -239,8 +248,13 @@ export const SearchField = (props: SearchFieldProps) => {
 		"onChange",
 		"clearLabel",
 	]);
+
 	const [internal, setInternal] = createSignal(local.defaultValue ?? "");
-	const value = () => local.value ?? internal();
+
+	const value = () => {
+		return local.value ?? internal();
+	};
+
 	let input: HTMLInputElement | undefined;
 
 	const onChange = (next: string) => {
@@ -266,6 +280,7 @@ export const SearchField = (props: SearchFieldProps) => {
 			}}
 			onKeyDown={(event) => {
 				rest.onKeyDown?.(event);
+
 				if (event.key === "Escape" && value()) {
 					event.preventDefault();
 					clear();

@@ -21,6 +21,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 type Entry = {
@@ -40,12 +41,16 @@ const entries: Entry[] = [
 	{ label: "Bridges", icon: (ref) => <AnimatedShareCircleIcon ref={ref} /> },
 ];
 
-const Cell = (props: { label: string; children: JSX.Element }) => (
-	<div class="flex w-28 flex-col items-center gap-2">
-		{props.children}
-		<span class="text-center text-xs text-muted-foreground">{props.label}</span>
-	</div>
-);
+const Cell = (props: { label: string; children: JSX.Element }) => {
+	return (
+		<div class="flex w-28 flex-col items-center gap-2">
+			{props.children}
+			<span class="text-center text-xs text-muted-foreground">
+				{props.label}
+			</span>
+		</div>
+	);
+};
 
 export const Gallery: Story = {
 	render: () => (
@@ -69,6 +74,7 @@ export const Gallery: Story = {
 export const Attention: Story = {
 	render: () => {
 		const handles: AnimatedIconHandle[] = [];
+
 		return (
 			<div class="flex flex-wrap gap-6">
 				<For each={entries}>
@@ -96,6 +102,7 @@ export const Attention: Story = {
 export const InboxUnread: Story = {
 	render: () => {
 		const [unread, setUnread] = createSignal(false);
+
 		return (
 			<div class="flex items-center gap-6">
 				<IconButton
@@ -115,6 +122,7 @@ export const InboxUnread: Story = {
 export const Loops: Story = {
 	render: () => {
 		const [on, setOn] = createSignal(true);
+
 		return (
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-wrap gap-6">
@@ -140,6 +148,7 @@ export const Loops: Story = {
 export const InboxCatch: Story = {
 	render: () => {
 		let handle: AnimatedIconHandle | undefined;
+
 		return (
 			<IconButton
 				size="xl"
@@ -160,15 +169,21 @@ export const InboxCatch: Story = {
 		const icon = canvasElement.querySelector<SVGSVGElement>(
 			'[data-animated-icon="inbox"]',
 		);
-		const part = (name: string) =>
-			icon?.querySelector(`[data-part="${name}"]`) ?? undefined;
+
+		const part = (name: string) => {
+			return icon?.querySelector(`[data-part="${name}"]`) ?? undefined;
+		};
+
 		canvasElement.querySelector("button")?.click();
+
 		await waitFor(() =>
 			expect(icon?.hasAttribute("data-attention")).toBe(true),
 		);
+
 		for (const name of ["lid", "tray", "dot"]) {
 			await expect(part(name)?.getAnimations().length).toBeGreaterThan(0);
 		}
+
 		await waitFor(
 			() => expect(icon?.hasAttribute("data-attention")).toBe(false),
 			{ timeout: 3000 },

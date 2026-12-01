@@ -29,8 +29,10 @@ export type SplitAttachments = {
 
 const fileName = (attachment: AttachmentView) => {
 	if (attachment.name) return attachment.name;
+
 	try {
 		const path = new URL(attachment.url).pathname;
+
 		return decodeURIComponent(path.split("/").pop() || "file");
 	} catch {
 		return "file";
@@ -41,9 +43,11 @@ export const mediaKindOf = (
 	mimeType: string,
 ): MediaItem["kind"] | undefined => {
 	const type = mimeType.toLowerCase();
+
 	if (type === "image/gif") return "gif";
 	if (type.startsWith("image/")) return "image";
 	if (type.startsWith("video/")) return "video";
+
 	return undefined;
 };
 
@@ -52,11 +56,13 @@ export const splitAttachments = (
 	progress: readonly (number | undefined)[] = [],
 ): SplitAttachments => {
 	const result: SplitAttachments = { media: [], audio: [], files: [] };
+
 	for (const [index, attachment] of attachments.entries()) {
 		const uploading = progress[index];
 		const name = fileName(attachment);
 		const kind = mediaKindOf(attachment.mimeType);
 		const spoiler = attachment.spoiler === true ? { spoiler: true } : {};
+
 		if (kind) {
 			result.media.push({
 				src: mediaUrl(attachment.url),
@@ -73,8 +79,10 @@ export const splitAttachments = (
 				progress: uploading,
 				...spoiler,
 			});
+
 			continue;
 		}
+
 		if (attachment.mimeType.toLowerCase().startsWith("audio/")) {
 			result.audio.push({
 				name,
@@ -84,8 +92,10 @@ export const splitAttachments = (
 				progress: uploading,
 				...spoiler,
 			});
+
 			continue;
 		}
+
 		result.files.push({
 			name,
 			size: attachment.size ?? 0,
@@ -95,6 +105,7 @@ export const splitAttachments = (
 			...spoiler,
 		});
 	}
+
 	return result;
 };
 
@@ -113,29 +124,41 @@ export const embedSuppression = (
 	const authorSet = new Set<string>(author);
 	const moderator = new Set<string>();
 	let all = false;
+
 	for (const label of message?.labels ?? []) {
 		if (label.val !== EMBEDS_SUPPRESSED_LABEL) continue;
+
 		if (!label.scope?.length) {
 			all = true;
+
 			continue;
 		}
+
 		for (const uri of label.scope) {
 			if (!authorSet.has(uri)) moderator.add(uri);
 		}
 	}
+
 	return { all, author, moderator: [...moderator] };
 };
 
-export const isEmbedSuppressed = (suppression: EmbedSuppression, uri: string) =>
-	suppression.all ||
-	suppression.author.includes(uri) ||
-	suppression.moderator.includes(uri);
+export const isEmbedSuppressed = (
+	suppression: EmbedSuppression,
+	uri: string,
+) => {
+	return (
+		suppression.all ||
+		suppression.author.includes(uri) ||
+		suppression.moderator.includes(uri)
+	);
+};
 
 export const visibleEmbeds = (
 	embeds: readonly LinkEmbed[] | undefined,
 	suppression: EmbedSuppression,
 ) => {
 	if (!embeds?.length) return [];
+
 	return embeds.filter((embed) => !isEmbedSuppressed(suppression, embed.uri));
 };
 
@@ -151,11 +174,15 @@ export const gifOfAttachments = (
 	attachments: readonly AttachmentView[] | undefined,
 ): GifView | undefined => {
 	const media = attachments ?? [];
+
 	if (media.length !== 1) return undefined;
+
 	const attachment = media[0];
+
 	if (!attachment || mediaKindOf(attachment.mimeType) !== "gif") {
 		return undefined;
 	}
+
 	return {
 		id: attachment.url,
 		url: attachment.url,
@@ -179,23 +206,31 @@ const parseUrl = (uri: string) => {
 	}
 };
 
-const isGifHost = (host: string) =>
-	GIF_HOSTS.some((gifHost) => host === gifHost || host.endsWith(`.${gifHost}`));
+const isGifHost = (host: string) => {
+	return GIF_HOSTS.some(
+		(gifHost) => host === gifHost || host.endsWith(`.${gifHost}`),
+	);
+};
 
 export const isGifSiteUrl = (uri: string) => {
 	const url = parseUrl(uri);
+
 	return !!url && isGifHost(url.hostname);
 };
 
 const directImageOf = (embed: LinkEmbed) => {
 	const only = embed.media?.length === 1 ? embed.media[0] : undefined;
+
 	return only?.mimeType?.toLowerCase().startsWith("image/") ? only : undefined;
 };
 
 export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
 	const url = parseUrl(embed.uri);
+
 	if (!url) return undefined;
+
 	const alt = embed.image?.alt ?? embed.title;
+
 	if (isGifHost(url.hostname) && embed.image) {
 		return {
 			src: embed.image.url,
@@ -205,6 +240,7 @@ export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
 			alt,
 		};
 	}
+
 	if (embed.image && ANIMATED_IMAGE_PATH.test(url.pathname)) {
 		return {
 			src: embed.image.url,
@@ -213,7 +249,9 @@ export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
 			height: embed.image.height,
 		};
 	}
+
 	const direct = directImageOf(embed);
+
 	if (direct) {
 		return {
 			src: direct.url,
@@ -222,6 +260,7 @@ export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
 			height: direct.height,
 		};
 	}
+
 	if (embed.image && STILL_IMAGE_PATH.test(url.pathname)) {
 		return {
 			src: embed.image.url,
@@ -230,6 +269,7 @@ export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
 			height: embed.image.height,
 		};
 	}
+
 	if (embed.video && VIDEO_PATH.test(url.pathname)) {
 		return {
 			src: embed.video.url,
@@ -238,11 +278,13 @@ export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
 			height: embed.video.height,
 		};
 	}
+
 	return undefined;
 };
 
 const videoGifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
 	const only = embed.media?.length === 1 ? embed.media[0] : undefined;
+
 	if (only?.kind !== "gifv") return undefined;
 
 	return {
@@ -259,6 +301,7 @@ const videoGifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
 
 export const gifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
 	const media = inlineMediaOf(embed);
+
 	if (media?.kind !== "gif") return videoGifOfEmbed(embed);
 
 	return {
@@ -273,10 +316,11 @@ export const gifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-const accentOf = (embed: LinkEmbed) =>
-	embed.themeColor && HEX_COLOR.test(embed.themeColor)
+const accentOf = (embed: LinkEmbed) => {
+	return embed.themeColor && HEX_COLOR.test(embed.themeColor)
 		? embed.themeColor
 		: undefined;
+};
 
 const IMAGE_STYLES: Record<string, LinkEmbedImageStyle> = {
 	summary: "thumbnail",
@@ -290,8 +334,11 @@ const embedMediaItem = (media: EmbedMedia): MediaItem | undefined => {
 		height: media.height,
 		alt: media.alt,
 	};
-	if (media.kind === "image")
+
+	if (media.kind === "image") {
 		return { src: media.url, kind: "image", ...sized };
+	}
+
 	if (media.kind === "video" || media.kind === "gifv") {
 		return {
 			src: media.url,
@@ -301,23 +348,27 @@ const embedMediaItem = (media: EmbedMedia): MediaItem | undefined => {
 			...sized,
 		};
 	}
+
 	return undefined;
 };
 
-const mediaItems = (media: readonly EmbedMedia[] | undefined): MediaItem[] =>
-	(media ?? [])
+const mediaItems = (media: readonly EmbedMedia[] | undefined): MediaItem[] => {
+	return (media ?? [])
 		.map(embedMediaItem)
 		.filter((item): item is MediaItem => item !== undefined);
+};
 
-export const lightboxMediaOf = (items: readonly MediaItem[]): MediaItem[] =>
-	items.map((item) =>
+export const lightboxMediaOf = (items: readonly MediaItem[]): MediaItem[] => {
+	return items.map((item) =>
 		item.kind === "gif" && item.mimeType?.startsWith("video/")
 			? { ...item, kind: "video" }
 			: item,
 	);
+};
 
 const playerMedia = (embed: LinkEmbed): MediaItem[] => {
 	if (!embed.video) return [];
+
 	return [
 		{
 			src: embed.video.url,
@@ -333,11 +384,13 @@ const playerMedia = (embed: LinkEmbed): MediaItem[] => {
 
 export const linkEmbedMedia = (embed: LinkEmbed): MediaItem[] => {
 	const gallery = mediaItems(embed.media);
+
 	return gallery.length > 0 ? gallery : playerMedia(embed);
 };
 
 export const toLinkEmbedProps = (embed: LinkEmbed): LinkEmbedProps => {
 	const media = linkEmbedMedia(embed);
+
 	return {
 		url: embed.uri,
 		siteName: embed.siteName,
@@ -370,8 +423,8 @@ export const toLinkEmbedProps = (embed: LinkEmbed): LinkEmbedProps => {
 	};
 };
 
-const richBlocks = (blocks: readonly EmbedRichBlock[]): RichTextBlock[] =>
-	blocks.map((block) => ({
+const richBlocks = (blocks: readonly EmbedRichBlock[]): RichTextBlock[] => {
+	return blocks.map((block) => ({
 		kind: block.kind === "quote" ? "quote" : "paragraph",
 		spans: block.spans.map((span) => ({
 			text: span.text,
@@ -380,17 +433,22 @@ const richBlocks = (blocks: readonly EmbedRichBlock[]): RichTextBlock[] =>
 			href: span.href,
 		})),
 	}));
+};
 
-const postAuthor = (author: EmbedAuthor): SocialPostAuthor => ({
-	name: author.name,
-	handle: author.handle,
-	url: author.url,
-	avatarSrc: author.avatar,
-});
+const postAuthor = (author: EmbedAuthor): SocialPostAuthor => {
+	return {
+		name: author.name,
+		handle: author.handle,
+		url: author.url,
+		avatarSrc: author.avatar,
+	};
+};
 
 const formatPublished = (value: string, locale?: string) => {
 	const date = new Date(value);
+
 	if (Number.isNaN(date.getTime())) return undefined;
+
 	try {
 		return new Intl.DateTimeFormat(locale, {
 			dateStyle: "short",
@@ -407,9 +465,12 @@ export const toSocialPostProps = (
 ): SocialPostEmbedProps | undefined => {
 	const post = embed.post;
 	const author = embed.author;
+
 	if (!post || !author) return undefined;
+
 	const quote = post.quote;
 	const footerLabel = embed.provider?.name ?? embed.siteName;
+
 	return {
 		url: embed.uri,
 		accent: accentOf(embed),

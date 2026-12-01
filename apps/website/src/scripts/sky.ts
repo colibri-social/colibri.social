@@ -26,21 +26,29 @@ type CardStar = {
 
 const starPeaks = peaks as Array<[number, number, number]>;
 
-const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const rand = (a: number, b: number) => {
+	return a + Math.random() * (b - a);
+};
 
 const makeGlowSprite = () => {
 	const canvas = document.createElement("canvas");
+
 	canvas.width = 32;
 	canvas.height = 32;
+
 	const ctx = canvas.getContext("2d");
+
 	if (!ctx) return canvas;
+
 	const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+
 	grad.addColorStop(0, "rgba(255,255,255,1)");
 	grad.addColorStop(0.18, "rgba(255,255,255,0.85)");
 	grad.addColorStop(0.45, "rgba(214,206,255,0.25)");
 	grad.addColorStop(1, "rgba(214,206,255,0)");
 	ctx.fillStyle = grad;
 	ctx.fillRect(0, 0, 32, 32);
+
 	return canvas;
 };
 
@@ -59,13 +67,16 @@ const tileTwinkles = (): Twinkle[] => {
 
 const startLoop = (draw: (t: number) => void, isActive: () => boolean) => {
 	let last = 0;
+
 	const loop = (now: number) => {
 		if (isActive() && now - last > FRAME_MS) {
 			last = now;
 			draw(now / 1000);
 		}
+
 		requestAnimationFrame(loop);
 	};
+
 	requestAnimationFrame(loop);
 };
 
@@ -76,6 +87,7 @@ export function initSkyTwinkle(reduceMotion: boolean) {
 
 	const sky = document.querySelector<HTMLCanvasElement>("#sky");
 	const ctx = sky?.getContext("2d");
+
 	if (!sky || !ctx) return;
 
 	const glow = makeGlowSprite();
@@ -84,6 +96,7 @@ export function initSkyTwinkle(reduceMotion: boolean) {
 
 	const resize = () => {
 		const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
 		width = window.innerWidth;
 		height = window.innerHeight;
 		sky.width = Math.round(width * dpr);
@@ -93,25 +106,36 @@ export function initSkyTwinkle(reduceMotion: boolean) {
 
 	const draw = (t: number) => {
 		ctx.clearRect(0, 0, width, height);
+
 		const scrollY = window.scrollY;
 		const top = Math.floor(scrollY / TILE);
 		const rows = Math.ceil(height / TILE) + 1;
 		const cols = Math.ceil(width / TILE);
+
 		for (const s of twinkles) {
 			const wave = Math.sin(t * s.speed + s.phase);
+
 			if (wave <= 0.15) continue;
+
 			const a = ((wave - 0.15) / 0.85) ** 3;
 			const r = s.size * (0.7 + 0.3 * a);
+
 			for (let ty = top; ty < top + rows; ty++) {
 				const y = ty * TILE + s.y - scrollY;
+
 				if (y < -10 || y > height + 10) continue;
+
 				for (let tx = 0; tx <= cols; tx++) {
 					const x = tx * TILE + s.x;
+
 					if (x > width + 10) break;
+
 					ctx.globalAlpha = a * 0.75;
 					ctx.drawImage(glow, x - r, y - r, r * 2, r * 2);
+
 					if (s.flare) {
 						const len = r * 1.9;
+
 						ctx.globalAlpha = a * 0.45;
 						ctx.fillStyle = "#fff";
 						ctx.fillRect(x - len, y - 0.35, len * 2, 0.7);
@@ -120,6 +144,7 @@ export function initSkyTwinkle(reduceMotion: boolean) {
 				}
 			}
 		}
+
 		ctx.globalAlpha = 1;
 	};
 
@@ -129,6 +154,7 @@ export function initSkyTwinkle(reduceMotion: boolean) {
 	if (reduceMotion) {
 		draw(1.2);
 		window.addEventListener("scroll", () => draw(1.2), { passive: true });
+
 		return;
 	}
 
@@ -140,6 +166,7 @@ export function initCardStars(
 	reduceMotion: boolean,
 ) {
 	const ctx = canvas.getContext("2d");
+
 	if (!ctx) return;
 
 	const glow = makeGlowSprite();
@@ -150,14 +177,18 @@ export function initCardStars(
 
 	const build = () => {
 		const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
 		width = canvas.clientWidth;
 		height = canvas.clientHeight;
 		canvas.width = Math.round(width * dpr);
 		canvas.height = Math.round(height * dpr);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
 		const count = Math.round((width * height) / 2600);
+
 		stars = Array.from({ length: count }, () => {
 			const bright = Math.random() < 0.12;
+
 			return {
 				x: Math.random() * width,
 				y: Math.random() * height,
@@ -174,27 +205,36 @@ export function initCardStars(
 	const draw = (t: number) => {
 		ctx.clearRect(0, 0, width, height);
 		ctx.fillStyle = "#fff";
+
 		for (const s of stars) {
 			const wave = (Math.sin(t * s.speed + s.phase) + 1) / 2;
+
 			ctx.globalAlpha = s.base + (1 - s.base) * wave ** 3;
 			ctx.beginPath();
 			ctx.arc(s.x, s.y, s.r, 0, TAU);
 			ctx.fill();
+
 			if (!s.glow) continue;
+
 			const g = s.glow * (0.6 + 0.4 * wave);
+
 			ctx.globalAlpha = wave ** 3 * 0.8;
 			ctx.drawImage(glow, s.x - g, s.y - g, g * 2, g * 2);
+
 			if (s.flare) {
 				const len = g * 1.8;
+
 				ctx.globalAlpha = wave ** 4 * 0.5;
 				ctx.fillRect(s.x - len, s.y - 0.35, len * 2, 0.7);
 				ctx.fillRect(s.x - 0.35, s.y - len, 0.7, len * 2);
 			}
 		}
+
 		ctx.globalAlpha = 1;
 	};
 
 	build();
+
 	new ResizeObserver(() => {
 		build();
 		draw(performance.now() / 1000);
@@ -202,11 +242,13 @@ export function initCardStars(
 
 	if (reduceMotion) {
 		draw(1);
+
 		return;
 	}
 
 	new IntersectionObserver((entries) => {
 		visible = entries[0]?.isIntersecting ?? false;
 	}).observe(canvas);
+
 	startLoop(draw, () => visible && !document.hidden);
 }

@@ -42,21 +42,33 @@ export type StatusBubbleProps = {
 export const StatusBubble = (props: StatusBubbleProps) => {
 	const ripple = createRipple();
 	const content = children(() => props.children);
+
 	const hasText = () => {
 		const value = content();
+
 		return value !== undefined && value !== null && value !== "";
 	};
-	const interactive = () => !!props.onClick;
-	const emojiClick = () =>
-		!interactive() && props.customEmoji ? props.onCustomEmojiClick : undefined;
-	const emoji = () => (
-		<StatusEmoji
-			emoji={props.emoji}
-			customEmoji={props.customEmoji}
-			size={18}
-			play={props.play}
-		/>
-	);
+
+	const interactive = () => {
+		return !!props.onClick;
+	};
+
+	const emojiClick = () => {
+		return !interactive() && props.customEmoji
+			? props.onCustomEmojiClick
+			: undefined;
+	};
+
+	const emoji = () => {
+		return (
+			<StatusEmoji
+				emoji={props.emoji}
+				customEmoji={props.customEmoji}
+				size={18}
+				play={props.play}
+			/>
+		);
+	};
 
 	return (
 		<Dynamic
@@ -114,6 +126,7 @@ export const StatusBubble = (props: StatusBubbleProps) => {
 				</Show>
 				{(() => {
 					const value = content();
+
 					return typeof value === "string" ? <EmojiText text={value} /> : value;
 				})()}
 			</span>
@@ -136,21 +149,23 @@ export type ProfileHeaderLink = {
 	tint?: string;
 };
 
-const MetaItem = (props: { children: JSX.Element }) => (
-	<div
-		data-profile-meta-item=""
-		class="flex min-h-6 max-w-full min-w-0 items-center"
-	>
+const MetaItem = (props: { children: JSX.Element }) => {
+	return (
 		<div
-			aria-hidden="true"
-			data-profile-meta-dot=""
-			class="flex w-5 shrink-0 justify-center"
+			data-profile-meta-item=""
+			class="flex min-h-6 max-w-full min-w-0 items-center"
 		>
-			<div class="size-1 rounded-full bg-muted-foreground" />
+			<div
+				aria-hidden="true"
+				data-profile-meta-dot=""
+				class="flex w-5 shrink-0 justify-center"
+			>
+				<div class="size-1 rounded-full bg-muted-foreground" />
+			</div>
+			{props.children}
 		</div>
-		{props.children}
-	</div>
-);
+	);
+};
 
 export type ProfileHeaderProps = {
 	displayName: string;
@@ -188,9 +203,14 @@ export const ProfileHeader = (props: ProfileHeaderProps) => {
 	const appBadge = createSlot(() => props.appBadge);
 	const status = createSlot(() => props.status);
 	const actions = createSlot(() => props.actions);
-	const surface = () => surfaceColor[props.surface ?? "background"];
-	const nameColor = () =>
-		resolveNameColor({ userColor: props.nameColor, context: "chat" });
+
+	const surface = () => {
+		return surfaceColor[props.surface ?? "background"];
+	};
+
+	const nameColor = () => {
+		return resolveNameColor({ userColor: props.nameColor, context: "chat" });
+	};
 
 	return (
 		<header
@@ -369,6 +389,7 @@ export const NowPlayingCard = (props: NowPlayingCardProps) => {
 		"onOpen",
 		"class",
 	]);
+
 	return (
 		<Card
 			tone={local.tone}

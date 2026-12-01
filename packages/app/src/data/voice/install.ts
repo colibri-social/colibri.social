@@ -18,7 +18,9 @@ export const installVoiceEngine = (options: VoiceEngineInstall) => {
 		volumes: participantVolumes().volumes,
 		...options,
 	});
+
 	setVoiceConnectionMonitor(engine);
+
 	return () => {
 		voice.leave();
 		setVoiceConnectionMonitor(createSimulatedConnection());

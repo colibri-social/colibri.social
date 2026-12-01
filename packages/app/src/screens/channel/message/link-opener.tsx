@@ -20,6 +20,7 @@ const trustedHosts = createRoot(() => {
 			...(typeof location === "undefined" ? [] : [location.hostname]),
 		]),
 	);
+
 	return {
 		has: (host: string) => hosts().has(host.toLowerCase()),
 		add: (host: string) =>
@@ -27,54 +28,73 @@ const trustedHosts = createRoot(() => {
 	};
 });
 
-const isTrustedHost = (host: string) => trustedHosts.has(host);
+const isTrustedHost = (host: string) => {
+	return trustedHosts.has(host);
+};
 
-const trustHost = (host: string) => trustedHosts.add(host);
+const trustHost = (host: string) => {
+	return trustedHosts.add(host);
+};
 
 export const trustsHost = (
 	host: string,
 	preferences: Pick<PreferenceStore, "client">,
-) =>
-	isTrustedHost(host) ||
-	host.toLowerCase() === blueskyClientOf(preferences).base;
+) => {
+	return (
+		isTrustedHost(host) ||
+		host.toLowerCase() === blueskyClientOf(preferences).base
+	);
+};
 
 export const createLinkOpener = () => {
 	const platform = usePlatform();
 	const data = useData();
+
 	const [pending, setPending] = createSignal<{
 		url: string;
 		disguised: boolean;
 	}>();
+
 	const [open, setOpen] = createSignal(false);
 
 	const onExternalLink = (url: string, link: RichTextExternalLink) => {
 		if (!link.disguised && openAppLink(url)) return;
+
 		const host = linkWarningHost(url);
+
 		if (!host) return;
+
 		const warn = data.preferences.client().warnOnExternalLinks;
+
 		if (!link.disguised && (!warn || trustsHost(host, data.preferences))) {
 			openExternalUrl(url);
+
 			return;
 		}
+
 		setPending({ url, disguised: link.disguised });
 		setOpen(true);
 	};
 
-	const LinkWarningOutlet = () => (
-		<LinkWarning
-			open={open()}
-			onOpenChange={setOpen}
-			url={pending()?.url ?? ""}
-			disguised={pending()?.disguised}
-			platform={platform()}
-			onConfirm={({ trustHost: trust }) => {
-				const current = pending();
-				if (!current) return;
-				if (trust) trustHost(linkWarningHost(current.url));
-				openExternalUrl(current.url);
-			}}
-		/>
-	);
+	const LinkWarningOutlet = () => {
+		return (
+			<LinkWarning
+				open={open()}
+				onOpenChange={setOpen}
+				url={pending()?.url ?? ""}
+				disguised={pending()?.disguised}
+				platform={platform()}
+				onConfirm={({ trustHost: trust }) => {
+					const current = pending();
+
+					if (!current) return;
+					if (trust) trustHost(linkWarningHost(current.url));
+
+					openExternalUrl(current.url);
+				}}
+			/>
+		);
+	};
 
 	return { onExternalLink, LinkWarningOutlet };
 };

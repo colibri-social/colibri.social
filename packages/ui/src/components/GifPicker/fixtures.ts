@@ -21,11 +21,13 @@ const sizes: [number, number][] = [
 
 const fixtureGif = (index: number, prefix = "gif"): Gif => {
 	const [width, height] = sizes[index % sizes.length];
+
 	const src = paintImage(
 		width / 2,
 		height / 2,
 		palette[index % palette.length],
 	);
+
 	return {
 		id: `${prefix}-${index}`,
 		url: src,
@@ -36,10 +38,11 @@ const fixtureGif = (index: number, prefix = "gif"): Gif => {
 	};
 };
 
-export const fixtureGifs = (count: number, offset = 0, prefix = "gif") =>
-	Array.from({ length: count }, (_, index) =>
+export const fixtureGifs = (count: number, offset = 0, prefix = "gif") => {
+	return Array.from({ length: count }, (_, index) =>
 		fixtureGif(index + offset, prefix),
 	);
+};
 
 const fixtureCategories: GifCategory[] = [
 	"happy",
@@ -61,8 +64,9 @@ export type FakeGifSourceOptions = {
 	searchDelay?: (query: string) => number;
 };
 
-const wait = (ms: number) =>
-	new Promise<void>((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise<void>((resolve) => setTimeout(resolve, ms));
+};
 
 export const createFakeGifSource = (
 	options: FakeGifSourceOptions = {},
@@ -70,31 +74,40 @@ export const createFakeGifSource = (
 	const calls: string[] = [];
 	const pageSize = options.pageSize ?? 12;
 	const pages = options.pages ?? 3;
+
 	const page = (prefix: string, cursor?: string): GifPage => {
 		const index = cursor ? Number(cursor) : 0;
+
 		return {
 			gifs: fixtureGifs(pageSize, index * pageSize, prefix),
 			cursor: index + 1 < pages ? String(index + 1) : undefined,
 		};
 	};
+
 	return {
 		calls,
 		trending: async (cursor) => {
 			calls.push(`trending:${cursor ?? ""}`);
 			await wait(options.delay ?? 300);
+
 			if (options.fail?.trending) throw new Error("trending failed");
+
 			return page("gif", cursor);
 		},
 		search: async (query, cursor) => {
 			calls.push(`search:${query}:${cursor ?? ""}`);
 			await wait(options.searchDelay?.(query) ?? options.delay ?? 300);
+
 			if (options.fail?.search) throw new Error("search failed");
+
 			return page(query, cursor);
 		},
 		categories: async () => {
 			calls.push("categories");
 			await wait(options.delay ?? 300);
+
 			if (options.fail?.categories) throw new Error("categories failed");
+
 			return fixtureCategories;
 		},
 	};

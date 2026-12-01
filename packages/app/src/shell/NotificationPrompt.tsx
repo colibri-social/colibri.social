@@ -19,15 +19,20 @@ export const NotificationPrompt = (props: {
 	notifier: () => Promise<OsNotifier>;
 }) => {
 	const [supported, setSupported] = createSignal(false);
+
 	void props.notifier().then((notifier) => {
 		setSupported(notifier.kind !== "none");
 	});
 
-	const wants = () =>
-		supported() &&
-		!props.device.answered() &&
-		!props.device.enabled() &&
-		props.device.permission() === "default";
+	const wants = () => {
+		return (
+			supported() &&
+			!props.device.answered() &&
+			!props.device.enabled() &&
+			props.device.permission() === "default"
+		);
+	};
+
 	const open = queueBlockingDialog(wants);
 
 	return (
@@ -42,6 +47,7 @@ export const NotificationPrompt = (props: {
 			cancelLabel={NOTIFICATION_PROMPT_COPY.cancel}
 			onConfirm={async () => {
 				const result = await props.device.request();
+
 				if (result === "denied") toast(NOTIFICATION_PROMPT_COPY.denied);
 			}}
 		/>

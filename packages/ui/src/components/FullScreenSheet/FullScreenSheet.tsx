@@ -62,10 +62,12 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 	const [local] = splitProps(props, ["children"]);
 	const layers = createNestedLayers();
 	const guard = createDirtyGuard();
+
 	guard.register({
 		dirty: () => !!props.dirty,
 		description: () => props.discardDescription,
 	});
+
 	const description = createSlot(() => props.description);
 	const footer = createSlot(() => props.footer);
 	const [present, setPresent] = createSignal(props.open);
@@ -79,13 +81,17 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 	let startY = 0;
 	let samples: Sample[] = [];
 
-	const height = () => content?.getBoundingClientRect().height ?? 1;
+	const height = () => {
+		return content?.getBoundingClientRect().height ?? 1;
+	};
 
 	const paint = (next: number) => {
 		offset = next;
+
 		if (content) {
 			content.style.transform = next === 0 ? "" : `translate3d(0,${next}px,0)`;
 		}
+
 		if (overlay) {
 			overlay.style.opacity = String(Math.max(0, 1 - next / height()));
 		}
@@ -102,11 +108,15 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 		easing: string,
 	): Promise<void> => {
 		stopRunning();
+
 		if (!content || prefersReducedMotion()) {
 			paint(to);
+
 			return Promise.resolve();
 		}
+
 		const from = offset;
+
 		const animation = content.animate(
 			[
 				{ transform: `translate3d(0,${from}px,0)` },
@@ -114,6 +124,7 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 			],
 			{ duration: duration * motionScale(), easing, fill: "forwards" },
 		);
+
 		overlay?.animate(
 			[
 				{ opacity: Math.max(0, 1 - from / height()) },
@@ -121,15 +132,20 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 			],
 			{ duration: duration * motionScale(), easing, fill: "forwards" },
 		);
+
 		running = animation;
+
 		return animation.finished.then(
 			() => {
 				if (running !== animation) return;
+
 				paint(to);
 				animation.cancel();
+
 				overlay?.getAnimations().forEach((entry) => {
 					entry.cancel();
 				});
+
 				running = undefined;
 			},
 			() => undefined,
@@ -138,9 +154,13 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 
 	const enter = () => {
 		if (!content) return;
+
 		const size = height();
+
 		paint(size);
+
 		const { easing, duration } = springEasing(springs.sheet);
+
 		void animateTo(0, duration, easing);
 	};
 
@@ -148,16 +168,20 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 		const size = height();
 		const remaining = Math.max(0, size - offset);
 		const velocity = exitVelocity;
+
 		exitVelocity = 0;
+
 		if (velocity >= FLICK_VELOCITY) {
 			const duration = Math.min(
 				CLOSE_MAX_MS,
 				Math.max(CLOSE_MIN_MS, remaining / velocity),
 			);
+
 			await animateTo(size, duration, "linear");
 		} else {
 			await animateTo(size, CLOSE_MS, CLOSE_EASE);
 		}
+
 		setPresent(false);
 	};
 
@@ -176,9 +200,12 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 			(open) => {
 				if (open) {
 					setPresent(true);
+
 					return;
 				}
+
 				guard.keep();
+
 				if (present()) void exit();
 			},
 			{ defer: true },
@@ -188,6 +215,7 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 	const requestClose = (velocity = 0) => {
 		exitVelocity = velocity;
 		guard.attempt(() => props.onOpenChange(false));
+
 		queueMicrotask(() => {
 			if (props.open) {
 				exitVelocity = 0;
@@ -200,21 +228,28 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 		const recent = samples.filter(
 			(sample) => now - sample.t <= VELOCITY_WINDOW_MS,
 		);
+
 		const first = recent[0];
 		const last = recent[recent.length - 1];
+
 		if (!first || !last || first === last || last.t === first.t) return 0;
+
 		return (last.y - first.y) / (last.t - first.t);
 	};
 
 	const onGrabDown = (event: PointerEvent) => {
 		if (event.button !== 0 || !event.isPrimary) return;
+
 		const target = event.target as Element | null;
+
 		if (target?.closest("button, a, input, textarea, [role='button']")) return;
+
 		stopRunning();
 		dragging = true;
 		pointerId = event.pointerId;
 		startY = event.clientY - offset;
 		samples = [{ y: event.clientY, t: event.timeStamp }];
+
 		try {
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		} catch {}
@@ -222,30 +257,41 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 
 	const onGrabMove = (event: PointerEvent) => {
 		if (!dragging || event.pointerId !== pointerId) return;
+
 		samples.push({ y: event.clientY, t: event.timeStamp });
+
 		if (samples.length > 12) samples.shift();
+
 		const raw = event.clientY - startY;
+
 		paint(raw < 0 ? raw * 0.2 : raw);
 	};
 
 	const onGrabUp = (event: PointerEvent) => {
 		if (!dragging || event.pointerId !== pointerId) return;
+
 		dragging = false;
 		pointerId = undefined;
 		samples.push({ y: event.clientY, t: event.timeStamp });
+
 		const velocity = velocityOf(event.timeStamp);
+
 		const shouldClose =
 			offset > height() * SHEET_CLOSE_RATIO ||
 			(velocity >= FLICK_VELOCITY && offset > FLICK_MIN_DISTANCE);
+
 		if (shouldClose) {
 			requestClose(Math.max(velocity, FLICK_VELOCITY));
+
 			return;
 		}
+
 		void animateTo(0, SETTLE_MS, SETTLE_EASE);
 	};
 
 	const onGrabCancel = () => {
 		if (!dragging) return;
+
 		dragging = false;
 		pointerId = undefined;
 		void animateTo(0, SETTLE_MS, SETTLE_EASE);

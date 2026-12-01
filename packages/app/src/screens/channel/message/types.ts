@@ -35,37 +35,42 @@ export type ChatMessage = {
 
 export const isVisibleParent = (
 	parent: MessageParent | undefined,
-): parent is MessageView & { $type: string } =>
-	!!parent && "author" in parent && "text" in parent;
+): parent is MessageView & { $type: string } => {
+	return !!parent && "author" in parent && "text" in parent;
+};
 
 export const isDeletedParent = (
 	parent: MessageParent | undefined,
-): parent is DeletedMessageView & { $type: string } =>
-	!!parent && !isVisibleParent(parent);
+): parent is DeletedMessageView & { $type: string } => {
+	return !!parent && !isVisibleParent(parent);
+};
 
-export const authorGroupKey = (author: Pick<ProfileView, "did" | "bridge">) =>
-	author.bridge
+export const authorGroupKey = (author: Pick<ProfileView, "did" | "bridge">) => {
+	return author.bridge
 		? `${author.did} ${author.bridge.registration} ${author.bridge.remoteId}`
 		: author.did;
+};
 
 export const toChatMessage = (
 	view: MessageView,
 	options: { key?: string; thread?: ThreadView } = {},
-): ChatMessage => ({
-	key: options.key ?? view.rkey,
-	author: view.author.did,
-	groupKey: authorGroupKey(view.author),
-	timestamp: view.createdAt,
-	reply: !!view.parent,
-	forward: !!view.forward,
-	state: "sent",
-	rkey: view.rkey,
-	text: view.text,
-	facets: view.facets ?? [],
-	parent: view.parent,
-	view,
-	thread: options.thread,
-});
+): ChatMessage => {
+	return {
+		key: options.key ?? view.rkey,
+		author: view.author.did,
+		groupKey: authorGroupKey(view.author),
+		timestamp: view.createdAt,
+		reply: !!view.parent,
+		forward: !!view.forward,
+		state: "sent",
+		rkey: view.rkey,
+		text: view.text,
+		facets: view.facets ?? [],
+		parent: view.parent,
+		view,
+		thread: options.thread,
+	};
+};
 
 export const pendingChatMessage = (input: {
 	nonce: string;
@@ -76,26 +81,33 @@ export const pendingChatMessage = (input: {
 	createdAt?: string;
 	attachments?: AttachmentView[];
 	uploadProgress?: (number | undefined)[];
-}): ChatMessage => ({
-	key: input.nonce,
-	attachments: input.attachments,
-	uploadProgress: input.uploadProgress,
-	author: input.author,
-	timestamp: input.createdAt ?? new Date().toISOString(),
-	reply: !!input.parent,
-	state: "pending",
-	text: input.text,
-	facets: input.facets ?? [],
-	parent: input.parent
-		? { ...input.parent, $type: "social.colibri.beta.channel.defs#messageView" }
-		: undefined,
-});
+}): ChatMessage => {
+	return {
+		key: input.nonce,
+		attachments: input.attachments,
+		uploadProgress: input.uploadProgress,
+		author: input.author,
+		timestamp: input.createdAt ?? new Date().toISOString(),
+		reply: !!input.parent,
+		state: "pending",
+		text: input.text,
+		facets: input.facets ?? [],
+		parent: input.parent
+			? {
+					...input.parent,
+					$type: "social.colibri.beta.channel.defs#messageView",
+				}
+			: undefined,
+	};
+};
 
-export const failChatMessage = (message: ChatMessage): ChatMessage => ({
-	...message,
-	state: "failed",
-	failed: true,
-});
+export const failChatMessage = (message: ChatMessage): ChatMessage => {
+	return {
+		...message,
+		state: "failed",
+		failed: true,
+	};
+};
 
 export const editValueOf = (message: ChatMessage) => {
 	const value = toTextValue(message.text, message.facets);
@@ -106,5 +118,6 @@ export const editValueOf = (message: ChatMessage) => {
 		: value;
 };
 
-export const isHiddenMessage = (message: Pick<MessageView, "labels">) =>
-	message.labels.some((label) => label.val === "hidden");
+export const isHiddenMessage = (message: Pick<MessageView, "labels">) => {
+	return message.labels.some((label) => label.val === "hidden");
+};

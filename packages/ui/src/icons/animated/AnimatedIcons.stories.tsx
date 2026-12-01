@@ -23,14 +23,19 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const Cell = (props: { label: string; children: JSX.Element }) => (
-	<div class="flex w-28 flex-col items-center gap-2">
-		{props.children}
-		<span class="text-center text-xs text-muted-foreground">{props.label}</span>
-	</div>
-);
+const Cell = (props: { label: string; children: JSX.Element }) => {
+	return (
+		<div class="flex w-28 flex-col items-center gap-2">
+			{props.children}
+			<span class="text-center text-xs text-muted-foreground">
+				{props.label}
+			</span>
+		</div>
+	);
+};
 
 export const HoverAndPress: Story = {
 	render: () => (
@@ -95,16 +100,21 @@ HoverAndPress.play = async ({ canvasElement }) => {
 	const button = within(canvasElement).getByRole("button", {
 		name: "Settings",
 	});
+
 	const icon = button.querySelector("[data-animated-icon]")!;
 	const seen: boolean[] = [];
+
 	const observer = new MutationObserver(() => {
 		seen.push(icon.hasAttribute("data-hover"));
 	});
+
 	observer.observe(icon, { attributes: true, attributeFilter: ["data-hover"] });
+
 	try {
 		await userEvent.hover(button);
 		await waitFor(() => expect(seen).toContain(true), { timeout: 3000 });
 		await userEvent.unhover(button);
+
 		await waitFor(() => expect(icon).not.toHaveAttribute("data-hover"), {
 			timeout: 3000,
 		});
@@ -168,15 +178,20 @@ export const StateChanges: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Mute" }));
+
 		const icon = canvasElement.querySelector(
 			'[data-animated-icon="microphone"]',
 		)!;
+
 		await expect(icon.querySelector("[data-slashed]")).toHaveAttribute(
 			"data-slashed",
 			"on",
 		);
+
 		const slash = icon.querySelector("[data-slash]:not(mask [data-slash])")!;
+
 		await waitFor(() =>
 			expect(getComputedStyle(slash).strokeDashoffset).toBe("0px"),
 		);
@@ -186,6 +201,7 @@ export const StateChanges: Story = {
 export const Attention: Story = {
 	render: () => {
 		const handles: Record<string, AnimatedIconHandle> = {};
+
 		const effects = [
 			{
 				id: "bell",
@@ -212,6 +228,7 @@ export const Attention: Story = {
 				),
 			},
 		];
+
 		return (
 			<div class="flex flex-wrap gap-6">
 				<For each={effects}>
@@ -239,6 +256,7 @@ export const Attention: Story = {
 export const Ambient: Story = {
 	render: () => {
 		const [on, setOn] = createSignal(true);
+
 		return (
 			<div class="flex flex-col gap-4">
 				<div class="flex flex-wrap gap-6">

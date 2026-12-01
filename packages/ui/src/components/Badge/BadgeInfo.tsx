@@ -11,16 +11,18 @@ export type BadgeInfoProps = {
 	children: JSX.Element;
 };
 
-const BadgeInfoBody = (props: { name: string; description?: string }) => (
-	<span class="flex flex-col gap-0.5 text-left">
-		<span class="text-xs font-bold text-foreground">{props.name}</span>
-		<Show when={props.description}>
-			<span class="text-xs font-medium text-muted-foreground">
-				{props.description}
-			</span>
-		</Show>
-	</span>
-);
+const BadgeInfoBody = (props: { name: string; description?: string }) => {
+	return (
+		<span class="flex flex-col gap-0.5 text-left">
+			<span class="text-xs font-bold text-foreground">{props.name}</span>
+			<Show when={props.description}>
+				<span class="text-xs font-medium text-muted-foreground">
+					{props.description}
+				</span>
+			</Show>
+		</span>
+	);
+};
 
 export const BadgeInfo = (props: BadgeInfoProps) => {
 	const [popoverOpen, setPopoverOpen] = createSignal(false);
@@ -34,14 +36,20 @@ export const BadgeInfo = (props: BadgeInfoProps) => {
 
 	const onClick = (event: MouseEvent) => {
 		event.stopPropagation();
+
 		const fromMouse = pointerType === "mouse" && event.detail > 0;
+
 		pointerType = undefined;
+
 		if (fromMouse) return;
+
 		if (closedByTriggerPress) {
 			closedByTriggerPress = false;
 			setPopoverOpen(false);
+
 			return;
 		}
+
 		setPopoverOpen((open) => !open);
 	};
 

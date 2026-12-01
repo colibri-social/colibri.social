@@ -20,6 +20,7 @@ const until = async (check: () => boolean, timeout = 8000) => {
 
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
@@ -42,6 +43,7 @@ const mount = async (options: {
 	prepare?: (source: Source) => void;
 }) => {
 	setLatency(0);
+
 	await page.viewport(
 		options.desktop ? 1440 : 402,
 		options.desktop ? 900 : 874,
@@ -96,15 +98,19 @@ describe("no Spaces", () => {
 		await expect
 			.element(page.getByRole("heading", { name: TITLE }))
 			.toBeVisible();
+
 		expect(host.querySelector("[data-shell-main]")?.textContent).toContain(
 			TITLE,
 		);
+
 		expect(sidebar(host)?.hidden).toBe(true);
 		expect(host.textContent).not.toContain("No channel open");
 		await expect.element(screenButton("Create a Space")).toBeVisible();
+
 		await expect
 			.element(page.getByRole("region", { name: "Your account" }))
 			.toBeVisible();
+
 		expect(screenButton("Discover Spaces").elements().length).toBe(
 			DISCOVERY_ENABLED ? 1 : 0,
 		);
@@ -118,6 +124,7 @@ describe("no Spaces", () => {
 
 	it("keeps the channel list while Spaces are loading on desktop", async () => {
 		let resolve: ((list: CommunityView[]) => void) | undefined;
+
 		const { host, store } = await mount({
 			desktop: true,
 			prepare: (source) => {
@@ -133,9 +140,11 @@ describe("no Spaces", () => {
 		expect(sidebar(host)?.hidden).toBe(false);
 		expect(host.textContent).not.toContain(TITLE);
 		resolve?.([]);
+
 		await expect
 			.element(page.getByRole("heading", { name: TITLE }))
 			.toBeVisible();
+
 		expect(sidebar(host)?.hidden).toBe(true);
 	});
 
@@ -151,6 +160,7 @@ describe("no Spaces", () => {
 		await expect
 			.element(page.getByRole("heading", { name: "Your Spaces didn't load" }))
 			.toBeVisible();
+
 		expect(sidebar(host)?.hidden).toBe(false);
 		expect(host.textContent).not.toContain(TITLE);
 	});
@@ -161,6 +171,7 @@ describe("no Spaces", () => {
 		await expect
 			.element(page.getByRole("heading", { name: TITLE }))
 			.toBeVisible();
+
 		expect(host.querySelector("[data-scroll-y]")?.textContent).toContain(TITLE);
 		await userEvent.click(screenButton("Create a Space"));
 		await expect.poll(() => location.pathname).toBe("/app/new");

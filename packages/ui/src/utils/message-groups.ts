@@ -24,14 +24,17 @@ export type GroupMessagesOptions = {
 	windowMs?: number;
 };
 
-const timeOf = (value: TimeInput) =>
-	value instanceof Date ? value.getTime() : new Date(value).getTime();
+const timeOf = (value: TimeInput) => {
+	return value instanceof Date ? value.getTime() : new Date(value).getTime();
+};
 
-const groupKeyOf = (message: GroupableMessage) =>
-	message.groupKey ?? message.author;
+const groupKeyOf = (message: GroupableMessage) => {
+	return message.groupKey ?? message.author;
+};
 
-const breaksGroup = (message: GroupableMessage) =>
-	!!message.failed || !!message.system;
+const breaksGroup = (message: GroupableMessage) => {
+	return !!message.failed || !!message.system;
+};
 
 const joins = (
 	previous: GroupableMessage | undefined,
@@ -41,11 +44,15 @@ const joins = (
 	if (!previous) return false;
 	if (groupKeyOf(previous) !== groupKeyOf(current)) return false;
 	if (!isSameDay(previous.timestamp, current.timestamp)) return false;
+
 	if (
 		Math.abs(timeOf(current.timestamp) - timeOf(previous.timestamp)) >= windowMs
-	)
+	) {
 		return false;
+	}
+
 	if (breaksGroup(previous) || breaksGroup(current)) return false;
+
 	return true;
 };
 
@@ -54,10 +61,12 @@ export const groupMessages = <T extends GroupableMessage>(
 	options: GroupMessagesOptions = {},
 ): GroupedMessage<T>[] => {
 	const windowMs = options.windowMs ?? MESSAGE_GROUP_WINDOW_MS;
+
 	return messages.map((message, index) => {
 		const previous = messages[index - 1];
 		const next = messages[index + 1];
 		const sameRun = joins(previous, message, windowMs);
+
 		return {
 			message,
 			continuation: sameRun && !message.reply && !message.forward,

@@ -19,26 +19,34 @@ interface FenceRegion {
 
 const fenceRun = (line: string): FenceRun | null => {
 	const indent = line.length - line.trimStart().length;
+
 	if (indent > MAX_FENCE_INDENT) return null;
 
 	const rest = line.slice(indent);
 	const char = rest[0];
+
 	if (char !== "`" && char !== "~") return null;
 
 	let length = 0;
+
 	while (rest[length] === char) length++;
+
 	if (length < MIN_FENCE_LENGTH) return null;
 
 	return { char, length, info: rest.slice(length) };
 };
 
-const opensFence = (run: FenceRun): boolean =>
-	run.char === "~" || !run.info.includes("`");
+const opensFence = (run: FenceRun): boolean => {
+	return run.char === "~" || !run.info.includes("`");
+};
 
-const closesFence = (run: FenceRun, opening: FenceRun): boolean =>
-	run.char === opening.char &&
-	run.length >= opening.length &&
-	run.info.trim() === "";
+const closesFence = (run: FenceRun, opening: FenceRun): boolean => {
+	return (
+		run.char === opening.char &&
+		run.length >= opening.length &&
+		run.info.trim() === ""
+	);
+};
 
 const fenceRegions = (text: string): FenceRegion[] => {
 	const regions: FenceRegion[] = [];
@@ -60,6 +68,7 @@ const fenceRegions = (text: string): FenceRegion[] => {
 		}
 
 		if (nextBreak === -1) break;
+
 		lineStart = nextBreak + 1;
 	}
 
@@ -70,9 +79,12 @@ const fenceRegions = (text: string): FenceRegion[] => {
 	return regions;
 };
 
-const inFenceRegion = (region: FenceRegion, index: number): boolean =>
-	index >= region.start &&
-	(region.unclosed ? index <= region.end : index < region.end);
+const inFenceRegion = (region: FenceRegion, index: number): boolean => {
+	return (
+		index >= region.start &&
+		(region.unclosed ? index <= region.end : index < region.end)
+	);
+};
 
 export const codeContextAt = (
 	text: string,
@@ -84,8 +96,10 @@ export const codeContextAt = (
 
 	for (const token of tokenizeMarkdown(text)) {
 		if (token.kind !== "code") continue;
+
 		const start = token.markers[0][0];
 		const end = (token.markers[1] ?? token.markers[0])[1];
+
 		if (index > start && index < end) return "code";
 	}
 

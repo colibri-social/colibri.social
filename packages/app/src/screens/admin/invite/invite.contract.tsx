@@ -36,29 +36,44 @@ export const invite = defineContract({
 		const stack = useStack();
 		const admin = useAdminSpace(args.space);
 		const { data, community, can } = admin;
-		const isNew = () => !args.id || args.id === NEW_ENTRY;
+
+		const isNew = () => {
+			return !args.id || args.id === NEW_ENTRY;
+		};
+
 		const [settings, setSettings] = createSignal<InviteSettingsValue>(
 			DEFAULT_INVITE_SETTINGS,
 		);
+
 		const [generating, setGenerating] = createSignal(false);
 		const [error, setError] = createSignal<string>();
 		const [created, setCreated] = createSignal<InvitationView>();
+
 		const existing = createMemo(() => {
 			if (isNew()) return undefined;
+
 			const current = community();
+
 			if (!current) return undefined;
+
 			return data.access
 				.invitations(current.did)
 				.value()
 				?.find((entry) => entry.code === args.id);
 		});
+
 		const loadingExisting = () => {
 			const current = community();
+
 			return (
 				!isNew() && !!current && !data.access.invitations(current.did).value()
 			);
 		};
-		const shown = () => created() ?? existing();
+
+		const shown = () => {
+			return created() ?? existing();
+		};
+
 		useUnsavedChanges({
 			depth: () =>
 				stack
@@ -77,16 +92,21 @@ export const invite = defineContract({
 				JSON.stringify(settings()) !== JSON.stringify(DEFAULT_INVITE_SETTINGS),
 			description: () => "This invite link won't be created.",
 		});
+
 		const generate = async () => {
 			const current = community();
+
 			if (!current || generating()) return;
+
 			setGenerating(true);
 			setError(undefined);
+
 			try {
 				const next = await data.access.createInvitation({
 					community: current.did,
 					...inviteRequestFrom(settings()),
 				});
+
 				setCreated(next);
 			} catch {
 				setError(INVITE_COPY.error);
@@ -94,6 +114,7 @@ export const invite = defineContract({
 				setGenerating(false);
 			}
 		};
+
 		return {
 			...admin,
 			back: () => stack.pop(),
@@ -111,6 +132,7 @@ export const invite = defineContract({
 			loadingExisting,
 			url: () => {
 				const current = shown();
+
 				return current ? inviteUrl(current.code, community()?.did) : "";
 			},
 		};

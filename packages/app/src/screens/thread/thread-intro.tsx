@@ -42,39 +42,50 @@ type StoredAnchor = ThreadView["anchorMessage"];
 const anchorChat = (
 	chat: ChatContextValue,
 	react: ChatContextValue["onReact"],
-): ChatContextValue =>
-	Object.create(chat, {
+): ChatContextValue => {
+	return Object.create(chat, {
 		onReact: { value: react },
 		onJumpTo: { value: () => {} },
 		onStartThread: { value: undefined },
 		selection: { value: undefined },
 	});
+};
 
 export const ThreadIntro = (props: { thread: ThreadView }) => {
 	const data = useData();
+
 	const chat = anchorChat(useChat(), (message, emoji, add) => {
-		if (message.rkey)
+		if (message.rkey) {
 			void data
 				.channel(props.thread.anchor?.space ?? props.thread.channel)
 				.react(message.rkey, emoji, add);
+		}
 	});
+
 	const anchorKey = createMemo(() => {
 		const anchor = props.thread.anchor;
+
 		return anchor
 			? `${props.thread.space} ${anchor.space} ${anchor.did} ${anchor.rkey}`
 			: undefined;
 	});
+
 	const [fetched, setFetched] = createSignal<StoredAnchor>();
 	const [refreshed, setRefreshed] = createSignal<StoredAnchor>();
+
 	createEffect(
 		on(anchorKey, (key) => {
 			setFetched(undefined);
 			setRefreshed(undefined);
+
 			if (!key) return;
+
 			let current = true;
+
 			onCleanup(() => {
 				current = false;
 			});
+
 			data.threads.anchorMessage(untrack(() => props.thread)).then(
 				(message) => {
 					if (current) setFetched(() => message);
@@ -87,8 +98,10 @@ export const ThreadIntro = (props: { thread: ThreadView }) => {
 			);
 		}),
 	);
+
 	const anchorView = createMemo<MessageView | undefined>(() => {
 		const anchor = props.thread.anchor;
+
 		const live = anchor
 			? data
 					.channel(anchor.space)
@@ -98,41 +111,56 @@ export const ThreadIntro = (props: { thread: ThreadView }) => {
 							message.rkey === anchor.rkey && message.author.did === anchor.did,
 					)
 			: undefined;
+
 		if (live) return live;
+
 		const stored = (refreshed() ?? props.thread.anchorMessage ?? fetched()) as
 			| MessageParent
 			| undefined;
+
 		return isVisibleParent(stored) ? stored : undefined;
 	});
+
 	const liveFeed = () => {
 		const anchor = props.thread.anchor;
+
 		if (!anchor) return undefined;
+
 		const feed = data.channel(anchor.space);
+
 		const held = untrack(feed.messages).some(
 			(message) =>
 				message.rkey === anchor.rkey && message.author.did === anchor.did,
 		);
+
 		return held ? feed : undefined;
 	};
+
 	const liveLinks = createMediaLinkRefresher({
 		feed: liveFeed,
 		listMessages: (params) => data.source.listMessages(params),
 	});
+
 	const links = createAnchorLinkRefresher({
 		live: () => (liveFeed() ? liveLinks : undefined),
 		reload: async () => {
 			const full = await data.source.getThread(props.thread.space);
+
 			if (full.anchorMessage) setRefreshed(() => full.anchorMessage);
 		},
 		current: () => untrack(anchorView),
 	});
+
 	const entry = createMemo<MessageListEntry<ChatMessage> | undefined>(() => {
 		const view = anchorView();
+
 		if (!view) return undefined;
+
 		const message: ChatMessage = {
 			...toChatMessage(view, { key: `${ANCHOR_KEY_PREFIX}${view.rkey}` }),
 			anchor: true,
 		};
+
 		return {
 			message,
 			key: message.key,
@@ -145,6 +173,7 @@ export const ThreadIntro = (props: { thread: ThreadView }) => {
 			last: true,
 		};
 	});
+
 	return (
 		<Show
 			when={entry()}

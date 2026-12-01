@@ -140,10 +140,14 @@ const RichTextContext = createContext<RichTextResolvers>({});
 
 export const RichTextProvider = (
 	props: ParentProps<{ value: RichTextResolvers }>,
-) => (
-	<RichTextContext.Provider value={props.value}>
-		{props.children}
-	</RichTextContext.Provider>
-);
+) => {
+	return (
+		<RichTextContext.Provider value={props.value}>
+			{props.children}
+		</RichTextContext.Provider>
+	);
+};
 
-export const useRichText = () => useContext(RichTextContext);
+export const useRichText = () => {
+	return useContext(RichTextContext);
+};

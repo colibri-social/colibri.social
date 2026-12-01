@@ -21,10 +21,12 @@ export default function EmojiPackPage(_props: { platform: Platform }) {
 	const nav = useSettingsNav();
 	const owner = ownEmoji(data);
 	const target = editingPack();
+
 	const done = () => {
 		setEditingPack(undefined);
 		nav.back();
 	};
+
 	const editor = createPackEditor(owner, {
 		packId: () => target,
 		onCreated: done,

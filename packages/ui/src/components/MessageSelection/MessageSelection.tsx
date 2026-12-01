@@ -19,7 +19,11 @@ export type MessageSelectFrameProps = {
 
 export const MessageSelectFrame = (props: MessageSelectFrameProps) => {
 	const haptics = useHaptics();
-	const selected = () => props.selecting && props.selected;
+
+	const selected = () => {
+		return props.selecting && props.selected;
+	};
+
 	return (
 		<div
 			data-message-select=""
@@ -69,8 +73,9 @@ export const MessageSelectFrame = (props: MessageSelectFrameProps) => {
 	);
 };
 
-export const selectionCountLabel = (count: number) =>
-	count === 1 ? "1 message selected" : `${count} messages selected`;
+export const selectionCountLabel = (count: number) => {
+	return count === 1 ? "1 message selected" : `${count} messages selected`;
+};
 
 export type MessageSelectionBarProps = {
 	count: number;
@@ -82,40 +87,42 @@ export type MessageSelectionBarProps = {
 	class?: string;
 };
 
-export const MessageSelectionBar = (props: MessageSelectionBarProps) => (
-	<div
-		role="toolbar"
-		aria-label="Selected messages"
-		data-message-selection-bar=""
-		class={cx(
-			"flex w-full min-w-0 items-center gap-2 border-0 border-t border-solid border-border bg-card px-3 py-2",
-			props.safeBottom && "px-safe-offset-3 pb-safe-offset-2",
-			props.class,
-		)}
-	>
-		<IconButton
-			variant="ghost"
-			size="md"
-			label="Cancel selection"
-			icon={<CloseIcon />}
-			onClick={() => props.onCancel()}
-		/>
-		<span
-			aria-live="polite"
-			class="min-w-0 flex-1 truncate text-sm font-medium tabular-nums"
+export const MessageSelectionBar = (props: MessageSelectionBarProps) => {
+	return (
+		<div
+			role="toolbar"
+			aria-label="Selected messages"
+			data-message-selection-bar=""
+			class={cx(
+				"flex w-full min-w-0 items-center gap-2 border-0 border-t border-solid border-border bg-card px-3 py-2",
+				props.safeBottom && "px-safe-offset-3 pb-safe-offset-2",
+				props.class,
+			)}
 		>
-			{selectionCountLabel(props.count)}
-		</span>
-		<Button
-			icon={<ArrowRightIcon />}
-			disabled={props.count === 0}
-			loading={props.busy}
-			onClick={() => props.onMove()}
-		>
-			{props.moveLabel ?? "Move to"}
-		</Button>
-	</div>
-);
+			<IconButton
+				variant="ghost"
+				size="md"
+				label="Cancel selection"
+				icon={<CloseIcon />}
+				onClick={() => props.onCancel()}
+			/>
+			<span
+				aria-live="polite"
+				class="min-w-0 flex-1 truncate text-sm font-medium tabular-nums"
+			>
+				{selectionCountLabel(props.count)}
+			</span>
+			<Button
+				icon={<ArrowRightIcon />}
+				disabled={props.count === 0}
+				loading={props.busy}
+				onClick={() => props.onMove()}
+			>
+				{props.moveLabel ?? "Move to"}
+			</Button>
+		</div>
+	);
+};
 
 export type MovedFromLineProps = {
 	name: string;
@@ -123,35 +130,37 @@ export type MovedFromLineProps = {
 	class?: string;
 };
 
-export const MovedFromLine = (props: MovedFromLineProps) => (
-	<Show
-		when={props.onOpen}
-		fallback={
-			<span
-				data-moved-from=""
-				class={cx(
-					"flex min-w-0 items-center gap-1 text-xs text-muted-foreground [&>svg]:size-3 [&>svg]:shrink-0",
-					props.class,
-				)}
-			>
-				<ArrowRightIcon />
-				<span class="min-w-0 truncate">{`Moved from ${props.name}`}</span>
-			</span>
-		}
-	>
-		{(onOpen) => (
-			<button
-				type="button"
-				data-moved-from=""
-				onClick={() => onOpen()()}
-				class={cx(
-					"flex max-w-full min-w-0 cursor-pointer items-center gap-1 self-start rounded-badge border-0 bg-transparent p-0 text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-ring [&>svg]:size-3 [&>svg]:shrink-0",
-					props.class,
-				)}
-			>
-				<ArrowRightIcon />
-				<span class="min-w-0 truncate">{`Moved from ${props.name}`}</span>
-			</button>
-		)}
-	</Show>
-);
+export const MovedFromLine = (props: MovedFromLineProps) => {
+	return (
+		<Show
+			when={props.onOpen}
+			fallback={
+				<span
+					data-moved-from=""
+					class={cx(
+						"flex min-w-0 items-center gap-1 text-xs text-muted-foreground [&>svg]:size-3 [&>svg]:shrink-0",
+						props.class,
+					)}
+				>
+					<ArrowRightIcon />
+					<span class="min-w-0 truncate">{`Moved from ${props.name}`}</span>
+				</span>
+			}
+		>
+			{(onOpen) => (
+				<button
+					type="button"
+					data-moved-from=""
+					onClick={() => onOpen()()}
+					class={cx(
+						"flex max-w-full min-w-0 cursor-pointer items-center gap-1 self-start rounded-badge border-0 bg-transparent p-0 text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-ring [&>svg]:size-3 [&>svg]:shrink-0",
+						props.class,
+					)}
+				>
+					<ArrowRightIcon />
+					<span class="min-w-0 truncate">{`Moved from ${props.name}`}</span>
+				</button>
+			)}
+		</Show>
+	);
+};

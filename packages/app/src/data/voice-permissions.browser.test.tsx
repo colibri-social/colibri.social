@@ -26,8 +26,10 @@ afterEach(() => {
 
 const setup = async () => {
 	setLatency(0);
+
 	const source = createMockSource({ live: false });
 	const store = createRoot(() => createDataStore(source));
+
 	setVoiceConnectionMonitor(
 		createMockVoiceConnection(source.world, {
 			connectMs: 0,
@@ -35,27 +37,38 @@ const setup = async () => {
 			grantMs: 40,
 		}),
 	);
+
 	const notices: VoiceNoticeKey[] = [];
+
 	setVoiceNotifier((key) => notices.push(key));
 	await vi.waitFor(() => expect(store.communities.value()).toBeDefined());
+
 	const community = store.communities
 		.value()
 		?.find((entry) => entry.did === OWLS);
+
 	if (!community) throw new Error("the owls Space is missing");
+
 	const space = store.space(community);
+
 	await vi.waitFor(() => {
 		expect(space.channels.value()).toBeDefined();
 		expect(space.categories.value()).toBeDefined();
 	});
-	const bySkey = (skey: string) =>
-		space.channels
+
+	const bySkey = (skey: string) => {
+		return space.channels
 			.value()
 			?.find((entry) => skeyOf(entry.space) === skey) as ChannelView;
-	const voiceRow = () =>
-		(
+	};
+
+	const voiceRow = () => {
+		return (
 			space.categories.value()?.find((entry) => entry.rkey === "voice")
 				?.channels ?? []
 		).map((entry) => skeyOf(entry.space));
+	};
+
 	return { store, community, space, bySkey, voiceRow, notices };
 };
 
@@ -77,9 +90,11 @@ describe("voice permissions against the mock", () => {
 	it("shows a moved-into hidden channel in place until the call ends", async () => {
 		const { store, community, space, bySkey, voiceRow, notices } =
 			await setup();
+
 		expect(voiceRow()).not.toContain("critique-booth");
 
 		voice.join({ space: "owls", channel: bySkey("waiting-room").space });
+
 		await vi.waitFor(() =>
 			expect(skeyOf(voice.current()?.channel ?? "")).toBe("critique-booth"),
 		);
@@ -90,10 +105,13 @@ describe("voice permissions against the mock", () => {
 			"waiting-room",
 			"critique-booth",
 		]);
+
 		const booth = bySkey("critique-booth");
+
 		expect(space.channelBySlug(channelSlug(booth))?.name).toBe(
 			"Critique booth",
 		);
+
 		expect(space.isGuestChannel(booth.space)).toBe(true);
 		expect(voiceChatAvailable(store, community, booth)).toBe(false);
 		expect(voice.listenDenied()).toBe(true);
@@ -115,8 +133,10 @@ describe("permission changes mid-call", () => {
 		const [permissions, setPermissions] = createSignal<VoicePermissions>(
 			new Set(["voice.speak", "voice.listen", "voice.camera", "voice.chat"]),
 		);
+
 		const notices: VoiceNoticeKey[] = [];
 		const sent: unknown[] = [];
+
 		const { controller, connect, dispose } = createRoot((dispose) => ({
 			...createVoice(
 				() => {},
@@ -125,6 +145,7 @@ describe("permission changes mid-call", () => {
 			),
 			dispose,
 		}));
+
 		connect({
 			communities: { value: () => [], loading: () => false },
 			viewer: { did: "did:plc:viewer", handle: "viewer.test" },
@@ -133,9 +154,11 @@ describe("permission changes mid-call", () => {
 			isSpeaking: () => false,
 			setVoice: async (state: unknown) => {
 				sent.push(state);
+
 				return { onlineState: "online" };
 			},
 		} as unknown as Parameters<typeof connect>[0]);
+
 		const lounge = `at://${OWLS}/space/social.colibri.beta.channel.voice/lounge`;
 
 		controller.join({ space: "owls", channel: lounge });

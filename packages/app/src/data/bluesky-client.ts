@@ -79,31 +79,40 @@ const DEFAULT_BLUESKY_CLIENT_PREFERENCE: BlueskyClientPreference = {
 
 export const normalizeBskyClientBase = (input: string): string | null => {
 	const trimmed = input.trim().toLowerCase();
+
 	if (trimmed.length === 0) return null;
+
 	try {
 		const { hostname } = new URL(
 			/^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`,
 		);
+
 		return hostname.includes(".") ? hostname : null;
 	} catch {
 		return null;
 	}
 };
 
-export const isKnownBlueskyClientID = (id: unknown): id is BlueskyClientID =>
-	typeof id === "string" && BSKY_CLIENT_OPTIONS.some((x) => x.id === id);
+export const isKnownBlueskyClientID = (id: unknown): id is BlueskyClientID => {
+	return typeof id === "string" && BSKY_CLIENT_OPTIONS.some((x) => x.id === id);
+};
 
-const accentColorOf = (color: string | Array<string>): string =>
-	typeof color === "string" ? color : color[Math.floor(color.length / 2)];
+const accentColorOf = (color: string | Array<string>): string => {
+	return typeof color === "string"
+		? color
+		: color[Math.floor(color.length / 2)];
+};
 
 const resolveAlternative = (
 	alternative: BlueskyAlternative,
-): ResolvedBlueskyClient => ({
-	id: alternative.id,
-	name: alternative.name,
-	base: alternative.base,
-	accentColor: accentColorOf(alternative.color),
-});
+): ResolvedBlueskyClient => {
+	return {
+		id: alternative.id,
+		name: alternative.name,
+		base: alternative.base,
+		accentColor: accentColorOf(alternative.color),
+	};
+};
 
 const blueskyAlternative = BSKY_ALTERNATIVES.find((x) => x.id === "bluesky");
 
@@ -116,7 +125,9 @@ export const resolveBlueskyClient = (
 ): ResolvedBlueskyClient => {
 	if (preference.preferredBlueskyClient === "custom") {
 		const base = normalizeBskyClientBase(preference.customBlueskyClientBase);
+
 		if (!base) return DEFAULT_BLUESKY_CLIENT;
+
 		return {
 			id: "custom",
 			name: base,
@@ -124,21 +135,26 @@ export const resolveBlueskyClient = (
 			accentColor: accentColorOf(CUSTOM_BLUESKY_CLIENT.color),
 		};
 	}
+
 	const alternative = BSKY_ALTERNATIVES.find(
 		(x) => x.id === preference.preferredBlueskyClient,
 	);
+
 	return alternative ? resolveAlternative(alternative) : DEFAULT_BLUESKY_CLIENT;
 };
 
 export const buildBskyProfileUrl = (
 	client: ResolvedBlueskyClient,
 	identifier: string,
-): string => `https://${client.base}/profile/${identifier}`;
+): string => {
+	return `https://${client.base}/profile/${identifier}`;
+};
 
 export const blueskyClientOf = (
 	preferences: Pick<PreferenceStore, "client">,
 ): ResolvedBlueskyClient => {
 	const client = preferences.client();
+
 	return resolveBlueskyClient({
 		preferredBlueskyClient: isKnownBlueskyClientID(client.blueskyClient)
 			? client.blueskyClient
@@ -151,13 +167,14 @@ export const setBlueskyClient = (
 	preferences: Pick<PreferenceStore, "setClient">,
 	client: BlueskyClientID,
 	customBase?: string,
-) =>
-	preferences.setClient({
+) => {
+	return preferences.setClient({
 		blueskyClient: client,
 		...(customBase === undefined
 			? {}
 			: { customBlueskyClientBase: normalizeBskyClientBase(customBase) ?? "" }),
 	});
+};
 
 const BLUESKY_HOSTS = new Set(BSKY_ALTERNATIVES.map((entry) => entry.base));
 
@@ -166,19 +183,27 @@ export const rewriteBskyUrl = (
 	client: Pick<ResolvedBlueskyClient, "base">,
 ): string => {
 	let url: URL;
+
 	try {
 		url = new URL(uri);
 	} catch {
 		return uri;
 	}
+
 	if (url.protocol !== "https:" && url.protocol !== "http:") return uri;
-	if (!BLUESKY_HOSTS.has(url.hostname) || url.hostname === client.base)
+
+	if (!BLUESKY_HOSTS.has(url.hostname) || url.hostname === client.base) {
 		return uri;
+	}
+
 	url.hostname = client.base;
+
 	return url.toString();
 };
 
-export const blueskyUrlRewriter =
-	(preferences: Pick<PreferenceStore, "client">) =>
-	(uri: string): string =>
+export const blueskyUrlRewriter = (
+	preferences: Pick<PreferenceStore, "client">,
+) => {
+	return (uri: string): string =>
 		rewriteBskyUrl(uri, blueskyClientOf(preferences));
+};

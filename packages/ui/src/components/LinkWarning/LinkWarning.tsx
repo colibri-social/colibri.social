@@ -23,17 +23,20 @@ export const linkWarningHost = (url: string) => {
 	}
 };
 
-const UrlPreview = (props: { url: string }) => (
-	<p
-		data-link-warning-url=""
-		class="m-0 rounded-control border border-border bg-secondary px-3 py-2.5 text-sm break-all text-foreground select-text"
-	>
-		{props.url}
-	</p>
-);
+const UrlPreview = (props: { url: string }) => {
+	return (
+		<p
+			data-link-warning-url=""
+			class="m-0 rounded-control border border-border bg-secondary px-3 py-2.5 text-sm break-all text-foreground select-text"
+		>
+			{props.url}
+		</p>
+	);
+};
 
 export const LinkWarning = (props: LinkWarningProps) => {
 	const [trust, setTrust] = createSignal(false);
+
 	createEffect(
 		on(
 			() => props.open,
@@ -42,44 +45,53 @@ export const LinkWarning = (props: LinkWarningProps) => {
 			},
 		),
 	);
-	const host = () => linkWarningHost(props.url);
-	const description = () =>
-		props.disguised
+
+	const host = () => {
+		return linkWarningHost(props.url);
+	};
+
+	const description = () => {
+		return props.disguised
 			? "The link text shows a different address than where it goes. Check the real address before you continue."
 			: "This link takes you to a site outside of Colibri. Check that you trust it before you continue.";
+	};
 
 	const confirm = () => {
 		props.onConfirm({ trustHost: trust() });
 		props.onOpenChange(false);
 	};
 
-	const body = (): JSX.Element => (
-		<div data-link-warning="" class="flex flex-col gap-4">
-			<UrlPreview url={props.url} />
-			<Show when={host()}>
-				<Checkbox
-					checked={trust()}
-					onChange={setTrust}
-					label={`Always trust ${host()}`}
-				/>
-			</Show>
-		</div>
-	);
+	const body = (): JSX.Element => {
+		return (
+			<div data-link-warning="" class="flex flex-col gap-4">
+				<UrlPreview url={props.url} />
+				<Show when={host()}>
+					<Checkbox
+						checked={trust()}
+						onChange={setTrust}
+						label={`Always trust ${host()}`}
+					/>
+				</Show>
+			</div>
+		);
+	};
 
-	const actions = (block: boolean): JSX.Element => (
-		<>
-			<Button
-				variant="secondary"
-				block={block}
-				onClick={() => props.onOpenChange(false)}
-			>
-				Cancel
-			</Button>
-			<Button block={block} onClick={confirm}>
-				Open link
-			</Button>
-		</>
-	);
+	const actions = (block: boolean): JSX.Element => {
+		return (
+			<>
+				<Button
+					variant="secondary"
+					block={block}
+					onClick={() => props.onOpenChange(false)}
+				>
+					Cancel
+				</Button>
+				<Button block={block} onClick={confirm}>
+					Open link
+				</Button>
+			</>
+		);
+	};
 
 	return (
 		<Show

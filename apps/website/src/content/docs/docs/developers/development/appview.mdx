@@ -37,7 +37,7 @@ The workspace needs Node.js `>=24.22.3` and pnpm `12.21.0`. Run `corepack enable
    | `PUBLIC_URL` | Where this AppView is reachable. The PDS of a Space calls back here on every credential mint, and delivers space notifications here. |
    | `SIGNING_KEY` | A secp256k1 private key, published in the DID document. |
    | `CREDENTIAL_ENCRYPTION_KEY` | Encrypts the passwords of Space accounts at rest. |
-   | `PDS_URL` | The PDS this AppView creates Spaces on. It must run the spaces alpha, `ghcr.io/bluesky-social/atproto:pds-spaces-alpha`. See [Running a PDS](/docs/developers/development/pds). |
+   | `PDS_URL` | The PDS this AppView creates Spaces on. It must support spaces: `@atproto/pds` 0.6.0 or later, `ghcr.io/bluesky-social/pds:0.4`. See [Running a PDS](/docs/developers/development/pds). |
    | `COMMUNITY_HANDLE_DOMAIN` | The domain Spaces get handles under, such as `my-space.communities.example.com`. |
 
    Every other variable has a default. `DATABASE_URL` defaults to a local libSQL file, so the AppView starts with no database service. The [configuration reference](/docs/developers/self-hosting/getting-started#configuration) lists every variable.
@@ -129,7 +129,7 @@ Both dialects share one hand-written schema, `packages/db/src/schema/sqlite.ts`.
 
 ## A PDS to create Spaces on
 
-Creating a Space needs a spaces-alpha PDS at `PDS_URL` and its admin password in `PDS_ADMIN_PASSWORD`. [Running a PDS](/docs/developers/development/pds) covers running one locally in Docker, though we recommend using [Snowglobe](/docs/developers/development/overview/#start-a-local-network-with-snowglobe) for local development.
+Creating a Space needs a PDS with spaces support at `PDS_URL` and its admin password in `PDS_ADMIN_PASSWORD`. [Running a PDS](/docs/developers/development/pds) covers running one locally in Docker, though we recommend using [Snowglobe](/docs/developers/development/overview/#start-a-local-network-with-snowglobe) for local development.
 
 ## Source layout
 
@@ -194,7 +194,7 @@ Three overlays compose on top of it:
 | Overlay | What it adds |
 | --- | --- |
 | `docker-compose.postgres.yml` | Postgres, and a `DATABASE_URL` that points at it |
-| `docker-compose.pds.yml` | A local spaces-alpha PDS and a private PLC directory |
+| `docker-compose.pds.yml` | A local PDS with spaces support and a private PLC directory |
 | `docker-compose.integration.yml` | The same PDS and PLC, ephemeral, for `pnpm test:integration` |
 
 ```sh
@@ -211,7 +211,7 @@ docker compose -f docker-compose.yml -f docker-compose.pds.yml up
 | `pnpm build` | Generates the lexicon types, then compiles every package with `tsc --build` |
 | `pnpm typecheck` | Compiles the sources and typechecks the tests |
 | `pnpm test` | Runs the unit tests |
-| `pnpm test:integration` | Runs the integration suite against a spaces-alpha PDS |
+| `pnpm test:integration` | Runs the integration suite against a PDS with spaces support |
 | `pnpm lint` | Runs Biome |
 | `pnpm lint:fix` | Runs Biome and applies its fixes |
 | `pnpm lexicons:codegen` | Regenerates the TypeScript types from the lexicon JSON |

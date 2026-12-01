@@ -14,16 +14,21 @@ export const SIGNED_OUT_STEPS: OnboardingStep[] = [
 	"create-account",
 ];
 
-export const hasProfileChoice = (records: ProfileSetupRecords) =>
-	records.colibriProfile || records.blueskyProfile;
+export const hasProfileChoice = (records: ProfileSetupRecords) => {
+	return records.colibriProfile || records.blueskyProfile;
+};
 
-export const profileSteps = (records: ProfileSetupRecords): OnboardingStep[] =>
-	hasProfileChoice(records)
+export const profileSteps = (
+	records: ProfileSetupRecords,
+): OnboardingStep[] => {
+	return hasProfileChoice(records)
 		? ["profile-source", "profile-editor", "notifications"]
 		: ["profile-editor", "notifications"];
+};
 
-export const firstProfileStep = (records: ProfileSetupRecords) =>
-	profileSteps(records)[0];
+export const firstProfileStep = (records: ProfileSetupRecords) => {
+	return profileSteps(records)[0];
+};
 
 export const nextProfileStep = (
 	current: OnboardingStep,
@@ -31,6 +36,7 @@ export const nextProfileStep = (
 ): OnboardingStep | undefined => {
 	const steps = profileSteps(records);
 	const index = steps.indexOf(current);
+
 	return index < 0 ? steps[0] : steps[index + 1];
 };
 
@@ -40,6 +46,7 @@ export const previousProfileStep = (
 ): OnboardingStep | undefined => {
 	const steps = profileSteps(records);
 	const index = steps.indexOf(current);
+
 	return index > 0 ? steps[index - 1] : undefined;
 };
 
@@ -48,6 +55,7 @@ export const ONBOARDING_DOT_COUNT = 2;
 export const onboardingDot = (step: OnboardingStep): number | undefined => {
 	if (step === "profile-source" || step === "profile-editor") return 0;
 	if (step === "notifications") return 1;
+
 	return undefined;
 };
 
@@ -68,6 +76,7 @@ export const phaseOf = (step: OnboardingStep): OnboardingPhase => {
 	if (step === "welcome") return "welcome";
 	if (step === "sign-in" || step === "create-account") return "sign-in";
 	if (step === "notifications") return "notifications";
+
 	return "profile";
 };
 
@@ -89,13 +98,16 @@ export const onboardingStepItems = (
 	const current = ONBOARDING_PHASES.findIndex(
 		(phase) => phase.id === phaseOf(step),
 	);
+
 	const signedIn = SIGNED_IN_PHASES.has(phaseOf(step));
+
 	const targets: Record<OnboardingPhase, OnboardingStep> = {
 		welcome: "welcome",
 		"sign-in": "sign-in",
 		profile: firstProfileStep(records),
 		notifications: "notifications",
 	};
+
 	return ONBOARDING_PHASES.map((phase, index) => {
 		const status: OnboardingStepStatus =
 			index < current
@@ -103,8 +115,10 @@ export const onboardingStepItems = (
 				: index === current
 					? "current"
 					: "upcoming";
+
 		const reachable =
 			status === "completed" && SIGNED_IN_PHASES.has(phase.id) === signedIn;
+
 		return {
 			...phase,
 			status,

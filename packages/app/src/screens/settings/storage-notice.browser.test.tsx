@@ -11,6 +11,7 @@ const disposers: Array<() => void> = [];
 
 afterEach(() => {
 	for (const dispose of disposers.splice(0)) dispose();
+
 	document.body.replaceChildren();
 });
 
@@ -20,6 +21,7 @@ const mount = () => {
 
 		return createHostMode({ transport: {} as Transport, publish: true });
 	});
+
 	const container = document.createElement("div");
 
 	document.body.append(container);
@@ -48,6 +50,7 @@ describe("account storage notice", () => {
 		await expect
 			.element(page.getByRole("status"))
 			.toMatchTextContent(STORAGE_NOTICE_COPY.hosted.title);
+
 		expect(page.getByRole("progressbar").query()).toBeNull();
 	});
 
@@ -63,6 +66,7 @@ describe("account storage notice", () => {
 		await expect
 			.element(page.getByRole("status"))
 			.toMatchTextContent(STORAGE_NOTICE_COPY.moving.title);
+
 		await expect
 			.element(page.getByRole("progressbar"))
 			.toHaveAttribute("aria-valuenow", "25");

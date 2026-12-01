@@ -6,6 +6,7 @@ import { rolldown } from "rolldown";
 const root = dirname(
 	fileURLToPath(new URL("../package.json", import.meta.url)),
 );
+
 const entry = join(root, "src", "rnnoise-worklet.js");
 const outDir = join(root, "files", "worklets");
 const outFile = join(outDir, "rnnoise.js");

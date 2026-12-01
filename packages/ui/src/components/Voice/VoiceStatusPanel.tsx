@@ -84,43 +84,59 @@ const qualityText: Record<VoiceConnectionQuality, string> = {
 	unknown: "text-foreground",
 };
 
-const QualityIcon = (props: { quality: VoiceConnectionQuality }) => (
-	<Switch fallback={<WiFiNoneIcon />}>
-		<Match when={props.quality === "excellent"}>
-			<WiFiIcon />
-		</Match>
-		<Match when={props.quality === "good"}>
-			<WiFiHighIcon />
-		</Match>
-		<Match when={props.quality === "poor"}>
-			<WiFiLowIcon />
-		</Match>
-		<Match when={props.quality === "lost"}>
-			<WiFiOffIcon />
-		</Match>
-	</Switch>
-);
+const QualityIcon = (props: { quality: VoiceConnectionQuality }) => {
+	return (
+		<Switch fallback={<WiFiNoneIcon />}>
+			<Match when={props.quality === "excellent"}>
+				<WiFiIcon />
+			</Match>
+			<Match when={props.quality === "good"}>
+				<WiFiHighIcon />
+			</Match>
+			<Match when={props.quality === "poor"}>
+				<WiFiLowIcon />
+			</Match>
+			<Match when={props.quality === "lost"}>
+				<WiFiOffIcon />
+			</Match>
+		</Switch>
+	);
+};
 
 export const voiceStatusLabel = (state: VoiceConnectionState) => {
-	if (state === "connecting" || state === "reconnecting")
+	if (state === "connecting" || state === "reconnecting") {
 		return "Connecting...";
+	}
+
 	if (state === "disconnected") return "Voice disconnected";
+
 	return "Voice connected";
 };
 
 export const VoiceStatusPanel = (props: VoiceStatusPanelProps) => {
-	const quality = (): VoiceConnectionQuality => props.quality ?? "unknown";
-	const connecting = () =>
-		props.state === "connecting" || props.state === "reconnecting";
-	const latencyLabel = () =>
-		props.latency != null ? `${props.latency} ms` : "Measuring...";
-	const location = () =>
-		[props.channelName, props.spaceName].filter(Boolean).join(" · ");
+	const quality = (): VoiceConnectionQuality => {
+		return props.quality ?? "unknown";
+	};
+
+	const connecting = () => {
+		return props.state === "connecting" || props.state === "reconnecting";
+	};
+
+	const latencyLabel = () => {
+		return props.latency != null ? `${props.latency} ms` : "Measuring...";
+	};
+
+	const location = () => {
+		return [props.channelName, props.spaceName].filter(Boolean).join(" · ");
+	};
+
 	const statusTone = () => {
 		if (connecting()) return "text-warning";
 		if (props.state === "disconnected") return "text-destructive";
+
 		return qualityText[quality()];
 	};
+
 	const tileTone = () => {
 		return connecting() ? "bg-warning/10 text-warning" : qualityTile[quality()];
 	};

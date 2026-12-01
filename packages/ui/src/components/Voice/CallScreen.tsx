@@ -24,6 +24,7 @@ export const CallScreen = (props: CallScreenProps) => {
 		"onOpenSettings",
 		"class",
 	]);
+
 	return (
 		<section
 			aria-label="Voice call"

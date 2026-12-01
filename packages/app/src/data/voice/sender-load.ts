@@ -115,6 +115,7 @@ export const tunedEncodings = (
 ): RTCRtpEncodingParameters[] => {
 	return base.map((encoding, index) => {
 		const framerate = encoding.maxFramerate;
+
 		const maxFramerate =
 			framerate === undefined || tuning.framerateScale >= 1
 				? framerate

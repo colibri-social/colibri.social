@@ -5,6 +5,7 @@ import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import { SettingsNotice } from "./SettingsNotice";
 
 const BETA_TITLE = "Bridges are in beta";
+
 const BETA_DESCRIPTION =
 	"Relaying messages between two platforms is going to stay free, but additional features may require payment in the future.";
 
@@ -21,6 +22,7 @@ const meta = {
 } satisfies Meta<typeof SettingsNotice>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const BridgesBeta: Story = {

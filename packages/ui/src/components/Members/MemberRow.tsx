@@ -75,23 +75,37 @@ export const MemberRow = (props: MemberRowProps) => {
 		"onMenu",
 		"class",
 	]);
-	const variant = () => local.variant ?? "desktop";
+
+	const variant = () => {
+		return local.variant ?? "desktop";
+	};
+
 	const status = createSlot(() => local.status);
 	const badge = createSlot(() => local.badge);
 	const ripple = createRipple();
-	const interactive = () => !!local.onOpen;
+
+	const interactive = () => {
+		return !!local.onOpen;
+	};
+
 	const nameColor = useNameColor(() => ({
 		roleColor: local.role?.color,
 		context: "member-list",
 	}));
-	const presence = (): Presence | undefined =>
-		local.offline ? "offline" : local.presence;
-	const statusVisible = () =>
-		status.has() &&
-		isStatusVisible({
-			presence: presence(),
-			showWhileOffline: local.statusShowWhileOffline,
-		});
+
+	const presence = (): Presence | undefined => {
+		return local.offline ? "offline" : local.presence;
+	};
+
+	const statusVisible = () => {
+		return (
+			status.has() &&
+			isStatusVisible({
+				presence: presence(),
+				showWhileOffline: local.statusShowWhileOffline,
+			})
+		);
+	};
 
 	return (
 		<Dynamic
@@ -100,6 +114,7 @@ export const MemberRow = (props: MemberRowProps) => {
 			type={interactive() ? "button" : undefined}
 			ref={(element: HTMLElement) => {
 				if (interactive()) ripple(element);
+
 				createMenuTrigger(element, {
 					enabled: () => !!local.onMenu,
 					onMenu: (event) => local.onMenu?.(event),

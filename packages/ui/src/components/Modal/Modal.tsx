@@ -51,32 +51,45 @@ const ModalGuardContext = createContext<ModalGuard>();
 export const Modal = (props: ModalProps) => {
 	const layers = createNestedLayers();
 	const guard = createDirtyGuard();
+
 	guard.register({ dirty: () => !!props.dirty });
+
 	const [uncontrolled, setUncontrolled] = createSignal(
 		props.defaultOpen ?? false,
 	);
-	const open = () => props.open ?? uncontrolled();
+
+	const open = () => {
+		return props.open ?? uncontrolled();
+	};
+
 	const commit = (next: boolean) => {
 		if (props.open === undefined) setUncontrolled(next);
+
 		props.onOpenChange?.(next);
 	};
+
 	const change = (next: boolean) => {
 		if (next) {
 			commit(true);
+
 			return;
 		}
+
 		guard.attempt(() => commit(false));
 	};
+
 	createEffect(
 		on(open, (isOpen) => {
 			if (!isOpen) guard.keep();
 		}),
 	);
+
 	createRenderEffect(
 		on(open, (isOpen) => {
 			if (isOpen && !props.keepKeyboard) dismissKeyboard();
 		}),
 	);
+
 	return (
 		<Dialog
 			open={open()}
@@ -104,34 +117,37 @@ export type DiscardChangesDialogProps = {
 	description?: JSX.Element;
 };
 
-export const DiscardChangesDialog = (props: DiscardChangesDialogProps) => (
-	<Modal
-		open={props.guard.prompting()}
-		onOpenChange={(next) => {
-			if (!next) props.guard.keep();
-		}}
-	>
-		<ModalContent
-			title="Discard changes?"
-			description={
-				props.description ?? props.guard.description() ?? DISCARD_DESCRIPTION
-			}
-			footer={
-				<>
-					<Button variant="secondary" onClick={() => props.guard.keep()}>
-						Cancel
-					</Button>
-					<Button variant="destructive" onClick={() => props.guard.discard()}>
-						Discard changes
-					</Button>
-				</>
-			}
-		/>
-	</Modal>
-);
+export const DiscardChangesDialog = (props: DiscardChangesDialogProps) => {
+	return (
+		<Modal
+			open={props.guard.prompting()}
+			onOpenChange={(next) => {
+				if (!next) props.guard.keep();
+			}}
+		>
+			<ModalContent
+				title="Discard changes?"
+				description={
+					props.description ?? props.guard.description() ?? DISCARD_DESCRIPTION
+				}
+				footer={
+					<>
+						<Button variant="secondary" onClick={() => props.guard.keep()}>
+							Cancel
+						</Button>
+						<Button variant="destructive" onClick={() => props.guard.discard()}>
+							Discard changes
+						</Button>
+					</>
+				}
+			/>
+		</Modal>
+	);
+};
 
 const ModalDiscardPrompt = () => {
 	const owner = useContext(ModalGuardContext);
+
 	return (
 		<Show when={owner}>
 			{(current) => (
@@ -146,10 +162,13 @@ const ModalDiscardPrompt = () => {
 
 const useNestedLayerGuards = () => {
 	const layers = useContext(NestedLayerContext);
+
 	const guard = (event: Event & { detail?: { originalEvent?: Event } }) => {
 		const target = event.detail?.originalEvent?.target ?? event.target;
+
 		if (layers?.active() || isInsideNestedLayer(target)) event.preventDefault();
 	};
+
 	return {
 		get trapFocus() {
 			return !layers?.active();
@@ -166,32 +185,38 @@ export const ModalTrigger = Dialog.Trigger;
 
 export const useModalClose = () => {
 	const dialog = useDialogContext();
+
 	return () => dialog.close();
 };
 
 export const ModalClose = (props: Omit<ButtonProps, "onClick">) => {
 	const close = useModalClose();
+
 	return <Button variant="secondary" {...props} onClick={close} />;
 };
 
-const ModalCloseButton = (props: { label?: string; class?: string }) => (
-	<Dialog.CloseButton
-		as={(closeProps: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
-			<IconButton
-				{...closeProps}
-				variant="ghost"
-				size="md"
-				label={props.label ?? "Close"}
-				icon={<CloseIcon />}
-				class={props.class}
-			/>
-		)}
-	/>
-);
+const ModalCloseButton = (props: { label?: string; class?: string }) => {
+	return (
+		<Dialog.CloseButton
+			as={(closeProps: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
+				<IconButton
+					{...closeProps}
+					variant="ghost"
+					size="md"
+					label={props.label ?? "Close"}
+					icon={<CloseIcon />}
+					class={props.class}
+				/>
+			)}
+		/>
+	);
+};
 
-const Overlay = () => (
-	<Dialog.Overlay class="overlay-motion fixed inset-0 z-50 bg-overlay" />
-);
+const Overlay = () => {
+	return (
+		<Dialog.Overlay class="overlay-motion fixed inset-0 z-50 bg-overlay" />
+	);
+};
 
 const surface = [
 	"modal-motion relative flex flex-col overflow-hidden rounded-surface border border-border bg-popover",
@@ -218,6 +243,7 @@ export const ModalContent = (props: ModalContentProps) => {
 		"class",
 		"children",
 	]);
+
 	const description = createSlot(() => local.description);
 	const footer = createSlot(() => local.footer);
 	const heightTransition = createHeightTransition();
@@ -289,6 +315,7 @@ export const LargeModalContent = (props: LargeModalContentProps) => {
 		"class",
 		"children",
 	]);
+
 	const guards = useNestedLayerGuards();
 	const sidebar = createSlot(() => local.sidebar);
 	const actions = createSlot(() => local.actions);

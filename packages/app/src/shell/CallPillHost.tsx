@@ -11,17 +11,22 @@ const BOTTOM_BAR_HEIGHT = 64;
 
 export const CallPillHost = () => {
 	installVoiceNotices();
+
 	const data = useData();
 	const [position, setPosition] = createSignal<CallPillPosition>("top");
 
 	const community = () => {
 		const call = voice.current();
+
 		return call ? data.spaceByKey(call.space) : undefined;
 	};
+
 	const channelName = () => {
 		const call = voice.current();
 		const target = community();
+
 		if (!call || !target) return "Voice";
+
 		return (
 			data
 				.space(target)

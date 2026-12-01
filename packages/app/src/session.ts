@@ -101,6 +101,7 @@ const betterNode = (
 
 	return next.rttMs < current.rttMs * MOVE_MIN_GAIN;
 };
+
 const SIGN_OUT_DRAIN_MS = 2_500;
 
 type SignedInSession = {
@@ -129,10 +130,13 @@ export const createSignedInSession = (
 		on([auth.agent, attempt], ([agent]) => {
 			const did = agent?.did;
 			const status = untrack(auth.status);
+
 			if (!agent || !did || (status !== "signedIn" && status !== "offline")) {
 				setState({ kind: "idle" });
+
 				return;
 			}
+
 			const owner = getOwner();
 			let cancelled = false;
 			let session: SignedInSession | undefined;
@@ -143,6 +147,7 @@ export const createSignedInSession = (
 			let uninstallBadge: (() => void) | undefined;
 			let uninstallPush: (() => void) | undefined;
 			let stopHosting: (() => void) | undefined;
+
 			const nodes = createNodeDirectory({
 				mainUrl: appViewUrl(),
 				fetch: isNativeShell() ? nativeFetch : undefined,
@@ -232,8 +237,10 @@ export const createSignedInSession = (
 
 			void nodes.refresh().then(adoptNodes);
 			setState({ kind: "loading" });
+
 			const namespace = cacheNamespace(appViewDid(), did);
 			const spaces = createSpaceCache({ namespace });
+
 			const starting = spaces
 				.load()
 				.catch(() => undefined)
@@ -254,6 +261,7 @@ export const createSignedInSession = (
 							auth.health.noteScopesRejected(method),
 					}).then((source) => ({ source, warm: !!snapshot })),
 				);
+
 			withDeadline(
 				starting,
 				startTimeoutMs,
@@ -261,7 +269,9 @@ export const createSignedInSession = (
 			).then(
 				({ source, warm }) => {
 					if (cancelled) return;
+
 					const cache = createMessageCache({ namespace });
+
 					const store = createDataStore(source, {
 						cache,
 						spaces,
@@ -271,42 +281,52 @@ export const createSignedInSession = (
 						},
 						live,
 					});
+
 					activeStore = store;
+
 					clearBeforeExit = setBeforeExit(() =>
 						Promise.all([
 							store.outbox.drain(QUIT_DRAIN_MS),
 							oauthRefreshSettled(did),
 						]),
 					);
+
 					runWithOwner(owner, () => {
 						createEffect(
 							on(
 								[live.status, auth.health.dead, live.writeMode],
 								([status, dead, mode]) => {
-									if (status === "open" && !dead && mode !== "readOnly")
+									if (status === "open" && !dead && mode !== "readOnly") {
 										store.outbox.flush();
+									}
 								},
 								{ defer: true },
 							),
 						);
 					});
+
 					stopHosting = source.startHosting();
 					uninstallCall = installNativeCall(store);
+
 					const push = createPush({
 						source,
 						device: deviceNotifications(),
 					});
+
 					const sweep = createReadSweep({
 						targets: () => (push.active() ? readTargets(store) : []),
 						dismiss: (channels) => void push.dismissRead(channels),
 					});
+
 					const unbindPush = bindPush(push);
 					const stopPush = push.watch();
+
 					uninstallPush = () => {
 						sweep.cancel();
 						stopPush();
 						unbindPush();
 					};
+
 					uninstallResume = installResumeSync(
 						{
 							catchUp: () => {
@@ -319,7 +339,9 @@ export const createSignedInSession = (
 						},
 						live,
 					);
+
 					uninstallBadge = installBadge(store);
+
 					uninstallVoice = installVoiceEngine({
 						agent,
 						appViewHost: appViewHost("ws"),
@@ -347,22 +369,27 @@ export const createSignedInSession = (
 						},
 						viewerDid: did,
 					});
+
 					session = {
 						store,
 						live,
 						node: () => socketOrigin(live.host()),
 						warm,
 					};
+
 					setState({ kind: "ready", session });
 				},
 				(thrown: unknown) => {
 					if (cancelled) return;
+
 					const error = classifyThrown(thrown, { method: "session.start" });
+
 					log.warn("starting the session failed", { code: error.code });
 					live.close();
 					setState({ kind: "failed", error });
 				},
 			);
+
 			onCleanup(() => {
 				cancelled = true;
 				uninstallCall?.();
@@ -372,7 +399,9 @@ export const createSignedInSession = (
 				uninstallPush?.();
 				stopHosting?.();
 				clearBeforeExit?.();
+
 				if (activeStore === session?.store) activeStore = undefined;
+
 				session?.store.dispose();
 				live.close();
 			});
@@ -395,6 +424,7 @@ export const createSignedInSession = (
 		retry: () => setAttempt((value) => value + 1),
 		beforeSignOut: async () => {
 			pushActivations.discard();
+
 			await Promise.all([
 				currentPush()?.disable(),
 				activeStore?.outbox.drain(SIGN_OUT_DRAIN_MS),

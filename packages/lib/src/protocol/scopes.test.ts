@@ -59,7 +59,9 @@ describe("buildScopes", () => {
 
 	it("targets the appview service reference for permission sets", () => {
 		const includes = built.filter((s) => s.startsWith("include:"));
+
 		expect(includes.length).toBeGreaterThan(0);
+
 		for (const scope of includes) {
 			expect(scope).toContain(`aud=${APPVIEW}#colibri_`);
 		}
@@ -67,6 +69,7 @@ describe("buildScopes", () => {
 
 	it("routes push to the notification service, not the appview", () => {
 		const push = built.find((s) => s.includes("permissionPush"));
+
 		expect(push).toBe(
 			`include:social.colibri.beta.permissionPush?aud=${APPVIEW}#${NOTIF_FRAGMENT}`,
 		);
@@ -76,6 +79,7 @@ describe("buildScopes", () => {
 		const appviewSets = built.filter(
 			(s) => s.startsWith("include:") && !s.includes("permissionPush"),
 		);
+
 		for (const scope of appviewSets) {
 			expect(scope.endsWith(`#${APPVIEW_FRAGMENT}`)).toBe(true);
 		}
@@ -93,6 +97,7 @@ describe("buildScopes", () => {
 
 	it("varies only by the appview did", () => {
 		const other = buildScopes("did:web:other.example");
+
 		expect(other).toHaveLength(built.length);
 		expect(other).not.toEqual(built);
 	});
@@ -130,6 +135,7 @@ describe("getMissingScopeSets", () => {
 
 	it("reports every set as missing for an unrelated grant", () => {
 		const missing = getMissingScopeSets("atproto");
+
 		expect(missing).toContain("social.colibri.beta.permissionAccount");
 		expect(missing).toContain("social.colibri.beta.permissionPush");
 		expect(missing).toContain("social.colibri.beta.voice.subscribeSignals");
@@ -139,6 +145,7 @@ describe("getMissingScopeSets", () => {
 		const missing = getMissingScopeSets(
 			"atproto include:social.colibri.beta.permissionAccount?aud=did:web:x#colibri_appview",
 		);
+
 		expect(missing).not.toContain("social.colibri.beta.permissionAccount");
 		expect(missing).toContain("social.colibri.beta.permissionCommunity");
 	});
@@ -147,11 +154,13 @@ describe("getMissingScopeSets", () => {
 		const missing = getMissingScopeSets(
 			"atproto include:social.colibri.permissionAccount?aud=did:web:x#colibri_appview",
 		);
+
 		expect(missing).toContain("social.colibri.beta.permissionAccount");
 	});
 
 	it("reports nothing missing for a full grant", () => {
 		const full = buildScopes(APPVIEW).join(" ");
+
 		expect(getMissingScopeSets(full)).toEqual([]);
 	});
 
@@ -159,6 +168,7 @@ describe("getMissingScopeSets", () => {
 		const missing = getMissingScopeSets(
 			"atproto rpc:social.colibri.beta.voice.moderate?aud=*",
 		);
+
 		expect(missing).toContain("social.colibri.labeler.linkExternalAccount");
 		expect(missing).toContain("social.colibri.labeler.unlinkExternalAccount");
 	});
@@ -167,6 +177,7 @@ describe("getMissingScopeSets", () => {
 		const missing = getMissingScopeSets(
 			"rpc:social.colibri.labeler.linkExternalAccount?aud=*",
 		);
+
 		expect(missing).not.toContain("social.colibri.labeler.linkExternalAccount");
 		expect(missing).toContain("social.colibri.labeler.unlinkExternalAccount");
 	});
@@ -175,6 +186,7 @@ describe("getMissingScopeSets", () => {
 		const granted = buildScopes(APPVIEW)
 			.filter((scope) => !scope.startsWith("repo:blue.moji."))
 			.join(" ");
+
 		expect(getMissingScopeSets(granted)).toEqual([...EMOJI_COLLECTIONS]);
 	});
 
@@ -182,6 +194,7 @@ describe("getMissingScopeSets", () => {
 		for (const collection of EMOJI_COLLECTIONS) {
 			expect(buildScopes(APPVIEW)).toContain(`repo:${collection}`);
 		}
+
 		expect(scopeSetLabel(EMOJI_COLLECTIONS[0])).toBe("Custom emoji");
 	});
 
@@ -189,6 +202,7 @@ describe("getMissingScopeSets", () => {
 		const missing = getMissingScopeSets(
 			"rpc:social.colibri.beta.voice.subscribeSignals?aud=*",
 		);
+
 		expect(missing).not.toContain("social.colibri.beta.voice.subscribeSignals");
 		expect(missing).toContain("social.colibri.beta.voice.moderate");
 	});
@@ -197,13 +211,16 @@ describe("getMissingScopeSets", () => {
 describe("getMissingScopeSets against an expanded grant", () => {
 	const expandPermissionSet = (set: PermissionSetDocument): string[] => {
 		const entries = set.defs.main.permissions ?? [];
+
 		return entries.flatMap((entry) => {
 			if (entry.resource === "rpc") {
 				return (entry.lxm ?? []).map((lxm) => `rpc:${lxm}?aud=${APPVIEW}`);
 			}
+
 			if (entry.resource === "blob") {
 				return (entry.accept ?? []).map((accept) => `blob:${accept}`);
 			}
+
 			return [
 				...(entry.collection ?? []).map(
 					(collection) => `repo:${collection}?action=create`,
@@ -236,6 +253,7 @@ describe("getMissingScopeSets against an expanded grant", () => {
 					([, doc]) => expandPermissionSet(doc),
 				),
 			].join(" ");
+
 			expect(getMissingScopeSets(withoutOne)).toEqual([nsid]);
 		}
 	});
@@ -249,17 +267,24 @@ const ADDED_LATER = "social.colibri.beta.emoji.listRecent";
 const referenceExpansion = (nsid: string, aud: string): string[] => {
 	const doc = PERMISSION_SET_DOCUMENTS.find(([id]) => id === nsid)?.[1];
 	const audience = aud.replace("#", "%23");
+
 	return (doc?.defs.main.permissions ?? []).flatMap((entry) => {
 		if (entry.resource === "rpc") {
 			const lxm = entry.lxm ?? [];
+
 			if (lxm.length === 1) return [`rpc:${lxm[0]}?aud=${audience}`];
+
 			return [`rpc?${lxm.map((m) => `lxm=${m}`).join("&")}&aud=${audience}`];
 		}
+
 		if (entry.resource === "repo") {
 			const collections = entry.collection ?? [];
+
 			if (collections.length === 1) return [`repo:${collections[0]}`];
+
 			return [`repo?${collections.map((c) => `collection=${c}`).join("&")}`];
 		}
+
 		return [];
 	});
 };
@@ -271,13 +296,14 @@ const standaloneGrant = [
 	...EMOJI_COLLECTIONS.map((collection) => `repo:${collection}`),
 ];
 
-const referenceGrant = (sets: readonly string[]) =>
-	[
+const referenceGrant = (sets: readonly string[]) => {
+	return [
 		...standaloneGrant,
 		...sets.flatMap((nsid) =>
 			referenceExpansion(nsid, `${APPVIEW}#colibri_appview`),
 		),
 	].join(" ");
+};
 
 const ALL_SETS = Object.keys(PERMISSION_SET_RESOURCES);
 
@@ -290,6 +316,7 @@ describe("PERMISSION_SET_RESOURCES", () => {
 					...(entry.resource === "repo" ? (entry.collection ?? []) : []),
 				]),
 			);
+
 			expect(new Set(PERMISSION_SET_RESOURCES[nsid])).toEqual(expected);
 		}
 	});
@@ -311,6 +338,7 @@ describe("PERMISSION_SET_RESOURCES", () => {
 describe("getMissingScopeMethods", () => {
 	it("reports nothing for a reference-expanded grant of every set", () => {
 		const grant = referenceGrant(ALL_SETS);
+
 		expect(getMissingScopeSets(grant)).toEqual([]);
 		expect(getMissingScopeMethods(grant)).toEqual([]);
 	});
@@ -321,6 +349,7 @@ describe("getMissingScopeMethods", () => {
 
 	it("reports a method added to an approved set after the grant", () => {
 		const grant = referenceGrant(ALL_SETS);
+
 		const grown: PermissionSetResources = {
 			...PERMISSION_SET_RESOURCES,
 			[COMMUNITY]: [
@@ -328,6 +357,7 @@ describe("getMissingScopeMethods", () => {
 				ADDED_LATER,
 			],
 		};
+
 		expect(getMissingScopeSets(grant, grown)).toEqual([]);
 		expect(getMissingScopeMethods(grant, grown)).toEqual([ADDED_LATER]);
 	});
@@ -339,7 +369,9 @@ describe("getMissingScopeMethods", () => {
 				"social.colibri.beta.emoji.getEmojis",
 			],
 		};
+
 		const grant = `rpc:social.colibri.beta.emoji.getEmojis?aud=${APPVIEW}`;
+
 		expect(getMissingScopeMethods(grant, sets)).toEqual([
 			"social.colibri.beta.emoji.getEmoji",
 		]);
@@ -349,7 +381,9 @@ describe("getMissingScopeMethods", () => {
 		const sets: PermissionSetResources = {
 			[COMMUNITY]: ["a.b.one", "a.b.two", "a.b.three"],
 		};
+
 		const grant = `rpc:a.b.one?aud=${APPVIEW} rpc?lxm=a.b.two&lxm=a.b.three&aud=${APPVIEW}`;
+
 		expect(getMissingScopeMethods(grant, sets)).toEqual([]);
 	});
 
@@ -357,8 +391,10 @@ describe("getMissingScopeMethods", () => {
 		const sets: PermissionSetResources = {
 			[ACCOUNT]: ["a.b.getProfile", "a.b.profile", "a.b.settings"],
 		};
+
 		const grant =
 			"rpc:a.b.getProfile?aud=did:web:x repo?collection=a.b.profile&action=create";
+
 		expect(getMissingScopeMethods(grant, sets)).toEqual(["a.b.settings"]);
 	});
 
@@ -366,11 +402,13 @@ describe("getMissingScopeMethods", () => {
 		const sets: PermissionSetResources = {
 			[COMMUNITY]: ["a.b.one", "a.b.two"],
 		};
+
 		expect(getMissingScopeMethods(`rpc:*?aud=${APPVIEW}`, sets)).toEqual([]);
 	});
 
 	it("trusts an unexpanded include for its whole set", () => {
 		const full = buildScopes(APPVIEW).join(" ");
+
 		const grown: PermissionSetResources = {
 			...PERMISSION_SET_RESOURCES,
 			[COMMUNITY]: [
@@ -378,17 +416,20 @@ describe("getMissingScopeMethods", () => {
 				ADDED_LATER,
 			],
 		};
+
 		expect(getMissingScopeMethods(full, grown)).toEqual([]);
 	});
 
 	it("leaves a set missing entirely to the set-level check", () => {
 		const grant = referenceGrant(ALL_SETS.filter((nsid) => nsid !== COMMUNITY));
+
 		expect(getMissingScopeSets(grant)).toEqual([COMMUNITY]);
 		expect(getMissingScopeMethods(grant)).toEqual([]);
 	});
 
 	it("does not count a method shared with a standalone scope as the set", () => {
 		const grant = referenceGrant(ALL_SETS.filter((nsid) => nsid !== COMMUNITY));
+
 		expect(grant).toContain("rpc:social.colibri.beta.voice.moderate?aud=*");
 		expect(getMissingScopeSets(grant)).toContain(COMMUNITY);
 	});
@@ -404,6 +445,7 @@ describe("scope resource lookups", () => {
 		expect(permissionSetOf("social.colibri.beta.community.create")).toBe(
 			COMMUNITY,
 		);
+
 		expect(permissionSetOf("com.atproto.repo.createRecord")).toBeUndefined();
 	});
 
@@ -411,7 +453,9 @@ describe("scope resource lookups", () => {
 		expect(
 			isRequestedScopeResource("social.colibri.beta.community.create"),
 		).toBe(true);
+
 		expect(isRequestedScopeResource(EMOJI_COLLECTIONS[0])).toBe(true);
+
 		expect(isRequestedScopeResource("com.atproto.repo.createRecord")).toBe(
 			false,
 		);
@@ -419,12 +463,15 @@ describe("scope resource lookups", () => {
 
 	it("names the feature a method belongs to", () => {
 		expect(scopeFeatureLabel(GET_EMOJIS)).toBe("Custom emoji");
+
 		expect(
 			scopeFeatureLabel("social.colibri.beta.voice.subscribeSignals"),
 		).toBe("Voice channels");
+
 		expect(scopeFeatureLabel("social.colibri.beta.community.create")).toBe(
 			"Communities & channels",
 		);
+
 		expect(scopeFeatureLabel("com.atproto.repo.createRecord")).toBeUndefined();
 	});
 });

@@ -78,8 +78,11 @@ function resize(b: Branch) {
 	const parent = b.canvas.parentElement;
 	const w = parent?.clientWidth ?? 0;
 	const h = parent?.clientHeight ?? 0;
+
 	if (w < 2 || h < 2) return;
+
 	b.renderer.setSize(w, h);
+
 	b.program.uniforms.uScale.value = [
 		Math.min(b.drawW / w, 1),
 		Math.min(b.drawH / h, 1),
@@ -89,13 +92,17 @@ function resize(b: Branch) {
 function showFallback(canvas: HTMLCanvasElement) {
 	const fallback =
 		canvas.parentElement?.querySelector<HTMLElement>(".branch-fallback");
+
 	if (fallback) fallback.style.display = "block";
+
 	canvas.style.display = "none";
 }
 
 function createBranch(canvas: HTMLCanvasElement): Branch {
 	const src = canvas.dataset.branchSrc;
+
 	if (!src) throw new Error("missing branch src");
+
 	const side = (canvas.dataset.branch as Side) ?? "right";
 	const drawW = Number(canvas.dataset.drawW) || 800;
 	const drawH = Number(canvas.dataset.drawH) || 519;
@@ -108,7 +115,9 @@ function createBranch(canvas: HTMLCanvasElement): Branch {
 		antialias: true,
 		dpr,
 	});
+
 	const gl = renderer.gl;
+
 	gl.clearColor(0, 0, 0, 0);
 
 	const geometry = new Plane(gl, {
@@ -117,11 +126,13 @@ function createBranch(canvas: HTMLCanvasElement): Branch {
 		widthSegments: 24,
 		heightSegments: 16,
 	});
+
 	const texture = new Texture(gl, {
 		generateMipmaps: false,
 		flipY: true,
 		premultiplyAlpha: false,
 	});
+
 	const program = new Program(gl, {
 		vertex: VERTEX,
 		fragment: FRAGMENT,
@@ -139,6 +150,7 @@ function createBranch(canvas: HTMLCanvasElement): Branch {
 			uScale: { value: [1, 1] },
 		},
 	});
+
 	const mesh = new Mesh(gl, { geometry, program });
 
 	const branch: Branch = {
@@ -159,16 +171,22 @@ function createBranch(canvas: HTMLCanvasElement): Branch {
 	};
 
 	const img = new Image();
+
 	img.decoding = "async";
+
 	img.onload = () => {
 		texture.image = img;
 		resize(branch);
 		renderer.render({ scene: mesh });
+
 		const fallback =
 			canvas.parentElement?.querySelector<HTMLElement>(".branch-fallback");
+
 		if (fallback) fallback.style.display = "none";
+
 		canvas.style.display = "block";
 	};
+
 	img.src = src;
 
 	canvas.addEventListener("webglcontextlost", (e) => {
@@ -177,6 +195,7 @@ function createBranch(canvas: HTMLCanvasElement): Branch {
 	});
 
 	resize(branch);
+
 	return branch;
 }
 
@@ -184,9 +203,11 @@ export function initBranchWind() {
 	const canvases = Array.from(
 		document.querySelectorAll<HTMLCanvasElement>("canvas.branch-gl"),
 	);
+
 	if (!canvases.length) return null;
 
 	const branches: Branch[] = [];
+
 	for (const canvas of canvases) {
 		try {
 			branches.push(createBranch(canvas));
@@ -194,10 +215,12 @@ export function initBranchWind() {
 			showFallback(canvas);
 		}
 	}
+
 	if (!branches.length) return null;
 
 	for (const b of branches) {
 		const ro = new ResizeObserver(() => resize(b));
+
 		if (b.canvas.parentElement) ro.observe(b.canvas.parentElement);
 	}
 
@@ -208,19 +231,24 @@ export function initBranchWind() {
 	function frame(t: number) {
 		const now = t / 1000;
 		const dt = Math.min(now - last, 0.032);
+
 		last = now;
+
 		for (const b of branches) {
 			b.velX += (-K * (b.bendX - b.restX) - C * b.velX + windX(now, b)) * dt;
 			b.velY += (-K * b.bendY - C * b.velY + windY(now, b)) * dt;
 			b.bendX += b.velX * dt;
 			b.bendY += b.velY * dt;
+
 			const bend = b.program.uniforms.uBend.value as number[];
+
 			bend[0] = b.bendX;
 			bend[1] = b.bendY;
 			b.program.uniforms.uFlutter.value = FLUTTER;
 			b.program.uniforms.uTime.value = now;
 			b.renderer.render({ scene: b.mesh });
 		}
+
 		raf = visible ? requestAnimationFrame(frame) : null;
 	}
 
@@ -232,14 +260,17 @@ export function initBranchWind() {
 	}
 
 	const hero = document.querySelector(".hero");
+
 	if (hero) {
 		const io = new IntersectionObserver(
 			(entries) => {
 				visible = entries[0]?.isIntersecting ?? true;
+
 				if (visible) start();
 			},
 			{ rootMargin: "120px" },
 		);
+
 		io.observe(hero);
 	}
 
@@ -252,6 +283,7 @@ export function initBranchWind() {
 				b.velY += GUST * strength * dy;
 			}
 		}
+
 		start();
 	}
 

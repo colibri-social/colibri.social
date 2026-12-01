@@ -37,6 +37,7 @@ const remember = <K extends keyof SessionCache>(
 	const pending = load();
 
 	cache[key] = pending;
+
 	pending.catch(() => {
 		if (cache[key] === pending) cache[key] = undefined;
 	});

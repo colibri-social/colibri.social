@@ -10,10 +10,12 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const userSelect = (element: Element) => {
 	const style = getComputedStyle(element);
+
 	return style.userSelect || style.getPropertyValue("-webkit-user-select");
 };
 
@@ -33,11 +35,15 @@ export const ChromeVersusContent: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(userSelect(canvas.getByTestId("label"))).toBe("none");
+
 		await expect(
 			userSelect(canvas.getByRole("button", { name: "Mark as read" })),
 		).toBe("none");
+
 		await expect(userSelect(canvas.getByTestId("content"))).toBe("text");
+
 		await expect(
 			userSelect(canvas.getByRole("textbox", { name: "Display name" })),
 		).toBe("text");

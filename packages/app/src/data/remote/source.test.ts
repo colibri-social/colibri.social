@@ -24,10 +24,13 @@ import { createRemoteSource, isNotEnabled } from "./source";
 const VIEWER = "did:plc:viewer";
 const OTHER = "did:plc:other";
 const COMMUNITY = "did:plc:space";
+
 const CHANNEL =
 	`at:space/${COMMUNITY}/social.colibri.beta.channel.text/general` as SpaceRef;
+
 const VOICE =
 	`at:space/${COMMUNITY}/social.colibri.beta.channel.voice/lounge` as SpaceRef;
+
 const THREAD =
 	`at:space/${COMMUNITY}/social.colibri.beta.channel.thread/t1` as SpaceRef;
 
@@ -41,16 +44,18 @@ const oversized = (name: string, size: number) => {
 	return file;
 };
 
-const profileOf = (did: string) => ({
-	did,
-	handle: `${did.slice(8)}.test`,
-	displayName: did.slice(8),
-	isBot: false,
-	syncBluesky: false,
-});
+const profileOf = (did: string) => {
+	return {
+		did,
+		handle: `${did.slice(8)}.test`,
+		displayName: did.slice(8),
+		isBot: false,
+		syncBluesky: false,
+	};
+};
 
-const message = (rkey: string, author = OTHER, text = "hello") =>
-	({
+const message = (rkey: string, author = OTHER, text = "hello") => {
+	return {
 		uri: `${CHANNEL}/${author}/social.colibri.beta.message/${rkey}`,
 		rkey,
 		channel: CHANNEL,
@@ -60,17 +65,20 @@ const message = (rkey: string, author = OTHER, text = "hello") =>
 		attachments: [],
 		reactions: [],
 		labels: [],
-	}) as unknown as MessageView;
+	} as unknown as MessageView;
+};
 
 const setup = async (
 	configure?: (fake: ReturnType<typeof createFakeSession>) => void,
 ) => {
 	const fake = createFakeSession(VIEWER);
 	const live = createFakeLive();
+
 	fake.on(
 		colibri.actor.getProfile.main.nsid,
 		json({ profile: profileOf(VIEWER) }),
 	);
+
 	fake.on(
 		colibri.actor.getPreferences.main.nsid,
 		json({
@@ -82,12 +90,15 @@ const setup = async (
 			},
 		}),
 	);
+
 	configure?.(fake);
+
 	const source = await createRemoteSource({
 		session: fake.session,
 		appViewDid: "did:web:api.colibri.social",
 		live: live.live,
 	});
+
 	return { fake, live, source };
 };
 
@@ -102,12 +113,14 @@ const withMessages = async (
 
 const only = (calls: RecordedCall[]) => {
 	expect(calls).toHaveLength(1);
+
 	return calls[0] as RecordedCall;
 };
 
 describe("createRemoteSource", () => {
 	it("loads the viewer and GIF favorites up front", async () => {
 		const { source } = await setup();
+
 		expect(source.viewer().did).toBe(VIEWER);
 		expect(source.gifFavorites().map((gif) => gif.id)).toEqual(["gif-1"]);
 	});
@@ -118,11 +131,13 @@ describe("createRemoteSource", () => {
 				colibri.actor.getProfile.main.nsid,
 				json({ profile: { ...profileOf(VIEWER), handle: "handle.invalid" } }),
 			);
+
 			fake.on(
 				"com.atproto.server.getSession",
 				json({ did: VIEWER, handle: "fresh.test" }),
 			);
 		});
+
 		expect(source.viewer().handle).toBe("fresh.test");
 	});
 
@@ -132,8 +147,10 @@ describe("createRemoteSource", () => {
 				colibri.actor.getProfile.main.nsid,
 				json({ profile: { ...profileOf(VIEWER), handle: "handle.invalid" } }),
 			);
+
 			fake.on("com.atproto.server.getSession", xrpcError(500, "InternalError"));
 		});
+
 		expect(source.viewer().handle).toBe("handle.invalid");
 	});
 
@@ -141,6 +158,7 @@ describe("createRemoteSource", () => {
 		const { source } = await setup((fake) =>
 			fake.on(colibri.actor.getPreferences.main.nsid, json({}, 500)),
 		);
+
 		expect(source.gifFavorites()).toEqual([]);
 	});
 
@@ -154,9 +172,11 @@ describe("createRemoteSource", () => {
 
 		await vi.waitFor(() => expect(source.uploadLimit()).toBe(50 * MEGABYTE));
 		expect(fake.callsTo("com.atproto.server.describeServer")).toHaveLength(1);
+
 		await expect(
 			source.uploadBlob(oversized("clip.mp4", 60 * MEGABYTE)),
 		).rejects.toMatchObject({ code: "FileTooLarge" });
+
 		expect(fake.callsTo("com.atproto.repo.uploadBlob")).toHaveLength(0);
 	});
 
@@ -171,6 +191,7 @@ describe("createRemoteSource", () => {
 		await vi.waitFor(() =>
 			expect(fake.callsTo("com.atproto.server.describeServer")).toHaveLength(1),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(source.uploadLimit()).toBe(MAX_ATTACHMENT_BYTES);
 	});
@@ -186,6 +207,7 @@ describe("createRemoteSource", () => {
 		await vi.waitFor(() =>
 			expect(fake.callsTo("com.atproto.server.describeServer")).toHaveLength(1),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(source.uploadLimit()).toBe(MAX_ATTACHMENT_BYTES);
 	});
@@ -201,6 +223,7 @@ describe("createRemoteSource", () => {
 		await vi.waitFor(() =>
 			expect(fake.callsTo("com.atproto.server.describeServer")).toHaveLength(1),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(source.uploadLimit()).toBe(MAX_ATTACHMENT_BYTES);
 	});
@@ -211,18 +234,22 @@ describe("createRemoteSource", () => {
 				colibri.actor.listCommunities.main.nsid,
 				json({ communities: [{ did: COMMUNITY }] }),
 			);
+
 			fake.on(
 				colibri.community.listChannels.main.nsid,
 				json({ channels: [{ space: CHANNEL }] }),
 			);
+
 			fake.on(
 				colibri.community.listCategories.main.nsid,
 				json({ categories: [{ rkey: "c1" }] }),
 			);
+
 			fake.on(
 				colibri.community.listRoles.main.nsid,
 				json({ roles: [{ rkey: "r1" }] }),
 			);
+
 			fake.on(
 				colibri.community.listMembers.main.nsid,
 				json({ members: [{ actor: profileOf(OTHER) }], cursor: "next" }),
@@ -233,9 +260,13 @@ describe("createRemoteSource", () => {
 		expect(await source.listChannels(COMMUNITY)).toEqual([{ space: CHANNEL }]);
 		expect(await source.listCategories(COMMUNITY)).toEqual([{ rkey: "c1" }]);
 		expect(await source.listRoles(COMMUNITY)).toEqual([{ rkey: "r1" }]);
+
 		const members = await source.listMembers(COMMUNITY, { limit: 10 });
+
 		expect(members.cursor).toBe("next");
+
 		const call = only(fake.callsTo(colibri.community.listMembers.main.nsid));
+
 		expect(call.params.get("limit")).toBe("10");
 	});
 
@@ -245,6 +276,7 @@ describe("createRemoteSource", () => {
 				colibri.channel.create.main.nsid,
 				json({ channel: { space: CHANNEL } }),
 			);
+
 			fake.on(colibri.category.delete.main.nsid, json({}));
 			fake.on(colibri.role.update.main.nsid, json({ role: { rkey: "r1" } }));
 		});
@@ -255,6 +287,7 @@ describe("createRemoteSource", () => {
 			name: "general",
 			category: "c1",
 		});
+
 		await source.deleteCategory({ community: COMMUNITY, category: "c1" });
 		await source.updateRole({ community: COMMUNITY, role: "r1", name: "Mods" });
 
@@ -264,10 +297,12 @@ describe("createRemoteSource", () => {
 			name: "general",
 			category: "c1",
 		});
+
 		expect(only(fake.callsTo(colibri.category.delete.main.nsid)).body).toEqual({
 			community: COMMUNITY,
 			category: "c1",
 		});
+
 		expect(only(fake.callsTo(colibri.role.update.main.nsid)).body).toEqual({
 			community: COMMUNITY,
 			role: "r1",
@@ -287,6 +322,7 @@ describe("createRemoteSource", () => {
 			token: "ab12",
 			environment: "sandbox",
 		});
+
 		await source.unregisterPush({ provider: "apns", token: "ab12" });
 
 		expect(
@@ -297,9 +333,11 @@ describe("createRemoteSource", () => {
 			token: "ab12",
 			environment: "sandbox",
 		});
+
 		expect(
 			only(fake.callsTo(colibri.notification.unregisterPush.main.nsid)).body,
 		).toEqual({ provider: "apns", token: "ab12" });
+
 		for (const nsid of [
 			colibri.notification.registerPush.main.nsid,
 			colibri.notification.unregisterPush.main.nsid,
@@ -326,7 +364,9 @@ describe("createRemoteSource", () => {
 
 		expect(page.items.map((item) => item.rkey)).toEqual(["3", "2"]);
 		expect(page.cursor).toBe("2");
+
 		const call = only(fake.callsTo(colibri.channel.listMessages.main.nsid));
+
 		expect(call.params.get("channel")).toBe(CHANNEL);
 		expect(call.params.get("cursor")).toBe("4");
 	});
@@ -351,7 +391,9 @@ describe("createRemoteSource", () => {
 
 		expect(page.cursor).toBe("4");
 		expect(page.forwardCursor).toBe("6");
+
 		const call = only(fake.callsTo(colibri.channel.listMessages.main.nsid));
+
 		expect(call.params.get("around")).toBe("5");
 	});
 
@@ -362,6 +404,7 @@ describe("createRemoteSource", () => {
 				json({ uri: "at://x", cid: "c" }),
 			),
 		);
+
 		await withMessages(source, fake, [message("2")]);
 
 		const view = await source.sendMessage({
@@ -372,6 +415,7 @@ describe("createRemoteSource", () => {
 
 		const call = only(fake.callsTo("com.atproto.space.createRecord"));
 		const body = call.body as Record<string, any>;
+
 		expect(call.headers.has("atproto-proxy")).toBe(false);
 		expect(body.space).toBe(CHANNEL);
 		expect(body.repo).toBe(VIEWER);
@@ -380,9 +424,11 @@ describe("createRemoteSource", () => {
 		expect(body.record.text).toBe("hi there");
 		expect(body.record.parent).toEqual({ did: OTHER, rkey: "2" });
 		expect(view.author.did).toBe(VIEWER);
+
 		expect(view.uri).toBe(
 			`${CHANNEL}/${VIEWER}/social.colibri.beta.message/${view.rkey}`,
 		);
+
 		expect((view.parent as MessageView | undefined)?.rkey).toBe("2");
 	});
 
@@ -390,6 +436,7 @@ describe("createRemoteSource", () => {
 		const { fake, source } = await setup((fake) =>
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" })),
 		);
+
 		const url = "https://media.test/party.gif";
 
 		await source.sendMessage({
@@ -399,8 +446,10 @@ describe("createRemoteSource", () => {
 
 		const body = only(fake.callsTo("com.atproto.space.createRecord"))
 			.body as Record<string, any>;
+
 		expect(body.record.text).toBe(url);
 		expect(body.record.attachments ?? []).toEqual([]);
+
 		expect(body.record.facets[0].features[0]).toEqual({
 			$type: "social.colibri.beta.richtext.facet#link",
 			uri: url,
@@ -414,6 +463,7 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { source } = await setup((fake) => {
 			fake.on("com.atproto.repo.uploadBlob", async (call) => {
 				const report = progressCallbackFor(
@@ -428,12 +478,14 @@ describe("createRemoteSource", () => {
 				return json({ blob });
 			});
 		});
+
 		const progress: number[] = [];
 
 		await source.uploadBlob(
 			new File(["png"], "cat.png", { type: "image/png" }),
 			{ onProgress: (fraction) => progress.push(fraction) },
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
 		expect(progress).toEqual([0, 0.5, 1]);
@@ -446,16 +498,19 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" }));
 		});
+
 		const progress: number[] = [];
 
 		const attachment = await source.uploadBlob(
 			new File(["png"], "cat.png", { type: "image/png" }),
 			{ onProgress: (fraction) => progress.push(fraction) },
 		);
+
 		await source.sendMessage({
 			channel: CHANNEL,
 			text: "",
@@ -464,14 +519,18 @@ describe("createRemoteSource", () => {
 
 		expect(progress).toEqual([0, 1]);
 		expect(attachment.mimeType).toBe("image/png");
+
 		const upload = only(fake.callsTo("com.atproto.repo.uploadBlob"));
+
 		expect(upload.headers.get("content-type")).toBe("image/png");
+
 		const record = (
 			only(fake.callsTo("com.atproto.space.createRecord")).body as Record<
 				string,
 				any
 			>
 		).record;
+
 		expect(record.attachments).toEqual([{ blob, name: "cat.png" }]);
 	});
 
@@ -510,6 +569,7 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" }));
@@ -518,6 +578,7 @@ describe("createRemoteSource", () => {
 		const uploaded = await source.uploadBlob(
 			new File(["png"], "bird.png", { type: "image/png" }),
 		);
+
 		await source.sendMessage({
 			channel: CHANNEL,
 			text: "",
@@ -530,6 +591,7 @@ describe("createRemoteSource", () => {
 				any
 			>
 		).record;
+
 		expect(record.attachments).toEqual([
 			{ blob, name: "bird.png", alt: "A colibri at a flower" },
 		]);
@@ -537,24 +599,29 @@ describe("createRemoteSource", () => {
 
 	it("reads the account host from the session before the DID document", async () => {
 		const fake = createFakeSession(VIEWER);
+
 		fake.on(
 			colibri.actor.getProfile.main.nsid,
 			json({ profile: profileOf(VIEWER) }),
 		);
+
 		const source = await createRemoteSource({
 			session: { ...fake.session, accountHost: () => "pds.example.com" },
 			appViewDid: "did:web:api.colibri.social",
 			live: createFakeLive().live,
 		});
+
 		expect(await source.accountHost()).toBe("pds.example.com");
 	});
 
 	it("reads the account issuer from the session", async () => {
 		const fake = createFakeSession(VIEWER);
+
 		fake.on(
 			colibri.actor.getProfile.main.nsid,
 			json({ profile: profileOf(VIEWER) }),
 		);
+
 		const source = await createRemoteSource({
 			session: {
 				...fake.session,
@@ -563,6 +630,7 @@ describe("createRemoteSource", () => {
 			appViewDid: "did:web:api.colibri.social",
 			live: createFakeLive().live,
 		});
+
 		expect(await source.accountIssuer()).toBe("https://bsky.social");
 	});
 
@@ -573,6 +641,7 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" }));
@@ -581,9 +650,11 @@ describe("createRemoteSource", () => {
 		const hidden = await source.uploadBlob(
 			new File(["png"], "ending.png", { type: "image/png" }),
 		);
+
 		const plain = await source.uploadBlob(
 			new File(["png"], "cat.png", { type: "image/png" }),
 		);
+
 		const view = await source.sendMessage({
 			channel: CHANNEL,
 			text: "",
@@ -596,10 +667,12 @@ describe("createRemoteSource", () => {
 				any
 			>
 		).record;
+
 		expect(record.attachments).toEqual([
 			{ blob, name: "ending.png", spoiler: true },
 			{ blob, name: "cat.png" },
 		]);
+
 		expect(
 			(view.attachments[0] as { spoiler?: boolean } | undefined)?.spoiler,
 		).toBe(true);
@@ -607,6 +680,7 @@ describe("createRemoteSource", () => {
 
 	it("refuses attachments it did not upload", async () => {
 		const { source } = await setup();
+
 		const failure = await source
 			.sendMessage({
 				channel: CHANNEL,
@@ -622,6 +696,7 @@ describe("createRemoteSource", () => {
 				() => undefined,
 				(error: unknown) => error as ColibriError,
 			);
+
 		expect(failure?.code).toBe("UploadFailed");
 	});
 
@@ -639,8 +714,10 @@ describe("createRemoteSource", () => {
 					},
 				}),
 			);
+
 			fake.on("com.atproto.space.putRecord", json({ uri: "x", cid: "c" }));
 		});
+
 		await withMessages(source, fake, [message("5", VIEWER, "old")]);
 
 		const next = await source.editMessage({
@@ -655,6 +732,7 @@ describe("createRemoteSource", () => {
 				any
 			>
 		).record;
+
 		expect(record.text).toBe("new");
 		expect(record.createdAt).toBe("2026-10-14T10:00:00.000Z");
 		expect(record.facets).toBeUndefined();
@@ -676,6 +754,7 @@ describe("createRemoteSource", () => {
 					},
 				}),
 			);
+
 			fake.on("com.atproto.space.putRecord", json({ uri: "x", cid: "c" }));
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" }));
 		});
@@ -685,6 +764,7 @@ describe("createRemoteSource", () => {
 			rkey: "5",
 			text: "new",
 		});
+
 		await source.sendMessage({
 			channel: CHANNEL,
 			rkey: "6",
@@ -692,6 +772,7 @@ describe("createRemoteSource", () => {
 			parent: "4",
 			parentAuthor: OTHER,
 		});
+
 		await source.react({
 			channel: CHANNEL,
 			rkey: "4",
@@ -703,13 +784,17 @@ describe("createRemoteSource", () => {
 
 		expect(edited.text).toBe("new");
 		expect(edited.createdAt).toBe("2026-10-14T10:00:00.000Z");
+
 		const [reply, reaction] = fake
 			.callsTo("com.atproto.space.createRecord")
 			.map((call) => call.body as Record<string, any>);
+
 		expect(reply?.record.parent).toEqual({ did: OTHER, rkey: "4" });
+
 		expect(reply?.record.parentUri).toBe(
 			`${CHANNEL}/${OTHER}/social.colibri.beta.message/4`,
 		);
+
 		expect(reaction?.rkey).toBe("r1");
 		expect(reaction?.record.target).toEqual({ did: OTHER, rkey: "4" });
 	});
@@ -721,8 +806,11 @@ describe("createRemoteSource", () => {
 				json({ error: "NotFound" }, 404),
 			),
 		);
+
 		await source.deleteMessage({ channel: CHANNEL, rkey: "5" });
+
 		const call = only(fake.callsTo("com.atproto.space.deleteRecord"));
+
 		expect(call.body).toEqual({
 			space: CHANNEL,
 			repo: VIEWER,
@@ -736,9 +824,11 @@ describe("createRemoteSource", () => {
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" }));
 			fake.on("com.atproto.space.deleteRecord", json({}));
 		});
+
 		await withMessages(source, fake, [message("7")]);
 
 		await source.react({ channel: CHANNEL, rkey: "7", emoji: "🔥", add: true });
+
 		await source.react({
 			channel: CHANNEL,
 			rkey: "7",
@@ -748,15 +838,19 @@ describe("createRemoteSource", () => {
 
 		const created = only(fake.callsTo("com.atproto.space.createRecord"))
 			.body as Record<string, any>;
+
 		expect(created.collection).toBe("social.colibri.beta.reaction");
+
 		expect(created.record).toEqual({
 			$type: "social.colibri.beta.reaction",
 			emoji: "🔥",
 			target: { did: OTHER, rkey: "7" },
 			uri: `${CHANNEL}/${OTHER}/social.colibri.beta.message/7`,
 		});
+
 		const removed = only(fake.callsTo("com.atproto.space.deleteRecord"))
 			.body as Record<string, any>;
+
 		expect(removed.rkey).toBe(created.rkey);
 	});
 
@@ -775,8 +869,10 @@ describe("createRemoteSource", () => {
 					],
 				}),
 			);
+
 			fake.on("com.atproto.space.deleteRecord", json({}));
 		});
+
 		await withMessages(source, fake, [message("7")]);
 
 		await source.react({
@@ -787,7 +883,9 @@ describe("createRemoteSource", () => {
 		});
 
 		const call = only(fake.callsTo("com.atproto.space.listRecords"));
+
 		expect(call.params.get("collection")).toBe("social.colibri.beta.reaction");
+
 		expect(
 			(only(fake.callsTo("com.atproto.space.deleteRecord")).body as any).rkey,
 		).toBe("old");
@@ -822,8 +920,10 @@ describe("createRemoteSource", () => {
 					],
 				}),
 			);
+
 			fake.on("com.atproto.space.deleteRecord", json({}));
 		});
+
 		await withMessages(source, fake, [message("7")]);
 
 		await source.react({
@@ -840,10 +940,12 @@ describe("createRemoteSource", () => {
 
 	it("hides and unhides a message with a label", async () => {
 		const label = { val: "hidden", src: COMMUNITY };
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(colibri.community.applyLabel.main.nsid, json({ label }));
 			fake.on(colibri.community.negateLabel.main.nsid, json({}));
 		});
+
 		await withMessages(source, fake, [message("8")]);
 
 		const hidden = await source.setHidden({
@@ -851,6 +953,7 @@ describe("createRemoteSource", () => {
 			rkey: "8",
 			hidden: true,
 		});
+
 		const shown = await source.setHidden({
 			channel: CHANNEL,
 			rkey: "8",
@@ -868,16 +971,19 @@ describe("createRemoteSource", () => {
 			},
 			val: "hidden",
 		});
+
 		expect(hidden.labels).toEqual([label]);
 		expect(shown.labels).toEqual([]);
 	});
 
 	it("replaces a moderator's link preview label", async () => {
 		const label = { val: "embeds-suppressed", src: COMMUNITY };
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(colibri.community.applyLabel.main.nsid, json({ label }));
 			fake.on(colibri.community.negateLabel.main.nsid, json({}));
 		});
+
 		await withMessages(source, fake, [
 			{ ...message("9"), labels: [label] } as unknown as MessageView,
 		]);
@@ -891,8 +997,10 @@ describe("createRemoteSource", () => {
 		expect(fake.callsTo(colibri.community.negateLabel.main.nsid)).toHaveLength(
 			1,
 		);
+
 		const applied = only(fake.callsTo(colibri.community.applyLabel.main.nsid))
 			.body as Record<string, any>;
+
 		expect(applied.scope).toEqual(["https://example.com"]);
 		expect(next.labels).toEqual([label]);
 	});
@@ -903,8 +1011,10 @@ describe("createRemoteSource", () => {
 				"com.atproto.space.getRecord",
 				json({ uri: "x", value: { text: "a", createdAt: "t" } }),
 			);
+
 			fake.on("com.atproto.space.putRecord", json({ uri: "x", cid: "c" }));
 		});
+
 		await withMessages(source, fake, [message("4", VIEWER)]);
 
 		const next = await source.setSuppressedEmbeds({
@@ -919,18 +1029,21 @@ describe("createRemoteSource", () => {
 				any
 			>
 		).record;
+
 		expect(record.suppressedEmbeds).toEqual(["https://example.com"]);
 		expect(next.suppressedEmbeds).toEqual(["https://example.com"]);
 	});
 
 	it("needs the message loaded before acting on it", async () => {
 		const { source } = await setup();
+
 		const failure = await source
 			.setHidden({ channel: CHANNEL, rkey: "missing", hidden: true })
 			.then(
 				() => undefined,
 				(error: unknown) => error as ColibriError,
 			);
+
 		expect(failure?.code).toBe("MessageNotFound");
 	});
 
@@ -938,6 +1051,7 @@ describe("createRemoteSource", () => {
 		const { fake, source } = await setup((fake) =>
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" })),
 		);
+
 		await withMessages(source, fake, [message("6", OTHER, "original")]);
 
 		const view = await source.forwardMessage({
@@ -949,13 +1063,16 @@ describe("createRemoteSource", () => {
 
 		const body = only(fake.callsTo("com.atproto.space.createRecord"))
 			.body as Record<string, any>;
+
 		expect(body.space).toBe(VOICE);
 		expect(body.record.text).toBe("look");
+
 		expect(body.record.forward.source).toEqual({
 			space: CHANNEL,
 			did: OTHER,
 			rkey: "6",
 		});
+
 		expect(body.record.forward.text).toBe("original");
 		expect(view.forward?.sourceCommunity).toBe(COMMUNITY);
 	});
@@ -964,6 +1081,7 @@ describe("createRemoteSource", () => {
 		const { fake, source } = await setup((fake) =>
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" })),
 		);
+
 		await withMessages(source, fake, [message("6", OTHER, "original")]);
 
 		const view = await source.forwardMessage({
@@ -975,6 +1093,7 @@ describe("createRemoteSource", () => {
 
 		const body = only(fake.callsTo("com.atproto.space.createRecord"))
 			.body as Record<string, any>;
+
 		expect(body.space).toBe(THREAD);
 		expect(body.rkey).toBe("3fwd");
 		expect(body.record.forward.source.space).toBe(CHANNEL);
@@ -984,10 +1103,11 @@ describe("createRemoteSource", () => {
 
 	const DEV =
 		`at:space/${COMMUNITY}/social.colibri.beta.channel.text/dev` as SpaceRef;
+
 	const readSetup = (
 		configure?: (fake: ReturnType<typeof createFakeSession>) => void,
-	) =>
-		setup((fake) => {
+	) => {
+		return setup((fake) => {
 			fake.on(
 				colibri.channel.listUnreadStatus.main.nsid,
 				json({
@@ -1001,13 +1121,17 @@ describe("createRemoteSource", () => {
 					],
 				}),
 			);
+
 			fake.on(colibri.channel.putReadCursors.main.nsid, json({ statuses: [] }));
 			fake.on("com.atproto.space.putRecord", json({ uri: "at://x", cid: "c" }));
 			configure?.(fake);
 		});
+	};
+
 	const lastCursors = (fake: ReturnType<typeof createFakeSession>) => {
 		const body = fake.callsTo(colibri.channel.putReadCursors.main.nsid).at(-1)
 			?.body as { community: string; cursors: { channel: string }[] };
+
 		return {
 			community: body.community,
 			cursors: [...body.cursors].sort((a, b) =>
@@ -1018,6 +1142,7 @@ describe("createRemoteSource", () => {
 
 	it("marks a channel read at its newest loaded message and keeps the Space's other cursors", async () => {
 		const { fake, source } = await readSetup();
+
 		await withMessages(source, fake, [message("3"), message("9")]);
 
 		await source.markRead(CHANNEL);
@@ -1030,26 +1155,47 @@ describe("createRemoteSource", () => {
 				{ channel: "lounge", cursor: "5" },
 			],
 		});
+
 		const record = fake.callsTo("com.atproto.space.putRecord").at(-1)
 			?.body as Record<string, any>;
+
 		expect(record.collection).toBe("social.colibri.beta.channel.read");
 		expect(record.rkey).toBe(COMMUNITY);
+
 		expect(record.space).toBe(
 			`at:space/${VIEWER}/social.colibri.beta.actor.preferences/self`,
 		);
+
 		expect(record.record.cursors).toHaveLength(2);
+	});
+
+	it("leaves a channel unread when its newest message cannot be looked up", async () => {
+		const { fake, source } = await readSetup();
+
+		fake.on(
+			colibri.channel.listMessages.main.nsid,
+			xrpcError(502, "UpstreamFailure"),
+		);
+
+		await expect(source.markRead(CHANNEL)).resolves.toBeUndefined();
+		await source.flushReadCursors();
+
+		expect(fake.callsTo(colibri.channel.putReadCursors.main.nsid)).toEqual([]);
 	});
 
 	it("pushes a cursor another session moved instead of the older local one", async () => {
 		const { fake, live, source } = await readSetup();
+
 		await withMessages(source, fake, [message("3"), message("7")]);
 
 		await source.markRead(CHANNEL);
+
 		live.emit({
 			$type: "readCursorEvent",
 			community: COMMUNITY,
 			cursors: [{ channel: "general", cursor: "9" }],
 		});
+
 		await source.flushReadCursors();
 
 		expect(lastCursors(fake).cursors).toEqual([
@@ -1077,6 +1223,7 @@ describe("createRemoteSource", () => {
 			{ channel: "general", cursor: "12" },
 			{ channel: "lounge", cursor: "5" },
 		]);
+
 		expect(
 			fake.callsTo(colibri.channel.listUnreadStatus.main.nsid),
 		).toHaveLength(1);
@@ -1094,7 +1241,9 @@ describe("createRemoteSource", () => {
 		await source.flushReadCursors();
 
 		const listed = only(fake.callsTo(colibri.channel.listMessages.main.nsid));
+
 		expect(listed.params.get("limit")).toBe("1");
+
 		expect(lastCursors(fake).cursors[0]).toEqual({
 			channel: "general",
 			cursor: "12",
@@ -1108,20 +1257,25 @@ describe("createRemoteSource", () => {
 				xrpcError(400, "SpaceNotFound"),
 				json({ uri: "at://x", cid: "c" }),
 			);
+
 			fake.on("com.atproto.space.createSpace", json({ space: "at://space" }));
 		});
+
 		await withMessages(source, fake, [message("9")]);
 
 		await source.markRead(CHANNEL);
 		await source.flushReadCursors();
 
 		const created = only(fake.callsTo("com.atproto.space.createSpace"));
+
 		expect(created.body).toMatchObject({
 			spaceType: "social.colibri.beta.actor.preferences",
 			skey: "self",
 			policy: { $type: "com.atproto.memberspace.policy" },
 		});
+
 		expect(fake.callsTo("com.atproto.space.putRecord")).toHaveLength(2);
+
 		expect(fake.callsTo(colibri.channel.putReadCursors.main.nsid)).toHaveLength(
 			1,
 		);
@@ -1129,8 +1283,10 @@ describe("createRemoteSource", () => {
 
 	it("creates the space only once for concurrent writes", async () => {
 		const OTHER_COMMUNITY = "did:plc:second";
+
 		const elsewhere =
 			`at:space/${OTHER_COMMUNITY}/social.colibri.beta.channel.text/general` as SpaceRef;
+
 		const { fake, source } = await readSetup((fake) => {
 			fake.on(
 				"com.atproto.space.putRecord",
@@ -1138,10 +1294,13 @@ describe("createRemoteSource", () => {
 				xrpcError(400, "SpaceNotFound"),
 				json({ uri: "at://x", cid: "c" }),
 			);
+
 			fake.on("com.atproto.space.createSpace", async () => {
 				await new Promise((resolve) => setTimeout(resolve, 20));
+
 				return json({ space: "at://space" });
 			});
+
 			fake.on(
 				colibri.channel.listMessages.main.nsid,
 				json({ messages: [message("9")] }),
@@ -1152,6 +1311,7 @@ describe("createRemoteSource", () => {
 		await source.flushReadCursors();
 
 		expect(fake.callsTo("com.atproto.space.createSpace")).toHaveLength(1);
+
 		expect(fake.callsTo(colibri.channel.putReadCursors.main.nsid)).toHaveLength(
 			2,
 		);
@@ -1160,11 +1320,13 @@ describe("createRemoteSource", () => {
 	it("still pushes to the AppView when the space can't be created", async () => {
 		const { fake, source } = await readSetup((fake) => {
 			fake.on("com.atproto.space.putRecord", xrpcError(400, "SpaceNotFound"));
+
 			fake.on(
 				"com.atproto.space.createSpace",
 				xrpcError(500, "InternalServerError"),
 			);
 		});
+
 		await withMessages(source, fake, [message("9")]);
 
 		await source.markRead(CHANNEL);
@@ -1215,8 +1377,11 @@ describe("createRemoteSource", () => {
 				attachment: "image",
 			}),
 		]);
+
 		const call = only(fake.callsTo(colibri.channel.listSummaries.main.nsid));
+
 		expect(call.params.get("community")).toBe(COMMUNITY);
+
 		expect(fake.callsTo(colibri.channel.listMessages.main.nsid)).toHaveLength(
 			0,
 		);
@@ -1231,13 +1396,16 @@ describe("createRemoteSource", () => {
 		);
 
 		expect(await source.listThreads(CHANNEL)).toEqual([{ space: THREAD }]);
+
 		const call = only(fake.callsTo(colibri.thread.listThreads.main.nsid));
+
 		expect(call.params.get("community")).toBe(COMMUNITY);
 		expect(call.params.get("channel")).toBe(CHANNEL);
 	});
 
 	it("lists every page of a channel's threads", async () => {
 		const SECOND = `${THREAD}-2`;
+
 		const { fake, source } = await setup((fake) =>
 			fake.on(
 				colibri.thread.listThreads.main.nsid,
@@ -1250,7 +1418,9 @@ describe("createRemoteSource", () => {
 			{ space: THREAD },
 			{ space: SECOND },
 		]);
+
 		const calls = fake.callsTo(colibri.thread.listThreads.main.nsid);
+
 		expect(calls).toHaveLength(2);
 		expect(calls[0]?.params.get("limit")).toBe("100");
 		expect(calls[1]?.params.get("cursor")).toBe("page-2");
@@ -1267,9 +1437,11 @@ describe("createRemoteSource", () => {
 
 		const put = only(fake.callsTo("com.atproto.space.putRecord"))
 			.body as Record<string, any>;
+
 		expect(put.space).toBe(THREAD);
 		expect(put.collection).toBe("social.colibri.beta.thread.follow");
 		expect(put.rkey).toBe("self");
+
 		expect(
 			(only(fake.callsTo("com.atproto.space.deleteRecord")).body as any).rkey,
 		).toBe("self");
@@ -1281,13 +1453,16 @@ describe("createRemoteSource", () => {
 				colibri.notification.listNotifications.main.nsid,
 				json({ notifications: [{ id: "n1" }], cursor: "c2" }),
 			);
+
 			fake.on(colibri.notification.updateSeen.main.nsid, json({ unread: 0 }));
 		});
 
 		const page = await source.listNotifications({ limit: 5 });
+
 		await source.updateSeen({ seenAt: "2026-10-14T10:00:00.000Z" as never });
 
 		expect(page).toEqual({ items: [{ id: "n1" }], cursor: "c2" });
+
 		expect(
 			only(fake.callsTo(colibri.notification.updateSeen.main.nsid)).body,
 		).toEqual({ seenAt: "2026-10-14T10:00:00.000Z" });
@@ -1298,8 +1473,10 @@ describe("createRemoteSource", () => {
 			invitation: { code: "abc" },
 			community: { did: COMMUNITY },
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(colibri.community.getInvitation.main.nsid, json(preview));
+
 			fake.on(
 				colibri.community.join.main.nsid,
 				json({ status: "joined", member: { actor: profileOf(VIEWER) } }),
@@ -1307,11 +1484,14 @@ describe("createRemoteSource", () => {
 		});
 
 		expect(await source.getInvitation("abc")).toEqual(preview);
+
 		const joined = await source.joinCommunity({
 			community: COMMUNITY,
 			invitation: "abc",
 		});
+
 		expect(joined.status).toBe("joined");
+
 		expect(only(fake.callsTo(colibri.community.join.main.nsid)).body).toEqual({
 			community: COMMUNITY,
 			invitation: "abc",
@@ -1324,6 +1504,7 @@ describe("createRemoteSource", () => {
 				colibri.community.join.main.nsid,
 				json({ status: "joined", member: { actor: profileOf(VIEWER) } }),
 			);
+
 			fake.on(
 				colibri.community.getCommunity.main.nsid,
 				() => new Promise<Response>(() => {}),
@@ -1342,6 +1523,7 @@ describe("createRemoteSource", () => {
 				json({ community: { did: COMMUNITY } }),
 			),
 		);
+
 		const file = new File(["png"], "logo.png", { type: "image/png" });
 
 		await source.putCommunityImage({
@@ -1351,6 +1533,7 @@ describe("createRemoteSource", () => {
 		});
 
 		const call = only(fake.callsTo(colibri.community.putImage.main.nsid));
+
 		expect(call.params.get("kind")).toBe("picture");
 		expect(call.headers.get("content-type")).toBe("image/png");
 	});
@@ -1362,6 +1545,7 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(
 				"com.atproto.repo.getRecord",
@@ -1374,9 +1558,11 @@ describe("createRemoteSource", () => {
 					},
 				}),
 			);
+
 			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
 			fake.on("com.atproto.repo.putRecord", json({ uri: "x", cid: "c" }));
 		});
+
 		const avatar = await source.uploadBlob(
 			new File(["png"], "me.png", { type: "image/png" }),
 		);
@@ -1390,14 +1576,17 @@ describe("createRemoteSource", () => {
 
 		const body = only(fake.callsTo("com.atproto.repo.putRecord"))
 			.body as Record<string, any>;
+
 		expect(body.collection).toBe("social.colibri.beta.actor.profile");
 		expect(body.rkey).toBe("self");
+
 		expect(body.record).toEqual({
 			$type: "social.colibri.beta.actor.profile",
 			displayName: "New",
 			avatar: blob,
 			syncBluesky: false,
 		});
+
 		expect(fake.callsTo(colibri.actor.getProfile.main.nsid)).toHaveLength(2);
 	});
 
@@ -1408,14 +1597,17 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(
 				colibri.polyfill.getStatus.main.nsid,
 				json({ mode: "polyfill", pdsSupportsSpaces: false }),
 			);
+
 			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
 			fake.on(colibri.polyfill.uploadBlob.main.nsid, json({ blob }));
 		});
+
 		const file = new File(["png"], "me.png", { type: "image/png" });
 
 		await source.uploadBlob(file, { destination: "repo" });
@@ -1437,11 +1629,13 @@ describe("createRemoteSource", () => {
 			mimeType: "image/png",
 			size: 3,
 		};
+
 		const { source } = await setup((fake) => {
 			fake.on("com.atproto.repo.getRecord", xrpcError(400, "RecordNotFound"));
 			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
 			fake.on("com.atproto.repo.putRecord", xrpcError(400, "BlobNotFound"));
 		});
+
 		const avatar = await source.uploadBlob(
 			new File(["png"], "me.png", { type: "image/png" }),
 			{ destination: "repo" },
@@ -1471,6 +1665,7 @@ describe("createRemoteSource", () => {
 				"com.atproto.repo.getRecord",
 				json({ uri: "x", value: { syncBluesky: true, ...existing } }),
 			);
+
 			fake.on("com.atproto.repo.putRecord", json({ uri: "x", cid: "c" }));
 		});
 
@@ -1478,6 +1673,7 @@ describe("createRemoteSource", () => {
 
 		const body = only(fake.callsTo("com.atproto.repo.putRecord"))
 			.body as Record<string, any>;
+
 		expect(body.record.pronouns).toBe(expected);
 	});
 
@@ -1503,6 +1699,7 @@ describe("createRemoteSource", () => {
 				"com.atproto.repo.getRecord",
 				json({ uri: "x", value: { syncBluesky: true, ...existing } }),
 			);
+
 			fake.on("com.atproto.repo.putRecord", json({ uri: "x", cid: "c" }));
 		});
 
@@ -1510,16 +1707,19 @@ describe("createRemoteSource", () => {
 
 		const body = only(fake.callsTo("com.atproto.repo.putRecord"))
 			.body as Record<string, any>;
+
 		expect(body.record.preferredBadge).toBe(expected);
 	});
 
-	const profileRecords =
-		(byCollection: Record<string, unknown>) => (call: RecordedCall) => {
+	const profileRecords = (byCollection: Record<string, unknown>) => {
+		return (call: RecordedCall) => {
 			const value = byCollection[call.params.get("collection") ?? ""];
+
 			return value === undefined
 				? xrpcError(400, "RecordNotFound")
 				: json({ uri: "x", value });
 		};
+	};
 
 	it.each([
 		{ record: { displayName: "Me", pronouns: "" } },
@@ -1535,6 +1735,7 @@ describe("createRemoteSource", () => {
 		await expect(source.loadProfileSetup()).resolves.toEqual({
 			complete: true,
 		});
+
 		expect(fake.callsTo("com.atproto.repo.getRecord")).toHaveLength(1);
 	});
 
@@ -1551,12 +1752,15 @@ describe("createRemoteSource", () => {
 	});
 
 	it("seeds an incomplete profile from the old record and Bluesky", async () => {
-		const image = (cid: string) => ({
-			$type: "blob",
-			ref: { $link: cid },
-			mimeType: "image/png",
-			size: 3,
-		});
+		const image = (cid: string) => {
+			return {
+				$type: "blob",
+				ref: { $link: cid },
+				mimeType: "image/png",
+				size: 3,
+			};
+		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(
 				"com.atproto.repo.getRecord",
@@ -1570,6 +1774,7 @@ describe("createRemoteSource", () => {
 					"app.bsky.actor.profile": { displayName: "Sky name" },
 				}),
 			);
+
 			fake.on(
 				"com.atproto.sync.getBlob",
 				(call) =>
@@ -1582,14 +1787,17 @@ describe("createRemoteSource", () => {
 		const setupState = await source.loadProfileSetup();
 
 		if (setupState.complete) throw new Error("expected an incomplete profile");
+
 		expect(setupState.colibri).toMatchObject({
 			displayName: "Old name",
 			description: "Old bio",
 			theme: { accentColor: "#ff0000" },
 		});
+
 		expect(await setupState.colibri?.avatar?.text()).toBe("old-avatar");
 		expect(setupState.colibri?.banner).toBeUndefined();
 		expect(setupState.bluesky).toMatchObject({ displayName: "Sky name" });
+
 		expect(
 			only(fake.callsTo("com.atproto.sync.getBlob")).params.get("did"),
 		).toBe(VIEWER);
@@ -1628,12 +1836,15 @@ describe("createRemoteSource", () => {
 
 	it("sets status through the AppView and keeps voice on the viewer", async () => {
 		const presence = { onlineState: "online", status: { text: "hi" } };
+
 		const { live, source } = await setup((fake) =>
 			fake.on(colibri.actor.setStatus.main.nsid, json({ presence })),
 		);
 
 		expect(await source.setStatus({ text: "hi" })).toEqual(presence);
+
 		const voiced = await source.setVoice({ channel: VOICE, muted: true });
+
 		source.typing(CHANNEL);
 
 		expect(voiced.voice).toEqual({ channel: VOICE, muted: true });
@@ -1665,10 +1876,13 @@ describe("createRemoteSource", () => {
 
 		const body = fake.callsTo(colibri.actor.putMutes.main.nsid).at(-1)
 			?.body as any;
+
 		expect(body.mutes).toBeUndefined();
+
 		expect(body.leftThreads.map((entry: any) => entry.thread)).toEqual([
 			THREAD,
 		]);
+
 		expect(source.preferences.leftAt(THREAD)).toBe(
 			Date.parse("2026-10-23T10:00:00.000Z"),
 		);
@@ -1682,6 +1896,7 @@ describe("createRemoteSource", () => {
 			},
 			createdAt: "2026-10-20T10:00:00.000Z",
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(
 				colibri.actor.getPreferences.main.nsid,
@@ -1694,6 +1909,7 @@ describe("createRemoteSource", () => {
 					},
 				}),
 			);
+
 			fake.on(
 				"com.atproto.space.listRecords",
 				json({
@@ -1707,7 +1923,9 @@ describe("createRemoteSource", () => {
 					],
 				}),
 			);
+
 			fake.on("com.atproto.space.deleteRecord", json({}));
+
 			fake.on(
 				colibri.actor.putMutes.main.nsid,
 				json({
@@ -1720,7 +1938,9 @@ describe("createRemoteSource", () => {
 				}),
 			);
 		});
+
 		const space = { kind: "actor", did: COMMUNITY } as const;
+
 		expect(source.preferences.isMuted(space)).toBe(true);
 
 		expect(await source.preferences.setMuted(space, false)).toBe(true);
@@ -1728,15 +1948,17 @@ describe("createRemoteSource", () => {
 		expect(
 			(only(fake.callsTo("com.atproto.space.deleteRecord")).body as any).rkey,
 		).toBe("3mutespace");
+
 		const body = fake.callsTo(colibri.actor.putMutes.main.nsid).at(-1)
 			?.body as any;
+
 		expect(body.mutes).toEqual([]);
 		expect(source.preferences.isMuted(space)).toBe(false);
 	});
 
 	it("writes a block record into the preferences space, then pushes blocks", async () => {
-		const blocked = (blocks: unknown[]) =>
-			json({
+		const blocked = (blocks: unknown[]) => {
+			return json({
 				preferences: {
 					notificationLevel: "all",
 					communityOrder: [],
@@ -1745,10 +1967,13 @@ describe("createRemoteSource", () => {
 					blocks,
 				},
 			});
+		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.space.listRecords", json({ records: [] }));
 			fake.on("com.atproto.space.createRecord", json({ uri: "x", cid: "c" }));
 			fake.on("com.atproto.space.deleteRecord", json({}));
+
 			fake.on(
 				"social.colibri.beta.actor.putBlocks",
 				blocked([{ subject: OTHER, createdAt: "2026-11-05T10:00:00.000Z" }]),
@@ -1761,10 +1986,13 @@ describe("createRemoteSource", () => {
 
 		const created = only(fake.callsTo("com.atproto.space.createRecord"))
 			.body as Record<string, any>;
+
 		expect(created.collection).toBe("social.colibri.beta.actor.block");
 		expect(created.record.subject).toBe(OTHER);
+
 		const pushed = only(fake.callsTo("social.colibri.beta.actor.putBlocks"))
 			.body as any;
+
 		expect(pushed.blocks.map((entry: any) => entry.subject)).toEqual([OTHER]);
 		expect(source.preferences.isBlocked(OTHER)).toBe(true);
 		expect(source.preferences.isBlocked(VIEWER)).toBe(false);
@@ -1775,17 +2003,21 @@ describe("createRemoteSource", () => {
 		expect(
 			(only(fake.callsTo("com.atproto.space.deleteRecord")).body as any).rkey,
 		).toBe(created.rkey);
+
 		expect(
 			(fake.callsTo("social.colibri.beta.actor.putBlocks").at(-1)?.body as any)
 				.blocks,
 		).toEqual([]);
+
 		expect(source.preferences.blocks()).toEqual([]);
 	});
 
 	it("writes the settings record, then pushes GIF favorites", async () => {
 		const saved = [{ id: "gif-2", url: "https://gif.test/2.gif" }];
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.space.putRecord", json({ uri: "at://x", cid: "c" }));
+
 			fake.on(
 				colibri.actor.putSettings.main.nsid,
 				json({
@@ -1803,20 +2035,26 @@ describe("createRemoteSource", () => {
 			{ id: "gif-2", url: "https://gif.test/2.gif" } as never,
 			true,
 		);
+
 		source.setGifFavorite(
 			{ id: "gif-1", url: "https://gif.test/1.gif" } as never,
 			false,
 		);
+
 		expect(source.gifFavorites().map((gif) => gif.id)).toEqual(["gif-2"]);
 		await source.preferences.settled();
 
 		expect(source.gifFavorites().map((gif) => gif.id)).toEqual(["gif-2"]);
+
 		const record = fake.callsTo("com.atproto.space.putRecord").at(-1)
 			?.body as any;
+
 		expect(record.collection).toBe("social.colibri.beta.actor.settings");
 		expect(record.rkey).toBe("self");
 		expect(record.record.gifFavorites).toEqual(saved);
+
 		const calls = fake.callsTo(colibri.actor.putSettings.main.nsid);
+
 		expect((calls.at(-1)?.body as any).gifFavorites).toEqual(saved);
 	});
 
@@ -1852,6 +2090,7 @@ describe("createRemoteSource", () => {
 				gifFavorites: [],
 			},
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.space.putRecord", json({ uri: "at://x", cid: "c" }));
 			fake.on(colibri.actor.putSettings.main.nsid, json(empty));
@@ -1862,13 +2101,17 @@ describe("createRemoteSource", () => {
 		const records = fake
 			.callsTo("com.atproto.space.putRecord")
 			.map((call) => call.body as any);
+
 		expect(records.map((record) => record.collection)).toEqual([
 			"social.colibri.beta.actor.clientPreferences",
 		]);
+
 		expect(records[0].rkey).toBe("self");
 		expect(records[0].record.controls).toEqual({ swipeLeftAction: "reply" });
+
 		const push = fake.callsTo(colibri.actor.putSettings.main.nsid).at(-1)
 			?.body as any;
+
 		expect(push).toEqual({
 			clientPreferences: { controls: { swipeLeftAction: "reply" } },
 		});
@@ -1883,6 +2126,7 @@ describe("createRemoteSource", () => {
 				gifFavorites: [],
 			},
 		};
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.space.putRecord", json({ uri: "at://x", cid: "c" }));
 			fake.on("com.atproto.space.deleteRecord", json({}));
@@ -1893,12 +2137,16 @@ describe("createRemoteSource", () => {
 		await source.preferences.setSpaceLevel(COMMUNITY, undefined);
 
 		const put = fake.callsTo("com.atproto.space.putRecord").at(-1)?.body as any;
+
 		expect(put.collection).toBe("social.colibri.beta.actor.spaceNotification");
 		expect(put.rkey).toBe(COMMUNITY);
 		expect(put.record.level).toBe("mentionsAndReplies");
+
 		const removed = fake.callsTo("com.atproto.space.deleteRecord").at(-1)
 			?.body as any;
+
 		expect(removed.rkey).toBe(COMMUNITY);
+
 		expect(
 			fake
 				.callsTo(colibri.actor.putSpaceNotification.main.nsid)
@@ -1918,7 +2166,9 @@ describe("createRemoteSource", () => {
 				gifFavorites: [],
 			},
 		};
+
 		const nsid = "social.colibri.beta.actor.putSpaceModeration";
+
 		const { fake, source } = await setup((fake) => {
 			fake.on("com.atproto.space.putRecord", json({ uri: "at://x", cid: "c" }));
 			fake.on("com.atproto.space.deleteRecord", json({}));
@@ -1929,12 +2179,16 @@ describe("createRemoteSource", () => {
 		await source.preferences.setSpaceModeration(COMMUNITY, undefined);
 
 		const put = fake.callsTo("com.atproto.space.putRecord").at(-1)?.body as any;
+
 		expect(put.collection).toBe("social.colibri.beta.actor.spaceModeration");
 		expect(put.rkey).toBe(COMMUNITY);
 		expect(put.record.hideModeratedMessages).toBe(true);
+
 		const removed = fake.callsTo("com.atproto.space.deleteRecord").at(-1)
 			?.body as any;
+
 		expect(removed.rkey).toBe(COMMUNITY);
+
 		expect(fake.callsTo(nsid).map((call) => call.body)).toEqual([
 			{ community: COMMUNITY, hideModeratedMessages: true },
 			{ community: COMMUNITY, remove: true },
@@ -1947,6 +2201,7 @@ describe("createRemoteSource", () => {
 				colibri.embed.searchGifs.main.nsid,
 				json({ gifs: [{ id: "s" }] }),
 			);
+
 			fake.on(
 				colibri.embed.trendingGifs.main.nsid,
 				json({ gifs: [{ id: "t" }] }),
@@ -1955,6 +2210,7 @@ describe("createRemoteSource", () => {
 
 		expect(await source.listGifs("cats")).toEqual([{ id: "s" }]);
 		expect(await source.listGifs("  ")).toEqual([{ id: "t" }]);
+
 		expect(
 			only(fake.callsTo(colibri.embed.searchGifs.main.nsid)).params.get("q"),
 		).toBe("cats");
@@ -1976,6 +2232,7 @@ describe("createRemoteSource", () => {
 		const { fake, live, source } = await setup((fake) =>
 			fake.on(colibri.community.applyLabel.main.nsid, json({ label: {} })),
 		);
+
 		live.emit({
 			$type: "messageEvent",
 			event: "create",
@@ -1992,19 +2249,24 @@ describe("createRemoteSource", () => {
 
 	it("rejects features the AppView does not offer yet", async () => {
 		const { source } = await setup();
+
 		const failure = await source
 			.listDiscoverable()
 			.catch((error: unknown) => error);
+
 		expect(isNotEnabled(failure)).toBe(true);
 		expect((failure as ColibriError).code).toBe("NotEnabled");
 	});
 
 	it("transfers ownership and returns both members", async () => {
-		const member = (did: string, roles: string[]) => ({
-			actor: profileOf(did),
-			roles,
-			joinedAt: "2026-01-01T00:00:00.000Z",
-		});
+		const member = (did: string, roles: string[]) => {
+			return {
+				actor: profileOf(did),
+				roles,
+				joinedAt: "2026-01-01T00:00:00.000Z",
+			};
+		};
+
 		const { fake, source } = await setup((fake) =>
 			fake.on(
 				colibri.community.transferOwnership.main.nsid,
@@ -2023,6 +2285,7 @@ describe("createRemoteSource", () => {
 		expect(
 			only(fake.callsTo(colibri.community.transferOwnership.main.nsid)).body,
 		).toEqual({ community: COMMUNITY, subject: OTHER });
+
 		expect(result.owner.actor.did).toBe(OTHER);
 		expect(result.owner.roles).toEqual(["owner", "mod"]);
 		expect(result.previousOwner.actor.did).toBe(VIEWER);
@@ -2037,13 +2300,16 @@ describe("createRemoteSource", () => {
 			[xrpcError(404, "CommunityNotFound"), "CommunityNotFound"],
 			[xrpcError(403, "Forbidden"), "Forbidden"],
 		];
+
 		for (const [reply, code] of cases) {
 			const { source } = await setup((fake) =>
 				fake.on(colibri.community.transferOwnership.main.nsid, reply),
 			);
+
 			const failure = await source
 				.transferOwnership({ community: COMMUNITY, subject: OTHER })
 				.catch((error: unknown) => error);
+
 			expect(failure).toBeInstanceOf(TransferOwnershipError);
 			expect((failure as TransferOwnershipError).code).toBe(code);
 		}
@@ -2056,9 +2322,11 @@ describe("createRemoteSource", () => {
 				xrpcError(400, "CredentialsUnavailable"),
 			),
 		);
+
 		const failure = await source
 			.transferOwnership({ community: COMMUNITY, subject: OTHER })
 			.catch((error: unknown) => error);
+
 		expect(failure).not.toBeInstanceOf(TransferOwnershipError);
 		expect((failure as ColibriError).code).toBe("CredentialsUnavailable");
 	});
@@ -2111,17 +2379,21 @@ describe("createRemoteSource", () => {
 		const { live, source } = await setup();
 
 		const release = source.watchChannel(CHANNEL);
+
 		source.viewChannel(CHANNEL);
 		source.viewChannel();
+
 		expect(live.watched).toEqual([
 			{ target: { channels: [CHANNEL] }, released: false },
 		]);
+
 		release();
 		release();
 
 		expect(live.watched).toEqual([
 			{ target: { channels: [CHANNEL] }, released: true },
 		]);
+
 		expect(live.sent).toEqual([
 			{ $type: "social.colibri.beta.sync.defs#viewChannel", channel: CHANNEL },
 			{ $type: "social.colibri.beta.sync.defs#viewChannel" },
@@ -2140,6 +2412,7 @@ describe("createRemoteSource", () => {
 
 	it("keeps controls locally", async () => {
 		const { source } = await setup();
+
 		source.preferences.setControls({ developerMode: true });
 		expect(source.preferences.controls().developerMode).toBe(true);
 		expect(source.preferences.controls().swipeLeftAction).toBe("members");

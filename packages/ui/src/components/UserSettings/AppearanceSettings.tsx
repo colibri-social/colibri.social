@@ -37,8 +37,9 @@ const THEMES: {
 	{ value: "light", title: "Light", icon: () => <SunIcon /> },
 ];
 
-const isTheme = (value: string): value is ThemePreference =>
-	THEMES.some((theme) => theme.value === value);
+const isTheme = (value: string): value is ThemePreference => {
+	return THEMES.some((theme) => theme.value === value);
+};
 
 export const APPEARANCE_SETTINGS_COPY = {
 	theme: "Theme",
@@ -58,67 +59,69 @@ export const APPEARANCE_SETTINGS_COPY = {
 		"Shows the Inbox in the middle of the screen instead of next to the Inbox button.",
 } as const;
 
-export const AppearanceSettings = (props: AppearanceSettingsProps) => (
-	<div
-		data-appearance-settings=""
-		class={cx("flex w-full min-w-0 flex-col gap-6", props.class)}
-	>
-		<RadioRowGroup
-			label={APPEARANCE_SETTINGS_COPY.theme}
-			value={props.theme}
-			onChange={(value) => {
-				if (isTheme(value)) props.onThemeChange(value);
-			}}
+export const AppearanceSettings = (props: AppearanceSettingsProps) => {
+	return (
+		<div
+			data-appearance-settings=""
+			class={cx("flex w-full min-w-0 flex-col gap-6", props.class)}
 		>
-			<For each={THEMES}>
-				{(theme) => (
-					<RadioRow
-						value={theme.value}
-						icon={theme.icon()}
-						title={theme.title}
-						description={theme.description}
-						keywords={["theme", "mode", "dark", "light"]}
-					/>
+			<RadioRowGroup
+				label={APPEARANCE_SETTINGS_COPY.theme}
+				value={props.theme}
+				onChange={(value) => {
+					if (isTheme(value)) props.onThemeChange(value);
+				}}
+			>
+				<For each={THEMES}>
+					{(theme) => (
+						<RadioRow
+							value={theme.value}
+							icon={theme.icon()}
+							title={theme.title}
+							description={theme.description}
+							keywords={["theme", "mode", "dark", "light"]}
+						/>
+					)}
+				</For>
+			</RadioRowGroup>
+			<ListGroup label={APPEARANCE_SETTINGS_COPY.previews}>
+				<ToggleRow
+					title={APPEARANCE_SETTINGS_COPY.messagePreviews}
+					description={APPEARANCE_SETTINGS_COPY.messagePreviewsDescription}
+					checked={props.messagePreviews}
+					onChange={props.onMessagePreviewsChange}
+				/>
+			</ListGroup>
+			<Show when={props.haptics}>
+				{(haptics) => (
+					<ListGroup label={APPEARANCE_SETTINGS_COPY.feedback}>
+						<ToggleRow
+							title={APPEARANCE_SETTINGS_COPY.haptics}
+							description={
+								haptics().deviceDisabled
+									? APPEARANCE_SETTINGS_COPY.hapticsDeviceDisabledDescription
+									: APPEARANCE_SETTINGS_COPY.hapticsDescription
+							}
+							keywords={["haptics", "vibration", "touch feedback"]}
+							checked={!haptics().deviceDisabled && haptics().enabled}
+							disabled={haptics().deviceDisabled}
+							onChange={(enabled) => haptics().onChange(enabled)}
+						/>
+					</ListGroup>
 				)}
-			</For>
-		</RadioRowGroup>
-		<ListGroup label={APPEARANCE_SETTINGS_COPY.previews}>
-			<ToggleRow
-				title={APPEARANCE_SETTINGS_COPY.messagePreviews}
-				description={APPEARANCE_SETTINGS_COPY.messagePreviewsDescription}
-				checked={props.messagePreviews}
-				onChange={props.onMessagePreviewsChange}
-			/>
-		</ListGroup>
-		<Show when={props.haptics}>
-			{(haptics) => (
-				<ListGroup label={APPEARANCE_SETTINGS_COPY.feedback}>
-					<ToggleRow
-						title={APPEARANCE_SETTINGS_COPY.haptics}
-						description={
-							haptics().deviceDisabled
-								? APPEARANCE_SETTINGS_COPY.hapticsDeviceDisabledDescription
-								: APPEARANCE_SETTINGS_COPY.hapticsDescription
-						}
-						keywords={["haptics", "vibration", "touch feedback"]}
-						checked={!haptics().deviceDisabled && haptics().enabled}
-						disabled={haptics().deviceDisabled}
-						onChange={(enabled) => haptics().onChange(enabled)}
-					/>
-				</ListGroup>
-			)}
-		</Show>
-		<Show when={props.onInboxAsModalChange}>
-			{(onChange) => (
-				<ListGroup label={APPEARANCE_SETTINGS_COPY.inbox}>
-					<ToggleRow
-						title={APPEARANCE_SETTINGS_COPY.inboxAsModal}
-						description={APPEARANCE_SETTINGS_COPY.inboxAsModalDescription}
-						checked={props.inboxAsModal ?? false}
-						onChange={(modal) => onChange()(modal)}
-					/>
-				</ListGroup>
-			)}
-		</Show>
-	</div>
-);
+			</Show>
+			<Show when={props.onInboxAsModalChange}>
+				{(onChange) => (
+					<ListGroup label={APPEARANCE_SETTINGS_COPY.inbox}>
+						<ToggleRow
+							title={APPEARANCE_SETTINGS_COPY.inboxAsModal}
+							description={APPEARANCE_SETTINGS_COPY.inboxAsModalDescription}
+							checked={props.inboxAsModal ?? false}
+							onChange={(modal) => onChange()(modal)}
+						/>
+					</ListGroup>
+				)}
+			</Show>
+		</div>
+	);
+};

@@ -23,10 +23,14 @@ export type MenuSection = {
 	items: Maybe<DropdownMenuEntry>[];
 };
 
-export const sectionEntries = (sections: MenuSection[]): DropdownMenuEntry[] =>
-	sections.flatMap((section) => {
+export const sectionEntries = (
+	sections: MenuSection[],
+): DropdownMenuEntry[] => {
+	return sections.flatMap((section) => {
 		const items = section.items.filter(Boolean) as DropdownMenuEntry[];
+
 		if (items.length === 0) return [];
+
 		return [
 			section.label
 				? ({ kind: "label", label: section.label } as const)
@@ -34,6 +38,7 @@ export const sectionEntries = (sections: MenuSection[]): DropdownMenuEntry[] =>
 			...items,
 		];
 	});
+};
 
 export const MarkReadIcon = CheckIcon;
 
@@ -41,35 +46,41 @@ export const MarkAllReadIcon = CheckReadIcon;
 
 export type MarkReadScope = "single" | "group";
 
-export const markReadIcon = (scope: MarkReadScope) =>
-	scope === "single" ? MarkReadIcon : MarkAllReadIcon;
+export const markReadIcon = (scope: MarkReadScope) => {
+	return scope === "single" ? MarkReadIcon : MarkAllReadIcon;
+};
 
 export const markAsReadEntry = (
 	scope: MarkReadScope,
 	onSelect: () => void,
-): DropdownMenuItemEntry => ({
-	label: "Mark as read",
-	get icon() {
-		const Icon = markReadIcon(scope);
-		return <Icon />;
-	},
-	onSelect,
-});
+): DropdownMenuItemEntry => {
+	return {
+		label: "Mark as read",
+		get icon() {
+			const Icon = markReadIcon(scope);
+
+			return <Icon />;
+		},
+		onSelect,
+	};
+};
 
 export const muteEntry = (
 	noun: string,
 	actions: { muted?: boolean; onMutedChange?: (muted: boolean) => void },
-): DropdownMenuCheckboxEntry => ({
-	kind: "checkbox",
-	label: `Mute ${noun}`,
-	get icon() {
-		return <BellOffIcon />;
-	},
-	get checked() {
-		return !!actions.muted;
-	},
-	onChange: (checked) => actions.onMutedChange?.(checked),
-});
+): DropdownMenuCheckboxEntry => {
+	return {
+		kind: "checkbox",
+		label: `Mute ${noun}`,
+		get icon() {
+			return <BellOffIcon />;
+		},
+		get checked() {
+			return !!actions.muted;
+		},
+		onChange: (checked) => actions.onMutedChange?.(checked),
+	};
+};
 
 export type DeveloperMenuActions = {
 	developerMode?: boolean;
@@ -82,6 +93,7 @@ export const developerEntry = (
 	copyLabel = "Copy AT-URI",
 ): DropdownMenuEntry | undefined => {
 	if (!actions.developerMode) return undefined;
+
 	const items = [
 		actions.onCopyAtUri && {
 			label: copyLabel,
@@ -100,7 +112,9 @@ export const developerEntry = (
 			onSelect: actions.onShowInExplorer,
 		},
 	].filter(Boolean) as DropdownMenuItemEntry[];
+
 	if (items.length === 0) return undefined;
+
 	return {
 		kind: "submenu",
 		label: "Developer mode",
@@ -125,6 +139,7 @@ export const EntryContextMenu = (
 	},
 ) => {
 	const entries = createMemo(() => props.entries());
+
 	return (
 		<ContextMenu
 			aria-label={props.label}

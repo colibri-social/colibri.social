@@ -197,13 +197,18 @@ const facetsOf = (
 	const facets = (recordFacets ?? []).flatMap((facet): BlueskyPostFacet[] => {
 		const byteStart = facet.index?.byteStart;
 		const byteEnd = facet.index?.byteEnd;
+
 		if (typeof byteStart !== "number" || typeof byteEnd !== "number") return [];
+
 		const features = (facet.features ?? []).flatMap((feature) => {
 			const known = featureOf(feature);
+
 			return known ? [known] : [];
 		});
+
 		return features.length ? [{ index: { byteStart, byteEnd }, features }] : [];
 	});
+
 	return facets.length ? facets : undefined;
 };
 
@@ -211,10 +216,13 @@ const quoteOf = (embed: EmbedView | undefined): BlueskyPostView | undefined => {
 	const record = quotedRecordOf(embed);
 	const match = record?.uri?.match(POST_URI);
 
-	if (record?.$type !== VIEW_RECORD || !record.author || !match?.[2])
+	if (record?.$type !== VIEW_RECORD || !record.author || !match?.[2]) {
 		return undefined;
-	if (record.value?.$type && record.value.$type !== "app.bsky.feed.post")
+	}
+
+	if (record.value?.$type && record.value.$type !== "app.bsky.feed.post") {
 		return undefined;
+	}
 
 	const facets = facetsOf(record.value?.facets);
 
@@ -248,6 +256,7 @@ export const toBlueskyPostView = (
 		likeCount: post.likeCount,
 		...mediaOf(post.embed, post.author.did),
 	};
+
 	const replyTo = node.parent?.post?.author.handle;
 	const facets = facetsOf(post.record.facets);
 	const quote = quoteOf(post.embed);
@@ -282,6 +291,7 @@ const pdsHostOf = (did: string, resolvePds: ResolvePds) => {
 	});
 
 	cache.set(did, pending);
+
 	void pending.then((host) => {
 		if (!host) cache.delete(did);
 	});
@@ -334,14 +344,19 @@ export const fetchBlueskyPost = async (
 	resolvePds: ResolvePds = resolvePdsHost,
 ): Promise<BlueskyPostView | undefined> => {
 	const ref = parseBlueskyPostUrl(url, extraHost);
+
 	if (!ref) return undefined;
+
 	const uri = `at://${ref.authority}/app.bsky.feed.post/${ref.rkey}`;
 	const query = new URLSearchParams({ uri, depth: "0", parentHeight: "1" });
+
 	try {
 		const response = await fetcher(
 			`${PUBLIC_BSKY_APPVIEW}/xrpc/app.bsky.feed.getPostThread?${query}`,
 		);
+
 		if (!response.ok) return undefined;
+
 		const body = (await response.json()) as { thread?: ThreadNode };
 		const view = body.thread ? toBlueskyPostView(url, body.thread) : undefined;
 
@@ -351,6 +366,7 @@ export const fetchBlueskyPost = async (
 			code: classifyThrown(error, { method: "app.bsky.feed.getPostThread" })
 				.code,
 		});
+
 		return undefined;
 	}
 };

@@ -9,8 +9,9 @@ const GENERAL = `at://${COMMUNITY}/space/social.colibri.beta.channel.text/genera
 const THREAD = `at://${COMMUNITY}/space/social.colibri.beta.channel.thread/t1`;
 const PREFIX = "social.colibri.beta.sync.defs#";
 
-const frame = (name: string, body: Record<string, unknown>) =>
-	({ $type: `${PREFIX}${name}`, ...body }) as unknown as ServerFrame;
+const frame = (name: string, body: Record<string, unknown>) => {
+	return { $type: `${PREFIX}${name}`, ...body } as unknown as ServerFrame;
+};
 
 const message = { rkey: "3kmsg", text: "hi", author: { did: ALICE } };
 
@@ -56,11 +57,13 @@ describe("toLiveEvents", () => {
 				frame("messageEvent", { event: "create", channel: GENERAL }),
 			),
 		).toEqual([]);
+
 		expect(
 			toLiveEvents(
 				frame("messageEvent", { event: "delete", channel: GENERAL }),
 			),
 		).toEqual([]);
+
 		expect(
 			toLiveEvents(
 				frame("messageEvent", { event: "pin", channel: GENERAL, message }),
@@ -74,6 +77,7 @@ describe("toLiveEvents", () => {
 			collection: "social.colibri.beta.message",
 			rkey: "3kmoved",
 		};
+
 		expect(
 			toLiveEvents(
 				frame("labelEvent", {
@@ -87,6 +91,7 @@ describe("toLiveEvents", () => {
 		).toEqual([
 			{ $type: "messagesMovedEvent", space: GENERAL, rkeys: ["3kmoved"] },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("labelEvent", {
@@ -98,6 +103,7 @@ describe("toLiveEvents", () => {
 				}),
 			),
 		).toEqual([]);
+
 		expect(
 			toLiveEvents(
 				frame("labelEvent", {
@@ -169,6 +175,7 @@ describe("toLiveEvents", () => {
 				actor: ALICE,
 			}),
 		);
+
 		expect(event).toMatchObject({ target: { did: BOB, rkey: "3kmsg" } });
 	});
 
@@ -183,6 +190,7 @@ describe("toLiveEvents", () => {
 				actor: ALICE,
 			}),
 		);
+
 		expect(event).toMatchObject({ target: { did: ALICE, rkey: "3kmsg" } });
 	});
 
@@ -219,6 +227,7 @@ describe("toLiveEvents", () => {
 			serverDeafened: false,
 			screen: true,
 		};
+
 		expect(
 			toLiveEvents(
 				frame("voiceEvent", {
@@ -231,6 +240,7 @@ describe("toLiveEvents", () => {
 		).toEqual([
 			{ $type: "voiceStateEvent", did: ALICE, channel: GENERAL, voice },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("voiceEvent", {
@@ -277,11 +287,13 @@ describe("toLiveEvents", () => {
 				seenAt: "2026-10-14T12:00:00.000Z",
 			},
 		]);
+
 		expect(toLiveEvents(frame("seenEvent", { unread: 3 }))).toEqual([]);
 	});
 
 	it("treats thread activity as an update", () => {
 		const thread = { space: GENERAL, name: "Plans" };
+
 		expect(
 			toLiveEvents(
 				frame("threadEvent", {
@@ -295,6 +307,7 @@ describe("toLiveEvents", () => {
 
 	it("maps structure changes and key-only deletes", () => {
 		const channel = { space: GENERAL, name: "general" };
+
 		expect(
 			toLiveEvents(
 				frame("channelEvent", {
@@ -306,6 +319,7 @@ describe("toLiveEvents", () => {
 		).toEqual([
 			{ $type: "channelEvent", event: "update", community: COMMUNITY, channel },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("channelEvent", {
@@ -317,6 +331,7 @@ describe("toLiveEvents", () => {
 		).toEqual([
 			{ $type: "channelRemovedEvent", community: COMMUNITY, channel: GENERAL },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("roleEvent", {
@@ -329,6 +344,7 @@ describe("toLiveEvents", () => {
 			{ $type: "roleRemovedEvent", community: COMMUNITY, rkey: "r1" },
 			{ $type: "layoutInvalidatedEvent", community: COMMUNITY },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("categoryEvent", {
@@ -340,11 +356,13 @@ describe("toLiveEvents", () => {
 		).toEqual([
 			{ $type: "categoryRemovedEvent", community: COMMUNITY, rkey: "c1" },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("communityEvent", { event: "delete", community: COMMUNITY }),
 			),
 		).toEqual([{ $type: "communityRemovedEvent", community: COMMUNITY }]);
+
 		expect(
 			toLiveEvents(
 				frame("channelEvent", { event: "delete", community: COMMUNITY }),
@@ -363,6 +381,7 @@ describe("toLiveEvents", () => {
 					}),
 				),
 			).toEqual([{ $type: "layoutInvalidatedEvent", community: COMMUNITY }]);
+
 			expect(
 				toLiveEvents(
 					frame("categoryEvent", { event, community: COMMUNITY, rkey: "c1" }),
@@ -405,6 +424,7 @@ describe("toLiveEvents", () => {
 				}),
 			),
 		).toEqual([]);
+
 		expect(
 			toLiveEvents(
 				frame("communityEvent", { event: "create", community: COMMUNITY }),
@@ -426,6 +446,7 @@ describe("toLiveEvents", () => {
 			joinedAt: "x",
 			nickname: "Al",
 		};
+
 		expect(
 			toLiveEvents(
 				frame("memberEvent", {
@@ -435,6 +456,7 @@ describe("toLiveEvents", () => {
 				}),
 			),
 		).toEqual([{ $type: "memberUpdateEvent", community: COMMUNITY, member }]);
+
 		expect(
 			toLiveEvents(
 				frame("memberEvent", { event: "join", community: COMMUNITY }),
@@ -444,6 +466,7 @@ describe("toLiveEvents", () => {
 
 	it("maps member joins with their view", () => {
 		const member = { actor: { did: ALICE }, roles: [], joinedAt: "x" };
+
 		expect(
 			toLiveEvents(
 				frame("memberEvent", { event: "join", community: COMMUNITY, member }),
@@ -463,6 +486,7 @@ describe("toLiveEvents", () => {
 		).toEqual([
 			{ $type: "memberLeaveEvent", community: COMMUNITY, subject: ALICE },
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("memberEvent", { event: "leave", community: COMMUNITY }),
@@ -501,6 +525,7 @@ describe("toLiveEvents", () => {
 				registration: "3lbridge2a4b6",
 			},
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("bridgeUpdateEvent", {
@@ -519,6 +544,7 @@ describe("toLiveEvents", () => {
 				channel: GENERAL,
 			},
 		]);
+
 		expect(
 			toLiveEvents(
 				frame("bridgeUpdateEvent", {
@@ -559,12 +585,14 @@ describe("toLiveEvents", () => {
 			],
 			packs: [],
 		};
+
 		const [event] = toLiveEvents(
 			frame("emojiEvent", { owner: COMMUNITY, catalog }),
 			{
 				emojiBlobUrl: ({ did, cid }) => `https://appview.test/${did}/${cid}`,
 			},
 		);
+
 		expect(event).toMatchObject({
 			$type: "emojiEvent",
 			catalog: {
@@ -605,12 +633,14 @@ describe("toLiveEvents", () => {
 			],
 			packs: [],
 		};
+
 		const [event] = toLiveEvents(
 			frame("emojiLibraryEvent", { library: { own, follows: [] } }),
 			{
 				emojiBlobUrl: ({ did, cid }) => `https://appview.test/${did}/${cid}`,
 			},
 		);
+
 		expect(event).toMatchObject({
 			$type: "emojiLibraryEvent",
 			library: {
@@ -622,6 +652,7 @@ describe("toLiveEvents", () => {
 
 	it("ignores frames the app has no event for", () => {
 		expect(toLiveEvents(frame("ack", {}))).toEqual([]);
+
 		expect(
 			toLiveEvents(frame("preferencesEvent", { preferences: {} })),
 		).toEqual([]);
@@ -681,6 +712,7 @@ describe("toLiveEvents", () => {
 			width: 200,
 			height: 100,
 		};
+
 		expect(
 			toLiveEvents(
 				frame("preferencesEvent", {
@@ -778,6 +810,7 @@ describe("toLiveEvents", () => {
 		);
 
 		expect(events).toHaveLength(1);
+
 		expect(
 			events[0]?.$type === "preferencesEvent" && events[0].preferences.blocks,
 		).toEqual([{ subject: ALICE, createdAt: "2026-10-15T10:00:00.000Z" }]);

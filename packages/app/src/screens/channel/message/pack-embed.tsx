@@ -12,6 +12,7 @@ import { packLinkTarget } from "./link-targets";
 
 export const packLinkOf = (uri: string): string | undefined => {
 	const target = packLinkTarget(uri);
+
 	return target ? emojiPackShareUrl(target) : undefined;
 };
 
@@ -21,8 +22,10 @@ export const PackEmbed = (props: {
 }) => {
 	const target = createMemo((): PackTarget | undefined => {
 		const parsed = packLinkTarget(props.url);
+
 		return parsed ? { did: parsed.did as Did, rkey: parsed.rkey } : undefined;
 	});
+
 	const preview = usePackPreview(target);
 
 	return (

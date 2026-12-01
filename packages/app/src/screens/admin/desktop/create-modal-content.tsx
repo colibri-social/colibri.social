@@ -12,42 +12,44 @@ export type CreateModalContentProps = {
 	children: JSX.Element;
 };
 
-export const CreateModalContent = (props: CreateModalContentProps) => (
-	<ModalContent
-		title={props.title}
-		class="md:w-[440px]"
-		footer={
-			<>
-				<Show
-					when={props.step === 2}
-					fallback={
-						<ModalClose disabled={props.saving}>
-							{props.ready ? "Cancel" : "Close"}
-						</ModalClose>
-					}
-				>
-					<Button
-						variant="secondary"
-						data-modal-back=""
-						disabled={props.saving}
-						onClick={() => props.onBack()}
+export const CreateModalContent = (props: CreateModalContentProps) => {
+	return (
+		<ModalContent
+			title={props.title}
+			class="md:w-[440px]"
+			footer={
+				<>
+					<Show
+						when={props.step === 2}
+						fallback={
+							<ModalClose disabled={props.saving}>
+								{props.ready ? "Cancel" : "Close"}
+							</ModalClose>
+						}
 					>
-						Back
-					</Button>
-				</Show>
-				<Show when={props.ready}>
-					<Button loading={props.saving} onClick={() => props.onSubmit()}>
-						{props.submitLabel}
-					</Button>
-				</Show>
-			</>
-		}
-	>
-		<div
-			data-create-step={props.step}
-			class="-mx-4 max-h-[min(480px,60dvh)] overflow-y-auto px-4"
+						<Button
+							variant="secondary"
+							data-modal-back=""
+							disabled={props.saving}
+							onClick={() => props.onBack()}
+						>
+							Back
+						</Button>
+					</Show>
+					<Show when={props.ready}>
+						<Button loading={props.saving} onClick={() => props.onSubmit()}>
+							{props.submitLabel}
+						</Button>
+					</Show>
+				</>
+			}
 		>
-			{props.children}
-		</div>
-	</ModalContent>
-);
+			<div
+				data-create-step={props.step}
+				class="-mx-4 max-h-[min(480px,60dvh)] overflow-y-auto px-4"
+			>
+				{props.children}
+			</div>
+		</ModalContent>
+	);
+};

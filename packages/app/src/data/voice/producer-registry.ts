@@ -27,7 +27,9 @@ export const createProducerRegistry = <Owner>(): ProducerRegistry<Owner> => {
 		pending: () => pending,
 		drain: () => {
 			const queued = pending;
+
 			pending = [];
+
 			return queued;
 		},
 		remove: (producerId) => {

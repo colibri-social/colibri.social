@@ -26,7 +26,10 @@ export const MemberActionRow = (props: MemberActionRowProps) => {
 	const note = createSlot(() => props.note);
 	const actions = createSlot(() => props.actions);
 	const ripple = createRipple();
-	const interactive = () => !!props.onOpen;
+
+	const interactive = () => {
+		return !!props.onOpen;
+	};
 
 	return (
 		<Dynamic

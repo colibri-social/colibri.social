@@ -32,6 +32,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Settings: Story = {
@@ -95,13 +96,18 @@ export const ToggleRowTextClick: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const input = canvas.getByRole("switch");
+
 		await userEvent.click(canvas.getByText("Private channel"));
 		await expect(input).toBeChecked();
+
 		await userEvent.click(
 			canvas.getByText("Only selected members can view this channel."),
 		);
+
 		await expect(input).not.toBeChecked();
+
 		const row = canvas.getByText("Private channel").closest(".px-3");
+
 		await userEvent.click(row as HTMLElement);
 		await expect(input).toBeChecked();
 	},
@@ -110,6 +116,7 @@ export const ToggleRowTextClick: Story = {
 export const ToggleRowCallsOnChangeOnce: Story = {
 	render: () => {
 		const [calls, setCalls] = createSignal<boolean[]>([]);
+
 		return (
 			<div class="w-full max-w-sm">
 				<ListGroup>
@@ -124,13 +131,17 @@ export const ToggleRowCallsOnChangeOnce: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByText("Private channel"));
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("calls")).toHaveTextContent(/^true$/),
 		);
+
 		await userEvent.click(
 			canvas.getByText("Private channel").closest(".px-3") as HTMLElement,
 		);
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("calls")).toHaveTextContent(/^true,false$/),
 		);
@@ -172,12 +183,17 @@ export const Radios: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const voice = canvas.getByRole("radio", { name: /Voice/ });
+
 		await expect(voice).not.toBeChecked();
+
 		await userEvent.click(
 			canvas.getByText("Talk together with voice and video."),
 		);
+
 		await expect(voice).toBeChecked();
+
 		const textRow = canvas.getByText("Text").closest(".px-3") as HTMLElement;
+
 		await userEvent.click(textRow);
 		await expect(canvas.getByRole("radio", { name: /Text/ })).toBeChecked();
 	},
@@ -209,6 +225,7 @@ export const Checkboxes: Story = {
 		const canvas = within(canvasElement);
 		const ada = canvas.getByRole("checkbox", { name: /Ada Lovelace/ });
 		const row = ada.closest(".px-3") as HTMLElement;
+
 		await userEvent.click(row);
 		await expect(ada).toBeChecked();
 		await userEvent.click(row.querySelector("label") as HTMLElement);
@@ -243,6 +260,7 @@ const sections = [
 export const Sidebar: Story = {
 	render: () => {
 		const [active, setActive] = createSignal("overview");
+
 		return (
 			<div class="w-64 rounded-surface bg-card p-4">
 				<SidebarNav aria-label="Settings">
@@ -285,6 +303,7 @@ export const Sidebar: Story = {
 		const canvas = within(canvasElement);
 		const overview = canvas.getByRole("button", { name: "Overview" });
 		const roles = canvas.getByRole("button", { name: "Roles" });
+
 		await expect(overview).toHaveAttribute("aria-current", "page");
 		await expect(roles).not.toHaveAttribute("aria-current");
 		await userEvent.click(roles);
@@ -336,33 +355,45 @@ export const PendingBadges: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const manage = canvas.getByRole("button", { name: /^Manage a Space/ });
+
 		await expect(manage).toHaveAccessibleName(
 			/^Manage a Space with a rather long name that truncates ?, 4 pending requests$/,
 		);
+
 		const label = manage.querySelector("[data-search-label]") as HTMLElement;
+
 		await expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+
 		await expect(
 			canvas.getByRole("button", { name: /^Requests/ }),
 		).toHaveTextContent("9+");
+
 		await expect(
 			canvas.getByRole("button", { name: /^Members/ }),
 		).toHaveAccessibleName(/^Members ?12 ?, 1 member waiting$/);
+
 		await expect(
 			canvas
 				.getByRole("button", { name: "Invites" })
 				.querySelector("[data-pending-badge]"),
 		).toBeNull();
+
 		const join = canvas.getByRole("button", { name: /^Join requests/ });
+
 		await expect(join).toHaveAccessibleName(
 			/^Join requests from people who want in ?, 2 pending requests$/,
 		);
+
 		const joinLabel = join.querySelector("[data-search-label]") as HTMLElement;
+
 		await expect(joinLabel.scrollWidth).toBeGreaterThan(joinLabel.clientWidth);
+
 		await expect(
 			canvas
 				.getByRole("button", { name: "Roles" })
 				.querySelector("[data-pending-badge]"),
 		).toBeNull();
+
 		for (const frame of ["nav", "sidebar"]) {
 			await expectNoLayoutIssues(
 				canvasElement.querySelector(`[data-frame="${frame}"]`) as HTMLElement,

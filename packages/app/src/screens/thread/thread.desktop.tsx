@@ -7,6 +7,7 @@ export default thread.view({
 	hidden: ["Unavailable", "LoadError"] as const,
 	render: ({ slots: s, model: m }) => {
 		const full = usePlacement() === "main";
+
 		return (
 			<div
 				data-thread-view="desktop"

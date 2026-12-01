@@ -39,7 +39,11 @@ export const BlockedProfileFrame = (props: BlockedProfileFrameProps) => {
 	const identity = createMemo(() => profileIdentity(props.profile));
 	const blocked = createMemo(() => !!props.profile.blocked);
 	const open = createMemo(() => props.open);
-	const hidden = () => blocked() && !revealed();
+
+	const hidden = () => {
+		return blocked() && !revealed();
+	};
+
 	let root: HTMLDivElement | undefined;
 
 	createEffect(
@@ -49,6 +53,7 @@ export const BlockedProfileFrame = (props: BlockedProfileFrameProps) => {
 	createEffect(
 		on(hidden, (isHidden, wasHidden) => {
 			if (isHidden || !wasHidden || !focusLost()) return;
+
 			root?.focus({ preventScroll: true });
 		}),
 	);

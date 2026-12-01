@@ -9,6 +9,7 @@ describe("tipSlotAt", () => {
 			index: undefined,
 			nextChangeIn: 1000,
 		});
+
 		expect(tipSlotAt(400, schedule)).toEqual({
 			index: undefined,
 			nextChangeIn: 600,
@@ -29,6 +30,7 @@ describe("tipSlotAt", () => {
 	it("picks up where an earlier copy left off", () => {
 		const first = tipSlotAt(7200, schedule);
 		const remounted = tipSlotAt(7200, schedule);
+
 		expect(remounted).toEqual(first);
 		expect(first).toEqual({ index: 2, nextChangeIn: 3800 });
 	});

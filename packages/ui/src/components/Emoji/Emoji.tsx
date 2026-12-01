@@ -25,18 +25,27 @@ let wakeInstalled = false;
 
 const installImageWake = () => {
 	if (wakeInstalled || typeof window === "undefined") return;
+
 	wakeInstalled = true;
-	const wake = () => setImageWake((count) => count + 1);
+
+	const wake = () => {
+		return setImageWake((count) => count + 1);
+	};
+
 	window.addEventListener("online", wake);
 	window.addEventListener("focus", wake);
 };
 
 export const emojiRetrySrc = (src: string, attempt: number) => {
 	if (attempt === 0 || typeof location === "undefined") return src;
+
 	try {
 		const url = new URL(src, location.href);
+
 		if (url.protocol !== "http:" && url.protocol !== "https:") return src;
+
 		url.searchParams.set("retry", String(attempt));
+
 		return url.toString();
 	} catch {
 		return src;
@@ -45,26 +54,33 @@ export const emojiRetrySrc = (src: string, attempt: number) => {
 
 export const createImageRetry = (src: () => string | undefined) => {
 	installImageWake();
+
 	const [attempt, setAttempt] = createSignal(0);
 	const [failed, setFailed] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	const stop = () => {
 		clearTimeout(timer);
 		timer = undefined;
 	};
+
 	const retry = () => {
 		stop();
+
 		if (!failed()) return;
+
 		batch(() => {
 			setFailed(false);
 			setAttempt((count) => count + 1);
 		});
 	};
+
 	createEffect(
 		on(
 			src,
 			() => {
 				stop();
+
 				batch(() => {
 					setFailed(false);
 					setAttempt(0);
@@ -73,13 +89,16 @@ export const createImageRetry = (src: () => string | undefined) => {
 			{ defer: true },
 		),
 	);
+
 	createEffect(on(imageWake, retry, { defer: true }));
 	onCleanup(stop);
+
 	return {
 		failed,
 		retry,
 		src: () => {
 			const current = src();
+
 			return current && !failed()
 				? emojiRetrySrc(current, attempt())
 				: undefined;
@@ -87,7 +106,9 @@ export const createImageRetry = (src: () => string | undefined) => {
 		fail: () => {
 			stop();
 			setFailed(true);
+
 			const delay = EMOJI_IMAGE_RETRY_DELAYS_MS[attempt()];
+
 			if (delay !== undefined) timer = setTimeout(retry, delay);
 		},
 	};
@@ -96,7 +117,9 @@ export const createImageRetry = (src: () => string | undefined) => {
 const demandAnimated = (
 	playback: AnimatedImagePlayback | undefined,
 	src: string | undefined,
-) => (playback === "demand" ? !isStaticSource(src) : undefined);
+) => {
+	return playback === "demand" ? !isStaticSource(src) : undefined;
+};
 
 export const JUMBO_FONT_SCALE = 2;
 
@@ -111,7 +134,9 @@ const sizeStyle = (size: EmojiSize): JSX.CSSProperties | undefined => {
 			height: `${size}px`,
 		};
 	}
+
 	if (size === "jumbo") return { "font-size": `${JUMBO_FONT_SCALE}em` };
+
 	return undefined;
 };
 
@@ -119,7 +144,9 @@ const imageSizeStyle = (size: EmojiSize): JSX.CSSProperties => {
 	if (typeof size === "number") {
 		return { width: `${size}px`, height: `${size}px` };
 	}
+
 	const em = EMOJI_GLYPH_EM * (size === "jumbo" ? JUMBO_FONT_SCALE : 1);
+
 	return { width: `${em}em`, height: `${em}em` };
 };
 
@@ -136,9 +163,18 @@ export type EmojiProps = {
 
 export const Emoji = (props: EmojiProps) => {
 	const image = createImageRetry(() => props.src);
-	const size = () => props.size ?? "inline";
-	const shortcode = () => `:${props.name ?? "emoji"}:`;
-	const showImage = () => !!image.src();
+
+	const size = () => {
+		return props.size ?? "inline";
+	};
+
+	const shortcode = () => {
+		return `:${props.name ?? "emoji"}:`;
+	};
+
+	const showImage = () => {
+		return !!image.src();
+	};
 
 	return (
 		<Show
@@ -200,20 +236,30 @@ export const CustomEmojiImage = (props: CustomEmojiImageProps) => {
 	const image = createImageRetry(() => props.src);
 	const [loadedSrc, setLoadedSrc] = createSignal<string>();
 	const [pendingSrc, setPendingSrc] = createSignal<string>();
+
 	const state = (): CustomEmojiImageState => {
 		const shown = image.src();
+
 		if (shown) return loadedSrc() === shown ? "loaded" : "loading";
 		if (props.src && pendingSrc() === props.src) return "loading";
+
 		return props.src || props.unavailable ? "unavailable" : "loading";
 	};
+
 	const asked = new Set<string>();
+
 	const fail = async () => {
 		const src = props.src;
+
 		image.fail();
+
 		if (!src || asked.has(src) || !props.onError) return;
+
 		asked.add(src);
 		setPendingSrc(src);
+
 		const recovered = await props.onError(src);
+
 		if (pendingSrc() === src) setPendingSrc(undefined);
 		if (recovered && props.src === src) image.retry();
 	};
@@ -266,8 +312,11 @@ export type EmojiTextProps = {
 };
 
 export const EmojiText = (props: EmojiTextProps) => {
-	const jumbo = () =>
-		props.jumbo === "auto" ? isJumboEmojiText(props.text) : !!props.jumbo;
+	const jumbo = () => {
+		return props.jumbo === "auto"
+			? isJumboEmojiText(props.text)
+			: !!props.jumbo;
+	};
 
 	return (
 		<span

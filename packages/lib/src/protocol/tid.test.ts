@@ -19,6 +19,7 @@ describe("nextTid", () => {
 
 	it("uses only base32-sortable characters", () => {
 		const tid = nextTid();
+
 		for (const char of tid) {
 			expect(S32_CHARS).toContain(char);
 		}
@@ -26,19 +27,24 @@ describe("nextTid", () => {
 
 	it("never repeats within the same clock millisecond", () => {
 		const tids = Array.from({ length: 500 }, () => nextTid());
+
 		expect(new Set(tids).size).toBe(tids.length);
 	});
 
 	it("increases monotonically even when the clock does not advance", () => {
 		const tids = Array.from({ length: 100 }, () => nextTid());
 		const sorted = [...tids].sort();
+
 		expect(tids).toEqual(sorted);
 	});
 
 	it("keeps sorting lexicographically as the clock advances", () => {
 		const before = nextTid();
+
 		vi.advanceTimersByTime(5_000);
+
 		const after = nextTid();
+
 		expect(before < after).toBe(true);
 	});
 
@@ -54,6 +60,7 @@ describe("tidMillis", () => {
 
 	it("reads the time a key was minted at", () => {
 		const minted = Date.parse("2026-10-20T12:00:00.000Z");
+
 		vi.useFakeTimers();
 		vi.setSystemTime(minted + 7_000);
 		expect(Math.floor(tidMillis(nextTid()) ?? 0)).toBe(minted + 7_000);
@@ -68,10 +75,12 @@ describe("tidMillis", () => {
 const tidAt = (ms: number) => {
 	let value = BigInt(ms * 1000) << 10n;
 	let tid = "";
+
 	for (let index = 0; index < 13; index++) {
 		tid = S32_CHARS[Number(value & 31n)] + tid;
 		value >>= 5n;
 	}
+
 	return tid;
 };
 
@@ -80,6 +89,7 @@ describe("isFutureDated", () => {
 
 	it("accepts a message inside the slack window", () => {
 		const at = now + FUTURE_SLACK_MS;
+
 		expect(
 			isFutureDated(
 				{ rkey: tidAt(at), createdAt: new Date(at).toISOString() },
@@ -90,6 +100,7 @@ describe("isFutureDated", () => {
 
 	it("refuses a record key dated past the slack window", () => {
 		const at = now + FUTURE_SLACK_MS + 1_000;
+
 		expect(
 			isFutureDated(
 				{ rkey: tidAt(at), createdAt: new Date(now).toISOString() },

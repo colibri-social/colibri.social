@@ -13,6 +13,7 @@ vi.mock("@sentry/solid", () => {
 		setUser: () => scope,
 		setTag: () => scope,
 	};
+
 	return {
 		captureFeedback: (feedback: unknown) => captureFeedback(feedback),
 		withScope: (fn: (s: typeof scope) => unknown) => fn(scope),
@@ -29,15 +30,18 @@ let dispose: (() => void) | undefined;
 
 const mount = (eventId: string | undefined) => {
 	const host = document.createElement("div");
+
 	document.body.append(host);
 	dispose = render(() => <CrashReport eventId={eventId} />, host);
+
 	return host;
 };
 
-const sendButton = (host: HTMLElement) =>
-	[...host.querySelectorAll("button")].find((button) =>
+const sendButton = (host: HTMLElement) => {
+	return [...host.querySelectorAll("button")].find((button) =>
 		button.textContent?.includes("Send my account with this report"),
 	);
+};
 
 afterEach(() => {
 	dispose?.();
@@ -50,7 +54,9 @@ afterEach(() => {
 describe("CrashReport", () => {
 	it("stays hidden until the report reaches the error service", () => {
 		setReportingAccount({ did: DID, optedIn: false });
+
 		const host = mount(EVENT);
+
 		expect(host.querySelector("[data-error-report]")).toBeNull();
 		markReportDelivered(EVENT);
 		expect(host.querySelector("[data-error-report]")).not.toBeNull();
@@ -59,18 +65,24 @@ describe("CrashReport", () => {
 
 	it("stays hidden without a reference", () => {
 		const host = mount(undefined);
+
 		expect(host.querySelector("[data-error-report]")).toBeNull();
 	});
 
 	it("attaches the account to this report on request", () => {
 		setReportingAccount({ did: DID, optedIn: false });
 		markReportDelivered(EVENT);
+
 		const host = mount(EVENT);
+
 		sendButton(host)?.click();
+
 		expect(captureFeedback).toHaveBeenCalledWith(
 			expect.objectContaining({ associatedEventId: EVENT }),
 		);
+
 		expect(sendButton(host)).toBeUndefined();
+
 		expect(host.textContent).toContain(
 			"Your account was added to this report. Thank you.",
 		);
@@ -79,8 +91,11 @@ describe("CrashReport", () => {
 	it("says the account is already included when the setting is on", () => {
 		setReportingAccount({ did: DID, optedIn: true });
 		markReportDelivered(EVENT);
+
 		const host = mount(EVENT);
+
 		expect(sendButton(host)).toBeUndefined();
+
 		expect(host.textContent).toContain(
 			"Your account is already included in this report.",
 		);
@@ -88,7 +103,9 @@ describe("CrashReport", () => {
 
 	it("offers nothing about the account when signed out", () => {
 		markReportDelivered(EVENT);
+
 		const host = mount(EVENT);
+
 		expect(host.querySelector("[data-error-report-account]")).toBeNull();
 	});
 });

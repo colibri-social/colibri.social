@@ -19,7 +19,7 @@ Colibri stores the data of a Space in [ATproto spaces](/docs/developers/architec
 ## What you'll run
 
 - The **AppView**, which serves the XRPC API, the WebSocket endpoints and the voice SFU in one process.
-- A **PDS running the spaces alpha**, which hosts the account of every Space your instance creates.
+- A **PDS with spaces support**, which hosts the account of every Space your instance creates.
 
 Alternatively, you'll soon be able to use a PDS from a hosted service. We'll update this page with more information.
 
@@ -27,14 +27,14 @@ Storage defaults to libSQL in a file on the `appview-data` volume. Postgres is a
 
 ## Prerequisites
 
-- **A PDS you control** running the spaces alpha (`ghcr.io/bluesky-social/atproto:pds-spaces-alpha`), plus its admin password. See [Which PDS needs the spaces alpha](#which-pds-needs-the-spaces-alpha).
+- **A PDS you control** with spaces support (`@atproto/pds` 0.6.0 or later, `ghcr.io/bluesky-social/pds:0.4`), plus its admin password. See [Which PDS needs spaces support](#which-pds-needs-spaces-support).
 - **A domain with TLS**, for example `appview.example.com`. The AppView identifies itself with a `did:web` derived from a hostname and serves its DID document at `/.well-known/did.json`. It refuses to boot on a `did:web` made from a bare IP address.
 - **Wildcard DNS for Space handles.** Spaces get handles under `COMMUNITY_HANDLE_DOMAIN`, answered by the PDS, so `*.${COMMUNITY_HANDLE_DOMAIN}` must resolve to the PDS under a covering certificate.
 - **Docker** and **Docker Compose** on a Linux `amd64` server. The published image is built for `linux/amd64`.
 
-## Which PDS needs the spaces alpha
+## Which PDS needs spaces support
 
-- **The PDS at `PDS_URL`** must run the spaces alpha. Every Space created with `social.colibri.beta.community.create` is an account on it, and the AppView creates that account's spaces there.
+- **The PDS at `PDS_URL`** must support spaces. Every Space created with `social.colibri.beta.community.create` is an account on it, and the AppView creates that account's spaces there.
 - **The PDS of an account you bring yourself** must implement the `com.atproto.space` policy methods. `social.colibri.beta.community.authorizeHost` and `social.colibri.beta.community.adopt` put a Space on an existing account and fail with `SpacesUnsupported` on a PDS without them.
 - **A member's own PDS** can be a stock PDS. The AppView hosts the space repos of members whose PDS has no spaces support, and stores their uploads in the bucket set with `POLYFILL_S3_*`.
 
@@ -121,7 +121,7 @@ Three overlay files compose on top of the base:
 | Overlay | What it adds |
 | --- | --- |
 | `docker-compose.postgres.yml` | Postgres, and a `DATABASE_URL` that points at it |
-| `docker-compose.pds.yml` | A local spaces-alpha PDS and a private PLC directory, for development |
+| `docker-compose.pds.yml` | A local PDS with spaces support and a private PLC directory, for development |
 | `docker-compose.integration.yml` | The same pair, ephemeral, for the integration suite |
 
 ```sh
@@ -318,7 +318,7 @@ The AppView reads its configuration from environment variables, parsed in `apps/
 | `PUBLIC_URL` | Where this AppView is reachable from the public internet |
 | `SIGNING_KEY` | A secp256k1 private key as 64 hex characters. Its public half is published in the DID document. |
 | `CREDENTIAL_ENCRYPTION_KEY` | 32 bytes in base64. Encrypts the passwords and OAuth sessions of Space accounts at rest. |
-| `PDS_URL` | The spaces-alpha PDS where Spaces are created |
+| `PDS_URL` | The PDS with spaces support where Spaces are created |
 | `COMMUNITY_HANDLE_DOMAIN` | The domain Space handles live under. `*.` of it must resolve to the PDS. |
 
 ### Server

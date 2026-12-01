@@ -40,6 +40,7 @@ const Name = (props: { user?: TypingUser }) => {
 		roleColor: props.user?.roleColor,
 		context: "chat",
 	}));
+
 	return (
 		<span
 			data-typing-name=""
@@ -56,7 +57,9 @@ const Dots = () => {
 
 	createEffect(() => {
 		if (prefersReducedMotion()) return;
+
 		const duration = DOT_CYCLE_MS * motionScale();
+
 		const animations = dots.map((dot, index) =>
 			dot.animate(
 				[
@@ -73,6 +76,7 @@ const Dots = () => {
 				},
 			),
 		);
+
 		onCleanup(() => {
 			for (const animation of animations) animation.cancel();
 		});
@@ -97,12 +101,22 @@ const Dots = () => {
 
 export const TypingIndicator = (props: TypingIndicatorProps) => {
 	const [lastUsers, setLastUsers] = createSignal<TypingUser[]>(props.users);
+
 	createEffect(() => {
 		if (props.users.length > 0) setLastUsers(props.users);
 	});
-	const active = () => props.users.length > 0;
-	const users = () => (active() ? props.users : lastUsers());
-	const shown = () => users().slice(0, MAX_AVATARS);
+
+	const active = () => {
+		return props.users.length > 0;
+	};
+
+	const users = () => {
+		return active() ? props.users : lastUsers();
+	};
+
+	const shown = () => {
+		return users().slice(0, MAX_AVATARS);
+	};
 
 	return (
 		<div

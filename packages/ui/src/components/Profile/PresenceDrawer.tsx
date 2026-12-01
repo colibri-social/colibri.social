@@ -26,6 +26,7 @@ export type PresenceOptionProps = {
 
 export const PresenceOption = (props: PresenceOptionProps) => {
 	const ripple = createRipple();
+
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a ripple row button is the radio, a native input cannot carry the row layout
 		<button
@@ -76,6 +77,7 @@ export type PresenceDrawerProps = {
 export const PresenceDrawer = (props: PresenceDrawerProps) => {
 	const select = (presence: Presence) => {
 		props.onOpenChange(false);
+
 		if (presence !== props.value) props.onChange(presence);
 	};
 

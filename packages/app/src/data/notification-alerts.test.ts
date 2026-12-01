@@ -10,12 +10,14 @@ import {
 import type { NotificationView } from "./types";
 
 const NOW = Date.parse("2026-10-15T12:00:00.000Z");
+
 const CHANNEL =
 	"at://did:plc:hq/space/social.colibri.beta.channel.text/general";
+
 const THREAD = "at://did:plc:hq/space/social.colibri.beta.channel.thread/plans";
 
-const view = (overrides: Record<string, unknown> = {}): NotificationView =>
-	({
+const view = (overrides: Record<string, unknown> = {}): NotificationView => {
+	return {
 		id: "n1",
 		kind: "message",
 		author: { did: "did:plc:ada", handle: "ada.test" },
@@ -23,26 +25,29 @@ const view = (overrides: Record<string, unknown> = {}): NotificationView =>
 		community: "did:plc:hq",
 		indexedAt: new Date(NOW - 500).toISOString(),
 		...overrides,
-	}) as unknown as NotificationView;
+	} as unknown as NotificationView;
+};
 
 const context = (
 	overrides: Partial<NotificationAlertContext> = {},
-): NotificationAlertContext => ({
-	viewer: "did:plc:me",
-	preferencesLoaded: true,
-	viewing: undefined,
-	visible: true,
-	doNotDisturb: false,
-	spaceMuted: false,
-	spaceLevel: "all",
-	channelMuted: false,
-	threadMuted: false,
-	authorBlocked: false,
-	renderedOnScreen: false,
-	voiceChannel: undefined,
-	now: NOW,
-	...overrides,
-});
+): NotificationAlertContext => {
+	return {
+		viewer: "did:plc:me",
+		preferencesLoaded: true,
+		viewing: undefined,
+		visible: true,
+		doNotDisturb: false,
+		spaceMuted: false,
+		spaceLevel: "all",
+		channelMuted: false,
+		threadMuted: false,
+		authorBlocked: false,
+		renderedOnScreen: false,
+		voiceChannel: undefined,
+		now: NOW,
+		...overrides,
+	};
+};
 
 const VOICE = "at://did:plc:hq/space/social.colibri.beta.channel.voice/lounge";
 
@@ -60,6 +65,7 @@ describe("shouldAlertNotification", () => {
 		expect(shouldAlertNotification(view({ channel: VOICE }), context())).toBe(
 			false,
 		);
+
 		expect(
 			shouldAlertNotification(
 				view({ channel: VOICE, kind: "mention" }),
@@ -134,12 +140,15 @@ describe("shouldAlertNotification", () => {
 
 	it("skips the thread on screen but alerts for its parent channel", () => {
 		const threaded = view({ thread: THREAD });
+
 		expect(
 			shouldAlertNotification(threaded, context({ viewing: THREAD })),
 		).toBe(false);
+
 		expect(
 			shouldAlertNotification(threaded, context({ viewing: CHANNEL })),
 		).toBe(true);
+
 		expect(shouldAlertNotification(view(), context({ viewing: THREAD }))).toBe(
 			true,
 		);
@@ -158,6 +167,7 @@ describe("shouldAlertNotification", () => {
 		const old = view({
 			indexedAt: new Date(NOW - STALE_ALERT_MS - 1).toISOString(),
 		});
+
 		expect(shouldAlertNotification(old, context())).toBe(false);
 	});
 
@@ -181,16 +191,21 @@ describe("shouldAlertNotification", () => {
 
 	it("keeps only mentions and replies on the mentions level", () => {
 		const level = context({ spaceLevel: "mentionsAndReplies" });
+
 		expect(shouldAlertNotification(view(), level)).toBe(false);
+
 		expect(shouldAlertNotification(view({ kind: "mention" }), level)).toBe(
 			true,
 		);
+
 		expect(shouldAlertNotification(view({ kind: "reply" }), level)).toBe(true);
 	});
 
 	it("lets mentions and replies through a muted channel", () => {
 		const muted = context({ channelMuted: true });
+
 		expect(shouldAlertNotification(view(), muted)).toBe(false);
+
 		expect(shouldAlertNotification(view({ kind: "mention" }), muted)).toBe(
 			true,
 		);
@@ -199,7 +214,9 @@ describe("shouldAlertNotification", () => {
 	it("lets mentions and replies through a muted thread", () => {
 		const muted = context({ threadMuted: true });
 		const threaded = view({ thread: THREAD });
+
 		expect(shouldAlertNotification(threaded, muted)).toBe(false);
+
 		expect(shouldAlertNotification({ ...threaded, kind: "reply" }, muted)).toBe(
 			true,
 		);
@@ -209,12 +226,15 @@ describe("shouldAlertNotification", () => {
 		const blocked = context({ authorBlocked: true });
 
 		expect(shouldAlertNotification(view(), blocked)).toBe(false);
+
 		expect(shouldAlertNotification(view({ kind: "mention" }), blocked)).toBe(
 			false,
 		);
+
 		expect(shouldAlertNotification(view({ kind: "reply" }), blocked)).toBe(
 			false,
 		);
+
 		expect(
 			shouldAlertNotification(view({ kind: "mention" }), {
 				...blocked,

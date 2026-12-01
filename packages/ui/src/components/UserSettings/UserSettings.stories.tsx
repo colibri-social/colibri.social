@@ -25,20 +25,25 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const Page = (props: { children: unknown }) => (
-	<div data-story-page="" class="min-h-dvh bg-background p-4 text-foreground">
-		{props.children as never}
-	</div>
-);
+const Page = (props: { children: unknown }) => {
+	return (
+		<div data-story-page="" class="min-h-dvh bg-background p-4 text-foreground">
+			{props.children as never}
+		</div>
+	);
+};
 
-const pageRoot = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector("[data-story-page]") as HTMLElement;
+const pageRoot = (canvasElement: HTMLElement) => {
+	return canvasElement.querySelector("[data-story-page]") as HTMLElement;
+};
 
 export const Account: Story = {
 	render: () => {
 		const [share, setShare] = createSignal(false);
+
 		return (
 			<Page>
 				<AccountSettings
@@ -56,19 +61,24 @@ export const Account: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const toggle = canvas.getByRole("switch", {
 			name: /Share what I'm doing/,
 		});
+
 		await expect(toggle).not.toBeChecked();
 		await userEvent.click(canvas.getByText("Share what I'm doing"));
 		await expect(toggle).toBeChecked();
 		await expect(canvas.getByText("Painting the kitchen")).toBeVisible();
+
 		await expect(
 			canvas.getByRole("link", { name: /My Atmosphere Account/ }),
 		).toHaveAttribute("target", "_blank");
+
 		await expect(
 			canvas.getByRole("button", { name: "Delete my Colibri data" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -87,6 +97,7 @@ export const AccountWithoutStatus: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Not set")).toBeVisible();
 		await expect(canvas.queryByText("Delete my Colibri data")).toBeNull();
 	},
@@ -97,27 +108,29 @@ const HANDLE = "lou.colibri.social";
 const deleteStory = (
 	state: DeleteAccountState,
 	play?: Story["play"],
-): Story => ({
-	render: () => (
-		<Page>
-			<DeleteAccount
-				state={state}
-				handle={HANDLE}
-				host={{
-					name: "bsky.social",
-					deletionHref: "https://bsky.app/settings/account",
-					deletionLabel: "Bluesky's account settings",
-				}}
-				onConfirm={fn()}
-				onLogOut={fn()}
-			/>
-		</Page>
-	),
-	play: async (context) => {
-		await expectNoLayoutIssues(pageRoot(context.canvasElement));
-		await play?.(context);
-	},
-});
+): Story => {
+	return {
+		render: () => (
+			<Page>
+				<DeleteAccount
+					state={state}
+					handle={HANDLE}
+					host={{
+						name: "bsky.social",
+						deletionHref: "https://bsky.app/settings/account",
+						deletionLabel: "Bluesky's account settings",
+					}}
+					onConfirm={fn()}
+					onLogOut={fn()}
+				/>
+			</Page>
+		),
+		play: async (context) => {
+			await expectNoLayoutIssues(pageRoot(context.canvasElement));
+			await play?.(context);
+		},
+	};
+};
 
 export const DeleteChecking = deleteStory(
 	{ stage: "checking" },
@@ -138,6 +151,7 @@ export const DeleteBlocked = deleteStory(
 	},
 	async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Hand over your Spaces first")).toBeVisible();
 		await expect(canvas.getByText("1 member")).toBeVisible();
 		await expect(canvas.queryByRole("button", { name: /Delete/ })).toBeNull();
@@ -147,6 +161,7 @@ export const DeleteBlocked = deleteStory(
 export const DeleteReview: Story = {
 	render: () => {
 		const confirm = fn();
+
 		return (
 			<Page>
 				<DeleteAccount
@@ -164,20 +179,28 @@ export const DeleteReview: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const button = canvas.getByRole("button", {
 			name: "Delete my Colibri data",
 		});
+
 		await expect(button).toBeDisabled();
+
 		const field = canvas.getByRole("textbox", { name: "Your handle" });
+
 		await userEvent.type(field, "lou.colibri");
 		await expect(button).toBeDisabled();
 		await userEvent.type(field, ".SOCIAL");
 		await expect(button).toBeEnabled();
+
 		const email = canvas.getByRole("link", { name: "help@example.com" });
+
 		await expect(email).toHaveAttribute("href", "mailto:help@example.com");
+
 		await expect(email.closest("span")?.textContent).toMatch(
 			/doesn't run\. To delete that account too, contact the people who run it at help@example\.com\.$/,
 		);
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -210,9 +233,11 @@ export const DeleteDone = deleteStory(
 	{ stage: "done" },
 	async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByText("Your Colibri data is deleted"),
 		).toBeVisible();
+
 		await expect(canvas.getByRole("button", { name: "Log out" })).toBeVisible();
 	},
 );
@@ -231,6 +256,7 @@ export const Notifications: Story = {
 		const [level, setLevel] = createSignal<NotificationLevel>("all");
 		const [enabled, setEnabled] = createSignal(true);
 		const [volume, setVolume] = createSignal(100);
+
 		return (
 			<Page>
 				<NotificationSettings
@@ -255,26 +281,35 @@ export const Notifications: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("radio", { name: /All messages/ }),
 		).toBeChecked();
+
 		await userEvent.click(canvas.getByText("Nothing"));
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("level")).toHaveTextContent("nothing"),
 		);
+
 		const slider = canvas.getByRole("slider", {
 			name: /Notification ping/,
 		});
+
 		await expect(slider).toHaveAttribute("aria-valuenow", "100");
 		slider.focus();
 		await userEvent.keyboard("{ArrowLeft}");
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("volume")).toHaveTextContent("99"),
 		);
+
 		await userEvent.click(canvas.getByText("Notifications on this device"));
+
 		await expect(
 			canvas.getByRole("switch", { name: /Notifications on this device/ }),
 		).not.toBeChecked();
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -351,6 +386,7 @@ const playSounds: Story["play"] = async ({ canvasElement }) => {
 			"aria-valuenow",
 			String(SOUND_STORY_VOLUMES[group.id]),
 		);
+
 		await expect(
 			canvas.getByRole("button", {
 				name: NOTIFICATION_SETTINGS_COPY.preview(group.label),
@@ -380,6 +416,7 @@ const playSounds: Story["play"] = async ({ canvasElement }) => {
 	await waitFor(() =>
 		expect(activeSoundSpies.video.onPreview).toHaveBeenCalledTimes(1),
 	);
+
 	await expect(activeSoundSpies.ping.onPreview).not.toHaveBeenCalled();
 	await expectNoLayoutIssues(pageRoot(canvasElement));
 };
@@ -421,6 +458,7 @@ export const Appearance: Story = {
 	render: () => {
 		const [theme, setTheme] = createSignal<ThemePreference>("system");
 		const [previews, setPreviews] = createSignal(true);
+
 		return (
 			<Page>
 				<AppearanceSettings
@@ -435,13 +473,17 @@ export const Appearance: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("radio", { name: /Match my device/ }),
 		).toBeChecked();
+
 		await userEvent.click(canvas.getByText("Light"));
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("theme")).toHaveTextContent("light"),
 		);
+
 		await expect(canvas.queryByText("Haptics")).toBeNull();
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
@@ -450,6 +492,7 @@ export const Appearance: Story = {
 export const AppearanceHaptics: Story = {
 	render: () => {
 		const [haptics, setHaptics] = createSignal(true);
+
 		return (
 			<Page>
 				<AppearanceSettings
@@ -470,15 +513,20 @@ export const AppearanceHaptics: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const toggle = canvas.getByRole("switch", { name: /Haptics/ });
+
 		await expect(canvas.getByText("Feedback")).toBeVisible();
+
 		await expect(
 			canvas.getByText(/Follows your device's touch feedback setting/),
 		).toBeVisible();
+
 		await expect(toggle).toBeChecked();
 		await userEvent.click(toggle);
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("haptics")).toHaveTextContent("off"),
 		);
+
 		await expect(toggle).not.toBeChecked();
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
@@ -499,11 +547,14 @@ export const AppearanceHapticsDeviceOff: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const toggle = canvas.getByRole("switch", { name: /Haptics/ });
+
 		await expect(toggle).not.toBeChecked();
 		await expect(toggle).toBeDisabled();
+
 		await expect(
 			canvas.getByText(/Touch feedback is off in your device settings/),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -511,6 +562,7 @@ export const AppearanceHapticsDeviceOff: Story = {
 export const AppearanceInboxWindow: Story = {
 	render: () => {
 		const [modal, setModal] = createSignal(false);
+
 		return (
 			<Page>
 				<AppearanceSettings
@@ -534,21 +586,28 @@ export const AppearanceInboxWindow: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const toggle = canvas.getByRole("switch", {
 			name: /Open the Inbox in a large window/,
 		});
+
 		await expect(toggle).not.toBeChecked();
 		await userEvent.click(toggle);
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("inbox")).toHaveTextContent("modal"),
 		);
+
 		await expect(toggle).toBeChecked();
+
 		const mobile = canvasElement.querySelector(
 			".mobile-appearance",
 		) as HTMLElement;
+
 		await expect(
 			within(mobile).queryByText(/Open the Inbox in a large window/),
 		).toBeNull();
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -561,15 +620,18 @@ const ChatStory = (props: {
 	const [client, setClient] = createSignal<BlueskyClientChoice>(
 		props.client ?? "bluesky",
 	);
+
 	const [domain, setDomain] = createSignal("");
 	const [share, setShare] = createSignal(true);
 	const [gifLoops, setGifLoops] = createSignal<number>();
+
 	const [gestures, setGestures] = createSignal<TouchGestures>({
 		swipeLeftAction: "members",
 		doubleTapEnabled: true,
 		doubleTapAction: "react",
 		doubleTapReactionEmoji: "👍",
 	});
+
 	return (
 		<Page>
 			<ChatSettings
@@ -603,29 +665,36 @@ export const Chat: Story = {
 	render: () => <ChatStory />,
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
+
 		await step("gestures follow the double tap switch", async () => {
 			await expect(
 				canvas.getByRole("radio", { name: /React with an emoji/ }),
 			).toBeChecked();
+
 			await expect(canvas.getByText("👍")).toBeVisible();
 			await userEvent.click(canvas.getByText("Edit or reply"));
 			await waitFor(() => expect(canvas.queryByText("👍")).toBeNull());
 			await userEvent.click(canvas.getByText("Double tap a message"));
+
 			await waitFor(() =>
 				expect(canvas.queryByText("When I double tap")).toBeNull(),
 			);
 		});
+
 		await step("no custom address without a custom app", async () => {
 			await expect(canvas.queryByText("Address of the app")).toBeNull();
 		});
+
 		await step("activity sharing toggles", async () => {
 			const share = canvas.getByRole("switch", {
 				name: /Share what I'm doing/,
 			});
+
 			await expect(share).toBeChecked();
 			await userEvent.click(share);
 			await expect(share).not.toBeChecked();
 		});
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -635,19 +704,26 @@ export const ChatCustomClient: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const save = canvas.getByRole("button", { name: "Save" });
+
 		await expect(save).toBeDisabled();
+
 		const field = canvas.getByRole("textbox", { name: "Address of the app" });
+
 		await userEvent.type(field, "  deck.example.com ");
 		await expect(save).toBeEnabled();
 		await userEvent.keyboard("{Enter}");
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("domain")).toHaveTextContent(
 				"deck.example.com",
 			),
 		);
+
 		await waitFor(() => expect(save).toBeDisabled());
+
 		const fieldBox = field.getBoundingClientRect();
 		const saveBox = save.getBoundingClientRect();
+
 		await expect(saveBox.left).toBeGreaterThanOrEqual(fieldBox.right - 1);
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
@@ -658,17 +734,23 @@ export const ChatPickClient: Story = {
 	render: () => <ChatStory platform="desktop" gestures={false} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.queryByText("Touch gestures")).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: /Open Bluesky links in/ }),
 		);
+
 		const listbox = await screen.findByRole("listbox");
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: /Another app/ }),
 		);
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("client")).toHaveTextContent("custom"),
 		);
+
 		await expect(
 			canvas.getByRole("textbox", { name: "Address of the app" }),
 		).toBeVisible();
@@ -681,25 +763,33 @@ export const ChatGifLoops: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const trigger = canvas.getByRole("button", { name: /Play GIFs in chat/ });
+
 		await expect(trigger).toHaveTextContent("Keep playing");
 		await userEvent.click(trigger);
+
 		const listbox = await screen.findByRole("listbox");
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: "Play 3 times" }),
 		);
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("gif-loops")).toHaveTextContent("3"),
 		);
+
 		await expect(trigger).toHaveTextContent("Play 3 times");
 		await userEvent.click(trigger);
+
 		await userEvent.click(
 			within(await screen.findByRole("listbox")).getByRole("option", {
 				name: "Keep playing",
 			}),
 		);
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("gif-loops")).toHaveTextContent("unlimited"),
 		);
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };

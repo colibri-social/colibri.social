@@ -10,12 +10,14 @@ export type PagerDotsProps = {
 
 export const PagerDots = (props: PagerDotsProps) => {
 	const [local, rest] = splitProps(props, ["count", "index", "label", "class"]);
-	const state = (dot: number) =>
-		dot === local.index
+
+	const state = (dot: number) => {
+		return dot === local.index
 			? "active"
 			: dot < local.index
 				? "completed"
 				: "upcoming";
+	};
 
 	return (
 		<div

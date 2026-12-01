@@ -27,6 +27,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const members: MemberSuggestion[] = [
@@ -83,10 +84,11 @@ const channels: ChannelSuggestion[] = [
 	{ id: "lounge", name: "lounge", kind: "voice" },
 ];
 
-const customEmojiSrc = (fill: string) =>
-	`data:image/svg+xml,${encodeURIComponent(
+const customEmojiSrc = (fill: string) => {
+	return `data:image/svg+xml,${encodeURIComponent(
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="${fill}"/></svg>`,
 	)}`;
+};
 
 const customEmoji = [
 	{
@@ -138,6 +140,7 @@ const sources: RichEditorSources = {
 	resolveRole: (id) => roles.find((role) => role.id === id),
 	resolveChannel: (id) => {
 		const channel = channels.find((item) => item.id === id);
+
 		return channel ? { label: channel.name } : undefined;
 	},
 };
@@ -148,18 +151,20 @@ const onEscape = fn();
 const Screen = (props: {
 	platform?: RichEditorPlatform;
 	children: JSX.Element;
-}) => (
-	<RichEditorProvider sources={sources}>
-		<div
-			class="flex min-h-[520px] flex-col justify-end bg-background p-4"
-			classList={{ "bg-card": props.platform === "desktop" }}
-		>
-			<div class="rounded-control-lg border border-popover-highlight bg-popover p-3">
-				{props.children}
+}) => {
+	return (
+		<RichEditorProvider sources={sources}>
+			<div
+				class="flex min-h-[520px] flex-col justify-end bg-background p-4"
+				classList={{ "bg-card": props.platform === "desktop" }}
+			>
+				<div class="rounded-control-lg border border-popover-highlight bg-popover p-3">
+					{props.children}
+				</div>
 			</div>
-		</div>
-	</RichEditorProvider>
-);
+		</RichEditorProvider>
+	);
+};
 
 const Harness = (props: {
 	platform?: RichEditorPlatform;
@@ -171,6 +176,7 @@ const Harness = (props: {
 	onReady?: (handle: RichEditorHandle) => void;
 }) => {
 	const [value, setValue] = createSignal<RichText>({ text: "", facets: [] });
+
 	return (
 		<Screen platform={props.platform}>
 			<RichEditor
@@ -183,6 +189,7 @@ const Harness = (props: {
 				onPasteFiles={props.onPasteFiles}
 				onSubmit={(next) => {
 					onSubmit(next);
+
 					return undefined;
 				}}
 				onEscape={onEscape}
@@ -202,18 +209,23 @@ const Harness = (props: {
 	);
 };
 
-const field = (canvasElement: HTMLElement) =>
-	within(canvasElement).getByRole("textbox", { name: "Message #general" });
+const field = (canvasElement: HTMLElement) => {
+	return within(canvasElement).getByRole("textbox", {
+		name: "Message #general",
+	});
+};
 
-const currentValue = (canvasElement: HTMLElement): RichText =>
-	JSON.parse(
+const currentValue = (canvasElement: HTMLElement): RichText => {
+	return JSON.parse(
 		within(canvasElement).getByTestId("value").textContent || "{}",
 	) as RichText;
+};
 
-const featureTypes = (value: RichText) =>
-	value.facets.flatMap((facet) =>
+const featureTypes = (value: RichText) => {
+	return value.facets.flatMap((facet) =>
 		facet.features.map((feature) => feature.$type.split("#")[1]),
 	);
+};
 
 const resetSpies = () => {
 	onSubmit.mockClear();
@@ -224,10 +236,13 @@ export const MarkdownShortcuts: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
+
 		await userEvent.keyboard(
 			"Some **bold**, *soft*, ~~gone~~ and `code` with ||secrets||",
 		);
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual(
 				expect.arrayContaining([
@@ -239,10 +254,13 @@ export const MarkdownShortcuts: Story = {
 				]),
 			),
 		);
+
 		await expect(currentValue(canvasElement).text).toBe(
 			"Some bold, soft, gone and code with secrets",
 		);
+
 		await expect(editor.querySelector(".font-bold")).toHaveTextContent("bold");
+
 		await expect(editor.querySelector(".line-through")).toHaveTextContent(
 			"gone",
 		);
@@ -254,35 +272,49 @@ export const MentionAutocomplete: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("Ping @l");
+
 		const list = await canvas.findByRole("listbox", { name: "Suggestions" });
 		const options = within(list).getAllByRole("option");
+
 		await expect(options).toHaveLength(2);
+
 		await expect(editor).toHaveAttribute(
 			"aria-activedescendant",
 			options[0].id,
 		);
+
 		await userEvent.keyboard("{ArrowDown}");
+
 		await expect(editor).toHaveAttribute(
 			"aria-activedescendant",
 			options[1].id,
 		);
+
 		await userEvent.keyboard("{Enter}");
+
 		await waitFor(() =>
 			expect(canvas.queryByRole("listbox", { name: "Suggestions" })).toBeNull(),
 		);
+
 		const chip = editor.querySelector("[data-mention-type='member']");
+
 		await expect(chip).toHaveTextContent("@Lena");
 		await userEvent.keyboard("and @mod");
 		await userEvent.keyboard("{Tab}");
+
 		await expect(
 			editor.querySelector("[data-mention-type='role']"),
 		).toHaveTextContent("@Moderators");
+
 		await userEvent.keyboard("in #ga");
+
 		await userEvent.click(
 			await canvas.findByRole("option", { name: /gallery/ }),
 		);
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual([
 				"mention",
@@ -290,6 +322,7 @@ export const MentionAutocomplete: Story = {
 				"channel",
 			]),
 		);
+
 		await expect(currentValue(canvasElement).text).toBe(
 			"Ping @Lena and @Moderators in #gallery",
 		);
@@ -308,17 +341,20 @@ const memberOption = (list: HTMLElement, name: string) => {
 	return option;
 };
 
-const nameColorOf = (option: HTMLElement) =>
-	option
+const nameColorOf = (option: HTMLElement) => {
+	return option
 		.querySelector<HTMLElement>("[data-member-name]")
 		?.style.getPropertyValue("--name-color-dark");
+};
 
 export const MentionRowIdentity: Story = {
 	render: () => <Harness platform="mobile" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(field(canvasElement));
 		await userEvent.keyboard("@");
+
 		const list = await canvas.findByRole("listbox", { name: "Suggestions" });
 
 		await expect(
@@ -348,9 +384,11 @@ export const MentionRowIdentity: Story = {
 
 		const long = memberOption(list, "Maximiliane");
 		const box = long.getBoundingClientRect();
+
 		const name = long.querySelector<HTMLElement>(
 			"[data-member-name]",
 		) as HTMLElement;
+
 		const badges = long.querySelectorAll<HTMLElement>(
 			"[data-role-badge], [data-user-badge]",
 		);
@@ -362,15 +400,18 @@ export const MentionRowIdentity: Story = {
 			const rect = badge.getBoundingClientRect();
 
 			await expect(rect.width).toBeGreaterThan(0);
+
 			await expect(rect.left).toBeGreaterThanOrEqual(
 				name.getBoundingClientRect().right,
 			);
+
 			await expect(rect.right).toBeLessThanOrEqual(box.right);
 		}
 
 		await expect(
 			within(long).getByText("maximiliane.hohenstein-wartenberg.example.com"),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(list);
 	},
 };
@@ -379,16 +420,22 @@ export const MentionEscape: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const canvas = within(canvasElement);
+
 		await userEvent.click(field(canvasElement));
 		await userEvent.keyboard("@zz");
+
 		await expect(
 			await canvas.findByText("No matching members"),
 		).toHaveAttribute("role", "status");
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(canvasElement.querySelector("[data-suggestions]")).toBeNull(),
 		);
+
 		await expect(onEscape).not.toHaveBeenCalled();
 		await userEvent.keyboard("{Escape}");
 		await expect(onEscape).toHaveBeenCalledOnce();
@@ -400,22 +447,29 @@ export const EmojiShortcodes: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("Hi :");
 		await expect(canvasElement.querySelector("[data-suggestions]")).toBeNull();
 		await userEvent.keyboard("wave");
+
 		const list = await canvas.findByRole("listbox", { name: "Suggestions" });
+
 		await expect(within(list).getAllByRole("option")[0]).toHaveTextContent(
 			"👋:wave:",
 		);
+
 		await userEvent.keyboard("{Enter}");
 		await waitFor(() => expect(currentValue(canvasElement).text).toBe("Hi 👋"));
 		await userEvent.keyboard(" :tada:");
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("Hi 👋 🎉"),
 		);
+
 		await expect(currentValue(canvasElement).facets).toEqual([]);
 		await userEvent.keyboard(" `:tada:`");
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("Hi 👋 🎉 :tada:"),
 		);
@@ -426,14 +480,18 @@ export const ShortcodesAfterText: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("Coming soon:tm: to a device near you:joy:");
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe(
 				"Coming soon\u2122 to a device near you😂",
 			),
 		);
+
 		await userEvent.keyboard(" at 10:100: and :notanemoji:");
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe(
 				"Coming soon\u2122 to a device near you😂 at 10:100: and :notanemoji:",
@@ -447,19 +505,26 @@ export const CustomEmojiShortcodes: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("Go :ship");
+
 		const list = await canvas.findByRole("listbox", { name: "Suggestions" });
 		const options = within(list).getAllByRole("option");
+
 		await expect(options[0]).toHaveTextContent(":shipit:");
+
 		await expect(
 			options[0].querySelector("img[data-custom-emoji-suggestion='shipit']"),
 		).not.toBeNull();
+
 		await expect(options[1]).toHaveTextContent(
 			":ship_of_theseus_with_an_unreasonably_long_name:",
 		);
+
 		await expectNoLayoutIssues(list);
 		await userEvent.keyboard("{Enter}");
+
 		await waitFor(() =>
 			expect(
 				editor.querySelector(
@@ -467,7 +532,9 @@ export const CustomEmojiShortcodes: Story = {
 				),
 			).toHaveAttribute("alt", "A rocket"),
 		);
+
 		await waitFor(() => expect(currentValue(canvasElement).text).toBe("Go 🚀"));
+
 		await expect(currentValue(canvasElement).facets).toEqual([
 			expect.objectContaining({
 				index: expect.objectContaining({ byteStart: 3, byteEnd: 7 }),
@@ -510,37 +577,47 @@ export const CustomEmojiInline: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await waitFor(() =>
 			expect(
 				editor.querySelector("[data-custom-emoji='shipit'] img"),
 			).not.toBeNull(),
 		);
+
 		await userEvent.click(editor);
 		inlineEditor?.focus("end");
 		await waitFor(() => expect(editor).toHaveFocus());
 		await new Promise((resolve) => setTimeout(resolve, 50));
+
 		await userEvent.keyboard(
 			" :ship_of_theseus_with_an_unreasonably_long_name:",
 		);
+
 		await waitFor(() =>
 			expect(
 				editor.querySelectorAll("[data-mention-type='customEmoji'] img"),
 			).toHaveLength(2),
 		);
+
 		await expectNoLayoutIssues(editor);
+
 		await expect(currentValue(canvasElement).text).toBe(
 			"Ship it 🚀 :ship_of_theseus_with_an_unreasonably_long_name:",
 		);
+
 		await expect(featureTypes(currentValue(canvasElement))).toEqual([
 			"customEmoji",
 			"customEmoji",
 		]);
+
 		await userEvent.keyboard("{Backspace}");
+
 		await waitFor(() =>
 			expect(
 				editor.querySelectorAll("[data-mention-type='customEmoji']"),
 			).toHaveLength(1),
 		);
+
 		await expect(currentValue(canvasElement).text).toBe("Ship it 🚀");
 	},
 };
@@ -550,29 +627,40 @@ export const TimestampPicker: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("Meet @ti");
+
 		const option = await canvas.findByRole("option", { name: /Time/ });
+
 		await expect(option).toHaveAttribute("data-suggestion-kind", "time");
 		await userEvent.keyboard("{Enter}");
+
 		const when = await canvas.findByRole("combobox", { name: "When" });
+
 		await waitFor(() => expect(when).toHaveFocus());
 		await userEvent.keyboard("tomorrow at 3pm");
+
 		const formats = within(
 			canvas.getByRole("listbox", { name: "Time formats" }),
 		).getAllByRole("option");
+
 		await expect(formats).toHaveLength(7);
 		await userEvent.keyboard("{ArrowDown}{Enter}");
+
 		await waitFor(() =>
 			expect(editor.querySelector("[data-mention-type='time']")).not.toBeNull(),
 		);
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual(["time"]),
 		);
+
 		const time = currentValue(canvasElement).facets[0].features[0] as {
 			datetime: string;
 			style: string;
 		};
+
 		await expect(time.style).toBe("time-short");
 		await expect(new Date(time.datetime).getHours()).toBe(15);
 	},
@@ -583,6 +671,7 @@ export const TimestampCancel: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("Meet @time");
 		await userEvent.click(await canvas.findByRole("option", { name: /Time/ }));
@@ -611,8 +700,11 @@ const pastedFacets: ColibriRichTextFacet[] = [
 
 const pasteInto = (element: HTMLElement, data: Record<string, string>) => {
 	const transfer = new DataTransfer();
-	for (const [type, value] of Object.entries(data))
+
+	for (const [type, value] of Object.entries(data)) {
 		transfer.setData(type, value);
+	}
+
 	element.dispatchEvent(
 		new ClipboardEvent("paste", {
 			clipboardData: transfer,
@@ -626,19 +718,24 @@ export const PasteWithFacets: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
+
 		pasteInto(editor, {
 			"text/plain": "@Lou feeds **them**",
 			"text/html": buildClipboardHtml("@Lou feeds them", pastedFacets),
 		});
+
 		await waitFor(() =>
 			expect(
 				editor.querySelector("[data-mention-type='member']"),
 			).toHaveTextContent("@Lou"),
 		);
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("@Lou feeds them"),
 		);
+
 		await expect(featureTypes(currentValue(canvasElement))).toEqual([
 			"mention",
 			"bold",
@@ -650,8 +747,10 @@ export const PasteMultiline: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		pasteInto(editor, { "text/plain": "Shopping\n- seeds\n- **suet**" });
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual(
 				expect.arrayContaining(["list", "bold"]),
@@ -664,21 +763,74 @@ export const PasteLinkOverSelection: Story = {
 	render: () => <Harness platform="desktop" initialValue="read the docs" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
+
 		const text = editor.querySelector("p")?.firstChild as Text;
 		const range = document.createRange();
+
 		range.setStart(text, 9);
 		range.setEnd(text, 13);
+
 		const selection = window.getSelection();
+
 		selection?.removeAllRanges();
 		selection?.addRange(range);
 		document.dispatchEvent(new Event("selectionchange"));
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		pasteInto(editor, { "text/plain": "https://colibri.social/docs" });
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual(["link"]),
 		);
+
 		await expect(currentValue(canvasElement).text).toBe("read the docs");
+	},
+};
+
+export const PasteLinkAfterSelectAllOnEmpty: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+		const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? "Meta" : "Control";
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(`{${mod}>}a{/${mod}}`);
+
+		await expect(window.getSelection()?.isCollapsed).toBe(true);
+
+		pasteInto(editor, { "text/plain": "https://colibri.social/docs" });
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(
+				"https://colibri.social/docs",
+			),
+		);
+	},
+};
+
+export const PasteLinkOverLink: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+		const next = "https://colibri.social/docs";
+
+		await userEvent.click(editor);
+
+		for (const previous of [
+			"https://old.example",
+			"[docs](https://old.example)",
+		]) {
+			pasteInto(editor, { "text/plain": previous });
+			await selectAll(editor);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			pasteInto(editor, { "text/plain": next });
+
+			await waitFor(() => expect(currentValue(canvasElement).text).toBe(next));
+
+			await selectAll(editor);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		}
 	},
 };
 
@@ -729,9 +881,11 @@ export const PasteAtLimitStaysInline: Story = {
 
 		await userEvent.click(editor);
 		pasteInto(editor, { "text/plain": "exactly twenty chars" });
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("exactly twenty chars"),
 		);
+
 		await expect(onPasteFiles).not.toHaveBeenCalled();
 	},
 };
@@ -763,6 +917,7 @@ export const PasteLongTextWithoutFileHandler: Story = {
 
 		await userEvent.click(editor);
 		pasteInto(editor, { "text/plain": "this paste is longer than twenty" });
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe(
 				"this paste is longer than twenty",
@@ -775,12 +930,15 @@ export const CharacterLimit: Story = {
 	render: () => <Harness platform="desktop" maxLength={10} />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("twelve chars{Enter}");
 		await expect(onSubmit).not.toHaveBeenCalled();
 		await expect(currentValue(canvasElement).text).toBe("twelve chars");
 		await userEvent.keyboard("{Backspace}{Backspace}{Enter}");
+
 		await expect(onSubmit).toHaveBeenCalledWith(
 			expect.objectContaining({ text: "twelve cha" }),
 		);
@@ -789,9 +947,12 @@ export const CharacterLimit: Story = {
 
 const selectAll = async (editor: HTMLElement) => {
 	const paragraph = editor.querySelector("p");
+
 	if (!paragraph) throw new Error("Paragraph missing");
+
 	const selection = window.getSelection();
 	const range = document.createRange();
+
 	range.selectNodeContents(paragraph);
 	selection?.removeAllRanges();
 	selection?.addRange(range);
@@ -802,54 +963,71 @@ export const FormattingBubble: Story = {
 	render: () => <Harness platform="desktop" initialValue="hello world" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await selectAll(editor);
+
 		const bubble = await waitFor(() => {
 			const element = document.querySelector<HTMLElement>(
 				"[data-format-bubble]",
 			);
+
 			if (!element) throw new Error("Bubble missing");
+
 			return element;
 		});
+
 		const toolbar = within(bubble);
+
 		await expect(toolbar.getAllByRole("button")).toHaveLength(6);
+
 		const bold = toolbar.getByRole("button", { name: "Bold" });
+
 		await expect(bold).toHaveAttribute("aria-pressed", "false");
 		await userEvent.click(bold);
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("hello world"),
 		);
+
 		await expect(featureTypes(currentValue(canvasElement))).toEqual(["bold"]);
 		await expect(editor).toHaveFocus();
 		await waitFor(() => expect(bold).toHaveAttribute("aria-pressed", "true"));
 		await userEvent.click(bold);
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual([]),
 		);
+
 		await userEvent.click(toolbar.getByRole("button", { name: "Spoiler" }));
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual(["spoiler"]),
 		);
 	},
 };
 
-const modKey = () =>
-	/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta" : "Control";
+const modKey = () => {
+	return /Mac|iPhone|iPad/.test(navigator.platform) ? "Meta" : "Control";
+};
 
-const pressMod = (key: string) =>
-	userEvent.keyboard(`{${modKey()}>}${key}{/${modKey()}}`);
+const pressMod = (key: string) => {
+	return userEvent.keyboard(`{${modKey()}>}${key}{/${modKey()}}`);
+};
 
-const boldFacets = (canvasElement: HTMLElement) =>
-	currentValue(canvasElement)
+const boldFacets = (canvasElement: HTMLElement) => {
+	return currentValue(canvasElement)
 		.facets.filter((facet) =>
 			facet.features.some((feature) => feature.$type.endsWith("#bold")),
 		)
 		.map((facet) => [facet.index.byteStart, facet.index.byteEnd]);
+};
 
 export const SelectAllBoldShortcut: Story = {
 	render: () => <Harness platform="desktop" initialValue={"hello\nworld"} />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await pressMod("a");
 		await pressMod("b");
@@ -867,16 +1045,22 @@ export const SelectAllBoldToolbar: Story = {
 	render: () => <Harness platform="desktop" initialValue={"hello\nworld"} />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await pressMod("a");
+
 		const bubble = await waitFor(() => {
 			const element = document.querySelector<HTMLElement>(
 				"[data-format-bubble]",
 			);
+
 			if (!element) throw new Error("Bubble missing");
+
 			return element;
 		});
+
 		const bold = within(bubble).getByRole("button", { name: "Bold" });
+
 		await expect(bold).toHaveAttribute("aria-pressed", "false");
 		await userEvent.click(bold);
 		await waitFor(() => expect(boldFacets(canvasElement)).toEqual([[0, 11]]));
@@ -896,15 +1080,18 @@ export const SelectAllBoldAcrossBlankLine: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await pressMod("a");
 		await pressMod("b");
+
 		await waitFor(() =>
 			expect(boldFacets(canvasElement)).toEqual([
 				[0, 7],
 				[9, 14],
 			]),
 		);
+
 		await expect(currentValue(canvasElement).text).toBe("one\ntwo\n\nthree");
 		await expect(editor.querySelectorAll("p")).toHaveLength(4);
 		await pressMod("b");
@@ -917,6 +1104,7 @@ export const NoBubbleOnMobile: Story = {
 	render: () => <Harness platform="mobile" initialValue="hello world" />,
 	play: async ({ canvasElement }) => {
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await selectAll(editor);
 		await new Promise((resolve) => setTimeout(resolve, 100));
@@ -932,17 +1120,23 @@ export const EnterVersusShiftEnter: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("- seeds{Shift>}{Enter}{/Shift}suet");
 		await expect(onSubmit).not.toHaveBeenCalled();
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("seeds\nsuet"),
 		);
+
 		await userEvent.keyboard("{Enter}");
+
 		await expect(onSubmit).toHaveBeenCalledWith(
 			expect.objectContaining({ text: "seeds\nsuet" }),
 		);
+
 		await waitFor(() =>
 			expect(canvasElement.querySelector("[data-rich-editor]")).toHaveAttribute(
 				"data-empty",
@@ -955,11 +1149,14 @@ export const MobileEnterAddsLine: Story = {
 	render: () => <Harness platform="mobile" />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
+
 		await expect(editor).toHaveAttribute("enterkeyhint", "enter");
 		await userEvent.click(editor);
 		await userEvent.keyboard("1. seeds{Enter}suet");
 		await expect(onSubmit).not.toHaveBeenCalled();
+
 		await waitFor(() =>
 			expect(featureTypes(currentValue(canvasElement))).toEqual([
 				"list",
@@ -971,9 +1168,12 @@ export const MobileEnterAddsLine: Story = {
 
 const withPointer = async (coarse: boolean, run: () => Promise<void>) => {
 	const original = window.matchMedia;
+
 	window.matchMedia = (query: string) => {
 		const result = original.call(window, query);
+
 		if (query !== "(pointer: coarse)") return result;
+
 		return {
 			matches: coarse,
 			media: query,
@@ -985,6 +1185,7 @@ const withPointer = async (coarse: boolean, run: () => Promise<void>) => {
 			dispatchEvent: result.dispatchEvent.bind(result),
 		};
 	};
+
 	try {
 		await run();
 	} finally {
@@ -998,28 +1199,37 @@ const submitAndCountBlurs = async (
 	text = "seed 42",
 ) => {
 	const editor = field(canvasElement);
+
 	await userEvent.click(editor);
 	await userEvent.keyboard(text);
 	await waitFor(() => expect(currentValue(canvasElement).text).toBe(text));
+
 	let blurs = 0;
+
 	const count = () => {
 		blurs += 1;
 	};
+
 	editor.addEventListener("blur", count);
+
 	try {
 		handle()?.submit();
 	} finally {
 		editor.removeEventListener("blur", count);
 	}
+
 	await expect(onSubmit).toHaveBeenCalledWith(
 		expect.objectContaining({ text }),
 	);
+
 	await expect(document.activeElement).toBe(editor);
+
 	await waitFor(() =>
 		expect(canvasElement.querySelector("[data-rich-editor]")).toHaveAttribute(
 			"data-empty",
 		),
 	);
+
 	return blurs;
 };
 
@@ -1037,22 +1247,30 @@ export const TouchKeyboardResetsAfterSend: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const nativeRestart = fn(() => true);
+
 		setNativeTouchKeyboardRestart(nativeRestart);
+
 		try {
 			await withPointer(true, async () => {
 				const blurs = await submitAndCountBlurs(
 					canvasElement,
 					() => keyboardHandle,
 				);
+
 				await expect(blurs).toBe(0);
 			});
 		} finally {
 			setNativeTouchKeyboardRestart(undefined);
 		}
+
 		await expect(nativeRestart).toHaveBeenCalledOnce();
+
 		const missingBridge = fn(() => false);
+
 		setNativeTouchKeyboardRestart(missingBridge);
+
 		try {
 			await withPointer(true, async () => {
 				const blurs = await submitAndCountBlurs(
@@ -1060,20 +1278,25 @@ export const TouchKeyboardResetsAfterSend: Story = {
 					() => keyboardHandle,
 					"seed 43",
 				);
+
 				await expect(blurs).toBe(1);
 			});
 		} finally {
 			setNativeTouchKeyboardRestart(undefined);
 		}
+
 		await expect(missingBridge).toHaveBeenCalledOnce();
+
 		await withPointer(true, async () => {
 			const blurs = await submitAndCountBlurs(
 				canvasElement,
 				() => keyboardHandle,
 				"seed 44",
 			);
+
 			await expect(blurs).toBe(1);
 		});
+
 		await userEvent.keyboard("next");
 		await waitFor(() => expect(currentValue(canvasElement).text).toBe("next"));
 	},
@@ -1091,11 +1314,13 @@ export const FinePointerKeepsFocusAfterSend: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		await withPointer(false, async () => {
 			const blurs = await submitAndCountBlurs(
 				canvasElement,
 				() => keyboardHandle,
 			);
+
 			await expect(blurs).toBe(0);
 		});
 	},
@@ -1105,31 +1330,46 @@ export const SubtextCaretHeight: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("-# quiet note");
-		const lineHeightOf = (element: Element) =>
-			Number.parseFloat(getComputedStyle(element).lineHeight);
-		const paragraphWith = (text: string) =>
-			[...editor.querySelectorAll("p")].find((paragraph) =>
+
+		const lineHeightOf = (element: Element) => {
+			return Number.parseFloat(getComputedStyle(element).lineHeight);
+		};
+
+		const paragraphWith = (text: string) => {
+			return [...editor.querySelectorAll("p")].find((paragraph) =>
 				paragraph.textContent?.includes(text),
 			);
+		};
+
 		await waitFor(() =>
 			expect(paragraphWith("quiet note")).toHaveClass("subtext-block"),
 		);
+
 		const subtext = paragraphWith("quiet note");
+
 		if (!subtext) throw new Error("subtext paragraph missing");
+
 		await expect(lineHeightOf(subtext)).toBeLessThan(lineHeightOf(editor));
+
 		await expect(lineHeightOf(subtext)).toBeCloseTo(
 			Number.parseFloat(getComputedStyle(subtext).fontSize) / 0.75,
 		);
 
 		await userEvent.keyboard("{Shift>}{Enter}{/Shift}loud line");
+
 		await waitFor(() =>
 			expect(paragraphWith("loud line")).not.toHaveClass("subtext-block"),
 		);
+
 		const mixed = paragraphWith("loud line");
+
 		if (!mixed) throw new Error("plain paragraph missing");
+
 		await expect(lineHeightOf(mixed)).toBe(lineHeightOf(editor));
 	},
 };
@@ -1138,38 +1378,54 @@ export const SubtextLineAfterText: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await userEvent.keyboard("loud line{Shift>}{Enter}{/Shift}-# quiet note");
-		const paragraphWith = (text: string) =>
-			[...editor.querySelectorAll("p")].find((paragraph) =>
+
+		const paragraphWith = (text: string) => {
+			return [...editor.querySelectorAll("p")].find((paragraph) =>
 				paragraph.textContent?.includes(text),
 			);
+		};
+
 		await waitFor(() =>
 			expect(paragraphWith("quiet note")).toHaveClass("subtext-block"),
 		);
+
 		const loud = paragraphWith("loud line");
 		const quiet = paragraphWith("quiet note");
+
 		if (!loud || !quiet) throw new Error("line paragraphs missing");
+
 		await expect(loud).not.toBe(quiet);
 		await expect(loud).not.toHaveClass("subtext-block");
+
 		await expect(
 			editor.querySelectorAll("br:not(.ProseMirror-trailingBreak)"),
 		).toHaveLength(0);
 
-		const lineHeight = (element: Element) =>
-			Number.parseFloat(getComputedStyle(element).lineHeight);
+		const lineHeight = (element: Element) => {
+			return Number.parseFloat(getComputedStyle(element).lineHeight);
+		};
+
 		const quietBox = quiet.getBoundingClientRect();
+
 		await expect(quietBox.height).toBeCloseTo(lineHeight(quiet), 0);
 		await expect(lineHeight(quiet)).toBeLessThan(lineHeight(loud));
 
 		const selection = window.getSelection();
+
 		if (!selection?.rangeCount) throw new Error("no caret");
+
 		const caret = selection.getRangeAt(0).getBoundingClientRect();
+
 		await expect(caret.top).toBeGreaterThanOrEqual(quietBox.top - 0.5);
 		await expect(caret.bottom).toBeLessThanOrEqual(quietBox.bottom + 0.5);
 
 		await userEvent.keyboard("{Enter}");
+
 		await expect(onSubmit).toHaveBeenCalledWith(
 			expect.objectContaining({ text: "loud line\nquiet note" }),
 		);
@@ -1197,19 +1453,26 @@ export const PlaceholderInEmptyEditor: Story = {
 		const editor = within(canvasElement).getByRole("textbox", {
 			name: LONG_PLACEHOLDER,
 		});
+
 		await expect(editor).toHaveAttribute("autocomplete", "off");
 		await expect(editor).not.toHaveAttribute("autocorrect");
 		await expect(editor).toHaveAttribute("spellcheck", "true");
+
 		const paragraph = await waitFor(() => {
 			const found = editor.querySelector<HTMLElement>("p.is-editor-empty");
+
 			if (!found) throw new Error("empty paragraph missing");
+
 			return found;
 		});
+
 		await expect(paragraph).toHaveAttribute(
 			"data-placeholder",
 			LONG_PLACEHOLDER,
 		);
+
 		const placeholder = getComputedStyle(paragraph, "::before");
+
 		await expect(placeholder.content).toBe(`"${LONG_PLACEHOLDER}"`);
 		await expect(placeholder.position).toBe("absolute");
 		await expect(placeholder.whiteSpace).toBe("nowrap");
@@ -1218,31 +1481,44 @@ export const PlaceholderInEmptyEditor: Story = {
 		await expect(placeholder.overflowY).toBe("hidden");
 		await expect(placeholder.pointerEvents).toBe("none");
 		await expect(getComputedStyle(paragraph).position).toBe("relative");
+
 		await expect(Number.parseFloat(placeholder.height)).toBeCloseTo(
 			paragraph.getBoundingClientRect().height,
 			0,
 		);
+
 		await expect(Number.parseFloat(placeholder.width)).toBeCloseTo(
 			paragraph.getBoundingClientRect().width,
 			0,
 		);
+
 		await expect(getComputedStyle(editor).userSelect).toBe("text");
 		await expect(getComputedStyle(paragraph).userSelect).toBe("text");
 
 		const lineHeight = Number.parseFloat(getComputedStyle(editor).lineHeight);
 		const box = paragraph.getBoundingClientRect();
+
 		await expect(box.height).toBeCloseTo(lineHeight, 0);
+
 		const frame = within(canvasElement).getByTestId("frame");
+
 		await expect(editor.scrollWidth).toBeLessThanOrEqual(editor.clientWidth);
 		await expectNoLayoutIssues(frame);
 
 		await userEvent.click(editor);
+
 		const selection = window.getSelection();
+
 		if (!selection?.rangeCount) throw new Error("no caret");
+
 		await expect(paragraph.contains(selection.anchorNode)).toBe(true);
+
 		const lineStart = paragraph.querySelector("br");
+
 		if (!lineStart) throw new Error("trailing break missing");
+
 		const caret = lineStart.getBoundingClientRect();
+
 		await expect(caret.height).toBeGreaterThan(0);
 		await expect(caret.left).toBeCloseTo(box.left, 0);
 		await expect(caret.top).toBeGreaterThanOrEqual(box.top - 0.5);
@@ -1255,14 +1531,20 @@ export const CaretAfterAppActivation: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
+
 		await userEvent.click(editor);
 		await waitFor(() => expect(document.activeElement).toBe(editor));
+
 		let changes = 0;
+
 		const count = () => {
 			changes += 1;
 		};
+
 		document.addEventListener("selectionchange", count);
+
 		try {
 			setAppActive(false);
 			await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -1273,12 +1555,17 @@ export const CaretAfterAppActivation: Story = {
 			document.removeEventListener("selectionchange", count);
 			setAppActive(undefined);
 		}
+
 		await expect(document.activeElement).toBe(editor);
+
 		const selection = window.getSelection();
+
 		if (!selection?.rangeCount) throw new Error("no caret");
+
 		await expect(selection.isCollapsed).toBe(true);
 		await expect(editor.contains(selection.anchorNode)).toBe(true);
 		await userEvent.keyboard("still here");
+
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("still here"),
 		);
@@ -1323,14 +1610,17 @@ export const EditingExistingMessage: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const editor = field(canvasElement);
 		const chips = editor.querySelectorAll("[data-mention-type='member']");
+
 		await expect(chips).toHaveLength(2);
 		await expect(chips[0]).toHaveTextContent("@Lena");
 		await expect(chips[1]).toHaveTextContent("@Olaf");
 		await expect(editor).toHaveTextContent("**feed**");
 		await waitFor(() => expect(editor).toHaveFocus());
 		await userEvent.keyboard("!{Enter}");
+
 		await expect(onSubmit).toHaveBeenCalledWith({
 			text: "@Lena feed them, thanks @Olaf!",
 			facets: expect.arrayContaining([
@@ -1343,6 +1633,7 @@ export const EditingExistingMessage: Story = {
 			]),
 			suppressedEmbeds: [],
 		});
+
 		await userEvent.keyboard("{Escape}");
 		await expect(onEscape).toHaveBeenCalledOnce();
 	},

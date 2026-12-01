@@ -30,6 +30,7 @@ export const viewAudience = (
 				: override.allow?.includes("channel.view")
 					? "allow"
 					: undefined;
+
 			if (!state) return [];
 
 			const target = override.role
@@ -49,19 +50,24 @@ const sameSet = (
 ) => {
 	const left = new Set(a ?? []);
 	const right = new Set(b ?? []);
+
 	if (left.size !== right.size) return false;
+
 	for (const entry of left) if (!right.has(entry)) return false;
+
 	return true;
 };
 
 export const audienceChange = (
 	from: Audience,
 	to: Audience,
-): AudienceChange => ({
-	changed:
-		!!from.private !== !!to.private || !sameSet(from.viewers, to.viewers),
-	toPrivate: !!to.private,
-});
+): AudienceChange => {
+	return {
+		changed:
+			!!from.private !== !!to.private || !sameSet(from.viewers, to.viewers),
+		toPrivate: !!to.private,
+	};
+};
 
 export type MoveBlock = "nothing-selected" | "too-many" | "not-permitted";
 
@@ -72,6 +78,7 @@ export const moveBlock = (
 	if (!canMove) return "not-permitted";
 	if (count === 0) return "nothing-selected";
 	if (count > MAX_MOVE_SUBJECTS) return "too-many";
+
 	return undefined;
 };
 
@@ -91,9 +98,12 @@ export const sharedOrigin = (
 	here: string,
 ): string | undefined => {
 	const first = channels[0];
+
 	if (!first || first === here) return undefined;
+
 	return channels.every((channel) => channel === first) ? first : undefined;
 };
 
-export const movedToast = (count: number) =>
-	count === 1 ? "Message moved" : `${count} messages moved`;
+export const movedToast = (count: number) => {
+	return count === 1 ? "Message moved" : `${count} messages moved`;
+};

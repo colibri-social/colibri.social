@@ -73,6 +73,10 @@ const CATALOG: ErrorCopyCatalog = {
 		title: "Colibri can't hand over this account.",
 		description: "It may already live on another server. Check Hosting.",
 	},
+	HostIsSignedInAccount: {
+		title: "That's the account you're signed in with.",
+		description: "Use an account made for just this Space, or a brand account.",
+	},
 	HostSignInUnavailable: {
 		title: "Signing in as another account isn't available here.",
 		description: "Let Colibri host the Space instead.",
@@ -362,14 +366,16 @@ export const createErrorCopy = (
 	catalog: ErrorCopyCatalog,
 	fallback: ErrorCopy = FALLBACK_COPY,
 ) => {
-	const copyForCode = (code: ColibriErrorCode): ErrorCopy =>
-		catalog[code] ?? fallback;
+	const copyForCode = (code: ColibriErrorCode): ErrorCopy => {
+		return catalog[code] ?? fallback;
+	};
 
 	const describeError = (err: unknown): ErrorCopy => {
 		const classified = isColibriError(err) ? err : classifyThrown(err);
 		const base = copyForCode(classified.code);
 
 		const fieldMessage = classified.fields[0]?.message;
+
 		if (fieldMessage) {
 			return { title: base.title, description: fieldMessage };
 		}

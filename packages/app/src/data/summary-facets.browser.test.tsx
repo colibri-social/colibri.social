@@ -10,6 +10,7 @@ const until = async (check: () => boolean, timeout = 8000) => {
 
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
@@ -61,6 +62,7 @@ const setup = async () => {
 
 	const base = createMockSource({ live: false });
 	const listeners = new Set<(event: LiveEvent) => void>();
+
 	const source = {
 		...base,
 		subscribe: (listener: (event: LiveEvent) => void) => {
@@ -74,6 +76,7 @@ const setup = async () => {
 			};
 		},
 	};
+
 	const store = createDataStore(source);
 
 	await until(() => !!store.communities.value());
@@ -81,6 +84,7 @@ const setup = async () => {
 	const hq = store.communities
 		.value()
 		?.find((entry) => entry.handle.startsWith("hq."));
+
 	if (!hq) throw new Error("hq missing");
 
 	const space = store.space(hq);
@@ -88,6 +92,7 @@ const setup = async () => {
 	await until(() => !!space.channels.value());
 
 	const general = space.channelBySlug("general");
+
 	if (!general) throw new Error("general missing");
 
 	const channel = store.channel(general.space);
@@ -106,6 +111,7 @@ describe("channel summary facets", () => {
 		const { store, channel } = await setup();
 
 		await channel.send({ text: ":kek: this is a test", facets: emojiFacets() });
+
 		await channel.send({
 			text: "@Eli in Space second test",
 			facets: mentionFacets(),
@@ -122,14 +128,17 @@ describe("channel summary facets", () => {
 	it("keeps an earlier live message's facets after a later one arrives", async () => {
 		const { store, channel, emit } = await setup();
 		const template = channel.messages().at(-1);
+
 		if (!template) throw new Error("no messages");
 
 		const earlier = nextTid();
 		const later = nextTid();
+
 		const author = {
 			...template.author,
 			did: "did:plc:lou" as Did,
 		};
+
 		const incoming = (
 			rkey: string,
 			text: string,
@@ -161,6 +170,7 @@ describe("channel summary facets", () => {
 				})),
 			),
 		});
+
 		emit({
 			$type: "messageEvent",
 			event: "create",

@@ -49,37 +49,40 @@ const MAX_SKELETON_ROWS = 6;
 
 const SHORTCODE = /^:([^:\s]+):$/;
 
-const isCustomReaction = (reaction: ReactionGroup) =>
-	!!reaction.src || !!reaction.custom;
+const isCustomReaction = (reaction: ReactionGroup) => {
+	return !!reaction.src || !!reaction.custom;
+};
 
 const ReactionGlyph = (props: {
 	reaction: ReactionGroup;
 	onEmojiError?: (emoji: string, src: string) => Promise<boolean> | undefined;
 	class?: string;
-}) => (
-	<Show
-		when={isCustomReaction(props.reaction)}
-		fallback={
-			<span aria-hidden="true" class={cx("leading-none", props.class)}>
-				{props.reaction.emoji}
+}) => {
+	return (
+		<Show
+			when={isCustomReaction(props.reaction)}
+			fallback={
+				<span aria-hidden="true" class={cx("leading-none", props.class)}>
+					{props.reaction.emoji}
+				</span>
+			}
+		>
+			<span aria-hidden="true" class={cx("flex", props.class)}>
+				<CustomEmojiImage
+					src={props.reaction.src}
+					name={
+						props.reaction.name ??
+						SHORTCODE.exec(props.reaction.emoji)?.[1] ??
+						props.reaction.emoji
+					}
+					size={20}
+					unavailable={props.reaction.unavailable}
+					onError={(src) => props.onEmojiError?.(props.reaction.emoji, src)}
+				/>
 			</span>
-		}
-	>
-		<span aria-hidden="true" class={cx("flex", props.class)}>
-			<CustomEmojiImage
-				src={props.reaction.src}
-				name={
-					props.reaction.name ??
-					SHORTCODE.exec(props.reaction.emoji)?.[1] ??
-					props.reaction.emoji
-				}
-				size={20}
-				unavailable={props.reaction.unavailable}
-				onError={(src) => props.onEmojiError?.(props.reaction.emoji, src)}
-			/>
-		</span>
-	</Show>
-);
+		</Show>
+	);
+};
 
 const shortcodeOf = (reaction: ReactionGroup) => {
 	return reaction.name ? `:${reaction.name}:` : reaction.emoji;
@@ -91,7 +94,9 @@ const CustomEmojiOpenRow = (props: {
 	onEmojiError?: (emoji: string, src: string) => Promise<boolean> | undefined;
 	onOpen: (reaction: ReactionGroup, anchor: HTMLElement) => void;
 }) => {
-	const desktop = () => props.platform === "desktop";
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
 
 	return (
 		<button
@@ -121,8 +126,9 @@ const CustomEmojiOpenRow = (props: {
 	);
 };
 
-const tabLabel = (reaction: ReactionGroup) =>
-	`${shortcodeOf(reaction)}, ${reaction.count} ${reaction.count === 1 ? "reaction" : "reactions"}`;
+const tabLabel = (reaction: ReactionGroup) => {
+	return `${shortcodeOf(reaction)}, ${reaction.count} ${reaction.count === 1 ? "reaction" : "reactions"}`;
+};
 
 const ReactorRow = (props: {
 	reactor: Reactor;
@@ -131,32 +137,41 @@ const ReactorRow = (props: {
 	onRemove?: (emoji: string) => void;
 	onOpenProfile?: (reactor: Reactor) => void;
 }) => {
-	const desktop = () => props.platform === "desktop";
-	const content = (): JSX.Element => (
-		<>
-			<Avatar
-				aria-hidden="true"
-				name={props.reactor.name}
-				seed={props.reactor.id}
-				src={props.reactor.avatarSrc}
-				color={props.reactor.avatarColor}
-				size={desktop() ? "base" : "md"}
-			/>
-			<span class="flex min-w-0 flex-1 flex-col">
-				<span class="truncate text-sm font-semibold text-foreground">
-					{props.reactor.name}
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
+
+	const content = (): JSX.Element => {
+		return (
+			<>
+				<Avatar
+					aria-hidden="true"
+					name={props.reactor.name}
+					seed={props.reactor.id}
+					src={props.reactor.avatarSrc}
+					color={props.reactor.avatarColor}
+					size={desktop() ? "base" : "md"}
+				/>
+				<span class="flex min-w-0 flex-1 flex-col">
+					<span class="truncate text-sm font-semibold text-foreground">
+						{props.reactor.name}
+					</span>
+					<Show when={props.reactor.via ?? props.reactor.handle}>
+						{(secondary) => (
+							<span class="truncate text-xs text-muted-foreground">
+								{props.reactor.via ? `via ${secondary()}` : secondary()}
+							</span>
+						)}
+					</Show>
 				</span>
-				<Show when={props.reactor.via ?? props.reactor.handle}>
-					{(secondary) => (
-						<span class="truncate text-xs text-muted-foreground">
-							{props.reactor.via ? `via ${secondary()}` : secondary()}
-						</span>
-					)}
-				</Show>
-			</span>
-		</>
-	);
-	const interactive = () => !!props.onOpenProfile && !props.reactor.via;
+			</>
+		);
+	};
+
+	const interactive = () => {
+		return !!props.onOpenProfile && !props.reactor.via;
+	};
+
 	return (
 		<li
 			data-reactor={props.reactor.id}
@@ -211,12 +226,16 @@ const ReactorList = (props: {
 	onRemove?: (emoji: string) => void;
 	onOpenProfile?: (reactor: Reactor) => void;
 }) => {
-	const missing = () =>
-		Math.max(0, props.reaction.count - props.reaction.reactors.length);
-	const skeletons = () =>
-		props.reaction.loading
+	const missing = () => {
+		return Math.max(0, props.reaction.count - props.reaction.reactors.length);
+	};
+
+	const skeletons = () => {
+		return props.reaction.loading
 			? Math.min(Math.max(missing(), 1), MAX_SKELETON_ROWS)
 			: 0;
+	};
+
 	return (
 		<div class="flex flex-col">
 			<ul class="flex flex-col" aria-busy={props.reaction.loading || undefined}>
@@ -266,81 +285,93 @@ const ReactorList = (props: {
 };
 
 export const ReactionsViewer = (props: ReactionsViewerProps) => {
-	const platform = () => props.platform ?? "desktop";
+	const platform = () => {
+		return props.platform ?? "desktop";
+	};
+
 	const sorted = createMemo(() =>
 		props.reactions.filter((reaction) => reaction.count > 0),
 	);
+
 	const active = () => {
 		const list = sorted();
 		const wanted = props.active;
+
 		return (
 			list.find((reaction) => reaction.emoji === wanted)?.emoji ??
 			list[0]?.emoji
 		);
 	};
 
-	const body = (orientation: "vertical" | "horizontal") => (
-		<Tabs
-			value={active()}
-			onChange={(emoji) => props.onActiveChange?.(emoji)}
-			orientation={orientation}
-			class={orientation === "vertical" ? "h-96" : "gap-2"}
-		>
-			<TabsList
-				aria-label="Reactions"
-				class={
-					orientation === "vertical"
-						? "w-32 shrink-0 border-r border-border p-2"
-						: "-mx-4 px-4"
-				}
+	const body = (orientation: "vertical" | "horizontal") => {
+		return (
+			<Tabs
+				value={active()}
+				onChange={(emoji) => props.onActiveChange?.(emoji)}
+				orientation={orientation}
+				class={orientation === "vertical" ? "h-96" : "gap-2"}
 			>
+				<TabsList
+					aria-label="Reactions"
+					class={
+						orientation === "vertical"
+							? "w-32 shrink-0 border-r border-border p-2"
+							: "-mx-4 px-4"
+					}
+				>
+					<For each={sorted()}>
+						{(reaction) => (
+							<TabsTrigger
+								value={reaction.emoji}
+								aria-label={tabLabel(reaction)}
+							>
+								<ReactionGlyph
+									reaction={reaction}
+									onEmojiError={props.onEmojiError}
+									class={cx(
+										"flex items-center justify-center",
+										isCustomReaction(reaction) ? "size-5" : "text-lg",
+									)}
+								/>
+								<span class="tabular-nums">{reaction.count}</span>
+							</TabsTrigger>
+						)}
+					</For>
+				</TabsList>
 				<For each={sorted()}>
 					{(reaction) => (
-						<TabsTrigger value={reaction.emoji} aria-label={tabLabel(reaction)}>
-							<ReactionGlyph
-								reaction={reaction}
-								onEmojiError={props.onEmojiError}
-								class={cx(
-									"flex items-center justify-center",
-									isCustomReaction(reaction) ? "size-5" : "text-lg",
+						<TabsContent
+							value={reaction.emoji}
+							class={
+								orientation === "vertical"
+									? "overflow-y-auto overscroll-contain p-2"
+									: undefined
+							}
+						>
+							<Show
+								when={isCustomReaction(reaction) && props.onCustomEmojiOpen}
+							>
+								{(open) => (
+									<CustomEmojiOpenRow
+										reaction={reaction}
+										platform={platform()}
+										onEmojiError={props.onEmojiError}
+										onOpen={open()}
+									/>
 								)}
+							</Show>
+							<ReactorList
+								reaction={reaction}
+								platform={platform()}
+								onRemove={props.onRemove}
+								onOpenProfile={props.onOpenProfile}
 							/>
-							<span class="tabular-nums">{reaction.count}</span>
-						</TabsTrigger>
+						</TabsContent>
 					)}
 				</For>
-			</TabsList>
-			<For each={sorted()}>
-				{(reaction) => (
-					<TabsContent
-						value={reaction.emoji}
-						class={
-							orientation === "vertical"
-								? "overflow-y-auto overscroll-contain p-2"
-								: undefined
-						}
-					>
-						<Show when={isCustomReaction(reaction) && props.onCustomEmojiOpen}>
-							{(open) => (
-								<CustomEmojiOpenRow
-									reaction={reaction}
-									platform={platform()}
-									onEmojiError={props.onEmojiError}
-									onOpen={open()}
-								/>
-							)}
-						</Show>
-						<ReactorList
-							reaction={reaction}
-							platform={platform()}
-							onRemove={props.onRemove}
-							onOpenProfile={props.onOpenProfile}
-						/>
-					</TabsContent>
-				)}
-			</For>
-		</Tabs>
-	);
+			</Tabs>
+		);
+	};
 
 	return (
 		<Show

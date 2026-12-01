@@ -18,14 +18,17 @@ export const respondOg = async (
 	try {
 		const png = await cachedRender(key, ttl.cache, async () => {
 			const built = await markup();
+
 			return renderOg(built ?? fallback());
 		});
+
 		return pngResponse(png, ttl.header);
 	} catch {
 		try {
 			const png = await cachedRender(`fallback:${key}`, TTL.live.cache, () =>
 				renderOg(fallback()),
 			);
+
 			return pngResponse(png, TTL.live.header);
 		} catch {
 			return new Response(null, { status: 404 });

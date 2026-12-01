@@ -32,10 +32,12 @@ const COLIBRI_HICCUP: ErrorCopy = {
 	description: "This is on our end. Try again in a minute.",
 };
 
-const FEATURE_UNAVAILABLE = (feature: string): ErrorCopy => ({
-	title: `${feature} isn't available right now`,
-	description: "Try again later.",
-});
+const FEATURE_UNAVAILABLE = (feature: string): ErrorCopy => {
+	return {
+		title: `${feature} isn't available right now`,
+		description: "Try again later.",
+	};
+};
 
 export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	ActorNotFound: {
@@ -89,6 +91,10 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	HandOverUnavailable: {
 		title: "Colibri can't hand over this account",
 		description: "It may have moved already. Check Hosting in Space settings.",
+	},
+	HostIsSignedInAccount: {
+		title: "That's the account you're signed in with",
+		description: "Use an account made for just this Space, or a brand account.",
 	},
 	HostSignInUnavailable: {
 		title: "Using your own account isn't available here",

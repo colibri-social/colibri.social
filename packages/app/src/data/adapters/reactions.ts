@@ -24,53 +24,66 @@ export type ResolveReactionEmoji = (
 
 const SHORTCODE = /^:([a-z0-9_]{2,32}):$/;
 
-export const reactionShortcode = (emoji: string) => SHORTCODE.exec(emoji)?.[1];
+export const reactionShortcode = (emoji: string) => {
+	return SHORTCODE.exec(emoji)?.[1];
+};
 
-export const customReactionResolver =
-	(
-		byName: ((name: string) => CustomReactionEmoji | undefined) | undefined,
-		byUri?: (uri: string) => CustomReactionEmoji | undefined,
-	): ResolveReactionEmoji =>
-	(reaction) => {
+export const customReactionResolver = (
+	byName: ((name: string) => CustomReactionEmoji | undefined) | undefined,
+	byUri?: (uri: string) => CustomReactionEmoji | undefined,
+): ResolveReactionEmoji => {
+	return (reaction) => {
 		const name = reactionShortcode(reaction.emoji);
+
 		if (!name) return undefined;
+
 		const uri = reaction.customEmoji?.uri;
+
 		return uri ? byUri?.(uri) : byName?.(name);
 	};
+};
 
 const unicodeName = (emoji: string) => {
 	const slug = slugForEmoji(emoji) ?? slugForEmoji(stripSkinTone(emoji));
+
 	return slug ? (aliasesForSlug(slug)[0] ?? slug) : undefined;
 };
 
 const reactionName = (
 	reaction: ReactionEmoji,
 	resolve?: ResolveReactionEmoji,
-) =>
-	resolve?.(reaction)?.name ??
-	reactionShortcode(reaction.emoji) ??
-	unicodeName(reaction.emoji);
+) => {
+	return (
+		resolve?.(reaction)?.name ??
+		reactionShortcode(reaction.emoji) ??
+		unicodeName(reaction.emoji)
+	);
+};
 
 export const reactionFor = (
 	reactions: readonly ReactionView[] | undefined,
 	emoji: string,
-): ReactionView | undefined =>
-	reactions?.find((reaction) => reaction.emoji === emoji);
+): ReactionView | undefined => {
+	return reactions?.find((reaction) => reaction.emoji === emoji);
+};
 
 export const pickedReactionAdds = (
 	reactions: readonly ReactionView[] | undefined,
 	emoji: string,
-) => !reactionFor(reactions, emoji)?.viewerReacted;
+) => {
+	return !reactionFor(reactions, emoji)?.viewerReacted;
+};
 
-const reactorDids = (reaction: ReactionView) =>
-	(reaction.reactors ?? []).map((value) => String(value));
+const reactorDids = (reaction: ReactionView) => {
+	return (reaction.reactors ?? []).map((value) => String(value));
+};
 
 export const toReactions = (
 	reactions: readonly ReactionView[] = [],
 	members: Members,
 	resolve?: ResolveReactionEmoji,
-): Reaction[] =>
-	reactions
+): Reaction[] => {
+	return reactions
 		.filter((reaction) => reaction.count > 0)
 		.map((reaction) => ({
 			emoji: reaction.emoji,
@@ -80,11 +93,13 @@ export const toReactions = (
 			reactors: [
 				...reactorDids(reaction).map((did) => {
 					const member = members.get(did);
+
 					return displayNameOf(member?.actor, member);
 				}),
 				...(reaction.bridgedReactors ?? []).map((bridged) => bridged.name),
 			],
 		}));
+};
 
 export const toReactionGroups = (
 	reactions: readonly ReactionView[] = [],
@@ -92,12 +107,13 @@ export const toReactionGroups = (
 	viewer: string,
 	resolve?: ResolveReactionEmoji,
 	unavailable?: (reaction: ReactionEmoji) => boolean,
-): ReactionGroup[] =>
-	reactions
+): ReactionGroup[] => {
+	return reactions
 		.filter((reaction) => reaction.count > 0)
 		.map((reaction) => {
 			const local: Reactor[] = reactorDids(reaction).map((did) => {
 				const member = members.get(did);
+
 				return {
 					id: did,
 					name: displayNameOf(member?.actor, member),
@@ -106,6 +122,7 @@ export const toReactionGroups = (
 					mine: did === viewer,
 				};
 			});
+
 			const bridged: Reactor[] = (reaction.bridgedReactors ?? []).map(
 				(entry) => ({
 					id: `${entry.registration}:${entry.remoteId}`,
@@ -113,7 +130,9 @@ export const toReactionGroups = (
 					via: bridgePlatformName(entry.platform),
 				}),
 			);
+
 			const custom = resolve?.(reaction);
+
 			return {
 				emoji: reaction.emoji,
 				src: custom?.src,
@@ -124,3 +143,4 @@ export const toReactionGroups = (
 				reactors: [...local, ...bridged],
 			};
 		});
+};

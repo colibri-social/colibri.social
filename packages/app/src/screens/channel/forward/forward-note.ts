@@ -40,28 +40,35 @@ const REMOVE_HINT = "Remove the mention to forward this.";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const labelOf = (text: string, facet: Facet) =>
-	decoder.decode(
+const labelOf = (text: string, facet: Facet) => {
+	return decoder.decode(
 		encoder.encode(text).slice(facet.index.byteStart, facet.index.byteEnd),
 	);
+};
 
 const spacesOf = (targets: readonly ForwardTarget[]) => {
 	const seen = new Map<string, CommunityView>();
+
 	for (const target of targets) seen.set(target.space.did, target.space);
+
 	return [...seen.values()];
 };
 
 const singleSpaceOf = (targets: readonly ForwardTarget[]) => {
 	const spaces = spacesOf(targets);
+
 	return spaces.length === 1 ? spaces[0] : undefined;
 };
 
 const readersOf = (target: ForwardTarget, space: NoteSpace) => {
 	if (!space.members) return undefined;
+
 	const roles = space.roles ?? [];
+
 	const category = target.channel.category
 		? space.categories?.find((entry) => entry.rkey === target.channel.category)
 		: undefined;
+
 	return new Map(
 		space.members
 			.filter((member) =>
@@ -79,11 +86,17 @@ const mentionableMembers = (
 	spaceOf: (target: ForwardTarget) => NoteSpace,
 ): MemberView[] => {
 	const [first, ...rest] = targets;
+
 	if (!first) return [];
+
 	const base = readersOf(first, spaceOf(first));
+
 	if (!base) return [];
+
 	const others = rest.map((target) => readersOf(target, spaceOf(target)));
+
 	if (others.some((readers) => !readers)) return [];
+
 	return [...base.values()].filter((member) =>
 		others.every((readers) => readers?.has(member.actor.did)),
 	);
@@ -92,16 +105,23 @@ const mentionableMembers = (
 const featureOf = (facet: Facet) => {
 	for (const feature of facet.features) {
 		const kind = (feature as { $type?: string }).$type;
-		if (kind === "social.colibri.beta.richtext.facet#mention")
+
+		if (kind === "social.colibri.beta.richtext.facet#mention") {
 			return { kind: "member" as const, id: (feature as { did: string }).did };
-		if (kind === "social.colibri.beta.richtext.facet#role")
+		}
+
+		if (kind === "social.colibri.beta.richtext.facet#role") {
 			return { kind: "role" as const, id: (feature as { role: string }).role };
-		if (kind === "social.colibri.beta.richtext.facet#channel")
+		}
+
+		if (kind === "social.colibri.beta.richtext.facet#channel") {
 			return {
 				kind: "channel" as const,
 				id: (feature as { channel: string }).channel,
 			};
+		}
 	}
+
 	return undefined;
 };
 
@@ -114,12 +134,16 @@ const memberProblem = (
 	for (const target of targets) {
 		const space = spaceOf(target);
 		const readers = readersOf(target, space);
+
 		if (!readers || readers.has(did)) continue;
+
 		const member = space.members?.some((entry) => entry.actor.did === did);
+
 		return member
 			? `${label} can't see ${forwardTargetName(target)}. ${REMOVE_HINT}`
 			: `${label} isn't in ${target.space.name}. ${REMOVE_HINT}`;
 	}
+
 	return undefined;
 };
 
@@ -132,18 +156,27 @@ const spaceWideProblem = (
 ) => {
 	const only = singleSpaceOf(targets);
 	const [first] = targets;
-	if (!only || !first)
+
+	if (!only || !first) {
 		return `${label} only works when you forward to one Space. ${REMOVE_HINT}`;
+	}
+
 	const space = spaceOf(first);
+
 	if (kind === "role") {
 		if (!space.roles) return undefined;
+
 		const role = space.roles.find((entry) => entry.rkey === id);
+
 		return role && isMentionableRole(role)
 			? undefined
 			: `${label} isn't a role in ${only.name}. ${REMOVE_HINT}`;
 	}
+
 	if (!space.channels) return undefined;
+
 	const channel = space.channels.find((entry) => channelSlug(entry) === id);
+
 	return channel && channel.viewer.canRead !== false
 		? undefined
 		: `${label} isn't in ${only.name}. ${REMOVE_HINT}`;
@@ -155,44 +188,55 @@ export const noteProblem = (
 	spaceOf: (target: ForwardTarget) => NoteSpace,
 ): NoteProblem | undefined => {
 	if (targets.length === 0) return undefined;
+
 	for (const facet of value.facets) {
 		const feature = featureOf(facet);
+
 		if (!feature) continue;
+
 		const label = labelOf(value.text, facet);
+
 		const hint =
 			feature.kind === "member"
 				? memberProblem(label, feature.id, targets, spaceOf)
 				: spaceWideProblem(feature.kind, label, feature.id, targets, spaceOf);
+
 		if (hint) return { kind: feature.kind, hint };
 	}
+
 	return undefined;
 };
 
-const identityDirectory = (space: NoteSpace | undefined) =>
-	space && {
-		roles: new Map((space.roles ?? []).map((role) => [role.rkey, role])),
-		hideOwnerBadge: space.community.hideOwnerBadge,
-	};
+const identityDirectory = (space: NoteSpace | undefined) => {
+	return (
+		space && {
+			roles: new Map((space.roles ?? []).map((role) => [role.rkey, role])),
+			hideOwnerBadge: space.community.hideOwnerBadge,
+		}
+	);
+};
 
 const memberSuggestion = (
 	data: DataStore,
 	member: MemberView,
 	directory: ReturnType<typeof identityDirectory>,
-): MemberSuggestion => ({
-	did: member.actor.did,
-	name: displayNameOf(member.actor, member),
-	handle: member.actor.handle,
-	avatarSrc: member.actor.avatar,
-	presence: uiPresence(data.presenceOf(member.actor.did as Did)),
-	...(directory
-		? memberIdentity(member, directory)
-		: { bot: member.actor.isBot }),
-});
+): MemberSuggestion => {
+	return {
+		did: member.actor.did,
+		name: displayNameOf(member.actor, member),
+		handle: member.actor.handle,
+		avatarSrc: member.actor.avatar,
+		presence: uiPresence(data.presenceOf(member.actor.did as Did)),
+		...(directory
+			? memberIdentity(member, directory)
+			: { bot: member.actor.isBot }),
+	};
+};
 
-export const noteSpaceOf =
-	(data: DataStore) =>
-	(target: ForwardTarget): NoteSpace => {
+export const noteSpaceOf = (data: DataStore) => {
+	return (target: ForwardTarget): NoteSpace => {
 		const loaded = data.space(target.space);
+
 		return {
 			community: target.space,
 			members: loaded.members.value(),
@@ -201,6 +245,7 @@ export const noteSpaceOf =
 			categories: loaded.categories.value(),
 		};
 	};
+};
 
 export const createNoteSources = (
 	data: DataStore,
@@ -208,21 +253,35 @@ export const createNoteSources = (
 	fallbackSpace: () => string | undefined,
 ): { sources: RichEditorSources; packs: () => EmojiPack[] } => {
 	const spaceOf = noteSpaceOf(data);
+
 	const emojiSpaces = () => {
 		const spaces = spacesOf(context()).map((space) => space.did);
 		const fallback = fallbackSpace();
+
 		return spaces.length > 0 ? spaces : fallback ? [fallback] : [];
 	};
-	const usable = (uri: string) =>
-		emojiSpaces().every((space) => data.emoji.allows(space as Did, uri));
-	const primary = () => emojiSpaces()[0] as Did | undefined;
-	const members = () => mentionableMembers(context(), spaceOf);
+
+	const usable = (uri: string) => {
+		return emojiSpaces().every((space) => data.emoji.allows(space as Did, uri));
+	};
+
+	const primary = () => {
+		return emojiSpaces()[0] as Did | undefined;
+	};
+
+	const members = () => {
+		return mentionableMembers(context(), spaceOf);
+	};
+
 	const only = () => {
 		const [first] = context();
+
 		return first && singleSpaceOf(context()) ? spaceOf(first) : undefined;
 	};
-	const usableSuggestion = (emoji: CustomEmojiSuggestion | undefined) =>
-		emoji && usable(emoji.id) ? emoji : undefined;
+
+	const usableSuggestion = (emoji: CustomEmojiSuggestion | undefined) => {
+		return emoji && usable(emoji.id) ? emoji : undefined;
+	};
 
 	const sources: RichEditorSources = {
 		searchCustomEmoji: (query, limit) =>
@@ -233,10 +292,12 @@ export const createNoteSources = (
 		customEmojiByName: (name) => {
 			const current = primary();
 			const emoji = current ? data.emoji.find(current, name) : undefined;
+
 			return usableSuggestion(emoji && data.emoji.suggestion(emoji));
 		},
 		resolveCustomEmoji: ({ uri }) => {
 			const emoji = data.emoji.resolve(primary(), uri);
+
 			return usableSuggestion(emoji && data.emoji.suggestion(emoji));
 		},
 		emojiUsage: () => data.preferences.composer().emojiUsage,
@@ -260,9 +321,12 @@ export const createNoteSources = (
 				const member = spaceOf(target).members?.find(
 					(entry) => entry.actor.did === did,
 				);
-				if (member)
+
+				if (member) {
 					return memberSuggestion(data, member, identityDirectory(only()));
+				}
 			}
+
 			return undefined;
 		},
 		roles: (): RoleSuggestion[] =>
@@ -281,19 +345,21 @@ export const createNoteSources = (
 			const entry = only()?.channels?.find(
 				(channel) => channelSlug(channel) === id,
 			);
+
 			return entry ? { label: entry.name } : undefined;
 		},
 		timeShortcut: true,
 	};
 
-	const packs = () =>
-		data.emoji
+	const packs = () => {
+		return data.emoji
 			.packs(primary())
 			.map((pack) => ({
 				...pack,
 				emojis: pack.emojis.filter((emoji) => usable(emoji.id)),
 			}))
 			.filter((pack) => pack.emojis.length > 0);
+	};
 
 	return { sources, packs };
 };

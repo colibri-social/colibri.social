@@ -16,17 +16,19 @@ const REGRANT_MIN_DELAY_MS = 30_000;
 const REGRANT_RETRY_BASE_MS = 5_000;
 const REGRANT_RETRY_MAX_MS = 120_000;
 
-export const regrantDelay = (lifetimeMs: number): number =>
-	Math.max(
+export const regrantDelay = (lifetimeMs: number): number => {
+	return Math.max(
 		lifetimeMs - Math.max(REGRANT_MARGIN_MS, APPVIEW_RENEW_WINDOW_MS),
 		REGRANT_MIN_DELAY_MS,
 	);
+};
 
 export const regrantRetryDelay = (failures: number): number => {
 	const capped = Math.min(
 		REGRANT_RETRY_BASE_MS * 2 ** (failures - 1),
 		REGRANT_RETRY_MAX_MS,
 	);
+
 	return capped * (0.8 + Math.random() * 0.4);
 };
 
@@ -49,19 +51,23 @@ export const createPreferencesGrant = (input: {
 }) => {
 	const { transport, space, host, community, memory } = input;
 
-	const delegate = () =>
-		transport.pdsQuery<{ token: string }>(
+	const delegate = () => {
+		return transport.pdsQuery<{ token: string }>(
 			"com.atproto.space.getDelegationToken",
 			{ params: { space: space.space } },
 		);
+	};
 
 	const grant = async (): Promise<string | undefined> => {
 		try {
 			const delegation = await delegate().catch(async (error: unknown) => {
 				if (!isMissingSpace(error)) throw error;
+
 				await space.ensure();
+
 				return delegate();
 			});
+
 			const result = await transport.procedure(
 				colibri.actor.grantSpaceAccess.main,
 				{
@@ -72,6 +78,7 @@ export const createPreferencesGrant = (input: {
 					},
 				},
 			);
+
 			memory?.write(result.expiresAt);
 
 			return result.expiresAt;
@@ -81,6 +88,7 @@ export const createPreferencesGrant = (input: {
 					method: colibri.actor.grantSpaceAccess.main.nsid,
 				}).code,
 			});
+
 			return undefined;
 		}
 	};
@@ -93,14 +101,18 @@ export const createPreferencesGrant = (input: {
 		const run = () => {
 			void grant().then((expiresAt) => {
 				if (stopped) return;
+
 				if (expiresAt) {
 					failures = 0;
+
 					timer = setTimeout(
 						run,
 						regrantDelay(new Date(expiresAt).getTime() - Date.now()),
 					);
+
 					return;
 				}
+
 				failures += 1;
 				timer = setTimeout(run, regrantRetryDelay(failures));
 			});
@@ -113,6 +125,7 @@ export const createPreferencesGrant = (input: {
 
 		return () => {
 			stopped = true;
+
 			if (timer !== undefined) clearTimeout(timer);
 		};
 	};
@@ -125,8 +138,10 @@ export const createPreferencesGrant = (input: {
 
 		const follow = (status: HostStatus) => {
 			if (stopped) return;
+
 			if (status.mode === "native") {
 				stopLoop ??= loop();
+
 				return;
 			}
 

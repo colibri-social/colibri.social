@@ -16,8 +16,9 @@ type RoutableOutput = SinkableOutput & {
 	setSinkId: (id: string) => Promise<void>;
 };
 
-const canRoute = (output: SinkableOutput): output is RoutableOutput =>
-	typeof output.setSinkId === "function";
+const canRoute = (output: SinkableOutput): output is RoutableOutput => {
+	return typeof output.setSinkId === "function";
+};
 
 export const applyAudioSink = async (
 	output: SinkableOutput,
@@ -33,11 +34,13 @@ export const applyAudioSink = async (
 
 	try {
 		await output.setSinkId(target);
+
 		return target;
 	} catch (err) {
 		if (target === fallback) throw err;
 	}
 
 	await output.setSinkId(fallback);
+
 	return fallback;
 };

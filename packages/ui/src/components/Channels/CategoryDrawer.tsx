@@ -21,12 +21,20 @@ export type CategoryDrawerProps = CategoryMenuActions & {
 };
 
 export const CategoryDrawer = (props: CategoryDrawerProps) => {
-	const run = (action?: () => void) => () => {
-		props.onOpenChange(false);
-		action?.();
+	const run = (action?: () => void) => {
+		return () => {
+			props.onOpenChange(false);
+			action?.();
+		};
 	};
-	const hasNotifications = () => !!(props.onMarkAsRead || props.onMutedChange);
-	const hasManage = () => !!(props.onEdit || props.onCreateChannel);
+
+	const hasNotifications = () => {
+		return !!(props.onMarkAsRead || props.onMutedChange);
+	};
+
+	const hasManage = () => {
+		return !!(props.onEdit || props.onCreateChannel);
+	};
 
 	return (
 		<Drawer

@@ -59,9 +59,13 @@ const linkClass =
 const panelClass = "flex flex-col gap-3 rounded-control bg-secondary p-4";
 
 export const SupportColibriSettings = (props: SupportColibriSettingsProps) => {
-	const earned = () => props.earnedBadges ?? [];
-	const open = (href: string) => (event: MouseEvent) =>
-		props.onOpenLink?.(event, href);
+	const earned = () => {
+		return props.earnedBadges ?? [];
+	};
+
+	const open = (href: string) => {
+		return (event: MouseEvent) => props.onOpenLink?.(event, href);
+	};
 
 	return (
 		<SettingsPage

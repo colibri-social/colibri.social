@@ -23,10 +23,12 @@ type NativeNotifierTiming = {
 
 const log = createLogger("notifications");
 
-const warn = (method: string) => (thrown: unknown) => {
-	log.warn("a native notification call failed", {
-		code: classifyThrown(thrown, { method }).code,
-	});
+const warn = (method: string) => {
+	return (thrown: unknown) => {
+		log.warn("a native notification call failed", {
+			code: classifyThrown(thrown, { method }).code,
+		});
+	};
 };
 
 export const createNativeNotifier = (
@@ -35,6 +37,7 @@ export const createNativeNotifier = (
 	fetchBytes: (url: string) => Promise<ArrayBuffer> = (url) =>
 		fetch(url).then((response) => {
 			if (!response.ok) throw new Error(`avatar ${response.status}`);
+
 			return response.arrayBuffer();
 		}),
 	timing: NativeNotifierTiming = {},
@@ -49,24 +52,32 @@ export const createNativeNotifier = (
 
 	const activate = (activation: NativeActivation | null | undefined) => {
 		if (!activation || !isActivationKey(activation.messageUri)) return;
+
 		const key = `${activation.channelUri} ${activation.messageUri ?? ""}`;
+
 		if (key === lastKey) return;
+
 		lastKey = key;
+
 		const decoded = decodeActivation(
 			activation.messageUri ?? undefined,
 			activation.channelUri,
 		);
+
 		if (decoded) bus.emit(decoded);
 	};
 
 	const listen = () => {
 		if (listening) return;
+
 		listening = true;
+
 		void port
 			.listen<NativeActivation>(ACTIVATION_EVENT, ({ payload }) =>
 				activate(payload),
 			)
 			.catch(warn("native_notify.listen"));
+
 		void port
 			.invoke<NativeActivation | null>("native_notify_take_activation")
 			.then(activate, warn("native_notify_take_activation"));
@@ -74,6 +85,7 @@ export const createNativeNotifier = (
 
 	const avatarPath = (did: string, url: string | undefined) => {
 		if (!url) return Promise.resolve(undefined);
+
 		const cached = avatars.get(did);
 
 		if (cached) return cached;
@@ -99,9 +111,11 @@ export const createNativeNotifier = (
 					avatars.delete(did);
 					failedAvatars.set(did, now());
 					warn("native_notify_cache_avatar")(thrown);
+
 					return undefined;
 				},
 			);
+
 		avatars.set(did, pending);
 
 		return pending;
@@ -110,6 +124,7 @@ export const createNativeNotifier = (
 	const avatarWithin = (did: string, url: string | undefined) => {
 		const pending = avatarPath(did, url);
 		let timer: ReturnType<typeof setTimeout> | undefined;
+
 		const timeout = new Promise<undefined>((resolve) => {
 			timer = setTimeout(() => resolve(undefined), avatarWaitMs);
 		});
@@ -123,10 +138,12 @@ export const createNativeNotifier = (
 		requestPermission: async () => "granted",
 		show: async (notification) => {
 			listen();
+
 			const iconPath = await avatarWithin(
 				notification.authorDid,
 				notification.avatar,
 			);
+
 			await port
 				.invoke("native_notify", {
 					payload: {
@@ -151,6 +168,7 @@ export const createNativeNotifier = (
 		},
 		onActivation: (handler) => {
 			listen();
+
 			return bus.subscribe(handler);
 		},
 	};

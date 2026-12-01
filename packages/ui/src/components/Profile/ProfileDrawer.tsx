@@ -30,22 +30,38 @@ export type ProfileDrawerProps = {
 
 export const ProfileDrawer = (props: ProfileDrawerProps) => {
 	const drawer = createMemberDrawerView(() => props.open);
-	const name = () =>
-		props.profile ? (props.profile.nickname ?? props.profile.displayName) : "";
-	const ready = () => (!props.loading ? props.profile : undefined);
+
+	const name = () => {
+		return props.profile
+			? (props.profile.nickname ?? props.profile.displayName)
+			: "";
+	};
+
+	const ready = () => {
+		return !props.loading ? props.profile : undefined;
+	};
+
 	const menu = () => {
 		const actions = props.menu;
+
 		if (!actions || props.profile?.self) return undefined;
 
 		return mergeProps(actions, { onViewProfile: undefined });
 	};
+
 	const menuRows = () => {
 		const actions = menu();
 
 		return actions && hasMemberDrawerActions(actions) ? actions : undefined;
 	};
-	const subview = () => (menu() ? drawer.view() !== "actions" : false);
-	const close = () => props.onOpenChange(false);
+
+	const subview = () => {
+		return menu() ? drawer.view() !== "actions" : false;
+	};
+
+	const close = () => {
+		return props.onOpenChange(false);
+	};
 
 	return (
 		<Drawer

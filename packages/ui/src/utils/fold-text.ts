@@ -38,6 +38,7 @@ const cache = new Map<string, string>();
 
 export const foldText = (value: string): string => {
 	const hit = cache.get(value);
+
 	if (hit !== undefined) return hit;
 
 	const folded = value
@@ -47,6 +48,7 @@ export const foldText = (value: string): string => {
 		.toLowerCase();
 
 	if (cache.size >= CACHE_LIMIT) cache.clear();
+
 	cache.set(value, folded);
 
 	return folded;

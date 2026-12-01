@@ -8,17 +8,19 @@ const HQ = "did:plc:colibrihqspace2a4b6c8d";
 const VOICE = "social.colibri.beta.channel.voice";
 const TEXT = "social.colibri.beta.channel.text";
 
-const channelOf = (type: string, skey: string) =>
-	({
+const channelOf = (type: string, skey: string) => {
+	return {
 		space: `at://${HQ}/space/${type}/${skey}`,
 		type,
 		name: skey,
 		viewer: { canRead: true },
-	}) as unknown as ChannelView;
+	} as unknown as ChannelView;
+};
 
 const fakeStack = () => {
 	const push = vi.fn();
 	const replaceTop = vi.fn();
+
 	return {
 		stack: { push, replaceTop } as unknown as Navigator,
 		push,
@@ -30,6 +32,7 @@ afterEach(() => closeVoicePrompt());
 
 it("opens a linked text channel in place with its type", () => {
 	const { stack, replaceTop } = fakeStack();
+
 	openLinkedChannel({
 		space: HQ,
 		skey: "dev",
@@ -38,6 +41,7 @@ it("opens a linked text channel in place with its type", () => {
 		desktop: true,
 		confirmJoin: true,
 	});
+
 	expect(replaceTop).toHaveBeenCalledWith({
 		kind: "chat",
 		space: HQ,
@@ -48,6 +52,7 @@ it("opens a linked text channel in place with its type", () => {
 
 it("opens a linked voice channel the way the desktop sidebar does", () => {
 	const { stack, push, replaceTop } = fakeStack();
+
 	openLinkedChannel({
 		space: HQ,
 		skey: "lounge",
@@ -56,7 +61,9 @@ it("opens a linked voice channel the way the desktop sidebar does", () => {
 		desktop: true,
 		confirmJoin: true,
 	});
+
 	expect(replaceTop).not.toHaveBeenCalled();
+
 	expect(push).toHaveBeenCalledWith({
 		kind: "chat",
 		channelType: VOICE,
@@ -68,6 +75,7 @@ it("opens a linked voice channel the way the desktop sidebar does", () => {
 it("asks before joining a linked voice channel on mobile", () => {
 	const { stack, push, replaceTop } = fakeStack();
 	const channel = channelOf(VOICE, "lounge");
+
 	openLinkedChannel({
 		space: HQ,
 		skey: "lounge",
@@ -76,6 +84,7 @@ it("asks before joining a linked voice channel on mobile", () => {
 		desktop: false,
 		confirmJoin: true,
 	});
+
 	expect(push).not.toHaveBeenCalled();
 	expect(replaceTop).not.toHaveBeenCalled();
 	expect(voicePrompt()).toEqual({ space: HQ, channel: channel.space });

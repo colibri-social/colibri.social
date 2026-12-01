@@ -43,11 +43,12 @@ const BLUESKY_CLIENTS: BlueskyClientChoice[] = [
 	"custom",
 ];
 
-const isBlueskyClient = (value: string): value is BlueskyClientChoice =>
-	(BLUESKY_CLIENTS as string[]).includes(value);
+const isBlueskyClient = (value: string): value is BlueskyClientChoice => {
+	return (BLUESKY_CLIENTS as string[]).includes(value);
+};
 
-const clientOptions = (): SelectOption[] =>
-	BLUESKY_CLIENTS.map((id) => ({
+const clientOptions = (): SelectOption[] => {
+	return BLUESKY_CLIENTS.map((id) => ({
 		value: id,
 		label: BLUESKY_CLIENT_NAMES[id],
 		icon: () =>
@@ -57,26 +58,31 @@ const clientOptions = (): SelectOption[] =>
 				<BlueskyClientLogo client={id} class="size-4" />
 			),
 	}));
+};
 
 export const GIF_LOOP_LIMITS = [1, 2, 3, 5] as const;
 
 const UNLIMITED_LOOPS = "unlimited";
 
-const gifLoopLabel = (limit: number) =>
-	limit === 1 ? "Play once" : `Play ${limit} times`;
+const gifLoopLabel = (limit: number) => {
+	return limit === 1 ? "Play once" : `Play ${limit} times`;
+};
 
-const gifLoopOptions = (): SelectOption[] => [
-	...GIF_LOOP_LIMITS.map((limit) => ({
-		value: String(limit),
-		label: gifLoopLabel(limit),
-	})),
-	{ value: UNLIMITED_LOOPS, label: CHAT_SETTINGS_COPY.gifLoopsUnlimited },
-];
+const gifLoopOptions = (): SelectOption[] => {
+	return [
+		...GIF_LOOP_LIMITS.map((limit) => ({
+			value: String(limit),
+			label: gifLoopLabel(limit),
+		})),
+		{ value: UNLIMITED_LOOPS, label: CHAT_SETTINGS_COPY.gifLoopsUnlimited },
+	];
+};
 
-const gifLoopValue = (limit: number | undefined) =>
-	limit && (GIF_LOOP_LIMITS as readonly number[]).includes(limit)
+const gifLoopValue = (limit: number | undefined) => {
+	return limit && (GIF_LOOP_LIMITS as readonly number[]).includes(limit)
 		? String(limit)
 		: UNLIMITED_LOOPS;
+};
 
 const DOUBLE_TAP_ACTIONS: {
 	value: DoubleTapAction;
@@ -95,8 +101,9 @@ const DOUBLE_TAP_ACTIONS: {
 	},
 ];
 
-const isDoubleTapAction = (value: string): value is DoubleTapAction =>
-	DOUBLE_TAP_ACTIONS.some((action) => action.value === value);
+const isDoubleTapAction = (value: string): value is DoubleTapAction => {
+	return DOUBLE_TAP_ACTIONS.some((action) => action.value === value);
+};
 
 export const CHAT_SETTINGS_COPY = {
 	links: "Links",
@@ -156,6 +163,7 @@ export type ChatSettingsProps = {
 
 export const ChatSettings = (props: ChatSettingsProps) => {
 	const [domain, setDomain] = createSignal(props.customClientDomain);
+
 	createEffect(
 		on(
 			() => props.customClientDomain,
@@ -163,9 +171,13 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 			{ defer: true },
 		),
 	);
-	const domainChanged = () =>
-		domain().trim().length > 0 &&
-		domain().trim() !== props.customClientDomain.trim();
+
+	const domainChanged = () => {
+		return (
+			domain().trim().length > 0 &&
+			domain().trim() !== props.customClientDomain.trim()
+		);
+	};
 
 	const saveDomain = () => {
 		if (domainChanged()) props.onCustomClientDomainSave(domain().trim());
@@ -244,6 +256,7 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 							value={gifLoopValue(props.gifLoopLimit)}
 							onChange={(value) => {
 								const limit = Number(value);
+
 								onChange()(Number.isInteger(limit) ? limit : undefined);
 							}}
 							label={CHAT_SETTINGS_COPY.gifLoops}
@@ -294,8 +307,9 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 								label={CHAT_SETTINGS_COPY.doubleTapAction}
 								value={gestures().doubleTapAction}
 								onChange={(value) => {
-									if (isDoubleTapAction(value))
+									if (isDoubleTapAction(value)) {
 										props.onGesturesChange?.({ doubleTapAction: value });
+									}
 								}}
 							>
 								<For each={DOUBLE_TAP_ACTIONS}>

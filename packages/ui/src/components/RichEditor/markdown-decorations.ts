@@ -47,8 +47,10 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 			const remember = (key: string, entry: SpanCacheEntry) => {
 				if (spanCache.size >= SPAN_CACHE_LIMIT && !spanCache.has(key)) {
 					const oldest = spanCache.keys().next().value;
+
 					if (oldest !== undefined) spanCache.delete(oldest);
 				}
+
 				spanCache.set(key, entry);
 			};
 
@@ -57,32 +59,42 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 				code: string,
 			): SpanCacheEntry => {
 				const highlight = options.highlightCode?.();
+
 				if (!highlight) return null;
+
 				const key = `${lang ?? ""}\u0000${code}`;
 				const cached = spanCache.get(key);
+
 				if (cached !== undefined) return cached;
 
 				let result: ReturnType<CodeHighlighter>;
+
 				try {
 					result = highlight(lang, code);
 				} catch {
 					remember(key, null);
+
 					return null;
 				}
+
 				if (!(result instanceof Promise)) {
 					remember(key, result);
+
 					return result;
 				}
 
 				remember(key, "loading");
+
 				result
 					.catch(() => null)
 					.then((spans) => {
 						remember(key, spans);
+
 						if (spans && view && !view.isDestroyed) {
 							view.dispatch(view.state.tr.setMeta(pluginKey, "full"));
 						}
 					});
+
 				return "loading";
 			};
 
@@ -101,14 +113,17 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 					spellcheck: "false",
 					autocorrect: "off",
 				};
+
 				decorations.push(
 					Decoration.inline(positions[openStart], positions[openEnd], dim),
 				);
+
 				if (token.markers[1]) {
 					decorations.push(
 						Decoration.inline(positions[closeStart], positions[closeEnd], dim),
 					);
 				}
+
 				if (codeEnd > codeStart) {
 					decorations.push(
 						Decoration.inline(positions[codeStart], positions[codeEnd], {
@@ -120,12 +135,15 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 				}
 
 				const spans = requestSpans(token.lang, text.slice(codeStart, codeEnd));
+
 				if (!spans || spans === "loading") return;
 
 				for (const span of spans) {
 					const from = positions[codeStart + span.start];
 					const to = positions[codeStart + span.end];
+
 					if (from === undefined || to === undefined || from >= to) continue;
+
 					decorations.push(
 						Decoration.inline(from, to, { nodeName: `a-${span.tag}` }),
 					);
@@ -136,6 +154,7 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 				const decorations: Decoration[] = [];
 
 				const { text, positions, blocks } = projectDoc(doc);
+
 				const tokens = tokenizeMarkdown(text).filter(
 					(token) =>
 						token.kind !== "link" ||
@@ -150,17 +169,22 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 						.filter((token) => token.kind === "subtext")
 						.map((token) => token.markers[0][0]),
 				);
+
 				if (subtextLineStarts.size > 0) {
 					for (const block of blocks) {
 						let lineStart = block.start;
+
 						const allSubtext = text
 							.slice(block.start, block.end)
 							.split("\n")
 							.every((line) => {
 								const isSubtext = subtextLineStarts.has(lineStart);
+
 								lineStart += line.length + 1;
+
 								return isSubtext;
 							});
+
 						if (allSubtext) {
 							decorations.push(
 								Decoration.node(block.pos, block.pos + block.node.nodeSize, {
@@ -174,13 +198,16 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 				for (const token of tokens) {
 					if (token.kind === "codeblock") {
 						highlightCodeblock(decorations, token, text, positions);
+
 						continue;
 					}
 
 					const markerClass =
 						token.kind === "subtext" ? `${MARKER_CLASS} text-xs` : MARKER_CLASS;
+
 					for (const [markerStart, markerEnd] of token.markers) {
 						if (markerStart === markerEnd) continue;
+
 						decorations.push(
 							Decoration.inline(positions[markerStart], positions[markerEnd], {
 								class: markerClass,
@@ -190,6 +217,7 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 
 					const contentClass = CONTENT_CLASS[token.kind];
 					const [contentStart, contentEnd] = token.content;
+
 					if (contentClass && contentEnd > contentStart) {
 						decorations.push(
 							Decoration.inline(
@@ -213,6 +241,7 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 							if (tr.getMeta(pluginKey) === "full" || tr.docChanged) {
 								return computeDecorations(newState.doc);
 							}
+
 							return old;
 						},
 					},
@@ -221,6 +250,7 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 					},
 					view: (editorView) => {
 						view = editorView;
+
 						return {
 							destroy() {
 								view = null;

@@ -41,6 +41,7 @@ const spaceSegments = (uri: string): Array<string> | undefined => {
 
 const completeSegments = (uri: string): Array<string> | undefined => {
 	const segments = spaceSegments(uri);
+
 	if (!segments || (segments.length !== 3 && segments.length !== 6)) {
 		return undefined;
 	}
@@ -62,11 +63,13 @@ export const isSpaceUri = (uri: string): boolean => {
 
 export const canonicalSpaceUri = (uri: string): string => {
 	const segments = completeSegments(uri);
+
 	return segments ? `${SPACE_URI_PREFIX}${segments.join("/")}` : uri;
 };
 
 export const legacySpaceUri = (uri: string): string => {
 	const segments = completeSegments(uri);
+
 	if (!segments) return uri;
 
 	const [authority, ...rest] = segments;
@@ -96,7 +99,9 @@ export const mapSpaceUris = (
 	if (typeof value === "string") return map(value);
 	if (Array.isArray(value)) return value.map((item) => mapSpaceUris(item, map));
 	if (typeof value !== "object" || value === null) return value;
+
 	const prototype = Object.getPrototypeOf(value);
+
 	if (prototype !== Object.prototype && prototype !== null) return value;
 
 	return Object.fromEntries(
@@ -113,6 +118,7 @@ export const canonicalSpaceUris = <T>(value: T): T => {
 
 export const asSpaceRef = (ref: string): l.SpaceRefString => {
 	const canonical = canonicalSpaceUri(ref);
+
 	if (!l.isSpaceRefString(canonical)) {
 		throw new TypeError(
 			`expected a space reference, got ${JSON.stringify(ref)}`,
@@ -124,30 +130,37 @@ export const asSpaceRef = (ref: string): l.SpaceRefString => {
 
 export const parseSpace = (ref: string): ParsedSpace | undefined => {
 	const segments = spaceSegments(ref);
+
 	if (segments?.length !== 3) return undefined;
 
 	const [authority, type, skey] = segments;
+
 	if (!authority || !type || !skey) return undefined;
 
 	return { authority, type, skey };
 };
 
-export const spaceType = (ref: string): string | undefined =>
-	parseSpace(ref)?.type;
+export const spaceType = (ref: string): string | undefined => {
+	return parseSpace(ref)?.type;
+};
 
-export const spaceAuthority = (ref: string): string | undefined =>
-	parseSpace(ref)?.authority;
+export const spaceAuthority = (ref: string): string | undefined => {
+	return parseSpace(ref)?.authority;
+};
 
-export const spaceSkey = (ref: string): string | undefined =>
-	parseSpace(ref)?.skey;
+export const spaceSkey = (ref: string): string | undefined => {
+	return parseSpace(ref)?.skey;
+};
 
 export const isChannelSpace = (ref: string): boolean => {
 	const parsed = parseSpace(ref);
+
 	return parsed !== undefined && isChannelSpaceType(parsed.type);
 };
 
 export const isThreadSpace = (ref: string): boolean => {
 	const parsed = parseSpace(ref);
+
 	return parsed !== undefined && isThreadSpaceType(parsed.type);
 };
 
@@ -156,13 +169,15 @@ export const threadSpaceRef = (
 	skey: string,
 ): string | undefined => {
 	if (!community || !skey) return undefined;
+
 	return threadSpace(community, skey);
 };
 
 export const channelSpaceType = (
 	urlType: string,
-): ChannelSpaceType | undefined =>
-	isChannelSpaceType(urlType) ? urlType : LEGACY_URL_TYPES[urlType];
+): ChannelSpaceType | undefined => {
+	return isChannelSpaceType(urlType) ? urlType : LEGACY_URL_TYPES[urlType];
+};
 
 export const channelSpaceRef = (
 	community: string,
@@ -170,7 +185,9 @@ export const channelSpaceRef = (
 	skey: string,
 ): string | undefined => {
 	const type = channelSpaceType(urlType);
+
 	if (!type) return undefined;
+
 	return spaceUri(community, type, skey);
 };
 
@@ -181,6 +198,7 @@ export const spaceRecordUri = (
 	rkey: string,
 ): string | undefined => {
 	if (!parseSpace(space)) return undefined;
+
 	return `${canonicalSpaceUri(space)}/${author}/${collection}/${rkey}`;
 };
 
@@ -195,10 +213,15 @@ export const parseSpaceRecordUri = (
 	uri: string,
 ): ParsedSpaceRecord | undefined => {
 	const segments = spaceSegments(uri);
+
 	if (segments?.length !== 6) return undefined;
+
 	const [authority, type, skey, author, collection, rkey] = segments;
-	if (!authority || !type || !skey || !author || !collection || !rkey)
+
+	if (!authority || !type || !skey || !author || !collection || !rkey) {
 		return undefined;
+	}
+
 	return {
 		space: spaceUri(authority, type, skey),
 		author,
@@ -214,6 +237,7 @@ export const sameSpaceRecordRef = (
 	fallback: { did: string; rkey: string } | undefined,
 ): { did: string; rkey: string } | undefined => {
 	const parsed = uri ? parseSpaceRecordUri(uri) : undefined;
+
 	if (
 		parsed &&
 		parsed.space === canonicalSpaceUri(space) &&
@@ -221,11 +245,13 @@ export const sameSpaceRecordRef = (
 	) {
 		return { did: parsed.author, rkey: parsed.rkey };
 	}
+
 	return fallback ? { did: fallback.did, rkey: fallback.rkey } : undefined;
 };
 
 export const channelSpaceCandidates = (
 	community: string,
 	skey: string,
-): Array<string> =>
-	CHANNEL_SPACE_TYPES.map((type) => spaceUri(community, type, skey));
+): Array<string> => {
+	return CHANNEL_SPACE_TYPES.map((type) => spaceUri(community, type, skey));
+};

@@ -38,23 +38,31 @@ const createCommunityHosting = (source: HostingSource): CommunityHosting => {
 
 	const entryOf = (community: Did): Entry => {
 		const existing = entries.get(community);
+
 		if (existing) return existing;
+
 		const [value, set] = createSignal<HostingView>();
 		const [loading, setLoading] = createSignal(false);
 		const entry: Entry = { value, set, loading, setLoading };
+
 		entries.set(community, entry);
+
 		return entry;
 	};
 
 	const refresh = (community: Did) => {
 		const entry = entryOf(community);
+
 		if (entry.pending) return entry.pending;
+
 		entry.setLoading(true);
+
 		const pending = source
 			.getCommunityHosting(community)
 			.then(
 				(value) => {
 					entry.set(value);
+
 					return value;
 				},
 				() => entry.value(),
@@ -63,14 +71,18 @@ const createCommunityHosting = (source: HostingSource): CommunityHosting => {
 				entry.pending = undefined;
 				entry.setLoading(false);
 			});
+
 		entry.pending = pending;
+
 		return pending;
 	};
 
 	return {
 		get: (community) => {
 			const entry = entryOf(community);
+
 			if (!entry.value() && !entry.pending) void refresh(community);
+
 			return entry.value;
 		},
 		loading: (community) => entryOf(community).loading(),
@@ -81,18 +93,24 @@ const createCommunityHosting = (source: HostingSource): CommunityHosting => {
 				identifier,
 				community,
 			});
+
 			tab.go(authorizeUrl);
+
 			const outcome = await waitForHostAuthorization(source, request, {
 				signal,
 			});
+
 			if (outcome.status === "failed") {
 				throw new HostSignInError(outcome.failure, outcome.signedInAs);
 			}
+
 			return refresh(community);
 		},
 		handOver: async (input) => {
 			const result = await source.handOverCommunityHost(input);
+
 			void refresh(input.community);
+
 			return result;
 		},
 	};
@@ -104,8 +122,12 @@ export const communityHostingFor = (
 	source: HostingSource,
 ): CommunityHosting => {
 	const existing = stores.get(source);
+
 	if (existing) return existing;
+
 	const created = createCommunityHosting(source);
+
 	stores.set(source, created);
+
 	return created;
 };

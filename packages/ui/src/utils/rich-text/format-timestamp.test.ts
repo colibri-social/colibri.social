@@ -7,14 +7,16 @@ import {
 
 const NOW = new Date("2026-07-26T12:00:00.000Z");
 
-const relative = (value: number, unit: Intl.RelativeTimeFormatUnit) =>
-	new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
+const relative = (value: number, unit: Intl.RelativeTimeFormatUnit) => {
+	return new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(
 		value,
 		unit,
 	);
+};
 
-const at = (offsetMs: number) =>
-	new Date(NOW.getTime() + offsetMs).toISOString();
+const at = (offsetMs: number) => {
+	return new Date(NOW.getTime() + offsetMs).toISOString();
+};
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -40,6 +42,7 @@ describe("formatTimestamp", () => {
 		expect(formatTimestamp(at(-59.6 * SECOND), "relative", NOW)).toBe(
 			relative(-1, "minute"),
 		);
+
 		expect(formatTimestamp(at(-59.7 * MINUTE), "relative", NOW)).toBe(
 			relative(-1, "hour"),
 		);
@@ -89,6 +92,7 @@ describe("formatTimestamp", () => {
 
 	it("produces distinct output for each absolute style", () => {
 		const iso = at(0);
+
 		const styles = [
 			"time-short",
 			"time-long",
@@ -109,6 +113,7 @@ describe("formatTimestamp", () => {
 
 	it("ignores the now argument for absolute styles", () => {
 		const iso = at(0);
+
 		expect(formatTimestamp(iso, "date-short", NOW)).toBe(
 			formatTimestamp(iso, "date-short", new Date("2020-01-01T00:00:00.000Z")),
 		);
@@ -122,6 +127,7 @@ describe("formatMessageTimestamp", () => {
 
 	it("shows only the time within the last day", () => {
 		const iso = at(-2 * HOUR);
+
 		expect(formatMessageTimestamp(iso, NOW)).toBe(
 			formatTimestamp(iso, "time-short", NOW),
 		);
@@ -129,6 +135,7 @@ describe("formatMessageTimestamp", () => {
 
 	it("shows date and time once older than a day", () => {
 		const iso = at(-2 * DAY);
+
 		expect(formatMessageTimestamp(iso, NOW)).toBe(
 			formatTimestamp(iso, "datetime-short", NOW),
 		);
@@ -136,6 +143,7 @@ describe("formatMessageTimestamp", () => {
 
 	it("treats the threshold as exclusive", () => {
 		const iso = at(-DAY);
+
 		expect(formatMessageTimestamp(iso, NOW)).toBe(
 			formatTimestamp(iso, "datetime-short", NOW),
 		);
@@ -143,6 +151,7 @@ describe("formatMessageTimestamp", () => {
 
 	it("applies the same window to future timestamps", () => {
 		const iso = at(2 * HOUR);
+
 		expect(formatMessageTimestamp(iso, NOW)).toBe(
 			formatTimestamp(iso, "time-short", NOW),
 		);

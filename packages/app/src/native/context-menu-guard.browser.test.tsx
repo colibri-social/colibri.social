@@ -6,21 +6,25 @@ const cleanups: (() => void)[] = [];
 
 afterEach(() => {
 	for (const cleanup of cleanups.splice(0)) cleanup();
+
 	delete tauriWindow.__TAURI_INTERNALS__;
 });
 
 const target = (tag = "div") => {
 	const element = document.createElement(tag);
+
 	element.textContent = "target";
 	element.style.width = "120px";
 	element.style.height = "40px";
 	document.body.append(element);
 	cleanups.push(() => element.remove());
+
 	return element;
 };
 
 const rightClick = (element: HTMLElement) => {
 	const rect = element.getBoundingClientRect();
+
 	const event = new MouseEvent("contextmenu", {
 		bubbles: true,
 		cancelable: true,
@@ -28,7 +32,9 @@ const rightClick = (element: HTMLElement) => {
 		clientY: rect.top + rect.height / 2,
 		button: 2,
 	});
+
 	element.dispatchEvent(event);
+
 	return event;
 };
 

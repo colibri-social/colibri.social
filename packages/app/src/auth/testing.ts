@@ -15,6 +15,7 @@ export const expandedScope = (
 ) => {
 	const audience = `${appViewDid()}%23colibri_appview`;
 	const omitted = new Set(options.omitMethods ?? []);
+
 	return [
 		"atproto",
 		"blob:*/*",
@@ -24,18 +25,20 @@ export const expandedScope = (
 			.filter(([nsid]) => !options.omitSets?.includes(nsid))
 			.map(([, resources]) => {
 				const kept = resources.filter((resource) => !omitted.has(resource));
+
 				return `rpc?${kept.map((lxm) => `lxm=${lxm}`).join("&")}&aud=${audience}`;
 			}),
 	].join(" ");
 };
 
-export const fakeSession = (did: string, scope = FULL_SCOPE): OAuthSession =>
-	({
+export const fakeSession = (did: string, scope = FULL_SCOPE): OAuthSession => {
+	return {
 		did,
 		sub: did,
 		fetchHandler: async () => new Response("{}", { status: 200 }),
 		getTokenInfo: async () => ({ scope }),
-	}) as unknown as OAuthSession;
+	} as unknown as OAuthSession;
+};
 
 export type FakeClientState = {
 	stored?: OAuthSession;
@@ -53,12 +56,15 @@ export const fakeClient = (
 		clientMetadata: { redirect_uris: ["social.colibri:/oauth/callback"] },
 		init: async () => {
 			state.calls.push({ method: "init" });
+
 			return undefined;
 		},
 		restore: async (sub: string) => {
 			state.calls.push({ method: "restore", input: sub });
+
 			if (state.restoreError) throw state.restoreError;
 			if (state.stored?.sub === sub) return state.stored;
+
 			throw new Error("no session");
 		},
 		revoke: async (sub: string) => {
@@ -66,20 +72,26 @@ export const fakeClient = (
 		},
 		callback: async (params: URLSearchParams) => {
 			state.calls.push({ method: "callback", input: params.toString() });
+
 			if (params.has("error")) throw new Error(params.get("error") ?? "");
 			if (!state.callbackSession) throw new Error("no session");
+
 			return { session: state.callbackSession, state: null };
 		},
 		authorize: async (input: string, options?: unknown) => {
 			state.calls.push({ method: "authorize", input, options });
+
 			return new URL(state.authorizeUrl ?? "https://pds.example/authorize");
 		},
 		signIn: async (input: string, options?: unknown) => {
 			state.calls.push({ method: "signIn", input, options });
+
 			if (state.signIn) return state.signIn(input);
+
 			return new Promise<never>(() => {});
 		},
 	} as unknown as OAuthClientLike;
+
 	return { client, load: async () => client };
 };
 
@@ -87,6 +99,7 @@ export const memoryStorage = (
 	seed: Record<string, string> = {},
 ): NonNullable<AuthOptions["storage"]> => {
 	const values = new Map(Object.entries(seed));
+
 	return {
 		getItem: (key) => values.get(key) ?? null,
 		setItem: (key, value) => {
@@ -101,12 +114,14 @@ export const memoryStorage = (
 export const fakeLocation = (
 	pathname: string,
 	extra: Partial<Location> = {},
-) => ({
-	hostname: "colibri.social",
-	host: "colibri.social",
-	port: "",
-	pathname,
-	search: "",
-	hash: "",
-	...extra,
-});
+) => {
+	return {
+		hostname: "colibri.social",
+		host: "colibri.social",
+		port: "",
+		pathname,
+		search: "",
+		hash: "",
+		...extra,
+	};
+};

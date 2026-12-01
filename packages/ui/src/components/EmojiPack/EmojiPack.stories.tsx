@@ -20,16 +20,19 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const glyph = (fill: string, face: string) =>
-	`data:image/svg+xml,${encodeURIComponent(
+const glyph = (fill: string, face: string) => {
+	return `data:image/svg+xml,${encodeURIComponent(
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="${fill}"/><text x="12" y="17" font-size="13" text-anchor="middle" font-family="sans-serif" fill="#111">${face}</text></svg>`,
 	)}`;
+};
 
 const parrot = glyph("#9c66ff", "p");
 const LONG_NAME = "extremely_long_party_parrot_name";
 const LONG_HANDLE = "someone.with.a.really.long.handle.example.social";
+
 const LONG_PACK =
 	"Pixelart by Lis and friends from the late night sketching sessions";
 
@@ -52,6 +55,7 @@ const DrawerDemo = (props: {
 }) => {
 	const [open, setOpen] = createSignal(false);
 	const [name, setName] = createSignal(props.name ?? "party_parrot");
+
 	return (
 		<div class="min-h-dvh bg-popover p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -74,7 +78,9 @@ const DrawerDemo = (props: {
 				onRename={async (next) => {
 					spy.rename(next);
 					await new Promise((resolve) => setTimeout(resolve, 80));
+
 					if (props.fail) throw new Error("offline");
+
 					setName(next);
 				}}
 				onRemoveFromPack={spy.remove}
@@ -88,9 +94,12 @@ const openDrawer = async (canvasElement: HTMLElement, label: string) => {
 	await userEvent.click(
 		within(canvasElement).getByRole("button", { name: "Open emoji" }),
 	);
+
 	const dialog = await screen.findByRole("dialog", { name: label });
+
 	await waitFor(() => expect(dialog).toBeVisible());
 	await new Promise((resolve) => setTimeout(resolve, 400));
+
 	return dialog;
 };
 
@@ -98,23 +107,29 @@ const openRenameView = async (dialog: HTMLElement) => {
 	await userEvent.click(
 		within(dialog).getByRole("button", { name: "Rename emoji" }),
 	);
+
 	return within(dialog).findByRole("textbox", { name: "Name" });
 };
 
-const waitForClosed = () =>
-	waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
+const waitForClosed = () => {
+	return waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
 		timeout: 3000,
 	});
+};
 
 export const EmojiOptions: Story = {
 	render: () => <DrawerDemo name={LONG_NAME} />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const dialog = await openDrawer(canvasElement, `:${LONG_NAME}: options`);
+
 		await expectNoLayoutIssues(dialog);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Remove from pack" }),
 		);
+
 		await expect(spy.remove).toHaveBeenCalledTimes(1);
 		await waitForClosed();
 	},
@@ -124,17 +139,22 @@ export const RenameInPlace: Story = {
 	render: () => <DrawerDemo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const dialog = await openDrawer(canvasElement, ":party_parrot: options");
 		const field = await openRenameView(dialog);
+
 		await userEvent.clear(field);
 		await userEvent.type(field, "tux");
 		await expect(field).toHaveValue("tux");
+
 		await expect(
 			await within(dialog).findByText(":tux: is already taken."),
 		).toBeVisible();
+
 		await expect(
 			within(dialog).getByRole("button", { name: "Save" }),
 		).toBeDisabled();
+
 		await userEvent.clear(field);
 		await userEvent.type(field, "Dancing Parrot");
 		await expectNoLayoutIssues(dialog);
@@ -156,16 +176,22 @@ export const NameNewUpload: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const dialog = await openDrawer(canvasElement, "Name your emoji");
 		const field = within(dialog).getByRole("textbox", { name: "Name" });
+
 		await expect(field).toHaveValue("party_parrot_2");
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "Back to emoji options" }),
 		).toBeNull();
+
 		await expectNoLayoutIssues(dialog);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Upload emoji" }),
 		);
+
 		await expect(spy.rename).toHaveBeenCalledWith("party_parrot_2");
 		await waitForClosed();
 	},
@@ -175,13 +201,17 @@ export const RenameFailure: Story = {
 	render: () => <DrawerDemo initialView="rename" fail />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const dialog = await openDrawer(canvasElement, "Name your emoji");
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Upload emoji" }),
 		);
+
 		await expect(
 			await within(dialog).findByText("Couldn't save the emoji. Try again."),
 		).toBeVisible();
+
 		await expect(screen.queryByRole("dialog")).not.toBeNull();
 	},
 };
@@ -190,6 +220,7 @@ const PopoverDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [anchor, setAnchor] = createSignal<HTMLElement>();
 	const [name, setName] = createSignal("party_parrot");
+
 	return (
 		<div class="min-h-dvh bg-popover p-4">
 			<div class="mx-auto flex max-w-xl flex-col gap-4">
@@ -233,96 +264,127 @@ export const EmojiOptionsPopover: Story = {
 	render: () => <PopoverDemo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const trigger = within(canvasElement).getByRole("button", {
 			name: "More actions for :party_parrot:",
 		});
+
 		await userEvent.click(trigger);
+
 		const popover = await screen.findByRole("dialog", {
 			name: ":party_parrot: options",
 		});
+
 		await waitFor(() =>
 			expect(popover.getBoundingClientRect().width).toBe(EMOJI_POPOVER_WIDTH),
 		);
+
 		const rows = Array.from(
 			popover.querySelectorAll<HTMLElement>("[data-emoji-popover-row]"),
 		);
+
 		await expect(rows.map((row) => row.textContent?.trim())).toEqual([
 			"Rename emoji",
 			"Remove from pack",
 			"Delete emoji",
 		]);
+
 		for (const row of rows) {
 			await expect(row.getBoundingClientRect().height).toBe(32);
 		}
+
 		const box = popover.getBoundingClientRect();
 		const anchor = trigger.getBoundingClientRect();
+
 		await expect(Math.abs(box.right - anchor.right)).toBeLessThan(1);
 		await expect(box.top).toBeGreaterThanOrEqual(anchor.bottom);
 		await expectNoLayoutIssues(popover);
+
 		await userEvent.click(
 			within(popover).getByRole("button", { name: "Rename emoji" }),
 		);
+
 		const field = await within(popover).findByRole("textbox", {
 			name: "Name",
 		});
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(
 				within(popover).getByRole("button", { name: "Rename emoji" }),
 			).toBeVisible(),
 		);
+
 		await expect(field).not.toBeInTheDocument();
+
 		await userEvent.click(
 			within(popover).getByRole("button", { name: "Rename emoji" }),
 		);
+
 		const again = await within(popover).findByRole("textbox", { name: "Name" });
+
 		await userEvent.clear(again);
 		await userEvent.type(again, "Dancing Parrot");
+
 		await userEvent.click(
 			within(popover).getByRole("button", { name: "Save" }),
 		);
+
 		await expect(spy.rename).toHaveBeenCalledWith("dancing_parrot");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await waitFor(() => expect(document.activeElement).toBe(trigger));
 	},
 };
 
-const drawerOverlay = () =>
-	document.querySelector("[data-corvu-drawer-overlay]") as HTMLElement;
+const drawerOverlay = () => {
+	return document.querySelector("[data-corvu-drawer-overlay]") as HTMLElement;
+};
 
 export const RenameDrawerGuardsDraft: Story = {
 	render: () => <DrawerDemo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const dialog = await openDrawer(canvasElement, ":party_parrot: options");
 		const field = await openRenameView(dialog);
+
 		await userEvent.clear(field);
 		await userEvent.type(field, "sleepy_parrot");
 		await userEvent.click(drawerOverlay());
+
 		const prompt = await screen.findByRole("dialog", {
 			name: "Discard changes?",
 		});
+
 		await expect(prompt).toHaveTextContent("The new name won't be saved.");
 		await expectNoLayoutIssues(prompt);
+
 		await userEvent.click(
 			within(prompt).getByRole("button", { name: "Cancel" }),
 		);
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Discard changes?" }),
 			).toBeNull(),
 		);
+
 		await expect(field).toHaveValue("sleepy_parrot");
 		await userEvent.click(drawerOverlay());
+
 		await userEvent.click(
 			within(
 				await screen.findByRole("dialog", { name: "Discard changes?" }),
 			).getByRole("button", { name: "Discard changes" }),
 		);
+
 		await waitForClosed();
+
 		await waitFor(() =>
 			expect(document.body.style.pointerEvents).not.toBe("none"),
 		);
+
 		await expect(spy.rename).not.toHaveBeenCalled();
 	},
 };
@@ -332,42 +394,53 @@ export const RenamePopoverGuardsDraft: Story = {
 	render: () => <PopoverDemo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", {
 				name: "More actions for :party_parrot:",
 			}),
 		);
+
 		const popover = await screen.findByRole("dialog", {
 			name: ":party_parrot: options",
 		});
+
 		await userEvent.click(
 			within(popover).getByRole("button", { name: "Rename emoji" }),
 		);
+
 		const field = await within(popover).findByRole("textbox", {
 			name: "Name",
 		});
+
 		await userEvent.clear(field);
 		await userEvent.type(field, "sleepy_parrot");
 		await userEvent.click(document.body);
+
 		const prompt = await screen.findByRole("dialog", {
 			name: "Discard changes?",
 		});
+
 		await userEvent.click(
 			within(prompt).getByRole("button", { name: "Cancel" }),
 		);
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: "Discard changes?" }),
 			).toBeNull(),
 		);
+
 		await expect(popover).toBeInTheDocument();
 		await expect(field).toHaveValue("sleepy_parrot");
 		await userEvent.click(document.body);
+
 		await userEvent.click(
 			within(
 				await screen.findByRole("dialog", { name: "Discard changes?" }),
 			).getByRole("button", { name: "Discard changes" }),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await expect(spy.rename).not.toHaveBeenCalled();
 	},
@@ -376,6 +449,7 @@ export const RenamePopoverGuardsDraft: Story = {
 const UploadDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [src, setSrc] = createSignal<string>();
+
 	return (
 		<div class="min-h-dvh bg-popover p-4">
 			<Button onClick={() => setOpen(true)}>Upload Emoji</Button>
@@ -403,35 +477,53 @@ export const UploadEmojiModal: Story = {
 	render: () => <UploadDemo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Upload Emoji" }),
 		);
+
 		const modal = await screen.findByRole("dialog", { name: "Upload emoji" });
+
 		await waitFor(() => expect(modal).toBeVisible());
-		const current = () =>
-			modal.querySelector('[aria-current="step"]')?.textContent?.trim();
+
+		const current = () => {
+			return modal.querySelector('[aria-current="step"]')?.textContent?.trim();
+		};
+
 		await expect(current()).toBe("1. Image");
-		const next = () => within(modal).getByRole("button", { name: "Next" });
+
+		const next = () => {
+			return within(modal).getByRole("button", { name: "Next" });
+		};
+
 		await expect(next()).toBeDisabled();
+
 		await expect(
 			within(modal).queryByRole("button", { name: "Back" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(modal).getByRole("button", { name: "Choose image" }),
 		);
+
 		await expect(
 			within(modal).getByRole("img", { name: "Emoji preview" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(modal);
 		await userEvent.click(next());
 		await expect(current()).toBe("2. Name");
+
 		const field = within(modal).getByRole("textbox", { name: "Name" });
+
 		await expect(field).toHaveValue("party_parrot");
 		await userEvent.clear(field);
 		await userEvent.type(field, "tux");
+
 		await expect(
 			await within(modal).findByText(":tux: is already taken."),
 		).toBeVisible();
+
 		await expect(next()).toBeDisabled();
 		await userEvent.clear(field);
 		await userEvent.type(field, "Dancing Parrot");
@@ -439,18 +531,24 @@ export const UploadEmojiModal: Story = {
 		await userEvent.click(next());
 		await expect(current()).toBe("3. Review");
 		await expect(within(modal).getByText(":dancing_parrot:")).toBeVisible();
+
 		await expect(
 			within(modal).getByText("It's added to Party pack."),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(modal);
 		await userEvent.click(within(modal).getByRole("button", { name: "Back" }));
+
 		await expect(
 			within(modal).getByRole("textbox", { name: "Name" }),
 		).toHaveValue("Dancing Parrot");
+
 		await userEvent.click(next());
+
 		await userEvent.click(
 			within(modal).getByRole("button", { name: "Upload emoji" }),
 		);
+
 		await expect(spy.rename).toHaveBeenCalledWith("dancing_parrot");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	},
@@ -459,15 +557,20 @@ export const UploadEmojiModal: Story = {
 export const SelectForPack: Story = {
 	render: () => {
 		const [selected, setSelected] = createSignal(new Set(["tux"]));
+
 		const toggle = (name: string, next: boolean) => {
 			spy.select(name, next);
+
 			setSelected((current) => {
 				const copy = new Set(current);
+
 				if (next) copy.add(name);
 				else copy.delete(name);
+
 				return copy;
 			});
 		};
+
 		return (
 			<div class="min-h-dvh bg-popover p-4">
 				<ListGroup label={LONG_PACK}>
@@ -487,17 +590,23 @@ export const SelectForPack: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("checkbox", { name: "Include :tux:" }),
 		).toBeChecked();
+
 		await userEvent.click(
 			canvas.getByRole("checkbox", { name: `Include :${LONG_NAME}:` }),
 		);
+
 		await expect(spy.select).toHaveBeenCalledWith(LONG_NAME, true);
+
 		await expect(
 			canvas.queryByRole("button", { name: /More actions/ }),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -505,10 +614,13 @@ export const SelectForPack: Story = {
 const FollowDemo = (props: { fail?: boolean; withPack?: boolean }) => {
 	const [open, setOpen] = createSignal(false);
 	const [followed, setFollowed] = createSignal(false);
+
 	const settle = async () => {
 		await new Promise((resolve) => setTimeout(resolve, 80));
+
 		if (props.fail) throw new Error("offline");
 	};
+
 	return (
 		<div class="min-h-dvh bg-popover p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -542,22 +654,30 @@ export const FollowEmoji: Story = {
 	render: () => <FollowDemo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const dialog = await openDrawer(canvasElement, `:${LONG_NAME}:`);
+
 		await expect(
 			dialog.querySelector("[data-custom-emoji-preview]"),
 		).toHaveAttribute("alt", "A parrot dancing");
+
 		await expect(
 			dialog.querySelector("[data-custom-emoji-handle]"),
 		).toHaveTextContent(`@${LONG_HANDLE}`);
+
 		await expectNoLayoutIssues(dialog);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Follow emoji" }),
 		);
+
 		await within(dialog).findByRole("button", { name: "Unfollow emoji" });
 		await expect(spy.select).toHaveBeenCalledWith(true);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Show pack" }),
 		);
+
 		await expect(spy.showPack).toHaveBeenCalledTimes(1);
 	},
 };
@@ -566,16 +686,21 @@ export const FollowEmojiWithoutPack: Story = {
 	render: () => <FollowDemo withPack={false} fail />,
 	play: async ({ canvasElement }) => {
 		const dialog = await openDrawer(canvasElement, `:${LONG_NAME}:`);
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "Show pack" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Follow emoji" }),
 		);
+
 		await within(dialog).findByRole("alert");
+
 		await expect(
 			within(dialog).getByRole("button", { name: "Follow emoji" }),
 		).toBeInTheDocument();
+
 		await new Promise((resolve) => setTimeout(resolve, 500));
 		await expectNoLayoutIssues(dialog);
 	},
@@ -584,6 +709,7 @@ export const FollowEmojiWithoutPack: Story = {
 const DesktopEmojiInfo = () => {
 	const [anchor, setAnchor] = createSignal<HTMLElement>();
 	const [followed, setFollowed] = createSignal(false);
+
 	return (
 		<div class="flex min-h-dvh items-center justify-center bg-card p-4 text-foreground">
 			<p class="m-0 text-base">
@@ -626,38 +752,54 @@ export const EmojiInfoDesktop: Story = {
 	render: () => <DesktopEmojiInfo />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const trigger = within(canvasElement).getByRole("button", {
 			name: `:${LONG_NAME}:`,
 		});
+
 		await userEvent.click(trigger);
+
 		const popover = await screen.findByRole("dialog", {
 			name: `:${LONG_NAME}:`,
 		});
+
 		await waitFor(() => expect(popover).toBeVisible());
+
 		await expect(
 			popover.querySelector("[data-custom-emoji-drawer]"),
 		).toHaveAttribute("data-platform", "desktop");
+
 		await expect(
 			document.querySelector("[data-corvu-drawer-content]"),
 		).toBeNull();
+
 		const box = popover.getBoundingClientRect();
 		const anchorBox = trigger.getBoundingClientRect();
+
 		await expect(box.bottom).toBeLessThanOrEqual(anchorBox.top);
+
 		await expect(
 			within(popover).getByText(LONG_PACK, { exact: false }),
 		).toBeVisible();
+
 		await expect(
 			within(popover).getByText("@nightowls.example.social"),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(popover);
+
 		await userEvent.click(
 			within(popover).getByRole("button", { name: "Follow emoji" }),
 		);
+
 		await expect(spy.select).toHaveBeenCalledWith(true);
+
 		await expect(
 			within(popover).getByRole("button", { name: "Unfollow emoji" }),
 		).toBeVisible();
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(
 				screen.queryByRole("dialog", { name: `:${LONG_NAME}:` }),

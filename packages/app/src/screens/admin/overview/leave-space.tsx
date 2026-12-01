@@ -22,7 +22,9 @@ export const createLeaveSpace = () => {
 
 	const leave = async () => {
 		const community = target();
+
 		if (!community) return;
+
 		try {
 			await data.community.leave(community.did);
 		} catch (error) {
@@ -31,27 +33,31 @@ export const createLeaveSpace = () => {
 					? LEAVE_SPACE_COPY.soleOwner
 					: LEAVE_SPACE_COPY.failed,
 			);
+
 			throw error;
 		}
+
 		moveOffSpace(data, stack, community.did);
 		toast.success(`You left ${community.name}`);
 	};
 
-	const Dialog = () => (
-		<Show when={target()}>
-			{(community) => (
-				<ConfirmDialog
-					open={open()}
-					onOpenChange={setOpen}
-					title={LEAVE_SPACE_COPY.title(community().name)}
-					description={LEAVE_SPACE_COPY.description}
-					confirmLabel={LEAVE_SPACE_COPY.confirm}
-					tone="destructive"
-					onConfirm={leave}
-				/>
-			)}
-		</Show>
-	);
+	const Dialog = () => {
+		return (
+			<Show when={target()}>
+				{(community) => (
+					<ConfirmDialog
+						open={open()}
+						onOpenChange={setOpen}
+						title={LEAVE_SPACE_COPY.title(community().name)}
+						description={LEAVE_SPACE_COPY.description}
+						confirmLabel={LEAVE_SPACE_COPY.confirm}
+						tone="destructive"
+						onConfirm={leave}
+					/>
+				)}
+			</Show>
+		);
+	};
 
 	return {
 		open: (community: CommunityView) => {

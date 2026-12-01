@@ -47,19 +47,27 @@ export const profile = defineContract({
 		const data = useData();
 		const stack = useStack();
 		const viewer = data.viewer;
-		const presence = () => data.presenceOf(viewer.did) ?? viewer.presence;
+
+		const presence = () => {
+			return data.presenceOf(viewer.did) ?? viewer.presence;
+		};
+
 		const status = createMemo(() => uiStatus(presence()?.status, data.emoji));
 		const [statusOpen, setStatusOpen] = createSignal(false);
 		const [presenceOpen, setPresenceOpen] = createSignal(false);
-		const selectPresence = (next: UiPresence) =>
-			data
+
+		const selectPresence = (next: UiPresence) => {
+			return data
 				.setOnlineState(ONLINE_STATE[next])
 				.catch(() => toast.error("Couldn't change your online status"));
+		};
+
 		const presenceItems = createMemo(() =>
 			ownPresenceEntries(uiPresence(presence()), (next) => {
 				if (next !== uiPresence(untrack(presence))) void selectPresence(next);
 			}),
 		);
+
 		return {
 			data,
 			presenceItems,
@@ -134,6 +142,7 @@ export const profile = defineContract({
 		)),
 		Activity: slot((m) => {
 			const links = createBioRenderer();
+
 			return (
 				<>
 					<For each={nowPlayingOf(m.presence(), links.openLink) ?? []}>
@@ -146,6 +155,7 @@ export const profile = defineContract({
 		}),
 		Bio: slot((m) => {
 			const bio = createBioRenderer();
+
 			return (
 				<Show when={bio.render(m.viewer.description)}>
 					{(content) => (

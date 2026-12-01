@@ -14,8 +14,10 @@ export type InboxGroupCardProps = {
 
 export const InboxGroupCard = (props: InboxGroupCardProps) => {
 	const items = resolveChildren(() => props.children);
-	const list = () =>
-		items.toArray().filter((item) => item != null && item !== false);
+
+	const list = () => {
+		return items.toArray().filter((item) => item != null && item !== false);
+	};
 
 	return (
 		<Card tone="card" class={cx("flex flex-col", props.class)}>

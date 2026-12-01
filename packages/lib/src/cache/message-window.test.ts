@@ -7,9 +7,13 @@ import {
 	refreshMessageWindow,
 } from "./message-window.js";
 
-const messages = (...rkeys: string[]) =>
-	rkeys.map((rkey) => ({ rkey, text: rkey }));
-const rkeys = (list: { rkey: string }[]) => list.map((entry) => entry.rkey);
+const messages = (...rkeys: string[]) => {
+	return rkeys.map((rkey) => ({ rkey, text: rkey }));
+};
+
+const rkeys = (list: { rkey: string }[]) => {
+	return list.map((entry) => entry.rkey);
+};
 
 describe("buildMessageWindow", () => {
 	it("keeps the newest messages and points the cursor at the oldest kept", () => {
@@ -19,6 +23,7 @@ describe("buildMessageWindow", () => {
 			now: 10,
 			limit: 2,
 		});
+
 		expect(rkeys(window.messages)).toEqual(["3", "4"]);
 		expect(window.cursor).toBe("3");
 		expect(window.hasMore).toBe(true);
@@ -31,6 +36,7 @@ describe("buildMessageWindow", () => {
 			cursor: "1",
 			now: 10,
 		});
+
 		expect(window.cursor).toBe("1");
 	});
 });
@@ -42,6 +48,7 @@ describe("isWindowPaintable", () => {
 			hasMore: false,
 			now: 0,
 		});
+
 		expect(isWindowPaintable(window, 1)).toBe(true);
 		expect(isWindowPaintable(window, MESSAGE_WINDOW_TTL_MS + 1)).toBe(false);
 		expect(isWindowPaintable({ ...window, messages: [] }, 1)).toBe(false);
@@ -55,6 +62,7 @@ describe("refreshMessageWindow", () => {
 			{ items: messages("5", "4", "3"), cursor: "3" },
 			{ pageSize: 3, cachedCursor: "1" },
 		);
+
 		expect(rkeys(result.messages)).toEqual(["1", "2", "3", "4", "5"]);
 		expect(result.cursor).toBe("1");
 		expect(result.replaced).toBe(false);
@@ -66,6 +74,7 @@ describe("refreshMessageWindow", () => {
 			{ items: messages("4", "2"), cursor: "2" },
 			{ pageSize: 2, cachedCursor: "1" },
 		);
+
 		expect(rkeys(result.messages)).toEqual(["1", "2", "4"]);
 	});
 
@@ -75,6 +84,7 @@ describe("refreshMessageWindow", () => {
 			{ items: messages("3", "1") },
 			{ pageSize: 50 },
 		);
+
 		expect(rkeys(result.messages)).toEqual(["1", "3"]);
 		expect(result.cursor).toBeUndefined();
 	});
@@ -85,6 +95,7 @@ describe("refreshMessageWindow", () => {
 			{ items: messages("9", "8"), cursor: "8" },
 			{ pageSize: 2, cachedCursor: "1" },
 		);
+
 		expect(rkeys(result.messages)).toEqual(["8", "9"]);
 		expect(result.cursor).toBe("8");
 		expect(result.replaced).toBe(true);
@@ -96,11 +107,13 @@ describe("refreshMessageWindow", () => {
 			{ items: messages("2", "1") },
 			{ pageSize: 50 },
 		);
+
 		expect(rkeys(result.messages)).toEqual(["1", "2", "7"]);
 	});
 
 	it("reuses the fetched objects so keys stay stable", () => {
 		const page = messages("2", "1");
+
 		const result = refreshMessageWindow(
 			messages("1", "2"),
 			{ items: page },
@@ -108,6 +121,7 @@ describe("refreshMessageWindow", () => {
 				pageSize: 50,
 			},
 		);
+
 		expect(result.messages).toContain(page[0]);
 	});
 });
@@ -115,6 +129,7 @@ describe("refreshMessageWindow", () => {
 describe("createLru", () => {
 	it("evicts the least recently used entry", () => {
 		const lru = createLru<number>(2);
+
 		lru.remember("a", 1);
 		lru.remember("b", 2);
 		lru.recall("a");

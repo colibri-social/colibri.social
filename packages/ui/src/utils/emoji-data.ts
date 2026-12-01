@@ -174,7 +174,9 @@ const REGIONAL_INDICATOR_Z = 0x1f1ff;
 
 const countryCodeFor = (char: string): string | undefined => {
 	const points = [...char].map((part) => part.codePointAt(0) ?? 0);
+
 	if (points.length !== 2) return undefined;
+
 	if (
 		points.some(
 			(point) => point < REGIONAL_INDICATOR_A || point > REGIONAL_INDICATOR_Z,
@@ -182,6 +184,7 @@ const countryCodeFor = (char: string): string | undefined => {
 	) {
 		return undefined;
 	}
+
 	return points
 		.map((point) => String.fromCharCode(97 + point - REGIONAL_INDICATOR_A))
 		.join("");
@@ -189,21 +192,30 @@ const countryCodeFor = (char: string): string | undefined => {
 
 const buildAliases = (): Record<string, string> => {
 	const slugs = new Set<string>();
+
 	for (const meta of Object.values(EMOJI_BY_CHAR)) slugs.add(meta.slug);
 
 	const aliases: Record<string, string> = {};
+
 	for (const [alias, slug] of Object.entries(MANUAL_ALIASES)) {
 		if (slugs.has(alias)) continue;
 		if (!slugs.has(slug)) continue;
+
 		aliases[alias] = slug;
 	}
+
 	for (const [char, meta] of Object.entries(EMOJI_BY_CHAR)) {
 		const code = countryCodeFor(char);
+
 		if (!code) continue;
+
 		const alias = `flag_${code}`;
+
 		if (slugs.has(alias) || aliases[alias] !== undefined) continue;
+
 		aliases[alias] = meta.slug;
 	}
+
 	return aliases;
 };
 
@@ -215,8 +227,10 @@ const ALIASES_BY_SLUG = new Map<string, string[]>();
 for (const [char, meta] of Object.entries(EMOJI_BY_CHAR)) {
 	EMOJI_BY_SLUG.set(meta.slug, char);
 }
+
 for (const [alias, slug] of Object.entries(EMOJI_ALIASES)) {
 	const list = ALIASES_BY_SLUG.get(slug) ?? [];
+
 	list.push(alias);
 	ALIASES_BY_SLUG.set(slug, list);
 }
@@ -238,27 +252,35 @@ export const EMOJI_DATA_RECORD: Record<string, PickerEmoji> =
 
 export function slugForEmoji(char: string): string | undefined {
 	const direct = EMOJI_DATA_RECORD[char];
+
 	if (direct) return direct.slug;
+
 	const toggled = char.endsWith("\uFE0F") ? char.slice(0, -1) : `${char}\uFE0F`;
+
 	return EMOJI_DATA_RECORD[toggled]?.slug;
 }
 
 export const EMOJI_GROUPS: PickerGroup[] = (() => {
 	const groups = new Map<string, PickerGroup>();
 	const order: string[] = [];
+
 	for (const [char, meta] of Object.entries(EMOJI_BY_CHAR)) {
 		let group = groups.get(meta.group);
+
 		if (!group) {
 			group = {
 				name: meta.group,
 				slug: meta.group.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
 				emojis: [],
 			};
+
 			groups.set(meta.group, group);
 			order.push(meta.group);
 		}
+
 		group.emojis.push({ emoji: char, ...meta });
 	}
+
 	return order.map((name) => groups.get(name) as PickerGroup);
 })();
 
@@ -266,8 +288,11 @@ export type EmojiSuggestion = { name: string; emoji: string };
 
 function keywordsFor(char: string): string[] {
 	const direct = keywordData[char];
+
 	if (direct) return direct;
+
 	const toggled = char.endsWith("\uFE0F") ? char.slice(0, -1) : `${char}\uFE0F`;
+
 	return keywordData[toggled] ?? [];
 }
 
@@ -277,8 +302,9 @@ export function keywordsForEmoji(char: string): string[] {
 
 const TOKEN_SPLIT = /[^a-z0-9+]+/;
 
-const tokenize = (value: string): string[] =>
-	foldText(value).split(TOKEN_SPLIT).filter(Boolean);
+const tokenize = (value: string): string[] => {
+	return foldText(value).split(TOKEN_SPLIT).filter(Boolean);
+};
 
 const TIER_SHORTCODE_EXACT = 0;
 const TIER_SHORTCODE_PREFIX = 1;
@@ -306,23 +332,28 @@ const EMOJI_SEARCH_INDEX: EmojiSearchEntry[] = Object.entries(
 	const shortcodes = [meta.slug, ...(ALIASES_BY_SLUG.get(meta.slug) ?? [])].map(
 		foldText,
 	);
+
 	const keywords = keywordsForEmoji(char)
 		.map(foldText)
 		.filter((keyword) => keyword !== meta.slug);
 
 	const words = new Set<string>();
+
 	for (const shortcode of shortcodes) {
 		for (const word of tokenize(shortcode)) words.add(word);
 	}
+
 	for (const word of tokenize(meta.name)) words.add(word);
 
 	const keywordWords = new Set<string>();
+
 	for (const keyword of keywords) {
 		for (const word of tokenize(keyword)) keywordWords.add(word);
 	}
 
 	const slug = foldText(meta.slug);
 	const joinedSlug = slug.replaceAll("_", "");
+
 	const labels = shortcodes.filter(
 		(shortcode) => shortcode === slug || shortcode !== joinedSlug,
 	);
@@ -341,27 +372,34 @@ const EMOJI_SEARCH_INDEX: EmojiSearchEntry[] = Object.entries(
 
 function tierForToken(entry: EmojiSearchEntry, token: string): number {
 	let best = NO_MATCH;
+
 	for (const shortcode of entry.shortcodes) {
 		if (shortcode === token) return TIER_SHORTCODE_EXACT;
 		if (shortcode.startsWith(token)) best = TIER_SHORTCODE_PREFIX;
 	}
+
 	if (best <= TIER_SHORTCODE_PREFIX) return best;
 
 	for (const word of entry.words) {
 		if (word.startsWith(token)) return TIER_WORD_PREFIX;
 	}
+
 	for (const keyword of entry.keywords) {
 		if (keyword === token) return TIER_KEYWORD_EXACT;
 	}
+
 	for (const word of entry.keywordWords) {
 		if (word.startsWith(token)) return TIER_KEYWORD_WORD_PREFIX;
 	}
+
 	for (const shortcode of entry.shortcodes) {
 		if (shortcode.includes(token)) return TIER_SHORTCODE_SUBSTRING;
 	}
+
 	for (const keyword of entry.keywords) {
 		if (keyword.includes(token)) return TIER_KEYWORD_SUBSTRING;
 	}
+
 	return NO_MATCH;
 }
 
@@ -371,8 +409,10 @@ function scoreEntry(
 	joined: string,
 ): number {
 	let best = NO_MATCH;
+
 	for (const shortcode of entry.shortcodes) {
 		if (shortcode === joined) return TIER_SHORTCODE_EXACT;
+
 		if (shortcode.startsWith(joined)) {
 			best = Math.min(best, TIER_SHORTCODE_PREFIX);
 		} else if (shortcode.includes(joined)) {
@@ -381,12 +421,16 @@ function scoreEntry(
 	}
 
 	let worst = TIER_SHORTCODE_EXACT;
+
 	for (const token of tokens) {
 		const tier = tierForToken(entry, token);
+
 		if (tier === NO_MATCH) {
 			worst = NO_MATCH;
+
 			break;
 		}
+
 		if (tier > worst) worst = tier;
 	}
 
@@ -397,11 +441,14 @@ function labelFor(entry: EmojiSearchEntry, joined: string): string {
 	for (const shortcode of entry.shortcodes) {
 		if (shortcode === joined) return shortcode;
 	}
+
 	let label: string | undefined;
+
 	for (const shortcode of entry.labels) {
 		if (!shortcode.startsWith(joined)) continue;
 		if (!label || shortcode.length < label.length) label = shortcode;
 	}
+
 	return label ?? entry.slug;
 }
 
@@ -434,6 +481,7 @@ function getFuzzyIndex(): MiniSearch<FuzzyDocument> {
 	);
 
 	fuzzyIndex = index;
+
 	return index;
 }
 
@@ -460,7 +508,9 @@ export function searchEmojis(
 	if (limit <= 0) return [];
 
 	const tokens = tokenize(query);
+
 	if (tokens.length === 0) return [];
+
 	const joined = tokens.join("_");
 
 	const scored: {
@@ -475,9 +525,11 @@ export function searchEmojis(
 	for (let i = 0; i < EMOJI_SEARCH_INDEX.length; i++) {
 		const entry = EMOJI_SEARCH_INDEX[i];
 		const score = scoreEntry(entry, tokens, joined);
+
 		if (score === NO_MATCH) continue;
 
 		const label = labelFor(entry, joined);
+
 		scored.push({
 			score,
 			used: -(usage?.[entry.emoji]?.count ?? 0),
@@ -503,10 +555,14 @@ export function searchEmojis(
 	if (results.length >= limit) return results;
 
 	const seen = new Set(results.map((result) => result.emoji));
+
 	for (const index of fuzzyMatches(joined, limit)) {
 		if (results.length >= limit) break;
+
 		const entry = EMOJI_SEARCH_INDEX[index];
+
 		if (seen.has(entry.emoji)) continue;
+
 		seen.add(entry.emoji);
 		results.push({ name: entry.slug, emoji: entry.emoji });
 	}

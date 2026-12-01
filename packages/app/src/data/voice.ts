@@ -94,7 +94,9 @@ type VoiceStore = Pick<
 	| "setVoice"
 >;
 
-const communityOf = (channelUri: string) => spaceAuthority(channelUri) ?? "";
+const communityOf = (channelUri: string) => {
+	return spaceAuthority(channelUri) ?? "";
+};
 
 const NO_VIDEOS: readonly VoiceVideo[] = [];
 
@@ -106,17 +108,24 @@ export const createVoice = (
 	player: VoiceSoundPlayer = createVoiceSoundPlayer(),
 	monitor: () => VoiceConnectionMonitor = createSimulatedConnection,
 	notifier: VoiceNotifier = () => {},
-) =>
-	createRoot(() => {
+) => {
+	return createRoot(() => {
 		let playSound = player;
 		let notifyWith = notifier;
 		let notifyMove: VoiceMoveNotifier = () => {};
-		const notify = (key: VoiceNoticeKey, retry?: () => void) =>
-			notifyWith(key, retry);
+
+		const notify = (key: VoiceNoticeKey, retry?: () => void) => {
+			return notifyWith(key, retry);
+		};
+
 		const [link, setLink] = createSignal<VoiceConnectionMonitor>(monitor());
 		const [floatingDismissed, setFloatingDismissed] = createSignal(false);
 		const [focusedKey, setFocusedKey] = createSignal<string | null>(null);
-		const play = (sound: VoiceSound) => playSound(sound);
+
+		const play = (sound: VoiceSound) => {
+			return playSound(sound);
+		};
+
 		const [store, setStore] = createSignal<VoiceStore>();
 		const [current, setCurrent] = createSignal<VoiceCall>();
 		const [selfMuted, setSelfMuted] = createSignal(false);
@@ -128,48 +137,84 @@ export const createVoice = (
 		const [startedAt, setStartedAt] = createSignal<number>();
 		const [guestChannel, setGuestChannel] = createSignal<VoiceGuestChannel>();
 
-		const micMissing = () => !!current() && link().micAvailable?.() === false;
-		const permissions = (): VoicePermissions =>
-			(current() ? link().permissions?.() : undefined) ?? ALL_VOICE_PERMISSIONS;
-		const micDenied = () => !permissions().has("voice.speak");
-		const listenDenied = () => !permissions().has("voice.listen");
-		const cameraDenied = () => !permissions().has("voice.camera");
-		const screenshareDenied = () => !permissions().has("voice.screenshare");
-		const muted = () =>
-			selfMuted() || deafened() || micMissing() || micDenied();
+		const micMissing = () => {
+			return !!current() && link().micAvailable?.() === false;
+		};
+
+		const permissions = (): VoicePermissions => {
+			return (
+				(current() ? link().permissions?.() : undefined) ??
+				ALL_VOICE_PERMISSIONS
+			);
+		};
+
+		const micDenied = () => {
+			return !permissions().has("voice.speak");
+		};
+
+		const listenDenied = () => {
+			return !permissions().has("voice.listen");
+		};
+
+		const cameraDenied = () => {
+			return !permissions().has("voice.camera");
+		};
+
+		const screenshareDenied = () => {
+			return !permissions().has("voice.screenshare");
+		};
+
+		const muted = () => {
+			return selfMuted() || deafened() || micMissing() || micDenied();
+		};
 
 		const moderationOf = (did: string): VoiceModeration => {
 			const live = current() ? link().moderation?.()[did] : undefined;
+
 			if (live) return live;
+
 			const voice = store()?.presenceOf(did as Did)?.voice;
+
 			return {
 				serverMuted: !!voice?.serverMuted,
 				serverDeafened: !!voice?.serverDeafened,
 			};
 		};
 
-		const viewerDid = () => store()?.viewer.did;
+		const viewerDid = () => {
+			return store()?.viewer.did;
+		};
 
 		const speakingIn = (channelUri: string, did: Did) => {
 			if (current()?.channel !== channelUri) return false;
+
 			const speakers = link().speakers;
+
 			if (speakers) return speakers().has(did);
+
 			return !!store()?.isSpeaking(did);
 		};
 
-		const sharingIn = (channelUri: string, did: Did) =>
-			current()?.channel === channelUri &&
-			!!link()
-				.videos?.()
-				.some((video) => video.did === did && video.source === "screen");
+		const sharingIn = (channelUri: string, did: Did) => {
+			return (
+				current()?.channel === channelUri &&
+				!!link()
+					.videos?.()
+					.some((video) => video.did === did && video.source === "screen")
+			);
+		};
 
-		const channelOf = (did: string) =>
-			store()?.presenceOf(did as Did)?.voice?.channel;
+		const channelOf = (did: string) => {
+			return store()?.presenceOf(did as Did)?.voice?.channel;
+		};
 
 		const publish = () => {
 			const data = store();
+
 			if (!data) return;
+
 			const call = current();
+
 			void data
 				.setVoice(
 					call
@@ -183,8 +228,8 @@ export const createVoice = (
 				.catch(() => {});
 		};
 
-		const reset = () =>
-			batch(() => {
+		const reset = () => {
+			return batch(() => {
 				setCurrent(undefined);
 				setSelfMuted(false);
 				setDeafened(false);
@@ -198,32 +243,42 @@ export const createVoice = (
 				setGuestChannel(undefined);
 				link().stop();
 			});
+		};
 
-		const session = () => ({
-			channel: current()?.channel ?? "",
-			muted: muted(),
-			deafened: deafened(),
-		});
+		const session = () => {
+			return {
+				channel: current()?.channel ?? "",
+				muted: muted(),
+				deafened: deafened(),
+			};
+		};
 
 		const syncLink = () => {
 			if (!current()) return;
+
 			link().setMuted?.(muted());
 			link().setDeafened?.(deafened());
 		};
 
 		const participants = (channelUri: string): VoiceParticipant[] => {
 			const data = store();
+
 			if (!data) return [];
+
 			const community = data.communities
 				.value()
 				?.find((entry) => entry.did === communityOf(channelUri));
+
 			const space = community ? data.space(community) : undefined;
+
 			space?.members.value();
+
 			return data.inVoice(channelUri).map((did: Did) => {
 				const member = space?.memberByDid(did);
 				const voice = data.presenceOf(did)?.voice;
 				const self = did === data.viewer.did;
 				const actor = member?.actor ?? (self ? data.viewer : undefined);
+
 				return {
 					id: did,
 					pending: !actor || undefined,
@@ -251,6 +306,7 @@ export const createVoice = (
 				current()?.channel === channelUri
 					? link().moderation?.()[did]
 					: undefined;
+
 			return {
 				serverMuted: live ? live.serverMuted || undefined : voice?.serverMuted,
 				serverDeafened: live
@@ -261,7 +317,9 @@ export const createVoice = (
 
 		const others = (channelUri: string) => {
 			const data = store();
+
 			if (!data) return [];
+
 			return data
 				.inVoice(channelUri)
 				.filter((did: Did) => did !== data.viewer.did);
@@ -272,7 +330,9 @@ export const createVoice = (
 				() => current()?.channel,
 				(channel) => {
 					if (!channel) return;
+
 					let previous = new Set(others(channel));
+
 					createEffect(
 						on(
 							() => others(channel),
@@ -280,7 +340,9 @@ export const createVoice = (
 								const nextSet = new Set(next);
 								const joined = next.some((did) => !previous.has(did));
 								const left = [...previous].some((did) => !nextSet.has(did));
+
 								previous = nextSet;
+
 								if (joined) play("join");
 								else if (left) play("leave");
 							},
@@ -293,6 +355,7 @@ export const createVoice = (
 
 		const ended = () => {
 			if (!current()) return;
+
 			reset();
 			play("leave");
 			publish();
@@ -300,13 +363,16 @@ export const createVoice = (
 
 		const moved = (channel: string, destination?: VoiceMoveDestination) => {
 			const active = current();
+
 			if (!active || active.channel === channel) return;
+
 			batch(() => {
 				setGuestChannel(
 					destination
 						? { community: communityOf(channel), ...destination }
 						: undefined,
 				);
+
 				setCurrent({ ...active, channel });
 				setCamera(false);
 				cameraRequest += 1;
@@ -314,11 +380,14 @@ export const createVoice = (
 				setStartedAt(Date.now());
 				setFocusedKey(null);
 			});
+
 			link().start(session());
 			play("join");
+
 			notify(
 				destination?.view.viewer.canRead === false ? "movedPrivate" : "moved",
 			);
+
 			publish();
 		};
 
@@ -327,22 +396,31 @@ export const createVoice = (
 				() => [current()?.channel, permissions()] as const,
 				([channel, next], previous) => {
 					if (!channel || previous?.[0] !== channel) return;
+
 					const before = previous[1];
+
 					if (before === next) return;
-					const lost = (key: Parameters<VoicePermissions["has"]>[0]) =>
-						before.has(key) && !next.has(key);
+
+					const lost = (key: Parameters<VoicePermissions["has"]>[0]) => {
+						return before.has(key) && !next.has(key);
+					};
+
 					syncLink();
 					publish();
+
 					if (lost("voice.speak")) notify("speakDenied");
 					if (lost("voice.listen")) notify("listenDenied");
+
 					if (lost("voice.camera") && untrack(camera)) {
 						notify("cameraDenied");
+
 						batch(() => {
 							setCamera(false);
 							cameraRequest += 1;
 							setCameraPending(false);
 						});
 					}
+
 					if (lost("voice.screenshare") && untrack(screenSharing)) {
 						notify("screenshareDenied");
 						link().stopScreen?.();
@@ -353,29 +431,39 @@ export const createVoice = (
 		);
 
 		let detach: (() => void) | undefined;
+
 		const attach = (active: VoiceConnectionMonitor) => {
 			detach?.();
+
 			const releaseEnded = active.onEnded?.((reason) => {
 				const call = current();
+
 				if (!call) return;
+
 				const wasMuted = selfMuted();
+
 				notify(
 					reason,
 					reason === "nodesDown"
 						? () => controller.join(call, { muted: wasMuted })
 						: undefined,
 				);
+
 				ended();
 			});
+
 			const releaseMoved = active.onMoved?.(moved);
 			const releaseNotice = active.onNotice?.(notify);
 			const releaseMove = active.onMove?.((move) => notifyMove(move));
+
 			const releaseScreenShare = active.onScreenShare?.((sharing) => {
 				if (current()) play(sharing ? "screenShared" : "screenUnshared");
 			});
+
 			const releaseMic = active.onMicAvailable?.(() => {
 				if (current()) publish();
 			});
+
 			const releaseCameraOff = active.onCameraOff?.(() =>
 				batch(() => {
 					setCamera(false);
@@ -383,6 +471,7 @@ export const createVoice = (
 					setCameraPending(false);
 				}),
 			);
+
 			detach = () => {
 				releaseEnded?.();
 				releaseMoved?.();
@@ -393,16 +482,20 @@ export const createVoice = (
 				releaseCameraOff?.();
 			};
 		};
+
 		attach(link());
 
 		const selfModeration = () => {
 			const did = viewerDid();
+
 			return did
 				? moderationOf(did)
 				: { serverMuted: false, serverDeafened: false };
 		};
 
-		const screenSharing = () => !!current() && !!link().screenSharing?.();
+		const screenSharing = () => {
+			return !!current() && !!link().screenSharing?.();
+		};
 
 		const controller: VoiceController = {
 			current,
@@ -426,6 +519,7 @@ export const createVoice = (
 			moderationOf,
 			inCall: (did) => {
 				const call = current();
+
 				return !!call && channelOf(did) === call.channel;
 			},
 			channelOf,
@@ -435,15 +529,21 @@ export const createVoice = (
 			setFocusedKey,
 			join: (call, opts) => {
 				const active = current();
+
 				if (active?.channel === call.channel) {
 					setExpanded(true);
+
 					return;
 				}
+
 				if (active) play("leave");
+
 				batch(() => {
 					setCurrent({ ...call });
 					setGuestChannel(undefined);
+
 					if (opts?.muted !== undefined) setSelfMuted(opts.muted);
+
 					setCamera(false);
 					cameraRequest += 1;
 					setCameraPending(false);
@@ -452,12 +552,14 @@ export const createVoice = (
 					setFloatingDismissed(false);
 					setFocusedKey(null);
 				});
+
 				link().start(session());
 				play("join");
 				publish();
 			},
 			leave: () => {
 				if (!current()) return;
+
 				reset();
 				play("leave");
 				publish();
@@ -465,56 +567,82 @@ export const createVoice = (
 			toggleMute: () => {
 				if (current() && micDenied()) {
 					notify("speakDenied");
+
 					return;
 				}
+
 				if (current() && selfModeration().serverMuted) {
 					notify("serverMuted");
+
 					return;
 				}
+
 				if (micMissing()) return;
+
 				batch(() => {
 					if (deafened()) {
 						setDeafened(false);
 						setSelfMuted(false);
+
 						return;
 					}
+
 					setSelfMuted(!selfMuted());
 				});
+
 				play(muted() ? "mute" : "unmute");
 				syncLink();
+
 				if (current()) publish();
 			},
 			toggleDeafen: () => {
 				if (current() && listenDenied()) {
 					notify("listenDenied");
+
 					return;
 				}
+
 				if (current() && selfModeration().serverDeafened) {
 					notify("serverDeafened");
+
 					return;
 				}
+
 				setDeafened(!deafened());
 				play(deafened() ? "deafen" : "undeafen");
 				syncLink();
+
 				if (current()) publish();
 			},
 			toggleCamera: () => {
 				const call = current();
+
 				if (!call || cameraPending()) return;
+
 				if (!camera() && cameraDenied()) {
 					notify("cameraDenied");
+
 					return;
 				}
+
 				const next = !camera();
+
 				setCamera(next);
 				play(next ? "camOn" : "camOff");
+
 				const apply = link().setCamera;
+
 				if (!apply) return;
+
 				const request = ++cameraRequest;
+
 				if (next) setCameraPending(true);
+
 				void apply(next).then((on) => {
 					if (request !== cameraRequest) return;
+
 					setCameraPending(false);
+
 					if (current() === call && camera() === next && on !== next) {
 						setCamera(on);
 					}
@@ -523,13 +651,17 @@ export const createVoice = (
 			shareScreen: async (capture, quality) => {
 				const share = link().shareScreen;
 				const denied = !!current() && screenshareDenied();
+
 				if (denied) notify("screenshareDenied");
+
 				if (!current() || !share || denied) {
 					capture.video.stop();
 					capture.audio?.stop();
 					capture.release();
+
 					return false;
 				}
+
 				return share(capture, quality);
 			},
 			stopScreenShare: () => link().stopScreen?.(),
@@ -549,11 +681,12 @@ export const createVoice = (
 			},
 		};
 
-		const connect = (data: VoiceStore) =>
-			batch(() => {
+		const connect = (data: VoiceStore) => {
+			return batch(() => {
 				reset();
 				setStore(() => data);
 			});
+		};
 
 		const setPlayer = (next: VoiceSoundPlayer) => {
 			playSound = next;
@@ -561,9 +694,11 @@ export const createVoice = (
 
 		const setMonitor = (next: VoiceConnectionMonitor) => {
 			const restart = !!current();
+
 			link().stop();
 			setLink(() => next);
 			attach(next);
+
 			if (restart) next.start(session());
 		};
 
@@ -584,6 +719,7 @@ export const createVoice = (
 			setMoveNotifier,
 		};
 	});
+};
 
 const instance = createVoice();
 

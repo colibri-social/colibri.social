@@ -15,8 +15,10 @@ const memoryHistory = (initial: string): HistoryPort => {
 	const entries: { state: unknown; url: string }[] = [
 		{ state: null, url: initial },
 	];
+
 	let index = 0;
 	const listeners = new Set<() => void>();
+
 	return {
 		state: () => entries[index]?.state,
 		path: () => entries[index]?.url ?? "/",
@@ -31,11 +33,13 @@ const memoryHistory = (initial: string): HistoryPort => {
 		go: (delta) => {
 			setTimeout(() => {
 				index = Math.max(0, Math.min(entries.length - 1, index + delta));
+
 				for (const listener of listeners) listener();
 			});
 		},
 		onPop: (listener) => {
 			listeners.add(listener);
+
 			return () => listeners.delete(listener);
 		},
 	};
@@ -72,13 +76,17 @@ afterEach(() => {
 
 const until = async (check: () => boolean, timeout = 3000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("timed out");
+
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 	}
 };
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 const mountMobile = (
 	path: string,
@@ -87,8 +95,10 @@ const mountMobile = (
 	host = document.createElement("div");
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(host);
+
 	const history = memoryHistory(path);
 	let stack: Stack | undefined;
+
 	dispose = render(() => {
 		stack = createStack({
 			history,
@@ -100,6 +110,7 @@ const mountMobile = (
 				}),
 			forward: membersForward,
 		});
+
 		return (
 			<LayerStack
 				stack={stack}
@@ -110,14 +121,16 @@ const mountMobile = (
 			/>
 		);
 	}, host);
+
 	return { stack: stack as Stack, history, root: host };
 };
 
-const settledAt = (stack: Stack, depth: number) => () =>
-	!stack.moving() && stack.activeDepth() === depth;
+const settledAt = (stack: Stack, depth: number) => {
+	return () => !stack.moving() && stack.activeDepth() === depth;
+};
 
-const pointer = (target: Element, type: string, x: number, y: number) =>
-	target.dispatchEvent(
+const pointer = (target: Element, type: string, x: number, y: number) => {
+	return target.dispatchEvent(
 		new PointerEvent(type, {
 			pointerId: 7,
 			pointerType: "touch",
@@ -128,16 +141,21 @@ const pointer = (target: Element, type: string, x: number, y: number) =>
 			cancelable: true,
 		}),
 	);
+};
 
 const swipeLeft = async (root: HTMLElement) => {
 	const surface = root.querySelector("[data-pane-stack]") as HTMLElement;
+
 	pointer(surface, "pointerdown", 360, 400);
+
 	let x = 360;
+
 	for (let index = 0; index < 12; index++) {
 		x = 360 - 12 - index * 22;
 		pointer(surface, "pointermove", x, 400);
 		await wait(8);
 	}
+
 	await wait(120);
 	pointer(document.body, "pointerup", x, 400);
 };
@@ -147,19 +165,24 @@ describe("opening a notification on mobile", () => {
 		const { stack, history } = mountMobile(
 			`/app/c/${HQ}/${TEXT}/general/members`,
 		);
+
 		await until(settledAt(stack, 2));
 		stack.push({ ...thread, thread: "older" });
 		await until(settledAt(stack, 3));
+
 		const requestJump = vi.fn();
+
 		openNotificationTarget(stack, requestJump, target);
 		await until(settledAt(stack, 1));
 		await wait(60);
 		expect(stack.mounted().slice(0, stack.depth())).toEqual([thread]);
 		expect(stack.root()).toEqual({ tab: "spaces", space: HQ });
 		expect(requestJump).toHaveBeenCalledWith({ channel: THREAD, rkey: "m1" });
+
 		expect(history.path()).toBe(
 			pathAt({ root: stack.root(), layers: [thread] }, 1),
 		);
+
 		stack.pop();
 		await until(settledAt(stack, 0));
 		await wait(60);
@@ -168,11 +191,14 @@ describe("opening a notification on mobile", () => {
 
 	it("opens only the chat for a channel notification", async () => {
 		const { stack } = mountMobile(`/app/c/${HQ}`);
+
 		openNotificationTarget(stack, () => {}, {
 			community: HQ as Did,
 			channel: CHANNEL,
 		});
+
 		await until(settledAt(stack, 1));
+
 		expect(stack.mounted().slice(0, stack.depth())).toEqual([
 			{ kind: "chat", space: HQ, channel: "general", channelType: TEXT },
 		]);
@@ -180,8 +206,11 @@ describe("opening a notification on mobile", () => {
 
 	it("asks before dropping unsaved changes and opens the thread on discard", async () => {
 		const { stack } = mountMobile(`/app/c/${HQ}/${TEXT}/general`);
+
 		await until(settledAt(stack, 1));
+
 		const draft: Layer = { kind: "admin", space: HQ, page: "profile" };
+
 		stack.push(draft);
 		await until(settledAt(stack, 2));
 		stack.registerLeave({ depth: () => 2, dirty: () => true });
@@ -195,8 +224,11 @@ describe("opening a notification on mobile", () => {
 
 	it("keeps everything in place when the person stays", async () => {
 		const { stack } = mountMobile(`/app/c/${HQ}/${TEXT}/general`);
+
 		await until(settledAt(stack, 1));
+
 		const draft: Layer = { kind: "admin", space: HQ, page: "profile" };
+
 		stack.push(draft);
 		await until(settledAt(stack, 2));
 		stack.registerLeave({ depth: () => 2, dirty: () => true });
@@ -215,23 +247,29 @@ describe("opening a notification on desktop", () => {
 				history: memoryHistory(`/app/c/${HQ}`),
 				initialPath: `/app/c/${HQ}`,
 			});
+
 			dispose = () => {
 				desktop.dispose();
 				done();
 			};
+
 			const [open, setOpen] = createSignal<boolean>();
+
 			openNotificationTarget(desktop.navigator, () => {}, target, {
 				setVoiceChatOpen: setOpen,
 			});
+
 			expect(desktop.route().chat).toMatchObject({
 				kind: "chat",
 				space: HQ,
 				channel: "general",
 			});
+
 			expect(desktop.route().pane).toMatchObject({
 				kind: "thread",
 				thread: "t1",
 			});
+
 			expect(open()).toBeUndefined();
 		});
 	});
@@ -240,10 +278,12 @@ describe("opening a notification on desktop", () => {
 describe("swiping to members", () => {
 	it("pulls in the thread's members from a thread", async () => {
 		const { stack, root } = mountMobile(`/app/c/${HQ}`);
+
 		stack.push(thread);
 		await until(settledAt(stack, 1));
 		await swipeLeft(root);
 		await until(settledAt(stack, 2));
+
 		expect(stack.top()).toEqual({
 			kind: "members",
 			space: HQ,
@@ -256,6 +296,7 @@ describe("swiping to members", () => {
 		const { stack, root } = mountMobile(`/app/c/${HQ}`, {
 			swipeLeftAction: "reply",
 		});
+
 		stack.push(thread);
 		await until(settledAt(stack, 1));
 		await swipeLeft(root);

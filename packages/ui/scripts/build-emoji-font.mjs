@@ -25,17 +25,21 @@ const EXCLUDED_FROM_RANGE = new Set([0x20, 0xa9, 0xae, 0x2122]);
 const root = dirname(
 	fileURLToPath(new URL("../package.json", import.meta.url)),
 );
+
 const assetsPackage = JSON.parse(
 	await readFile(join(root, "..", "assets", "package.json"), "utf8"),
 );
+
 const version = (assetsPackage.devDependencies["@twemoji/api"] ?? "").replace(
 	/^[^0-9]*/,
 	"",
 );
+
 if (!version) {
 	console.error(
 		"Could not resolve the @twemoji/api version from packages/assets.",
 	);
+
 	process.exit(1);
 }
 
@@ -50,6 +54,7 @@ const cssOut = join(root, "src", "styles", "emoji-font.css");
 
 const run = (command, args, options = {}) => {
 	const result = spawnSync(command, args, { stdio: "inherit", ...options });
+
 	if (result.status !== 0) {
 		console.error(`${command} ${args.slice(0, 3).join(" ")} failed`);
 		process.exit(result.status ?? 1);
@@ -59,6 +64,7 @@ const run = (command, args, options = {}) => {
 const exists = async (path) => {
 	try {
 		await access(path);
+
 		return true;
 	} catch {
 		return false;
@@ -77,15 +83,20 @@ if (!(await exists(python))) {
 
 if (!(await exists(svgDir))) {
 	await mkdir(svgDir, { recursive: true });
+
 	const archive = join(work, "twemoji.tar.gz");
+
 	const response = await fetch(
 		`https://codeload.github.com/jdecked/twemoji/tar.gz/refs/tags/v${version}`,
 	);
+
 	if (!response.ok) {
 		console.error(`Download failed: ${response.status}`);
 		process.exit(1);
 	}
+
 	await writeFile(archive, Buffer.from(await response.arrayBuffer()));
+
 	run("tar", [
 		"-xzf",
 		archive,
@@ -96,23 +107,29 @@ if (!(await exists(svgDir))) {
 	]);
 }
 
-const toPoints = (name) =>
-	name
+const toPoints = (name) => {
+	return name
 		.replace(/\.svg$/, "")
 		.split("-")
 		.map((part) => Number.parseInt(part, 16));
+};
 
-const keyOf = (points) => points.map((point) => point.toString(16)).join("_");
+const keyOf = (points) => {
+	return points.map((point) => point.toString(16)).join("_");
+};
 
 const variantsOf = (points) => {
 	const variants = [points];
 	const stripped = points.filter((point) => point !== VARIATION_SELECTOR);
+
 	if (stripped.length !== points.length && stripped.length > 0) {
 		variants.push(stripped);
 	}
+
 	if (points.length === 2 && points[1] === KEYCAP) {
 		variants.push([points[0], VARIATION_SELECTOR, KEYCAP]);
 	}
+
 	return variants;
 };
 
@@ -121,26 +138,33 @@ await mkdir(stageDir, { recursive: true });
 
 const files = (await readdir(svgDir)).filter((name) => name.endsWith(".svg"));
 const sources = new Map();
+
 for (const name of files) sources.set(keyOf(toPoints(name)), name);
 
 const staged = new Map();
+
 for (const name of files) {
 	for (const variant of variantsOf(toPoints(name))) {
 		const key = keyOf(variant);
+
 		if (staged.has(key)) continue;
 		if (key !== keyOf(toPoints(name)) && sources.has(key)) continue;
+
 		staged.set(key, name);
 	}
 }
 
 const stagedNames = [];
+
 for (const [key, name] of staged) {
 	const target = `emoji_u${key}.svg`;
+
 	await copyFile(join(svgDir, name), join(stageDir, target));
 	stagedNames.push(target);
 }
 
 await rm(buildDir, { recursive: true, force: true });
+
 run(
 	join(venv, "bin", "nanoemoji"),
 	[
@@ -176,11 +200,13 @@ font.flavor = "woff2"
 font.save(sys.argv[2])
 print(json.dumps(sorted(font.getBestCmap().keys())))
 `;
+
 const result = spawnSync(
 	python,
 	["-c", finish, join(buildDir, "ColibriEmoji.ttf"), fontOut],
 	{ encoding: "utf8" },
 );
+
 if (result.status !== 0) {
 	console.error(result.stderr);
 	process.exit(1);
@@ -189,13 +215,20 @@ if (result.status !== 0) {
 const codepoints = JSON.parse(result.stdout).filter(
 	(point) => !EXCLUDED_FROM_RANGE.has(point),
 );
+
 const ranges = [];
+
 for (const point of codepoints) {
 	const last = ranges.at(-1);
+
 	if (last && point === last[1] + 1) last[1] = point;
 	else ranges.push([point, point]);
 }
-const hex = (point) => point.toString(16).toUpperCase();
+
+const hex = (point) => {
+	return point.toString(16).toUpperCase();
+};
+
 const unicodeRange = ranges
 	.map(([start, end]) =>
 		start === end ? `U+${hex(start)}` : `U+${hex(start)}-${hex(end)}`,
@@ -216,6 +249,7 @@ await writeFile(
 );
 
 const { size } = await stat(fontOut);
+
 console.log(
 	`Built ${FAMILY} from Twemoji ${version}: ${stagedNames.length} sequences, ${(size / 1024).toFixed(0)} KB`,
 );

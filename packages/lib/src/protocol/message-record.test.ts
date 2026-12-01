@@ -22,6 +22,7 @@ describe("buildMessageRecord", () => {
 			createdAt: "2026-01-01T00:00:00.000Z",
 			facets: [],
 		});
+
 		expect(record.facets).toBeUndefined();
 	});
 
@@ -31,6 +32,7 @@ describe("buildMessageRecord", () => {
 			createdAt: "2026-01-01T00:00:00.000Z",
 			updatedAt: "2026-01-02T00:00:00.000Z",
 		});
+
 		expect(record.updatedAt).toBe("2026-01-02T00:00:00.000Z");
 	});
 
@@ -40,6 +42,7 @@ describe("buildMessageRecord", () => {
 			createdAt: "2026-01-01T00:00:00.000Z",
 			parent: { did: "did:plc:author", rkey: "3lb2c3d4e5f6g" },
 		});
+
 		expect(record.parent).toEqual({
 			did: "did:plc:author",
 			rkey: "3lb2c3d4e5f6g",
@@ -52,6 +55,7 @@ describe("buildMessageRecord", () => {
 			createdAt: "2026-01-01T00:00:00.000Z",
 			suppressedEmbeds: [],
 		});
+
 		expect(record.suppressedEmbeds).toBeUndefined();
 	});
 });
@@ -67,10 +71,12 @@ describe("record uris", () => {
 			parent: { did: "did:plc:author", rkey: "3lb2c3d4e5f6g" } as never,
 			space,
 		});
+
 		expect(record.parent).toEqual({
 			did: "did:plc:author",
 			rkey: "3lb2c3d4e5f6g",
 		});
+
 		expect(record.parentUri).toBe(
 			`${space}/did:plc:author/social.colibri.beta.message/3lb2c3d4e5f6g`,
 		);
@@ -93,6 +99,7 @@ describe("record uris", () => {
 
 	it("reads a same-space record uri and falls back to the reference otherwise", () => {
 		const fallback = { did: "did:plc:fallback", rkey: "3kfallback" };
+
 		expect(
 			sameSpaceRecordRef(
 				space,
@@ -101,6 +108,7 @@ describe("record uris", () => {
 				fallback,
 			),
 		).toEqual({ did: "did:plc:author", rkey: "3kmsg" });
+
 		expect(
 			sameSpaceRecordRef(
 				space,
@@ -109,6 +117,7 @@ describe("record uris", () => {
 				fallback,
 			),
 		).toEqual(fallback);
+
 		expect(
 			sameSpaceRecordRef(
 				space,
@@ -117,6 +126,7 @@ describe("record uris", () => {
 				fallback,
 			),
 		).toEqual(fallback);
+
 		expect(
 			sameSpaceRecordRef(
 				space,
@@ -125,6 +135,7 @@ describe("record uris", () => {
 				undefined,
 			),
 		).toBeUndefined();
+
 		expect(parseSpaceRecordUri(space)).toBeUndefined();
 	});
 });

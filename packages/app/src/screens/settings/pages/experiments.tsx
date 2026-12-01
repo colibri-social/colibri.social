@@ -5,6 +5,7 @@ import type { Platform } from "../../../screen/platform";
 
 export default function ExperimentsPage(_props: { platform: Platform }) {
 	const data = useData();
+
 	return (
 		<ExperimentsSettings
 			experiments={experimentViews(data.preferences.client().experiments)}

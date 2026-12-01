@@ -10,10 +10,14 @@ export const reportDeviceError = (
 	title: string,
 ) => {
 	const error = classifyThrown(thrown, { method });
+
 	log.warn(`${method} failed`, { code: error.code });
+
 	const copy = describeError(error);
+
 	toast.error(title, {
 		description: copy.description ?? "Give it another try.",
 	});
+
 	return copy;
 };

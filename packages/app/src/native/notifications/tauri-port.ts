@@ -6,13 +6,17 @@ export type TauriPort = {
 	) => Promise<() => void>;
 };
 
-export const tauriPort = (): TauriPort => ({
-	invoke: async (command, args) => {
-		const { invoke } = await import("@tauri-apps/api/core");
-		return invoke(command, args);
-	},
-	listen: async (event, handler) => {
-		const { listen } = await import("@tauri-apps/api/event");
-		return listen(event, handler);
-	},
-});
+export const tauriPort = (): TauriPort => {
+	return {
+		invoke: async (command, args) => {
+			const { invoke } = await import("@tauri-apps/api/core");
+
+			return invoke(command, args);
+		},
+		listen: async (event, handler) => {
+			const { listen } = await import("@tauri-apps/api/event");
+
+			return listen(event, handler);
+		},
+	};
+};

@@ -359,6 +359,7 @@ const FIRST = [
 	"Cleo",
 	"Dov",
 ];
+
 const LAST = [
 	"Ash",
 	"Birch",
@@ -381,6 +382,7 @@ const LAST = [
 	"Thorn",
 	"Vale",
 ];
+
 const DOMAINS = [
 	"bsky.social",
 	"nightowls.art",
@@ -388,6 +390,7 @@ const DOMAINS = [
 	"draws.art",
 	"sketch.club",
 ];
+
 const STATES: readonly OnlineState[] = [
 	"online",
 	"online",
@@ -401,10 +404,12 @@ const STATES: readonly OnlineState[] = [
 const generatedPeople = (count: number): PersonSeed[] => {
 	const random = createRandom(0x0715);
 	const people: PersonSeed[] = [];
+
 	for (let index = 0; index < count; index++) {
 		const first = FIRST[index % FIRST.length] as string;
 		const last = LAST[Math.floor(index / FIRST.length) % LAST.length] as string;
 		const domain = random.pick(DOMAINS);
+
 		people.push({
 			key: `gen${index}`,
 			name: `${first} ${last}`,
@@ -416,6 +421,7 @@ const generatedPeople = (count: number): PersonSeed[] => {
 				: undefined,
 		});
 	}
+
 	return people;
 };
 
@@ -423,13 +429,16 @@ const BASE32 = "abcdefghijklmnopqrstuvwxyz234567";
 
 export const didFor = (key: string) => {
 	let out = "";
+
 	for (let round = 0; out.length < 24; round++) {
 		let hash = hashString(`${key}:${round}`);
+
 		for (let index = 0; index < 6; index++) {
 			out += BASE32[hash & 31];
 			hash >>>= 5;
 		}
 	}
+
 	return asDid(`did:plc:${out.slice(0, 24)}`);
 };
 
@@ -449,17 +458,24 @@ export type ProfileEdit = {
 const applyEdit = (view: ProfileView, edit: ProfileEdit) => {
 	if (edit.syncBluesky !== undefined) view.syncBluesky = edit.syncBluesky;
 	if (edit.displayName !== undefined) view.displayName = edit.displayName;
+
 	if (edit.description === null) delete view.description;
 	else if (edit.description !== undefined) view.description = edit.description;
+
 	if (edit.pronouns === null) delete view.pronouns;
 	else if (edit.pronouns !== undefined) view.pronouns = edit.pronouns;
+
 	if (edit.avatar === null) delete view.avatar;
 	else if (edit.avatar !== undefined) view.avatar = edit.avatar as never;
+
 	if (edit.banner === null) delete view.banner;
 	else if (edit.banner !== undefined) view.banner = edit.banner as never;
+
 	if (edit.preferredBadge === null) delete view.preferredBadge;
-	else if (edit.preferredBadge !== undefined)
+	else if (edit.preferredBadge !== undefined) {
 		view.preferredBadge = edit.preferredBadge;
+	}
+
 	if (edit.theme === null) delete view.theme;
 	else if (edit.theme !== undefined) view.theme = edit.theme;
 };
@@ -469,6 +485,7 @@ export const createPeople = (generatedCount: number, now: number) => {
 		...NAMED_PEOPLE,
 		...generatedPeople(generatedCount),
 	].map((seed) => ({ ...seed, did: didFor(seed.key) }));
+
 	const byKey = new Map(all.map((person) => [person.key, person]));
 	const byDid = new Map(all.map((person) => [person.did as string, person]));
 	const presence = new Map<string, Presence>();
@@ -476,20 +493,28 @@ export const createPeople = (generatedCount: number, now: number) => {
 
 	const statusFor = (person: PersonSeed): Status | undefined => {
 		if (!person.status) return undefined;
+
 		const status: Status = { text: person.status.text };
+
 		if (person.status.emoji) status.emoji = person.status.emoji;
-		if (person.status.expiresInMinutes)
+
+		if (person.status.expiresInMinutes) {
 			status.expiresAt = asDatetime(
 				now + person.status.expiresInMinutes * 60_000,
 			);
+		}
+
 		if (person.status.showWhileOffline) status.showWhileOffline = true;
+
 		return status;
 	};
 
 	for (const person of all) {
 		const value: Presence = { onlineState: person.state };
 		const status = statusFor(person);
+
 		if (status) value.status = status;
+
 		if (person.activity) {
 			value.activities = [
 				{
@@ -498,12 +523,15 @@ export const createPeople = (generatedCount: number, now: number) => {
 				},
 			];
 		}
+
 		presence.set(person.did, value);
 	}
 
 	const profile = (key: string): ProfileView => {
 		const person = byKey.get(key) ?? byDid.get(key);
+
 		if (!person) throw new Error(`Unknown person ${key}`);
+
 		const view: ProfileView = {
 			did: person.did,
 			handle: asHandle(person.handle),
@@ -511,19 +539,28 @@ export const createPeople = (generatedCount: number, now: number) => {
 			isBot: !!person.bot,
 			syncBluesky: person.handle.endsWith(".bsky.social"),
 		};
+
 		if (!person.noAvatar) view.avatar = avatarUrl(`colibri-${person.key}`);
-		if (person.key === VIEWER_KEY)
+
+		if (person.key === VIEWER_KEY) {
 			view.banner = bannerUrl("colibri-lou-banner");
+		}
+
 		if (person.bio) view.description = person.bio;
 		if (person.pronouns) view.pronouns = person.pronouns;
+
 		if (person.accent || person.gradient) {
 			view.theme = {};
+
 			if (person.accent) view.theme.accentColor = person.accent;
+
 			if (person.gradient) {
 				const [primary, secondary] = person.gradient;
+
 				view.theme.gradient = { primary, secondary };
 			}
 		}
+
 		if (person.bridged) {
 			view.bridge = {
 				registration: "3lbridgereg22",
@@ -531,10 +568,15 @@ export const createPeople = (generatedCount: number, now: number) => {
 				remoteId: person.bridged.remoteId,
 			};
 		}
+
 		const edit = edits.get(person.did);
+
 		if (edit) applyEdit(view, edit);
+
 		const current = presence.get(person.did);
+
 		if (current) view.presence = current;
+
 		return view;
 	};
 

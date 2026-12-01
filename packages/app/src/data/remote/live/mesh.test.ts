@@ -111,9 +111,11 @@ describe("createLiveMesh", () => {
 
 		expect(connect).toHaveBeenCalledOnce();
 		expect(connect).toHaveBeenCalledWith(MARKET);
+
 		expect(home.watched).toEqual([
 			{ communities: [LOCAL_SPACE], channels: [] },
 		]);
+
 		expect(remotes.get(MARKET)?.watched).toEqual([
 			{ communities: [MARKET_SPACE], channels: [] },
 		]);
@@ -153,6 +155,7 @@ describe("createLiveMesh", () => {
 			typingFrame(MARKET_CHANNEL as never),
 			activityFrame(),
 		]);
+
 		expect(home.sent).toEqual([activityFrame()]);
 	});
 
@@ -167,6 +170,7 @@ describe("createLiveMesh", () => {
 			viewChannelFrame(LOCAL_CHANNEL as never),
 			viewChannelFrame(),
 		]);
+
 		expect(remotes.get(MARKET)?.sent).toEqual([
 			viewChannelFrame(MARKET_CHANNEL as never),
 		]);
@@ -186,6 +190,7 @@ describe("createLiveMesh", () => {
 			viewChannelFrame(MARKET_CHANNEL as never),
 			viewChannelFrame(),
 		]);
+
 		expect(remotes.get(MARKET)?.sent).toEqual([
 			viewChannelFrame(MARKET_CHANNEL as never),
 		]);
@@ -196,6 +201,7 @@ describe("createLiveMesh", () => {
 
 		mesh.watch({ communities: [MARKET_SPACE] });
 		mesh.send(viewChannelFrame(MARKET_CHANNEL as never));
+
 		mesh.assign(
 			new Map([
 				[LOCAL_SPACE, HOME],
@@ -207,6 +213,7 @@ describe("createLiveMesh", () => {
 			viewChannelFrame(MARKET_CHANNEL as never),
 			viewChannelFrame(),
 		]);
+
 		expect(remotes.get(OTHER)?.sent).toEqual([
 			viewChannelFrame(MARKET_CHANNEL as never),
 		]);
@@ -228,6 +235,7 @@ describe("createLiveMesh", () => {
 					[MARKET_SPACE, OTHER],
 				]),
 			);
+
 			vi.advanceTimersByTime(ACTIVITY_RESEND_MS);
 			mesh.assign(new Map([[MARKET_SPACE, MARKET]]));
 			expect(remotes.get(MARKET)?.sent).toEqual([]);
@@ -256,6 +264,7 @@ describe("createLiveMesh", () => {
 		const { remotes, mesh } = setup();
 
 		mesh.watch({ communities: [MARKET_SPACE] });
+
 		mesh.assign(
 			new Map([
 				[LOCAL_SPACE, HOME],
@@ -264,6 +273,7 @@ describe("createLiveMesh", () => {
 		);
 
 		expect(remotes.get(MARKET)?.closed).toBe(true);
+
 		expect(remotes.get(OTHER)?.watched).toEqual([
 			{ communities: [MARKET_SPACE], channels: [] },
 		]);
@@ -298,6 +308,7 @@ describe("createLiveMesh", () => {
 
 	it("falls back to this server when a socket can't be opened", () => {
 		const home = fakeConnection();
+
 		const mesh = createLiveMesh({
 			home,
 			homeApp: HOME,

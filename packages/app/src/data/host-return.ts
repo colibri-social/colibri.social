@@ -28,16 +28,23 @@ export const readHostReturn = (
 ): HostReturn | undefined => {
 	const status = params.get("hostStatus");
 	const request = params.get("hostRequest") || undefined;
+
 	if (status === "done") {
 		log.info("returned from a finished host sign-in");
+
 		return { status: "done", request };
 	}
+
 	if (status !== "failed") return undefined;
+
 	const reported = params.get("hostFailure") ?? "failed";
+
 	const failure = (
 		FAILURES.has(reported) ? reported : "failed"
 	) as HostSignInFailure;
+
 	log.warn("returned from a failed host sign-in", { code: failure });
+
 	return { status: "failed", request, failure };
 };
 
@@ -47,16 +54,22 @@ let pending: HostReturn | undefined;
 const deliverHostReturn = (outcome: HostReturn) => {
 	if (handlers.size === 0) {
 		pending = outcome;
+
 		return;
 	}
+
 	for (const handler of [...handlers]) handler(outcome);
 };
 
 export const listenForHostReturn = (handler: (outcome: HostReturn) => void) => {
 	handlers.add(handler);
+
 	const waiting = pending;
+
 	pending = undefined;
+
 	if (waiting) handler(waiting);
+
 	return () => {
 		handlers.delete(handler);
 	};
@@ -68,8 +81,11 @@ export const captureHostReturn = (
 ) => {
 	const url = new URL(location.href);
 	const outcome = readHostReturn(url.searchParams);
+
 	if (!outcome) return;
+
 	for (const param of HOST_RETURN_PARAMS) url.searchParams.delete(param);
+
 	history.replaceState(history.state, "", url);
 	deliverHostReturn(outcome);
 };

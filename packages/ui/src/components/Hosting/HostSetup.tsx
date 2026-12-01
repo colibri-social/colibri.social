@@ -42,47 +42,54 @@ export type HostSetupProps = {
 };
 
 const stepDetail = (props: HostSetupProps, id: string, active: boolean) => {
-	if (id === "signIn")
+	if (id === "signIn") {
 		return active ? "Finish signing in in your browser" : props.account;
-	if (id === "checkingServer")
+	}
+
+	if (id === "checkingServer") {
 		return `Making sure ${props.server ?? "your server"} can host Spaces`;
-	return "General, Off-topic and an Owner role for you";
+	}
+
+	return "Creating initial channels";
 };
 
-const Account = (props: { children: JSX.Element }) => (
-	<span class="font-medium text-foreground">{props.children}</span>
-);
+const Account = (props: { children: JSX.Element }) => {
+	return <span class="font-medium text-foreground">{props.children}</span>;
+};
 
 const ErrorHeading = (props: {
 	tone: "destructive" | "info" | "muted";
 	icon: JSX.Element;
 	title: string;
 	children: JSX.Element;
-}) => (
-	<div class="flex flex-col gap-3">
-		<span
-			aria-hidden="true"
-			class={cx(
-				"flex size-10 items-center justify-center rounded-full [&>svg]:size-5",
-				props.tone === "destructive" && "bg-destructive/15 text-destructive",
-				props.tone === "info" && "bg-info/15 text-info",
-				props.tone === "muted" && "bg-muted text-muted-foreground",
-			)}
-		>
-			{props.icon}
-		</span>
-		<h2 class="m-0 font-semibold text-foreground text-lg">{props.title}</h2>
-		<p class="m-0 text-pretty text-muted-foreground text-sm leading-prose">
-			{props.children}
-		</p>
-	</div>
-);
+}) => {
+	return (
+		<div class="flex flex-col gap-3">
+			<span
+				aria-hidden="true"
+				class={cx(
+					"flex size-10 items-center justify-center rounded-full [&>svg]:size-5",
+					props.tone === "destructive" && "bg-destructive/15 text-destructive",
+					props.tone === "info" && "bg-info/15 text-info",
+					props.tone === "muted" && "bg-muted text-muted-foreground",
+				)}
+			>
+				{props.icon}
+			</span>
+			<h2 class="m-0 font-semibold text-foreground text-lg">{props.title}</h2>
+			<p class="m-0 text-pretty text-muted-foreground text-sm leading-prose">
+				{props.children}
+			</p>
+		</div>
+	);
+};
 
 export const HostSetup = (props: HostSetupProps) => {
-	const current = () =>
-		props.step === "done"
+	const current = () => {
+		return props.step === "done"
 			? HOST_SETUP_STEPS.length
 			: HOST_SETUP_STEPS.findIndex((step) => step.id === props.step);
+	};
 
 	return (
 		<div
@@ -196,12 +203,14 @@ export const HostSetup = (props: HostSetupProps) => {
 					<ol class="m-0 flex list-none flex-col rounded-control border border-border bg-secondary p-1.5">
 						<For each={HOST_SETUP_STEPS}>
 							{(step, index) => {
-								const state = () =>
-									index() < current()
+								const state = () => {
+									return index() < current()
 										? "done"
 										: index() === current()
 											? "active"
 											: "pending";
+								};
+
 								return (
 									<li
 										data-host-step={state()}

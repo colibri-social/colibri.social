@@ -19,14 +19,17 @@ const CODE_MAP: Record<NativeErrorCode, ColibriErrorCode> = {
 
 const DEEP_LINK_EVENT = "deep-link://new-url";
 
-export const isNativeShell = (): boolean =>
-	typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const isNativeShell = (): boolean => {
+	return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+};
 
 export const isNativeErrorEnvelope = (
 	value: unknown,
 ): value is NativeErrorEnvelope => {
 	if (!value || typeof value !== "object") return false;
+
 	const record = value as { code?: unknown; message?: unknown };
+
 	return (
 		typeof record.code === "string" &&
 		record.code in CODE_MAP &&
@@ -47,6 +50,7 @@ export const classifyNativeError = (
 			cause: err,
 		});
 	}
+
 	return new ColibriError({
 		code: "NativeFailed",
 		method: command,
@@ -57,11 +61,13 @@ export const classifyNativeError = (
 
 export const startWebAuth = async (url: string, scheme: string) => {
 	const { invoke } = await import("@tauri-apps/api/core");
+
 	return invoke<string>("start_web_auth", { url, scheme });
 };
 
 export const currentDeepLinks = async (): Promise<string[]> => {
 	const { invoke } = await import("@tauri-apps/api/core");
+
 	try {
 		return (
 			(await invoke<string[] | null>("plugin:deep-link|get_current")) ?? []
@@ -75,5 +81,6 @@ export const listenForDeepLinks = async (
 	handler: (urls: string[]) => void,
 ): Promise<() => void> => {
 	const { listen } = await import("@tauri-apps/api/event");
+
 	return listen<string[]>(DEEP_LINK_EVENT, (event) => handler(event.payload));
 };

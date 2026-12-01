@@ -4,16 +4,23 @@ export const paintImage = (
 	stops: [string, string],
 ) => {
 	if (typeof document === "undefined") return "";
+
 	const canvas = document.createElement("canvas");
+
 	canvas.width = width;
 	canvas.height = height;
+
 	const context = canvas.getContext("2d");
+
 	if (!context) return "";
+
 	const gradient = context.createLinearGradient(0, 0, width, height);
+
 	gradient.addColorStop(0, stops[0]);
 	gradient.addColorStop(1, stops[1]);
 	context.fillStyle = gradient;
 	context.fillRect(0, 0, width, height);
+
 	return canvas.toDataURL("image/png");
 };
 

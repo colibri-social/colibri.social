@@ -30,52 +30,62 @@ const MW_GLOW = [
 	[100, "rgb(34,0,96)", 0],
 ];
 
-const stops = (list) =>
-	list
+const stops = (list) => {
+	return list
 		.map(
 			([offset, color, opacity]) =>
 				`<stop offset="${offset}%" stop-color="${color}" stop-opacity="${opacity}"/>`,
 		)
 		.join("");
+};
 
-const ellipse = (id, list, cx, cy, rx, ry) =>
-	`<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${ry}" gradientTransform="translate(${cx} ${cy}) scale(${rx / ry} 1) translate(${-cx} ${-cy})">${stops(list)}</radialGradient>`;
+const ellipse = (id, list, cx, cy, rx, ry) => {
+	return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${ry}" gradientTransform="translate(${cx} ${cy}) scale(${rx / ry} 1) translate(${-cx} ${-cy})">${stops(list)}</radialGradient>`;
+};
 
-const svg = (width, height, defs, body) =>
-	Buffer.from(
+const svg = (width, height, defs, body) => {
+	return Buffer.from(
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><defs>${defs}</defs>${body}</svg>`,
 	);
+};
 
 const heroSky = async (width, height, file) => {
 	const cx = width / 2;
+
 	const base = svg(
 		width,
 		height,
 		ellipse("g", MW, cx, height, width * 1.82, height),
 		`<rect width="100%" height="100%" fill="url(#g)"/><rect width="100%" height="100%" fill="#000" fill-opacity="0.1"/>`,
 	);
+
 	const glow = svg(
 		width,
 		height,
 		ellipse("g", MW_GLOW, cx, height, width * 1.82, height),
 		`<rect width="100%" height="100%" fill="#d9d9d9"/><rect width="100%" height="100%" fill="url(#g)"/>`,
 	);
+
 	const mask = await sharp(`${root}landing/milkyway-wide.webp`)
 		.resize(width, height, { fit: "cover", position: "centre" })
 		.ensureAlpha()
 		.raw()
 		.toBuffer();
+
 	const glowPixels = await sharp(glow).removeAlpha().raw().toBuffer();
 	const rgba = Buffer.alloc(width * height * 4);
+
 	for (let i = 0; i < width * height; i++) {
 		rgba[i * 4] = glowPixels[i * 3];
 		rgba[i * 4 + 1] = glowPixels[i * 3 + 1];
 		rgba[i * 4 + 2] = glowPixels[i * 3 + 2];
 		rgba[i * 4 + 3] = mask[i * 4 + 3];
 	}
+
 	const maskedGlow = await sharp(rgba, { raw: { width, height, channels: 4 } })
 		.png()
 		.toBuffer();
+
 	await sharp(base)
 		.composite([{ input: maskedGlow }])
 		.jpeg({ quality: 88 })
@@ -87,11 +97,15 @@ const starGlow = async () => {
 		.resize(512, 512)
 		.png()
 		.toBuffer();
+
 	const tiles = [];
+
 	for (let y = 0; y < H; y += 512) {
-		for (let x = 0; x < W; x += 512)
+		for (let x = 0; x < W; x += 512) {
 			tiles.push({ input: tile, left: x, top: y });
+		}
 	}
+
 	const glows = svg(
 		W,
 		H,
@@ -119,6 +133,7 @@ const starGlow = async () => {
 			),
 		`<rect width="100%" height="100%" fill="url(#p)"/><rect width="100%" height="100%" fill="url(#o)"/>`,
 	);
+
 	await sharp({
 		create: { width: W, height: H, channels: 3, background: "#080808" },
 	})
@@ -130,6 +145,7 @@ const starGlow = async () => {
 const banner = async () => {
 	const width = W;
 	const height = 250;
+
 	await sharp(
 		svg(
 			width,
@@ -146,9 +162,11 @@ const homeBackground = async () => {
 	const left = 105;
 	const top = 250;
 	const mockWidth = 990;
+
 	const mock = await sharp(`${root}landing/app-mock.png`)
 		.resize(mockWidth)
 		.toBuffer({ resolveWithObject: true });
+
 	const visible = await sharp(mock.data)
 		.extract({
 			left: 0,
@@ -157,6 +175,7 @@ const homeBackground = async () => {
 			height: Math.min(mock.info.height, H - top),
 		})
 		.toBuffer();
+
 	await sharp(`${root}og/hero-sky.jpg`)
 		.composite([{ input: visible, left, top }])
 		.jpeg({ quality: 90 })

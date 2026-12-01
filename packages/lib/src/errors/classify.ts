@@ -24,19 +24,26 @@ export const parseFieldProblems = (
 
 	const start = message.indexOf(VALIDATION_PREFIX) + VALIDATION_PREFIX.length;
 	let parsed: unknown;
+
 	try {
 		parsed = JSON.parse(message.slice(start));
 	} catch {
 		return [];
 	}
+
 	if (!Array.isArray(parsed)) return [];
 
 	const problems: Array<FieldProblem> = [];
+
 	for (const entry of parsed) {
 		if (!entry || typeof entry !== "object") continue;
+
 		const record = entry as Record<string, unknown>;
+
 		if (typeof record.message !== "string") continue;
+
 		const path = record.path;
+
 		const field = Array.isArray(path)
 			? path
 					.filter(
@@ -46,19 +53,24 @@ export const parseFieldProblems = (
 			: typeof record.field === "string"
 				? record.field
 				: undefined;
+
 		problems.push({ field: field || undefined, message: record.message });
 	}
+
 	return problems;
 };
 
-export const isOffline = (): boolean =>
-	typeof navigator !== "undefined" && navigator.onLine === false;
+export const isOffline = (): boolean => {
+	return typeof navigator !== "undefined" && navigator.onLine === false;
+};
 
 const MAX_CAUSE_DEPTH = 5;
 
 const nameOf = (err: unknown): string | undefined => {
 	if (!err || typeof err !== "object") return undefined;
+
 	const name = (err as { name?: unknown }).name;
+
 	return typeof name === "string" ? name : undefined;
 };
 
@@ -70,7 +82,9 @@ const causeChain = (err: unknown): Array<unknown> => {
 	while (current !== null && current !== undefined && !seen.has(current)) {
 		seen.add(current);
 		chain.push(current);
+
 		if (chain.length >= MAX_CAUSE_DEPTH) break;
+
 		current =
 			typeof current === "object" && "cause" in current
 				? (current as { cause: unknown }).cause
@@ -90,7 +104,9 @@ const SESSION_ERROR_NAMES = new Map<string, ColibriErrorCode>([
 
 export const isAtprotoSessionError = (err: unknown): boolean => {
 	if (!(err instanceof Error)) return false;
+
 	const sub = (err as { sub?: unknown }).sub;
+
 	return typeof sub === "string" && sub.startsWith("did:");
 };
 
@@ -106,12 +122,14 @@ const PROGRAMMING_TYPE_ERROR =
 
 const isProgrammingTypeError = (err: unknown): boolean => {
 	const message = (err as { message?: unknown }).message;
+
 	return typeof message === "string" && PROGRAMMING_TYPE_ERROR.test(message);
 };
 
 const transportCause = (err: unknown): ColibriErrorCode | undefined => {
 	for (const link of causeChain(err).slice(1)) {
 		const code = isColibriError(link) ? link.code : codeForThrownShape(link);
+
 		if (code && TRANSPORT_CODES.has(code)) return code;
 	}
 
@@ -125,10 +143,12 @@ const codeForThrownShape = (err: unknown): ColibriErrorCode | undefined => {
 
 	if (name === "TransportFailure") {
 		const cause = (err as { cause?: unknown }).cause;
+
 		return codeForThrownShape(cause) ?? "NetworkFailed";
 	}
 
 	const sessionCode = name ? SESSION_ERROR_NAMES.get(name) : undefined;
+
 	if (sessionCode) return transportCause(err) ?? sessionCode;
 
 	if (isAtprotoSessionError(err)) return transportCause(err) ?? "InvalidToken";
@@ -139,6 +159,7 @@ const codeForThrownShape = (err: unknown): ColibriErrorCode | undefined => {
 		if (name === "NotAllowedError" || name === "SecurityError") {
 			return "DevicePermissionDenied";
 		}
+
 		if (name === "NotFoundError" || name === "NotReadableError") {
 			return "DeviceUnavailable";
 		}
@@ -151,11 +172,13 @@ const codeForThrownShape = (err: unknown): ColibriErrorCode | undefined => {
 	return undefined;
 };
 
-export const isConnectivityError = (err: unknown): boolean =>
-	causeChain(err).some((link) => {
+export const isConnectivityError = (err: unknown): boolean => {
+	return causeChain(err).some((link) => {
 		const code = codeForThrownShape(link);
+
 		return code === "NetworkFailed" || code === "Timeout";
 	});
+};
 
 const STORAGE_ERROR_NAMES = new Set([
 	"DBUnavailableError",
@@ -169,26 +192,32 @@ const STORAGE_ERROR_MESSAGES = ["IndexedDB unavailable", "Database closed"];
 const isStorageLink = (err: unknown): boolean => {
 	if (!(err instanceof Error)) return false;
 	if (STORAGE_ERROR_NAMES.has(err.name)) return true;
+
 	return STORAGE_ERROR_MESSAGES.some((text) => err.message.includes(text));
 };
 
-export const isStorageFailure = (err: unknown): boolean =>
-	causeChain(err).some(isStorageLink);
+export const isStorageFailure = (err: unknown): boolean => {
+	return causeChain(err).some(isStorageLink);
+};
 
 export const isRecordNotFound = (err: unknown): boolean => {
 	if (!err || typeof err !== "object") return false;
+
 	const record = err as {
 		error?: unknown;
 		status?: unknown;
 		message?: unknown;
 	};
+
 	if (record.error === "RecordNotFound") return true;
+
 	if (
 		typeof record.message === "string" &&
 		record.message.includes("Could not locate record")
 	) {
 		return true;
 	}
+
 	return record.status === 404;
 };
 
@@ -196,10 +225,13 @@ const MIN_HTTP_STATUS = 100;
 
 export const statusOf = (err: unknown): number | undefined => {
 	if (isColibriError(err)) return err.status;
+
 	if (err && typeof err === "object" && "status" in err) {
 		const status = (err as { status: unknown }).status;
+
 		if (typeof status === "number") return status;
 	}
+
 	return undefined;
 };
 
@@ -208,9 +240,13 @@ const codeForStatus = (status: number): ColibriErrorCode => {
 	if (status === 403) return "Forbidden";
 	if (status === 404) return "NotFound";
 	if (status === 429) return "RateLimited";
-	if (status === 502 || status === 503 || status === 504)
+
+	if (status === 502 || status === 503 || status === 504) {
 		return "UpstreamFailure";
+	}
+
 	if (status >= 500) return "InternalError";
+
 	return "InvalidRequest";
 };
 
@@ -219,16 +255,21 @@ export const parseRetryAfterMs = (
 	nowMs: number,
 ): number | undefined => {
 	if (!header) return undefined;
+
 	const trimmed = header.trim();
+
 	if (trimmed === "") return undefined;
 
 	const seconds = Number(trimmed);
+
 	if (Number.isFinite(seconds)) {
 		return seconds <= 0 ? 0 : Math.round(seconds * 1000);
 	}
 
 	const at = Date.parse(trimmed);
+
 	if (Number.isNaN(at)) return undefined;
+
 	return Math.max(0, at - nowMs);
 };
 
@@ -236,18 +277,22 @@ export const readEnvelope = (
 	body: string,
 ): { code?: string; message?: string } => {
 	const trimmed = body.trim();
+
 	if (trimmed === "") return {};
 	if (!trimmed.startsWith("{")) return { message: trimmed };
 
 	let parsed: unknown;
+
 	try {
 		parsed = JSON.parse(trimmed);
 	} catch {
 		return { message: trimmed };
 	}
+
 	if (!parsed || typeof parsed !== "object") return { message: trimmed };
 
 	const envelope = parsed as ErrorEnvelope;
+
 	return {
 		code: typeof envelope.error === "string" ? envelope.error : undefined,
 		message:
@@ -273,6 +318,7 @@ const knownEnvelopeCode = (
 	if (!code) return undefined;
 	if (isAppViewErrorCode(code)) return code;
 	if (isPdsSessionErrorCode(code)) return code;
+
 	return ENVELOPE_CODE_ALIASES.get(code);
 };
 
@@ -287,15 +333,22 @@ export interface ClassifyEnvelopeInput {
 
 const PROXY_UNRESOLVED = /^could not resolve proxy did/i;
 
-const isProxyUnresolved = (input: ClassifyEnvelopeInput): boolean =>
-	input.code === "InvalidRequest" && PROXY_UNRESOLVED.test(input.message ?? "");
+const isProxyUnresolved = (input: ClassifyEnvelopeInput): boolean => {
+	return (
+		input.code === "InvalidRequest" &&
+		PROXY_UNRESOLVED.test(input.message ?? "")
+	);
+};
 
 const SPACE_METHOD_UNSERVED =
 	/^No service configured for com\.atproto\.space\./;
 
-const isSpaceMethodUnserved = (input: ClassifyEnvelopeInput): boolean =>
-	input.code === "InvalidRequest" &&
-	SPACE_METHOD_UNSERVED.test(input.message ?? "");
+const isSpaceMethodUnserved = (input: ClassifyEnvelopeInput): boolean => {
+	return (
+		input.code === "InvalidRequest" &&
+		SPACE_METHOD_UNSERVED.test(input.message ?? "")
+	);
+};
 
 const specialEnvelopeCode = (
 	input: ClassifyEnvelopeInput,
@@ -332,6 +385,7 @@ export const classifyResponse = (
 	input: ClassifyResponseInput,
 ): ColibriError => {
 	const { code, message } = readEnvelope(input.body);
+
 	return classifyEnvelope({ ...input, code, message });
 };
 
@@ -357,15 +411,19 @@ export const classifyThrown = (
 	if (isOffline()) {
 		return new ColibriError({ ...shared, code: "Offline" });
 	}
+
 	if (isStorageFailure(err)) {
 		return new ColibriError({ ...shared, code: "StorageStalled" });
 	}
+
 	const shapeCode = codeForThrownShape(err);
+
 	if (shapeCode) {
 		return new ColibriError({ ...shared, code: shapeCode });
 	}
 
 	const status = statusOf(err);
+
 	if (status !== undefined && status >= MIN_HTTP_STATUS) {
 		return new ColibriError({
 			...shared,
@@ -381,6 +439,7 @@ export const classifyThrown = (
 		const causeCode = isColibriError(link)
 			? link.code
 			: codeForThrownShape(link);
+
 		if (causeCode) {
 			return new ColibriError({ ...shared, code: causeCode, message });
 		}
@@ -393,6 +452,8 @@ export type Retryability = "terminal" | "retry";
 
 export const retryability = (err: unknown): Retryability => {
 	if (isOffline()) return "retry";
+
 	const classified = isColibriError(err) ? err : classifyThrown(err);
+
 	return classified.retryable ? "retry" : "terminal";
 };

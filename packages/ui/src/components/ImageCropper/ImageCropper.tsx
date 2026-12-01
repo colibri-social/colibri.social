@@ -57,13 +57,16 @@ const CROP_SUBJECT: Record<ImageCropShape, string> = {
 	spaceBanner: "Banner",
 	emoji: "Emoji",
 };
+
 const SETTLE_MS = 220;
 const WHEEL_RATE = 0.0015;
 const KEY_ZOOM = 1.1;
 const KEY_PAN = 10;
 const KEY_PAN_FAST = 40;
 
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
+const easeOut = (t: number) => {
+	return 1 - (1 - t) ** 3;
+};
 
 const CropStage = (props: {
 	file: File;
@@ -80,6 +83,7 @@ const CropStage = (props: {
 	let view: CropView = { zoom: 1, x: 0, y: 0 };
 	let settleFrame = 0;
 	const pointers = new Map<number, { x: number; y: number }>();
+
 	let gesture:
 		| {
 				base: CropView;
@@ -94,13 +98,17 @@ const CropStage = (props: {
 	const [zoom, setZoom] = createSignal(1);
 	const [minZoom, setMinZoom] = createSignal(1);
 
-	const lowest = () => minZoomFor(props.shape, image, frame);
+	const lowest = () => {
+		return minZoomFor(props.shape, image, frame);
+	};
 
 	const paint = () => {
 		if (!img) return;
+
 		const scale =
 			Math.max(frame.width / image.width, frame.height / image.height) *
 			view.zoom;
+
 		img.style.width = `${image.width * scale}px`;
 		img.style.height = `${image.height * scale}px`;
 		img.style.transform = `translate3d(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px), 0)`;
@@ -114,38 +122,50 @@ const CropStage = (props: {
 
 	const stopSettle = () => {
 		if (settleFrame) cancelAnimationFrame(settleFrame);
+
 		settleFrame = 0;
 	};
 
 	const settle = () => {
 		stopSettle();
+
 		const from = view;
 		const to = clampView(view, image, frame, lowest());
+
 		if (from.x === to.x && from.y === to.y && from.zoom === to.zoom) {
 			return;
 		}
+
 		if (prefersReducedMotion()) {
 			setView(to);
+
 			return;
 		}
+
 		const duration = SETTLE_MS * motionScale();
 		const started = performance.now();
+
 		const step = (now: number) => {
 			const t = duration > 0 ? Math.min(1, (now - started) / duration) : 1;
 			const k = easeOut(t);
+
 			setView({
 				zoom: from.zoom + (to.zoom - from.zoom) * k,
 				x: from.x + (to.x - from.x) * k,
 				y: from.y + (to.y - from.y) * k,
 			});
+
 			settleFrame = t < 1 ? requestAnimationFrame(step) : 0;
 		};
+
 		settleFrame = requestAnimationFrame(step);
 	};
 
 	const pointFromCenter = (clientX: number, clientY: number) => {
 		const box = stage?.getBoundingClientRect();
+
 		if (!box) return { x: 0, y: 0 };
+
 		return {
 			x: clientX - (box.left + box.width / 2),
 			y: clientY - (box.top + box.height / 2),
@@ -160,23 +180,32 @@ const CropStage = (props: {
 		if (!ready() || (event.pointerType === "mouse" && event.button !== 0)) {
 			return;
 		}
+
 		stopSettle();
+
 		try {
 			stage?.setPointerCapture(event.pointerId);
 		} catch {}
+
 		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
 		startGesture();
 	};
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (!gesture || !pointers.has(event.pointerId)) return;
+
 		pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
 		const ids = [...gesture.start.keys()].filter((id) => pointers.has(id));
 		const [firstId, secondId] = ids;
+
 		if (firstId === undefined) return;
+
 		const a0 = gesture.start.get(firstId);
 		const a1 = pointers.get(firstId);
+
 		if (!a0 || !a1) return;
+
 		if (secondId === undefined) {
 			setView(
 				bandView(
@@ -190,20 +219,26 @@ const CropStage = (props: {
 					lowest(),
 				),
 			);
+
 			return;
 		}
+
 		const b0 = gesture.start.get(secondId);
 		const b1 = pointers.get(secondId);
+
 		if (!b0 || !b1) return;
+
 		const startDistance = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1;
 		const distance = Math.hypot(b1.x - a1.x, b1.y - a1.y);
 		const startMid = pointFromCenter((a0.x + b0.x) / 2, (a0.y + b0.y) / 2);
 		const mid = pointFromCenter((a1.x + b1.x) / 2, (a1.y + b1.y) / 2);
+
 		const panned = {
 			zoom: gesture.base.zoom,
 			x: gesture.base.x + mid.x - startMid.x,
 			y: gesture.base.y + mid.y - startMid.y,
 		};
+
 		setView(
 			bandView(
 				zoomAround(
@@ -221,39 +256,50 @@ const CropStage = (props: {
 
 	const onPointerEnd = (event: PointerEvent) => {
 		if (!pointers.delete(event.pointerId)) return;
+
 		if (pointers.size > 0) {
 			startGesture();
+
 			return;
 		}
+
 		gesture = undefined;
 		settle();
 	};
 
 	const onWheel = (event: WheelEvent) => {
 		if (!ready()) return;
+
 		event.preventDefault();
 		stopSettle();
+
 		const point = pointFromCenter(event.clientX, event.clientY);
+
 		const next = zoomAround(
 			view,
 			view.zoom * Math.exp(-event.deltaY * WHEEL_RATE),
 			point,
 			lowest(),
 		);
+
 		setView(clampView(next, image, frame, lowest()));
 	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (!ready()) return;
+
 		const pan = event.shiftKey ? KEY_PAN_FAST : KEY_PAN;
+
 		const moves: Record<string, [number, number]> = {
 			ArrowLeft: [-pan, 0],
 			ArrowRight: [pan, 0],
 			ArrowUp: [0, -pan],
 			ArrowDown: [0, pan],
 		};
+
 		const move = moves[event.key];
 		let next: CropView | undefined;
+
 		if (move) {
 			next = { ...view, x: view.x + move[0], y: view.y + move[1] };
 		} else if (event.key === "+" || event.key === "=") {
@@ -261,7 +307,9 @@ const CropStage = (props: {
 		} else if (event.key === "-" || event.key === "_") {
 			next = zoomAround(view, view.zoom / KEY_ZOOM, { x: 0, y: 0 }, lowest());
 		}
+
 		if (!next) return;
+
 		event.preventDefault();
 		stopSettle();
 		setView(clampView(next, image, frame, lowest()));
@@ -269,6 +317,7 @@ const CropStage = (props: {
 
 	const setZoomLevel = (value: number) => {
 		stopSettle();
+
 		const next = zoomAround(view, value, { x: 0, y: 0 }, lowest());
 
 		setView(clampView(next, image, frame, lowest()));
@@ -276,28 +325,35 @@ const CropStage = (props: {
 
 	const measure = () => {
 		if (!stage) return;
+
 		const next = fitFrame(
 			{ width: stage.clientWidth, height: stage.clientHeight },
 			CROP_ASPECT[props.shape],
 			FRAME_INSET,
 		);
+
 		const ratio = frame.width > 1 ? next.width / frame.width : 1;
+
 		frame = next;
 		setFrameSize(next);
 		setMinZoom(lowest());
+
 		view = clampView(
 			{ zoom: view.zoom, x: view.x * ratio, y: view.y * ratio },
 			image,
 			frame,
 			lowest(),
 		);
+
 		paint();
 	};
 
 	const crop = async () => {
 		if (!bitmap) throw new Error("The image isn't ready");
+
 		const settled = clampView(view, image, frame, lowest());
 		const output = CROP_OUTPUT[props.shape];
+
 		return encodeCrop({
 			bitmap,
 			rect: sourceRect(settled, image, frame),
@@ -315,17 +371,21 @@ const CropStage = (props: {
 			(file) => {
 				let cancelled = false;
 				const url = URL.createObjectURL(file);
+
 				setSrc(url);
 				setReady(false);
 				setFailed(false);
 				props.onReady(undefined);
 				view = { zoom: 1, x: 0, y: 0 };
+
 				void loadWorkingBitmap(file).then(
 					(loaded) => {
 						if (cancelled) {
 							loaded.close();
+
 							return;
 						}
+
 						bitmap?.close();
 						bitmap = loaded;
 						image = { width: loaded.width, height: loaded.height };
@@ -337,6 +397,7 @@ const CropStage = (props: {
 						if (!cancelled) setFailed(true);
 					},
 				);
+
 				onCleanup(() => {
 					cancelled = true;
 					URL.revokeObjectURL(url);
@@ -359,10 +420,14 @@ const CropStage = (props: {
 			<div
 				ref={(element) => {
 					stage = element;
+
 					const observer = new ResizeObserver(measure);
+
 					observer.observe(element);
 					element.addEventListener("wheel", onWheel, { passive: false });
+
 					const unblock = blockTouchScroll(element, () => pointers.size > 0);
+
 					onCleanup(() => {
 						observer.disconnect();
 						element.removeEventListener("wheel", onWheel);
@@ -455,7 +520,10 @@ export const ImageCropper = (props: ImageCropperProps) => {
 	const [api, setApi] = createSignal<StageApi>();
 	const [applying, setApplying] = createSignal(false);
 	const [error, setError] = createSignal<string>();
-	const title = () => `Crop ${CROP_SUBJECT[props.shape].toLowerCase()}`;
+
+	const title = () => {
+		return `Crop ${CROP_SUBJECT[props.shape].toLowerCase()}`;
+	};
 
 	createEffect(
 		on(
@@ -468,11 +536,15 @@ export const ImageCropper = (props: ImageCropperProps) => {
 
 	const apply = async () => {
 		const current = api();
+
 		if (!current || applying()) return;
+
 		setApplying(true);
 		setError(undefined);
+
 		try {
 			const file = await current.crop();
+
 			props.onApply(file);
 			props.onOpenChange(false);
 		} catch {
@@ -482,46 +554,50 @@ export const ImageCropper = (props: ImageCropperProps) => {
 		}
 	};
 
-	const body = (): JSX.Element => (
-		<>
-			<Show when={props.file}>
-				{(file) => (
-					<CropStage
-						file={file()}
-						shape={props.shape}
-						maxBytes={props.maxBytes}
-						onReady={setApi}
-					/>
-				)}
-			</Show>
-			<Show when={error()}>
-				<p role="alert" class="m-0 text-sm text-destructive">
-					{error()}
-				</p>
-			</Show>
-		</>
-	);
+	const body = (): JSX.Element => {
+		return (
+			<>
+				<Show when={props.file}>
+					{(file) => (
+						<CropStage
+							file={file()}
+							shape={props.shape}
+							maxBytes={props.maxBytes}
+							onReady={setApi}
+						/>
+					)}
+				</Show>
+				<Show when={error()}>
+					<p role="alert" class="m-0 text-sm text-destructive">
+						{error()}
+					</p>
+				</Show>
+			</>
+		);
+	};
 
-	const actions = (block: boolean): JSX.Element => (
-		<>
-			<Button
-				variant="secondary"
-				block={block}
-				disabled={applying()}
-				onClick={() => props.onOpenChange(false)}
-			>
-				Cancel
-			</Button>
-			<Button
-				block={block}
-				loading={applying()}
-				disabled={!api()}
-				onClick={() => void apply()}
-			>
-				Apply
-			</Button>
-		</>
-	);
+	const actions = (block: boolean): JSX.Element => {
+		return (
+			<>
+				<Button
+					variant="secondary"
+					block={block}
+					disabled={applying()}
+					onClick={() => props.onOpenChange(false)}
+				>
+					Cancel
+				</Button>
+				<Button
+					block={block}
+					loading={applying()}
+					disabled={!api()}
+					onClick={() => void apply()}
+				>
+					Apply
+				</Button>
+			</>
+		);
+	};
 
 	return (
 		<Show

@@ -37,6 +37,7 @@ export const createBlockFlow = () => {
 					? BLOCK_TOAST_COPY.blockFailed(name)
 					: BLOCK_TOAST_COPY.unblockFailed(name),
 			);
+
 			return false;
 		}
 

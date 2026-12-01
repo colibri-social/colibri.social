@@ -28,6 +28,7 @@ const docFrom = (source: string) => {
 
 	const flush = () => {
 		if (buffer === "") return;
+
 		children.push(schema.text(buffer));
 		buffer = "";
 	};
@@ -43,6 +44,7 @@ const docFrom = (source: string) => {
 			buffer += char;
 		}
 	}
+
 	flush();
 
 	return schema.nodes.doc.create(
@@ -51,15 +53,18 @@ const docFrom = (source: string) => {
 	);
 };
 
-const posOf = (index: number) => index + 1;
+const posOf = (index: number) => {
+	return index + 1;
+};
 
-const docFromLines = (lines: string[]) =>
-	schema.nodes.doc.create(
+const docFromLines = (lines: string[]) => {
+	return schema.nodes.doc.create(
 		null,
 		lines.map((line) =>
 			schema.nodes.paragraph.create(null, line ? schema.text(line) : null),
 		),
 	);
+};
 
 describe("projectDoc", () => {
 	it("joins paragraphs with newlines mapped to the end of each block", () => {
@@ -69,6 +74,7 @@ describe("projectDoc", () => {
 
 		expect(text).toBe("ab\n\nc");
 		expect(positions).toEqual([1, 2, 3, 5, 7, 8]);
+
 		expect(blocks.map(({ start, end }) => [start, end])).toEqual([
 			[0, 2],
 			[3, 3],

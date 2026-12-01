@@ -88,8 +88,10 @@ export const fetchMedia = async (src: string, fallbackType?: string) => {
 		?.split(";")[0]
 		?.trim()
 		.toLowerCase();
+
 	const type =
 		header && header !== FALLBACK_TYPE ? header : (fallbackType ?? header);
+
 	const blob = await response.blob();
 
 	return type && blob.type !== type ? new Blob([blob], { type }) : blob;
@@ -167,10 +169,11 @@ const mediaFileName = (target: MediaTarget, type: string | undefined) => {
 	const extension = EXTENSIONS[type ?? ""];
 	const named = target.name?.trim();
 
-	if (named)
+	if (named) {
 		return HAS_EXTENSION.test(named) || !extension
 			? named
 			: `${named}.${extension}`;
+	}
 
 	const fromUrl = nameFromUrl(target.src);
 
@@ -188,11 +191,12 @@ const blockedCopy = (action: MediaAction, group: MediaGroup) => {
 	const viewable = group !== "audio" && group !== "file";
 	const openHint = viewable ? " You can still open it in full size." : "";
 
-	if (action === "copy")
+	if (action === "copy") {
 		return {
 			title: `This ${noun} can't be copied yet`,
 			description: `Where it's stored doesn't let Colibri copy it so far.${openHint}`,
 		};
+	}
 
 	return {
 		title: `This ${noun} can't be downloaded yet`,
@@ -202,8 +206,11 @@ const blockedCopy = (action: MediaAction, group: MediaGroup) => {
 
 const isBlocked = (thrown: unknown) => {
 	if (isNativeShell()) return false;
-	if (typeof navigator !== "undefined" && navigator.onLine === false)
+
+	if (typeof navigator !== "undefined" && navigator.onLine === false) {
 		return false;
+	}
+
 	if (thrown instanceof TypeError) return true;
 
 	return thrown instanceof DOMException && thrown.name === "SecurityError";
@@ -259,16 +266,19 @@ const saveInBrowser = (blob: Blob, name: string) => {
 };
 
 const nativeFileName = (target: MediaTarget) => {
-	if (target.name?.trim() || target.mimeType)
+	if (target.name?.trim() || target.mimeType) {
 		return mediaFileName(target, target.mimeType);
+	}
 
 	return nameFromUrl(target.src);
 };
 
 const savedMessage = (saved: SavedFile) => {
 	if (saved.destination === "photos") return `Saved ${saved.name} to Photos`;
-	if (isAndroid())
+
+	if (isAndroid()) {
 		return `Saved ${saved.name} to ${ANDROID_FOLDERS[groupOf(saved.type)]}`;
+	}
 
 	return `Saved ${saved.name}`;
 };
@@ -405,30 +415,35 @@ export const lightboxImageActions = (
 		kind?: string;
 		mimeType?: string;
 	}[],
-) => ({
-	onCopyImage: (index: number) => {
-		const item = items()[index];
+) => {
+	return {
+		onCopyImage: (index: number) => {
+			const item = items()[index];
 
-		if (!item || item.kind === "video") return;
+			if (!item || item.kind === "video") return;
 
-		void copyImage({ src: item.downloadHref ?? item.src, name: item.name });
-	},
-	onDownloadImage: (index: number) => {
-		const item = items()[index];
+			void copyImage({ src: item.downloadHref ?? item.src, name: item.name });
+		},
+		onDownloadImage: (index: number) => {
+			const item = items()[index];
 
-		if (!item || item.kind === "video") return;
+			if (!item || item.kind === "video") return;
 
-		void downloadImage({ src: item.downloadHref ?? item.src, name: item.name });
-	},
-	onDownload: (index: number) => {
-		const item = items()[index];
+			void downloadImage({
+				src: item.downloadHref ?? item.src,
+				name: item.name,
+			});
+		},
+		onDownload: (index: number) => {
+			const item = items()[index];
 
-		if (!item) return;
+			if (!item) return;
 
-		void downloadMedia({
-			src: item.downloadHref ?? item.src,
-			name: item.name,
-			mimeType: item.mimeType,
-		});
-	},
-});
+			void downloadMedia({
+				src: item.downloadHref ?? item.src,
+				name: item.name,
+				mimeType: item.mimeType,
+			});
+		},
+	};
+};

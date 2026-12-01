@@ -16,7 +16,9 @@ const createFakeClock = () => {
 		now: () => time,
 		setTimer: (fn, ms) => {
 			const id = nextId++;
+
 			timers.set(id, { at: time + ms, fn });
+
 			return id;
 		},
 		clearTimer: (handle) => {
@@ -26,21 +28,27 @@ const createFakeClock = () => {
 
 	const advance = (ms: number) => {
 		const target = time + ms;
+
 		for (;;) {
 			let dueId: number | undefined;
 			let dueAt = Number.POSITIVE_INFINITY;
+
 			for (const [id, timer] of timers) {
 				if (timer.at <= target && timer.at < dueAt) {
 					dueId = id;
 					dueAt = timer.at;
 				}
 			}
+
 			if (dueId === undefined) break;
+
 			const due = timers.get(dueId);
+
 			timers.delete(dueId);
 			time = dueAt;
 			due?.fn();
 		}
+
 		time = target;
 	};
 
@@ -50,6 +58,7 @@ const createFakeClock = () => {
 const createHarness = () => {
 	const { clock, advance, at } = createFakeClock();
 	const writes: Array<{ payload: string; at: number }> = [];
+
 	const scheduler = createSnapshotScheduler<string, number>({
 		maxIntervalMs: MAX_INTERVAL_MS,
 		debounceMs: DEBOUNCE_MS,
@@ -58,6 +67,7 @@ const createHarness = () => {
 			writes.push({ payload, at: at() });
 		},
 	});
+
 	return { scheduler, writes, advance, at };
 };
 
@@ -96,10 +106,12 @@ describe("createSnapshotScheduler", () => {
 		expect(writes.length).toBeGreaterThan(1);
 
 		let previous = start;
+
 		for (const write of writes) {
 			expect(write.at - previous).toBeLessThanOrEqual(
 				MAX_INTERVAL_MS + DEBOUNCE_MS,
 			);
+
 			previous = write.at;
 		}
 	});
@@ -108,10 +120,12 @@ describe("createSnapshotScheduler", () => {
 		const { scheduler, writes, advance } = createHarness();
 
 		scheduler.schedule("a");
+
 		for (let i = 0; i < 5; i++) {
 			advance(100);
 			scheduler.schedule(`b${i}`);
 		}
+
 		advance(DEBOUNCE_MS);
 
 		expect(writes.at(-1)?.payload).toBe("b4");

@@ -38,8 +38,9 @@ for (let y = 2; y < TILE - 2; y++) {
 	for (let x = 2; x < TILE - 2; x++) {
 		const l = luminance(x, y);
 
-		if (l >= MIN_LUMINANCE && isPeak(x, y, l))
+		if (l >= MIN_LUMINANCE && isPeak(x, y, l)) {
 			found.push([x, y, Math.round(l)]);
+		}
 	}
 }
 

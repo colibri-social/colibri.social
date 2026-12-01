@@ -69,38 +69,48 @@ export type LinkPreviewChoice = "space" | "on" | "off";
 
 const linkPreviewChoiceOf = (
 	view: ChannelView | undefined,
-): LinkPreviewChoice =>
-	view?.linkEmbeds === undefined ? "space" : view.linkEmbeds ? "on" : "off";
+): LinkPreviewChoice => {
+	return view?.linkEmbeds === undefined
+		? "space"
+		: view.linkEmbeds
+			? "on"
+			: "off";
+};
 
 const linkPreviewChange = (
 	choice: LinkPreviewChoice,
-): Pick<UpdateChannelInput, "linkEmbeds" | "removeLinkEmbeds"> =>
-	choice === "space"
+): Pick<UpdateChannelInput, "linkEmbeds" | "removeLinkEmbeds"> => {
+	return choice === "space"
 		? { removeLinkEmbeds: true }
 		: { linkEmbeds: choice === "on" };
+};
 
 const NO_AUDIENCE: Audience = { roles: [], members: [] };
 
-const channelLabel = (view: ChannelView) =>
-	isVoiceChannel(view) ? view.name : `#${view.name}`;
+const channelLabel = (view: ChannelView) => {
+	return isVoiceChannel(view) ? view.name : `#${view.name}`;
+};
 
-const overridesOf = (view: ChannelView | undefined): PermissionOverride[] =>
-	(view?.permissionOverrides ?? []).map((override) => ({ ...override }));
+const overridesOf = (view: ChannelView | undefined): PermissionOverride[] => {
+	return (view?.permissionOverrides ?? []).map((override) => ({ ...override }));
+};
 
 export const privateOverrides = (
 	defaultRole: string,
 	audience: Audience,
-): PermissionOverride[] => [
-	{ role: defaultRole, allow: [], deny: ["channel.view"] },
-	...audience.roles
-		.filter((role) => role !== defaultRole)
-		.map((role) => ({ role, allow: ["channel.view"], deny: [] })),
-	...audience.members.map((member) => ({
-		member: member as Did,
-		allow: ["channel.view"],
-		deny: [],
-	})),
-];
+): PermissionOverride[] => {
+	return [
+		{ role: defaultRole, allow: [], deny: ["channel.view"] },
+		...audience.roles
+			.filter((role) => role !== defaultRole)
+			.map((role) => ({ role, allow: ["channel.view"], deny: [] })),
+		...audience.members.map((member) => ({
+			member: member as Did,
+			allow: ["channel.view"],
+			deny: [],
+		})),
+	];
+};
 
 export const adminChannel = defineContract({
 	id: "adminChannel",
@@ -110,24 +120,46 @@ export const adminChannel = defineContract({
 		const { data, community, can } = admin;
 		const target = parseEntryId(args.id);
 		const creating = target.creating;
+
 		const space = createMemo(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
+
 		const channel = createMemo(() =>
 			target.creating ? undefined : space()?.channelBySlug(target.key ?? ""),
 		);
+
 		const categories = createMemo(() => space()?.categories.value() ?? []);
-		const loading = () =>
-			data.communities.loading() || !!space()?.channels.loading();
-		const unavailable = () =>
-			!loading() && (!community() || (!creating && !channel()));
-		const canEdit = () => can("channel.update");
-		const canDelete = () => can("channel.delete");
-		const allowed = () =>
-			creating ? can("channel.create") : canEdit() || canDelete();
-		const isOwner = () => !!community()?.viewer.isOwner;
-		const developerMode = () => data.controls().developerMode;
+
+		const loading = () => {
+			return data.communities.loading() || !!space()?.channels.loading();
+		};
+
+		const unavailable = () => {
+			return !loading() && (!community() || (!creating && !channel()));
+		};
+
+		const canEdit = () => {
+			return can("channel.update");
+		};
+
+		const canDelete = () => {
+			return can("channel.delete");
+		};
+
+		const allowed = () => {
+			return creating ? can("channel.create") : canEdit() || canDelete();
+		};
+
+		const isOwner = () => {
+			return !!community()?.viewer.isOwner;
+		};
+
+		const developerMode = () => {
+			return data.controls().developerMode;
+		};
 
 		const [step, setStep] = createSignal<1 | 2>(1);
 		const [kind, setKind] = createSignal<ChannelKind>("text");
@@ -135,8 +167,10 @@ export const adminChannel = defineContract({
 		const [description, setDescription] = createSignal("");
 		const [category, setCategory] = createSignal(NO_CATEGORY);
 		const [restricted, setRestricted] = createSignal(false);
+
 		const [linkPreviews, setLinkPreviews] =
 			createSignal<LinkPreviewChoice>("space");
+
 		const [visible, setVisible] = createSignal<Audience>(NO_AUDIENCE);
 		const [overrides, setOverrides] = createSignal<PermissionOverride[]>([]);
 		const [categoryOpen, setCategoryOpen] = createSignal(false);
@@ -158,76 +192,116 @@ export const adminChannel = defineContract({
 		};
 
 		let seeded = false;
+
 		createEffect(() => {
 			if (seeded) return;
+
 			if (creating) {
 				if (space()?.categories.loading()) return;
+
 				const preset = categories().find(
 					(entry) => entry.rkey === target.category,
 				);
+
 				setCategory(preset?.rkey ?? NO_CATEGORY);
 				seeded = true;
+
 				return;
 			}
+
 			const view = channel();
+
 			if (!view) return;
+
 			seedFrom(view);
 			seeded = true;
 		});
 
 		const isVoice = () => {
 			const view = channel();
+
 			return !!view && isVoiceChannel(view);
 		};
+
 		const options = createAudienceOptions(community, space);
 		const targets = createOverrideTargets(community, space);
-		const canOverride = () => can("role.manage");
-		const canRestrict = () => canOverride() && !!targets.defaultRole();
 
-		const trimmedName = () => name().trim();
-		const nameError = () =>
-			attempted() && !trimmedName() ? "Give the channel a name." : undefined;
-		const categoryName = () =>
-			categories().find((entry) => entry.rkey === category())?.name ??
-			"No category";
+		const canOverride = () => {
+			return can("role.manage");
+		};
+
+		const canRestrict = () => {
+			return canOverride() && !!targets.defaultRole();
+		};
+
+		const trimmedName = () => {
+			return name().trim();
+		};
+
+		const nameError = () => {
+			return attempted() && !trimmedName()
+				? "Give the channel a name."
+				: undefined;
+		};
+
+		const categoryName = () => {
+			return (
+				categories().find((entry) => entry.rkey === category())?.name ??
+				"No category"
+			);
+		};
 
 		const changes = (): Omit<UpdateChannelInput, "channel"> => {
 			const view = channel();
+
 			if (!view) return {};
+
 			const patch: Omit<UpdateChannelInput, "channel"> = {};
+
 			if (trimmedName() !== view.name) patch.name = trimmedName();
+
 			if (description() !== (view.description ?? "")) {
 				patch.description = description();
 			}
+
 			if (category() && category() !== (view.category ?? NO_CATEGORY)) {
 				patch.category = category();
 			}
+
 			if (linkPreviews() !== linkPreviewChoiceOf(view)) {
 				Object.assign(patch, linkPreviewChange(linkPreviews()));
 			}
+
 			if (!sameOverrides(overrides(), overridesOf(view))) {
 				patch.permissionOverrides = cleanOverrides(overrides());
 			}
+
 			return patch;
 		};
 
 		const dirty = createMemo(() => {
 			if (creating) return !!trimmedName() || restricted();
+
 			const view = channel();
+
 			if (!view) return false;
+
 			return Object.keys(changes()).length > 0;
 		});
 
-		const depth = () =>
-			stack
-				.mounted()
-				.findIndex(
-					(layer) =>
-						layer.kind === "admin" &&
-						layer.page === "channel" &&
-						layer.space === args.space &&
-						layer.id === args.id,
-				) + 1;
+		const depth = () => {
+			return (
+				stack
+					.mounted()
+					.findIndex(
+						(layer) =>
+							layer.kind === "admin" &&
+							layer.page === "channel" &&
+							layer.space === args.space &&
+							layer.id === args.id,
+					) + 1
+			);
+		};
 
 		onCleanup(
 			stack.setPopGuard({
@@ -238,6 +312,7 @@ export const adminChannel = defineContract({
 				onBlocked: () => setStep(1),
 			}),
 		);
+
 		if (creating) {
 			useUnsavedChanges({
 				depth,
@@ -246,10 +321,13 @@ export const adminChannel = defineContract({
 			});
 		}
 
-		const leave = () => stack.forcePop();
+		const leave = () => {
+			return stack.forcePop();
+		};
 
 		const pickedAudience = () => {
 			const picked = visible();
+
 			return isRestricted(picked)
 				? picked
 				: { roles: [], members: [data.viewer.did] };
@@ -257,26 +335,36 @@ export const adminChannel = defineContract({
 
 		const create = async () => {
 			const current = community();
+
 			if (!current) return;
+
 			const input: CreateChannelInput = {
 				community: current.did,
 				type: kind() === "voice" ? VOICE_TYPE : TEXT_TYPE,
 				name: trimmedName(),
 			};
+
 			if (category()) input.category = category();
+
 			const fallback = targets.defaultRole();
+
 			if (restricted() && fallback) {
 				input.permissionOverrides = privateOverrides(
 					fallback,
 					pickedAudience(),
 				);
 			}
+
 			const created = await data.channels.create(input);
+
 			toast.success(`Created ${channelLabel(created)}`);
+
 			if (isVoiceChannel(created)) {
 				leave();
+
 				return;
 			}
+
 			stack.replaceTop({
 				kind: "chat",
 				space: args.space,
@@ -287,6 +375,7 @@ export const adminChannel = defineContract({
 
 		const run = async (work: () => Promise<void>, failure: string) => {
 			setSaving(true);
+
 			try {
 				await work();
 			} catch {
@@ -298,28 +387,37 @@ export const adminChannel = defineContract({
 
 		const submitDetails = () => {
 			setAttempted(true);
+
 			if (saving() || !trimmedName()) return;
+
 			if (restricted()) {
 				setStep(2);
+
 				return;
 			}
+
 			void run(create, "Couldn't create the channel");
 		};
 
 		const submitAudience = () => {
 			if (saving()) return;
+
 			void run(create, "Couldn't create the channel");
 		};
 
 		const save = () => {
 			setAttempted(true);
+
 			const view = channel();
+
 			if (saving() || !view || !trimmedName() || !dirty()) return;
+
 			void run(async () => {
 				const updated = await data.channels.update({
 					channel: view.space,
 					...changes(),
 				});
+
 				seedFrom(updated);
 				toast.success("Channel settings saved");
 			}, "Couldn't save the channel settings");
@@ -334,9 +432,11 @@ export const adminChannel = defineContract({
 					save,
 					reset: () => {
 						const view = channel();
+
 						if (view) seedFrom(view);
 					},
 				});
+
 		if (!creating) {
 			providePermissionDraft("channel", args.space, args.id ?? "", {
 				overrides,
@@ -351,13 +451,17 @@ export const adminChannel = defineContract({
 
 		const matches = () => {
 			const view = channel();
+
 			return !!view && confirmation() === view.name;
 		};
 
 		const remove = async () => {
 			const view = channel();
+
 			if (!view || !matches() || deleting()) return;
+
 			setDeleting(true);
+
 			try {
 				await data.channels.remove(view);
 				setDeleteOpen(false);
@@ -369,19 +473,27 @@ export const adminChannel = defineContract({
 			}
 		};
 
-		const hasSelection = () => isRestricted(visible());
+		const hasSelection = () => {
+			return isRestricted(visible());
+		};
 
-		const createTitle = () =>
-			step() === 2 ? "Add members and roles" : "Create new channel";
-		const submitLabel = () =>
-			step() === 2
+		const createTitle = () => {
+			return step() === 2 ? "Add members and roles" : "Create new channel";
+		};
+
+		const submitLabel = () => {
+			return step() === 2
 				? hasSelection()
 					? "Create"
 					: "Skip"
 				: restricted()
 					? "Next"
 					: "Create";
-		const submit = () => (step() === 2 ? submitAudience() : submitDetails());
+		};
+
+		const submit = () => {
+			return step() === 2 ? submitAudience() : submitDetails();
+		};
 
 		return {
 			...admin,
@@ -662,6 +774,7 @@ export const adminChannel = defineContract({
 			<AdminDeveloper
 				target={(() => {
 					const view = m.channel();
+
 					return m.developerMode() && view
 						? { copyValue: view.space }
 						: undefined;
@@ -684,6 +797,7 @@ export const adminChannel = defineContract({
 					<ModalContent
 						title={(() => {
 							const view = m.channel();
+
 							return `Delete ${view ? channelLabel(view) : ""}?`;
 						})()}
 						description={

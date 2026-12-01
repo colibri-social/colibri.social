@@ -37,7 +37,11 @@ const PersonName = (props: { person?: ThreadPerson; muted?: boolean }) => {
 		roleColor: props.person?.roleColor,
 		context: "chat",
 	}));
-	const colored = () => !props.muted && !!color();
+
+	const colored = () => {
+		return !props.muted && !!color();
+	};
+
 	return (
 		<span
 			data-author-name=""
@@ -82,8 +86,9 @@ export type ThreadSummaryProps = {
 
 const countFormat = new Intl.NumberFormat("en");
 
-export const formatMessageCount = (count: number) =>
-	count === 1 ? "1 message" : `${countFormat.format(count)} messages`;
+export const formatMessageCount = (count: number) => {
+	return count === 1 ? "1 message" : `${countFormat.format(count)} messages`;
+};
 
 const sizes = {
 	compact: {
@@ -127,36 +132,38 @@ export const TinyAvatar = (
 		class?: string;
 		style?: JSX.CSSProperties;
 	},
-) => (
-	<span
-		aria-hidden="true"
-		data-tiny-avatar=""
-		class={cx(
-			"relative inline-flex shrink-0 overflow-hidden rounded-full bg-accent",
-			props.class,
-		)}
-		style={{
-			...props.style,
-			width: `${props.size}px`,
-			height: `${props.size}px`,
-			"background-color": props.color,
-		}}
-	>
-		<Show when={props.avatarSrc}>
-			{(src) => (
-				<AnimatedImage
-					src={src()}
-					alt=""
-					animated={!isStaticSource(src())}
-					playback="demand"
-					frameSize={props.size}
-					draggable={false}
-					class="absolute inset-0 size-full object-cover"
-				/>
+) => {
+	return (
+		<span
+			aria-hidden="true"
+			data-tiny-avatar=""
+			class={cx(
+				"relative inline-flex shrink-0 overflow-hidden rounded-full bg-accent",
+				props.class,
 			)}
-		</Show>
-	</span>
-);
+			style={{
+				...props.style,
+				width: `${props.size}px`,
+				height: `${props.size}px`,
+				"background-color": props.color,
+			}}
+		>
+			<Show when={props.avatarSrc}>
+				{(src) => (
+					<AnimatedImage
+						src={src()}
+						alt=""
+						animated={!isStaticSource(src())}
+						playback="demand"
+						frameSize={props.size}
+						draggable={false}
+						class="absolute inset-0 size-full object-cover"
+					/>
+				)}
+			</Show>
+		</span>
+	);
+};
 
 export const TypingAvatars = (props: {
 	people: ThreadPerson[];
@@ -164,8 +171,14 @@ export const TypingAvatars = (props: {
 	max?: number;
 	class?: string;
 }) => {
-	const size = () => props.size ?? 20;
-	const shown = () => props.people.slice(0, props.max ?? 3);
+	const size = () => {
+		return props.size ?? 20;
+	};
+
+	const shown = () => {
+		return props.people.slice(0, props.max ?? 3);
+	};
+
 	return (
 		<span
 			aria-hidden="true"
@@ -191,12 +204,29 @@ export const TypingAvatars = (props: {
 };
 
 const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
-	const size = () => sizes[props.size];
-	const typing = () => props.typing ?? [];
-	const tone = () => props.tone ?? "secondary";
-	const mentions = () => props.mentions ?? 0;
-	const read = () => !props.unread && mentions() === 0;
-	const surface = () => surfaces[tone()];
+	const size = () => {
+		return sizes[props.size];
+	};
+
+	const typing = () => {
+		return props.typing ?? [];
+	};
+
+	const tone = () => {
+		return props.tone ?? "secondary";
+	};
+
+	const mentions = () => {
+		return props.mentions ?? 0;
+	};
+
+	const read = () => {
+		return !props.unread && mentions() === 0;
+	};
+
+	const surface = () => {
+		return surfaces[tone()];
+	};
 
 	return (
 		<Card
@@ -376,44 +406,48 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 	);
 };
 
-export const TypingNames = (props: { people: ThreadPerson[] }) => (
-	<Switch fallback={<>Several people are typing...</>}>
-		<Match when={props.people.length === 1}>
-			<PersonName person={props.people[0]} /> is typing...
-		</Match>
-		<Match when={props.people.length === 2}>
-			<PersonName person={props.people[0]} /> and{" "}
-			<PersonName person={props.people[1]} /> are typing...
-		</Match>
-	</Switch>
-);
+export const TypingNames = (props: { people: ThreadPerson[] }) => {
+	return (
+		<Switch fallback={<>Several people are typing...</>}>
+			<Match when={props.people.length === 1}>
+				<PersonName person={props.people[0]} /> is typing...
+			</Match>
+			<Match when={props.people.length === 2}>
+				<PersonName person={props.people[0]} /> and{" "}
+				<PersonName person={props.people[1]} /> are typing...
+			</Match>
+		</Switch>
+	);
+};
 
 export type ThreadCardProps = ThreadSummaryProps;
 
-export const ThreadCard = (props: ThreadCardProps) => (
-	<ThreadSummary {...props} size="compact" />
-);
+export const ThreadCard = (props: ThreadCardProps) => {
+	return <ThreadSummary {...props} size="compact" />;
+};
 
 export type ThreadRowProps = ThreadSummaryProps;
 
-export const ThreadRow = (props: ThreadRowProps) => (
-	<ThreadSummary {...props} size="regular" />
-);
+export const ThreadRow = (props: ThreadRowProps) => {
+	return <ThreadSummary {...props} size="regular" />;
+};
 
 export type NewMessagesDividerProps = {
 	label?: string;
 	class?: string;
 };
 
-export const NewMessagesDivider = (props: NewMessagesDividerProps) => (
-	<div
-		data-new-messages=""
-		class={cx("flex h-5 items-center gap-2 px-4 select-none", props.class)}
-	>
-		<span aria-hidden="true" class="h-px flex-1 bg-primary/50" />
-		<span class="text-xs leading-4 font-semibold text-primary-highlight">
-			{props.label ?? "New messages"}
-		</span>
-		<span aria-hidden="true" class="h-px flex-1 bg-primary/50" />
-	</div>
-);
+export const NewMessagesDivider = (props: NewMessagesDividerProps) => {
+	return (
+		<div
+			data-new-messages=""
+			class={cx("flex h-5 items-center gap-2 px-4 select-none", props.class)}
+		>
+			<span aria-hidden="true" class="h-px flex-1 bg-primary/50" />
+			<span class="text-xs leading-4 font-semibold text-primary-highlight">
+				{props.label ?? "New messages"}
+			</span>
+			<span aria-hidden="true" class="h-px flex-1 bg-primary/50" />
+		</div>
+	);
+};

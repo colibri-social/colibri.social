@@ -15,6 +15,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const NOW = new Date("2026-10-11T12:00:00Z");
@@ -43,14 +44,20 @@ const SelectionDemo = () => {
 	const [selected, setSelected] = createSignal<ReadonlySet<string>>(
 		new Set(["a"]),
 	);
+
 	const [selecting, setSelecting] = createSignal(true);
-	const toggle = (id: string) =>
-		setSelected((current) => {
+
+	const toggle = (id: string) => {
+		return setSelected((current) => {
 			const next = new Set(current);
+
 			if (next.has(id)) next.delete(id);
 			else next.add(id);
+
 			return next;
 		});
+	};
+
 	return (
 		<div class="flex h-dvh flex-col bg-background">
 			<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -99,8 +106,10 @@ export const SelectMessages: Story = {
 		onMove.mockClear();
 		onCancel.mockClear();
 		onOpenSource.mockClear();
+
 		const canvas = within(canvasElement);
 		const toggles = canvas.getAllByRole("button", { name: "Select message" });
+
 		await expect(toggles).toHaveLength(4);
 		await expect(toggles[0]).toHaveAttribute("aria-pressed", "true");
 		await expect(canvas.getByText("1 message selected")).toBeVisible();
@@ -110,24 +119,32 @@ export const SelectMessages: Story = {
 		await userEvent.click(toggles[3] as HTMLElement);
 		await expect(canvas.getByText("2 messages selected")).toBeVisible();
 		await expect(onOpenSource).not.toHaveBeenCalled();
+
 		const frames = canvasElement.querySelectorAll("[data-message-select]");
+
 		for (const frame of frames) {
 			await expect(getComputedStyle(frame).paddingLeft).toBe("40px");
 		}
+
 		await new Promise((resolve) => setTimeout(resolve, 250));
 		await expectNoLayoutIssues(canvasElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Move to" }));
 		await expect(onMove).toHaveBeenCalledOnce();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Cancel selection" }),
 		);
+
 		await expect(onCancel).toHaveBeenCalledOnce();
+
 		await expect(
 			canvas.queryByRole("button", { name: "Select message" }),
 		).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Moved from general" }),
 		);
+
 		await expect(onOpenSource).toHaveBeenCalledOnce();
 	},
 };
@@ -140,10 +157,13 @@ export const BarWithNothingSelected: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("0 messages selected")).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: "Move to" }),
 		).toBeDisabled();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -158,6 +178,7 @@ export const LongMovedFromName: Story = {
 		await expect(
 			within(canvasElement).getByText(/^Moved from a-channel/),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

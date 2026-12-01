@@ -9,12 +9,15 @@ const HOLD_DELAY_MS = 400;
 const HOLD_SLOP = 10;
 const HOLD_DRAG_DISTANCE = 4;
 
-const isHoldPointer = (pointerType: string) =>
-	pointerType === "touch" || pointerType === "pen";
+const isHoldPointer = (pointerType: string) => {
+	return pointerType === "touch" || pointerType === "pen";
+};
 
 export const createHoldSensor = (id: Id = "hold-sensor") => {
 	const context = useDragDropContext();
+
 	if (!context) throw new Error("createHoldSensor needs a DragDropProvider");
+
 	const [
 		state,
 		{
@@ -27,6 +30,7 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 			dragEnd,
 		},
 	] = context;
+
 	const haptics = useHaptics();
 
 	const origin: Coordinates = { x: 0, y: 0 };
@@ -36,9 +40,13 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 	let dragging = false;
 	let holding = false;
 
-	const isActive = () => state.active.sensorId === id;
+	const isActive = () => {
+		return state.active.sensorId === id;
+	};
 
-	const clearSelection = () => window.getSelection()?.removeAllRanges();
+	const clearSelection = () => {
+		return window.getSelection()?.removeAllRanges();
+	};
 
 	const blockTouchScroll = (event: TouchEvent) => {
 		if (armed) event.preventDefault();
@@ -53,6 +61,7 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 
 	const unlisten = () => {
 		if (holdTimer) clearTimeout(holdTimer);
+
 		holdTimer = undefined;
 		document.removeEventListener("pointermove", onMove);
 		document.removeEventListener("pointerup", onUp);
@@ -73,6 +82,7 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 	const begin = () => {
 		if (state.active.sensor || draggableId === null) return;
 		if (!state.sensors[id]) return;
+
 		dragging = true;
 		sensorStart(id, { ...origin });
 		dragStart(draggableId);
@@ -82,6 +92,7 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 
 	const attach = (event: PointerEvent, target: Id) => {
 		if (event.button !== 0 || state.active.sensor) return;
+
 		draggableId = target;
 		origin.x = event.clientX;
 		origin.y = event.clientY;
@@ -89,14 +100,17 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 		dragging = false;
 		holding = isHoldPointer(event.pointerType);
 		listen();
+
 		if (holding) {
 			holdTimer = setTimeout(() => {
 				holdTimer = undefined;
 				armed = true;
 				haptics.impact("medium");
+
 				document.addEventListener("touchmove", blockTouchScroll, {
 					passive: false,
 				});
+
 				begin();
 			}, HOLD_DELAY_MS);
 		}
@@ -105,18 +119,23 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 	const onMove = (event: PointerEvent) => {
 		const point = { x: event.clientX, y: event.clientY };
 		const distance = Math.hypot(point.x - origin.x, point.y - origin.y);
+
 		if (!dragging) {
 			if (holding) {
 				if (!armed) {
 					if (distance > HOLD_SLOP) reset();
+
 					return;
 				}
+
 				if (distance < HOLD_DRAG_DISTANCE) return;
 			} else if (distance < POINTER_ACTIVATION_DISTANCE) {
 				return;
 			}
+
 			begin();
 		}
+
 		if (isActive()) {
 			event.preventDefault();
 			sensorMove(point);
@@ -125,15 +144,22 @@ export const createHoldSensor = (id: Id = "hold-sensor") => {
 
 	const finish = () => {
 		const wasActive = dragging && isActive();
+
 		reset();
+
 		if (wasActive) {
 			dragEnd();
 			sensorEnd();
 		}
 	};
 
-	const onUp = () => finish();
-	const onCancel = () => finish();
+	const onUp = () => {
+		return finish();
+	};
+
+	const onCancel = () => {
+		return finish();
+	};
 
 	onMount(() => {
 		addSensor({ id, activators: { pointerdown: attach } });

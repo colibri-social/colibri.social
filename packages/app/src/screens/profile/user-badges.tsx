@@ -8,12 +8,15 @@ import { type BadgeProfile, useBadges } from "../../data/badges";
 
 export const SecondaryBadges = (props: { profile: BadgeProfile }) => {
 	const badges = useBadges();
+
 	const secondary = () => {
 		const primary = badges.primary(props.profile);
+
 		return badges
 			.all(props.profile)
 			.filter((entry) => entry.identifier !== primary?.identifier);
 	};
+
 	return (
 		<Show when={secondary().length > 0}>
 			<span data-secondary-badges="" class="flex shrink-0 items-center gap-1">
@@ -32,6 +35,7 @@ export const PrimaryBadge = (props: {
 	withoutBot?: boolean;
 }) => {
 	const badges = useBadges();
+
 	return (
 		<Show
 			when={badges.primary(props.profile, { withoutBot: props.withoutBot })}

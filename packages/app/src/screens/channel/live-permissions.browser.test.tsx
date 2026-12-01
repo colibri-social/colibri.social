@@ -45,10 +45,12 @@ const mount = async (path = GENERAL, did = HQ) => {
 
 	const base = createMockSource({ live: false });
 	const listeners = new Set<(event: LiveEvent) => void>();
+
 	const source = {
 		...base,
 		subscribe: (listener: (event: LiveEvent) => void) => {
 			listeners.add(listener);
+
 			const release = base.subscribe(listener);
 
 			return () => {
@@ -57,11 +59,13 @@ const mount = async (path = GENERAL, did = HQ) => {
 			};
 		},
 	};
+
 	const store = createDataStore(source);
 
 	host = document.createElement("div");
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(host);
+
 	stop = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -78,6 +82,7 @@ const mount = async (path = GENERAL, did = HQ) => {
 	const community = store.communities
 		.value()
 		?.find((entry) => entry.did === did);
+
 	if (!community) throw new Error("space missing");
 
 	const emit = (event: LiveEvent) => {
@@ -87,19 +92,29 @@ const mount = async (path = GENERAL, did = HQ) => {
 	return { root: host, space: store.space(community), emit };
 };
 
-const chat = (root: HTMLElement) =>
-	root.querySelector<HTMLElement>('[data-pane-index="1"]') as HTMLElement;
+const chat = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>(
+		'[data-pane-index="1"]',
+	) as HTMLElement;
+};
 
-const reactionButton = (root: HTMLElement) =>
-	chat(root)?.querySelector<HTMLButtonElement>(
+const reactionButton = (root: HTMLElement) => {
+	return chat(root)?.querySelector<HTMLButtonElement>(
 		"[data-reaction-bar] [data-reaction]",
 	);
+};
 
-const addReaction = (root: HTMLElement) =>
-	chat(root)?.querySelector("[data-reaction-bar] [aria-label='Add reaction']");
+const addReaction = (root: HTMLElement) => {
+	return chat(root)?.querySelector(
+		"[data-reaction-bar] [aria-label='Add reaction']",
+	);
+};
 
-const editable = (root: HTMLElement) =>
-	chat(root)?.querySelector<HTMLElement>("[data-composer] [contenteditable]");
+const editable = (root: HTMLElement) => {
+	return chat(root)?.querySelector<HTMLElement>(
+		"[data-composer] [contenteditable]",
+	);
+};
 
 describe("live channel permissions", () => {
 	it("locks the composer when a channel update takes posting away and keeps the draft", async () => {
@@ -114,6 +129,7 @@ describe("live channel permissions", () => {
 		await until(() => input.textContent?.includes("half a thought") ?? false);
 
 		const view = space.channelBySlug("general");
+
 		if (!view) throw new Error("general missing");
 
 		emit({
@@ -143,6 +159,7 @@ describe("live channel permissions", () => {
 		});
 
 		await until(() => !!editable(root));
+
 		await until(
 			() => editable(root)?.textContent?.includes("half a thought") ?? false,
 		);
@@ -157,6 +174,7 @@ describe("live channel permissions", () => {
 		expect(addReaction(root)).toBeTruthy();
 
 		const view = space.channelBySlug("prompts");
+
 		if (!view) throw new Error("prompts missing");
 
 		emit({

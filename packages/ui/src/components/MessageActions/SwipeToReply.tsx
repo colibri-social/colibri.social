@@ -27,11 +27,27 @@ export const SwipeToReply = (props: SwipeToReplyProps) => {
 	const [offset, setOffset] = createSignal(0);
 	const [active, setActive] = createSignal(false);
 	const [band, setBand] = createSignal<RevealBand>({ top: 0, height: 0 });
-	const threshold = () => props.threshold ?? REPLY_SWIPE_THRESHOLD;
-	const maxDrag = () => props.maxDrag ?? MAX_REPLY_DRAG;
-	const enabled = () => props.enabled ?? true;
-	const progress = () => Math.min(1, Math.abs(offset()) / threshold());
-	const exposed = () => Math.max(0, -offset());
+
+	const threshold = () => {
+		return props.threshold ?? REPLY_SWIPE_THRESHOLD;
+	};
+
+	const maxDrag = () => {
+		return props.maxDrag ?? MAX_REPLY_DRAG;
+	};
+
+	const enabled = () => {
+		return props.enabled ?? true;
+	};
+
+	const progress = () => {
+		return Math.min(1, Math.abs(offset()) / threshold());
+	};
+
+	const exposed = () => {
+		return Math.max(0, -offset());
+	};
+
 	let arrow: HTMLSpanElement | undefined;
 	let content: HTMLDivElement | undefined;
 	let crossed = false;
@@ -41,15 +57,19 @@ export const SwipeToReply = (props: SwipeToReplyProps) => {
 
 	const settle = () => {
 		const from = offset();
+
 		crossed = false;
 		spring?.stop();
+
 		spring = animateSpring({
 			from,
 			to: 0,
 			config: springs.toggle,
 			onUpdate: (value) => setOffset(Math.min(0, Math.round(value))),
 		});
+
 		const handle = spring;
+
 		void handle.finished.then(() => {
 			if (spring === handle) setActive(false);
 		});
@@ -58,21 +78,29 @@ export const SwipeToReply = (props: SwipeToReplyProps) => {
 	const move = (dx: number | null) => {
 		if (dx === null) {
 			settle();
+
 			return;
 		}
+
 		spring?.stop();
+
 		const next = Math.min(0, Math.round(Math.max(dx, -maxDrag())));
+
 		batch(() => {
 			if (!active() && content) {
 				setBand({ top: content.offsetTop, height: content.offsetHeight });
 			}
+
 			setActive(true);
 			setOffset(next);
 		});
+
 		const past = Math.abs(next) >= threshold();
+
 		if (past && !crossed) {
 			crossed = true;
 			haptics.impact("light");
+
 			if (arrow) void playIconEffect(arrow);
 		} else if (!past && crossed) {
 			crossed = false;
@@ -124,6 +152,7 @@ export const SwipeToReply = (props: SwipeToReplyProps) => {
 			<div
 				ref={(element) => {
 					content = element;
+
 					createSwipe(element, {
 						enabled,
 						threshold: threshold(),

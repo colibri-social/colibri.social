@@ -12,21 +12,25 @@ import {
 export const createWindowState = (mode: () => ChromeMode) => {
 	const [maximized, setMaximized] = createSignal(false);
 	const [fullscreen, setFullscreen] = createSignal(false);
+
 	const [layout, setLayout] = createSignal<ControlsLayout>(
 		controlsLayoutFrom(null),
 	);
 
-	const apply = (state: WindowState) =>
-		batch(() => {
+	const apply = (state: WindowState) => {
+		return batch(() => {
 			setMaximized(state.maximized);
 			setFullscreen(state.fullscreen);
 		});
+	};
 
 	onMount(() => {
 		if (mode() === "none") return;
+
 		let disposed = false;
 		let width = window.innerWidth;
 		let height = window.innerHeight;
+
 		const closeOverlaysOnResize = () => {
 			if (window.innerWidth === width && window.innerHeight === height) return;
 
@@ -34,27 +38,34 @@ export const createWindowState = (mode: () => ChromeMode) => {
 			height = window.innerHeight;
 			closeAllOverlays();
 		};
-		const refresh = () =>
-			void Promise.all([
+
+		const refresh = () => {
+			return void Promise.all([
 				nativeWindow.isMaximized(),
 				nativeWindow.isFullscreen(),
 			]).then(([isMaximized, isFullscreen]) => {
 				if (disposed) return;
+
 				batch(() => {
 					setMaximized(isMaximized);
 					setFullscreen(isFullscreen);
 				});
 			});
+		};
+
 		const onResize = () => {
 			closeOverlaysOnResize();
 			refresh();
 		};
+
 		refresh();
 		window.addEventListener("resize", onResize);
+
 		void nativeWindow.init().then((info) => {
 			if (disposed) return;
 			if (mode() === "linux") setLayout(controlsLayoutFrom(info.buttonLayout));
 		});
+
 		const unlisten = nativeWindow.listen<WindowState>(
 			WINDOW_STATE_EVENT,
 			(state) => {
@@ -62,6 +73,7 @@ export const createWindowState = (mode: () => ChromeMode) => {
 				apply(state);
 			},
 		);
+
 		onCleanup(() => {
 			disposed = true;
 			window.removeEventListener("resize", onResize);

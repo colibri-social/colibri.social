@@ -8,21 +8,28 @@ import {
 	silentHaptics,
 } from "./haptics";
 
-const fakePlugin = () => ({
-	impactFeedback: vi.fn(async () => ({ status: "ok", data: null })),
-	notificationFeedback: vi.fn(async () => ({ status: "ok", data: null })),
-	selectionFeedback: vi.fn(async () => ({ status: "ok", data: null })),
-});
+const fakePlugin = () => {
+	return {
+		impactFeedback: vi.fn(async () => ({ status: "ok", data: null })),
+		notificationFeedback: vi.fn(async () => ({ status: "ok", data: null })),
+		selectionFeedback: vi.fn(async () => ({ status: "ok", data: null })),
+	};
+};
 
-const fakeBridge = () => ({ perform: vi.fn(), enabled: vi.fn(() => true) });
+const fakeBridge = () => {
+	return { perform: vi.fn(), enabled: vi.fn(() => true) };
+};
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => {
+	return new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 describe("createNativeHaptics", () => {
 	it("maps each method to the plugin's feedback calls", async () => {
 		const plugin = fakePlugin();
 		const load = vi.fn(async () => plugin);
 		const haptics = createNativeHaptics(load);
+
 		haptics.impact("rigid");
 		haptics.notification("warning");
 		haptics.selection();
@@ -35,13 +42,16 @@ describe("createNativeHaptics", () => {
 
 	it("swallows plugin failures", async () => {
 		const plugin = fakePlugin();
+
 		plugin.impactFeedback.mockRejectedValue(new Error("no motor"));
+
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
 		setLogLevel("warn");
 
 		try {
 			const haptics = createNativeHaptics(async () => plugin);
+
 			haptics.impact("light");
 			haptics.impact("light");
 			await flush();
@@ -57,9 +67,11 @@ describe("createAndroidHaptics", () => {
 	it("sends each kind to the Android bridge", () => {
 		const bridge = fakeBridge();
 		const haptics = createAndroidHaptics(bridge);
+
 		haptics.impact("medium");
 		haptics.selection();
 		haptics.notification("error");
+
 		expect(bridge.perform.mock.calls).toEqual([
 			["impact:medium"],
 			["selection"],
@@ -77,6 +89,7 @@ describe("gateHaptics", () => {
 		const bridge = fakeBridge();
 		let allowed = false;
 		const haptics = gateHaptics(createAndroidHaptics(bridge), () => allowed);
+
 		haptics.impact("light");
 		haptics.selection();
 		haptics.notification("success");

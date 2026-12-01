@@ -6,8 +6,13 @@ import {
 } from "./member-permissions";
 import type { RoleView } from "./types";
 
-const role = (rkey: string, position: number, extra: Partial<RoleView> = {}) =>
-	({ rkey, name: rkey, position, ...extra }) as RoleView;
+const role = (
+	rkey: string,
+	position: number,
+	extra: Partial<RoleView> = {},
+) => {
+	return { rkey, name: rkey, position, ...extra } as RoleView;
+};
 
 const roles = [
 	role("owner", 100, { protected: true }),
@@ -36,6 +41,7 @@ describe("member permissions", () => {
 
 	it("lets a moderator act on members below them", () => {
 		const result = memberPermissions(base);
+
 		expect(result.canKick).toBe(true);
 		expect(result.canBan).toBe(true);
 		expect([...result.manageableRoles]).toEqual(["member"]);
@@ -45,6 +51,7 @@ describe("member permissions", () => {
 		expect(memberPermissions({ ...base, targetRoles: ["mod"] }).canBan).toBe(
 			false,
 		);
+
 		expect(
 			memberPermissions({
 				...base,
@@ -60,6 +67,7 @@ describe("member permissions", () => {
 			viewerIsOwner: true,
 			targetDid: base.viewerDid,
 		});
+
 		expect(result.canKick).toBe(false);
 		expect(result.canBan).toBe(false);
 		expect(result.manageableRoles.has("admin")).toBe(true);
@@ -73,6 +81,7 @@ describe("member permissions", () => {
 
 	it("needs the matching permission", () => {
 		const result = memberPermissions({ ...base, viewerPermissions: [] });
+
 		expect(result).toEqual({
 			manageableRoles: new Set(),
 			canKick: false,
@@ -104,6 +113,7 @@ describe("canModerateVoice", () => {
 	it("never applies to an equal or higher rank or to yourself", () => {
 		expect(canModerateVoice({ ...input, targetRoles: ["mod"] })).toBe(false);
 		expect(canModerateVoice({ ...input, targetRoles: ["owner"] })).toBe(false);
+
 		expect(canModerateVoice({ ...input, targetDid: input.viewerDid })).toBe(
 			false,
 		);

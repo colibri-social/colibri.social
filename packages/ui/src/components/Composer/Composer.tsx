@@ -83,7 +83,9 @@ export type ComposerProps = {
 
 const DEFAULT_MAX_LINES = 8;
 
-const keepEditorFocus = (event: Event) => event.preventDefault();
+const keepEditorFocus = (event: Event) => {
+	return event.preventDefault();
+};
 
 const toolButtonClass =
 	"text-muted-foreground not-aria-disabled:hover:text-foreground data-pressed:text-foreground";
@@ -94,46 +96,75 @@ const linkTogglePopClass = cx(
 	"motion-reduce:[&_svg]:transition-none reduced-motion:[&_svg]:transition-none",
 );
 
-const toRichText = (value: RichText | string): RichText =>
-	typeof value === "string" ? { text: value, facets: [] } : value;
+const toRichText = (value: RichText | string): RichText => {
+	return typeof value === "string" ? { text: value, facets: [] } : value;
+};
 
-const textOf = (value: RichText | string | undefined) =>
-	typeof value === "string" ? value : (value?.text ?? "");
+const textOf = (value: RichText | string | undefined) => {
+	return typeof value === "string" ? value : (value?.text ?? "");
+};
 
 const LINK_FEATURE = "social.colibri.beta.richtext.facet#link";
 
-const hasLinkFacet = (value: RichText | undefined) =>
-	!!value?.facets.some((facet) =>
+const hasLinkFacet = (value: RichText | undefined) => {
+	return !!value?.facets.some((facet) =>
 		facet.features.some((feature) => feature.$type === LINK_FEATURE),
 	);
+};
 
-const matches = (value: RichText | string, current: RichText) =>
-	typeof value === "string"
+const matches = (value: RichText | string, current: RichText) => {
+	return typeof value === "string"
 		? value === current.text && current.facets.length === 0
 		: sameRichText(value, current);
+};
 
 export const Composer = (props: ComposerProps) => {
-	const platform = () => props.platform ?? "mobile";
-	const max = () => props.maxLength ?? CHARACTER_LIMIT;
+	const platform = () => {
+		return props.platform ?? "mobile";
+	};
+
+	const max = () => {
+		return props.maxLength ?? CHARACTER_LIMIT;
+	};
+
 	const top = createSlot(() => props.top);
 	const typing = createSlot(() => props.typing);
 	const [editor, setEditor] = createSignal<RichEditorHandle>();
 	const initialText = textOf(props.value ?? props.defaultValue);
-	const current = () => editor()?.getValue();
-	const text = () => current()?.text ?? initialText;
-	const editing = () => props.editing;
+
+	const current = () => {
+		return editor()?.getValue();
+	};
+
+	const text = () => {
+		return current()?.text ?? initialText;
+	};
+
+	const editing = () => {
+		return props.editing;
+	};
+
 	const sendable = (value: RichText) => {
 		if (props.disabled || utf8Length(value.text) > max()) return false;
 		if (value.text.trim().length > 0) return true;
+
 		const edit = editing();
+
 		return edit
 			? !!edit.allowEmpty || !!edit.onEmptySubmit
 			: !!props.hasAttachments;
 	};
-	const canSend = () => sendable(current() ?? { text: text(), facets: [] });
-	const placeholder = () =>
-		props.placeholder ??
-		(props.channelName ? `Message ${props.channelName}` : "Message");
+
+	const canSend = () => {
+		return sendable(current() ?? { text: text(), facets: [] });
+	};
+
+	const placeholder = () => {
+		return (
+			props.placeholder ??
+			(props.channelName ? `Message ${props.channelName}` : "Message")
+		);
+	};
 
 	let sendIcon: AnimatedIconHandle | undefined;
 
@@ -143,6 +174,7 @@ export const Composer = (props: ComposerProps) => {
 			(value) => {
 				const handle = editor();
 				const now = current();
+
 				if (value === undefined || !handle || !now) return;
 				if (!matches(value, now)) handle.setValue(value);
 			},
@@ -157,15 +189,23 @@ export const Composer = (props: ComposerProps) => {
 	createEffect(
 		on([editor, editing], ([handle, edit]) => {
 			if (!handle || edit === editingTarget) return;
+
 			const ready = handle.getJSON() !== undefined;
-			if (edit && !editingTarget)
+
+			if (edit && !editingTarget) {
 				stashedDraft = ready ? handle.getValue() : toRichText(draftSeed);
+			}
+
 			editingTarget = edit;
+
 			if (edit) {
 				if (ready) handle.setValue(edit.value);
+
 				queueMicrotask(() => handle.focus("end"));
+
 				return;
 			}
+
 			handle.setValue(stashedDraft ?? "");
 			stashedDraft = undefined;
 		}),
@@ -174,41 +214,56 @@ export const Composer = (props: ComposerProps) => {
 	const saveEdit = (edit: ComposerEditing, value: RichText) => {
 		if (matches(edit.value, value)) {
 			edit.onCancel();
+
 			return true;
 		}
+
 		if (
 			value.text.trim().length === 0 &&
 			!edit.allowEmpty &&
 			edit.onEmptySubmit
 		) {
 			edit.onEmptySubmit();
+
 			return false;
 		}
+
 		return edit.onSave(value);
 	};
 
 	const send = (value: RichText) => {
 		const edit = editing();
+
 		if (edit) return saveEdit(edit, value);
+
 		const result = props.onSend?.(value);
+
 		if (result !== false) void sendIcon?.play();
+
 		return result;
 	};
 
 	const handleEscape = () => {
 		const edit = editing();
+
 		if (edit) {
 			edit.onCancel();
+
 			return;
 		}
+
 		props.onEscape?.();
 	};
 
-	const linkToggleVisible = () =>
-		props.linkPreviews !== undefined && !editing() && hasLinkFacet(current());
+	const linkToggleVisible = () => {
+		return (
+			props.linkPreviews !== undefined && !editing() && hasLinkFacet(current())
+		);
+	};
 
-	const ringVisible = () =>
-		utf8Length(text()) / max() >= (props.ringThreshold ?? 0.8);
+	const ringVisible = () => {
+		return utf8Length(text()) / max() >= (props.ringThreshold ?? 0.8);
+	};
 
 	return (
 		<div

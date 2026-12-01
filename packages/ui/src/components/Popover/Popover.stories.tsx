@@ -13,6 +13,7 @@ const meta = {
 } satisfies Meta<typeof Popover>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Basic: Story = {
@@ -45,9 +46,12 @@ export const Basic: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Open popover" }),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await waitFor(() => expect(dialog).toBeVisible());
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -79,10 +83,13 @@ export const TriggerToggles: Story = {
 		const canvas = within(canvasElement);
 		const first = canvas.getByRole("button", { name: "First" });
 		const second = canvas.getByRole("button", { name: "Second" });
-		const expanded = () =>
-			[...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
+
+		const expanded = () => {
+			return [...document.querySelectorAll<HTMLElement>('[role="dialog"]')]
 				.filter((dialog) => dialog.hasAttribute("data-expanded"))
 				.map((dialog) => dialog.getAttribute("aria-label"));
+		};
+
 		await userEvent.click(first);
 		await waitFor(() => expect(expanded()).toEqual(["First popover"]));
 		await userEvent.click(first);
@@ -124,9 +131,11 @@ export const ClosesWithAllOverlays: Story = {
 		const dialog = await screen.findByRole("dialog", { name: "Profile" });
 
 		await waitFor(() => expect(dialog).toBeVisible());
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Member options" }),
 		);
+
 		await screen.findByRole("menu");
 		await waitFor(() => expect(dialog).toBeVisible());
 

@@ -34,7 +34,11 @@ export type PopoverProps = ParentProps<{
 export const Popover = (props: PopoverProps) => {
 	const overflowPadding = usePopperOverflowPadding(16);
 	const [innerOpen, setInnerOpen] = createSignal(props.defaultOpen ?? false);
-	const open = () => props.open ?? innerOpen();
+
+	const open = () => {
+		return props.open ?? innerOpen();
+	};
+
 	const setOpen = (next: boolean) => {
 		setInnerOpen(next);
 		props.onOpenChange?.(next);

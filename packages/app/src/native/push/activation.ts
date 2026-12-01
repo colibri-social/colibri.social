@@ -9,15 +9,17 @@ import type { OsActivation } from "../notifications/types";
 
 const NOTIFICATION_LINK_PATH = "/notification";
 
-const text = (value: unknown): string | undefined =>
-	typeof value === "string" && value.length > 0
+const text = (value: unknown): string | undefined => {
+	return typeof value === "string" && value.length > 0
 		? canonicalSpaceUri(value)
 		: undefined;
+};
 
 export const messageRecord = (
 	uri: string | undefined,
 ): { space: string; rkey: string } | undefined => {
 	const record = uri ? parseSpaceRecordUri(uri) : undefined;
+
 	return record ? { space: record.space, rkey: record.rkey } : undefined;
 };
 
@@ -25,24 +27,32 @@ export const parsePushActivation = (
 	data: unknown,
 ): OsActivation | undefined => {
 	if (typeof data !== "object" || data === null) return undefined;
+
 	const fields = data as Record<string, unknown>;
 	const channel = text(fields.channelUri) ?? text(fields.channel);
+
 	if (!channel || !parseSpace(channel) || isThreadSpace(channel)) {
 		return undefined;
 	}
+
 	const record = messageRecord(text(fields.messageUri) ?? text(fields.message));
+
 	const thread =
 		text(fields.threadUri) ??
 		text(fields.thread) ??
 		(record && isThreadSpace(record.space) ? record.space : undefined);
+
 	const activation: OsActivation = { channel };
+
 	if (thread && isThreadSpace(thread)) activation.thread = thread;
 	if (record) activation.rkey = record.rkey;
+
 	return activation;
 };
 
-const linkPath = (url: URL) =>
-	url.host ? `/${url.host}${url.pathname}` : url.pathname;
+const linkPath = (url: URL) => {
+	return url.host ? `/${url.host}${url.pathname}` : url.pathname;
+};
 
 export const isNotificationLink = (url: string): boolean => {
 	try {
@@ -56,7 +66,9 @@ export const parseNotificationLink = (
 	url: string,
 ): OsActivation | undefined => {
 	if (!isNotificationLink(url)) return undefined;
+
 	const params = new URL(url).searchParams;
+
 	return parsePushActivation({
 		channelUri: params.get("channel"),
 		threadUri: params.get("thread"),
@@ -68,7 +80,10 @@ export const pushActivations = createActivationBus();
 
 export const openNotificationLink = (url: string): boolean => {
 	if (!isNotificationLink(url)) return false;
+
 	const activation = parseNotificationLink(url);
+
 	if (activation) pushActivations.emit(activation);
+
 	return true;
 };

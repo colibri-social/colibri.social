@@ -36,8 +36,8 @@ export type ThreadMenuActions = DeveloperMenuActions & {
 
 export const threadMenuEntries = (
 	actions: ThreadMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			label: "Notifications",
 			items: [
@@ -133,18 +133,21 @@ export const threadMenuEntries = (
 			],
 		},
 	]);
+};
 
 export type ThreadContextMenuProps = ThreadMenuActions &
 	TargetContextMenuProps & { name: string };
 
-export const ThreadContextMenu = (props: ThreadContextMenuProps) => (
-	<EntryContextMenu
-		label={`${props.name} options`}
-		entries={() => threadMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+export const ThreadContextMenu = (props: ThreadContextMenuProps) => {
+	return (
+		<EntryContextMenu
+			label={`${props.name} options`}
+			entries={() => threadMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};

@@ -10,6 +10,7 @@ import { readStored, writeStored } from "../data/persist";
 
 const configuredUrl = (): string | undefined => {
 	const raw: unknown = import.meta.env.VITE_COLIBRI_APPVIEW_URL;
+
 	return typeof raw === "string"
 		? (normalizeAppViewUrl(raw) ?? undefined)
 		: undefined;
@@ -21,11 +22,13 @@ const chosenUrl = (): string | undefined => {
 	return stored ? (normalizeAppViewUrl(stored) ?? undefined) : undefined;
 };
 
-export const appViewUrl = (): string =>
-	chosenUrl() ?? configuredUrl() ?? DEFAULT_APPVIEW_URL;
+export const appViewUrl = (): string => {
+	return chosenUrl() ?? configuredUrl() ?? DEFAULT_APPVIEW_URL;
+};
 
-export const builtInAppViewUrl = (): string =>
-	configuredUrl() ?? DEFAULT_APPVIEW_URL;
+export const builtInAppViewUrl = (): string => {
+	return configuredUrl() ?? DEFAULT_APPVIEW_URL;
+};
 
 export const chooseAppView = (url: string | undefined) => {
 	const builtIn = new URL(builtInAppViewUrl()).host;
@@ -34,14 +37,17 @@ export const chooseAppView = (url: string | undefined) => {
 	writeStored(DEVICE_KEYS.appView, keep);
 };
 
-export const isDefaultAppView = (url: string = appViewUrl()): boolean =>
-	new URL(url).host === new URL(DEFAULT_APPVIEW_URL).host;
+export const isDefaultAppView = (url: string = appViewUrl()): boolean => {
+	return new URL(url).host === new URL(DEFAULT_APPVIEW_URL).host;
+};
 
-export const appViewDid = (url: string = appViewUrl()): string =>
-	didWebForHost(new URL(url).host);
+export const appViewDid = (url: string = appViewUrl()): string => {
+	return didWebForHost(new URL(url).host);
+};
 
-export const appViewServiceRef = (url: string = appViewUrl()): string =>
-	serviceRefFor(appViewDid(url), APPVIEW_FRAGMENT);
+export const appViewServiceRef = (url: string = appViewUrl()): string => {
+	return serviceRefFor(appViewDid(url), APPVIEW_FRAGMENT);
+};
 
 export const appViewHost = (
 	protocol: "ws" | "http",
@@ -49,8 +55,10 @@ export const appViewHost = (
 ): string => {
 	const parsed = new URL(url);
 	const secure = parsed.protocol === "https:";
+
 	const scheme =
 		protocol === "ws" ? (secure ? "wss" : "ws") : secure ? "https" : "http";
+
 	return `${scheme}://${parsed.host}`;
 };
 

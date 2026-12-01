@@ -122,5 +122,6 @@ export type VoiceConnectionMonitor = {
 export const qualityFor = (latency: number): VoiceConnectionQuality => {
 	if (latency < 150) return "excellent";
 	if (latency < 300) return "good";
+
 	return "poor";
 };

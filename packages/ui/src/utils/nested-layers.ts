@@ -14,13 +14,17 @@ export const NestedLayerContext = createContext<NestedLayers>();
 
 export const createNestedLayers = (): NestedLayers => {
 	const [count, setCount] = createSignal(0);
+
 	return {
 		active: () => count() > 0,
 		register: () => {
 			setCount((value) => value + 1);
+
 			let released = false;
+
 			return () => {
 				if (released) return;
+
 				released = true;
 				setCount((value) => Math.max(0, value - 1));
 			};
@@ -28,12 +32,17 @@ export const createNestedLayers = (): NestedLayers => {
 	};
 };
 
-export const useParentLayers = () => useContext(NestedLayerContext);
+export const useParentLayers = () => {
+	return useContext(NestedLayerContext);
+};
 
 export const NESTED_LAYER_ATTR = "data-nested-layer";
 
-export const isInsideNestedLayer = (target: EventTarget | null) =>
-	target instanceof Element && !!target.closest(`[${NESTED_LAYER_ATTR}]`);
+export const isInsideNestedLayer = (target: EventTarget | null) => {
+	return (
+		target instanceof Element && !!target.closest(`[${NESTED_LAYER_ATTR}]`)
+	);
+};
 
 export const topLayerAttrs = {
 	[NESTED_LAYER_ATTR]: "",
@@ -46,8 +55,9 @@ export const revealAncestors = (element: HTMLElement) => {
 		node && node !== document.body;
 		node = node.parentElement
 	) {
-		if (node.getAttribute("aria-hidden") === "true")
+		if (node.getAttribute("aria-hidden") === "true") {
 			node.removeAttribute("aria-hidden");
+		}
 	}
 };
 

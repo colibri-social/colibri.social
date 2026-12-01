@@ -13,6 +13,7 @@ describe("autoscrollSpeed", () => {
 	it("speeds up the deeper the pointer sits in an edge zone", () => {
 		const shallow = autoscrollSpeed(780 - 40, edges);
 		const deep = autoscrollSpeed(790, edges);
+
 		expect(shallow).toBeGreaterThan(0);
 		expect(deep).toBeGreaterThan(shallow);
 		expect(autoscrollSpeed(20, edges)).toBeLessThan(0);
@@ -33,6 +34,7 @@ describe("rubberBand", () => {
 	it("resists more the further it is pulled", () => {
 		const near = rubberBand(20, 120);
 		const far = rubberBand(200, 120);
+
 		expect(near).toBeLessThan(20);
 		expect(far).toBeLessThan(120);
 		expect(far - near).toBeLessThan(180);

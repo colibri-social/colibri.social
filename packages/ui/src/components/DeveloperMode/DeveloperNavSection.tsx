@@ -19,8 +19,11 @@ export type DeveloperNavSectionProps = {
 
 export const DeveloperNavSection = (props: DeveloperNavSectionProps) => {
 	const { copied, copy } = createCopied();
-	const explorerHref = () =>
-		props.explorerHref ?? recordExplorerHref(props.copyValue);
+
+	const explorerHref = () => {
+		return props.explorerHref ?? recordExplorerHref(props.copyValue);
+	};
+
 	return (
 		<SidebarNavSection label="Developer mode" class={props.class}>
 			<SidebarNavItem

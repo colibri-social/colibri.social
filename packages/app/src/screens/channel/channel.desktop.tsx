@@ -13,7 +13,11 @@ export default channel.view({
 	render: ({ slots: s, model: m }) => {
 		const placement = usePlacement();
 		const shell = useOptionalDesktopShell();
-		const ownsHeader = () => placement === "main" && !shell?.fullThread();
+
+		const ownsHeader = () => {
+			return placement === "main" && !shell?.fullThread();
+		};
+
 		return (
 			<div
 				data-channel-view="desktop"

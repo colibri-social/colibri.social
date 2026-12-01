@@ -87,8 +87,9 @@ const tileMediaClass = (loaded: boolean) => {
 	);
 };
 
-const ratioOf = (gif: Gif) =>
-	gif.width > 0 && gif.height > 0 ? gif.height / gif.width : 1;
+const ratioOf = (gif: Gif) => {
+	return gif.width > 0 && gif.height > 0 ? gif.height / gif.width : 1;
+};
 
 export type MasonryPlacement<T> = {
 	item: T;
@@ -104,20 +105,27 @@ export const masonryLayout = <T,>(
 ) => {
 	const heights = new Array<number>(count).fill(0);
 	const counts = new Array<number>(count).fill(0);
+
 	const placements: MasonryPlacement<T>[] = items.map((item) => {
 		let shortest = 0;
-		for (let index = 1; index < count; index++)
+
+		for (let index = 1; index < count; index++) {
 			if (heights[index] < heights[shortest] - 0.001) shortest = index;
+		}
+
 		const placement = {
 			item,
 			column: shortest,
 			offset: heights[shortest],
 			before: counts[shortest],
 		};
+
 		heights[shortest] += ratio(item);
 		counts[shortest] += 1;
+
 		return placement;
 	});
+
 	return { placements, heights, counts };
 };
 
@@ -127,8 +135,11 @@ export const masonryColumns = <T,>(
 	count = COLUMNS,
 ) => {
 	const columns: T[][] = Array.from({ length: count }, () => []);
-	for (const placement of masonryLayout(items, ratio, count).placements)
+
+	for (const placement of masonryLayout(items, ratio, count).placements) {
 		columns[placement.column].push(placement.item);
+	}
+
 	return columns;
 };
 
@@ -137,41 +148,60 @@ const COLUMN_WIDTH = `((100cqw - ${(COLUMNS - 1) * MASONRY_GAP_PX}px) / ${COLUMN
 
 const moveFocusInMasonry = (event: KeyboardEvent) => {
 	const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+
 	if (!keys.includes(event.key)) return;
+
 	const current = (event.target as HTMLElement).closest<HTMLElement>(
 		"[data-gif-pick]",
 	);
+
 	const root = event.currentTarget as HTMLElement;
+
 	if (!current) return;
+
 	const tiles = Array.from(
 		root.querySelectorAll<HTMLElement>("[data-gif-pick]"),
 	);
+
 	const from = current.getBoundingClientRect();
 	const centerX = from.left + from.width / 2;
 	const centerY = from.top + from.height / 2;
 	let best: HTMLElement | undefined;
 	let bestScore = Number.POSITIVE_INFINITY;
+
 	for (const tile of tiles) {
 		if (tile === current) continue;
+
 		const box = tile.getBoundingClientRect();
 		const x = box.left + box.width / 2;
 		const y = box.top + box.height / 2;
 		const sameColumn = Math.abs(x - centerX) < from.width / 2;
 		let score = Number.POSITIVE_INFINITY;
-		if (event.key === "ArrowDown" && sameColumn && y > centerY)
+
+		if (event.key === "ArrowDown" && sameColumn && y > centerY) {
 			score = y - centerY;
-		if (event.key === "ArrowUp" && sameColumn && y < centerY)
+		}
+
+		if (event.key === "ArrowUp" && sameColumn && y < centerY) {
 			score = centerY - y;
-		if (event.key === "ArrowRight" && x > centerX + from.width / 2)
+		}
+
+		if (event.key === "ArrowRight" && x > centerX + from.width / 2) {
 			score = Math.abs(y - centerY) + (x - centerX) * 0.01;
-		if (event.key === "ArrowLeft" && x < centerX - from.width / 2)
+		}
+
+		if (event.key === "ArrowLeft" && x < centerX - from.width / 2) {
 			score = Math.abs(y - centerY) + (centerX - x) * 0.01;
+		}
+
 		if (score < bestScore) {
 			bestScore = score;
 			best = tile;
 		}
 	}
+
 	if (!best) return;
+
 	event.preventDefault();
 	best.focus();
 	best.scrollIntoView({ block: "nearest" });
@@ -185,17 +215,23 @@ type Feed = {
 	started: boolean;
 };
 
-const emptyFeed = (): Feed => ({
-	gifs: [],
-	loading: false,
-	failed: false,
-	started: false,
-});
+const emptyFeed = (): Feed => {
+	return {
+		gifs: [],
+		loading: false,
+		failed: false,
+		started: false,
+	};
+};
 
 export const GifPicker = (props: GifPickerProps) => {
 	const haptics = useHaptics();
 	const attribution = createSlot(() => props.attribution);
-	const platform = () => props.platform ?? "desktop";
+
+	const platform = () => {
+		return props.platform ?? "desktop";
+	};
+
 	const [tab, setTab] = createSignal<GifTab>("trending");
 	const [rawQuery, setRawQuery] = createSignal("");
 	const [query, setQuery] = createSignal("");
@@ -214,6 +250,7 @@ export const GifPicker = (props: GifPickerProps) => {
 			(entries) => {
 				for (const entry of entries) {
 					if (!entry.isIntersecting) continue;
+
 					revealers.get(entry.target)?.();
 					tileObserver?.unobserve(entry.target);
 					revealers.delete(entry.target);
@@ -221,8 +258,10 @@ export const GifPicker = (props: GifPickerProps) => {
 			},
 			{ root: scroller, rootMargin: `${PREFETCH_MARGIN} 0px` },
 		);
+
 		revealers.set(element, reveal);
 		tileObserver.observe(element);
+
 		onCleanup(() => {
 			tileObserver?.unobserve(element);
 			revealers.delete(element);
@@ -232,11 +271,15 @@ export const GifPicker = (props: GifPickerProps) => {
 	createEffect(
 		on(rawQuery, (raw) => {
 			const next = raw.trim();
+
 			if (!next) {
 				setQuery("");
+
 				return;
 			}
+
 			const timer = setTimeout(() => setQuery(next), props.debounce ?? 300);
+
 			onCleanup(() => clearTimeout(timer));
 		}),
 	);
@@ -247,6 +290,7 @@ export const GifPicker = (props: GifPickerProps) => {
 
 	const fetchPage = (cursor?: string) => {
 		const search = query();
+
 		return search
 			? props.source.search(search, cursor)
 			: props.source.trending(cursor);
@@ -254,11 +298,15 @@ export const GifPicker = (props: GifPickerProps) => {
 
 	const loadFirst = () => {
 		const token = ++generation;
+
 		setFeed({ ...emptyFeed(), loading: true, started: true });
+
 		if (scroller) scroller.scrollTop = 0;
+
 		fetchPage().then(
 			(page) => {
 				if (token !== generation) return;
+
 				setFeed({
 					gifs: page.gifs,
 					cursor: page.cursor,
@@ -269,6 +317,7 @@ export const GifPicker = (props: GifPickerProps) => {
 			},
 			() => {
 				if (token !== generation) return;
+
 				setFeed({ ...emptyFeed(), failed: true, started: true });
 			},
 		);
@@ -276,13 +325,19 @@ export const GifPicker = (props: GifPickerProps) => {
 
 	const loadMore = () => {
 		const current = feed();
+
 		if (current.loading || current.failed || !current.cursor) return;
+
 		const token = generation;
+
 		setFeed({ ...current, loading: true });
+
 		fetchPage(current.cursor).then(
 			(page) => {
 				if (token !== generation) return;
+
 				const seen = new Set(feed().gifs.map((gif) => gif.id));
+
 				setFeed((previous) => ({
 					...previous,
 					gifs: [
@@ -295,6 +350,7 @@ export const GifPicker = (props: GifPickerProps) => {
 			},
 			() => {
 				if (token !== generation) return;
+
 				setFeed((previous) => ({ ...previous, loading: false, failed: true }));
 			},
 		);
@@ -302,6 +358,7 @@ export const GifPicker = (props: GifPickerProps) => {
 
 	const loadCategories = () => {
 		setCategoriesFailed(false);
+
 		props.source.categories().then(
 			(list) => setCategories(list),
 			() => setCategoriesFailed(true),
@@ -312,18 +369,23 @@ export const GifPicker = (props: GifPickerProps) => {
 		on([mode, query], ([current]) => {
 			if (current === "search" || current === "trending") {
 				loadFirst();
+
 				return;
 			}
+
 			generation++;
+
 			if (current === "categories" && !categories()) loadCategories();
 		}),
 	);
 
-	const isFavorite = (gif: Gif) =>
-		(props.favorites ?? []).some((favorite) => favorite.url === gif.url);
+	const isFavorite = (gif: Gif) => {
+		return (props.favorites ?? []).some((favorite) => favorite.url === gif.url);
+	};
 
 	const toggleFavorite = (gif: Gif) => {
 		const next = !isFavorite(gif);
+
 		props.onToggleFavorite?.(gif, next);
 	};
 
@@ -345,6 +407,7 @@ export const GifPicker = (props: GifPickerProps) => {
 			},
 			{ root: scroller, rootMargin: `0px 0px ${PREFETCH_MARGIN} 0px` },
 		);
+
 		observer.observe(element);
 		onCleanup(() => observer.disconnect());
 	};
@@ -356,8 +419,15 @@ export const GifPicker = (props: GifPickerProps) => {
 	}) => {
 		const [loaded, setLoaded] = createSignal(false);
 		const [near, setNear] = createSignal(false);
-		const favorite = () => isFavorite(tile.gif);
-		const touch = () => platform() === "mobile";
+
+		const favorite = () => {
+			return isFavorite(tile.gif);
+		};
+
+		const touch = () => {
+			return platform() === "mobile";
+		};
+
 		return (
 			<div
 				data-gif-tile={tile.gif.id}
@@ -366,6 +436,7 @@ export const GifPicker = (props: GifPickerProps) => {
 				style={tile.style}
 				ref={(element) => {
 					observeTile(element, () => setNear(true));
+
 					createLongPress(element, {
 						enabled: () => !!props.onToggleFavorite,
 						onLongPress: () => {
@@ -447,14 +518,18 @@ export const GifPicker = (props: GifPickerProps) => {
 
 	const Masonry = (masonry: { gifs: Gif[] }) => {
 		const layout = createMemo(() => masonryLayout(masonry.gifs, ratioOf));
+
 		const height = () => {
 			const { heights, counts } = layout();
+
 			const columns = heights.map(
 				(ratio, column) =>
 					`calc(${COLUMN_WIDTH} * ${ratio} + ${Math.max(0, counts[column] - 1) * MASONRY_GAP_PX}px)`,
 			);
+
 			return `max(${columns.join(", ")})`;
 		};
+
 		return (
 			<div data-gif-masonry="" class="[container-type:inline-size]">
 				<div
@@ -481,121 +556,131 @@ export const GifPicker = (props: GifPickerProps) => {
 		);
 	};
 
-	const MasonrySkeleton = (skeleton: { count?: number }) => (
-		<div class="flex gap-2" data-gif-skeleton="">
-			<For each={COLUMN_INDEXES}>
-				{(column) => (
-					<div class="flex min-w-0 flex-1 flex-col gap-2">
-						<For
-							each={Array.from(
-								{ length: Math.ceil((skeleton.count ?? 6) / COLUMNS) },
-								(_, row) =>
-									SKELETON_RATIOS[
-										(row * COLUMNS + column) % SKELETON_RATIOS.length
-									],
-							)}
+	const MasonrySkeleton = (skeleton: { count?: number }) => {
+		return (
+			<div class="flex gap-2" data-gif-skeleton="">
+				<For each={COLUMN_INDEXES}>
+					{(column) => (
+						<div class="flex min-w-0 flex-1 flex-col gap-2">
+							<For
+								each={Array.from(
+									{ length: Math.ceil((skeleton.count ?? 6) / COLUMNS) },
+									(_, row) =>
+										SKELETON_RATIOS[
+											(row * COLUMNS + column) % SKELETON_RATIOS.length
+										],
+								)}
+							>
+								{(ratio) => (
+									<Skeleton
+										class="w-full rounded-control-sm"
+										style={{ "aspect-ratio": `1 / ${ratio}` }}
+									/>
+								)}
+							</For>
+						</div>
+					)}
+				</For>
+			</div>
+		);
+	};
+
+	const Empty = (empty: { children: JSX.Element }) => {
+		return (
+			<p class="px-6 py-10 text-center text-sm leading-prose text-pretty text-muted-foreground">
+				{empty.children}
+			</p>
+		);
+	};
+
+	const Failed = (failed: { onRetry: () => void }) => {
+		return (
+			<div class="flex flex-col items-center gap-3 px-6 py-10 text-center">
+				<p class="text-sm text-muted-foreground">Couldn’t load GIFs.</p>
+				<Button variant="secondary" onClick={failed.onRetry}>
+					Try again
+				</Button>
+			</div>
+		);
+	};
+
+	const FeedView = (view: { empty: string; header?: JSX.Element }) => {
+		return (
+			<Show
+				when={!(feed().failed && feed().gifs.length === 0)}
+				fallback={<Failed onRetry={loadFirst} />}
+			>
+				<Loadable
+					loading={feed().loading && feed().gifs.length === 0}
+					skeleton={<MasonrySkeleton />}
+					label="Loading GIFs"
+				>
+					<div class="flex flex-col gap-2">
+						{view.header}
+						<Show
+							when={feed().gifs.length > 0}
+							fallback={
+								<Show when={feed().started && !feed().loading}>
+									<Empty>{view.empty}</Empty>
+								</Show>
+							}
 						>
-							{(ratio) => (
-								<Skeleton
-									class="w-full rounded-control-sm"
-									style={{ "aspect-ratio": `1 / ${ratio}` }}
+							<Masonry gifs={feed().gifs} />
+						</Show>
+					</div>
+				</Loadable>
+				<Show when={feed().cursor && !feed().failed}>
+					<div ref={sentinel} class="h-px" aria-hidden="true" />
+				</Show>
+				<Show when={feed().loading && feed().gifs.length > 0}>
+					<div class="pt-2">
+						<MasonrySkeleton count={2} />
+					</div>
+				</Show>
+				<Show when={feed().failed && feed().gifs.length > 0}>
+					<div class="flex justify-center py-3">
+						<Button
+							variant="secondary"
+							onClick={() => {
+								setFeed((previous) => ({ ...previous, failed: false }));
+								loadMore();
+							}}
+						>
+							Load more
+						</Button>
+					</div>
+				</Show>
+			</Show>
+		);
+	};
+
+	const Recents = () => {
+		return (
+			<Show when={(props.recents ?? []).length > 0}>
+				<div class="flex flex-col gap-1.5 pb-1">
+					<span class="px-1 text-xs font-semibold text-muted-foreground">
+						Recent
+					</span>
+					<div class="ring-room flex gap-2 overflow-x-auto [scrollbar-width:none]">
+						<For each={props.recents}>
+							{(gif) => (
+								<Tile
+									gif={gif}
+									class="h-20 shrink-0"
+									style={{
+										"aspect-ratio": `${gif.width} / ${gif.height}`,
+									}}
 								/>
 							)}
 						</For>
 					</div>
-				)}
-			</For>
-		</div>
-	);
-
-	const Empty = (empty: { children: JSX.Element }) => (
-		<p class="px-6 py-10 text-center text-sm leading-prose text-pretty text-muted-foreground">
-			{empty.children}
-		</p>
-	);
-
-	const Failed = (failed: { onRetry: () => void }) => (
-		<div class="flex flex-col items-center gap-3 px-6 py-10 text-center">
-			<p class="text-sm text-muted-foreground">Couldn’t load GIFs.</p>
-			<Button variant="secondary" onClick={failed.onRetry}>
-				Try again
-			</Button>
-		</div>
-	);
-
-	const FeedView = (view: { empty: string; header?: JSX.Element }) => (
-		<Show
-			when={!(feed().failed && feed().gifs.length === 0)}
-			fallback={<Failed onRetry={loadFirst} />}
-		>
-			<Loadable
-				loading={feed().loading && feed().gifs.length === 0}
-				skeleton={<MasonrySkeleton />}
-				label="Loading GIFs"
-			>
-				<div class="flex flex-col gap-2">
-					{view.header}
-					<Show
-						when={feed().gifs.length > 0}
-						fallback={
-							<Show when={feed().started && !feed().loading}>
-								<Empty>{view.empty}</Empty>
-							</Show>
-						}
-					>
-						<Masonry gifs={feed().gifs} />
-					</Show>
-				</div>
-			</Loadable>
-			<Show when={feed().cursor && !feed().failed}>
-				<div ref={sentinel} class="h-px" aria-hidden="true" />
-			</Show>
-			<Show when={feed().loading && feed().gifs.length > 0}>
-				<div class="pt-2">
-					<MasonrySkeleton count={2} />
+					<span class="px-1 pt-1 text-xs font-semibold text-muted-foreground">
+						Trending
+					</span>
 				</div>
 			</Show>
-			<Show when={feed().failed && feed().gifs.length > 0}>
-				<div class="flex justify-center py-3">
-					<Button
-						variant="secondary"
-						onClick={() => {
-							setFeed((previous) => ({ ...previous, failed: false }));
-							loadMore();
-						}}
-					>
-						Load more
-					</Button>
-				</div>
-			</Show>
-		</Show>
-	);
-
-	const Recents = () => (
-		<Show when={(props.recents ?? []).length > 0}>
-			<div class="flex flex-col gap-1.5 pb-1">
-				<span class="px-1 text-xs font-semibold text-muted-foreground">
-					Recent
-				</span>
-				<div class="ring-room flex gap-2 overflow-x-auto [scrollbar-width:none]">
-					<For each={props.recents}>
-						{(gif) => (
-							<Tile
-								gif={gif}
-								class="h-20 shrink-0"
-								style={{
-									"aspect-ratio": `${gif.width} / ${gif.height}`,
-								}}
-							/>
-						)}
-					</For>
-				</div>
-				<span class="px-1 pt-1 text-xs font-semibold text-muted-foreground">
-					Trending
-				</span>
-			</div>
-		</Show>
-	);
+		);
+	};
 
 	return (
 		<div
@@ -615,8 +700,9 @@ export const GifPicker = (props: GifPickerProps) => {
 				value={rawQuery()}
 				onChange={setRawQuery}
 				ref={(element) => {
-					if (props.autofocus && platform() === "desktop")
+					if (props.autofocus && platform() === "desktop") {
 						requestAnimationFrame(() => element.focus());
+					}
 				}}
 				class="shrink-0"
 			/>

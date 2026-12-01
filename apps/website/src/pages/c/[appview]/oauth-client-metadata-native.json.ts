@@ -8,11 +8,14 @@ import { buildScopes } from "@/utils/atproto/scopes";
  */
 
 /** Reject anything that isn't a plausible bare hostname before minting a DID */
-const isLikelyHostname = (host: string): boolean =>
-	/^[a-zA-Z0-9.-]+$/.test(host) &&
-	host.includes(".") &&
-	!host.startsWith(".") &&
-	!host.endsWith(".");
+const isLikelyHostname = (host: string): boolean => {
+	return (
+		/^[a-zA-Z0-9.-]+$/.test(host) &&
+		host.includes(".") &&
+		!host.startsWith(".") &&
+		!host.endsWith(".")
+	);
+};
 
 export const GET: APIRoute = ({ params }) => {
 	const appview = params.appview;

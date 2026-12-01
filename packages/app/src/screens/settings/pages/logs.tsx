@@ -4,6 +4,7 @@ import type { Platform } from "../../../screen/platform";
 
 export default function LogsPage(_props: { platform: Platform }) {
 	const feed = createLogFeed();
+
 	return (
 		<LogsSettings
 			lines={feed.lines()}

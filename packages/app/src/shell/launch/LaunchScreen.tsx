@@ -20,7 +20,9 @@ let endedAt: number | undefined;
 
 const ensureLaunchStyle = () => {
 	if (document.getElementById(LAUNCH_STYLE_ID)) return;
+
 	const style = document.createElement("style");
+
 	style.id = LAUNCH_STYLE_ID;
 	style.textContent = LAUNCH_SCREEN_STYLE;
 	document.head.append(style);
@@ -28,6 +30,7 @@ const ensureLaunchStyle = () => {
 
 const documentLaunchScreen = () => {
 	const node = document.getElementById(LAUNCH_SCREEN_ID);
+
 	return node?.parentNode === document.body ? node : undefined;
 };
 
@@ -37,21 +40,29 @@ export const dismissDocumentLaunchScreen = () => {
 
 const claimLaunchStart = () => {
 	const now = performance.now();
+
 	const lapsed =
 		mounted === 0 && endedAt !== undefined && now - endedAt > RESUME_WINDOW_MS;
+
 	if (startedAt === undefined || lapsed) startedAt = now;
+
 	mounted += 1;
+
 	onCleanup(() => {
 		mounted -= 1;
+
 		if (mounted === 0) endedAt = performance.now();
 	});
+
 	return startedAt;
 };
 
 export const LaunchScreen = () => {
 	ensureLaunchStyle();
+
 	const platform = usePlatform();
 	const since = claimLaunchStart();
+
 	return (
 		<div data-launch-screen="">
 			<Show when={platform() === "desktop"}>

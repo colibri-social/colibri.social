@@ -22,6 +22,7 @@ describe("rail order", () => {
 			"a",
 			"b",
 		]);
+
 		expect(reconcileOrder(["c", "gone", "a"], ["a", "c", "new"])).toEqual([
 			"c",
 			"a",
@@ -50,6 +51,7 @@ describe("rail order", () => {
 	it("shifts each icon by the slots it moves", () => {
 		const actual = ["a", "b", "c", "d"];
 		const target = ["b", "c", "a", "d"];
+
 		expect(shiftOf(target, actual, "a", 56)).toBe(112);
 		expect(shiftOf(target, actual, "b", 56)).toBe(-56);
 		expect(shiftOf(target, actual, "c", 56)).toBe(-56);

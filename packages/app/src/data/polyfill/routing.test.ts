@@ -15,8 +15,9 @@ const CREATE = "com.atproto.space.createRecord";
 const DELEGATE = "com.atproto.space.getDelegationToken";
 const CREATE_SPACE = "com.atproto.space.createSpace";
 
-const status = (mode: string, pdsSupportsSpaces = false) =>
-	json({ mode, pdsSupportsSpaces });
+const status = (mode: string, pdsSupportsSpaces = false) => {
+	return json({ mode, pdsSupportsSpaces });
+};
 
 const created = json({
 	rev: "3kaaaaaaaaaaa",
@@ -25,12 +26,15 @@ const created = json({
 
 const setup = () => {
 	const fake = createFakeSession(VIEWER);
+
 	const transport = createTransport({
 		session: fake.session,
 		appViewDid: APPVIEW,
 	});
+
 	const host = createHostMode({ transport });
 	const hinted: string[] = [];
+
 	const records = createRecords(transport, host, (space) => {
 		hinted.push(space);
 	});
@@ -52,6 +56,7 @@ describe("space record routing", () => {
 		const [call] = fake.callsTo(colibri.polyfill.applyWrites.main.nsid);
 
 		expect(call?.headers.get("atproto-proxy")).toContain(APPVIEW);
+
 		expect(call?.body).toEqual({
 			space: SPACE,
 			writes: [
@@ -63,6 +68,7 @@ describe("space record routing", () => {
 				},
 			],
 		});
+
 		expect(fake.callsTo(CREATE)).toHaveLength(0);
 	});
 
@@ -77,6 +83,7 @@ describe("space record routing", () => {
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
+
 		expect(fake.callsTo(CREATE)).toHaveLength(0);
 	});
 
@@ -91,6 +98,7 @@ describe("space record routing", () => {
 		const [call] = fake.callsTo(CREATE);
 
 		expect(call?.headers.get("atproto-proxy")).toBeNull();
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			0,
 		);
@@ -118,6 +126,7 @@ describe("space record routing", () => {
 		await expect(
 			records.createInSpace(target, { text: "hi" }),
 		).rejects.toThrow();
+
 		expect(hinted).toEqual([]);
 	});
 
@@ -140,6 +149,7 @@ describe("space record routing", () => {
 			colibri.polyfill.getStatus.main.nsid,
 			() => new Promise<Response>((resolve) => (answer = resolve)),
 		);
+
 		fake.on(colibri.polyfill.applyWrites.main.nsid, created);
 
 		const writing = records.createInSpace(target, { text: "hi" });
@@ -149,9 +159,11 @@ describe("space record routing", () => {
 				1,
 			),
 		);
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			0,
 		);
+
 		expect(fake.callsTo(CREATE)).toHaveLength(0);
 
 		answer(await status("polyfill"));
@@ -160,6 +172,7 @@ describe("space record routing", () => {
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
+
 		expect(fake.callsTo(CREATE)).toHaveLength(0);
 	});
 
@@ -171,18 +184,22 @@ describe("space record routing", () => {
 			status("polyfill"),
 			status("native", true),
 		);
+
 		fake.on(
 			colibri.polyfill.applyWrites.main.nsid,
 			xrpcError(400, "RepoNotHosted"),
 		);
+
 		fake.on(CREATE, json({ uri: "at://x", cid: "bafy" }));
 
 		await records.createInSpace(target, { text: "hi" });
 
 		expect(fake.callsTo(colibri.polyfill.getStatus.main.nsid)).toHaveLength(2);
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
+
 		expect(fake.callsTo(CREATE)).toHaveLength(1);
 	});
 
@@ -190,19 +207,23 @@ describe("space record routing", () => {
 		const { fake, records } = setup();
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("migrating", true));
+
 		fake.on(
 			colibri.polyfill.applyWrites.main.nsid,
 			xrpcError(400, "RepoNotHosted"),
 		);
+
 		fake.on(CREATE, json({ uri: "at://x", cid: "bafy" }));
 
 		await records.createInSpace(target, { text: "hi" });
 		await records.createInSpace(target, { text: "again" });
 
 		expect(fake.callsTo(colibri.polyfill.getStatus.main.nsid)).toHaveLength(1);
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
+
 		expect(fake.callsTo(CREATE)).toHaveLength(2);
 	});
 
@@ -220,6 +241,7 @@ describe("space record routing", () => {
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
+
 		expect(fake.callsTo(CREATE)).toHaveLength(0);
 	});
 
@@ -231,12 +253,14 @@ describe("space record routing", () => {
 			status("native", true),
 			status("polyfill"),
 		);
+
 		fake.on(CREATE, xrpcError(501, "MethodNotImplemented"));
 		fake.on(colibri.polyfill.applyWrites.main.nsid, created);
 
 		await records.createInSpace(target, { text: "hi" });
 
 		expect(fake.callsTo(CREATE)).toHaveLength(1);
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
@@ -250,6 +274,7 @@ describe("space record routing", () => {
 			status("native", true),
 			status("polyfill"),
 		);
+
 		fake.on(
 			CREATE,
 			xrpcError(
@@ -258,11 +283,13 @@ describe("space record routing", () => {
 				"No service configured for com.atproto.space.createRecord",
 			),
 		);
+
 		fake.on(colibri.polyfill.applyWrites.main.nsid, created);
 
 		await records.createInSpace(target, { text: "hi" });
 
 		expect(fake.callsTo(colibri.polyfill.getStatus.main.nsid)).toHaveLength(2);
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			1,
 		);
@@ -272,6 +299,7 @@ describe("space record routing", () => {
 		const { fake, records } = setup();
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("polyfill"));
+
 		fake.on(
 			colibri.polyfill.applyWrites.main.nsid,
 			xrpcError(400, "RepoNotHosted"),
@@ -280,6 +308,7 @@ describe("space record routing", () => {
 		await expect(
 			records.createInSpace(target, { text: "hi" }),
 		).rejects.toMatchObject({ context: { unknownCode: "RepoNotHosted" } });
+
 		expect(fake.callsTo(colibri.polyfill.applyWrites.main.nsid)).toHaveLength(
 			2,
 		);
@@ -292,6 +321,7 @@ describe("space record routing", () => {
 			colibri.polyfill.getStatus.main.nsid,
 			xrpcError(500, "InternalServerError"),
 		);
+
 		fake.on(CREATE, json({ uri: "at://x", cid: "bafy" }));
 
 		await records.createInSpace(target, { text: "hi" });
@@ -304,6 +334,7 @@ describe("space record routing", () => {
 		const { fake, records } = setup();
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("polyfill"));
+
 		fake.on(
 			colibri.polyfill.applyWrites.main.nsid,
 			xrpcError(400, "RecordNotFound"),
@@ -327,10 +358,12 @@ describe("space record routing", () => {
 		const uri = `${SPACE}/${VIEWER}/${MESSAGE}/1`;
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("polyfill"));
+
 		fake.on(
 			colibri.polyfill.getRecord.main.nsid,
 			json({ uri, cid: "bafy", value: { a: 1 } }),
 		);
+
 		fake.on(
 			colibri.polyfill.listRecords.main.nsid,
 			json({ records: [{ uri, cid: "bafy", value: { a: 1 } }] }),
@@ -339,11 +372,13 @@ describe("space record routing", () => {
 		await expect(records.getInSpace(target)).resolves.toMatchObject({
 			value: { a: 1 },
 		});
+
 		await expect(
 			records.listInSpace({ space: SPACE, collection: MESSAGE }),
 		).resolves.toEqual([
 			{ collection: MESSAGE, rkey: "1", cid: "bafy", value: { a: 1 } },
 		]);
+
 		expect(fake.callsTo("com.atproto.space.getRecord")).toHaveLength(0);
 		expect(fake.callsTo("com.atproto.space.listRecords")).toHaveLength(0);
 	});
@@ -352,6 +387,7 @@ describe("space record routing", () => {
 		const { fake, records } = setup();
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("polyfill"));
+
 		fake.on(
 			colibri.polyfill.applyWrites.main.nsid,
 			xrpcError(400, "RecordNotFound"),
@@ -362,6 +398,7 @@ describe("space record routing", () => {
 
 	it("uploads space attachments to the AppView while it hosts the data", async () => {
 		const { fake, records } = setup();
+
 		const blob = {
 			$type: "blob",
 			ref: { $link: "bafy-blob" },
@@ -376,6 +413,7 @@ describe("space record routing", () => {
 
 		await expect(records.uploadSpaceBlob(file)).resolves.toEqual(blob);
 		expect(fake.callsTo("com.atproto.repo.uploadBlob")).toHaveLength(0);
+
 		expect(
 			fake
 				.callsTo(colibri.polyfill.uploadBlob.main.nsid)[0]
@@ -387,6 +425,7 @@ describe("space record routing", () => {
 		const { fake, records } = setup();
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("polyfill"));
+
 		fake.on(
 			"com.atproto.repo.uploadBlob",
 			json({ blob: { $type: "blob", ref: { $link: "x" } } }),
@@ -426,6 +465,7 @@ describe("preferences space while hosted", () => {
 
 		fake.on(colibri.polyfill.getStatus.main.nsid, status("polyfill"));
 		fake.on(DELEGATE, json({ token: "delegation" }));
+
 		fake.on(
 			"social.colibri.beta.actor.grantSpaceAccess",
 			json({ expiresAt: new Date(Date.now() + 600_000).toISOString() }),

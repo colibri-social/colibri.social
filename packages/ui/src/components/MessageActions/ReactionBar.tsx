@@ -26,9 +26,9 @@ export type Reaction = {
 
 export type RenderEmoji = (emoji: string) => JSX.Element;
 
-const defaultRenderEmoji: RenderEmoji = (emoji) => (
-	<Emoji emoji={emoji} size={16} />
-);
+const defaultRenderEmoji: RenderEmoji = (emoji) => {
+	return <Emoji emoji={emoji} size={16} />;
+};
 
 const EMOJI_POP: Keyframe[] = [
 	{ transform: "scale(1)" },
@@ -40,12 +40,14 @@ const EMOJI_POP: Keyframe[] = [
 const listNames = (names: string[]) => {
 	if (names.length <= 1) return names.join("");
 	if (names.length === 2) return `${names[0]} and ${names[1]}`;
+
 	return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
 };
 
 const reactedBy = (reactors: string[], count: number, label?: string) => {
 	const shown = reactors.slice(0, 3);
 	const others = count - shown.length;
+
 	const who =
 		shown.length === 0
 			? `${count} ${count === 1 ? "person" : "people"}`
@@ -54,6 +56,7 @@ const reactedBy = (reactors: string[], count: number, label?: string) => {
 						? [...shown, `${others} ${others === 1 ? "other" : "others"}`]
 						: shown,
 				);
+
 	return label ? `${who} reacted with :${label}:` : `${who} reacted`;
 };
 
@@ -89,7 +92,9 @@ export const ReactionChip = (props: ReactionChipProps) => {
 			count,
 			(count, previous) => {
 				if (previous === undefined) return;
+
 				const direction = count > previous ? 1 : -1;
+
 				playKeyframes(
 					countElement,
 					[
@@ -105,6 +110,7 @@ export const ReactionChip = (props: ReactionChipProps) => {
 
 	const attach = (element: HTMLButtonElement) => {
 		ripple(element);
+
 		createLongPress(element, {
 			enabled: () => !!props.onShowReactors && !props.disabled,
 			onLongPress: () => props.onShowReactors?.(props.emoji),
@@ -164,6 +170,7 @@ export type AddReactionButtonProps = {
 
 export const AddReactionButton = (props: AddReactionButtonProps) => {
 	const ripple = createRipple();
+
 	return (
 		<Tooltip disabled={props.disabled}>
 			<TooltipTrigger
@@ -203,6 +210,7 @@ export type ReactionBarProps = {
 
 export const ReactionBar = (props: ReactionBarProps) => {
 	const [local, rest] = splitProps(props, ["class", "reactions"]);
+
 	return (
 		<div
 			data-reaction-bar=""
@@ -210,8 +218,10 @@ export const ReactionBar = (props: ReactionBarProps) => {
 		>
 			<For each={local.reactions.map((reaction) => reaction.emoji)}>
 				{(emoji) => {
-					const reaction = () =>
-						local.reactions.find((item) => item.emoji === emoji);
+					const reaction = () => {
+						return local.reactions.find((item) => item.emoji === emoji);
+					};
+
 					return (
 						<ReactionChip
 							emoji={emoji}

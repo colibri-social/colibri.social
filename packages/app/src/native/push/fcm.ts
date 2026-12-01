@@ -21,6 +21,7 @@ export const createFcmProvider = (options: {
 			const result = await options.port.invoke<{ token?: string } | null>(
 				"plugin:fcm|get_token",
 			);
+
 			return result?.token || undefined;
 		} catch (thrown) {
 			log.info(
@@ -29,32 +30,42 @@ export const createFcmProvider = (options: {
 					code: classifyThrown(thrown, { method: "fcm.get_token" }).code,
 				},
 			);
+
 			return undefined;
 		}
 	};
 
-	const deleteLocal = () =>
-		options.port.invoke("plugin:fcm|delete_token").catch((thrown: unknown) => {
-			log.warn("removing the push token failed", {
-				code: classifyThrown(thrown, { method: "fcm.delete_token" }).code,
+	const deleteLocal = () => {
+		return options.port
+			.invoke("plugin:fcm|delete_token")
+			.catch((thrown: unknown) => {
+				log.warn("removing the push token failed", {
+					code: classifyThrown(thrown, { method: "fcm.delete_token" }).code,
+				});
 			});
-		});
+	};
 
 	return {
 		kind: "fcm",
 		subscribe: async (api) => {
 			const token = await acquire();
+
 			if (!token) return false;
+
 			await retirePrevious(cached, token, (previous) =>
 				api.unregisterPush({ provider: "fcm", token: previous }),
 			);
+
 			await api.registerPush({ provider: "fcm", platform: "android", token });
 			cached.set(token);
+
 			return true;
 		},
 		unsubscribe: async (api) => {
 			const token = cached.get();
+
 			cached.set(undefined);
+
 			try {
 				if (token && api) await api.unregisterPush({ provider: "fcm", token });
 			} finally {
@@ -65,6 +76,7 @@ export const createFcmProvider = (options: {
 		watch: (onChange) => {
 			let stopped = false;
 			let stop: (() => void) | undefined;
+
 			void options.port
 				.pluginListener("fcm", "token-refresh", () => {
 					if (!stopped) onChange();
@@ -81,6 +93,7 @@ export const createFcmProvider = (options: {
 						});
 					},
 				);
+
 			return () => {
 				stopped = true;
 				stop?.();

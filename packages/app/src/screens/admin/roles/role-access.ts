@@ -9,24 +9,47 @@ const ROLE_MANAGE = "role.manage";
 export const useRoleAccess = (spaceKey: () => string) => {
 	const data = useData();
 	const community = createMemo(() => data.spaceByKey(spaceKey()));
+
 	const space = createMemo(() => {
 		const current = community();
+
 		return current ? data.space(current) : undefined;
 	});
+
 	const roles = createMemo(() => space()?.roles.value() ?? []);
-	const loading = () =>
-		data.communities.loading() || (!!space() && !!space()?.roles.loading());
-	const missing = () => !data.communities.loading() && !community();
-	const isOwner = () => !!community()?.viewer.isOwner;
-	const canManage = () =>
-		isOwner() || !!community()?.viewer.permissions?.includes(ROLE_MANAGE);
+
+	const loading = () => {
+		return (
+			data.communities.loading() || (!!space() && !!space()?.roles.loading())
+		);
+	};
+
+	const missing = () => {
+		return !data.communities.loading() && !community();
+	};
+
+	const isOwner = () => {
+		return !!community()?.viewer.isOwner;
+	};
+
+	const canManage = () => {
+		return (
+			isOwner() || !!community()?.viewer.permissions?.includes(ROLE_MANAGE)
+		);
+	};
+
 	const rank = createMemo(() =>
 		rankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
 	);
-	const editable = (role: RoleView) =>
-		canManage() && !role.protected && role.position < rank();
-	const canGrant = (permission: string) =>
-		isOwner() || !!community()?.viewer.permissions?.includes(permission);
+
+	const editable = (role: RoleView) => {
+		return canManage() && !role.protected && role.position < rank();
+	};
+
+	const canGrant = (permission: string) => {
+		return isOwner() || !!community()?.viewer.permissions?.includes(permission);
+	};
+
 	return {
 		data,
 		community,
@@ -41,9 +64,11 @@ export const useRoleAccess = (spaceKey: () => string) => {
 	};
 };
 
-export const spaceRoleOf = (role: RoleView, editable: boolean) => ({
-	...roleIdentity(role),
-	id: role.rkey,
-	protected: role.protected || isDefaultRole(role),
-	locked: !editable,
-});
+export const spaceRoleOf = (role: RoleView, editable: boolean) => {
+	return {
+		...roleIdentity(role),
+		id: role.rkey,
+		protected: role.protected || isDefaultRole(role),
+		locked: !editable,
+	};
+};

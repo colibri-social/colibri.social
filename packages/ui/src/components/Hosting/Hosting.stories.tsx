@@ -35,6 +35,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const desktop = { viewport: { defaultViewport: "reset" } };
@@ -43,20 +44,24 @@ const SPACE = "Night Owls";
 const ACCOUNT = "nightowls.example.com";
 const COLIBRI_ACCOUNT = "nightowls-x7k2.spaces-alpha.colibri.social";
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
 const onOpenSignIn = fn();
 const onOpenMoover = fn();
 const onOpenSpace = fn();
 const onSignIn = fn();
 
-const Surface = (props: { children: JSX.Element; class?: string }) => (
-	<div
-		class={`flex min-h-dvh flex-col bg-popover p-4 text-foreground ${props.class ?? ""}`}
-	>
-		{props.children}
-	</div>
-);
+const Surface = (props: { children: JSX.Element; class?: string }) => {
+	return (
+		<div
+			class={`flex min-h-dvh flex-col bg-popover p-4 text-foreground ${props.class ?? ""}`}
+		>
+			{props.children}
+		</div>
+	);
+};
 
 type CreateArgs = { outcome: "success" | HostSetupError };
 
@@ -79,16 +84,22 @@ const CreateSpaceMock = (props: CreateArgs) => {
 		setStep("signIn");
 		onOpenSignIn(account());
 		await wait(1200);
+
 		if (props.outcome === "cancelled" || props.outcome === "wrongAccount") {
 			setError(props.outcome);
+
 			return;
 		}
+
 		setStep("checkingServer");
 		await wait(900);
+
 		if (props.outcome !== "success") {
 			setError(props.outcome);
+
 			return;
 		}
+
 		setStep("creating");
 		await wait(900);
 		setStep("done");
@@ -97,12 +108,16 @@ const CreateSpaceMock = (props: CreateArgs) => {
 	const submit = () => {
 		if (mode() === "colibri") {
 			setCreated(true);
+
 			return;
 		}
+
 		if (!account().trim()) {
 			setAccountError("Enter the account you want to use.");
+
 			return;
 		}
+
 		setAccountError(undefined);
 		void run();
 	};
@@ -180,23 +195,30 @@ export const CreateWithColibri: StoryObj<CreateArgs> = {
 	render: (args) => <CreateSpaceMock {...args} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Hosted by Colibri")).toBeVisible();
+
 		await expect(
 			canvas.queryByRole("textbox", { name: "Account" }),
 		).not.toBeInTheDocument();
+
 		await expect(
 			canvas.getByRole("button", { name: "Create Space" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
 
 const chooseOwnAccount = async (canvasElement: HTMLElement) => {
 	const canvas = within(canvasElement);
+
 	await userEvent.click(
 		canvas.getByRole("button", { name: "Change who hosts this Space" }),
 	);
+
 	await userEvent.click(await screen.findByText("Use an account I own"));
+
 	await waitFor(() =>
 		expect(canvas.getByRole("textbox", { name: "Account" })).toBeVisible(),
 	);
@@ -219,25 +241,33 @@ export const CreateWithOwnAccount: StoryObj<CreateArgs> = {
 	render: (args) => <CreateSpaceMock {...args} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await chooseOwnAccount(canvasElement);
 		await expect(canvas.getByText("Hosted on your account")).toBeVisible();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Sign in and create" }),
 		);
+
 		await expect(
 			await canvas.findByText("Enter the account you want to use."),
 		).toBeVisible();
+
 		await userEvent.type(
 			canvas.getByRole("textbox", { name: "Account" }),
 			ACCOUNT,
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Sign in and create" }),
 		);
+
 		await expect(onOpenSignIn).toHaveBeenCalledWith(ACCOUNT);
+
 		await expect(
 			await canvas.findByText("Waiting for you to sign in"),
 		).toBeVisible();
+
 		await waitFor(
 			() =>
 				expect(
@@ -245,6 +275,7 @@ export const CreateWithOwnAccount: StoryObj<CreateArgs> = {
 				).toBeVisible(),
 			{ timeout: 5000 },
 		);
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -252,62 +283,74 @@ export const CreateWithOwnAccount: StoryObj<CreateArgs> = {
 const SetupFrame = (props: {
 	step?: HostSetupStep;
 	error?: HostSetupError;
-}) => (
-	<Surface>
-		<HostSetup
-			spaceName={SPACE}
-			account={ACCOUNT}
-			server="example.com"
-			signedInAs="alex.example.com"
-			step={props.step}
-			error={props.error}
-			onReopenSignIn={onOpenSignIn}
-			onOpenSpace={onOpenSpace}
-			onOpenExisting={() => {}}
-		/>
-	</Surface>
-);
+}) => {
+	return (
+		<Surface>
+			<HostSetup
+				spaceName={SPACE}
+				account={ACCOUNT}
+				server="example.com"
+				signedInAs="alex.example.com"
+				step={props.step}
+				error={props.error}
+				onReopenSignIn={onOpenSignIn}
+				onOpenSpace={onOpenSpace}
+				onOpenExisting={() => {}}
+			/>
+		</Surface>
+	);
+};
 
 const setupStory = (
 	props: { step?: HostSetupStep; error?: HostSetupError },
 	heading: string | RegExp,
-): Story => ({
-	render: () => <SetupFrame {...props} />,
-	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByText(heading)).toBeVisible();
-		await expectNoLayoutIssues(canvasElement);
-	},
-});
+): Story => {
+	return {
+		render: () => <SetupFrame {...props} />,
+		play: async ({ canvasElement }) => {
+			await expect(within(canvasElement).getByText(heading)).toBeVisible();
+			await expectNoLayoutIssues(canvasElement);
+		},
+	};
+};
 
 export const SetupWaitingForSignIn = setupStory(
 	{ step: "signIn" },
 	"Waiting for you to sign in",
 );
+
 export const SetupCheckingServer = setupStory(
 	{ step: "checkingServer" },
 	"Checking the server",
 );
+
 export const SetupCreating = setupStory(
 	{ step: "creating" },
 	"Creating channels and roles",
 );
+
 export const SetupDone = setupStory({ step: "done" }, "Setting up Night Owls");
+
 export const ErrorWrongAccount = setupStory(
 	{ error: "wrongAccount" },
 	"You signed in as a different account",
 );
+
 export const ErrorSpacesUnsupported = setupStory(
 	{ error: "spacesUnsupported" },
 	"This server can't host Spaces yet",
 );
+
 export const ErrorAlreadyHosts = setupStory(
 	{ error: "alreadyHosts" },
 	"This account already has a Space",
 );
+
 export const ErrorFailed = setupStory(
 	{ error: "failed" },
 	"Colibri couldn't set up the Space",
 );
+
 export const ErrorCancelled = setupStory(
 	{ error: "cancelled" },
 	"Sign-in was cancelled",
@@ -327,9 +370,11 @@ export const ConnectedReturnPage: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Colibri is connected" }),
 		).toBeVisible();
+
 		await userEvent.click(canvas.getByRole("button", { name: "Open Colibri" }));
 		await expect(onOpenSpace).toHaveBeenCalled();
 		await expectNoLayoutIssues(canvasElement);
@@ -339,6 +384,7 @@ export const ConnectedReturnPage: Story = {
 const StatusMock = (props: { state: HostingState; move?: boolean }) => {
 	const [state, setState] = createSignal(props.state);
 	const [busy, setBusy] = createSignal(false);
+
 	return (
 		<Surface class="items-center">
 			<div class="w-full max-w-2xl">
@@ -374,10 +420,13 @@ export const StatusHostedByColibri: Story = {
 	render: () => <StatusMock state="colibri" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Managed for you")).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: "Move to another server" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -396,12 +445,15 @@ export const StatusNeedsSignIn: Story = {
 	render: () => <StatusMock state="needsSignIn" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByRole("alert")).toHaveTextContent(
 			"Sign in again to keep Night Owls running",
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: `Sign in as ${ACCOUNT}` }),
 		);
+
 		await expect(onSignIn).toHaveBeenCalled();
 		await waitFor(() => expect(canvas.getByText("Connected")).toBeVisible());
 		await expectNoLayoutIssues(canvasElement);
@@ -419,6 +471,7 @@ const menuActions = {
 
 const AttentionShell = (props: { platform: "mobile" | "desktop" }) => {
 	const [attention, setAttention] = createSignal(true);
+
 	return (
 		<div class="flex h-dvh bg-background text-foreground">
 			<SpaceRail platform={props.platform}>
@@ -461,30 +514,41 @@ export const AttentionDesktop: Story = {
 	render: () => <AttentionShell platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("button", { name: `${SPACE}, needs your attention` }),
 		).toBeVisible();
+
 		const trigger = canvas.getByRole("button", {
 			name: `${SPACE}, Space options, needs your attention`,
 		});
+
 		await expect(
 			trigger.querySelector("[data-space-attention]"),
 		).not.toBeNull();
+
 		await userEvent.click(trigger);
+
 		const notice = await screen.findByText(`Sign in to keep ${SPACE} running`);
+
 		await expect(notice).toBeVisible();
+
 		await expect(
 			screen.getByText(new RegExp(`Sign in as ${ACCOUNT}, the account`)),
 		).toBeVisible();
+
 		await userEvent.click(
 			screen.getByRole("button", { name: `Sign in as ${ACCOUNT}` }),
 		);
+
 		await expect(onSignIn).toHaveBeenCalled();
+
 		await waitFor(() =>
 			expect(
 				canvas.getByRole("button", { name: `${SPACE}, Space options` }),
 			).toBeVisible(),
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-rail-attention]"),
 		).toBeNull();
@@ -495,11 +559,13 @@ export const AttentionMobile: Story = {
 	render: () => <AttentionShell platform="mobile" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", {
 				name: `${SPACE}, Space options, needs your attention`,
 			}),
 		);
+
 		await expect(
 			await screen.findByText(`Sign in to keep ${SPACE} running`),
 		).toBeVisible();
@@ -510,19 +576,25 @@ type MoveArgs = { restoreAvailable: boolean; minutesLeft?: number };
 
 const MoveMock = (props: MoveArgs & { start?: HostMoveStep }) => {
 	const [step, setStep] = createSignal<HostMoveStep>(props.start ?? 1);
+
 	const [server, setServer] = createSignal(
 		props.start && props.start !== 1 ? "pds.example.com" : "",
 	);
+
 	const [check, setCheck] = createSignal<HostCheckState>(
 		props.start && props.start !== 1 ? "supported" : "idle",
 	);
+
 	const [email, setEmail] = createSignal("lou@example.com");
+
 	const [password, setPassword] = createSignal<string | undefined>(
 		props.start && props.start !== 1 && props.start !== 2
 			? "tR8v-qK2m-Wz9p-Lx4c-Hn7d"
 			: undefined,
 	);
+
 	const [busy, setBusy] = createSignal(false);
+
 	const [expiresAt, setExpiresAt] = createSignal<number | undefined>(
 		props.start === 3
 			? Date.now() + (props.minutesLeft ?? HAND_OVER_MINUTES) * 60_000
@@ -551,6 +623,7 @@ const MoveMock = (props: MoveArgs & { start?: HostMoveStep }) => {
 					onCheck={async () => {
 						setCheck("checking");
 						await wait(700);
+
 						setCheck(
 							server().trim().endsWith("bsky.social")
 								? "unsupported"
@@ -586,6 +659,7 @@ const MoveMock = (props: MoveArgs & { start?: HostMoveStep }) => {
 						await wait(800);
 						setBusy(false);
 						setStep(5);
+
 						if (props.restoreAvailable) {
 							await wait(1500);
 							setStep("done");
@@ -606,51 +680,66 @@ export const MoveFlow: StoryObj<MoveArgs> = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const field = canvas.getByRole("textbox", { name: "New server" });
+
 		await userEvent.type(field, "bsky.social");
 		await userEvent.click(canvas.getByRole("button", { name: "Check" }));
+
 		await expect(
 			await canvas.findByText(/can't host Spaces yet/),
 		).toBeVisible();
+
 		await userEvent.clear(field);
 		await userEvent.type(field, "pds.example.com");
 		await userEvent.click(canvas.getByRole("button", { name: "Check" }));
+
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Continue" }),
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Get the password" }),
 		);
+
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Hand over" }),
 		);
+
 		await waitFor(() =>
 			expect(
 				canvas.getByRole("button", { name: "Copy password" }),
 			).toBeVisible(),
 		);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
 		);
+
 		await waitFor(() =>
 			expect(getComputedStyle(document.body).pointerEvents).not.toBe("none"),
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Open PDS MOOver" }),
 		);
+
 		await expect(onOpenMoover).toHaveBeenCalledWith(
 			"https://pdsmoover.com/moover/pds.example.com",
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "I've moved it" }),
 		);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Sign in on pds.example.com" }),
 		);
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector('[data-move-step="5"]'),
 			).toHaveAttribute("data-state", "active"),
 		);
+
 		await expect(canvas.getByText("Coming later")).toBeVisible();
 		await expectNoLayoutIssues(canvasElement);
 	},
@@ -663,6 +752,7 @@ export const MoveFlowMobile: StoryObj<MoveArgs> = {
 		await expect(
 			within(canvasElement).getByRole("textbox", { name: "New server" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -673,12 +763,15 @@ export const MoveAtPdsMoover: StoryObj<MoveArgs> = {
 	render: (args) => <MoveMock {...args} start={3} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("button", { name: "Copy password" }),
 		).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: "Open PDS MOOver" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -691,6 +784,7 @@ export const MovePasswordExpiringSoon: StoryObj<MoveArgs> = {
 		await expect(
 			canvasElement.querySelector('[data-password-expiry="soon"]'),
 		).toHaveTextContent("This password stops working in 5 minutes");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -701,21 +795,27 @@ export const MovePasswordExpired: StoryObj<MoveArgs> = {
 	render: (args) => <MoveMock {...args} start={3} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByRole("alert")).toHaveTextContent(
 			"The password expired",
 		);
+
 		await expect(
 			canvas.queryByRole("button", { name: "Copy password" }),
 		).not.toBeInTheDocument();
+
 		await expect(
 			canvas.getByRole("button", { name: "Open PDS MOOver" }),
 		).toBeDisabled();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Get a new password" }),
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Get the password" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -728,6 +828,7 @@ export const MoveDone: StoryObj<MoveArgs> = {
 		await expect(
 			within(canvasElement).getByText(`${SPACE} lives on pds.example.com now`),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

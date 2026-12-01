@@ -114,8 +114,10 @@ export const createNodeDirectory = (
 ): NodeDirectory => {
 	const request = options.fetch ?? fetch;
 	const now = options.now ?? Date.now;
+
 	const storage =
 		options.storage === undefined ? browserStorage() : options.storage;
+
 	const main = originOf(options.mainUrl);
 	const storageKey = options.storageKey ?? STORAGE_KEY;
 
@@ -133,9 +135,11 @@ export const createNodeDirectory = (
 	};
 
 	const stored = load();
+
 	const [nodes, setNodes] = createSignal<readonly NetworkNode[]>(
 		stored?.nodes ?? [],
 	);
+
 	let refreshedAt = stored?.at ?? 0;
 	let refreshing: Promise<void> | null = null;
 

@@ -34,8 +34,9 @@ const log = createLogger("preferences");
 
 const COMPOSER_WRITE_DELAY = 2000;
 
-export const preferencesSnapshotKey = (did: string) =>
-	`colibri:preferences:${did}`;
+export const preferencesSnapshotKey = (did: string) => {
+	return `colibri:preferences:${did}`;
+};
 
 export type PreferenceStoreOptions = {
 	backend: PreferenceBackend;
@@ -48,18 +49,23 @@ export type PreferenceStoreOptions = {
 
 type Snapshot = { preferences: Partial<Preferences> };
 
-const isSnapshot = (value: unknown): value is Snapshot =>
-	typeof value === "object" &&
-	value !== null &&
-	typeof (value as Snapshot).preferences === "object" &&
-	(value as Snapshot).preferences !== null;
+const isSnapshot = (value: unknown): value is Snapshot => {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as Snapshot).preferences === "object" &&
+		(value as Snapshot).preferences !== null
+	);
+};
 
 export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 	const { backend } = options;
 	const composerDelay = options.composerWriteDelay ?? COMPOSER_WRITE_DELAY;
+
 	const stored = options.snapshotKey
 		? readStoredJSON(options.snapshotKey, isSnapshot)
 		: undefined;
+
 	const [preferences, setPreferences] = createSignal<Preferences>({
 		...DEFAULT_PREFERENCES,
 		...stored?.preferences,
@@ -67,10 +73,12 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 
 	const commit = (next: Preferences) => {
 		setPreferences(next);
-		if (options.snapshotKey)
+
+		if (options.snapshotKey) {
 			writeStoredJSON(options.snapshotKey, {
 				preferences: next,
 			} satisfies Snapshot);
+		}
 	};
 
 	const [loaded, setLoaded] = createSignal(false);
@@ -92,6 +100,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		if (writes === 0) return commit(withLocalUsage(next));
 
 		const current = preferences();
+
 		const composer = {
 			...current.composer,
 			emojiUsage: mergeComposerUsage(next.composer, current.composer)
@@ -108,11 +117,13 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 	const refresh = async () => {
 		try {
 			adopt(await backend.load());
+
 			return true;
 		} catch (error) {
 			log.warn("could not load preferences", {
 				code: classifyThrown(error).code,
 			});
+
 			return false;
 		} finally {
 			setLoaded(true);
@@ -124,7 +135,9 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		run: () => Promise<Preferences>,
 	): Promise<boolean> => {
 		writes += 1;
+
 		let ok = true;
+
 		queue = queue
 			.then(run)
 			.then(
@@ -134,48 +147,72 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 				(error: unknown) => {
 					ok = false;
 					failed = true;
+
 					const { code } = classifyThrown(error);
+
 					if (code === "ScopesMissing") options.onScopesRejected?.();
+
 					log.warn(`could not save ${what}`, { code });
 				},
 			)
 			.then(() => {
 				writes -= 1;
+
 				if (writes > 0) return;
+
 				const result = settled;
+
 				settled = undefined;
+
 				if (failed) {
 					failed = false;
+
 					return refresh().then(() => undefined);
 				}
+
 				if (result) commit(withLocalUsage(result));
 			});
+
 		return queue.then(() => ok);
 	};
 
 	const update = (change: SettingsChange, what: string) => {
 		commit({ ...preferences(), ...change });
+
 		return enqueue(what, () => backend.putSettings(preferences(), change));
 	};
 
 	let resolvedFrom: ClientPreferences | undefined;
 	let resolved: { client: ResolvedClient; controls: ControlsPreferences };
+
 	const resolve = () => {
 		const current = preferences().client;
+
 		if (current !== resolvedFrom) {
 			resolvedFrom = current;
+
 			const next = resolveClient(current, options.controls);
+
 			resolved = { client: next, controls: controlsOf(next) };
 		}
+
 		return resolved;
 	};
-	const client = () => resolve().client;
-	const controls = () => resolve().controls;
-	const setClient = (change: ClientPreferences) =>
-		update(
+
+	const client = () => {
+		return resolve().client;
+	};
+
+	const controls = () => {
+		return resolve().controls;
+	};
+
+	const setClient = (change: ClientPreferences) => {
+		return update(
 			{ client: mergeClient(preferences().client, change) },
 			"app settings",
 		);
+	};
 
 	const mergeRemoteUsage = async () => {
 		try {
@@ -198,11 +235,14 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 	};
 
 	let composerTimer: ReturnType<typeof setTimeout> | undefined;
+
 	const flushComposer = () => {
 		if (!composerTimer) return Promise.resolve(true);
+
 		clearTimeout(composerTimer);
 		composerTimer = undefined;
 		writes -= 1;
+
 		return enqueue("emoji and GIF history", async () => {
 			await mergeRemoteUsage();
 
@@ -211,26 +251,36 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 			});
 		});
 	};
+
 	const updateComposer = (next: (current: ComposerState) => ComposerState) => {
 		commit({ ...preferences(), composer: next(preferences().composer) });
+
 		if (composerTimer) clearTimeout(composerTimer);
 		else writes += 1;
+
 		composerTimer = setTimeout(() => void flushComposer(), composerDelay);
 	};
 
 	let keyedMutes: readonly Mute[] | undefined;
 	let mutedKeys = new Set<string>();
+
 	const muted = () => {
 		const list = preferences().mutes;
+
 		if (list !== keyedMutes) {
 			keyedMutes = list;
 			mutedKeys = new Set(list.map((mute) => muteKey(mute.subject)));
 		}
+
 		return mutedKeys;
 	};
-	const isMuted = (subject: MuteSubject) => muted().has(muteKey(subject));
+
+	const isMuted = (subject: MuteSubject) => {
+		return muted().has(muteKey(subject));
+	};
 
 	let rkeys: Promise<Map<string, string>> | undefined;
+
 	const muteRkeys = () => {
 		rkeys ??= backend.listMutes().then(
 			(records) =>
@@ -239,40 +289,51 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 				),
 			(error: unknown) => {
 				rkeys = undefined;
+
 				throw error;
 			},
 		);
+
 		return rkeys;
 	};
 
 	const setMuted = (subject: MuteSubject, next: boolean) => {
 		if (isMuted(subject) === next) return queue.then(() => true);
+
 		const key = muteKey(subject);
+
 		const entry: Mute = {
 			subject,
 			createdAt: new Date().toISOString() as Datetime,
 		};
+
 		const current = preferences().mutes;
+
 		commit({
 			...preferences(),
 			mutes: next
 				? [...current, entry]
 				: current.filter((mute) => muteKey(mute.subject) !== key),
 		});
+
 		muteWrites += 1;
 
 		const written = enqueue("mutes", async () => {
 			const known = await muteRkeys();
 			const rkey = known.get(key);
+
 			if (next && !rkey) {
 				const fresh = nextTid();
+
 				await backend.createMute(fresh, entry);
 				known.set(key, fresh);
 			}
+
 			if (!next && rkey) {
 				await backend.deleteMute(rkey);
 				known.delete(key);
 			}
+
 			return backend.putMutes(preferences().mutes);
 		});
 
@@ -283,6 +344,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 
 	let indexedBlocks: readonly Block[] | undefined;
 	let blockedDids = new Set<string>();
+
 	const blocked = () => {
 		const list = preferences().blocks;
 
@@ -293,17 +355,20 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 
 		return blockedDids;
 	};
+
 	const isBlocked = (did: string) => {
 		return blocked().has(did);
 	};
 
 	let blockKeys: Promise<Map<string, string>> | undefined;
+
 	const blockRkeys = () => {
 		blockKeys ??= backend.listBlocks().then(
 			(records) =>
 				new Map(records.map((record) => [record.block.subject, record.rkey])),
 			(error: unknown) => {
 				blockKeys = undefined;
+
 				throw error;
 			},
 		);
@@ -312,13 +377,15 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 	};
 
 	const setBlocked = (did: Did, next: boolean) => {
-		if (did === options.self || isBlocked(did) === next)
+		if (did === options.self || isBlocked(did) === next) {
 			return queue.then(() => true);
+		}
 
 		const entry: Block = {
 			subject: did,
 			createdAt: new Date().toISOString() as Datetime,
 		};
+
 		const current = preferences().blocks;
 
 		commit({
@@ -350,30 +417,39 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 
 	let indexedLeft: readonly LeftThread[] | undefined;
 	let leftTimes = new Map<string, number>();
+
 	const leftIndex = () => {
 		const list = preferences().leftThreads;
+
 		if (list !== indexedLeft) {
 			indexedLeft = list;
+
 			leftTimes = new Map(
 				list.map((entry) => [entry.thread, Date.parse(entry.leftAt)]),
 			);
 		}
+
 		return leftTimes;
 	};
-	const leftAt = (thread: SpaceRef): number | undefined =>
-		leftIndex().get(thread);
+
+	const leftAt = (thread: SpaceRef): number | undefined => {
+		return leftIndex().get(thread);
+	};
 
 	const setLeft = (thread: SpaceRef, left: boolean) => {
 		if (!left && leftAt(thread) === undefined) return queue.then(() => true);
+
 		const rest = preferences().leftThreads.filter(
 			(entry) => entry.thread !== thread,
 		);
+
 		commit({
 			...preferences(),
 			leftThreads: left
 				? [...rest, { thread, leftAt: new Date().toISOString() as Datetime }]
 				: rest,
 		});
+
 		return enqueue("left threads", () =>
 			backend.putLeftThreads(preferences().leftThreads),
 		);
@@ -384,10 +460,12 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		level: NotificationLevel | undefined,
 	) => {
 		const { [community]: _, ...rest } = preferences().spaceLevels;
+
 		commit({
 			...preferences(),
 			spaceLevels: level ? { ...rest, [community]: level } : rest,
 		});
+
 		return enqueue("the Space notification level", () =>
 			backend.putSpaceLevel(community, level),
 		);
@@ -398,6 +476,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		hideModeratedMessages: boolean | undefined,
 	) => {
 		const { [community]: _, ...rest } = preferences().spaceModeration;
+
 		commit({
 			...preferences(),
 			spaceModeration:
@@ -405,13 +484,15 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 					? rest
 					: { ...rest, [community]: hideModeratedMessages },
 		});
+
 		return enqueue("the Space moderation setting", () =>
 			backend.putSpaceModeration(community, hideModeratedMessages),
 		);
 	};
 
-	const spaceModeration = (community: string): boolean | undefined =>
-		preferences().spaceModeration[community];
+	const spaceModeration = (community: string): boolean | undefined => {
+		return preferences().spaceModeration[community];
+	};
 
 	return {
 		preferences,
@@ -437,11 +518,13 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		setGifFavorite: (gif: GifView, favorite: boolean) => {
 			const current = preferences().gifFavorites;
 			const known = current.some((entry) => entry.url === gif.url);
+
 			const gifFavorites = !favorite
 				? current.filter((entry) => entry.url !== gif.url)
 				: known
 					? current.map((entry) => (entry.url === gif.url ? gif : entry))
 					: [...current, gif];
+
 			return update({ gifFavorites }, "GIF favorites");
 		},
 		setSpaceLevel,
@@ -452,6 +535,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		recordEmoji: (emoji: string) =>
 			updateComposer((current) => {
 				const previous = current.emojiUsage[emoji];
+
 				return {
 					...current,
 					emojiUsage: pruneEmojiUsage({

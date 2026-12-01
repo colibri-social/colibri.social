@@ -20,6 +20,7 @@ export const CallDebugHost = (props: {
 	onOpenChange: (open: boolean) => void;
 }) => {
 	const [sections, setSections] = createSignal<DiagnosticsSection[]>();
+
 	const copyValue = createMemo(() => {
 		const current = sections();
 
@@ -29,6 +30,7 @@ export const CallDebugHost = (props: {
 	createEffect(() => {
 		if (!props.open) {
 			setSections(undefined);
+
 			return;
 		}
 

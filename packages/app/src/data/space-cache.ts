@@ -67,21 +67,25 @@ const EMOJI_CATALOG_LIMIT = 40;
 
 const EMOJI_SIGHTING_LIMIT = 500;
 
-const lastEntries = <T>(record: Record<string, T>, limit: number) =>
-	Object.fromEntries(Object.entries(record).slice(-limit));
+const lastEntries = <T>(record: Record<string, T>, limit: number) => {
+	return Object.fromEntries(Object.entries(record).slice(-limit));
+};
 
 const withLatest = <T>(
 	previous: Record<string, T> | undefined,
 	latest: Record<string, T>,
-) => ({
-	...Object.fromEntries(
-		Object.entries(previous ?? {}).filter(([key]) => !(key in latest)),
-	),
-	...latest,
-});
+) => {
+	return {
+		...Object.fromEntries(
+			Object.entries(previous ?? {}).filter(([key]) => !(key in latest)),
+		),
+		...latest,
+	};
+};
 
 const withoutVoice = (presence: Presence): Presence => {
 	const { voice: _voice, ...rest } = presence;
+
 	return rest;
 };
 
@@ -109,9 +113,13 @@ export type SpaceCache = {
 	clear: () => Promise<void>;
 };
 
-const emptySnapshot = (now: number): SpaceSnapshot => ({ spaces: {}, ts: now });
+const emptySnapshot = (now: number): SpaceSnapshot => {
+	return { spaces: {}, ts: now };
+};
 
-const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+const plain = <T>(value: T): T => {
+	return JSON.parse(JSON.stringify(value)) as T;
+};
 
 export const createSpaceCache = (options: {
 	namespace: string;
@@ -133,6 +141,7 @@ export const createSpaceCache = (options: {
 
 	const persist = (snapshot: SpaceSnapshot) => {
 		if (!kv) return;
+
 		track(
 			prepareNamespace(kv, options.namespace).then(() =>
 				kv.put(SPACES_STORE, options.namespace, snapshot),
@@ -150,10 +159,11 @@ export const createSpaceCache = (options: {
 		write: persist,
 	});
 
-	const keepIds = () =>
-		current.communities
+	const keepIds = () => {
+		return current.communities
 			? new Set(current.communities.map((community) => community.did))
 			: undefined;
+	};
 
 	const commit = () => {
 		current = {
@@ -165,11 +175,13 @@ export const createSpaceCache = (options: {
 			),
 			ts: now(),
 		};
+
 		scheduler.schedule(current);
 	};
 
 	if (typeof window !== "undefined") {
 		window.addEventListener("pagehide", () => scheduler.flush());
+
 		document.addEventListener("visibilitychange", () => {
 			if (document.visibilityState === "hidden") scheduler.flush();
 		});
@@ -178,27 +190,34 @@ export const createSpaceCache = (options: {
 	const usable = (snapshot: SpaceSnapshot | undefined) => {
 		if (!snapshot || !isSnapshotUsable(snapshot.ts, now())) return undefined;
 		if (!snapshot.communities || !snapshot.viewer) return undefined;
+
 		return snapshot;
 	};
 
-	const entryFor = (community: string): SpaceEntry =>
-		current.spaces[community] ?? { ts: now() };
+	const entryFor = (community: string): SpaceEntry => {
+		return current.spaces[community] ?? { ts: now() };
+	};
 
 	return {
 		snapshot: () => loaded,
 		load: () => {
 			loading ??= (async () => {
 				if (!kv) return undefined;
+
 				await prepareNamespace(kv, options.namespace);
+
 				const stored = usable(
 					await kv.get<SpaceSnapshot>(SPACES_STORE, options.namespace),
 				);
+
 				if (stored) {
 					loaded = stored;
 					current = { ...stored, spaces: { ...stored.spaces } };
 				}
+
 				return stored;
 			})();
+
 			return loading;
 		},
 		offerViewer: (viewer) => {
@@ -212,32 +231,43 @@ export const createSpaceCache = (options: {
 					communities.filter((community) => !gone.has(community.did)),
 				),
 			};
+
 			commit();
 		},
 		offerSpace: (community, patch) => {
 			if (gone.has(community)) return;
+
 			const next: SpaceEntry = { ...entryFor(community), ts: now() };
+
 			if (patch.categories) next.categories = plain(patch.categories);
 			if (patch.channels) next.channels = plain(patch.channels);
 			if (patch.roles) next.roles = plain(patch.roles);
-			if (patch.members)
+
+			if (patch.members) {
 				next.members = plain(capList(patch.members, SPACE_MEMBER_LIMIT));
+			}
+
 			if (patch.unread) next.unread = plain(patch.unread);
 			if (patch.reads) next.reads = plain(patch.reads);
 			if (patch.summaries) next.summaries = plain(patch.summaries);
+
 			current = {
 				...current,
 				spaces: { ...current.spaces, [community]: next },
 			};
+
 			commit();
 		},
 		offerThreads: (community, channel, threads) => {
 			if (gone.has(community)) return;
+
 			const entry = entryFor(community);
+
 			const lists = Object.entries({
 				...entry.threads,
 				[channel]: plain([...threads]),
 			}).slice(-SPACE_THREAD_CHANNEL_LIMIT);
+
 			current = {
 				...current,
 				spaces: {
@@ -249,11 +279,14 @@ export const createSpaceCache = (options: {
 					},
 				},
 			};
+
 			commit();
 		},
 		offerThreadMembers: (community, thread, members) => {
 			if (gone.has(community)) return;
+
 			const entry = entryFor(community);
+
 			current = {
 				...current,
 				spaces: {
@@ -268,6 +301,7 @@ export const createSpaceCache = (options: {
 					},
 				},
 			};
+
 			commit();
 		},
 		offerPresence: (presence) => {
@@ -275,6 +309,7 @@ export const createSpaceCache = (options: {
 				.filter((entry): entry is [string, Presence] => !!entry[1])
 				.slice(-PRESENCE_LIMIT)
 				.map(([did, value]) => [did, withoutVoice(value)] as const);
+
 			current = { ...current, presence: Object.fromEntries(entries) };
 			commit();
 		},
@@ -293,11 +328,14 @@ export const createSpaceCache = (options: {
 					),
 				}),
 			};
+
 			commit();
 		},
 		forgetCommunity: (community) => {
 			gone.add(community);
+
 			const { [community]: _removed, ...rest } = current.spaces;
+
 			current = {
 				...current,
 				spaces: rest,
@@ -305,6 +343,7 @@ export const createSpaceCache = (options: {
 					(entry) => entry.did !== community,
 				),
 			};
+
 			commit();
 			scheduler.flush();
 		},
@@ -317,6 +356,7 @@ export const createSpaceCache = (options: {
 			loaded = undefined;
 			current = emptySnapshot(now());
 			await Promise.all([...writes]);
+
 			if (kv) await kv.remove(SPACES_STORE, options.namespace);
 		},
 	};

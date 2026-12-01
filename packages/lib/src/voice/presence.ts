@@ -30,8 +30,10 @@ export type PresenceSyncPlan = {
 
 export const authorityOf = (uri: string): string | null => {
 	const space = spaceAuthority(uri);
+
 	if (space) return space;
 	if (!uri.startsWith("at://")) return null;
+
 	return uri.slice("at://".length).split("/")[0] || null;
 };
 
@@ -46,17 +48,21 @@ export const computePresenceSync = (args: {
 	const empty: PresenceSyncPlan = { channels: [], states: [] };
 
 	const authority = args.communityAuthority;
+
 	if (!authority) return empty;
 
 	const pinned = args.pinned ?? new Set<string>();
 
-	const isLocal = (channel: string) => authorityOf(channel) === authority;
+	const isLocal = (channel: string) => {
+		return authorityOf(channel) === authority;
+	};
 
 	const expected = new Map<string, Set<string>>();
 	const states: PresenceSyncPlan["states"] = [];
 
 	const addExpected = (channel: string, did: string) => {
 		const dids = expected.get(channel);
+
 		if (dids) dids.add(did);
 		else expected.set(channel, new Set([did]));
 	};
@@ -65,6 +71,7 @@ export const computePresenceSync = (args: {
 		if (!member.vc || !isLocal(member.vc)) continue;
 
 		addExpected(member.vc, member.did);
+
 		states.push({
 			did: member.did,
 			state: {
@@ -77,21 +84,25 @@ export const computePresenceSync = (args: {
 	}
 
 	const ownChannelIsLocal = !!args.ownChannel && isLocal(args.ownChannel);
+
 	if (args.ownChannel && ownChannelIsLocal) {
 		addExpected(args.ownChannel, args.ownDid);
 	}
 
 	const stillInVoice = new Set<string>();
+
 	for (const dids of expected.values()) {
 		for (const did of dids) stillInVoice.add(did);
 	}
 
 	const channelUris = new Set(expected.keys());
+
 	for (const channel of Object.keys(args.presence)) {
 		if (isLocal(channel)) channelUris.add(channel);
 	}
 
 	const channels: Array<PresenceChannelPlan> = [];
+
 	for (const channel of channelUris) {
 		const next = expected.get(channel);
 		const prev = args.presence[channel] ?? [];
@@ -106,6 +117,7 @@ export const computePresenceSync = (args: {
 		for (const did of prev) {
 			if (next?.has(did)) continue;
 			if (pinned.has(did)) continue;
+
 			if (stillInVoice.has(did)) plan.moved.push(did);
 			else plan.left.push(did);
 		}
@@ -137,8 +149,10 @@ export type SelfVoiceState = {
 	serverDeafened: boolean;
 };
 
-export const effectiveMuted = (state: SelfVoiceState): boolean =>
-	!state.micEnabled || state.serverMuted;
+export const effectiveMuted = (state: SelfVoiceState): boolean => {
+	return !state.micEnabled || state.serverMuted;
+};
 
-export const effectiveDeafened = (state: SelfVoiceState): boolean =>
-	state.deafened || state.serverDeafened;
+export const effectiveDeafened = (state: SelfVoiceState): boolean => {
+	return state.deafened || state.serverDeafened;
+};

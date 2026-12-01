@@ -31,55 +31,58 @@ export type ChannelInfoSummaryProps = {
 export type ChannelInfoHeaderProps = ChannelInfoBarProps &
 	Omit<ChannelInfoSummaryProps, "class">;
 
-export const ChannelInfoBar = (props: ChannelInfoBarProps) => (
-	<div
-		data-channel-info-bar=""
-		class={cx(
-			"flex h-11 shrink-0 items-center justify-between gap-2 bg-popover px-3 py-1.5 text-foreground",
-			props.safeTop &&
-				"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] pr-safe-offset-3 pl-safe-offset-3",
-			props.class,
-		)}
-	>
-		<Show when={props.onBack} fallback={<span />}>
-			<IconButton
-				variant="ghost"
-				size="md"
-				label={props.backLabel ?? "Back"}
-				icon={<ArrowLeftIcon />}
-				onClick={() => props.onBack?.()}
-				class="[&_svg]:size-5"
-			/>
-		</Show>
-		<div class="flex shrink-0 items-center gap-2">
-			<Show when={props.onMutedChange}>
+export const ChannelInfoBar = (props: ChannelInfoBarProps) => {
+	return (
+		<div
+			data-channel-info-bar=""
+			class={cx(
+				"flex h-11 shrink-0 items-center justify-between gap-2 bg-popover px-3 py-1.5 text-foreground",
+				props.safeTop &&
+					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] pr-safe-offset-3 pl-safe-offset-3",
+				props.class,
+			)}
+		>
+			<Show when={props.onBack} fallback={<span />}>
 				<IconButton
 					variant="ghost"
 					size="md"
-					label={`${props.muted ? "Unmute" : "Mute"} ${props.muteSubject ?? "channel"}`}
-					aria-pressed={!!props.muted}
-					data-muted={props.muted ? "" : undefined}
-					icon={<AnimatedBellIcon muted={!!props.muted} />}
-					onClick={() => props.onMutedChange?.(!props.muted)}
+					label={props.backLabel ?? "Back"}
+					icon={<ArrowLeftIcon />}
+					onClick={() => props.onBack?.()}
 					class="[&_svg]:size-5"
 				/>
 			</Show>
-			<Show when={props.onOpenSettings}>
-				<IconButton
-					variant="ghost"
-					size="md"
-					label={props.settingsLabel ?? "Channel settings"}
-					icon={<AnimatedSettingsIcon />}
-					onClick={() => props.onOpenSettings?.()}
-					class="[&_svg]:size-5"
-				/>
-			</Show>
+			<div class="flex shrink-0 items-center gap-2">
+				<Show when={props.onMutedChange}>
+					<IconButton
+						variant="ghost"
+						size="md"
+						label={`${props.muted ? "Unmute" : "Mute"} ${props.muteSubject ?? "channel"}`}
+						aria-pressed={!!props.muted}
+						data-muted={props.muted ? "" : undefined}
+						icon={<AnimatedBellIcon muted={!!props.muted} />}
+						onClick={() => props.onMutedChange?.(!props.muted)}
+						class="[&_svg]:size-5"
+					/>
+				</Show>
+				<Show when={props.onOpenSettings}>
+					<IconButton
+						variant="ghost"
+						size="md"
+						label={props.settingsLabel ?? "Channel settings"}
+						icon={<AnimatedSettingsIcon />}
+						onClick={() => props.onOpenSettings?.()}
+						class="[&_svg]:size-5"
+					/>
+				</Show>
+			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 export const ChannelInfoSummary = (props: ChannelInfoSummaryProps) => {
 	const icon = createSlot(() => props.icon ?? <ChatSquareDotsIcon />);
+
 	return (
 		<div
 			data-channel-info-summary=""
@@ -113,23 +116,25 @@ export const ChannelInfoSummary = (props: ChannelInfoSummaryProps) => {
 	);
 };
 
-export const ChannelInfoHeader = (props: ChannelInfoHeaderProps) => (
-	<div data-channel-info-header="" class="flex shrink-0 flex-col">
-		<ChannelInfoBar
-			onBack={props.onBack}
-			backLabel={props.backLabel}
-			muted={props.muted}
-			onMutedChange={props.onMutedChange}
-			muteSubject={props.muteSubject}
-			onOpenSettings={props.onOpenSettings}
-			settingsLabel={props.settingsLabel}
-			safeTop={props.safeTop}
-			class={props.class}
-		/>
-		<ChannelInfoSummary
-			name={props.name}
-			description={props.description}
-			icon={props.icon}
-		/>
-	</div>
-);
+export const ChannelInfoHeader = (props: ChannelInfoHeaderProps) => {
+	return (
+		<div data-channel-info-header="" class="flex shrink-0 flex-col">
+			<ChannelInfoBar
+				onBack={props.onBack}
+				backLabel={props.backLabel}
+				muted={props.muted}
+				onMutedChange={props.onMutedChange}
+				muteSubject={props.muteSubject}
+				onOpenSettings={props.onOpenSettings}
+				settingsLabel={props.settingsLabel}
+				safeTop={props.safeTop}
+				class={props.class}
+			/>
+			<ChannelInfoSummary
+				name={props.name}
+				description={props.description}
+				icon={props.icon}
+			/>
+		</div>
+	);
+};

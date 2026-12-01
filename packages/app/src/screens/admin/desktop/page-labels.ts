@@ -30,4 +30,6 @@ const LABELS: Record<AdminPage, string> = {
 	"hosting-move": "Move to another server",
 };
 
-export const adminPageLabel = (layer: AdminLayer) => LABELS[layer.page];
+export const adminPageLabel = (layer: AdminLayer) => {
+	return LABELS[layer.page];
+};

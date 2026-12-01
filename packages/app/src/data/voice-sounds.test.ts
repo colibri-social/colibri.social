@@ -15,11 +15,13 @@ class FakeAudioContext {
 
 	constructor() {
 		FakeAudioContext.instances.push(this);
+
 		if (FakeAudioContext.routable) {
 			this.setSinkId = vi.fn(async (id: string) => {
 				if (FakeAudioContext.missing.has(id)) {
 					throw new DOMException("gone", "NotFoundError");
 				}
+
 				this.sinkId = id;
 				this.events.push(`sink:${id}`);
 			});
@@ -56,7 +58,9 @@ let sounds: SoundsModule;
 
 const context = () => {
 	const created = FakeAudioContext.instances[0];
+
 	if (!created) throw new Error("no audio context");
+
 	return created;
 };
 
@@ -65,10 +69,12 @@ beforeEach(async () => {
 	FakeAudioContext.missing = new Set();
 	FakeAudioContext.routable = true;
 	vi.stubGlobal("AudioContext", FakeAudioContext);
+
 	vi.stubGlobal(
 		"fetch",
 		vi.fn(async () => new Response(new ArrayBuffer(8))),
 	);
+
 	vi.resetModules();
 	sounds = await import("./voice-sounds");
 });
@@ -86,6 +92,7 @@ it("routes call sounds to the saved speaker before playing", async () => {
 
 it("follows the speaker when the setting changes", async () => {
 	const play = sounds.createVoiceSoundPlayer();
+
 	play("mute");
 	await vi.waitFor(() => expect(context().events).toContain("start:"));
 	sounds.setSoundEffectsSink("speaker-2");
@@ -108,7 +115,9 @@ it("plays on the default device when the saved speaker is missing", async () => 
 it("moves back to the saved speaker once it reappears", async () => {
 	FakeAudioContext.missing.add("headset");
 	sounds.setSoundEffectsSink("headset");
+
 	const play = sounds.createVoiceSoundPlayer();
+
 	play("join");
 	await vi.waitFor(() => expect(context().events).toContain("start:"));
 	FakeAudioContext.missing.delete("headset");
@@ -126,7 +135,9 @@ it("plays without routing where audio contexts cannot pick a speaker", async () 
 
 it("plays each sound at the volume of its group", async () => {
 	sounds.setSoundEffectsVolumes({ ping: 50, presence: 30, mic: 80, video: 0 });
+
 	const play = sounds.createVoiceSoundPlayer();
+
 	play("join");
 	await vi.waitFor(() => expect(context().gains).toHaveLength(1));
 	play("undeafen");
@@ -138,6 +149,7 @@ it("plays each sound at the volume of its group", async () => {
 
 it("plays the notification ping at half volume by default", async () => {
 	const play = sounds.createSoundPlayer({ ping: "/ping.wav" });
+
 	play("ping");
 	await vi.waitFor(() => expect(context().gains).toEqual([0.5]));
 });
@@ -149,6 +161,7 @@ it("plays a preview at the given volume even when its group is muted", async () 
 		mic: 100,
 		video: 100,
 	});
+
 	sounds.createSoundPlayer({ ping: "/ping.wav" })("ping", 25);
 	await vi.waitFor(() => expect(context().gains).toEqual([0.25]));
 });

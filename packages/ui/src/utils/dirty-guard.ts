@@ -29,28 +29,39 @@ export type DirtyGuard<S extends DirtySource = DirtySource> = {
 export const createDirtyGuard = <
 	S extends DirtySource = DirtySource,
 >(): DirtyGuard<S> => {
-	const everySource = (_source: S) => true;
+	const everySource = (_source: S) => {
+		return true;
+	};
+
 	const sources = new Set<S>();
 	const [pending, setPending] = createSignal<PendingLeave<S>>();
 
-	const affected = (applies: (source: S) => boolean) =>
-		[...sources].filter((source) => applies(source) && source.dirty());
+	const affected = (applies: (source: S) => boolean) => {
+		return [...sources].filter((source) => applies(source) && source.dirty());
+	};
 
 	const hold = (leave: () => void, applies = everySource) => {
 		if (pending()) return true;
+
 		const dirty = affected(applies);
+
 		if (dirty.length === 0) return false;
+
 		if (dirty.every((source) => source.onBlocked)) {
 			for (const source of dirty) source.onBlocked?.();
+
 			return true;
 		}
+
 		setPending({ leave, affected: dirty });
+
 		return true;
 	};
 
 	return {
 		register: (source) => {
 			sources.add(source);
+
 			return () => {
 				sources.delete(source);
 			};
@@ -63,14 +74,20 @@ export const createDirtyGuard = <
 		prompting: () => !!pending(),
 		description: () => {
 			const current = pending();
+
 			if (current?.affected.length !== 1) return undefined;
+
 			return current.affected[0]?.description?.();
 		},
 		discard: () => {
 			const current = pending();
+
 			setPending(undefined);
+
 			if (!current) return;
+
 			for (const source of current.affected) source.onDiscard?.();
+
 			current.leave();
 		},
 		keep: () => setPending(undefined),
@@ -79,13 +96,17 @@ export const createDirtyGuard = <
 
 export const DirtyGuardContext = createContext<DirtyGuard>();
 
-export const useDirtyGuard = () => useContext(DirtyGuardContext);
+export const useDirtyGuard = () => {
+	return useContext(DirtyGuardContext);
+};
 
 export const useDirtyState = (
 	dirty: () => boolean,
 	options: Omit<DirtySource, "dirty"> = {},
 ) => {
 	const guard = useDirtyGuard();
+
 	if (!guard) return;
+
 	onCleanup(guard.register({ ...options, dirty }));
 };

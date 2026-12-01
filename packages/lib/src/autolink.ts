@@ -7,6 +7,7 @@ export interface Autolink {
 const URL_REGEX = /(^|\s|\()((?:https?:\/\/|at:\/\/|at:space\/)\S+)/gi;
 const TRAILING_PUNCTUATION_REGEX = /[.,;:!?'"‘’“”\]}]$/;
 const TRAILING_POSSESSIVE_REGEX = /['’]s$/i;
+
 const AT_URI_REGEX =
 	/^at:(?:\/\/|space\/)(did:[a-z]+:[a-zA-Z0-9._:%-]+|[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+)(\/[a-zA-Z0-9._~:%-]+)*$/;
 
@@ -22,16 +23,19 @@ const trimTrailingPunctuation = (uri: string): string => {
 	for (;;) {
 		if (TRAILING_POSSESSIVE_REGEX.test(trimmed)) {
 			trimmed = trimmed.slice(0, -2);
+
 			continue;
 		}
 
 		if (TRAILING_PUNCTUATION_REGEX.test(trimmed)) {
 			trimmed = trimmed.slice(0, -1);
+
 			continue;
 		}
 
 		if (trimmed.endsWith(")") && !trimmed.includes("(")) {
 			trimmed = trimmed.slice(0, -1);
+
 			continue;
 		}
 
@@ -44,6 +48,7 @@ export const findAutolinks = (source: string): Autolink[] => {
 	const re = new RegExp(URL_REGEX.source, URL_REGEX.flags);
 
 	let match: RegExpExecArray | null;
+
 	while ((match = re.exec(source))) {
 		const start = match.index + match[1].length;
 		const uri = trimTrailingPunctuation(match[2]);

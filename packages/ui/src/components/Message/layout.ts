@@ -19,11 +19,13 @@ const build = (
 	values: Omit<ChatLayout, "rowPadding" | "avatarGap" | "toolSize">,
 ): ChatLayout => {
 	const toolSize = 32;
+
 	const textStart =
 		values.composerPadding +
 		values.composerInset +
 		toolSize +
 		values.composerGap;
+
 	const rowPadding =
 		platform === "desktop"
 			? values.composerPadding +
@@ -31,6 +33,7 @@ const build = (
 				toolSize / 2 -
 				values.avatarSize / 2
 			: values.composerPadding;
+
 	return {
 		...values,
 		toolSize,
@@ -60,11 +63,13 @@ export const CHAT_LAYOUT: Record<ChatPlatform, ChatLayout> = {
 
 const chatTextStart = (platform: ChatPlatform) => {
 	const layout = CHAT_LAYOUT[platform];
+
 	return layout.rowPadding + layout.avatarSize + layout.avatarGap;
 };
 
 export const chatLayoutVars = (platform: ChatPlatform): JSX.CSSProperties => {
 	const layout = CHAT_LAYOUT[platform];
+
 	return {
 		"--chat-row-padding": `${layout.rowPadding}px`,
 		"--chat-row-end-padding": `${layout.rowEndPadding}px`,

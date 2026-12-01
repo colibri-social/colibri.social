@@ -95,11 +95,13 @@ const serviceForCode = (code: string) => {
 	if (code.startsWith("D")) return SERVICES.discord as BridgeService;
 	if (code.startsWith("M")) return SERVICES.matrix as BridgeService;
 	if (code.startsWith("I")) return SERVICES.irc as BridgeService;
+
 	return SERVICES.telegram as BridgeService;
 };
 
-const normalizePairingCode = (code: string) =>
-	code.trim().toUpperCase().replace(/[\s-]/g, "");
+const normalizePairingCode = (code: string) => {
+	return code.trim().toUpperCase().replace(/[\s-]/g, "");
+};
 
 export const createBridgeStore = (
 	world: World,
@@ -124,14 +126,19 @@ export const createBridgeStore = (
 		const space = world.spaces.find(
 			(entry) => entry.seed.key === input.spaceKey,
 		);
+
 		const channel = space?.channels.find((entry) =>
 			entry.view.space.endsWith(`/${input.channelSkey}`),
 		);
+
 		if (!space || !channel) return;
+
 		const id = tidFor(now - input.daysAgo * DAY, world.nextClock());
 		const requestedAt = asDatetime(now - (input.daysAgo - 1) * DAY);
+
 		services.set(id, input.service);
 		reported.set(id, asDatetime(now - input.daysAgo * DAY));
+
 		registrations.set(space.did, [
 			...(registrations.get(space.did) ?? []),
 			{
@@ -179,6 +186,7 @@ export const createBridgeStore = (
 		daysAgo: 40,
 		imported: 1_284,
 	});
+
 	seed({
 		spaceKey: "hq",
 		channelSkey: "dev",
@@ -190,20 +198,27 @@ export const createBridgeStore = (
 		imported: 312,
 	});
 
-	const listFor = (community: Did) => registrations.get(community) ?? [];
+	const listFor = (community: Did) => {
+		return registrations.get(community) ?? [];
+	};
 
 	const find = (community: Did, registration: string) => {
 		const found = listFor(community).find((entry) => entry.id === registration);
+
 		if (!found) throw new Error("That bridge isn't connected anymore.");
+
 		return found;
 	};
 
 	const pairing = (code: string): BridgePairingView => {
 		const normalized = normalizePairingCode(code);
+
 		if (!PAIRING_CODE_PATTERN.test(normalized) || redeemed.has(normalized)) {
 			throw new Error("That pairing code did not work.");
 		}
+
 		const service = serviceForCode(normalized);
+
 		return {
 			bridge: service.bridge,
 			bridgeHandle: service.bridgeHandle as never,
@@ -217,9 +232,13 @@ export const createBridgeStore = (
 	const redeem = (community: Did, code: string) => {
 		const view = pairing(code);
 		const normalized = normalizePairingCode(code);
+
 		redeemed.add(normalized);
+
 		const id = tidFor(Date.now(), world.nextClock());
+
 		services.set(id, serviceForCode(normalized));
+
 		const registration: BridgeRegistrationView = {
 			id,
 			community,
@@ -233,10 +252,14 @@ export const createBridgeStore = (
 			createdBy: world.viewerDid,
 			createdAt: asDatetime(Date.now()),
 		};
+
 		registrations.set(community, [registration, ...listFor(community)]);
+
 		setTimeout(() => {
 			if (!listFor(community).some((entry) => entry.id === id)) return;
+
 			reported.set(id, asDatetime(Date.now()));
+
 			emit({
 				$type: "bridgeUpdateEvent",
 				event: "rooms",
@@ -244,11 +267,13 @@ export const createBridgeStore = (
 				registration: id,
 			});
 		}, ROOM_REPORT_DELAY_MS);
+
 		return registration;
 	};
 
 	const install = (community: Did, address: string) => {
 		const handle = address.trim().replace(/^@/, "").toLowerCase();
+
 		if (!/^(did:[a-z]+:.+|[a-z0-9-]+(\.[a-z0-9-]+)+)$/.test(handle)) {
 			throw new ColibriError({
 				code: "InvalidRequest",
@@ -256,9 +281,11 @@ export const createBridgeStore = (
 				context: { unknownCode: "BridgeNotFound" },
 			});
 		}
+
 		const bridge = handle.startsWith("did:")
 			? asDid(handle)
 			: asDid(`did:web:${handle}`);
+
 		if (
 			listFor(community).some(
 				(entry) => entry.bridge === bridge && entry.remoteSpace === community,
@@ -270,6 +297,7 @@ export const createBridgeStore = (
 				context: { unknownCode: "AlreadyRegistered" },
 			});
 		}
+
 		const registration: BridgeRegistrationView = {
 			id: tidFor(Date.now(), world.nextClock()),
 			community,
@@ -284,7 +312,9 @@ export const createBridgeStore = (
 			createdBy: world.viewerDid,
 			createdAt: asDatetime(Date.now()),
 		};
+
 		registrations.set(community, [registration, ...listFor(community)]);
+
 		return registration;
 	};
 
@@ -293,12 +323,15 @@ export const createBridgeStore = (
 		previous: BridgeRegistrationView,
 	): BridgeBackfillStatus | undefined => {
 		if (!link.backfill) return undefined;
+
 		const existing = previous.backfills?.find(
 			(status) =>
 				status.channel === link.channel &&
 				status.requestedAt === link.backfill?.requestedAt,
 		);
+
 		if (existing) return existing;
+
 		return {
 			channel: link.channel as SpaceRef,
 			requestedAt: link.backfill.requestedAt,
@@ -319,44 +352,58 @@ export const createBridgeStore = (
 		mirrorModeration?: boolean;
 	}) => {
 		const previous = find(input.community, input.registration);
+
 		const next: BridgeRegistrationView = {
 			...previous,
 			updatedAt: asDatetime(Date.now()),
 		};
+
 		if (input.links) {
 			next.links = input.links;
+
 			next.backfills = input.links
 				.map((link) => backfillFor(link, previous))
 				.filter((status): status is BridgeBackfillStatus => !!status);
 		}
+
 		if (input.channels) next.channels = input.channels;
 		if (input.enabled !== undefined) next.enabled = input.enabled;
-		if (input.mirrorModeration !== undefined)
+
+		if (input.mirrorModeration !== undefined) {
 			next.mirrorModeration = input.mirrorModeration;
+		}
+
 		registrations.set(
 			input.community,
 			listFor(input.community).map((entry) =>
 				entry.id === next.id ? next : entry,
 			),
 		);
+
 		return next;
 	};
 
 	const advance = (community: Did) => {
 		const list = listFor(community);
 		let changed = false;
+
 		const next = list.map((entry) => {
 			if (
 				!entry.enabled ||
 				!entry.backfills?.some((s) => s.state === "running")
-			)
+			) {
 				return entry;
+			}
+
 			changed = true;
+
 			return {
 				...entry,
 				backfills: entry.backfills.map((status) => {
 					if (status.state !== "running") return status;
+
 					const imported = status.imported + 180;
+
 					return imported >= 900
 						? {
 								...status,
@@ -378,7 +425,9 @@ export const createBridgeStore = (
 				}),
 			};
 		});
+
 		if (changed) registrations.set(community, next);
+
 		return next;
 	};
 
@@ -386,8 +435,11 @@ export const createBridgeStore = (
 		list: (community: Did) => advance(community),
 		rooms: (community: Did, registration: string): BridgeRoomReport => {
 			find(community, registration);
+
 			const updatedAt = reported.get(registration);
+
 			if (!updatedAt) return { rooms: [] };
+
 			return { rooms: services.get(registration)?.rooms ?? [], updatedAt };
 		},
 		pairing,
@@ -396,6 +448,7 @@ export const createBridgeStore = (
 		update,
 		revoke: (community: Did, registration: string) => {
 			find(community, registration);
+
 			registrations.set(
 				community,
 				listFor(community).filter((entry) => entry.id !== registration),

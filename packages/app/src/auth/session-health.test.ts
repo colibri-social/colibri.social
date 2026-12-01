@@ -13,19 +13,24 @@ vi.mock("../sentry/report", () => ({ reportError: () => undefined }));
 const deferred = () => {
 	let resolve: () => void = () => {};
 	let reject: (err: unknown) => void = () => {};
+
 	const promise = new Promise<void>((done, fail) => {
 		resolve = done;
 		reject = fail;
 	});
+
 	return { promise, resolve, reject };
 };
 
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const settle = () => {
+	return new Promise<void>((resolve) => setTimeout(resolve, 0));
+};
 
 const setup = (options: SessionHealthOptions = {}) => {
 	let now = 1_000_000;
 	const refresh = vi.fn(() => Promise.resolve());
 	const health = createSessionHealth(() => now, { refresh, ...options });
+
 	return {
 		health,
 		refresh,
@@ -35,13 +40,18 @@ const setup = (options: SessionHealthOptions = {}) => {
 	};
 };
 
-const unauthorized = () => new Response("", { status: 401 });
+const unauthorized = () => {
+	return new Response("", { status: 401 });
+};
 
 describe("session health", () => {
 	it("refreshes before counting a rejection and ignores the burst that came before", async () => {
 		const { health, refresh } = setup();
-		for (let index = 0; index < 5; index++)
+
+		for (let index = 0; index < 5; index++) {
 			health.noteAuthFailure("AuthRequired");
+		}
+
 		expect(refresh).toHaveBeenCalledTimes(1);
 		expect(health.dead()).toBe(false);
 		await settle();
@@ -50,6 +60,7 @@ describe("session health", () => {
 
 	it("signs out when rejections continue after a successful refresh", async () => {
 		const { health } = setup();
+
 		health.noteAuthFailure("AuthRequired");
 		await settle();
 		health.noteAuthFailure("AuthRequired");
@@ -63,6 +74,7 @@ describe("session health", () => {
 	it("ignores rejections of requests sent before the refresh finished", async () => {
 		const { health } = setup();
 		const pending = [deferred(), deferred(), deferred(), deferred()];
+
 		const requests = pending.map(({ promise }) =>
 			health
 				.observe(
@@ -71,9 +83,12 @@ describe("session health", () => {
 				)
 				.catch(() => undefined),
 		);
+
 		pending[0]?.resolve();
 		await settle();
+
 		for (const request of pending.slice(1)) request.resolve();
+
 		await Promise.all(requests);
 		expect(health.dead()).toBe(false);
 	});
@@ -82,55 +97,74 @@ describe("session health", () => {
 		const refresh = vi.fn(() =>
 			Promise.reject(new ColibriError({ code: "Unreachable" })),
 		);
+
 		const { health } = setup({ refresh });
+
 		for (let round = 0; round < 4; round++) {
 			health.noteAuthFailure("AuthRequired");
 			await settle();
 		}
+
 		expect(refresh).toHaveBeenCalledTimes(4);
 		expect(health.dead()).toBe(false);
 	});
 
 	it("ignores rejections while offline", async () => {
 		const { health, refresh } = setup({ online: () => false });
+
 		health.noteAuthFailure("AuthRequired");
 		await settle();
-		for (let index = 0; index < 3; index++)
+
+		for (let index = 0; index < 3; index++) {
 			health.noteAuthFailure("AuthRequired");
+		}
+
 		expect(refresh).not.toHaveBeenCalled();
 		expect(health.dead()).toBe(false);
 	});
 
 	it("holds off counting right after a wake", async () => {
 		const { health, advance } = setup();
+
 		health.noteAuthFailure("AuthRequired");
 		await settle();
 		health.noteResume();
-		for (let index = 0; index < 3; index++)
+
+		for (let index = 0; index < 3; index++) {
 			health.noteAuthFailure("AuthRequired");
+		}
+
 		await settle();
 		expect(health.dead()).toBe(false);
 		advance(RESUME_GRACE_MS);
 		health.noteAuthFailure("AuthRequired");
 		await settle();
-		for (let index = 0; index < 3; index++)
+
+		for (let index = 0; index < 3; index++) {
 			health.noteAuthFailure("AuthRequired");
+		}
+
 		expect(health.dead()).toBe(true);
 	});
 
 	it("refreshes again once the last refresh is older than the window", async () => {
 		const { health, refresh, advance } = setup();
+
 		health.noteAuthFailure("AuthRequired");
 		await settle();
 		advance(FAILURE_WINDOW_MS + 1);
-		for (let index = 0; index < 3; index++)
+
+		for (let index = 0; index < 3; index++) {
 			health.noteAuthFailure("AuthRequired");
+		}
+
 		expect(refresh).toHaveBeenCalledTimes(2);
 		expect(health.dead()).toBe(false);
 	});
 
 	it("still signs out at once on a revoked session", () => {
 		const { health, refresh } = setup();
+
 		health.noteAuthFailure("InvalidToken");
 		expect(health.dead()).toBe(true);
 		expect(refresh).not.toHaveBeenCalled();
@@ -138,6 +172,7 @@ describe("session health", () => {
 
 	it("counts without a refresh hook as before", () => {
 		const health = createSessionHealth(() => 0, { online: () => true });
+
 		health.noteAuthFailure("AuthRequired");
 		health.noteAuthFailure("AuthRequired");
 		expect(health.dead()).toBe(false);
@@ -150,6 +185,7 @@ describe("session health", () => {
 			refreshDue: () => Promise.resolve(false),
 			online: () => true,
 		});
+
 		health.noteAuthFailure("AuthRequired");
 		await settle();
 		expect(refresh).not.toHaveBeenCalled();
@@ -162,9 +198,11 @@ describe("session health", () => {
 
 	it("keeps the session alive when a token refresh failed on the network", () => {
 		const { health } = setup();
+
 		const cause = new Error("token refresh failed", {
 			cause: new ColibriError({ code: "Unreachable" }),
 		});
+
 		cause.name = "TokenRefreshError";
 		health.noteSessionDeleted(cause);
 		expect(health.dead()).toBe(false);
@@ -173,6 +211,7 @@ describe("session health", () => {
 	it("ends the session when a token refresh was refused", () => {
 		const { health } = setup();
 		const cause = new Error("The session was revoked");
+
 		cause.name = "TokenRefreshError";
 		health.noteSessionDeleted(cause);
 		expect(health.dead()).toBe(true);
@@ -181,13 +220,16 @@ describe("session health", () => {
 
 	it("ends the session when the sign-in server refuses a refresh", async () => {
 		const { health, refresh } = setup();
+
 		const refused = Object.assign(new Error("client_id does not match"), {
 			error: "invalid_client_metadata",
 			status: 400,
 		});
+
 		await health
 			.observe("/xrpc/test", Promise.reject(refused))
 			.catch(() => undefined);
+
 		expect(refresh).not.toHaveBeenCalled();
 		expect(health.dead()).toBe(true);
 		expect(health.deadCode()).toBe("ExpiredToken");

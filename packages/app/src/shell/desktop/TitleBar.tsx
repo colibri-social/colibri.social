@@ -37,26 +37,33 @@ type NavigationLike = EventTarget & {
 	canGoForward?: boolean;
 };
 
-const navigationApi = () =>
-	(globalThis as unknown as { navigation?: NavigationLike }).navigation;
+const navigationApi = () => {
+	return (globalThis as unknown as { navigation?: NavigationLike }).navigation;
+};
 
 const TITLE_DEBOUNCE_MS = 150;
 
 const NavButtons = () => {
 	const [canGoBack, setCanGoBack] = createSignal(true);
 	const [canGoForward, setCanGoForward] = createSignal(true);
+
 	onMount(() => {
 		const api = navigationApi();
+
 		if (!api || api.canGoBack === undefined) return;
-		const sync = () =>
-			batch(() => {
+
+		const sync = () => {
+			return batch(() => {
 				setCanGoBack(!!api.canGoBack);
 				setCanGoForward(!!api.canGoForward);
 			});
+		};
+
 		sync();
 		api.addEventListener("currententrychange", sync);
 		onCleanup(() => api.removeEventListener("currententrychange", sync));
 	});
+
 	return (
 		<div
 			data-tauri-drag-region="false"
@@ -85,22 +92,24 @@ const NavButtons = () => {
 	);
 };
 
-const FeedbackButton = () => (
-	<div
-		data-tauri-drag-region="false"
-		data-title-bar-feedback=""
-		class="flex h-full shrink-0 items-center px-2"
-	>
-		<IconButton
-			variant="ghost"
-			size="sm"
-			label="Send feedback"
-			tooltipPlacement="bottom"
-			icon={<LikeIcon />}
-			onClick={() => openExternalUrl(FEEDBACK_URL)}
-		/>
-	</div>
-);
+const FeedbackButton = () => {
+	return (
+		<div
+			data-tauri-drag-region="false"
+			data-title-bar-feedback=""
+			class="flex h-full shrink-0 items-center px-2"
+		>
+			<IconButton
+				variant="ghost"
+				size="sm"
+				label="Send feedback"
+				tooltipPlacement="bottom"
+				icon={<LikeIcon />}
+				onClick={() => openExternalUrl(FEEDBACK_URL)}
+			/>
+		</div>
+	);
+};
 
 export const WindowChrome = (props: {
 	mode?: ChromeMode;
@@ -108,13 +117,24 @@ export const WindowChrome = (props: {
 	iconSrc?: string;
 	trailing?: JSX.Element;
 }) => {
-	const mode = () => props.mode ?? resolveChromeMode();
+	const mode = () => {
+		return props.mode ?? resolveChromeMode();
+	};
+
 	const { maximized, fullscreen, layout } = createWindowState(mode);
 	const [maximizeButton, setMaximizeButton] = createSignal<HTMLElement>();
 
-	const shown = () => windowBarShown(mode());
-	const controlsOnLeft = () => mode() === "linux" && layout().side === "left";
-	const showControls = () => shown() && mode() !== "macos";
+	const shown = () => {
+		return windowBarShown(mode());
+	};
+
+	const controlsOnLeft = () => {
+		return mode() === "linux" && layout().side === "left";
+	};
+
+	const showControls = () => {
+		return shown() && mode() !== "macos";
+	};
 
 	const snapHovering =
 		mode() === "windows"
@@ -129,21 +149,24 @@ export const WindowChrome = (props: {
 
 	const onContextMenu = (event: MouseEvent) => {
 		if (mode() !== "windows" || event.defaultPrevented) return;
+
 		event.preventDefault();
 		void nativeWindow.showSystemMenu();
 	};
 
-	const controls = () => (
-		<WindowControls
-			order={layout().order}
-			maximized={maximized()}
-			hoveredControl={snapHovering() ? "maximize" : undefined}
-			maximizeRef={setMaximizeButton}
-			onMinimize={nativeWindow.minimize}
-			onMaximize={nativeWindow.toggleMaximize}
-			onClose={nativeWindow.close}
-		/>
-	);
+	const controls = () => {
+		return (
+			<WindowControls
+				order={layout().order}
+				maximized={maximized()}
+				hoveredControl={snapHovering() ? "maximize" : undefined}
+				maximizeRef={setMaximizeButton}
+				onMinimize={nativeWindow.minimize}
+				onMaximize={nativeWindow.toggleMaximize}
+				onClose={nativeWindow.close}
+			/>
+		);
+	};
 
 	return (
 		<Show when={shown()}>
@@ -186,26 +209,38 @@ export const WindowChrome = (props: {
 export const TitleBar = (props: { mode?: ChromeMode }) => {
 	const data = useData();
 	const shell = useDesktopShell();
-	const mode = () => props.mode ?? resolveChromeMode();
+
+	const mode = () => {
+		return props.mode ?? resolveChromeMode();
+	};
 
 	const space = () => {
 		const key = shell.stack.route().root.space;
+
 		return key ? data.spaceByKey(key) : undefined;
 	};
+
 	const channelName = () => {
 		const chat = shell.stack.route().chat;
 		const community = space();
+
 		if (!chat || !community) return undefined;
+
 		return data.space(community).channelBySlug(chat.channel)?.name;
 	};
-	const title = () => composeWindowTitle(space()?.name, channelName());
+
+	const title = () => {
+		return composeWindowTitle(space()?.name, channelName());
+	};
 
 	createEffect(
 		on(title, (next) => {
 			const timer = setTimeout(() => {
 				document.title = next;
+
 				if (mode() !== "none") void nativeWindow.setTitle(next);
 			}, TITLE_DEBOUNCE_MS);
+
 			onCleanup(() => clearTimeout(timer));
 		}),
 	);

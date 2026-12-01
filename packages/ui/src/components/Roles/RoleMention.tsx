@@ -31,14 +31,22 @@ export type RoleMentionProps = RoleMentionData & {
 	children: JSX.Element;
 };
 
-const countLabel = (total: number, online: number) =>
-	`${total} ${total === 1 ? "member" : "members"} · ${online} online`;
+const countLabel = (total: number, online: number) => {
+	return `${total} ${total === 1 ? "member" : "members"} · ${online} online`;
+};
 
 export const RoleMentionHeader = (props: RoleMentionData) => {
-	const total = () => props.memberCount ?? props.members?.length ?? 0;
-	const online = () =>
-		props.members?.filter((member) => member.presence !== "offline").length ??
-		0;
+	const total = () => {
+		return props.memberCount ?? props.members?.length ?? 0;
+	};
+
+	const online = () => {
+		return (
+			props.members?.filter((member) => member.presence !== "offline").length ??
+			0
+		);
+	};
+
 	return (
 		<div data-role-mention-header="" class="flex min-w-0 flex-col gap-0.5">
 			<span class="flex min-w-0 items-center gap-1.5">
@@ -77,6 +85,7 @@ export const RoleMentionMembers = (
 	const groups = createMemo(() =>
 		props.members ? groupMembers(props.members) : undefined,
 	);
+
 	return (
 		<Show
 			when={groups()}
@@ -120,12 +129,16 @@ export const RoleMentionMembers = (
 const RoleMentionPopover = (props: RoleMentionProps) => {
 	const overflowPadding = usePopperOverflowPadding(16);
 	const [open, setOpen] = createSignal(false);
+
 	trackOpenOverlay(open, () => setOpen(false));
+
 	let content: HTMLDivElement | undefined;
+
 	const keepForNestedLayer = (
 		event: Event & { detail?: { originalEvent?: Event } },
 	) => {
 		const target = event.detail?.originalEvent?.target ?? event.target;
+
 		if (
 			target instanceof Node &&
 			!content?.contains(target) &&
@@ -134,6 +147,7 @@ const RoleMentionPopover = (props: RoleMentionProps) => {
 			event.preventDefault();
 		}
 	};
+
 	return (
 		<KobaltePopover
 			open={open()}
@@ -196,6 +210,7 @@ const RoleMentionPopover = (props: RoleMentionProps) => {
 
 const RoleMentionDrawer = (props: RoleMentionProps) => {
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<>
 			<ChipButton
@@ -234,11 +249,13 @@ const RoleMentionDrawer = (props: RoleMentionProps) => {
 	);
 };
 
-export const RoleMention = (props: RoleMentionProps) => (
-	<Show
-		when={props.platform === "desktop"}
-		fallback={<RoleMentionDrawer {...props} />}
-	>
-		<RoleMentionPopover {...props} />
-	</Show>
-);
+export const RoleMention = (props: RoleMentionProps) => {
+	return (
+		<Show
+			when={props.platform === "desktop"}
+			fallback={<RoleMentionDrawer {...props} />}
+		>
+			<RoleMentionPopover {...props} />
+		</Show>
+	);
+};

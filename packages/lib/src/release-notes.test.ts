@@ -12,11 +12,12 @@ import {
 	WhatsNewError,
 } from "./release-notes.js";
 
-const changeset = (summary: string, bump = "minor") =>
-	`---\n"@colibri-social/wrapper": ${bump}\n---\n\n${summary}\n`;
+const changeset = (summary: string, bump = "minor") => {
+	return `---\n"@colibri-social/wrapper": ${bump}\n---\n\n${summary}\n`;
+};
 
-const platformsOf = (raw: string) =>
-	extractWhatsNewBlock(
+const platformsOf = (raw: string) => {
+	return extractWhatsNewBlock(
 		[
 			"<!-- whatsnew",
 			"title: Voice channels",
@@ -26,6 +27,7 @@ const platformsOf = (raw: string) =>
 			"-->",
 		].join("\n"),
 	)?.platforms;
+};
 
 describe("extractWhatsNewBlock", () => {
 	it("returns undefined when there is no block", () => {
@@ -283,9 +285,11 @@ describe("platforms", () => {
 });
 
 describe("matchesPlatform", () => {
-	const entry = (platforms: Array<"web" | "ios" | "android">) => ({
-		platforms,
-	});
+	const entry = (platforms: Array<"web" | "ios" | "android">) => {
+		return {
+			platforms,
+		};
+	};
 
 	it("matches a listed platform and nothing else", () => {
 		expect(matchesPlatform(entry(["ios", "android"]), "ios")).toBe(true);
@@ -302,6 +306,7 @@ describe("matchesPlatform", () => {
 		expect(
 			filterEntriesForPlatform(entries, "ios").map((item) => item.id),
 		).toEqual(["a", "c"]);
+
 		expect(filterEntriesForPlatform(entries, "macos")).toEqual([]);
 	});
 });
@@ -329,6 +334,7 @@ describe("parseChangesetFile", () => {
 		expect(parsed.releases).toEqual([
 			{ name: "@colibri-social/wrapper", type: "minor" },
 		]);
+
 		expect(parsed.summary).toBe("Adds voice channels");
 		expect(parsed.block).toBeUndefined();
 	});
@@ -370,6 +376,7 @@ describe("parseChangesetFile", () => {
 
 		expect(parsed.summary).toContain("---");
 		expect(parsed.summary).toContain("More detail");
+
 		expect(parsed.releases).toEqual([
 			{ name: "@colibri-social/wrapper", type: "minor" },
 		]);
@@ -421,7 +428,9 @@ describe("serializeWhatsNewBlock", () => {
 		};
 
 		const serialized = serializeWhatsNewBlock(fields);
+
 		expect(serialized).toContain("platforms: macos, windows, linux");
+
 		expect(extractWhatsNewBlock(serialized)?.platforms).toEqual([
 			"macos",
 			"windows",
@@ -449,6 +458,7 @@ describe("serializeWhatsNewBlock", () => {
 		};
 
 		const block = extractWhatsNewBlock(serializeWhatsNewBlock(fields));
+
 		expect(block?.body).toBe(
 			"Hop into a voice channel and talk without leaving the app.",
 		);
@@ -473,6 +483,7 @@ describe("appendWhatsNewBlock", () => {
 		});
 
 		const parsed = parseChangesetFile(appended);
+
 		expect(parsed.summary.startsWith("Adds voice channels")).toBe(true);
 		expect(parsed.block?.icon).toBe("microphone");
 		expect(parsed.block?.platforms).toEqual(RELEASE_PLATFORMS);

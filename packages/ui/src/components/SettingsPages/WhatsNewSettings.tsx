@@ -49,8 +49,13 @@ export const ReleaseNoteDetails = (props: {
 	note: ReleaseNoteView;
 	headingLevel?: 3 | 4;
 }) => {
-	const groups = () => releaseNoteGroups(props.note);
-	const heading = () => (props.headingLevel === 3 ? "h3" : "h4");
+	const groups = () => {
+		return releaseNoteGroups(props.note);
+	};
+
+	const heading = () => {
+		return props.headingLevel === 3 ? "h3" : "h4";
+	};
 
 	return (
 		<>
@@ -103,25 +108,30 @@ export const ReleaseNoteDetails = (props: {
 	);
 };
 
-const ReleaseNoteSection = (props: { note: ReleaseNoteView }) => (
-	<article
-		data-release-note={props.note.version}
-		class="flex flex-col gap-4 rounded-control bg-secondary p-4"
-	>
-		<header class="flex flex-col gap-0.5">
-			<h3 class="text-base font-semibold text-foreground">
-				{props.note.title ?? `Version ${props.note.version}`}
-			</h3>
-			<span class="text-xs text-muted-foreground">
-				{releaseNoteSubtitle(props.note)}
-			</span>
-		</header>
-		<ReleaseNoteDetails note={props.note} />
-	</article>
-);
+const ReleaseNoteSection = (props: { note: ReleaseNoteView }) => {
+	return (
+		<article
+			data-release-note={props.note.version}
+			class="flex flex-col gap-4 rounded-control bg-secondary p-4"
+		>
+			<header class="flex flex-col gap-0.5">
+				<h3 class="text-base font-semibold text-foreground">
+					{props.note.title ?? `Version ${props.note.version}`}
+				</h3>
+				<span class="text-xs text-muted-foreground">
+					{releaseNoteSubtitle(props.note)}
+				</span>
+			</header>
+			<ReleaseNoteDetails note={props.note} />
+		</article>
+	);
+};
 
 export const WhatsNewSettings = (props: WhatsNewSettingsProps) => {
-	const href = () => props.historyHref ?? RELEASE_HISTORY_URL;
+	const href = () => {
+		return props.historyHref ?? RELEASE_HISTORY_URL;
+	};
+
 	return (
 		<SettingsPage class={props.class}>
 			<Show

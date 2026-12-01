@@ -66,7 +66,9 @@ const runningRailMotion = () => {
 	const tab = document.querySelector<HTMLElement>(
 		"[data-space-rail] [data-rail-tab]",
 	);
+
 	if (!tab || typeof tab.getAnimations !== "function") return [];
+
 	return tab
 		.getAnimations()
 		.filter(
@@ -80,13 +82,17 @@ export const afterSpaceRailMotion = (run: () => void) => {
 	let cap: ReturnType<typeof setTimeout> | undefined;
 	let task: ReturnType<typeof setTimeout> | undefined;
 	let frame: number | undefined;
+
 	const queue = () => {
 		if (state !== "waiting") return;
+
 		state = "queued";
 		clearTimeout(cap);
 		task = setTimeout(run);
 	};
+
 	const motion = runningRailMotion();
+
 	if (motion.length === 0) {
 		frame = requestAnimationFrame(() => {
 			frame = undefined;
@@ -94,14 +100,17 @@ export const afterSpaceRailMotion = (run: () => void) => {
 		});
 	} else {
 		cap = setTimeout(queue, SPACE_RAIL_SETTLE_CAP_MS);
+
 		void Promise.allSettled(motion.map((animation) => animation.finished)).then(
 			queue,
 		);
 	}
+
 	return () => {
 		state = "cancelled";
 		clearTimeout(cap);
 		clearTimeout(task);
+
 		if (frame !== undefined) cancelAnimationFrame(frame);
 	};
 };
@@ -128,7 +137,9 @@ type RailContextValue = {
 
 const RailContext = createContext<RailContextValue>();
 
-const useRail = () => useContext(RailContext);
+const useRail = () => {
+	return useContext(RailContext);
+};
 
 export type SpaceRailProps = {
 	"aria-label"?: string;
@@ -146,25 +157,35 @@ export type SpaceRailProps = {
 
 const moveFocus = (rail: HTMLElement, event: KeyboardEvent) => {
 	if (event.altKey) return;
+
 	const items = Array.from(rail.querySelectorAll<HTMLElement>(FOCUSABLE));
 	const current = items.indexOf(document.activeElement as HTMLElement);
+
 	if (current === -1) return;
+
 	let next = current;
+
 	if (event.key === "ArrowDown") next = Math.min(items.length - 1, current + 1);
 	else if (event.key === "ArrowUp") next = Math.max(0, current - 1);
 	else if (event.key === "Home") next = 0;
 	else if (event.key === "End") next = items.length - 1;
 	else return;
+
 	event.preventDefault();
+
 	for (const item of items) item.tabIndex = -1;
+
 	const target = items[next];
+
 	if (!target) return;
+
 	target.tabIndex = 0;
 	target.focus();
 };
 
-const filletMask = (at: string) =>
-	`radial-gradient(circle ${SPACE_RAIL_FILLET}px at ${at}, transparent ${SPACE_RAIL_FILLET - 0.5}px, #000 ${SPACE_RAIL_FILLET}px)`;
+const filletMask = (at: string) => {
+	return `radial-gradient(circle ${SPACE_RAIL_FILLET}px at ${at}, transparent ${SPACE_RAIL_FILLET - 0.5}px, #000 ${SPACE_RAIL_FILLET}px)`;
+};
 
 const ActiveTab = (props: {
 	platform: SpaceRailPlatform;
@@ -172,9 +193,18 @@ const ActiveTab = (props: {
 	top: number | undefined;
 	animate: boolean;
 }) => {
-	const metrics = () => SPACE_RAIL_METRICS[props.platform];
-	const height = () => metrics().icon + metrics().tabRing * 2;
-	const width = () => metrics().width - metrics().tabLeft;
+	const metrics = () => {
+		return SPACE_RAIL_METRICS[props.platform];
+	};
+
+	const height = () => {
+		return metrics().icon + metrics().tabRing * 2;
+	};
+
+	const width = () => {
+		return metrics().width - metrics().tabLeft;
+	};
+
 	return (
 		<span
 			aria-hidden="true"
@@ -233,9 +263,13 @@ const ActiveTab = (props: {
 };
 
 export const SpaceRail = (props: SpaceRailProps) => {
-	const platform = () => props.platform ?? "mobile";
+	const platform = () => {
+		return props.platform ?? "mobile";
+	};
+
 	const [active, setActive] = createSignal<HTMLElement>();
 	const haptics = useHaptics();
+
 	const reorder = createRailReorder({
 		enabled: () => !!props.onReorder,
 		onReorder: (ids) => props.onReorder?.(ids),
@@ -243,7 +277,9 @@ export const SpaceRail = (props: SpaceRailProps) => {
 			SPACE_RAIL_METRICS[platform()].icon + SPACE_RAIL_METRICS[platform()].gap,
 		haptics: () => haptics,
 	});
+
 	const instructionsId = createUniqueId();
+
 	return (
 		<RailContext.Provider
 			value={{ platform, setActive, reorder, instructionsId }}
@@ -262,9 +298,19 @@ const RailFrame = (
 	const items = createSlot(() => props.children);
 	const leading = createSlot(() => props.leading);
 	const context = useRail();
-	const platform = () => props.platform;
-	const metrics = () => SPACE_RAIL_METRICS[platform()];
-	const active = () => props.active;
+
+	const platform = () => {
+		return props.platform;
+	};
+
+	const metrics = () => {
+		return SPACE_RAIL_METRICS[platform()];
+	};
+
+	const active = () => {
+		return props.active;
+	};
+
 	const [top, setTop] = createSignal<number>();
 	const [animate, setAnimate] = createSignal(false);
 	let rail: HTMLElement | undefined;
@@ -273,37 +319,47 @@ const RailFrame = (
 	let host: HTMLElement | undefined;
 
 	type RailTabValues = Record<(typeof RAIL_TAB_VARS)[number], string>;
+
 	const joinTargets = new Set<HTMLElement>();
 	let written: RailTabValues | undefined;
 
 	const applyJoin = (target: HTMLElement, values: RailTabValues) => {
 		for (const name of RAIL_TAB_VARS) {
-			if (target.style.getPropertyValue(name) !== values[name])
+			if (target.style.getPropertyValue(name) !== values[name]) {
 				target.style.setProperty(name, values[name]);
+			}
 		}
 	};
 
 	const collectJoins = (node: Node) => {
 		if (!(node instanceof HTMLElement)) return [];
+
 		const found = Array.from(node.querySelectorAll<HTMLElement>(".rail-join"));
+
 		if (node.classList.contains("rail-join")) found.unshift(node);
+
 		return found;
 	};
 
 	const registerJoins = (node: Node) => {
 		for (const target of collectJoins(node)) {
 			joinTargets.add(target);
+
 			if (written) applyJoin(target, written);
 		}
 	};
 
 	const writeJoin = (instant: boolean) => {
 		if (!host) return;
+
 		const value = top();
 		const tabHeight = metrics().icon + metrics().tabRing * 2;
+
 		const offset =
 			(value ?? 0) - metrics().tabRing - (scroller?.scrollTop ?? 0);
+
 		const shown = !!active() && value !== undefined && offset > -0.5;
+
 		written = {
 			"--rail-tab-offset": `${offset}px`,
 			"--rail-tab-height": `${tabHeight}px`,
@@ -311,6 +367,7 @@ const RailFrame = (
 			"--rail-tab-duration":
 				instant || !animate() ? "0ms" : "calc(240ms * var(--motion-scale))",
 		};
+
 		for (const target of joinTargets) {
 			if (target.isConnected) applyJoin(target, written);
 			else joinTargets.delete(target);
@@ -318,8 +375,10 @@ const RailFrame = (
 	};
 
 	let scrollFrame: number | undefined;
+
 	const scheduleScrollJoin = () => {
 		if (scrollFrame !== undefined) return;
+
 		scrollFrame = requestAnimationFrame(() => {
 			scrollFrame = undefined;
 			writeJoin(true);
@@ -328,11 +387,15 @@ const RailFrame = (
 
 	const measure = () => {
 		const element = active();
+
 		if (!element || !content) {
 			setTop(undefined);
+
 			return;
 		}
+
 		const id = element.dataset.railId;
+
 		setTop(
 			element.offsetTop + (id && context ? context.reorder.offset(id) : 0),
 		);
@@ -357,35 +420,56 @@ const RailFrame = (
 
 	onMount(() => {
 		if (!rail) return;
+
 		const all = Array.from(rail.querySelectorAll<HTMLElement>(FOCUSABLE));
+
 		if (!all.some((item) => item.tabIndex === 0)) {
 			const first = all[0];
+
 			if (first) first.tabIndex = 0;
 		}
+
 		host =
 			rail.closest<HTMLElement>("[data-space-rail-host]") ??
 			rail.parentElement ??
 			undefined;
+
 		if (host) registerJoins(host);
+
 		writeJoin(true);
+
 		const joinObserver = new MutationObserver((records) => {
-			for (const record of records)
+			for (const record of records) {
 				for (const node of record.addedNodes) registerJoins(node);
+			}
 		});
+
 		if (host) joinObserver.observe(host, { childList: true, subtree: true });
+
 		onCleanup(() => {
 			joinObserver.disconnect();
+
 			if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
-			for (const target of joinTargets)
+
+			for (const target of joinTargets) {
 				for (const name of RAIL_TAB_VARS) target.style.removeProperty(name);
+			}
+
 			joinTargets.clear();
 		});
-		if (context && scroller && content)
+
+		if (context && scroller && content) {
 			context.reorder.attach({ rail, scroller, content });
+		}
+
 		const observer = new ResizeObserver(() => measure());
+
 		if (content) observer.observe(content);
+
 		onCleanup(() => observer.disconnect());
+
 		const frame = requestAnimationFrame(() => setAnimate(true));
+
 		onCleanup(() => cancelAnimationFrame(frame));
 	});
 
@@ -477,16 +561,18 @@ const RailTooltip = (props: {
 	label: string;
 	trigger: JSX.Element;
 	suppressed?: boolean;
-}) => (
-	<Tooltip
-		placement="right"
-		disabled={props.suppressed}
-		open={suppressedOpen(props.suppressed)}
-	>
-		{props.trigger}
-		<TooltipContent>{props.label}</TooltipContent>
-	</Tooltip>
-);
+}) => {
+	return (
+		<Tooltip
+			placement="right"
+			disabled={props.suppressed}
+			open={suppressedOpen(props.suppressed)}
+		>
+			{props.trigger}
+			<TooltipContent>{props.label}</TooltipContent>
+		</Tooltip>
+	);
+};
 
 export type SpaceRailActionPopup = "dialog" | "menu" | "listbox";
 
@@ -507,7 +593,11 @@ export const SpaceRailAction = (props: SpaceRailActionProps) => {
 	const ripple = createRipple();
 	const badge = createSlot(() => props.badge);
 	const badgeLabelId = createUniqueId();
-	const size = () => SPACE_RAIL_METRICS[rail?.platform() ?? "mobile"].icon;
+
+	const size = () => {
+		return SPACE_RAIL_METRICS[rail?.platform() ?? "mobile"].icon;
+	};
+
 	return (
 		<div class="relative flex shrink-0 justify-center" data-rail-action="">
 			<span
@@ -521,6 +611,7 @@ export const SpaceRailAction = (props: SpaceRailActionProps) => {
 						<TooltipTrigger
 							ref={(element: HTMLButtonElement) => {
 								ripple(element);
+
 								if (typeof props.ref === "function") props.ref(element);
 							}}
 							type="button"
@@ -575,20 +666,26 @@ export type SpaceRailItemProps = {
 export const railPillHeight = (state: {
 	active?: boolean;
 	unread?: boolean;
-}) => (state.active ? 0 : state.unread ? 8 : 0);
+}) => {
+	return state.active ? 0 : state.unread ? 8 : 0;
+};
 
 const itemLabel = (props: SpaceRailItemProps) => {
 	const parts = [props.name];
+
 	if (props.locked === "moving") parts.push("moving to Spaces");
 	else if (props.locked) parts.push("not on Spaces yet");
 	else if (props.unavailable) parts.push("can't be reached right now");
+
 	if (props.unavailable && !props.locked) return parts.join(", ");
 	if (props.attention) parts.push("needs your attention");
-	if (props.mentions && props.mentions > 0)
+
+	if (props.mentions && props.mentions > 0) {
 		parts.push(
 			`${props.mentions} ${props.mentions === 1 ? "mention" : "mentions"}`,
 		);
-	else if (props.unread) parts.push("unread");
+	} else if (props.unread) parts.push("unread");
+
 	return parts.join(", ");
 };
 
@@ -596,12 +693,31 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 	const [local] = splitProps(props, ["class"]);
 	const rail = useRail();
 	const ripple = createRipple();
-	const platform = () => rail?.platform() ?? "mobile";
-	const size = () => SPACE_RAIL_METRICS[platform()].icon;
-	const inset = () => (platform() === "desktop" && props.active ? 2 : 0);
-	const sortable = () => !!props.id && !!rail?.reorder.enabled();
-	const lifted = () => !!props.id && rail?.reorder.lifted() === props.id;
-	const shift = () => (props.id && rail ? rail.reorder.offset(props.id) : 0);
+
+	const platform = () => {
+		return rail?.platform() ?? "mobile";
+	};
+
+	const size = () => {
+		return SPACE_RAIL_METRICS[platform()].icon;
+	};
+
+	const inset = () => {
+		return platform() === "desktop" && props.active ? 2 : 0;
+	};
+
+	const sortable = () => {
+		return !!props.id && !!rail?.reorder.enabled();
+	};
+
+	const lifted = () => {
+		return !!props.id && rail?.reorder.lifted() === props.id;
+	};
+
+	const shift = () => {
+		return props.id && rail ? rail.reorder.offset(props.id) : 0;
+	};
+
 	let item: HTMLDivElement | undefined;
 
 	createEffect(() => {
@@ -616,11 +732,14 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 		<div
 			ref={(element) => {
 				item = element;
+
 				createLongPress(element, {
 					enabled: () => !!props.onMenu && !sortable(),
 					onLongPress: (event) => props.onMenu?.(event),
 				});
+
 				const id = props.id;
+
 				if (id && rail) rail.reorder.register(id, element, () => props.name);
 			}}
 			data-rail-item=""
@@ -629,7 +748,9 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 			data-state={props.active ? "active" : props.unread ? "unread" : "read"}
 			onPointerDown={(event) => {
 				const id = props.id;
+
 				if (!id || !item || !sortable()) return;
+
 				rail?.reorder.press(
 					event,
 					id,
@@ -675,11 +796,13 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 						}
 						onKeyDown={(event: KeyboardEvent) => {
 							const id = props.id;
+
 							if (id && sortable()) rail?.reorder.keyMove(event, id);
 						}}
 						onClick={() => props.onSelect?.()}
 						onContextMenu={(event: MouseEvent) => {
 							if (!props.onMenu) return;
+
 							event.preventDefault();
 							props.onMenu(event);
 						}}

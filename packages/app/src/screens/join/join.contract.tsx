@@ -62,12 +62,15 @@ export const JOIN_COPY = {
 const viewerStateOf = (community: CommunityView): DiscoveryViewerState => {
 	if (community.viewer.isMember) return "member";
 	if (community.viewer.applicationPending) return "pending";
+
 	return "none";
 };
 
 const problemOf = (preview: InvitationPreview): JoinProblem | undefined => {
 	if (preview.community.viewer.isMember) return undefined;
+
 	const state = inviteState(toInviteSummary(preview.invitation), new Date());
+
 	return state === "active" ? undefined : state;
 };
 
@@ -76,18 +79,22 @@ export const join = defineContract({
 	model: (args: JoinArgs) => {
 		const data = useData();
 		const stack = useStack();
+
 		const [preview] = createResource(
 			() => ({ code: args.code, community: args.community }),
 			async ({ code, community }) => {
 				try {
 					return await data.access.resolveInvitation(code, community);
 				} catch (error) {
-					if (!(error instanceof AccessError))
+					if (!(error instanceof AccessError)) {
 						toast.error(JOIN_COPY.loadFailed);
+					}
+
 					return undefined;
 				}
 			},
 		);
+
 		const [viewer, setViewer] = createSignal<DiscoveryViewerState>("none");
 		const [problem, setProblem] = createSignal<JoinProblem>();
 		const [busy, setBusy] = createSignal(false);
@@ -102,31 +109,42 @@ export const join = defineContract({
 		createEffect(
 			on([() => preview.state, preview], ([state, current]) => {
 				if (state !== "ready") return;
+
 				if (!current) {
 					setProblem("invalid");
+
 					return;
 				}
+
 				setViewer(viewerStateOf(current.community));
 				setProblem(problemOf(current));
+
 				if (current.community.viewer.isMember) openSpace(current.community);
 			}),
 		);
 
 		createEffect(() => {
 			const current = preview();
+
 			if (!current || viewer() !== "pending") return;
+
 			const joined = (data.communities.value() ?? []).find(
 				(entry) => entry.did === current.community.did,
 			);
+
 			if (!joined) return;
+
 			setViewer("member");
 			openSpace(joined);
 		});
 
 		const space = (): DiscoverySpace | undefined => {
 			const current = preview();
+
 			if (!current) return undefined;
+
 			const community = current.community;
+
 			return {
 				id: community.did,
 				name: community.name,
@@ -142,27 +160,39 @@ export const join = defineContract({
 
 		const accept = async () => {
 			const current = preview();
+
 			if (!current || busy()) return;
+
 			const community = current.community;
+
 			setBusy(true);
+
 			try {
 				const result = await data.access.join(community.did, args.code);
+
 				if (muteOnJoin()) prefs.setMuted(community.did, true);
+
 				if (result.status === "pending") {
 					setViewer("pending");
 					toast.success(JOIN_COPY.requested(community.name));
+
 					return;
 				}
+
 				setViewer("member");
 				toast.success(JOIN_COPY.joined(community.name));
 				openSpace(community);
 			} catch (error) {
 				if (error instanceof AccessError) {
 					if (error.code === "Banned") return void setProblem("banned");
-					if (error.code === "InvitationNotFound")
+
+					if (error.code === "InvitationNotFound") {
 						return void setProblem("invalid");
+					}
+
 					if (error.code === "AlreadyMember") return openSpace(community);
 				}
+
 				toast.error(JOIN_COPY.failed);
 			} finally {
 				setBusy(false);
@@ -184,6 +214,7 @@ export const join = defineContract({
 			developerMode: () => data.controls().developerMode,
 			openSpace: () => {
 				const current = preview();
+
 				if (current) openSpace(current.community);
 			},
 			leave: () => (stack.pop() ? undefined : stack.setRoot({ tab: "spaces" })),

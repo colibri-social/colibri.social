@@ -89,13 +89,16 @@ export const createNativeAudioBridge = async (): Promise<NativeAudioBridge> => {
 	});
 
 	const destination = context.createMediaStreamDestination();
+
 	node.connect(destination);
 
 	if (context.state === "suspended") await context.resume();
 
 	const track = destination.stream.getAudioTracks()[0];
+
 	if (!track) {
 		await context.close();
+
 		throw new Error("the audio bridge produced no track");
 	}
 
@@ -103,7 +106,9 @@ export const createNativeAudioBridge = async (): Promise<NativeAudioBridge> => {
 		track,
 		push: (chunk) => {
 			const buffer = chunk.planes[0]?.buffer;
+
 			if (!buffer) return;
+
 			node.port.postMessage(chunk, [buffer]);
 		},
 		stop: () => {

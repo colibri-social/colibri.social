@@ -95,10 +95,13 @@ export const createRecords = (
 	host?: HostModeSignal,
 	onPdsWrite?: (space: string) => void,
 ) => {
-	const repoOf = (target: { repo?: string }) => target.repo ?? transport.did;
+	const repoOf = (target: { repo?: string }) => {
+		return target.repo ?? transport.did;
+	};
 
 	const hinted = async <T>(space: string, write: () => Promise<T>) => {
 		const result = await write();
+
 		onPdsWrite?.(space);
 
 		return result;
@@ -119,7 +122,9 @@ export const createRecords = (
 		pds: () => Promise<T>,
 		appView: () => Promise<T>,
 	): Promise<T> => {
-		const run = async () => ((await hosted(target)) ? appView() : pds());
+		const run = async () => {
+			return (await hosted(target)) ? appView() : pds();
+		};
 
 		try {
 			return await run();
@@ -144,8 +149,8 @@ export const createRecords = (
 		nsid: "com.atproto.space.createRecord" | "com.atproto.space.putRecord",
 		target: SpaceTarget,
 		record: Record<string, unknown>,
-	) =>
-		hinted(target.space, () =>
+	) => {
+		return hinted(target.space, () =>
 			transport.pdsProcedure<{ uri: string; cid: string }>(nsid, {
 				body: {
 					space: target.space,
@@ -156,6 +161,7 @@ export const createRecords = (
 				},
 			}),
 		);
+	};
 
 	const applyHosted = async (space: string, write: PolyfillWrite) => {
 		const output = await transport.procedure(
@@ -344,15 +350,20 @@ export const createRecords = (
 			match: (value: Record<string, unknown>) => boolean,
 		): Promise<SpaceListedRecord | undefined> => {
 			let cursor: string | undefined;
+
 			for (let index = 0; index < RECORD_SCAN_LIMIT; index++) {
 				const result = await page(target, cursor);
+
 				const hit = result.records.find((record) =>
 					match((record.value ?? {}) as Record<string, unknown>),
 				);
+
 				if (hit) return hit;
 				if (!result.cursor || result.records.length === 0) return undefined;
+
 				cursor = result.cursor;
 			}
+
 			return undefined;
 		},
 		listInSpace: async (
@@ -360,17 +371,23 @@ export const createRecords = (
 		): Promise<SpaceListedRecord[]> => {
 			const found: SpaceListedRecord[] = [];
 			let cursor: string | undefined;
+
 			for (let index = 0; index < RECORD_SCAN_LIMIT; index++) {
 				const result = await page(target, cursor);
+
 				found.push(...result.records);
+
 				if (!result.cursor || result.records.length === 0) break;
+
 				cursor = result.cursor;
 			}
+
 			return found;
 		},
 		listInRepo: async (collection: string): Promise<StoredRecord[]> => {
 			const found: StoredRecord[] = [];
 			let cursor: string | undefined;
+
 			for (let page = 0; page < RECORD_SCAN_LIMIT; page++) {
 				const result = await transport.pdsQuery<{
 					cursor?: string;
@@ -383,10 +400,14 @@ export const createRecords = (
 						cursor,
 					},
 				});
+
 				found.push(...result.records);
+
 				if (!result.cursor || result.records.length === 0) break;
+
 				cursor = result.cursor;
 			}
+
 			return found;
 		},
 		getInRepo: async (collection: string, rkey: string) => {
@@ -399,8 +420,10 @@ export const createRecords = (
 				if (
 					error instanceof ColibriError &&
 					(error.status === 400 || error.status === 404)
-				)
+				) {
 					return undefined;
+				}
+
 				throw error;
 			}
 		},

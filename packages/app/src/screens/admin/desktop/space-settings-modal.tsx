@@ -4,10 +4,20 @@ import OverviewScreen from "../overview/overview.screen";
 import { SpaceModalContext } from "./space-modal-context";
 
 export default function SpaceSettingsModal(props: ModalAreaProps) {
-	const first = () => props.layers[0] as AdminLayer;
-	const hasOverview = () => first().page === "overview";
-	const pages = () =>
-		(hasOverview() ? props.layers.slice(1) : props.layers) as AdminLayer[];
+	const first = () => {
+		return props.layers[0] as AdminLayer;
+	};
+
+	const hasOverview = () => {
+		return first().page === "overview";
+	};
+
+	const pages = () => {
+		return (
+			hasOverview() ? props.layers.slice(1) : props.layers
+		) as AdminLayer[];
+	};
+
 	return (
 		<SpaceModalContext.Provider
 			value={{

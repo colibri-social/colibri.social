@@ -26,6 +26,7 @@ describe("move plan", () => {
 
 	it("notices when the audience changes", () => {
 		const open = viewAudience({}, undefined);
+
 		const staff = viewAudience(
 			{
 				private: true,
@@ -40,10 +41,12 @@ describe("move plan", () => {
 		expect(audienceChange(open, viewAudience({}, undefined)).changed).toBe(
 			false,
 		);
+
 		expect(audienceChange(open, staff)).toEqual({
 			changed: true,
 			toPrivate: true,
 		});
+
 		expect(
 			audienceChange(
 				staff,
@@ -59,6 +62,7 @@ describe("move plan", () => {
 				),
 			).changed,
 		).toBe(false);
+
 		expect(audienceChange(staff, open).toPrivate).toBe(false);
 	});
 

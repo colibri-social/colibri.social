@@ -15,17 +15,21 @@ function slugify(value: string): string {
 
 export function defElementId(docId: string, defName: string): string {
 	const base = slugify(docId.replaceAll("lex:", ""));
+
 	return defName === "main" ? base : `${base}--${slugify(defName)}`;
 }
 
 export function anchorFromRef(ref: string, currentDocId: string): string {
 	const hashIndex = ref.indexOf("#");
+
 	const nsid = ref.startsWith("#")
 		? currentDocId
 		: hashIndex === -1
 			? ref
 			: ref.slice(0, hashIndex);
+
 	const fragment = hashIndex === -1 ? "main" : ref.slice(hashIndex + 1);
+
 	return defElementId(nsid, fragment);
 }
 
@@ -43,6 +47,7 @@ export function constraintChips(
 	def: LexField,
 ): { label: string; value: string }[] {
 	const chips: { label: string; value: string }[] = [];
+
 	const push = (label: string, value: unknown) => {
 		if (value !== undefined && value !== null) {
 			chips.push({ label, value: String(value) });
@@ -52,8 +57,10 @@ export function constraintChips(
 	push("format", def.format);
 	push("const", def.const);
 	push("default", def.default);
+
 	if (def.enum) push("enum", def.enum.join(" | "));
 	if (def.knownValues) push("known", def.knownValues.join(" | "));
+
 	push("min", def.minimum);
 	push("max", def.maximum);
 	push("minLength", def.minLength);
@@ -61,6 +68,7 @@ export function constraintChips(
 	push("minGraphemes", def.minGraphemes);
 	push("maxGraphemes", def.maxGraphemes);
 	push("maxSize", def.maxSize);
+
 	if (def.accept) push("accept", def.accept.join(", "));
 
 	return chips;
@@ -70,7 +78,9 @@ export function docCategory(doc: {
 	defs: Record<string, LexField>;
 }): LexCategory {
 	const main = doc.defs.main;
+
 	if (!main) return "shared";
+
 	switch (main.type) {
 		case "record":
 			return "records";

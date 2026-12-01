@@ -18,13 +18,16 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const Frame = (props: { children: JSX.Element }) => (
-	<div class="flex w-full max-w-[402px] flex-col bg-background text-foreground">
-		{props.children}
-	</div>
-);
+const Frame = (props: { children: JSX.Element }) => {
+	return (
+		<div class="flex w-full max-w-[402px] flex-col bg-background text-foreground">
+			{props.children}
+		</div>
+	);
+};
 
 export const Channel: Story = {
 	render: () => (
@@ -38,12 +41,15 @@ export const Channel: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Welcome to #general" }),
 		).toBeVisible();
+
 		await expect(
 			canvas.getByText(/This is the start of #general\./),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 	},
 };
@@ -60,12 +66,15 @@ export const VoiceChannel: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Welcome to #lounge" }),
 		).toBeVisible();
+
 		const badge = canvasElement.querySelector(
 			"[data-conversation-start] > span[aria-hidden]",
 		) as HTMLElement;
+
 		await expect(badge.querySelectorAll("svg")).toHaveLength(1);
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 	},
@@ -99,6 +108,7 @@ export const ThreadWithParent: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Start of thread")).toBeVisible();
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 	},
@@ -110,6 +120,7 @@ export const AtTopOfList: Story = {
 			source: createListMessages(6),
 			paging: false,
 		});
+
 		return (
 			<ChannelView
 				channel={channel}
@@ -123,10 +134,13 @@ export const AtTopOfList: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		await settled(canvasElement);
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Welcome to #general" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement.firstElementChild as HTMLElement);
 	},
 };

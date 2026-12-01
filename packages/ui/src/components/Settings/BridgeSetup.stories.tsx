@@ -20,6 +20,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const iphone = { viewport: { defaultViewport: "iphone" } };
@@ -30,8 +31,10 @@ const ADDRESS = "bolt.example.com";
 
 const CODE_OR_ADDRESS_DESCRIPTION =
 	"Enter the code the other service gave you, or the address of a bridge, like bolt.example.com.";
+
 const ADDRESS_NOT_FOUND =
 	"We couldn't find a bridge at that address. Check the spelling and try again.";
+
 const ALREADY_CONNECTED = "This bridge is already connected to this Space.";
 const INSTALL_DESCRIPTION = `${ADDRESS} can read and post only in the channels you pick next. Every member can see which bridges are connected.`;
 const INSTALLED_INTRO = `Pick the channels ${ADDRESS} can read and post in. Then set the bridge up from inside those channels, following its own instructions.`;
@@ -101,6 +104,7 @@ const ChannelRows = (props: {
 	initial: Record<string, string>;
 }) => {
 	const [values, setValues] = createSignal(props.initial);
+
 	const options = () => {
 		return [
 			{ value: UNLINKED, label: "Not linked" },
@@ -108,9 +112,11 @@ const ChannelRows = (props: {
 			...props.rooms.map((room) => ({ value: room.id, label: room.label })),
 		];
 	};
+
 	const selection = (channel: string) => {
 		return values()[channel] ?? UNLINKED;
 	};
+
 	const linkedToRoom = (channel: string) => {
 		return selection(channel) !== UNLINKED && selection(channel) !== OPEN;
 	};
@@ -149,72 +155,79 @@ const ChannelRows = (props: {
 	);
 };
 
-const LinksSection = (props: { children: JSX.Element }) => (
-	<section aria-labelledby="bridge-links" class="flex flex-col gap-3">
-		<h2 id="bridge-links" class="m-0 text-sm font-semibold">
-			Linked channels
-		</h2>
-		{props.children}
-	</section>
-);
+const LinksSection = (props: { children: JSX.Element }) => {
+	return (
+		<section aria-labelledby="bridge-links" class="flex flex-col gap-3">
+			<h2 id="bridge-links" class="m-0 text-sm font-semibold">
+				Linked channels
+			</h2>
+			{props.children}
+		</section>
+	);
+};
 
 const PairedBridgePage = (props: {
 	platform: SelectPlatform;
 	initial: Record<string, string>;
-}) => (
-	<div class="mx-auto flex w-full max-w-[640px] flex-col gap-6">
-		<LinksSection>
-			<ChannelRows
-				platform={props.platform}
-				rooms={rooms}
-				initial={props.initial}
-			/>
-		</LinksSection>
-	</div>
-);
-
-const InstalledBridgePage = (props: { platform: SelectPlatform }) => (
-	<div class="mx-auto flex w-full max-w-[640px] flex-col gap-6">
-		<div class="flex items-center gap-3">
-			<span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground [&>svg]:size-5">
-				<TransferHorizontalIcon aria-hidden="true" />
-			</span>
-			<div class="flex min-w-0 flex-col">
-				<span class="truncate font-semibold">{ADDRESS}</span>
-				<span class="truncate text-xs text-muted-foreground">
-					Connected by address
-				</span>
-			</div>
+}) => {
+	return (
+		<div class="mx-auto flex w-full max-w-[640px] flex-col gap-6">
+			<LinksSection>
+				<ChannelRows
+					platform={props.platform}
+					rooms={rooms}
+					initial={props.initial}
+				/>
+			</LinksSection>
 		</div>
-		<ListGroup>
-			<ToggleRow
-				title="Relay messages"
-				description="Pausing keeps the linked channels, so you can resume later."
-				checked
-				onChange={() => undefined}
-			/>
-			<ToggleRow
-				title="Mirror moderation"
-				description="Hiding a relayed message here also removes it on the other services, and messages their moderators remove are hidden here."
-				checked={false}
-				onChange={() => undefined}
-			/>
-		</ListGroup>
-		<LinksSection>
-			<p class="m-0 text-sm text-muted-foreground">{INSTALLED_INTRO}</p>
-			<ChannelRows
-				platform={props.platform}
-				rooms={[]}
-				initial={{ general: OPEN }}
-			/>
-		</LinksSection>
-	</div>
-);
+	);
+};
+
+const InstalledBridgePage = (props: { platform: SelectPlatform }) => {
+	return (
+		<div class="mx-auto flex w-full max-w-[640px] flex-col gap-6">
+			<div class="flex items-center gap-3">
+				<span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground [&>svg]:size-5">
+					<TransferHorizontalIcon aria-hidden="true" />
+				</span>
+				<div class="flex min-w-0 flex-col">
+					<span class="truncate font-semibold">{ADDRESS}</span>
+					<span class="truncate text-xs text-muted-foreground">
+						Connected by address
+					</span>
+				</div>
+			</div>
+			<ListGroup>
+				<ToggleRow
+					title="Relay messages"
+					description="Pausing keeps the linked channels, so you can resume later."
+					checked
+					onChange={() => undefined}
+				/>
+				<ToggleRow
+					title="Mirror moderation"
+					description="Hiding a relayed message here also removes it on the other services, and messages their moderators remove are hidden here."
+					checked={false}
+					onChange={() => undefined}
+				/>
+			</ListGroup>
+			<LinksSection>
+				<p class="m-0 text-sm text-muted-foreground">{INSTALLED_INTRO}</p>
+				<ChannelRows
+					platform={props.platform}
+					rooms={[]}
+					initial={{ general: OPEN }}
+				/>
+			</LinksSection>
+		</div>
+	);
+};
 
 const optionNames = async (trigger: HTMLElement) => {
 	await userEvent.click(trigger);
 
 	const listbox = await screen.findByRole("listbox");
+
 	const names = within(listbox)
 		.getAllByRole("option")
 		.map((option) => option.textContent?.trim());
@@ -222,6 +235,7 @@ const optionNames = async (trigger: HTMLElement) => {
 	await userEvent.click(
 		within(listbox).getByRole("option", { name: "Not linked" }),
 	);
+
 	await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 
 	return names;
@@ -249,6 +263,7 @@ export const CodeOrAddressNotFound: Story = {
 		await expect(
 			within(canvasElement).getByText(ADDRESS_NOT_FOUND),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -287,10 +302,13 @@ export const ConfirmByAddress: Story = {
 		await waitFor(() =>
 			expect(within(dialog).getByText(INSTALL_DESCRIPTION)).toBeVisible(),
 		);
+
 		await waitFor(() => expectNoLayoutIssues(dialog), { timeout: 3000 });
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Connect" }),
 		);
+
 		await expect(onConfirm).toHaveBeenCalledTimes(1);
 	},
 };
@@ -318,16 +336,19 @@ export const PairedBridgeChannels: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("button", {
 				name: /Import earlier messages into general/,
 			}),
 		).toBeVisible();
+
 		await expect(
 			canvas.queryByRole("button", {
 				name: /Import earlier messages into dev/,
 			}),
 		).not.toBeInTheDocument();
+
 		await expect(
 			await optionNames(
 				canvas.getByRole("button", { name: /Room linked to announcements/ }),
@@ -339,6 +360,7 @@ export const PairedBridgeChannels: Story = {
 			"development (Text Channels)",
 			"news (Info)",
 		]);
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -359,17 +381,21 @@ export const InstalledBridge: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText(INSTALLED_INTRO)).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: /Room linked to dev/ }),
 		).toHaveTextContent("Not linked");
+
 		await expect(
 			await optionNames(
 				canvas.getByRole("button", { name: /Room linked to dev/ }),
 			),
 		).toEqual(["Not linked", "Let the bridge read and reply"]);
+
 		await expect(
 			canvas.queryByRole("button", { name: /Import earlier messages/ }),
 		).not.toBeInTheDocument();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

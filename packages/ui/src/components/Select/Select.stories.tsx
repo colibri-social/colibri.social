@@ -17,6 +17,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj;
 
 const microphones: SelectOption[] = [
@@ -37,6 +38,7 @@ const microphones: SelectOption[] = [
 
 const DeviceSelect = (props: { platform: SelectPlatform }) => {
 	const [value, setValue] = createSignal<string>();
+
 	return (
 		<>
 			<Select
@@ -61,15 +63,20 @@ export const Desktop: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const trigger = canvas.getByRole("button", { name: /Input device/ });
+
 		await expect(trigger).toHaveTextContent("Choose a microphone");
 		await userEvent.click(trigger);
+
 		const listbox = await screen.findByRole("listbox");
+
 		await expect(
 			within(listbox).getByRole("option", { name: /Webcam microphone/ }),
 		).toHaveAttribute("aria-disabled", "true");
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: /Studio USB/ }),
 		);
+
 		await expect(canvas.getByTestId("value")).toHaveTextContent("studio");
 		await expect(trigger).toHaveTextContent("Studio USB microphone");
 		await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
@@ -88,10 +95,12 @@ export const DesktopKeyboard: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const trigger = canvas.getByRole("button", { name: /Input device/ });
+
 		trigger.focus();
 		await userEvent.keyboard("{Enter}");
 		await screen.findByRole("listbox");
 		await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+
 		await waitFor(() =>
 			expect(canvas.getByTestId("value")).toHaveTextContent("headset"),
 		);
@@ -104,17 +113,23 @@ export const Mobile: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const trigger = canvas.getByRole("button", { name: /Input device/ });
+
 		await userEvent.click(trigger);
+
 		const drawer = await screen.findByRole("dialog");
+
 		await userEvent.click(
 			within(drawer).getByRole("radio", { name: /Wireless headset/ }),
 		);
+
 		await expect(canvas.getByTestId("value")).toHaveTextContent("headset");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await expect(trigger).toHaveTextContent("Wireless headset");
+
 		const hidden = canvasElement.querySelector<HTMLInputElement>(
 			"input[name='input-device']",
 		);
+
 		await expect(hidden?.value).toBe("headset");
 	},
 };
@@ -123,6 +138,7 @@ const RefreshingSelect = () => {
 	const [options, setOptions] = createSignal(microphones);
 	const [value, setValue] = createSignal("studio");
 	const [changes, setChanges] = createSignal(0);
+
 	return (
 		<>
 			<Select
@@ -151,16 +167,22 @@ export const RefreshedOptions: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const refresh = canvas.getByRole("button", { name: "Refresh devices" });
+
 		await userEvent.click(refresh);
 		await userEvent.click(refresh);
 		await expect(canvas.getByTestId("changes")).toHaveTextContent("0");
+
 		const trigger = canvas.getByRole("button", { name: /Input device/ });
+
 		await expect(trigger).toHaveTextContent("Studio USB microphone");
 		await userEvent.click(trigger);
+
 		const listbox = await screen.findByRole("listbox");
+
 		await userEvent.click(
 			within(listbox).getByRole("option", { name: /Wireless headset/ }),
 		);
+
 		await expect(canvas.getByTestId("changes")).toHaveTextContent("1");
 		await userEvent.click(refresh);
 		await expect(canvas.getByTestId("changes")).toHaveTextContent("1");

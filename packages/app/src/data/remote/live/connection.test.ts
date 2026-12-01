@@ -43,6 +43,7 @@ class FakeSocket {
 
 	close() {
 		if (this.readyState === 3) return;
+
 		this.readyState = 3;
 		this.emit("close", { code: 1000, reason: "" });
 	}
@@ -83,6 +84,7 @@ const COMMUNITY = "did:plc:colibrihqspace2a4b6c8d";
 const GENERAL = `at:space/${COMMUNITY}/social.colibri.beta.channel.text/general`;
 
 let sockets: FakeSocket[];
+
 type GetServiceAuth =
 	ServiceAuthAgent["com"]["atproto"]["server"]["getServiceAuth"];
 
@@ -90,14 +92,18 @@ let getServiceAuth: ReturnType<typeof vi.fn<GetServiceAuth>>;
 
 const latest = () => {
 	const socket = sockets.at(-1);
+
 	if (!socket) throw new Error("no socket was created");
+
 	return socket;
 };
 
-const flush = () => vi.advanceTimersByTimeAsync(0);
+const flush = () => {
+	return vi.advanceTimersByTimeAsync(0);
+};
 
-const start = (overrides: Partial<LiveConnectionOptions> = {}) =>
-	createLiveConnection({
+const start = (overrides: Partial<LiveConnectionOptions> = {}) => {
+	return createLiveConnection({
 		agent: { com: { atproto: { server: { getServiceAuth } } } },
 		appViewHost: HOST,
 		serviceRef: SERVICE,
@@ -105,15 +111,19 @@ const start = (overrides: Partial<LiveConnectionOptions> = {}) =>
 		random: () => 0.5,
 		createSocket: (url, protocols) => {
 			const socket = new FakeSocket(url, protocols);
+
 			sockets.push(socket);
+
 			return socket as unknown as LiveSocket;
 		},
 		...overrides,
 	});
+};
 
 beforeEach(() => {
 	vi.useFakeTimers();
 	sockets = [];
+
 	getServiceAuth = vi.fn<GetServiceAuth>(async () => ({
 		data: { token: "token-1" },
 	}));
@@ -128,7 +138,9 @@ describe("socketUrl", () => {
 		expect(socketUrl(HOST)).toBe(
 			"wss://api.colibri.social/xrpc/social.colibri.beta.sync.subscribeEvents",
 		);
+
 		expect(socketUrl("api.colibri.social")).toBe(socketUrl(HOST));
+
 		expect(socketUrl("http://127.0.0.1:3000")).toBe(
 			"ws://127.0.0.1:3000/xrpc/social.colibri.beta.sync.subscribeEvents",
 		);
@@ -138,12 +150,14 @@ describe("socketUrl", () => {
 describe("createLiveConnection", () => {
 	it("opens with a service-auth token in the subprotocol list", async () => {
 		const live = start();
+
 		expect(live.status()).toBe("connecting");
 		await flush();
 
 		expect(getServiceAuth).toHaveBeenCalledWith(
 			expect.objectContaining({ aud: SERVICE, lxm: EVENTS_LXM }),
 		);
+
 		expect(latest().protocols).toEqual([AUTH_SUBPROTOCOL, "token-1"]);
 		expect(latest().url).toBe(socketUrl(HOST));
 
@@ -154,23 +168,29 @@ describe("createLiveConnection", () => {
 
 	it("leaves the token expiry to the server clock", async () => {
 		vi.setSystemTime(new Date("2020-01-01T00:00:00Z"));
+
 		const live = start();
+
 		await flush();
 
 		const params = getServiceAuth.mock.calls[0]?.[0];
+
 		expect(params).toEqual({ aud: SERVICE, lxm: EVENTS_LXM });
 		live.close();
 	});
 
 	it("delivers decoded frames to every subscriber and isolates throwing ones", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 
 		const received: LiveEvent[] = [];
+
 		live.subscribe(() => {
 			throw new Error("boom");
 		});
+
 		const stop = live.subscribe((event) => received.push(event));
 
 		latest().receive({
@@ -178,6 +198,7 @@ describe("createLiveConnection", () => {
 			did: "did:plc:alice",
 			channel: GENERAL,
 		});
+
 		latest().receive({ $type: "social.colibri.beta.sync.defs#nonsense" });
 		latest().emit("message", { data: "not json" });
 
@@ -190,17 +211,20 @@ describe("createLiveConnection", () => {
 		]);
 
 		stop();
+
 		latest().receive({
 			$type: "social.colibri.beta.sync.defs#typingEvent",
 			did: "did:plc:bob",
 			channel: GENERAL,
 		});
+
 		expect(received).toHaveLength(1);
 		live.close();
 	});
 
 	it("sends a heartbeat on every interval while open", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 
@@ -208,6 +232,7 @@ describe("createLiveConnection", () => {
 			await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
 			latest().receive({ $type: "social.colibri.beta.sync.defs#ack" });
 		}
+
 		expect(latest().frames("heartbeat")).toHaveLength(3);
 		expect(sockets).toHaveLength(1);
 		expect(live.status()).toBe("open");
@@ -216,6 +241,7 @@ describe("createLiveConnection", () => {
 
 	it("reconnects when a heartbeat goes unanswered while the app stays in view", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 
@@ -229,8 +255,10 @@ describe("createLiveConnection", () => {
 
 	it("tells a new socket which channel is in view", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
+
 		live.send({
 			$type: "social.colibri.beta.sync.defs#viewChannel",
 			channel: GENERAL,
@@ -239,6 +267,7 @@ describe("createLiveConnection", () => {
 		latest().drop();
 		await vi.advanceTimersByTimeAsync(1_000);
 		latest().open();
+
 		expect(latest().frames("viewChannel")).toEqual([
 			{ $type: "social.colibri.beta.sync.defs#viewChannel", channel: GENERAL },
 		]);
@@ -253,22 +282,28 @@ describe("createLiveConnection", () => {
 
 	it("remembers the channel in view even when the socket is down", async () => {
 		const live = start();
+
 		await flush();
+
 		expect(
 			live.send({
 				$type: "social.colibri.beta.sync.defs#viewChannel",
 				channel: GENERAL,
 			} as never),
 		).toBe(false);
+
 		latest().open();
+
 		expect(latest().frames("viewChannel")).toEqual([
 			{ $type: "social.colibri.beta.sync.defs#viewChannel", channel: GENERAL },
 		]);
+
 		live.close();
 	});
 
 	it("repeats recent activity to a new socket and lets old activity lapse", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 		live.send({ $type: "social.colibri.beta.sync.defs#activity" } as never);
@@ -276,6 +311,7 @@ describe("createLiveConnection", () => {
 		latest().drop();
 		await vi.advanceTimersByTimeAsync(1_000);
 		latest().open();
+
 		expect(latest().frames("activity")).toEqual([
 			{ $type: "social.colibri.beta.sync.defs#activity" },
 		]);
@@ -290,6 +326,7 @@ describe("createLiveConnection", () => {
 
 	it("reconnects with exponential backoff after a drop", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 		latest().drop();
@@ -319,6 +356,7 @@ describe("createLiveConnection", () => {
 
 	it("exposes when the next attempt is due and clears it on connect", async () => {
 		const live = start();
+
 		await flush();
 		expect(live.retryAt()).toBeUndefined();
 		latest().open();
@@ -335,12 +373,16 @@ describe("createLiveConnection", () => {
 
 	it("caps the backoff at thirty seconds", async () => {
 		const live = start();
+
 		await flush();
+
 		for (let i = 0; i < 8; i++) {
 			latest().drop();
 			await vi.advanceTimersByTimeAsync(30_000);
 		}
+
 		const before = sockets.length;
+
 		latest().drop();
 		await vi.advanceTimersByTimeAsync(29_999);
 		expect(sockets).toHaveLength(before);
@@ -351,12 +393,15 @@ describe("createLiveConnection", () => {
 
 	it("reports unreachable when the first connection keeps failing, and recovers", async () => {
 		const live = start();
+
 		await flush();
+
 		for (let i = 1; i < UNREACHABLE_AFTER; i++) {
 			latest().drop();
 			expect(live.status()).toBe("connecting");
 			await vi.advanceTimersByTimeAsync(30_000);
 		}
+
 		latest().drop();
 		expect(live.status()).toBe("unreachable");
 
@@ -369,6 +414,7 @@ describe("createLiveConnection", () => {
 	it("hands a rejected handshake to the auth layer", async () => {
 		const failures: ColibriError[] = [];
 		const live = start({ onAuthFailure: (error) => failures.push(error) });
+
 		await flush();
 		latest().drop(4401, "expired");
 
@@ -379,8 +425,11 @@ describe("createLiveConnection", () => {
 
 	it("hands a failed token fetch to the auth layer and retries", async () => {
 		const failures: ColibriError[] = [];
+
 		getServiceAuth.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
 		const live = start({ onAuthFailure: (error) => failures.push(error) });
+
 		await flush();
 
 		expect(failures).toHaveLength(1);
@@ -393,6 +442,7 @@ describe("createLiveConnection", () => {
 	it("stops reconnecting once the session is dead", async () => {
 		let dead = false;
 		const live = start({ isSessionDead: () => dead });
+
 		await flush();
 		latest().open();
 		dead = true;
@@ -406,8 +456,10 @@ describe("createLiveConnection", () => {
 	it("declares watched targets on open, replays them after a reconnect and withdraws them", async () => {
 		const live = start();
 		const release = live.watch({ communities: [COMMUNITY] });
+
 		await flush();
 		latest().open();
+
 		expect(latest().frames("subscribe")).toEqual([
 			{
 				$type: "social.colibri.beta.sync.defs#subscribe",
@@ -421,6 +473,7 @@ describe("createLiveConnection", () => {
 			communities: [],
 			channels: [],
 		});
+
 		expect([...live.denied().communities]).toEqual([COMMUNITY]);
 
 		latest().drop();
@@ -430,6 +483,7 @@ describe("createLiveConnection", () => {
 
 		release();
 		await flush();
+
 		expect(latest().frames("unsubscribe")).toEqual([
 			{
 				$type: "social.colibri.beta.sync.defs#unsubscribe",
@@ -437,19 +491,23 @@ describe("createLiveConnection", () => {
 				channels: [],
 			},
 		]);
+
 		live.close();
 	});
 
 	it("probes on wake and reconnects when the probe goes unanswered", async () => {
 		let wake = () => {};
+
 		const live = start({
 			environment: {
 				onWake: (next) => {
 					wake = next;
+
 					return () => {};
 				},
 			},
 		});
+
 		await flush();
 		latest().open();
 		vi.advanceTimersByTime(31_000);
@@ -464,14 +522,17 @@ describe("createLiveConnection", () => {
 
 	it("keeps the socket when the probe is answered", async () => {
 		let wake = () => {};
+
 		const live = start({
 			environment: {
 				onWake: (next) => {
 					wake = next;
+
 					return () => {};
 				},
 			},
 		});
+
 		await flush();
 		latest().open();
 
@@ -485,6 +546,7 @@ describe("createLiveConnection", () => {
 
 	it("retries immediately on demand", async () => {
 		const live = start();
+
 		await flush();
 		latest().drop();
 		live.retry();
@@ -495,10 +557,13 @@ describe("createLiveConnection", () => {
 
 	it("starts a new continuity epoch on every subscription and has none while down", async () => {
 		const live = start();
+
 		expect(live.epoch()).toBeUndefined();
 		await flush();
 		latest().open();
+
 		const first = live.epoch();
+
 		expect(first).toBeDefined();
 		latest().drop();
 		expect(live.epoch()).toBeUndefined();
@@ -512,6 +577,7 @@ describe("createLiveConnection", () => {
 
 	it("goes quiet after close", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 		live.close();
@@ -524,11 +590,15 @@ describe("createLiveConnection", () => {
 
 describe("node handover", () => {
 	const OTHER = "https://eu-2.nodes.colibri.test";
-	const typing = (did: string) => ({
-		$type: "social.colibri.beta.sync.defs#typingEvent",
-		did,
-		channel: GENERAL,
-	});
+
+	const typing = (did: string) => {
+		return {
+			$type: "social.colibri.beta.sync.defs#typingEvent",
+			did,
+			channel: GENERAL,
+		};
+	};
+
 	const subscribed = {
 		$type: "social.colibri.beta.sync.defs#subscribed",
 		communities: [COMMUNITY],
@@ -537,6 +607,7 @@ describe("node handover", () => {
 
 	it("tracks the node's write state", async () => {
 		const live = start();
+
 		await flush();
 		latest().open();
 
@@ -546,12 +617,14 @@ describe("node handover", () => {
 			$type: "social.colibri.beta.sync.defs#writeState",
 			mode: "queued",
 		});
+
 		expect(live.writeMode()).toBe("queued");
 
 		latest().receive({
 			$type: "social.colibri.beta.sync.defs#writeState",
 			mode: "readOnly",
 		});
+
 		expect(live.writeMode()).toBe("readOnly");
 		live.close();
 	});
@@ -560,6 +633,7 @@ describe("node handover", () => {
 		const pickHost = vi.fn((avoid: ReadonlySet<string>) =>
 			avoid.has(HOST) ? OTHER : HOST,
 		);
+
 		const live = start({ pickHost });
 		const received: LiveEvent[] = [];
 
@@ -571,11 +645,13 @@ describe("node handover", () => {
 
 		first.open();
 		first.receive(subscribed);
+
 		first.receive({
 			$type: "social.colibri.beta.sync.defs#drainNotice",
 			deadline: new Date(Date.now() + 60 * 60_000).toISOString(),
 			reason: "update",
 		});
+
 		await flush();
 
 		const second = latest();
@@ -597,16 +673,19 @@ describe("node handover", () => {
 		expect(live.host()).toBe(socketUrl(OTHER));
 
 		second.receive(typing("did:plc:after"));
+
 		expect(received.map((event) => (event as { did?: string }).did)).toEqual([
 			"did:plc:before",
 			"did:plc:between",
 			"did:plc:after",
 		]);
+
 		live.close();
 	});
 
 	it("warns about the restart when no other node can take the socket", async () => {
 		const live = start({ pickHost: () => null });
+
 		await flush();
 		latest().open();
 
@@ -617,6 +696,7 @@ describe("node handover", () => {
 			deadline: new Date(deadline).toISOString(),
 			reason: "update",
 		});
+
 		await flush();
 
 		expect(sockets).toHaveLength(1);
@@ -626,9 +706,11 @@ describe("node handover", () => {
 
 	it("refreshes the nodes before warning about a restart", async () => {
 		let known: string[] = [HOST];
+
 		const refreshHosts = vi.fn(async () => {
 			known = [HOST, OTHER];
 		});
+
 		const live = start({
 			pickHost: (avoid) => known.find((host) => !avoid.has(host)) ?? null,
 			refreshHosts,
@@ -639,6 +721,7 @@ describe("node handover", () => {
 		const first = latest();
 
 		first.open();
+
 		first.receive({
 			$type: "social.colibri.beta.sync.defs#drainNotice",
 			deadline: new Date(Date.now() + 108 * 60_000).toISOString(),
@@ -670,6 +753,7 @@ describe("node handover", () => {
 			deadline: new Date(deadline).toISOString(),
 			reason: "update",
 		});
+
 		await flush();
 
 		expect(refreshHosts).toHaveBeenCalledTimes(1);
@@ -680,6 +764,7 @@ describe("node handover", () => {
 
 	it("doesn't go back to a draining node when it reconnects", async () => {
 		let others: string[] = [OTHER];
+
 		const live = start({
 			pickHost: (avoid) =>
 				[HOST, ...others].find((host) => !avoid.has(host)) ?? null,
@@ -688,10 +773,12 @@ describe("node handover", () => {
 		await flush();
 		latest().open();
 		others = [];
+
 		latest().receive({
 			$type: "social.colibri.beta.sync.defs#drainNotice",
 			deadline: new Date(Date.now() + 60 * 60_000).toISOString(),
 		});
+
 		await flush();
 
 		expect(live.drain()).toBeDefined();
@@ -706,6 +793,7 @@ describe("node handover", () => {
 
 	it("moves to a faster node on request", async () => {
 		const live = start();
+
 		await flush();
 
 		const first = latest();

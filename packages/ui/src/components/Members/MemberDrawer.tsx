@@ -57,24 +57,26 @@ const VolumeRow = (props: {
 	label: string;
 	value?: number;
 	onChange: (value: number) => void;
-}) => (
-	<div data-member-volume="" class="px-3 py-3">
-		<Slider
-			label={props.label}
-			showValue
-			formatValue={formatMemberVolume}
-			minValue={0}
-			maxValue={MEMBER_VOICE_MAX_VOLUME}
-			step={1}
-			defaultValue={[MEMBER_VOICE_DEFAULT_VOLUME]}
-			value={[props.value ?? MEMBER_VOICE_DEFAULT_VOLUME]}
-			onChange={(values) => props.onChange(values[0] ?? 0)}
-		/>
-	</div>
-);
+}) => {
+	return (
+		<div data-member-volume="" class="px-3 py-3">
+			<Slider
+				label={props.label}
+				showValue
+				formatValue={formatMemberVolume}
+				minValue={0}
+				maxValue={MEMBER_VOICE_MAX_VOLUME}
+				step={1}
+				defaultValue={[MEMBER_VOICE_DEFAULT_VOLUME]}
+				value={[props.value ?? MEMBER_VOICE_DEFAULT_VOLUME]}
+				onChange={(values) => props.onChange(values[0] ?? 0)}
+			/>
+		</div>
+	);
+};
 
-const hasVoiceSettings = (voice: MemberMenuVoice) =>
-	!!(
+const hasVoiceSettings = (voice: MemberMenuVoice) => {
+	return !!(
 		voice.onVolumeChange ||
 		voice.onStreamVolumeChange ||
 		voice.onStreamMutedChange ||
@@ -84,17 +86,20 @@ const hasVoiceSettings = (voice: MemberMenuVoice) =>
 		voice.onShowNonVideoParticipantsChange ||
 		voice.onShowOwnCameraChange
 	);
+};
 
-const hasVoiceModeration = (voice: MemberMenuVoice) =>
-	!!(
+const hasVoiceModeration = (voice: MemberMenuVoice) => {
+	return !!(
 		voice.onServerMutedChange ||
 		voice.onServerDeafenedChange ||
 		canMoveMember(voice) ||
 		voice.onDisconnect
 	);
+};
 
-const canMoveMember = (voice: MemberMenuVoice) =>
-	!!voice.onMove && (voice.moveTargets?.length ?? 0) > 0;
+const canMoveMember = (voice: MemberMenuVoice) => {
+	return !!voice.onMove && (voice.moveTargets?.length ?? 0) > 0;
+};
 
 export const hasMemberDrawerActions = (actions: MemberMenuActions) => {
 	const voice = actions.voice;
@@ -121,6 +126,7 @@ export const createMemberDrawerView = (open: () => boolean) => {
 
 	const backToActions = (event: KeyboardEvent) => {
 		if (view() === "actions") return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		setView("actions");
@@ -136,26 +142,28 @@ export type MemberDrawerViewHeaderProps = {
 	backLabel?: string;
 };
 
-export const MemberDrawerViewHeader = (props: MemberDrawerViewHeaderProps) => (
-	<div data-member-drawer-header="" class="flex min-w-0 items-center gap-2">
-		<IconButton
-			variant="ghost"
-			size="md"
-			label={props.backLabel ?? "Back to member options"}
-			icon={<ArrowLeftIcon />}
-			onClick={() => props.onBack()}
-			class="-ml-1.5 [&_svg]:size-5"
-		/>
-		<span class="flex min-w-0 flex-1 flex-col">
-			<span class="text-base leading-5 font-bold">
-				{props.view === "move" ? "Move to" : "Roles"}
+export const MemberDrawerViewHeader = (props: MemberDrawerViewHeaderProps) => {
+	return (
+		<div data-member-drawer-header="" class="flex min-w-0 items-center gap-2">
+			<IconButton
+				variant="ghost"
+				size="md"
+				label={props.backLabel ?? "Back to member options"}
+				icon={<ArrowLeftIcon />}
+				onClick={() => props.onBack()}
+				class="-ml-1.5 [&_svg]:size-5"
+			/>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<span class="text-base leading-5 font-bold">
+					{props.view === "move" ? "Move to" : "Roles"}
+				</span>
+				<span class="min-w-0 truncate text-sm text-muted-foreground">
+					{props.name}
+				</span>
 			</span>
-			<span class="min-w-0 truncate text-sm text-muted-foreground">
-				{props.name}
-			</span>
-		</span>
-	</div>
-);
+		</div>
+	);
+};
 
 export type MemberDrawerSectionsProps = MemberMenuActions & {
 	name: string;
@@ -165,13 +173,24 @@ export type MemberDrawerSectionsProps = MemberMenuActions & {
 };
 
 export const MemberDrawerSections = (props: MemberDrawerSectionsProps) => {
-	const run = (action?: () => void) => () => {
-		props.onClose();
-		action?.();
+	const run = (action?: () => void) => {
+		return () => {
+			props.onClose();
+			action?.();
+		};
 	};
-	const hasPrimary = () => !!props.onViewProfile || canEditMemberRoles(props);
-	const hasModeration = () => !!(props.onKick || props.onBan);
-	const roleCount = () => assignedRoleCount(props);
+
+	const hasPrimary = () => {
+		return !!props.onViewProfile || canEditMemberRoles(props);
+	};
+
+	const hasModeration = () => {
+		return !!(props.onKick || props.onBan);
+	};
+
+	const roleCount = () => {
+		return assignedRoleCount(props);
+	};
 
 	return (
 		<>
@@ -418,8 +437,14 @@ export type MemberDrawerProps = MemberMenuActions & {
 export const MemberDrawer = (props: MemberDrawerProps) => {
 	const drawer = createMemberDrawerView(() => props.open);
 	const badge = createSlot(() => props.badge);
-	const close = () => props.onOpenChange(false);
-	const showDeveloper = () => !!(props.developerMode && props.developer);
+
+	const close = () => {
+		return props.onOpenChange(false);
+	};
+
+	const showDeveloper = () => {
+		return !!(props.developerMode && props.developer);
+	};
 
 	return (
 		<Drawer

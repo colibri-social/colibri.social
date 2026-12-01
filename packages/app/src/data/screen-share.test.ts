@@ -26,12 +26,16 @@ import {
 
 const TAURI_MACOS =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+
 const SAFARI_MACOS =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15";
+
 const CHROME_DESKTOP =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 const EDGE_WINDOWS =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+
 const FIREFOX =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:133.0) Gecko/20100101 Firefox/133.0";
 
@@ -72,6 +76,7 @@ describe("screenVideoConstraints", () => {
 				const serialized = JSON.stringify(
 					screenVideoConstraints({ resolution, framerate }),
 				);
+
 				expect(serialized).not.toContain("exact");
 			}
 		}
@@ -88,16 +93,18 @@ describe("screenMaxBitrate", () => {
 	});
 
 	it("rises with framerate at a fixed resolution", () => {
-		const at = (framerate: ScreenShareFramerate): number =>
-			screenMaxBitrate({ resolution: "1080", framerate });
+		const at = (framerate: ScreenShareFramerate): number => {
+			return screenMaxBitrate({ resolution: "1080", framerate });
+		};
 
 		expect(at(15)).toBeLessThan(at(30));
 		expect(at(30)).toBeLessThan(at(60));
 	});
 
 	it("rises with resolution at a fixed framerate", () => {
-		const at = (resolution: ScreenShareResolution): number =>
-			screenMaxBitrate({ resolution, framerate: 30 });
+		const at = (resolution: ScreenShareResolution): number => {
+			return screenMaxBitrate({ resolution, framerate: 30 });
+		};
 
 		expect(at("720")).toBeLessThan(at("1080"));
 		expect(at("1080")).toBeLessThan(at("1440"));
@@ -107,6 +114,7 @@ describe("screenMaxBitrate", () => {
 describe("screenEncodings and screenCodecOptions", () => {
 	it("produces a single encoding capped at the ladder bitrate and framerate", () => {
 		const quality = { resolution: "1440", framerate: 30 } as const;
+
 		expect(screenEncodings(quality, undefined, false)).toEqual([
 			{ maxBitrate: screenMaxBitrate(quality), maxFramerate: 30 },
 		]);
@@ -114,6 +122,7 @@ describe("screenEncodings and screenCodecOptions", () => {
 
 	it("adds temporal layers when a scalability mode is given", () => {
 		const quality = { resolution: "1080", framerate: 60 } as const;
+
 		expect(screenEncodings(quality, "L1T3", false)).toEqual([
 			{
 				maxBitrate: screenMaxBitrate(quality),
@@ -126,6 +135,7 @@ describe("screenEncodings and screenCodecOptions", () => {
 	it("sends a half resolution layer below the preset by default", () => {
 		const quality = { resolution: "1080", framerate: 30 } as const;
 		const top = screenMaxBitrate(quality);
+
 		expect(screenEncodings(quality, "L1T3")).toEqual([
 			{
 				scaleResolutionDownBy: 2,
@@ -144,12 +154,14 @@ describe("screenEncodings and screenCodecOptions", () => {
 
 	it("sizes the encoder target from the capture or the chosen resolution", () => {
 		const quality = { resolution: "1080", framerate: 30 } as const;
+
 		expect(screenEncodingTarget(quality)).toEqual({
 			width: 1920,
 			height: 1080,
 			framerate: 30,
 			bitrate: screenMaxBitrate(quality),
 		});
+
 		expect(
 			screenEncodingTarget(
 				{ resolution: "source", framerate: 60 },
@@ -160,6 +172,7 @@ describe("screenEncodings and screenCodecOptions", () => {
 
 	it("starts the encoder at half the ceiling in kbps", () => {
 		const quality = { resolution: "1080", framerate: 30 } as const;
+
 		expect(screenCodecOptions(quality)).toEqual({
 			videoGoogleStartBitrate: Math.round(screenMaxBitrate(quality) / 2000),
 		});
@@ -170,6 +183,7 @@ describe("content hint and degradation preference", () => {
 	it("favours detail at 15 and 30 fps", () => {
 		for (const framerate of [15, 30] as const) {
 			const quality = { resolution: "1080", framerate } as const;
+
 			expect(screenContentHint(quality)).toBe("detail");
 			expect(screenDegradationPreference(quality)).toBe("maintain-resolution");
 		}
@@ -177,6 +191,7 @@ describe("content hint and degradation preference", () => {
 
 	it("favours motion at 60 fps", () => {
 		const quality = { resolution: "1080", framerate: 60 } as const;
+
 		expect(screenContentHint(quality)).toBe("motion");
 		expect(screenDegradationPreference(quality)).toBe("maintain-framerate");
 	});
@@ -196,6 +211,7 @@ describe("displayMediaRequest", () => {
 			autoGainControl: false,
 			channelCount: 2,
 		});
+
 		expect(request.systemAudio).toBe("include");
 	});
 
@@ -217,6 +233,7 @@ describe("displayMediaRequest", () => {
 				framerate,
 				shareAudio: false,
 			});
+
 			expect(request.video.frameRate).toEqual({ ideal: 60, max: 60 });
 		}
 	});
@@ -235,14 +252,18 @@ describe("displayMediaRequest", () => {
 describe("isLinuxApp", () => {
 	it("only recognises the Linux app", () => {
 		const linux = "Mozilla/5.0 (X11; Linux x86_64) Chrome/150.0";
+
 		expect(isLinuxApp(linux, true)).toBe(true);
 		expect(isLinuxApp(linux, false)).toBe(false);
+
 		expect(
 			isLinuxApp("Mozilla/5.0 (Linux; Android 15) Chrome/150.0", true),
 		).toBe(false);
+
 		expect(isLinuxApp("Mozilla/5.0 (Windows NT 10.0) Chrome/150.0", true)).toBe(
 			false,
 		);
+
 		expect(isLinuxApp(undefined, true)).toBe(false);
 	});
 });
@@ -250,6 +271,7 @@ describe("isLinuxApp", () => {
 describe("isScreenShareOptions", () => {
 	it("accepts the defaults and every ladder combination", () => {
 		expect(isScreenShareOptions(DEFAULT_SCREEN_SHARE)).toBe(true);
+
 		for (const resolution of SCREEN_SHARE_RESOLUTIONS) {
 			for (const framerate of SCREEN_SHARE_FRAMERATES) {
 				expect(
@@ -365,8 +387,10 @@ describe("screenSourceSize", () => {
 describe("displayVideoRequest", () => {
 	it("asks for video only, with the quality constraints of the share", () => {
 		const request = displayVideoRequest({ resolution: "720", framerate: 60 });
+
 		expect(request.audio).toBe(false);
 		expect(request.systemAudio).toBe("exclude");
+
 		expect(request.video).toEqual({
 			frameRate: { ideal: 60, max: 60 },
 		});
@@ -377,6 +401,7 @@ describe("displayVideoRequest", () => {
 			{ resolution: "source", framerate: 30 },
 			"window",
 		);
+
 		expect(request.video).toEqual({
 			frameRate: { ideal: 60, max: 60 },
 			displaySurface: "window",
@@ -386,6 +411,7 @@ describe("displayVideoRequest", () => {
 	it("asks for 60 per second whatever frame rate was stored", () => {
 		for (const framerate of SCREEN_SHARE_FRAMERATES) {
 			const request = displayVideoRequest({ resolution: "1080", framerate });
+
 			expect(request.video.frameRate).toEqual({ ideal: 60, max: 60 });
 		}
 	});

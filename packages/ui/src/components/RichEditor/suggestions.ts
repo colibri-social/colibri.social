@@ -62,8 +62,9 @@ const KIND_RANK: Record<SuggestionItem["kind"], number> = {
 	time: 4,
 };
 
-const sortSuggestions = (items: ReadonlyArray<SuggestionItem>) =>
-	[...items].sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind]);
+const sortSuggestions = (items: ReadonlyArray<SuggestionItem>) => {
+	return [...items].sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind]);
+};
 
 export const suggestionAttrs = (
 	item: SuggestionItem,
@@ -114,9 +115,11 @@ const allowOutsideCode: NonNullable<
 	SuggestionOptions<SuggestionItem, MentionNodeAttrs>["allow"]
 > = ({ state, range }) => {
 	const $from = state.doc.resolve(range.from);
+
 	if (!$from.parent.type.contentMatch.matchType(state.schema.nodes.mention)) {
 		return false;
 	}
+
 	return codeContextAtPos(state.doc, range.from) === null;
 };
 
@@ -135,18 +138,24 @@ const insertEmojiText = (editor: Editor, range: Range, emoji: string) => {
 	editor.chain().focus().insertContentAt(range, emoji).run();
 };
 
-const renderer =
-	(trigger: SuggestionTrigger, controller: SuggestionController) => () => {
+const renderer = (
+	trigger: SuggestionTrigger,
+	controller: SuggestionController,
+) => {
+	return () => {
 		const toSession = (
 			props: SuggestionProps<SuggestionItem, MentionNodeAttrs>,
-		): SuggestionSession => ({
-			trigger,
-			query: props.query,
-			items: sortSuggestions(props.items),
-			editor: props.editor,
-			range: props.range,
-			command: (attrs) => props.command(attrs as unknown as MentionNodeAttrs),
-		});
+		): SuggestionSession => {
+			return {
+				trigger,
+				query: props.query,
+				items: sortSuggestions(props.items),
+				editor: props.editor,
+				range: props.range,
+				command: (attrs) => props.command(attrs as unknown as MentionNodeAttrs),
+			};
+		};
+
 		return {
 			onStart: (props: SuggestionProps<SuggestionItem, MentionNodeAttrs>) =>
 				controller.start(toSession(props)),
@@ -157,81 +166,98 @@ const renderer =
 			onExit: () => controller.exit(),
 		};
 	};
+};
 
 export const buildSuggestions = (
 	sources: () => RichEditorSources,
 	controller: SuggestionController,
-): Omit<SuggestionOptions<SuggestionItem, MentionNodeAttrs>, "editor">[] => [
-	{
-		char: "@",
-		items: ({ query }) => {
-			const source = sources();
-			const folded = foldText(query);
-			const members: SuggestionItem[] = (
-				source.searchMembers?.(query, MEMBER_LIMIT) ?? []
-			).map((member) => ({ kind: "member", member }));
-			const bridged: SuggestionItem[] = (
-				source.searchBridged?.(query, BRIDGED_LIMIT) ?? []
-			).map((person) => ({ kind: "bridged", person }));
-			const roles: SuggestionItem[] = (source.roles?.() ?? [])
-				.filter((role) => foldText(role.name).startsWith(folded))
-				.slice(0, ROLE_LIMIT)
-				.map((role) => ({ kind: "role", role }));
-			const time: SuggestionItem[] =
-				source.timeShortcut !== false && "time".startsWith(folded)
-					? [{ kind: "time" }]
-					: [];
-			return [...members, ...bridged, ...roles, ...time];
+): Omit<SuggestionOptions<SuggestionItem, MentionNodeAttrs>, "editor">[] => {
+	return [
+		{
+			char: "@",
+			items: ({ query }) => {
+				const source = sources();
+				const folded = foldText(query);
+
+				const members: SuggestionItem[] = (
+					source.searchMembers?.(query, MEMBER_LIMIT) ?? []
+				).map((member) => ({ kind: "member", member }));
+
+				const bridged: SuggestionItem[] = (
+					source.searchBridged?.(query, BRIDGED_LIMIT) ?? []
+				).map((person) => ({ kind: "bridged", person }));
+
+				const roles: SuggestionItem[] = (source.roles?.() ?? [])
+					.filter((role) => foldText(role.name).startsWith(folded))
+					.slice(0, ROLE_LIMIT)
+					.map((role) => ({ kind: "role", role }));
+
+				const time: SuggestionItem[] =
+					source.timeShortcut !== false && "time".startsWith(folded)
+						? [{ kind: "time" }]
+						: [];
+
+				return [...members, ...bridged, ...roles, ...time];
+			},
+			render: renderer("@", controller),
+			command: ({ editor, range, props }) => insertChip(editor, range, props),
+			allow: allowOutsideCode,
 		},
-		render: renderer("@", controller),
-		command: ({ editor, range, props }) => insertChip(editor, range, props),
-		allow: allowOutsideCode,
-	},
-	{
-		char: "#",
-		items: ({ query }) => {
-			const folded = foldText(query);
-			return (sources().channels?.() ?? [])
-				.filter((channel) => foldText(channel.name).startsWith(folded))
-				.slice(0, CHANNEL_LIMIT)
-				.map((channel) => ({ kind: "channel", channel }));
+		{
+			char: "#",
+			items: ({ query }) => {
+				const folded = foldText(query);
+
+				return (sources().channels?.() ?? [])
+					.filter((channel) => foldText(channel.name).startsWith(folded))
+					.slice(0, CHANNEL_LIMIT)
+					.map((channel) => ({ kind: "channel", channel }));
+			},
+			render: renderer("#", controller),
+			command: ({ editor, range, props }) => insertChip(editor, range, props),
+			allow: allowOutsideCode,
 		},
-		render: renderer("#", controller),
-		command: ({ editor, range, props }) => insertChip(editor, range, props),
-		allow: allowOutsideCode,
-	},
-	{
-		char: ":",
-		items: ({ query }) => {
-			if (query.length < EMOJI_MIN_QUERY) return [];
-			const custom: SuggestionItem[] = (
-				sources().searchCustomEmoji?.(query, EMOJI_LIMIT) ?? []
-			)
-				.slice(0, EMOJI_LIMIT)
-				.map((emoji) => ({ kind: "customEmoji", emoji }));
-			const unicode: SuggestionItem[] = searchEmojis(
-				query,
-				EMOJI_LIMIT - custom.length,
-				sources().emojiUsage?.(),
-			).map((match) => ({
-				kind: "emoji",
-				emoji: match.emoji,
-				name: match.name,
-			}));
-			return [...custom, ...unicode];
+		{
+			char: ":",
+			items: ({ query }) => {
+				if (query.length < EMOJI_MIN_QUERY) return [];
+
+				const custom: SuggestionItem[] = (
+					sources().searchCustomEmoji?.(query, EMOJI_LIMIT) ?? []
+				)
+					.slice(0, EMOJI_LIMIT)
+					.map((emoji) => ({ kind: "customEmoji", emoji }));
+
+				const unicode: SuggestionItem[] = searchEmojis(
+					query,
+					EMOJI_LIMIT - custom.length,
+					sources().emojiUsage?.(),
+				).map((match) => ({
+					kind: "emoji",
+					emoji: match.emoji,
+					name: match.name,
+				}));
+
+				return [...custom, ...unicode];
+			},
+			render: renderer(":", controller),
+			command: ({ editor, range, props }) => {
+				if ((props as { type?: string }).type === "customEmoji") {
+					if (props.id) sources().onEmojiPick?.(props.id);
+
+					insertChip(editor, range, props);
+
+					return;
+				}
+
+				const emoji = String(props.label ?? "");
+
+				if (!emoji) return;
+
+				sources().onEmojiPick?.(emoji);
+				insertEmojiText(editor, range, emoji);
+			},
+			allow: allowOutsideCode,
 		},
-		render: renderer(":", controller),
-		command: ({ editor, range, props }) => {
-			if ((props as { type?: string }).type === "customEmoji") {
-				if (props.id) sources().onEmojiPick?.(props.id);
-				insertChip(editor, range, props);
-				return;
-			}
-			const emoji = String(props.label ?? "");
-			if (!emoji) return;
-			sources().onEmojiPick?.(emoji);
-			insertEmojiText(editor, range, emoji);
-		},
-		allow: allowOutsideCode,
-	},
-];
+	];
+};

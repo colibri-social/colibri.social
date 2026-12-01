@@ -15,7 +15,9 @@ import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 export const hasSpaceBanner = (space: {
 	bannerSrc?: string;
 	bannerColor?: string;
-}) => !!space.bannerSrc;
+}) => {
+	return !!space.bannerSrc;
+};
 
 export type BannerRatio = "user" | "space";
 
@@ -44,9 +46,11 @@ const fadeClass =
 export const Banner = (props: BannerProps) => {
 	const children = createSlot(() => props.children);
 	const [tint, setTint] = createSignal<string>();
+
 	const [imageState, setImageState] = createSignal<
 		"loading" | "loaded" | "failed"
 	>("loading");
+
 	const [layers, setLayers] = createSignal<FillLayer[]>([]);
 	let nextLayerId = 0;
 
@@ -55,11 +59,15 @@ export const Banner = (props: BannerProps) => {
 			() => props.tintFrom,
 			(url) => {
 				setTint(undefined);
+
 				if (!url) return;
+
 				let active = true;
+
 				onCleanup(() => {
 					active = false;
 				});
+
 				void getImageTint(url).then((value) => {
 					if (active) setTint(value);
 				});
@@ -76,7 +84,9 @@ export const Banner = (props: BannerProps) => {
 
 	const background = () => {
 		if (props.color) return props.color;
+
 		const value = tint();
+
 		return value ? tintGradient(value) : undefined;
 	};
 
@@ -84,10 +94,14 @@ export const Banner = (props: BannerProps) => {
 		on(background, (value) => {
 			if (!value) {
 				setLayers([]);
+
 				return;
 			}
+
 			const current = layers();
+
 			if (current.at(-1)?.background === value) return;
+
 			nextLayerId += 1;
 			setLayers([...current.slice(-1), { id: nextLayerId, background: value }]);
 		}),
@@ -101,6 +115,7 @@ export const Banner = (props: BannerProps) => {
 		if (props.src && imageState() !== "failed") return "image";
 		if (props.color) return "color";
 		if (tint()) return "tint";
+
 		return "placeholder";
 	};
 

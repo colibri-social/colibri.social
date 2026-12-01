@@ -22,6 +22,7 @@ if (existsSync(join(appDist, "index.html"))) {
 		recursive: true,
 		filter: (source) => source !== join(appDist, "index.html"),
 	});
+
 	console.log(`Synced the app build from ${appDist} -> ${publicDir}`);
 } else {
 	console.warn(

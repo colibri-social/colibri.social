@@ -6,22 +6,30 @@ export const createLeaveGuard = (top: () => number) => {
 	const guard = createDirtyGuard<LeaveSource>();
 	let bypass = false;
 
-	const forced = (action: () => void) => () => {
-		const previous = bypass;
-		bypass = true;
-		try {
-			action();
-		} finally {
-			bypass = previous;
-		}
+	const forced = (action: () => void) => {
+		return () => {
+			const previous = bypass;
+
+			bypass = true;
+
+			try {
+				action();
+			} finally {
+				bypass = previous;
+			}
+		};
 	};
 
-	const holds = (next: number, retry: () => void) =>
-		!bypass &&
-		guard.hold(forced(retry), (source) => {
-			const depth = source.depth();
-			return depth > next && depth <= top();
-		});
+	const holds = (next: number, retry: () => void) => {
+		return (
+			!bypass &&
+			guard.hold(forced(retry), (source) => {
+				const depth = source.depth();
+
+				return depth > next && depth <= top();
+			})
+		);
+	};
 
 	return {
 		guard,

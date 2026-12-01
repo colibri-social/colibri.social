@@ -5,6 +5,7 @@ const toast = { success: vi.fn(), error: vi.fn() };
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("@colibri-social/ui", () => ({ toast }));
+
 vi.mock("../../../shell/desktop/window-chrome", () => ({
 	isNativeShell: () => true,
 }));
@@ -33,6 +34,7 @@ describe("downloadMedia in the native shell", () => {
 			name: "photo.png",
 			type: "image/png",
 		});
+
 		expect(toast.success).toHaveBeenCalledWith("Saved photo.png");
 	});
 

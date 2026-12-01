@@ -40,12 +40,19 @@ const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "mkv"]);
 
 export const fileKindOf = (name: string, mimeType?: string): FileKind => {
 	const extension = name.split(".").pop()?.toLowerCase() ?? "";
+
 	if (mimeType === "application/pdf" || extension === "pdf") return "pdf";
-	if (mimeType?.startsWith("audio/") || AUDIO_EXTENSIONS.has(extension))
+
+	if (mimeType?.startsWith("audio/") || AUDIO_EXTENSIONS.has(extension)) {
 		return "audio";
-	if (mimeType?.startsWith("video/") || VIDEO_EXTENSIONS.has(extension))
+	}
+
+	if (mimeType?.startsWith("video/") || VIDEO_EXTENSIONS.has(extension)) {
 		return "video";
+	}
+
 	if (ARCHIVE_EXTENSIONS.has(extension)) return "archive";
+
 	return "generic";
 };
 
@@ -75,40 +82,44 @@ const KIND_TINT: Record<FileKind, string> = {
 
 const cardClass = "flex w-full max-w-[416px] gap-3 p-3";
 
-const KindTile = (props: { kind: FileKind }) => (
-	<span
-		aria-hidden="true"
-		class={cx(
-			"flex size-12 shrink-0 items-center justify-center rounded-badge [&>svg]:size-6",
-			KIND_TINT[props.kind],
-		)}
-	>
-		{KIND_ICON[props.kind]()}
-	</span>
-);
+const KindTile = (props: { kind: FileKind }) => {
+	return (
+		<span
+			aria-hidden="true"
+			class={cx(
+				"flex size-12 shrink-0 items-center justify-center rounded-badge [&>svg]:size-6",
+				KIND_TINT[props.kind],
+			)}
+		>
+			{KIND_ICON[props.kind]()}
+		</span>
+	);
+};
 
 const ProgressBar = (props: {
 	value: number;
 	name: string;
 	class?: string;
-}) => (
-	<span
-		role="progressbar"
-		aria-label={`Uploading ${props.name}`}
-		aria-valuemin={0}
-		aria-valuemax={100}
-		aria-valuenow={Math.round(props.value * 100)}
-		class={cx(
-			"block h-1 overflow-hidden rounded-full bg-foreground/10",
-			props.class,
-		)}
-	>
+}) => {
+	return (
 		<span
-			class="block h-full rounded-full bg-primary transition-[width] duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none"
-			style={{ width: `${Math.min(1, Math.max(0, props.value)) * 100}%` }}
-		/>
-	</span>
-);
+			role="progressbar"
+			aria-label={`Uploading ${props.name}`}
+			aria-valuemin={0}
+			aria-valuemax={100}
+			aria-valuenow={Math.round(props.value * 100)}
+			class={cx(
+				"block h-1 overflow-hidden rounded-full bg-foreground/10",
+				props.class,
+			)}
+		>
+			<span
+				class="block h-full rounded-full bg-primary transition-[width] duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none"
+				style={{ width: `${Math.min(1, Math.max(0, props.value)) * 100}%` }}
+			/>
+		</span>
+	);
+};
 
 const UploadStatus = (props: { progress: number; name: string }) => {
 	return (
@@ -151,75 +162,99 @@ export type FileAttachmentProps = {
 export const FileAttachment = (props: FileAttachmentProps) => {
 	const press = createPressRipple();
 	const [revealed, setRevealed] = createSignal(false);
-	const hidden = () => !!props.spoiler && !revealed();
-	const kind = () => props.kind ?? fileKindOf(props.name, props.mimeType);
-	const pending = () => props.progress !== undefined;
-	const uploading = () => pending() && (props.progress ?? 0) < 1;
-	const interactive = () =>
-		!pending() && !!(props.href || props.onDownload) && !hidden();
+
+	const hidden = () => {
+		return !!props.spoiler && !revealed();
+	};
+
+	const kind = () => {
+		return props.kind ?? fileKindOf(props.name, props.mimeType);
+	};
+
+	const pending = () => {
+		return props.progress !== undefined;
+	};
+
+	const uploading = () => {
+		return pending() && (props.progress ?? 0) < 1;
+	};
+
+	const interactive = () => {
+		return !pending() && !!(props.href || props.onDownload) && !hidden();
+	};
+
 	const element = () => {
 		if (!interactive()) return "div";
 
 		return props.onDownload ? "button" : "a";
 	};
-	const meta = () => `${KIND_LABEL[kind()]} · ${formatBytes(props.size)}`;
 
-	const card = () => (
-		<Dynamic
-			component={element()}
-			ref={(element: HTMLElement) => {
-				if (interactive()) press(element);
-			}}
-			type={element() === "button" ? "button" : undefined}
-			href={element() === "a" ? props.href : undefined}
-			download={element() === "a" ? props.name : undefined}
-			onClick={element() === "button" ? () => props.onDownload?.() : undefined}
-			data-file-attachment=""
-			data-icon-host={interactive() ? "" : undefined}
-			class={cx(
-				embedSurface,
-				cardClass,
-				"items-center no-underline select-none",
-				element() === "button" && "text-left",
-				interactive() && cx(pressSurface, "hover:bg-popover"),
-				!props.spoiler && props.class,
-			)}
-		>
-			<KindTile kind={kind()} />
-			<Show when={element() === "button"}>
-				<span class="sr-only">Download</span>
-			</Show>
-			<span class="flex min-w-0 flex-1 flex-col gap-1">
-				<TableText class="text-sm font-semibold" text={props.name} />
-				<Show
-					when={pending()}
-					fallback={<span class="text-xs text-muted-foreground">{meta()}</span>}
-				>
-					<UploadStatus progress={props.progress ?? 0} name={props.name} />
+	const meta = () => {
+		return `${KIND_LABEL[kind()]} · ${formatBytes(props.size)}`;
+	};
+
+	const card = () => {
+		return (
+			<Dynamic
+				component={element()}
+				ref={(element: HTMLElement) => {
+					if (interactive()) press(element);
+				}}
+				type={element() === "button" ? "button" : undefined}
+				href={element() === "a" ? props.href : undefined}
+				download={element() === "a" ? props.name : undefined}
+				onClick={
+					element() === "button" ? () => props.onDownload?.() : undefined
+				}
+				data-file-attachment=""
+				data-icon-host={interactive() ? "" : undefined}
+				class={cx(
+					embedSurface,
+					cardClass,
+					"items-center no-underline select-none",
+					element() === "button" && "text-left",
+					interactive() && cx(pressSurface, "hover:bg-popover"),
+					!props.spoiler && props.class,
+				)}
+			>
+				<KindTile kind={kind()} />
+				<Show when={element() === "button"}>
+					<span class="sr-only">Download</span>
 				</Show>
-			</span>
-			<Switch>
-				<Match when={uploading() && props.onCancel}>
-					<button
-						type="button"
-						aria-label={`Cancel upload of ${props.name}`}
-						onClick={() => props.onCancel?.()}
-						class="pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border-0 bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground [&>svg]:size-5"
+				<span class="flex min-w-0 flex-1 flex-col gap-1">
+					<TableText class="text-sm font-semibold" text={props.name} />
+					<Show
+						when={pending()}
+						fallback={
+							<span class="text-xs text-muted-foreground">{meta()}</span>
+						}
 					>
-						<CloseCircleIcon />
-					</button>
-				</Match>
-				<Match when={interactive()}>
-					<span
-						aria-hidden="true"
-						class="flex size-8 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
-					>
-						<AnimatedDownloadIcon />
-					</span>
-				</Match>
-			</Switch>
-		</Dynamic>
-	);
+						<UploadStatus progress={props.progress ?? 0} name={props.name} />
+					</Show>
+				</span>
+				<Switch>
+					<Match when={uploading() && props.onCancel}>
+						<button
+							type="button"
+							aria-label={`Cancel upload of ${props.name}`}
+							onClick={() => props.onCancel?.()}
+							class="pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border-0 bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground [&>svg]:size-5"
+						>
+							<CloseCircleIcon />
+						</button>
+					</Match>
+					<Match when={interactive()}>
+						<span
+							aria-hidden="true"
+							class="flex size-8 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
+						>
+							<AnimatedDownloadIcon />
+						</span>
+					</Match>
+				</Switch>
+			</Dynamic>
+		);
+	};
 
 	return (
 		<Show when={props.spoiler} fallback={card()}>
@@ -264,8 +299,10 @@ export const AudioAttachment = (props: AudioAttachmentProps) => {
 	const togglePlay = () => {
 		if (!audio || !props.src) {
 			setPlaying(!playing());
+
 			return;
 		}
+
 		if (audio.paused) {
 			setPlaying(true);
 			audio.play().catch(() => setPlaying(false));
@@ -276,136 +313,151 @@ export const AudioAttachment = (props: AudioAttachmentProps) => {
 
 	const toggleMute = () => {
 		const next = !muted();
+
 		setMuted(next);
+
 		if (audio) audio.muted = next;
 	};
 
 	const seek = (value: number) => {
 		setPosition(value);
+
 		if (audio && Number.isFinite(value)) audio.currentTime = value;
 	};
 
-	const meta = () => `${KIND_LABEL.audio} · ${formatBytes(props.size)}`;
+	const meta = () => {
+		return `${KIND_LABEL.audio} · ${formatBytes(props.size)}`;
+	};
 
-	const card = () => (
-		<div
-			data-audio-attachment=""
-			class={cx(
-				embedSurface,
-				"flex w-full max-w-[416px] flex-col gap-3 p-3",
-				!props.spoiler && props.class,
-			)}
-		>
-			<Show when={props.src}>
-				<audio
-					ref={audio}
-					src={props.src}
-					preload="metadata"
-					class="hidden"
-					onPlay={() => setPlaying(true)}
-					onPause={() => setPlaying(false)}
-					onEnded={() => {
-						setPlaying(false);
-						setPosition(0);
-					}}
-					onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
-					onProgress={(event) => {
-						const ranges: [number, number][] = [];
-						const media = event.currentTarget.buffered;
-						for (let index = 0; index < media.length; index += 1)
-							ranges.push([media.start(index), media.end(index)]);
-						setBuffered(ranges);
-					}}
-					onLoadedMetadata={(event) => {
-						if (Number.isFinite(event.currentTarget.duration))
-							setDuration(event.currentTarget.duration);
-					}}
-				/>
-			</Show>
-			<div class="flex items-center gap-3">
-				<KindTile kind="audio" />
-				<div class="flex min-w-0 flex-1 flex-col gap-1">
-					<TableText class="text-sm font-semibold" text={props.name} />
+	const card = () => {
+		return (
+			<div
+				data-audio-attachment=""
+				class={cx(
+					embedSurface,
+					"flex w-full max-w-[416px] flex-col gap-3 p-3",
+					!props.spoiler && props.class,
+				)}
+			>
+				<Show when={props.src}>
+					<audio
+						ref={audio}
+						src={props.src}
+						preload="metadata"
+						class="hidden"
+						onPlay={() => setPlaying(true)}
+						onPause={() => setPlaying(false)}
+						onEnded={() => {
+							setPlaying(false);
+							setPosition(0);
+						}}
+						onTimeUpdate={(event) =>
+							setPosition(event.currentTarget.currentTime)
+						}
+						onProgress={(event) => {
+							const ranges: [number, number][] = [];
+							const media = event.currentTarget.buffered;
+
+							for (let index = 0; index < media.length; index += 1) {
+								ranges.push([media.start(index), media.end(index)]);
+							}
+
+							setBuffered(ranges);
+						}}
+						onLoadedMetadata={(event) => {
+							if (Number.isFinite(event.currentTarget.duration)) {
+								setDuration(event.currentTarget.duration);
+							}
+						}}
+					/>
+				</Show>
+				<div class="flex items-center gap-3">
+					<KindTile kind="audio" />
+					<div class="flex min-w-0 flex-1 flex-col gap-1">
+						<TableText class="text-sm font-semibold" text={props.name} />
+						<Show
+							when={props.progress !== undefined}
+							fallback={
+								<span class="text-xs text-muted-foreground">{meta()}</span>
+							}
+						>
+							<UploadStatus progress={props.progress ?? 0} name={props.name} />
+						</Show>
+					</div>
 					<Show
-						when={props.progress !== undefined}
+						when={props.progress === undefined && props.onDownload}
 						fallback={
-							<span class="text-xs text-muted-foreground">{meta()}</span>
+							<Show when={props.progress === undefined && props.href}>
+								{(href) => (
+									<a
+										href={href()}
+										download={props.name}
+										aria-label={`Download ${props.name}`}
+										data-icon-host=""
+										data-audio-download=""
+										class={audioDownloadClass}
+									>
+										<AnimatedDownloadIcon />
+									</a>
+								)}
+							</Show>
 						}
 					>
-						<UploadStatus progress={props.progress ?? 0} name={props.name} />
+						{(download) => (
+							<button
+								type="button"
+								aria-label={`Download ${props.name}`}
+								data-icon-host=""
+								data-audio-download=""
+								class={cx(
+									audioDownloadClass,
+									"cursor-pointer border-0 bg-transparent",
+								)}
+								onClick={() => download()()}
+							>
+								<AnimatedDownloadIcon />
+							</button>
+						)}
 					</Show>
 				</div>
-				<Show
-					when={props.progress === undefined && props.onDownload}
-					fallback={
-						<Show when={props.progress === undefined && props.href}>
-							{(href) => (
-								<a
-									href={href()}
-									download={props.name}
-									aria-label={`Download ${props.name}`}
-									data-icon-host=""
-									data-audio-download=""
-									class={audioDownloadClass}
-								>
-									<AnimatedDownloadIcon />
-								</a>
-							)}
-						</Show>
-					}
-				>
-					{(download) => (
-						<button
-							type="button"
-							aria-label={`Download ${props.name}`}
-							data-icon-host=""
-							data-audio-download=""
-							class={cx(
-								audioDownloadClass,
-								"cursor-pointer border-0 bg-transparent",
-							)}
-							onClick={() => download()()}
-						>
-							<AnimatedDownloadIcon />
-						</button>
-					)}
-				</Show>
+				<div class="flex items-center gap-2 rounded-badge bg-secondary p-1.5">
+					<button
+						type="button"
+						data-icon-host=""
+						aria-pressed={playing()}
+						aria-label={
+							playing() ? `Pause ${props.name}` : `Play ${props.name}`
+						}
+						onClick={togglePlay}
+						class="pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-primary-fill text-white hover:bg-primary-fill-highlight"
+					>
+						<AnimatedPlayPauseIcon playing={playing()} size={16} />
+					</button>
+					<Scrubber
+						label={`Seek ${props.name}`}
+						value={position()}
+						max={duration()}
+						buffered={buffered()}
+						class="min-w-0 flex-1"
+						onSeek={seek}
+					/>
+					<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+						{formatClock(position())} / {formatClock(duration())}
+					</span>
+					<button
+						type="button"
+						data-icon-host=""
+						aria-pressed={muted()}
+						aria-label={muted() ? `Unmute ${props.name}` : `Mute ${props.name}`}
+						onClick={toggleMute}
+						class="pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border-0 bg-transparent text-muted-foreground hover:bg-secondary-highlight hover:text-foreground"
+					>
+						<AnimatedVolumeIcon level={muted() ? "off" : "high"} size={20} />
+					</button>
+				</div>
 			</div>
-			<div class="flex items-center gap-2 rounded-badge bg-secondary p-1.5">
-				<button
-					type="button"
-					data-icon-host=""
-					aria-pressed={playing()}
-					aria-label={playing() ? `Pause ${props.name}` : `Play ${props.name}`}
-					onClick={togglePlay}
-					class="pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-primary-fill text-white hover:bg-primary-fill-highlight"
-				>
-					<AnimatedPlayPauseIcon playing={playing()} size={16} />
-				</button>
-				<Scrubber
-					label={`Seek ${props.name}`}
-					value={position()}
-					max={duration()}
-					buffered={buffered()}
-					class="min-w-0 flex-1"
-					onSeek={seek}
-				/>
-				<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-					{formatClock(position())} / {formatClock(duration())}
-				</span>
-				<button
-					type="button"
-					data-icon-host=""
-					aria-pressed={muted()}
-					aria-label={muted() ? `Unmute ${props.name}` : `Mute ${props.name}`}
-					onClick={toggleMute}
-					class="pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border-0 bg-transparent text-muted-foreground hover:bg-secondary-highlight hover:text-foreground"
-				>
-					<AnimatedVolumeIcon level={muted() ? "off" : "high"} size={20} />
-				</button>
-			</div>
-		</div>
-	);
+		);
+	};
 
 	return (
 		<Show when={props.spoiler} fallback={card()}>
@@ -425,16 +477,18 @@ export type FileAttachmentSkeletonProps = {
 	class?: string;
 };
 
-export const FileAttachmentSkeleton = (props: FileAttachmentSkeletonProps) => (
-	<div
-		aria-hidden="true"
-		class={cx(embedSurface, cardClass, "items-center", props.class)}
-	>
-		<Skeleton width={48} height={48} class="shrink-0 rounded-badge" />
-		<span class="flex min-w-0 flex-1 flex-col gap-1">
-			<SkeletonText size="sm" width="60%" />
-			<SkeletonText size="xs" width="35%" />
-		</span>
-		<Skeleton width={32} height={32} class="shrink-0 rounded-control-sm" />
-	</div>
-);
+export const FileAttachmentSkeleton = (props: FileAttachmentSkeletonProps) => {
+	return (
+		<div
+			aria-hidden="true"
+			class={cx(embedSurface, cardClass, "items-center", props.class)}
+		>
+			<Skeleton width={48} height={48} class="shrink-0 rounded-badge" />
+			<span class="flex min-w-0 flex-1 flex-col gap-1">
+				<SkeletonText size="sm" width="60%" />
+				<SkeletonText size="xs" width="35%" />
+			</span>
+			<Skeleton width={32} height={32} class="shrink-0 rounded-control-sm" />
+		</div>
+	);
+};

@@ -43,17 +43,21 @@ export type CardInfoRowProps = {
 	class?: string;
 };
 
-export const CardInfoRow = (props: CardInfoRowProps) => (
-	<div class={cx("flex min-h-6 min-w-0 items-center gap-2", props.class)}>
-		<span class="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-6">
-			{props.icon}
-		</span>
-		<span class="shrink-0 text-base text-muted-foreground">{props.label}</span>
-		<span class="flex min-w-0 items-center gap-1 text-base font-semibold text-foreground">
-			{props.children}
-		</span>
-	</div>
-);
+export const CardInfoRow = (props: CardInfoRowProps) => {
+	return (
+		<div class={cx("flex min-h-6 min-w-0 items-center gap-2", props.class)}>
+			<span class="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-6">
+				{props.icon}
+			</span>
+			<span class="shrink-0 text-base text-muted-foreground">
+				{props.label}
+			</span>
+			<span class="flex min-w-0 items-center gap-1 text-base font-semibold text-foreground">
+				{props.children}
+			</span>
+		</div>
+	);
+};
 
 export type InviteCardProps = {
 	code: string;
@@ -70,13 +74,17 @@ export type InviteCardProps = {
 export const InviteCard = (props: InviteCardProps) => {
 	const [copied, setCopied] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(timer));
 
-	const active = () => (props.state ?? "active") === "active";
+	const active = () => {
+		return (props.state ?? "active") === "active";
+	};
 
 	const copy = async (anchor: HTMLElement) => {
 		if (!active()) return;
 		if (!(await copyText(props.copyValue, anchor))) return;
+
 		clearTimeout(timer);
 		setCopied(true);
 		timer = setTimeout(() => setCopied(false), COPIED_MS);
@@ -158,45 +166,48 @@ export type BridgeCardProps = {
 	class?: string;
 };
 
-export const BridgeCard = (props: BridgeCardProps) => (
-	<Card tone="secondary" class={cx("flex flex-col gap-2 p-4", props.class)}>
-		<div class="flex flex-col gap-1">
-			<div class="flex min-w-0 items-center justify-between gap-2">
-				<span class="flex min-w-0 items-center gap-2">
-					<span class="min-w-0 truncate text-xl leading-7 font-bold">
-						{props.name}
+export const BridgeCard = (props: BridgeCardProps) => {
+	return (
+		<Card tone="secondary" class={cx("flex flex-col gap-2 p-4", props.class)}>
+			<div class="flex flex-col gap-1">
+				<div class="flex min-w-0 items-center justify-between gap-2">
+					<span class="flex min-w-0 items-center gap-2">
+						<span class="min-w-0 truncate text-xl leading-7 font-bold">
+							{props.name}
+						</span>
+						<Show when={props.verified}>
+							<VerifiedCheckIcon
+								class="size-6 shrink-0 text-primary"
+								aria-label="Verified"
+								role="img"
+							/>
+						</Show>
 					</span>
-					<Show when={props.verified}>
-						<VerifiedCheckIcon
-							class="size-6 shrink-0 text-primary"
-							aria-label="Verified"
-							role="img"
-						/>
-					</Show>
-				</span>
-				<IconButton
-					size="sm"
-					label={props.menuLabel ?? "More actions for bridge"}
-					icon={<MenuDotsVerticalIcon />}
-					onClick={(event) => props.onMenu?.(event)}
-					class={cardMenuButton}
-				/>
+					<IconButton
+						size="sm"
+						label={props.menuLabel ?? "More actions for bridge"}
+						icon={<MenuDotsVerticalIcon />}
+						onClick={(event) => props.onMenu?.(event)}
+						class={cardMenuButton}
+					/>
+				</div>
+				<div class="flex min-w-0 items-center gap-2 text-xs">
+					<span class="shrink-0 text-muted-foreground">Service:</span>
+					<TableText class="font-semibold" text={props.service} />
+				</div>
 			</div>
-			<div class="flex min-w-0 items-center gap-2 text-xs">
-				<span class="shrink-0 text-muted-foreground">Service:</span>
-				<TableText class="font-semibold" text={props.service} />
-			</div>
-		</div>
-		<CardInfoRow icon={<TransferHorizontalIcon />} label="Bridged with:">
-			<span class="min-w-0 truncate">{props.bridgedWith}</span>
-		</CardInfoRow>
-	</Card>
-);
+			<CardInfoRow icon={<TransferHorizontalIcon />} label="Bridged with:">
+				<span class="min-w-0 truncate">{props.bridgedWith}</span>
+			</CardInfoRow>
+		</Card>
+	);
+};
 
 export type StepListProps = JSX.OlHTMLAttributes<HTMLOListElement>;
 
 export const StepList = (props: StepListProps) => {
 	const [local, rest] = splitProps(props, ["class", "children"]);
+
 	return (
 		<ol
 			{...rest}
@@ -219,6 +230,7 @@ export type StepProps = {
 
 export const Step = (props: StepProps) => {
 	const children = createSlot(() => props.children);
+
 	return (
 		<li
 			class={cx("flex items-start gap-2 [counter-increment:step]", props.class)}
@@ -254,80 +266,82 @@ export type EmojiRowProps = {
 	class?: string;
 };
 
-export const EmojiRow = (props: EmojiRowProps) => (
-	<div
-		data-emoji-row={props.name}
-		class={cx(
-			"flex h-10 w-full items-center gap-2 pl-3",
-			props.selectable ? "pr-2" : "pr-3",
-			props.class,
-		)}
-	>
-		<AnimatedImage
-			src={props.src}
-			alt=""
-			width={24}
-			height={24}
-			class="size-6 shrink-0 object-contain"
-		/>
-		<span class="min-w-0 flex-1 truncate text-sm font-semibold">
-			:{props.name}:
-		</span>
-		<Show when={props.uploader}>
-			{(uploader) => (
-				<>
-					<TableText
-						class="max-w-[40%] text-xs text-muted-foreground"
-						text={uploader().handle}
-					/>
-					<Show
-						when={uploader().avatar}
-						fallback={
-							<span
-								aria-hidden="true"
-								class="size-4 shrink-0 rounded-full bg-accent"
-							/>
-						}
-					>
-						{(avatar) => (
-							<AnimatedImage
-								src={avatar()}
-								alt=""
-								animated={!isStaticSource(avatar())}
-								playback="demand"
-								frameSize={16}
-								width={16}
-								height={16}
-								class="size-4 shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-white/8 light:outline-black/8"
-							/>
-						)}
-					</Show>
-				</>
+export const EmojiRow = (props: EmojiRowProps) => {
+	return (
+		<div
+			data-emoji-row={props.name}
+			class={cx(
+				"flex h-10 w-full items-center gap-2 pl-3",
+				props.selectable ? "pr-2" : "pr-3",
+				props.class,
 			)}
-		</Show>
-		<Show
-			when={props.selectable}
-			fallback={
-				<Show when={props.onMenu}>
-					<IconButton
-						size="sm"
-						variant="ghost"
-						label={props.menuLabel ?? `More actions for :${props.name}:`}
-						icon={<MenuDotsVerticalIcon />}
-						onClick={(event) => props.onMenu?.(event)}
-						class="-mx-1.5 text-muted-foreground"
-					/>
-				</Show>
-			}
 		>
-			<Checkbox
-				aria-label={`Include :${props.name}:`}
-				checked={props.selected ?? false}
-				onChange={(next) => props.onSelectedChange?.(next)}
+			<AnimatedImage
+				src={props.src}
+				alt=""
+				width={24}
+				height={24}
+				class="size-6 shrink-0 object-contain"
 			/>
-		</Show>
-	</div>
-);
+			<span class="min-w-0 flex-1 truncate text-sm font-semibold">
+				:{props.name}:
+			</span>
+			<Show when={props.uploader}>
+				{(uploader) => (
+					<>
+						<TableText
+							class="max-w-[40%] text-xs text-muted-foreground"
+							text={uploader().handle}
+						/>
+						<Show
+							when={uploader().avatar}
+							fallback={
+								<span
+									aria-hidden="true"
+									class="size-4 shrink-0 rounded-full bg-accent"
+								/>
+							}
+						>
+							{(avatar) => (
+								<AnimatedImage
+									src={avatar()}
+									alt=""
+									animated={!isStaticSource(avatar())}
+									playback="demand"
+									frameSize={16}
+									width={16}
+									height={16}
+									class="size-4 shrink-0 rounded-full object-cover outline-1 -outline-offset-1 outline-white/8 light:outline-black/8"
+								/>
+							)}
+						</Show>
+					</>
+				)}
+			</Show>
+			<Show
+				when={props.selectable}
+				fallback={
+					<Show when={props.onMenu}>
+						<IconButton
+							size="sm"
+							variant="ghost"
+							label={props.menuLabel ?? `More actions for :${props.name}:`}
+							icon={<MenuDotsVerticalIcon />}
+							onClick={(event) => props.onMenu?.(event)}
+							class="-mx-1.5 text-muted-foreground"
+						/>
+					</Show>
+				}
+			>
+				<Checkbox
+					aria-label={`Include :${props.name}:`}
+					checked={props.selected ?? false}
+					onChange={(next) => props.onSelectedChange?.(next)}
+				/>
+			</Show>
+		</div>
+	);
+};
 
 export type BridgeStatusTone = "active" | "warning" | "error";
 
@@ -356,9 +370,18 @@ const BRIDGE_CHANNEL_CHIPS = 3;
 
 export const BridgeSummaryCard = (props: BridgeSummaryCardProps) => {
 	const icon = createSlot(() => props.icon);
-	const limit = () => props.maxChannels ?? BRIDGE_CHANNEL_CHIPS;
-	const shown = () => props.channels.slice(0, limit());
-	const hidden = () => props.channels.slice(limit());
+
+	const limit = () => {
+		return props.maxChannels ?? BRIDGE_CHANNEL_CHIPS;
+	};
+
+	const shown = () => {
+		return props.channels.slice(0, limit());
+	};
+
+	const hidden = () => {
+		return props.channels.slice(limit());
+	};
 
 	return (
 		<Card

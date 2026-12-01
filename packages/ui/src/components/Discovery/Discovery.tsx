@@ -25,13 +25,18 @@ export type DiscoveryProps = DiscoveryActions & {
 const DesktopDiscovery = (props: DiscoveryProps) => {
 	const [query, setQuery] = createSignal(props.defaultQuery ?? "");
 	const [selectedId, setSelectedId] = createSignal(props.defaultSelectedId);
-	const selected = () =>
-		props.spaces.find((space) => space.id === selectedId());
+
+	const selected = () => {
+		return props.spaces.find((space) => space.id === selectedId());
+	};
+
 	let root: HTMLDivElement | undefined;
 
 	const back = () => {
 		const id = selectedId();
+
 		setSelectedId(undefined);
+
 		requestAnimationFrame(() =>
 			root
 				?.querySelector<HTMLElement>(`[data-space-id="${id}"] button`)
@@ -76,7 +81,10 @@ const MobileDiscovery = (props: DiscoveryProps) => {
 	const [query, setQuery] = createSignal(props.defaultQuery ?? "");
 	const [shownId, setShownId] = createSignal(props.defaultSelectedId);
 	const [open, setOpen] = createSignal(!!props.defaultSelectedId);
-	const shown = () => props.spaces.find((space) => space.id === shownId());
+
+	const shown = () => {
+		return props.spaces.find((space) => space.id === shownId());
+	};
 
 	return (
 		<div data-discovery="mobile" class={cx("min-w-0", props.class)}>
@@ -95,6 +103,7 @@ const MobileDiscovery = (props: DiscoveryProps) => {
 				<Show when={shown()}>
 					{(space) => {
 						const nameId = createUniqueId();
+
 						return (
 							<DrawerContent
 								aria-label={space().name}
@@ -122,14 +131,16 @@ const MobileDiscovery = (props: DiscoveryProps) => {
 	);
 };
 
-export const Discovery = (props: DiscoveryProps) => (
-	<Show
-		when={props.platform === "mobile"}
-		fallback={<DesktopDiscovery {...props} />}
-	>
-		<MobileDiscovery {...props} />
-	</Show>
-);
+export const Discovery = (props: DiscoveryProps) => {
+	return (
+		<Show
+			when={props.platform === "mobile"}
+			fallback={<DesktopDiscovery {...props} />}
+		>
+			<MobileDiscovery {...props} />
+		</Show>
+	);
+};
 
 export type DiscoveryModalProps = Omit<DiscoveryProps, "platform"> & {
 	open?: boolean;
@@ -138,34 +149,38 @@ export type DiscoveryModalProps = Omit<DiscoveryProps, "platform"> & {
 	title?: string;
 };
 
-export const DiscoveryModal = (props: DiscoveryModalProps) => (
-	<Modal
-		open={props.open}
-		onOpenChange={props.onOpenChange}
-		defaultOpen={props.defaultOpen}
-	>
-		<LargeModalContent title={props.title ?? "Discover Spaces"}>
-			<Discovery {...props} platform="desktop" />
-		</LargeModalContent>
-	</Modal>
-);
+export const DiscoveryModal = (props: DiscoveryModalProps) => {
+	return (
+		<Modal
+			open={props.open}
+			onOpenChange={props.onOpenChange}
+			defaultOpen={props.defaultOpen}
+		>
+			<LargeModalContent title={props.title ?? "Discover Spaces"}>
+				<Discovery {...props} platform="desktop" />
+			</LargeModalContent>
+		</Modal>
+	);
+};
 
 export type DiscoveryScreenProps = Omit<DiscoveryProps, "platform"> & {
 	title?: string;
 	onBack?: () => void;
 };
 
-export const DiscoveryScreen = (props: DiscoveryScreenProps) => (
-	<div
-		data-discovery-screen=""
-		class="flex h-full min-h-0 flex-col bg-background text-foreground"
-	>
-		<NavHeader navigateLabel="Back" onNavigate={props.onBack} safeTop />
-		<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-safe-offset-4">
-			<h1 class="m-0 truncate text-2xl leading-tight font-extrabold text-foreground">
-				{props.title ?? "Discovery Feed"}
-			</h1>
-			<Discovery {...props} platform="mobile" />
+export const DiscoveryScreen = (props: DiscoveryScreenProps) => {
+	return (
+		<div
+			data-discovery-screen=""
+			class="flex h-full min-h-0 flex-col bg-background text-foreground"
+		>
+			<NavHeader navigateLabel="Back" onNavigate={props.onBack} safeTop />
+			<div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-safe-offset-4">
+				<h1 class="m-0 truncate text-2xl leading-tight font-extrabold text-foreground">
+					{props.title ?? "Discovery Feed"}
+				</h1>
+				<Discovery {...props} platform="mobile" />
+			</div>
 		</div>
-	</div>
-);
+	);
+};

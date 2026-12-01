@@ -6,7 +6,9 @@ const EXIT_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 
 export const collapseOut = (element: HTMLElement, onDone?: () => void) => {
 	const height = element.offsetHeight;
+
 	element.style.overflow = "clip";
+
 	const animation = playKeyframes(
 		element,
 		[
@@ -15,11 +17,17 @@ export const collapseOut = (element: HTMLElement, onDone?: () => void) => {
 		],
 		{ duration: EXIT_DURATION_MS, easing: EXIT_EASING, fill: "forwards" },
 	);
+
 	if (!animation) {
 		onDone?.();
+
 		return;
 	}
-	const finish = () => onDone?.();
+
+	const finish = () => {
+		return onDone?.();
+	};
+
 	animation.finished.then(finish, finish);
 };
 
@@ -33,14 +41,19 @@ export const createExitPresence = <T>(
 	createComputed(
 		on(items, (next, previous) => {
 			const present = new Set(next.map(key));
+
 			const removed = (previous ?? []).filter(
 				(item) => !present.has(key(item)),
 			);
+
 			const current = exiting();
 			const kept = current.filter((item) => !present.has(key(item)));
+
 			if (removed.length === 0 && kept.length === current.length) return;
 			if (removed.length > 0) onRemove?.(new Set(removed.map(key)));
+
 			const known = new Set(kept.map(key));
+
 			setExiting([...kept, ...removed.filter((item) => !known.has(key(item)))]);
 		}),
 	);
@@ -53,6 +66,7 @@ export const createExitPresence = <T>(
 		isExiting: (id: string) => exitingKeys().has(id),
 		release: (id: string) => {
 			if (!exitingKeys().has(id)) return;
+
 			setExiting((current) => current.filter((item) => key(item) !== id));
 		},
 		clear: () => {

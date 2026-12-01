@@ -18,24 +18,26 @@ const COPY_CID = "bafkreicopycopycopycopycopycopycopycopycopycopycopycopycopy";
 const ITEM = "blue.moji.collection.item";
 const PACK = "blue.moji.packs.pack";
 
-const wireEmoji = (owner: string, name: string, extra: object = {}) => ({
-	uri: `at://${owner}/${ITEM}/${name}`,
-	cid: `cid-${name}`,
-	provider: "blue.moji",
-	owner,
-	name,
-	images: [
-		{
-			cid: CID,
-			format: "png",
-			mimeType: "image/png",
-			size: 10,
-			animated: false,
-		},
-	],
-	createdAt: "2026-10-18T00:00:00.000Z",
-	...extra,
-});
+const wireEmoji = (owner: string, name: string, extra: object = {}) => {
+	return {
+		uri: `at://${owner}/${ITEM}/${name}`,
+		cid: `cid-${name}`,
+		provider: "blue.moji",
+		owner,
+		name,
+		images: [
+			{
+				cid: CID,
+				format: "png",
+				mimeType: "image/png",
+				size: 10,
+				animated: false,
+			},
+		],
+		createdAt: "2026-10-18T00:00:00.000Z",
+		...extra,
+	};
+};
 
 type WirePack = {
 	uri: string;
@@ -50,41 +52,50 @@ const wireCatalog = (
 	owner: string,
 	emojis: ReturnType<typeof wireEmoji>[] = [],
 	packs: WirePack[] = [],
-) => ({
-	catalog: { owner, emojis, packs },
-});
+) => {
+	return {
+		catalog: { owner, emojis, packs },
+	};
+};
 
 const setup = async (
 	configure?: (fake: ReturnType<typeof createFakeSession>) => void,
 ) => {
 	const fake = createFakeSession(VIEWER);
 	const live = createFakeLive();
+
 	fake.on(
 		colibri.actor.getProfile.main.nsid,
 		json({ profile: { did: VIEWER, handle: "viewer.test", isBot: false } }),
 	);
+
 	fake.on(colibri.actor.getPreferences.main.nsid, json({ preferences: {} }));
 	configure?.(fake);
+
 	const source = await createRemoteSource({
 		session: fake.session,
 		appViewDid: "did:web:api.colibri.social",
 		live: live.live,
 	});
+
 	const events: LiveEvent[] = [];
+
 	source.subscribe((event) => events.push(event));
+
 	return { fake, live, source, events };
 };
 
 const catalogFor = (
 	fake: ReturnType<typeof createFakeSession>,
 	catalogs: Record<string, object>,
-) =>
-	fake.on(colibri.emoji.getCatalog.main.nsid, (call) =>
+) => {
+	return fake.on(colibri.emoji.getCatalog.main.nsid, (call) =>
 		json(
 			catalogs[call.params.get("owner") ?? ""] ??
 				wireCatalog(call.params.get("owner") ?? ""),
 		),
 	);
+};
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -93,11 +104,14 @@ afterEach(() => {
 describe("catalog views", () => {
 	it("builds image URLs on the AppView's blob endpoint", () => {
 		const locate = emojiBlobLocator("https://api.colibri.social");
+
 		const catalog = catalogFromWire(
 			wireCatalog(COMMUNITY, [wireEmoji(COMMUNITY, "wave")]).catalog,
 			locate,
 		);
+
 		expect(catalog.community).toBe(COMMUNITY);
+
 		expect(catalog.emojis[0]).toMatchObject({
 			id: `at://${COMMUNITY}/${ITEM}/wave`,
 			ref: { provider: "blue.moji", owner: COMMUNITY },
@@ -112,6 +126,7 @@ describe("catalog views", () => {
 				.catalog,
 			emojiBlobLocator(undefined),
 		);
+
 		expect(catalog.emojis).toEqual([]);
 	});
 });
@@ -121,6 +136,7 @@ describe("errors", () => {
 		const { fake, source } = await setup((fake) => {
 			fake.on(colibri.emoji.upload.main.nsid, xrpcError(400, "NameTaken"));
 		});
+
 		const failure = await source
 			.uploadEmoji({
 				community: COMMUNITY,
@@ -130,6 +146,7 @@ describe("errors", () => {
 				}),
 			})
 			.catch((error: unknown) => error);
+
 		expect(failure).toBeInstanceOf(EmojiError);
 		expect((failure as EmojiError).code).toBe("NameTaken");
 		expect(fake.callsTo(colibri.emoji.upload.main.nsid)).toHaveLength(1);
@@ -137,6 +154,7 @@ describe("errors", () => {
 
 	it("keeps other failures as they are", () => {
 		const failure = emojiFailure(new Error("boom"), "emoji.upload");
+
 		expect(failure).not.toBeInstanceOf(EmojiError);
 	});
 });
@@ -149,6 +167,7 @@ describe("a Space's emoji", () => {
 				json({ emoji: wireEmoji(COMMUNITY, "wave") }),
 			);
 		});
+
 		const file = new File([new Uint8Array([1, 2])], "wave.png", {
 			type: "image/png",
 		});
@@ -160,6 +179,7 @@ describe("a Space's emoji", () => {
 		});
 
 		const call = fake.callsTo(colibri.emoji.upload.main.nsid)[0];
+
 		expect(call?.params.get("community")).toBe(COMMUNITY);
 		expect(call?.params.get("name")).toBe("wave");
 		expect(call?.headers.get("content-type")).toBe("image/png");
@@ -180,13 +200,16 @@ describe("the viewer's emoji", () => {
 				},
 			}),
 		);
+
 		fake.on("com.atproto.repo.putRecord", (call) => {
 			const body = call.body as { collection: string; rkey: string };
+
 			return json({
 				uri: `at://${VIEWER}/${body.collection}/${body.rkey}`,
 				cid: "cid-new",
 			});
 		});
+
 		fake.on("com.atproto.repo.deleteRecord", json({}));
 		fake.on("com.atproto.repo.listRecords", json({ records: [] }));
 	};
@@ -194,23 +217,25 @@ describe("the viewer's emoji", () => {
 	const FOLLOW = "social.colibri.beta.emoji.follow";
 	const PUT_FOLLOW = "social.colibri.beta.emoji.putFollow";
 
-	const wireFollow = (rkey: string, subject: string) => ({
-		uri: `at://${VIEWER}/${FOLLOW}/${rkey}`,
-		subject,
-		kind: "pack",
-		state: "available",
-		owner: { did: COMMUNITY, kind: "community", displayName: "HQ" },
-		pack: {
-			uri: subject,
-			provider: "blue.moji",
-			owner: COMMUNITY,
-			name: "Waves",
-			emojis: [`at://${COMMUNITY}/${ITEM}/wave`],
+	const wireFollow = (rkey: string, subject: string) => {
+		return {
+			uri: `at://${VIEWER}/${FOLLOW}/${rkey}`,
+			subject,
+			kind: "pack",
+			state: "available",
+			owner: { did: COMMUNITY, kind: "community", displayName: "HQ" },
+			pack: {
+				uri: subject,
+				provider: "blue.moji",
+				owner: COMMUNITY,
+				name: "Waves",
+				emojis: [`at://${COMMUNITY}/${ITEM}/wave`],
+				createdAt: "2026-10-18T00:00:00.000Z",
+			},
+			emojis: [wireEmoji(COMMUNITY, "wave")],
 			createdAt: "2026-10-18T00:00:00.000Z",
-		},
-		emojis: [wireEmoji(COMMUNITY, "wave")],
-		createdAt: "2026-10-18T00:00:00.000Z",
-	});
+		};
+	};
 
 	const spaceWrites = (fake: ReturnType<typeof createFakeSession>) => {
 		fake.on("com.atproto.space.putRecord", json({ uri: "x", cid: "y" }));
@@ -219,8 +244,10 @@ describe("the viewer's emoji", () => {
 
 	it("follows by writing a private record and pushing it to the AppView", async () => {
 		const subject = `at://${COMMUNITY}/${PACK}/3pack`;
+
 		const { fake, source } = await setup((fake) => {
 			spaceWrites(fake);
+
 			fake.on(PUT_FOLLOW, (call) =>
 				json({
 					follow: wireFollow((call.body as { rkey: string }).rkey, subject),
@@ -235,19 +262,24 @@ describe("the viewer's emoji", () => {
 			rkey: string;
 			record: { $type: string; subject: string };
 		};
+
 		expect(written.collection).toBe(FOLLOW);
 		expect(written.record).toMatchObject({ $type: FOLLOW, subject });
+
 		const pushed = fake.callsTo(PUT_FOLLOW)[0]?.body as {
 			rkey: string;
 			subject: string;
 		};
+
 		expect(pushed).toMatchObject({ rkey: written.rkey, subject });
+
 		expect(follow).toMatchObject({
 			rkey: written.rkey,
 			kind: "pack",
 			state: "available",
 			owner: { did: COMMUNITY, kind: "community" },
 		});
+
 		expect(follow.emojis.map((emoji) => emoji.name)).toEqual(["wave"]);
 	});
 
@@ -264,9 +296,11 @@ describe("the viewer's emoji", () => {
 		const written = fake.callsTo("com.atproto.space.putRecord")[0]?.body as {
 			rkey: string;
 		};
+
 		const deleted = fake.callsTo("com.atproto.space.deleteRecord")[0]?.body as {
 			rkey: string;
 		};
+
 		expect(deleted.rkey).toBe(written.rkey);
 	});
 
@@ -281,11 +315,13 @@ describe("the viewer's emoji", () => {
 		expect(
 			fake.callsTo("com.atproto.space.deleteRecord")[0]?.body,
 		).toMatchObject({ collection: FOLLOW, rkey: "3follow" });
+
 		expect(fake.callsTo(PUT_FOLLOW)[0]?.body).toEqual({ rkey: "3follow" });
 	});
 
 	it("loads the library with your own emoji and every follow", async () => {
 		const subject = `at://${COMMUNITY}/${PACK}/3pack`;
+
 		const { source } = await setup((fake) => {
 			fake.on(
 				"social.colibri.beta.emoji.getLibrary",
@@ -302,7 +338,9 @@ describe("the viewer's emoji", () => {
 		});
 
 		const library = await source.getEmojiLibrary();
+
 		expect(library.own.emojis.map((emoji) => emoji.name)).toEqual(["mine"]);
+
 		expect(library.follows.map((follow) => follow.state)).toEqual([
 			"available",
 			"unreachable",
@@ -314,6 +352,7 @@ describe("the viewer's emoji", () => {
 			catalogFor(fake, {});
 			pdsWrites(fake);
 		});
+
 		const file = new File([new Uint8Array([1])], "mine.png", {
 			type: "image/png",
 		});
@@ -343,6 +382,7 @@ describe("the viewer's emoji", () => {
 			catalogFor(fake, { [VIEWER]: wireCatalog(VIEWER, [], [ownPack]) });
 			pdsWrites(fake);
 		});
+
 		const file = new File([new Uint8Array([1])], "mine.png", {
 			type: "image/png",
 		});
@@ -357,10 +397,13 @@ describe("the viewer's emoji", () => {
 		const records = fake
 			.callsTo("com.atproto.repo.putRecord")
 			.map((call) => (call.body as { record: Record<string, unknown> }).record);
+
 		expect(records).toContainEqual(
 			expect.objectContaining({ subject: emoji.id, pack: ownPack.uri }),
 		);
+
 		const published = events.findLast((event) => event.$type === "emojiEvent");
+
 		expect(
 			published?.$type === "emojiEvent" &&
 				published.catalog.packs.find((pack) => pack.id === ownPack.uri)?.emojis,
@@ -372,6 +415,7 @@ describe("the viewer's emoji", () => {
 			catalogFor(fake, {});
 			pdsWrites(fake);
 		});
+
 		const file = new File([new Uint8Array([1])], "mine.png", {
 			type: "image/png",
 		});
@@ -384,6 +428,7 @@ describe("the viewer's emoji", () => {
 				pack: ownPack.uri,
 			}),
 		).rejects.toMatchObject({ code: "PackNotFound" });
+
 		expect(fake.callsTo("com.atproto.repo.uploadBlob")).toEqual([]);
 	});
 });
@@ -395,6 +440,7 @@ describe("scopes", () => {
 				(collection): collection is string => !!collection,
 			),
 		);
+
 		expect([...EMOJI_COLLECTIONS].sort()).toEqual([...new Set(written)].sort());
 	});
 });
@@ -404,23 +450,29 @@ describe("batch lookup", () => {
 		const USER = "did:plc:user";
 		const wave = wireEmoji(COMMUNITY, "wave");
 		const badger = wireEmoji(USER, "badger");
+
 		const { fake, source } = await setup((fake) => {
 			fake.on(
 				"social.colibri.beta.emoji.getEmojis",
 				json({ emojis: [wave, badger], unreachable: ["did:plc:gone"] }),
 			);
 		});
+
 		const batch = await source.getEmojis?.([wave.uri, badger.uri]);
 		const calls = fake.callsTo("social.colibri.beta.emoji.getEmojis");
+
 		expect(calls).toHaveLength(1);
 		expect(calls[0]?.params.getAll("uris")).toEqual([wave.uri, badger.uri]);
+
 		expect(batch?.emojis.map((emoji) => emoji.id)).toEqual([
 			wave.uri,
 			badger.uri,
 		]);
+
 		expect(batch?.emojis[1]?.image).toContain(
 			`did=${encodeURIComponent(USER)}`,
 		);
+
 		expect(batch?.unreachable).toEqual(["did:plc:gone"]);
 	});
 });

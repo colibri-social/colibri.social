@@ -39,20 +39,26 @@ export const bridges = defineContract({
 	id: "adminBridges",
 	model: (args: AdminArgs) => {
 		const bridge = useBridgeAdmin(args);
+
 		const connected = createMemo(() =>
 			(bridge.data()?.registrations() ?? []).map(toConnectedBridge),
 		);
+
 		const channelNames = createMemo(() => {
 			const community = bridge.admin.community();
+
 			const list = community
 				? (bridge.admin.data.space(community).channels.value() ?? [])
 				: [];
+
 			return new Map(list.map((channel) => [channel.space, channel.name]));
 		});
+
 		const summaries = createMemo(() =>
 			(bridge.data()?.registrations() ?? []).map((registration) => {
 				const featured = toConnectedBridge(registration);
 				const backfills = registration.backfills ?? [];
+
 				const status: BridgeSummaryCardProps["status"] = backfills.some(
 					(entry) => entry.state === "failed",
 				)
@@ -62,6 +68,7 @@ export const bridges = defineContract({
 						: backfills.some((entry) => entry.state === "running")
 							? { tone: "active", label: "Importing history" }
 							: { tone: "active", label: "Relaying" };
+
 				return {
 					id: registration.id,
 					name: registration.remoteSpaceName,
@@ -77,31 +84,37 @@ export const bridges = defineContract({
 				};
 			}),
 		);
+
 		const [menuFor, setMenuFor] = createSignal<string>();
 		const [menuOpen, setMenuOpen] = createSignal(false);
 		const [confirmOpen, setConfirmOpen] = createSignal(false);
 
-		const openBridge = (registration: string) =>
-			bridge.stack.push({
+		const openBridge = (registration: string) => {
+			return bridge.stack.push({
 				kind: "admin",
 				space: args.space,
 				page: "bridge",
 				id: registration,
 			});
+		};
 
 		const menuBridge = () => {
 			const id = menuFor();
+
 			return id ? bridge.data()?.find(id) : undefined;
 		};
 
 		const disconnect = async () => {
 			const id = menuFor();
+
 			if (!id) return;
+
 			try {
 				await bridge.data()?.disconnect(id);
 				toast.success("Bridge disconnected");
 			} catch (failure) {
 				toast.error("Couldn't disconnect the bridge.");
+
 				throw failure;
 			}
 		};

@@ -31,8 +31,9 @@ export type MessageEditing = {
 	emoji?: Omit<EmojiPickerProps, "platform" | "onPick" | "autofocus">;
 };
 
-export const emojiPickText = (pick: EmojiPick) =>
-	pick.kind === "unicode" ? pick.emoji : `:${pick.emoji.name}:`;
+export const emojiPickText = (pick: EmojiPick) => {
+	return pick.kind === "unicode" ? pick.emoji : `:${pick.emoji.name}:`;
+};
 
 export type MessageEditorProps = {
 	editing: MessageEditing;
@@ -40,8 +41,9 @@ export type MessageEditorProps = {
 	class?: string;
 };
 
-const toRichText = (value: RichText | string): RichText =>
-	typeof value === "string" ? { text: value, facets: [] } : value;
+const toRichText = (value: RichText | string): RichText => {
+	return typeof value === "string" ? { text: value, facets: [] } : value;
+};
 
 const RING_THRESHOLD = 0.8;
 const FOCUS_ATTEMPTS = 4;
@@ -58,32 +60,53 @@ export const MessageEditor = (props: MessageEditorProps) => {
 	const [emojiOpen, setEmojiOpen] = createSignal(false);
 	let root: HTMLDivElement | undefined;
 
-	const platform = () => props.platform ?? "desktop";
-	const ringVisible = () =>
-		utf8Length(current().text) / max() >= RING_THRESHOLD;
-	const max = () => props.editing.maxLength ?? CHARACTER_LIMIT;
-	const isEmpty = (value: RichText) => value.text.trim().length === 0;
-	const deletesWhenEmpty = () =>
-		!props.editing.allowEmpty && !!props.editing.onEmptySubmit;
+	const platform = () => {
+		return props.platform ?? "desktop";
+	};
+
+	const ringVisible = () => {
+		return utf8Length(current().text) / max() >= RING_THRESHOLD;
+	};
+
+	const max = () => {
+		return props.editing.maxLength ?? CHARACTER_LIMIT;
+	};
+
+	const isEmpty = (value: RichText) => {
+		return value.text.trim().length === 0;
+	};
+
+	const deletesWhenEmpty = () => {
+		return !props.editing.allowEmpty && !!props.editing.onEmptySubmit;
+	};
+
 	const saveable = (value: RichText) => {
 		if (utf8Length(value.text) > max()) return false;
 		if (isEmpty(value)) return !!props.editing.allowEmpty || deletesWhenEmpty();
+
 		return true;
 	};
 
 	const save = async (value: RichText): Promise<boolean> => {
 		if (saving() || !saveable(value)) return false;
+
 		if (sameRichText(value, baseline)) {
 			props.editing.onCancel();
+
 			return true;
 		}
+
 		if (isEmpty(value) && deletesWhenEmpty()) {
 			props.editing.onEmptySubmit?.();
+
 			return false;
 		}
+
 		setSaving(true);
+
 		try {
 			const result = await props.editing.onSave(value);
+
 			return result !== false;
 		} catch {
 			return false;
@@ -94,15 +117,21 @@ export const MessageEditor = (props: MessageEditorProps) => {
 
 	const cancel = () => {
 		if (saving()) return;
+
 		props.editing.onCancel();
 	};
 
 	const focusEditor = (attempts = FOCUS_ATTEMPTS) => {
 		if (!root?.isConnected) return;
+
 		const element = handle()?.element();
-		if (element?.isConnected && !element.contains(document.activeElement))
+
+		if (element?.isConnected && !element.contains(document.activeElement)) {
 			handle()?.focus("end");
+		}
+
 		if (element?.contains(document.activeElement) || attempts <= 1) return;
+
 		requestAnimationFrame(() => focusEditor(attempts - 1));
 	};
 

@@ -40,22 +40,26 @@ type ChannelModel = Conversation & {
 
 type LoadFailure = { error: ColibriError; retry: () => Promise<unknown> };
 
-const channelIcon = (m: ChannelModel) =>
-	m.voice() ? <VolumeSmallIcon /> : undefined;
+const channelIcon = (m: ChannelModel) => {
+	return m.voice() ? <VolumeSmallIcon /> : undefined;
+};
 
-const openThreads = (m: ChannelModel) =>
-	m.stack.push({
+const openThreads = (m: ChannelModel) => {
+	return m.stack.push({
 		kind: "threads",
 		space: m.options.space,
 		channel: m.options.channel,
 		channelType: m.view()?.type,
 	});
+};
 
-const threadsUnread = (m: ChannelModel) =>
-	channelThreadsUnread(m.data, m.community(), m.view()?.space);
+const threadsUnread = (m: ChannelModel) => {
+	return channelThreadsUnread(m.data, m.community(), m.view()?.space);
+};
 
 const MobileHeader = (props: { m: ChannelModel }) => {
 	const m = props.m;
+
 	return (
 		<ChannelHeader
 			platform="mobile"
@@ -86,15 +90,21 @@ const MobileHeader = (props: { m: ChannelModel }) => {
 const DesktopHeader = (props: { m: ChannelModel; placement: Placement }) => {
 	const m = props.m;
 	const shell = useOptionalDesktopShell();
-	const inPane = () => props.placement === "pane";
+
+	const inPane = () => {
+		return props.placement === "pane";
+	};
+
 	const threadsOpen = () => {
 		const overlay = shell?.stack.route().overlay;
+
 		return (
 			!!overlay &&
 			overlay.space === m.options.space &&
 			overlay.channel === m.options.channel
 		);
 	};
+
 	return (
 		<ChannelHeader
 			platform="desktop"
@@ -143,13 +153,19 @@ export const channel = defineContract({
 		const data = useData();
 		const stack = useStack();
 		const community = createMemo(() => data.spaceByKey(args.space));
+
 		const view = createMemo(() => {
 			const current = community();
+
 			return current
 				? data.space(current).channelBySlug(args.channel)
 				: undefined;
 		});
-		const locked = () => !voiceChatAvailable(data, community(), view());
+
+		const locked = () => {
+			return !voiceChatAvailable(data, community(), view());
+		};
+
 		const conversation = createConversation({
 			space: args.space,
 			channel: args.channel,
@@ -164,10 +180,12 @@ export const channel = defineContract({
 						layer.channel === args.channel,
 				),
 		});
+
 		const loadFailure = createMemo<LoadFailure | undefined>(() => {
 			const current = community();
 			const space = current ? data.space(current) : undefined;
 			const channelsError = space?.channels.error();
+
 			if (space && channelsError) {
 				return {
 					error: channelsError,
@@ -175,18 +193,25 @@ export const channel = defineContract({
 						Promise.all([space.channels.retry(), space.categories.retry()]),
 				};
 			}
+
 			const feed = conversation.feed();
 			const feedError = feed?.loadError();
+
 			if (feed && feedError) return { error: feedError, retry: feed.reload };
+
 			return undefined;
 		});
+
 		const voice = () => {
 			const current = view();
+
 			return current
 				? isVoiceChannel(current)
 				: args.channelType === VOICE_CHANNEL;
 		};
+
 		const model: ChannelModel = { ...conversation, loadFailure, voice };
+
 		return model;
 	},
 	slots: {

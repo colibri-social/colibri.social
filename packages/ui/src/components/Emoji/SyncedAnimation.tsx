@@ -75,6 +75,7 @@ const imageType = (bytes: Uint8Array) => {
 
 	if (head.startsWith("GIF")) return "image/gif";
 	if (head.slice(1, 4) === "PNG") return "image/png";
+
 	if (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") {
 		return "image/webp";
 	}
@@ -124,6 +125,7 @@ const decodeNative = async (bytes: Uint8Array, type: string) => {
 
 		for (let index = 0; index < count; index++) {
 			const { image } = await decoder.decode({ frameIndex: index });
+
 			const size = fitFrameSize(
 				image.displayWidth,
 				image.displayHeight,
@@ -138,6 +140,7 @@ const decodeNative = async (bytes: Uint8Array, type: string) => {
 						resizeQuality: "high",
 					}),
 				);
+
 				delays.push(frameDelayMs(image.duration));
 			} finally {
 				image.close();
@@ -173,6 +176,7 @@ const decodeScript = async (bytes: Uint8Array, type: string) => {
 					resizeQuality: "high",
 				}),
 			);
+
 			delays.push(frameDelayMs(frame.delayMs * 1000));
 		}
 	} catch (error) {
@@ -243,6 +247,7 @@ const acquireAnimation = (src: string) => {
 	};
 
 	cache.set(src, entry);
+
 	void entry.result.then((animation) => {
 		if (entry.released && animation) closeFrames(animation.frames);
 	});
@@ -260,11 +265,13 @@ const releaseAnimation = (src: string) => {
 	if (entry.refs > 0) return;
 
 	clearTimeout(entry.releaseTimer);
+
 	entry.releaseTimer = setTimeout(() => {
 		if (entry.refs > 0 || cache.get(src) !== entry) return;
 
 		cache.delete(src);
 		entry.released = true;
+
 		void entry.result.then((animation) => {
 			if (animation) closeFrames(animation.frames);
 		});
@@ -336,6 +343,7 @@ export const createSyncedAnimation = (src: () => string | undefined) => {
 			void acquireAnimation(current).then((result) => {
 				if (active) setAnimation(result);
 			});
+
 			onCleanup(() => {
 				active = false;
 				releaseAnimation(current);

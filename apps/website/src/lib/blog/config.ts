@@ -9,6 +9,10 @@ export const PUBLICATION_URI = `at://${BLOG_DID}/${PUBLICATION_COLLECTION}/${PUB
 
 export const BLOG_BASE_URL = "https://colibri.social/blog";
 
-export const postUrl = (rkey: string) => `${BLOG_BASE_URL}/${rkey}`;
-export const documentUri = (rkey: string) =>
-	`at://${BLOG_DID}/${DOCUMENT_COLLECTION}/${rkey}`;
+export const postUrl = (rkey: string) => {
+	return `${BLOG_BASE_URL}/${rkey}`;
+};
+
+export const documentUri = (rkey: string) => {
+	return `at://${BLOG_DID}/${DOCUMENT_COLLECTION}/${rkey}`;
+};

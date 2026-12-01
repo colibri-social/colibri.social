@@ -15,19 +15,24 @@ const log = createLogger("delete-account");
 export default function DeleteAccountPage() {
 	const data = useData();
 	const account = useAccountActions();
+
 	const [state, setState] = createSignal<DeleteAccountState>({
 		stage: "checking",
 	});
+
 	const [host, setHost] = createSignal<DeleteAccountHost>();
 
 	const check = async () => {
 		setState({ stage: "checking" });
+
 		try {
 			const status = await data.source.getDeletionStatus();
+
 			setHost({
 				name: status.host.name ?? "another server",
 				contactEmail: status.host.contactEmail,
 			});
+
 			setState(
 				status.soleOwned.length > 0
 					? {
@@ -44,7 +49,9 @@ export default function DeleteAccountPage() {
 			const error = classifyThrown(thrown, {
 				method: "actor.getDeletionStatus",
 			});
+
 			log.warn("could not check the account", { code: error.code });
+
 			setState({
 				stage: "review",
 				failure: describeError(error).description ?? "Give it another try.",
@@ -54,18 +61,24 @@ export default function DeleteAccountPage() {
 
 	const confirm = async () => {
 		setState({ stage: "working" });
+
 		try {
 			const result = await data.source.deleteColibriData((progress) =>
 				setState({ stage: "working", progress }),
 			);
+
 			setState({ stage: "done", incomplete: result.incomplete });
 		} catch (thrown) {
 			const error = classifyThrown(thrown, { method: "actor.deleteAccount" });
+
 			log.warn("could not delete the account", { code: error.code });
+
 			if (error.code === "SoleOwnerOfCommunity") {
 				await check();
+
 				return;
 			}
+
 			setState({
 				stage: "review",
 				failure:

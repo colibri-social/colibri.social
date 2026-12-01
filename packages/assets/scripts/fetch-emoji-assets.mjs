@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 const root = dirname(
 	fileURLToPath(new URL("../package.json", import.meta.url)),
 );
+
 const assetsPkg = JSON.parse(
 	await readFile(join(root, "package.json"), "utf8"),
 );
+
 const version = (assetsPkg.devDependencies["@twemoji/api"] ?? "").replace(
 	/^[^0-9]*/,
 	"",
@@ -25,6 +27,7 @@ const tarUrl = `https://codeload.github.com/jdecked/twemoji/tar.gz/refs/tags/v${
 async function exists(path) {
 	try {
 		await access(path);
+
 		return true;
 	} catch {
 		return false;
@@ -55,12 +58,15 @@ try {
 	await mkdir(outDir, { recursive: true });
 
 	const res = await fetch(tarUrl);
+
 	if (!res.ok || !res.body) {
 		throw new Error(`${res.status} ${res.statusText}`);
 	}
+
 	await pipeline(Readable.fromWeb(res.body), createWriteStream(tmp));
 
 	await rm(pngDir, { recursive: true, force: true });
+
 	const extract = spawnSync(
 		"tar",
 		[
@@ -71,6 +77,7 @@ try {
 		],
 		{ stdio: "inherit", cwd: outDir },
 	);
+
 	if (extract.status !== 0) {
 		throw new Error(`tar exited with ${extract.status ?? extract.signal}`);
 	}
@@ -80,6 +87,7 @@ try {
 	console.log(`  ↓ twemoji ${version} assets ready.`);
 } catch (err) {
 	await rm(tmp, { force: true }).catch(() => {});
+
 	if (await exists(pngDir)) {
 		console.warn(
 			`  ! Could not refresh twemoji assets (${err.message}). Using cached set.`,
@@ -88,6 +96,7 @@ try {
 		console.error(
 			`  ! Failed to fetch twemoji ${version} assets (${err.message}).`,
 		);
+
 		process.exit(1);
 	}
 }

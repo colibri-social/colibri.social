@@ -21,15 +21,18 @@ type Listenable = Pick<EventTarget, "addEventListener" | "removeEventListener">;
 
 const log = createLogger("push");
 
-const markReadBridge = (): MarkReadBridge | undefined =>
-	typeof window === "undefined"
+const markReadBridge = (): MarkReadBridge | undefined => {
+	return typeof window === "undefined"
 		? undefined
 		: (window as { __colibriNotificationActions?: MarkReadBridge })
 				.__colibriNotificationActions;
+};
 
 const isEntry = (value: unknown): value is PendingMarkRead => {
 	if (typeof value !== "object" || value === null) return false;
+
 	const entry = value as Record<string, unknown>;
+
 	return (
 		typeof entry.channelUri === "string" &&
 		entry.channelUri.length > 0 &&
@@ -47,8 +50,10 @@ const readPendingMarkRead = (
 	bridge: MarkReadBridge | undefined,
 ): PendingMarkRead[] => {
 	if (!bridge) return [];
+
 	try {
 		const parsed: unknown = JSON.parse(bridge.pendingMarkRead());
+
 		return Array.isArray(parsed) ? parsed.filter(isEntry) : [];
 	} catch {
 		return [];
@@ -58,6 +63,7 @@ const readPendingMarkRead = (
 const markReadTarget = (entry: PendingMarkRead): MarkReadTarget => {
 	const record = messageRecord(entry.messageUri ?? undefined);
 	const space = entry.threadUri || record?.space || entry.channelUri;
+
 	return record && record.space === space
 		? { space, rkey: record.rkey }
 		: { space };
@@ -72,6 +78,7 @@ export const createMarkReadDrain = (options: {
 
 	const drainOnce = async () => {
 		const bridge = options.bridge();
+
 		for (const entry of readPendingMarkRead(bridge)) {
 			try {
 				await options.markRead(markReadTarget(entry));
@@ -87,9 +94,12 @@ export const createMarkReadDrain = (options: {
 	return async () => {
 		if (draining) {
 			again = true;
+
 			return;
 		}
+
 		draining = true;
+
 		try {
 			do {
 				again = false;
@@ -110,12 +120,18 @@ export const installMarkReadDrain = (
 ): (() => void) => {
 	const target =
 		options.target ?? (typeof window === "undefined" ? undefined : window);
+
 	const drain = createMarkReadDrain({
 		bridge: options.bridge ?? markReadBridge,
 		markRead,
 	});
-	const onPending = () => void drain();
+
+	const onPending = () => {
+		return void drain();
+	};
+
 	void drain();
 	target?.addEventListener(PENDING_MARK_READ_EVENT, onPending);
+
 	return () => target?.removeEventListener(PENDING_MARK_READ_EVENT, onPending);
 };

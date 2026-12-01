@@ -59,12 +59,15 @@ const STANDALONE: readonly string[] = [
 
 const areaOf = (layer: Layer | undefined): Area | undefined => {
 	if (!layer) return undefined;
+
 	if (layer.kind === "admin") {
 		if (CREATABLE.includes(layer.page) && parseEntryId(layer.id).creating) {
 			return "create";
 		}
+
 		return STANDALONE.includes(layer.page) ? "channel" : "space";
 	}
+
 	if (layer.kind === "settings") return "settings";
 	if (layer.kind === "inbox") return "inbox";
 	if (layer.kind === "createSpace") return "createSpace";
@@ -72,6 +75,7 @@ const areaOf = (layer: Layer | undefined): Area | undefined => {
 	if (layer.kind === "discover") return "discover";
 	if (layer.kind === "join") return "join";
 	if (layer.kind === "pack") return "pack";
+
 	return undefined;
 };
 
@@ -84,16 +88,23 @@ export const ModalHost = (props: { layers: Layer[]; depth: number }) => {
 	const area = createMemo(() => areaOf(props.layers[0]));
 	const [held, setHeld] = createSignal<Held>();
 	let clear: ReturnType<typeof setTimeout> | undefined;
+
 	createEffect(() => {
 		const name = area();
+
 		clearTimeout(clear);
+
 		if (name) {
 			setHeld({ name, layers: props.layers, depth: props.depth });
+
 			return;
 		}
+
 		clear = setTimeout(() => setHeld(undefined), EXIT_MS);
 	});
+
 	onCleanup(() => clearTimeout(clear));
+
 	return (
 		<Show when={held()?.name} keyed>
 			{(name) => (

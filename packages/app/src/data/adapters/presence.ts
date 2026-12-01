@@ -8,5 +8,6 @@ const PRESENCE: Record<Presence["onlineState"], UiPresence> = {
 	offline: "offline",
 };
 
-export const uiPresence = (presence: Presence | undefined): UiPresence =>
-	presence ? (PRESENCE[presence.onlineState] ?? "offline") : "offline";
+export const uiPresence = (presence: Presence | undefined): UiPresence => {
+	return presence ? (PRESENCE[presence.onlineState] ?? "offline") : "offline";
+};

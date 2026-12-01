@@ -43,12 +43,14 @@ const FALLBACKS: BadgeDefinition[] = [
 	},
 ];
 
-const label = (uri: string, val: string, extra: Partial<RawLabel> = {}) => ({
-	uri,
-	val,
-	cts: "2026-01-01T00:00:00.000Z",
-	...extra,
-});
+const label = (uri: string, val: string, extra: Partial<RawLabel> = {}) => {
+	return {
+		uri,
+		val,
+		cts: "2026-01-01T00:00:00.000Z",
+		...extra,
+	};
+};
 
 describe("parseDefinitions", () => {
 	it("keeps valid entries and drops broken ones", () => {
@@ -75,10 +77,12 @@ describe("parseDefinitions", () => {
 				},
 			],
 		});
+
 		expect(parsed.map((entry) => entry.identifier)).toEqual([
 			"team",
 			"bad-color",
 		]);
+
 		expect(parsed[0]?.appearance?.variant).toBe("gradientBorder");
 		expect(parsed[1]?.appearance).toBeUndefined();
 	});
@@ -101,6 +105,7 @@ describe("resolveActiveLabels", () => {
 			],
 			now,
 		);
+
 		expect(active.map((entry) => entry.val)).toEqual(["donator"]);
 	});
 
@@ -112,6 +117,7 @@ describe("resolveActiveLabels", () => {
 			],
 			now,
 		);
+
 		expect(active.map((entry) => entry.val)).toEqual(["donator"]);
 	});
 });
@@ -127,6 +133,7 @@ describe("badge order", () => {
 
 	it("uses the preferred badge only when the user has it", () => {
 		const sorted = sortBadges(index, ["donator", "team"], {});
+
 		expect(primaryBadge(sorted, "donator")).toBe("donator");
 		expect(primaryBadge(sorted, "sponsor-twenty-five")).toBe("team");
 	});
@@ -137,6 +144,7 @@ describe("badge order", () => {
 			FALLBACKS,
 			BOT,
 		);
+
 		expect(published.get("team")?.name).toBe("STAFF");
 		expect(published.get("team")?.appearance?.colors).toEqual(["#8b5cf6"]);
 		expect(published.has("donator")).toBe(false);
@@ -149,10 +157,12 @@ const transportWith = (
 	definitions: () => Promise<BadgeDefinition[]> = async () => [],
 ): LabelerTransport & {
 	queryLabels: ReturnType<typeof vi.fn>;
-} => ({
-	queryLabels: vi.fn(queryLabels),
-	definitions,
-});
+} => {
+	return {
+		queryLabels: vi.fn(queryLabels),
+		definitions,
+	};
+};
 
 describe("createBadgeStore", () => {
 	let clock = Date.parse("2026-06-01T00:00:00.000Z");
@@ -166,20 +176,23 @@ describe("createBadgeStore", () => {
 		vi.useRealTimers();
 	});
 
-	const storeFor = (transport: LabelerTransport) =>
-		createBadgeStore({
+	const storeFor = (transport: LabelerTransport) => {
+		return createBadgeStore({
 			transport,
 			fallbacks: FALLBACKS,
 			bot: BOT,
 			now: () => clock,
 		});
+	};
 
 	it("batches the people it sees into one lookup", async () => {
 		const transport = transportWith(async (dids) => ({
 			labels: dids.map((did) => label(did, "team")),
 			truncated: false,
 		}));
+
 		const store = storeFor(transport);
+
 		expect(store.primary({ did: "did:a" })).toBeUndefined();
 		store.primary({ did: "did:b" });
 		store.primary({ did: "did:a" });
@@ -187,9 +200,11 @@ describe("createBadgeStore", () => {
 		expect(transport.queryLabels).toHaveBeenCalledTimes(1);
 		expect(transport.queryLabels).toHaveBeenCalledWith(["did:a", "did:b"]);
 		expect(store.primary({ did: "did:a" })?.name).toBe("TEAM");
+
 		expect(store.all({ did: "did:b", isBot: true }).map((d) => d.name)).toEqual(
 			["TEAM", "BOT"],
 		);
+
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		expect(transport.queryLabels).toHaveBeenCalledTimes(1);
 	});
@@ -199,14 +214,19 @@ describe("createBadgeStore", () => {
 			labels: [],
 			truncated: false,
 		}));
+
 		const store = storeFor(transport);
+
 		for (let index = 0; index < 120; index++) {
 			store.all({ did: `did:${index}` });
 		}
+
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+
 		const sizes = transport.queryLabels.mock.calls.map(
 			(call) => (call[0] as string[]).length,
 		);
+
 		expect(sizes).toEqual([50, 50, 20]);
 	});
 
@@ -215,7 +235,9 @@ describe("createBadgeStore", () => {
 			labels: [],
 			truncated: false,
 		}));
+
 		const store = storeFor(transport);
+
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		clock += LABELS_TTL_MS - 1;
@@ -230,14 +252,18 @@ describe("createBadgeStore", () => {
 
 	it("keeps known badges when a refresh fails and retries later", async () => {
 		let fail = false;
+
 		const transport = transportWith(async (dids) => {
 			if (fail) throw new TypeError("Failed to fetch");
+
 			return {
 				labels: dids.map((did) => label(did, "team")),
 				truncated: false,
 			};
 		});
+
 		const store = storeFor(transport);
+
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		fail = true;
@@ -266,7 +292,9 @@ describe("createBadgeStore", () => {
 				},
 			],
 		);
+
 		const store = storeFor(transport);
+
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		await store.ensureDefinitions();
@@ -275,9 +303,11 @@ describe("createBadgeStore", () => {
 
 	it("lets the published team colour win over the built-in token", async () => {
 		let publish: () => void = () => {};
+
 		const published = new Promise<void>((resolve) => {
 			publish = resolve;
 		});
+
 		const transport = transportWith(
 			async (dids) => ({
 				labels: dids.map((did) => label(did, "team")),
@@ -285,6 +315,7 @@ describe("createBadgeStore", () => {
 			}),
 			async () => {
 				await published;
+
 				return [
 					{
 						identifier: "team",
@@ -300,6 +331,7 @@ describe("createBadgeStore", () => {
 				];
 			},
 		);
+
 		const store = createBadgeStore({
 			transport,
 			fallbacks: [
@@ -318,13 +350,17 @@ describe("createBadgeStore", () => {
 			bot: BOT,
 			now: () => clock,
 		});
+
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+
 		expect(store.primary({ did: "did:a" })?.appearance?.colors).toEqual([
 			"var(--primary-fill)",
 		]);
+
 		publish();
 		await store.ensureDefinitions();
+
 		expect(store.primary({ did: "did:a" })?.appearance).toEqual({
 			variant: "solid",
 			colors: ["#8b5cf6"],
@@ -337,7 +373,9 @@ describe("createBadgeStore", () => {
 			labels: dids.map((did) => label(did, "early-bird")),
 			truncated: false,
 		}));
+
 		const store = storeFor(transport);
+
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		expect(store.primary({ did: "did:a" })?.name).toBe("EARLY BIRD");
@@ -347,7 +385,9 @@ describe("createBadgeStore", () => {
 		const store = storeFor(
 			transportWith(async () => ({ labels: [], truncated: false })),
 		);
+
 		expect(store.primary({ did: "did:a", isBot: true })?.name).toBe("BOT");
+
 		expect(
 			store.primary({ did: "did:a", isBot: true }, { withoutBot: true }),
 		).toBeUndefined();

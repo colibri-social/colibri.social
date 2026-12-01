@@ -33,16 +33,18 @@ export const parseInvite = (path: string | undefined): InviteTarget | null => {
 
 	const [community, code] = parts;
 
-	if (parts.length !== 2 || !community?.startsWith("did:") || !code)
+	if (parts.length !== 2 || !community?.startsWith("did:") || !code) {
 		return null;
+	}
 
 	return { code, community };
 };
 
-export const invitePath = ({ code, community }: InviteTarget): string =>
-	community
+export const invitePath = ({ code, community }: InviteTarget): string => {
+	return community
 		? `${encodeURIComponent(community)}/${encodeURIComponent(code)}`
 		: encodeURIComponent(code);
+};
 
 export const getInvitationPreview = async ({
 	code,
@@ -52,6 +54,7 @@ export const getInvitationPreview = async ({
 		"/xrpc/social.colibri.beta.community.getInvitation",
 		DEFAULT_APPVIEW_URL,
 	);
+
 	url.searchParams.set("code", code);
 
 	if (community) url.searchParams.set("community", community);
@@ -61,13 +64,18 @@ export const getInvitationPreview = async ({
 			headers: { accept: "application/json" },
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
+
 		if (!res.ok) return null;
+
 		const { invitation, community } =
 			(await res.json()) as GetInvitationResponse;
+
 		const expired =
 			invitation.expiresAt !== undefined &&
 			new Date(invitation.expiresAt).getTime() < Date.now();
+
 		const inviterHandle = await resolveHandle(invitation.createdBy);
+
 		return {
 			name: community.name,
 			description: community.description,

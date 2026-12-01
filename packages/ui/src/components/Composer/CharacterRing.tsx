@@ -38,18 +38,25 @@ export type CharacterRingProps = Omit<
 	threshold?: number;
 };
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const clamp01 = (value: number) => {
+	return Math.min(1, Math.max(0, value));
+};
 
-export const ringIntensity = (length: number, max: number, threshold = 0.8) =>
-	clamp01((length / max - threshold) / (1 - threshold));
+export const ringIntensity = (length: number, max: number, threshold = 0.8) => {
+	return clamp01((length / max - threshold) / (1 - threshold));
+};
 
 export const ringColor = (intensity: number, over: boolean) => {
 	if (over || intensity >= 1) return "var(--destructive)";
+
 	if (intensity <= WARNING_AT) {
 		const share = Math.round((intensity / WARNING_AT) * 100);
+
 		return `color-mix(in oklab, var(--warning) ${share}%, var(--muted-foreground))`;
 	}
+
 	const share = Math.round(((intensity - WARNING_AT) / (1 - WARNING_AT)) * 100);
+
 	return `color-mix(in oklab, var(--destructive) ${share}%, var(--warning))`;
 };
 
@@ -60,23 +67,62 @@ export const CharacterRing = (props: CharacterRingProps) => {
 		"threshold",
 		"class",
 	]);
-	const max = () => local.max ?? CHARACTER_LIMIT;
-	const threshold = () => local.threshold ?? 0.8;
-	const ratio = () => local.length / max();
-	const visible = () => ratio() >= threshold();
-	const remaining = () => max() - local.length;
-	const over = () => remaining() <= 0;
-	const showCount = () => remaining() < COUNT_FROM;
-	const intensity = () => ringIntensity(local.length, max(), threshold());
-	const color = () => ringColor(intensity(), over());
+
+	const max = () => {
+		return local.max ?? CHARACTER_LIMIT;
+	};
+
+	const threshold = () => {
+		return local.threshold ?? 0.8;
+	};
+
+	const ratio = () => {
+		return local.length / max();
+	};
+
+	const visible = () => {
+		return ratio() >= threshold();
+	};
+
+	const remaining = () => {
+		return max() - local.length;
+	};
+
+	const over = () => {
+		return remaining() <= 0;
+	};
+
+	const showCount = () => {
+		return remaining() < COUNT_FROM;
+	};
+
+	const intensity = () => {
+		return ringIntensity(local.length, max(), threshold());
+	};
+
+	const color = () => {
+		return ringColor(intensity(), over());
+	};
+
 	const tone = (): CharacterRingTone => {
 		if (over()) return "destructive";
 		if (intensity() >= WARNING_AT) return "warning";
+
 		return "default";
 	};
-	const progress = () => (over() ? 1 : intensity());
-	const sizePx = () => (showCount() ? 28 : 20);
-	const userUnits = (px: number) => (px * 20) / sizePx();
+
+	const progress = () => {
+		return over() ? 1 : intensity();
+	};
+
+	const sizePx = () => {
+		return showCount() ? 28 : 20;
+	};
+
+	const userUnits = (px: number) => {
+		return (px * 20) / sizePx();
+	};
+
 	let root: HTMLSpanElement | undefined;
 	let glyph: SVGSVGElement | undefined;
 	let arc: SVGCircleElement | undefined;
@@ -88,7 +134,9 @@ export const CharacterRing = (props: CharacterRingProps) => {
 
 	const emphasize = (strength: number) => {
 		if (!glyph) return;
+
 		pulse?.cancel();
+
 		pulse = glyph.animate(
 			[
 				{ scale: "1" },
@@ -107,8 +155,11 @@ export const CharacterRing = (props: CharacterRingProps) => {
 		on(visible, (shown, wasShown) => {
 			if (!shown || wasShown === undefined || wasShown) return;
 			if (prefersReducedMotion() || !arc) return;
+
 			reveal?.cancel();
+
 			const target = CIRCUMFERENCE * (1 - progress());
+
 			reveal = arc.animate(
 				[
 					{ strokeDashoffset: `${CIRCUMFERENCE}` },
@@ -126,8 +177,11 @@ export const CharacterRing = (props: CharacterRingProps) => {
 		on(tone, (next, previous) => {
 			if (previous === undefined) return;
 			if (TONE_RANK[next] <= TONE_RANK[previous]) return;
+
 			root?.setAttribute("data-crossed", next);
+
 			if (prefersReducedMotion()) return;
+
 			emphasize(next === "destructive" ? 0.1 : 0.06);
 		}),
 	);
@@ -137,9 +191,12 @@ export const CharacterRing = (props: CharacterRingProps) => {
 			() => local.length,
 			(length, previous) => {
 				if (previous === undefined || prefersReducedMotion()) return;
+
 				if (count && showCount()) {
 					bump?.cancel();
+
 					const rising = length > previous;
+
 					bump = count.animate(
 						[
 							{
@@ -154,8 +211,10 @@ export const CharacterRing = (props: CharacterRingProps) => {
 						},
 					);
 				}
+
 				if (root && length > previous && max() - length <= 0) {
 					shake?.cancel();
+
 					shake = root.animate(
 						[
 							{ transform: "translateX(0)" },

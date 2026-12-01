@@ -183,6 +183,7 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 		for (const [app, target] of groups) {
 			if (app === homeApp) {
 				releases.push(home.watch(target));
+
 				continue;
 			}
 
@@ -190,6 +191,7 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 
 			if (!remote) {
 				releases.push(home.watch(target));
+
 				continue;
 			}
 

@@ -25,7 +25,9 @@ interface Cached<T> {
 let listCache: Cached<BlogPost[]> | undefined;
 let listInflight: Promise<BlogPost[]> | undefined;
 
-const rkeyFromUri = (uri: string) => uri.split("/").pop() ?? "";
+const rkeyFromUri = (uri: string) => {
+	return uri.split("/").pop() ?? "";
+};
 
 const fetchAllPosts = async (): Promise<BlogPost[]> => {
 	const posts: BlogPost[] = [];
@@ -41,7 +43,9 @@ const fetchAllPosts = async (): Promise<BlogPost[]> => {
 
 		for (const record of res.data.records) {
 			const doc = record.value as unknown as StandardDocument;
+
 			if (doc.site !== PUBLICATION_URI) continue;
+
 			posts.push({ rkey: rkeyFromUri(record.uri), uri: record.uri, doc });
 		}
 
@@ -64,6 +68,7 @@ export const listPosts = async (): Promise<BlogPost[]> => {
 	listInflight = fetchAllPosts()
 		.then((value) => {
 			listCache = { value, expires: Date.now() + TTL_MS };
+
 			return value;
 		})
 		.finally(() => {
@@ -76,6 +81,7 @@ export const listPosts = async (): Promise<BlogPost[]> => {
 export const getPost = async (rkey: string): Promise<BlogPost | undefined> => {
 	if (listCache && listCache.expires > Date.now()) {
 		const cached = listCache.value.find((p) => p.rkey === rkey);
+
 		if (cached) return cached;
 	}
 
@@ -85,8 +91,11 @@ export const getPost = async (rkey: string): Promise<BlogPost | undefined> => {
 			collection: DOCUMENT_COLLECTION,
 			rkey,
 		});
+
 		const doc = res.data.value as unknown as StandardDocument;
+
 		if (doc.site !== PUBLICATION_URI) return undefined;
+
 		return { rkey, uri: res.data.uri, doc };
 	} catch {
 		return undefined;

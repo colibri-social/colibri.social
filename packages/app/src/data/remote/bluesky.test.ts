@@ -53,9 +53,11 @@ describe("fetchBlueskyPost", () => {
 		const post = await fetchBlueskyPost(URL_OF_POST, fetcher as typeof fetch);
 
 		const requested = new URL(String(fetcher.mock.calls[0]?.[0]));
+
 		expect(requested.searchParams.get("uri")).toBe(
 			"at://alice.test/app.bsky.feed.post/3abc",
 		);
+
 		expect(post).toEqual({
 			url: URL_OF_POST,
 			author: {
@@ -118,6 +120,7 @@ describe("fetchBlueskyPost", () => {
 				},
 			},
 		});
+
 		expect(view?.facets).toEqual([
 			{
 				index: { byteStart: 0, byteEnd: 1 },
@@ -141,7 +144,9 @@ describe("fetchBlueskyPost", () => {
 	it("loads posts linked from a custom client host", async () => {
 		const fetcher = vi.fn(async () => new Response(JSON.stringify(thread)));
 		const custom = "https://sky.example.org/profile/alice.test/post/3abc";
+
 		expect(await fetchBlueskyPost(custom, fetcher as never)).toBeUndefined();
+
 		expect(
 			await fetchBlueskyPost(custom, fetcher as never, "sky.example.org"),
 		).toMatchObject({ url: custom, text: "Hello" });
@@ -149,20 +154,25 @@ describe("fetchBlueskyPost", () => {
 
 	it("returns nothing for links that are not Bluesky posts", async () => {
 		const fetcher = vi.fn();
+
 		expect(
 			await fetchBlueskyPost("https://example.com", fetcher as never),
 		).toBeUndefined();
+
 		expect(fetcher).not.toHaveBeenCalled();
 	});
 
 	it("returns nothing when the post can't be loaded", async () => {
 		const failing = vi.fn(async () => new Response("{}", { status: 400 }));
+
 		const offline = vi.fn(async () => {
 			throw new TypeError("Failed to fetch");
 		});
+
 		expect(
 			await fetchBlueskyPost(URL_OF_POST, failing as never),
 		).toBeUndefined();
+
 		expect(
 			await fetchBlueskyPost(URL_OF_POST, offline as never),
 		).toBeUndefined();
@@ -191,33 +201,40 @@ const imagesView = {
 	images: [{ fullsize: "https://cdn.test/quote.jpg", alt: "A crow" }],
 };
 
-const viewRecord = (embeds?: unknown[]) => ({
-	$type: "app.bsky.embed.record#viewRecord",
-	uri: QUOTE_URI,
-	cid: "bafyquote",
-	author: carol,
-	value: {
-		$type: "app.bsky.feed.post",
-		text: "Quoted",
-		createdAt: "2026-10-13T10:00:00.000Z",
-	},
-	...(embeds ? { embeds } : {}),
-	indexedAt: "2026-10-13T10:00:01.000Z",
-});
+const viewRecord = (embeds?: unknown[]) => {
+	return {
+		$type: "app.bsky.embed.record#viewRecord",
+		uri: QUOTE_URI,
+		cid: "bafyquote",
+		author: carol,
+		value: {
+			$type: "app.bsky.feed.post",
+			text: "Quoted",
+			createdAt: "2026-10-13T10:00:00.000Z",
+		},
+		...(embeds ? { embeds } : {}),
+		indexedAt: "2026-10-13T10:00:01.000Z",
+	};
+};
 
-const threadWith = (embed: unknown) => ({
-	thread: { post: { ...thread.thread.post, embed } },
-});
+const threadWith = (embed: unknown) => {
+	return {
+		thread: { post: { ...thread.thread.post, embed } },
+	};
+};
 
-const respondWith = (body: unknown) => async (): Promise<Response> =>
-	new Response(JSON.stringify(body));
+const respondWith = (body: unknown) => {
+	return async (): Promise<Response> => new Response(JSON.stringify(body));
+};
 
-const pdsOf = (hosts: Record<string, string>) =>
-	vi.fn(async (did: string) => hosts[did]);
+const pdsOf = (hosts: Record<string, string>) => {
+	return vi.fn(async (did: string) => hosts[did]);
+};
 
 describe("Bluesky post embeds", () => {
 	it("loads a video from the author's PDS with its thumbnail and size", async () => {
 		const resolvePds = pdsOf({ "did:plc:alice": "pds.alice.test" });
+
 		const post = await fetchBlueskyPost(
 			URL_OF_POST,
 			respondWith(threadWith(videoView)) as never,
@@ -226,6 +243,7 @@ describe("Bluesky post embeds", () => {
 		);
 
 		expect(post?.images).toBeUndefined();
+
 		expect(post?.video).toEqual({
 			cid: "bafyvideo",
 			did: "did:plc:alice",
@@ -239,6 +257,7 @@ describe("Bluesky post embeds", () => {
 
 	it("keeps the video thumbnail when the PDS can't be found", async () => {
 		const resolvePds = vi.fn(async () => undefined);
+
 		const post = await fetchBlueskyPost(
 			URL_OF_POST,
 			respondWith(threadWith(videoView)) as never,
@@ -250,6 +269,7 @@ describe("Bluesky post embeds", () => {
 			cid: "bafyvideo",
 			thumbnail: "https://video.test/thumb.jpg",
 		});
+
 		expect(post?.video?.src).toBeUndefined();
 	});
 
@@ -257,6 +277,7 @@ describe("Bluesky post embeds", () => {
 		const resolvePds = vi.fn(async () => {
 			throw new TypeError("Failed to fetch");
 		});
+
 		const post = await fetchBlueskyPost(
 			URL_OF_POST,
 			respondWith(threadWith(videoView)) as never,
@@ -286,6 +307,7 @@ describe("Bluesky post embeds", () => {
 		expect(view?.images).toEqual([
 			{ url: "https://cdn.test/quote.jpg", alt: "A crow" },
 		]);
+
 		expect(view?.quote).toMatchObject({
 			url: "https://bsky.app/profile/did:plc:carol/post/3quote",
 			text: "Quoted",
@@ -297,6 +319,7 @@ describe("Bluesky post embeds", () => {
 			"did:plc:alice": "pds.alice.test",
 			"did:plc:carol": "pds.carol.test",
 		});
+
 		const post = await fetchBlueskyPost(
 			URL_OF_POST,
 			respondWith(
@@ -314,6 +337,7 @@ describe("Bluesky post embeds", () => {
 		);
 
 		expect(post?.video?.src).toContain("pds.alice.test");
+
 		expect(post?.quote?.video).toMatchObject({
 			did: "did:plc:carol",
 			src: "https://pds.carol.test/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Acarol&cid=bafyquoted",
@@ -332,6 +356,7 @@ describe("Bluesky post embeds", () => {
 		});
 
 		expect(view?.images).toBeUndefined();
+
 		expect(view?.quote).toEqual({
 			url: "https://bsky.app/profile/did:plc:carol/post/3quote",
 			author: {

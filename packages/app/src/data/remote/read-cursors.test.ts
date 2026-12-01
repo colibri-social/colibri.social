@@ -10,19 +10,23 @@ const fakeClock = () => {
 	let now = 100_000;
 	const timers = new Map<number, { at: number; run: () => void }>();
 	let next = 0;
+
 	const clock: SnapshotClock<number> = {
 		now: () => now,
 		setTimer: (run, ms) => {
 			next += 1;
 			timers.set(next, { at: now + ms, run });
+
 			return next;
 		},
 		clearTimer: (handle) => {
 			timers.delete(handle);
 		},
 	};
+
 	const advance = (ms: number) => {
 		now += ms;
+
 		for (const [handle, timer] of [...timers]) {
 			if (timer.at <= now) {
 				timers.delete(handle);
@@ -30,6 +34,7 @@ const fakeClock = () => {
 			}
 		}
 	};
+
 	return { clock, advance };
 };
 
@@ -38,10 +43,12 @@ const setup = (existing: ChannelCursor[] = []) => {
 	const persisted: ChannelCursor[][] = [];
 	let hydrations = 0;
 	const { clock, advance } = fakeClock();
+
 	const writer = createReadCursorWriter(
 		{
 			hydrate: async () => {
 				hydrations += 1;
+
 				return existing;
 			},
 			persist: async (_community, cursors) => {
@@ -53,28 +60,36 @@ const setup = (existing: ChannelCursor[] = []) => {
 		},
 		{ clock },
 	);
+
 	return { writer, pushes, persisted, advance, hydrations: () => hydrations };
 };
 
-const sorted = (cursors: ChannelCursor[] | undefined) =>
-	[...(cursors ?? [])].sort((a, b) => a.channel.localeCompare(b.channel));
+const sorted = (cursors: ChannelCursor[] | undefined) => {
+	return [...(cursors ?? [])].sort((a, b) =>
+		a.channel.localeCompare(b.channel),
+	);
+};
 
 describe("read cursor writer", () => {
 	it("always sends every channel of the Space, not only the one just read", async () => {
 		const { writer, pushes, persisted } = setup([
 			{ channel: "dev", cursor: "3aaa" },
 		]);
+
 		writer.record("did:plc:space", "general", "3bbb");
 		await writer.flush();
+
 		expect(sorted(pushes.at(-1))).toEqual([
 			{ channel: "dev", cursor: "3aaa" },
 			{ channel: "general", cursor: "3bbb" },
 		]);
+
 		expect(sorted(persisted.at(-1))).toEqual(sorted(pushes.at(-1)));
 	});
 
 	it("never moves a cursor backwards", async () => {
 		const { writer, pushes } = setup();
+
 		expect(writer.record("did:plc:space", "general", "3bbb")).toBe(true);
 		expect(writer.record("did:plc:space", "general", "3aaa")).toBe(false);
 		await writer.flush();
@@ -83,6 +98,7 @@ describe("read cursor writer", () => {
 
 	it("keeps a newer server cursor over an older local one", async () => {
 		const { writer, pushes } = setup([{ channel: "general", cursor: "3zzz" }]);
+
 		writer.record("did:plc:space", "general", "3bbb");
 		await writer.flush();
 		expect(pushes.at(-1)).toEqual([{ channel: "general", cursor: "3zzz" }]);
@@ -90,6 +106,7 @@ describe("read cursor writer", () => {
 
 	it("pushes a cursor adopted from another session instead of an older local one", async () => {
 		const { writer, pushes } = setup();
+
 		writer.record("did:plc:space", "general", "3aaa");
 		writer.adopt("did:plc:space", [{ channel: "general", cursor: "3ccc" }]);
 		await writer.flush();
@@ -99,6 +116,7 @@ describe("read cursor writer", () => {
 
 	it("keeps a newer local cursor over an older adopted one", () => {
 		const { writer } = setup();
+
 		writer.record("did:plc:space", "general", "3ccc");
 		writer.adopt("did:plc:space", [{ channel: "general", cursor: "3aaa" }]);
 		expect(writer.recall("did:plc:space", "general")).toBe("3ccc");
@@ -106,6 +124,7 @@ describe("read cursor writer", () => {
 
 	it("debounces bursts of reads into one write", async () => {
 		const { writer, pushes, advance, hydrations } = setup();
+
 		writer.record("did:plc:space", "general", "3a01");
 		await writer.flush();
 		expect(pushes).toHaveLength(1);
@@ -122,6 +141,7 @@ describe("read cursor writer", () => {
 
 	it("still pushes to the AppView when the account record can't be written", async () => {
 		const pushes: ChannelCursor[][] = [];
+
 		const writer = createReadCursorWriter({
 			hydrate: async () => [],
 			persist: async () => {
@@ -131,6 +151,7 @@ describe("read cursor writer", () => {
 				pushes.push(cursors);
 			},
 		});
+
 		writer.record("did:plc:space", "general", "3bbb");
 		await writer.flush();
 		expect(pushes).toEqual([[{ channel: "general", cursor: "3bbb" }]]);

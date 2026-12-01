@@ -20,20 +20,31 @@ export type JumpCardProps = {
 const motion =
 	"transition-[opacity,translate,filter] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))] not-data-[visible]:blur-[4px]";
 
-const newMessagesLabel = (count: number) =>
-	count === 1 ? "1 new message" : `${count} new messages`;
+const newMessagesLabel = (count: number) => {
+	return count === 1 ? "1 new message" : `${count} new messages`;
+};
 
 const statusText = (mode: JumpCardMode, count: number) => {
 	if (mode === "present") return "Viewing older messages";
 	if (mode === "new") return newMessagesLabel(count);
+
 	return "Viewing earlier messages";
 };
 
 export const JumpCard = (props: JumpCardProps) => {
 	const textId = createUniqueId();
-	const mobile = () => props.platform === "mobile";
-	const text = () => statusText(props.mode, props.count);
-	const lift = () => (mobile() ? 0 : (props.lift ?? 0));
+
+	const mobile = () => {
+		return props.platform === "mobile";
+	};
+
+	const text = () => {
+		return statusText(props.mode, props.count);
+	};
+
+	const lift = () => {
+		return mobile() ? 0 : (props.lift ?? 0);
+	};
 
 	return (
 		<div

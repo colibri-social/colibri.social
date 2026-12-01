@@ -149,6 +149,7 @@ export const decodeApng = (
 	png.frames = png.frames.slice(0, maxFrames);
 
 	const delays = png.frames.map((frame) => frame.delay);
+
 	const frames = UPNG.toRGBA8(png).map((buffer, index) => ({
 		pixels: new Uint8ClampedArray(buffer),
 		delayMs: delays[index] ?? 0,

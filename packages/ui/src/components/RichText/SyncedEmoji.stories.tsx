@@ -26,18 +26,20 @@ const STRIP_TEXT = Object.keys(STRIP_EMOJI)
 	.map((name) => `:${name}:`)
 	.join("");
 
-const StripFrame = (props: { text: string }) => (
-	<RichTextProvider
-		value={{
-			customEmoji: (name) =>
-				STRIP_EMOJI[name] ? { name, src: STRIP_EMOJI[name] } : undefined,
-		}}
-	>
-		<div class="bg-background p-4 text-base leading-message text-foreground">
-			<RichTextRenderer value={{ text: props.text, facets: [] }} />
-		</div>
-	</RichTextProvider>
-);
+const StripFrame = (props: { text: string }) => {
+	return (
+		<RichTextProvider
+			value={{
+				customEmoji: (name) =>
+					STRIP_EMOJI[name] ? { name, src: STRIP_EMOJI[name] } : undefined,
+			}}
+		>
+			<div class="bg-background p-4 text-base leading-message text-foreground">
+				<RichTextRenderer value={{ text: props.text, facets: [] }} />
+			</div>
+		</RichTextProvider>
+	);
+};
 
 const StripRows = () => {
 	const [later, setLater] = createSignal(false);
@@ -72,6 +74,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const pixels = (canvas: HTMLCanvasElement) => {
@@ -106,6 +109,7 @@ export const ScriptDecoderStrip: Story = {
 		await waitFor(() => expect(syncedCanvases(inline)).toHaveLength(3), {
 			timeout: 4000,
 		});
+
 		await expect(syncedCanvases(jumbo)).toHaveLength(3);
 		await expect(inline.querySelector("img[data-custom-emoji]")).toBeNull();
 
@@ -132,6 +136,7 @@ export const ScriptDecoderStrip: Story = {
 
 		for (let sample = 0; sample < SAMPLE_COUNT; sample++) {
 			await wait(SAMPLE_GAP_MS);
+
 			await expect(syncedCanvases(lateRow).map(pixels)).toEqual(
 				syncedCanvases(inline).map(pixels),
 			);

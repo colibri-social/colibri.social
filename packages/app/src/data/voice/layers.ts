@@ -85,6 +85,7 @@ export const preferredLayers = (
 
 		if (height * tolerance >= pixels) {
 			spatialLayer = layer;
+
 			break;
 		}
 	}

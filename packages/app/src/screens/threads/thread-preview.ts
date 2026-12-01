@@ -31,8 +31,8 @@ export type ThreadPreviewSources = {
 
 const previewEmoji = (
 	emoji: PreviewEmoji | undefined,
-): ChannelPreviewEmoji | undefined =>
-	emoji?.pending
+): ChannelPreviewEmoji | undefined => {
+	return emoji?.pending
 		? { name: emoji.name, src: "", pending: true }
 		: emoji?.src
 			? {
@@ -41,17 +41,22 @@ const previewEmoji = (
 					...(emoji.alt ? { alt: emoji.alt } : {}),
 				}
 			: undefined;
+};
 
 export const threadPreview = (
 	thread: ThreadView,
 	sources: ThreadPreviewSources,
 ): ThreadLastMessage | undefined => {
 	const summary = threadSummary(thread, sources.live(thread));
+
 	if (!summary) return undefined;
+
 	const own = summary.author === sources.viewer.did;
+
 	const author = own
 		? undefined
 		: summaryAuthor(summary.authorProfile, sources.member(summary.author));
+
 	const name = author ? author.name : displayNameOf(sources.viewer);
 	const avatarSrc = author ? author.avatarSrc : sources.viewer.avatar;
 

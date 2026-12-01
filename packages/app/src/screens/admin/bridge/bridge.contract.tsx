@@ -35,6 +35,7 @@ export const bridge = defineContract({
 		const [confirmOpen, setConfirmOpen] = createSignal(false);
 
 		let disconnected = false;
+
 		const unsaved = createUnsavedForm({
 			depth: () =>
 				stack

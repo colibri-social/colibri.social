@@ -31,10 +31,13 @@ export const createLongPress = (
 	let suppressClickUntil = 0;
 	let suppressing = false;
 
-	const isEnabled = () => !options.enabled || options.enabled();
+	const isEnabled = () => {
+		return !options.enabled || options.enabled();
+	};
 
 	const disarm = () => {
 		if (armTimer === undefined) return;
+
 		clearTimeout(armTimer);
 		armTimer = undefined;
 	};
@@ -44,7 +47,9 @@ export const createLongPress = (
 			clearTimeout(suppressTimer);
 			suppressTimer = undefined;
 		}
+
 		if (!suppressing) return;
+
 		document.removeEventListener("click", onClickCapture, { capture: true });
 		document.removeEventListener("pointerdown", stopSuppressing, true);
 		suppressing = false;
@@ -52,9 +57,13 @@ export const createLongPress = (
 
 	const startSuppressing = () => {
 		suppressClickUntil = performance.now() + SUPPRESS_WINDOW;
+
 		if (suppressTimer !== undefined) clearTimeout(suppressTimer);
+
 		suppressTimer = window.setTimeout(stopSuppressing, SUPPRESS_WINDOW + 50);
+
 		if (suppressing) return;
+
 		document.addEventListener("click", onClickCapture, { capture: true });
 		document.addEventListener("pointerdown", stopSuppressing, true);
 		suppressing = true;
@@ -68,8 +77,10 @@ export const createLongPress = (
 	const onClickCapture = (event: MouseEvent) => {
 		if (performance.now() > suppressClickUntil) {
 			stopSuppressing();
+
 			return;
 		}
+
 		event.stopPropagation();
 		event.preventDefault();
 		suppressClickUntil = 0;
@@ -80,6 +91,7 @@ export const createLongPress = (
 		if (!isEnabled()) return;
 		if (event.pointerType === "mouse") return;
 		if (options.shouldStart && !options.shouldStart(event)) return;
+
 		pointerId = event.pointerId;
 		stopScrollMotion(element);
 		listen();
@@ -89,15 +101,19 @@ export const createLongPress = (
 		moved = false;
 		lastEvent = event;
 		disarm();
+
 		armTimer = window.setTimeout(() => {
 			armTimer = undefined;
+
 			if (pressing && !moved && lastEvent) fire(lastEvent);
 		}, delay);
 	};
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (!pressing || moved || event.pointerId !== pointerId) return;
+
 		lastEvent = event;
+
 		if (
 			Math.hypot(event.clientX - startX, event.clientY - startY) > moveCancel
 		) {
@@ -108,6 +124,7 @@ export const createLongPress = (
 
 	const onPointerEnd = (event: PointerEvent) => {
 		if (event.pointerId !== pointerId) return;
+
 		pressing = false;
 		unlisten();
 		disarm();
@@ -115,16 +132,19 @@ export const createLongPress = (
 
 	const onContextMenu = (event: Event) => {
 		if (!isEnabled()) return;
+
 		event.preventDefault();
 	};
 
 	const onSelectStart = (event: Event) => {
 		if (!isEnabled()) return;
+
 		event.preventDefault();
 	};
 
 	createEffect(() => {
 		const value = isEnabled() ? "none" : "";
+
 		element.style.setProperty("-webkit-touch-callout", value);
 		element.style.setProperty("user-select", value);
 		element.style.setProperty("-webkit-user-select", value);
@@ -134,6 +154,7 @@ export const createLongPress = (
 
 	const listen = () => {
 		if (listening) return;
+
 		listening = true;
 		document.addEventListener("pointermove", onPointerMove, PASSIVE_CAPTURE);
 		document.addEventListener("pointerup", onPointerEnd, PASSIVE_CAPTURE);
@@ -142,9 +163,11 @@ export const createLongPress = (
 
 	const unlisten = () => {
 		if (!listening) return;
+
 		listening = false;
 		document.removeEventListener("pointermove", onPointerMove, PASSIVE_CAPTURE);
 		document.removeEventListener("pointerup", onPointerEnd, PASSIVE_CAPTURE);
+
 		document.removeEventListener(
 			"pointercancel",
 			onPointerEnd,

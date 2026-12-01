@@ -46,8 +46,9 @@ export type ChannelAttachment = "image" | "file";
 
 export type ChannelRowDensity = "default" | "compact";
 
-const compactRowHeight = (platform: ChannelPlatform | undefined) =>
-	platform === "desktop" ? "h-10" : "h-11";
+const compactRowHeight = (platform: ChannelPlatform | undefined) => {
+	return platform === "desktop" ? "h-10" : "h-11";
+};
 
 type RowEvents = {
 	onClick?: (event: MouseEvent) => void;
@@ -74,8 +75,9 @@ export type ChannelRowProps = RowEvents & {
 
 const rowFocus = "outline-none focus-ring-inset";
 
-const pluralMentions = (count: number) =>
-	`${count} ${count === 1 ? "mention" : "mentions"}`;
+const pluralMentions = (count: number) => {
+	return `${count} ${count === 1 ? "mention" : "mentions"}`;
+};
 
 const bindGestures = (
 	events: RowEvents,
@@ -83,10 +85,12 @@ const bindGestures = (
 ) => {
 	return (element: HTMLElement) => {
 		ripple(element);
-		if (events.onLongPress)
+
+		if (events.onLongPress) {
 			createMenuTrigger(element, {
 				onMenu: (event) => events.onLongPress?.(event),
 			});
+		}
 	};
 };
 
@@ -97,92 +101,115 @@ const ChannelIcon = (props: {
 	private?: boolean;
 	class?: string;
 	children: JSX.Element;
-}) => (
-	<span
-		data-channel-icon=""
-		class={cx("relative flex size-4 shrink-0", props.class)}
-	>
+}) => {
+	return (
 		<span
-			class="flex size-4 [&>svg]:size-4"
-			style={
-				props.private
-					? {
-							"mask-image": PRIVATE_ICON_MASK,
-							"-webkit-mask-image": PRIVATE_ICON_MASK,
-						}
-					: undefined
-			}
+			data-channel-icon=""
+			class={cx("relative flex size-4 shrink-0", props.class)}
 		>
-			{props.children}
-		</span>
-		<Show when={props.private}>
 			<span
-				role="img"
-				aria-label="Private"
-				data-channel-private=""
-				class="absolute right-[-3px] bottom-[-3px] flex size-2.5 [&>svg]:size-2.5"
+				class="flex size-4 [&>svg]:size-4"
+				style={
+					props.private
+						? {
+								"mask-image": PRIVATE_ICON_MASK,
+								"-webkit-mask-image": PRIVATE_ICON_MASK,
+							}
+						: undefined
+				}
 			>
-				<LockKeyholeMinimalisticIcon />
+				{props.children}
 			</span>
-		</Show>
-	</span>
-);
+			<Show when={props.private}>
+				<span
+					role="img"
+					aria-label="Private"
+					data-channel-private=""
+					class="absolute right-[-3px] bottom-[-3px] flex size-2.5 [&>svg]:size-2.5"
+				>
+					<LockKeyholeMinimalisticIcon />
+				</span>
+			</Show>
+		</span>
+	);
+};
 
 const RowActionButton = (props: {
 	label: string;
 	icon: JSX.Element;
 	action: "settings" | "chat";
 	onClick: () => void;
-}) => (
-	<button
-		type="button"
-		aria-label={props.label}
-		onClick={(event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			props.onClick();
-		}}
-		data-channel-settings={props.action === "settings" ? "" : undefined}
-		data-channel-chat={props.action === "chat" ? "" : undefined}
-		class="relative z-10 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground opacity-0 outline-none group-hover/channel:opacity-100 group-data-[active]/channel:opacity-100 hover:bg-secondary-highlight hover:text-foreground focus-visible:opacity-100 focus-ring [&>svg]:size-4"
-	>
-		{props.icon}
-	</button>
-);
+}) => {
+	return (
+		<button
+			type="button"
+			aria-label={props.label}
+			onClick={(event) => {
+				event.preventDefault();
+				event.stopPropagation();
+				props.onClick();
+			}}
+			data-channel-settings={props.action === "settings" ? "" : undefined}
+			data-channel-chat={props.action === "chat" ? "" : undefined}
+			class="relative z-10 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] border-0 bg-transparent p-0 text-muted-foreground opacity-0 outline-none group-hover/channel:opacity-100 group-data-[active]/channel:opacity-100 hover:bg-secondary-highlight hover:text-foreground focus-visible:opacity-100 focus-ring [&>svg]:size-4"
+		>
+			{props.icon}
+		</button>
+	);
+};
 
-const UnreadPill = (props: { class?: string }) => (
-	<span
-		data-unread-pill=""
-		aria-hidden="true"
-		class={cx(
-			"pointer-events-none absolute -left-2 h-2 w-1 rounded-r-full bg-foreground",
-			props.class,
-		)}
-	/>
-);
+const UnreadPill = (props: { class?: string }) => {
+	return (
+		<span
+			data-unread-pill=""
+			aria-hidden="true"
+			class={cx(
+				"pointer-events-none absolute -left-2 h-2 w-1 rounded-r-full bg-foreground",
+				props.class,
+			)}
+		/>
+	);
+};
 
 const showsUnreadPill = (props: {
 	unread?: boolean;
 	mentions?: number;
 	muted?: boolean;
-}) => !!props.unread && !props.mentions && !props.muted;
+}) => {
+	return !!props.unread && !props.mentions && !props.muted;
+};
 
-const SettingsButton = (props: { label: string; onClick: () => void }) => (
-	<RowActionButton
-		label={props.label}
-		icon={<SettingsIcon />}
-		action="settings"
-		onClick={props.onClick}
-	/>
-);
+const SettingsButton = (props: { label: string; onClick: () => void }) => {
+	return (
+		<RowActionButton
+			label={props.label}
+			icon={<SettingsIcon />}
+			action="settings"
+			onClick={props.onClick}
+		/>
+	);
+};
 
 export const ChannelRow = (props: ChannelRowProps) => {
 	const ripple = createRipple();
-	const mentions = () => props.mentions ?? 0;
-	const lit = () =>
-		mentions() > 0 || ((!!props.unread || !!props.active) && !props.muted);
-	const desktop = () => props.platform === "desktop";
-	const compact = () => props.density === "compact";
+
+	const mentions = () => {
+		return props.mentions ?? 0;
+	};
+
+	const lit = () => {
+		return (
+			mentions() > 0 || ((!!props.unread || !!props.active) && !props.muted)
+		);
+	};
+
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
+
+	const compact = () => {
+		return props.density === "compact";
+	};
 
 	return (
 		<div
@@ -367,10 +394,20 @@ export type ChannelThreadRowProps = Omit<
 
 export const ChannelThreadRow = (props: ChannelThreadRowProps) => {
 	const ripple = createRipple();
-	const mentions = () => props.mentions ?? 0;
-	const lit = () =>
-		mentions() > 0 || ((!!props.unread || !!props.active) && !props.muted);
-	const desktop = () => props.platform === "desktop";
+
+	const mentions = () => {
+		return props.mentions ?? 0;
+	};
+
+	const lit = () => {
+		return (
+			mentions() > 0 || ((!!props.unread || !!props.active) && !props.muted)
+		);
+	};
+
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
 
 	return (
 		<div
@@ -455,17 +492,19 @@ export type ChannelThreadsProps = {
 	class?: string;
 };
 
-export const ChannelThreads = (props: ChannelThreadsProps) => (
-	<div
-		data-channel-threads=""
-		class={cx(
-			"ml-4 flex min-w-0 flex-col gap-0.5 border-0 border-l border-solid border-border pt-0.5 pl-2",
-			props.class,
-		)}
-	>
-		{props.children}
-	</div>
-);
+export const ChannelThreads = (props: ChannelThreadsProps) => {
+	return (
+		<div
+			data-channel-threads=""
+			class={cx(
+				"ml-4 flex min-w-0 flex-col gap-0.5 border-0 border-l border-solid border-border pt-0.5 pl-2",
+				props.class,
+			)}
+		>
+			{props.children}
+		</div>
+	);
+};
 
 export type VoiceChannelRowProps = RowEvents & {
 	name: string;
@@ -492,24 +531,41 @@ export type VoiceChannelRowProps = RowEvents & {
 export const voiceIconState = (props: {
 	joined?: boolean;
 	participants?: VoiceParticipant[];
-}) =>
-	props.joined
+}) => {
+	return props.joined
 		? "joined"
 		: (props.participants?.length ?? 0) > 0
 			? "active"
 			: "empty";
+};
 
 const joinedHighlight =
 	"linear-gradient(90deg, color-mix(in srgb, var(--primary) 32%, transparent), color-mix(in srgb, var(--primary) 6%, transparent))";
 
 export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 	const ripple = createRipple();
-	const state = () => voiceIconState(props);
-	const participants = () => props.participants ?? [];
-	const desktop = () => props.platform === "desktop";
-	const compact = () => props.density === "compact";
-	const actionCount = () =>
-		desktop() ? (props.onOpenSettings ? 1 : 0) + (props.onOpenChat ? 1 : 0) : 0;
+
+	const state = () => {
+		return voiceIconState(props);
+	};
+
+	const participants = () => {
+		return props.participants ?? [];
+	};
+
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
+
+	const compact = () => {
+		return props.density === "compact";
+	};
+
+	const actionCount = () => {
+		return desktop()
+			? (props.onOpenSettings ? 1 : 0) + (props.onOpenChat ? 1 : 0)
+			: 0;
+	};
 
 	return (
 		<div
@@ -636,65 +692,69 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 const ParticipantContent = (props: {
 	person: VoiceParticipant;
 	live: boolean;
-}) => (
-	<>
-		<span
-			data-speaking-ring=""
-			class={cx(
-				"flex shrink-0 rounded-full",
-				props.live &&
-					props.person.speaking &&
-					"outline-[1.5px] outline-offset-1 outline-primary outline-solid",
-			)}
-		>
-			<Avatar
-				name={props.person.name}
-				seed={props.person.id}
-				src={props.person.avatarSrc}
-				color={props.person.color}
-				size="sm"
-				aria-hidden="true"
-			/>
-		</span>
-		<span class="min-w-0 flex-1 truncate text-base leading-5 font-semibold text-muted-foreground">
-			{props.person.name}
-		</span>
-		<Show when={props.live && props.person.speaking}>
-			<span class="sr-only">, speaking</span>
-		</Show>
-		<Show when={props.person.streaming}>
-			<span data-voice-streaming="" class="flex shrink-0 items-center">
-				<Badge variant="live" aria-hidden="true">
-					Live
-				</Badge>
-				<span class="sr-only">, live</span>
-			</span>
-		</Show>
-		<Show when={props.person.deafened}>
+}) => {
+	return (
+		<>
 			<span
-				role="img"
-				aria-label="Deafened"
-				class="flex size-4 shrink-0 text-muted-foreground [&>svg]:size-4"
+				data-speaking-ring=""
+				class={cx(
+					"flex shrink-0 rounded-full",
+					props.live &&
+						props.person.speaking &&
+						"outline-[1.5px] outline-offset-1 outline-primary outline-solid",
+				)}
 			>
-				<HeadphonesSlashIcon />
+				<Avatar
+					name={props.person.name}
+					seed={props.person.id}
+					src={props.person.avatarSrc}
+					color={props.person.color}
+					size="sm"
+					aria-hidden="true"
+				/>
 			</span>
-		</Show>
-		<Show when={props.person.muted && !props.person.deafened}>
-			<span
-				role="img"
-				aria-label="Muted"
-				class="flex size-4 shrink-0 text-muted-foreground [&>svg]:size-4"
-			>
-				<MicrophoneSlashIcon />
+			<span class="min-w-0 flex-1 truncate text-base leading-5 font-semibold text-muted-foreground">
+				{props.person.name}
 			</span>
-		</Show>
-	</>
-);
+			<Show when={props.live && props.person.speaking}>
+				<span class="sr-only">, speaking</span>
+			</Show>
+			<Show when={props.person.streaming}>
+				<span data-voice-streaming="" class="flex shrink-0 items-center">
+					<Badge variant="live" aria-hidden="true">
+						Live
+					</Badge>
+					<span class="sr-only">, live</span>
+				</span>
+			</Show>
+			<Show when={props.person.deafened}>
+				<span
+					role="img"
+					aria-label="Deafened"
+					class="flex size-4 shrink-0 text-muted-foreground [&>svg]:size-4"
+				>
+					<HeadphonesSlashIcon />
+				</span>
+			</Show>
+			<Show when={props.person.muted && !props.person.deafened}>
+				<span
+					role="img"
+					aria-label="Muted"
+					class="flex size-4 shrink-0 text-muted-foreground [&>svg]:size-4"
+				>
+					<MicrophoneSlashIcon />
+				</span>
+			</Show>
+		</>
+	);
+};
 
 const wrapRow = (
 	wrap: ((row: JSX.Element) => JSX.Element) | undefined,
 	row: JSX.Element,
-) => (wrap ? untrack(() => wrap(row)) : row);
+) => {
+	return wrap ? untrack(() => wrap(row)) : row;
+};
 
 const ParticipantRow = (props: {
 	person: VoiceParticipant;
@@ -703,68 +763,72 @@ const ParticipantRow = (props: {
 	onMenu?: (id: string) => void;
 	movable?: boolean;
 	wrap?: (row: JSX.Element) => JSX.Element;
-}) => (
-	<li
-		ref={(element) =>
-			createMenuTrigger(element, {
-				enabled: () =>
-					!!props.onMenu && !props.person.pending && !props.movable,
-				onMenu: () => props.onMenu?.(props.person.id),
-			})
-		}
-		data-voice-participant=""
-		data-participant-id={props.person.id}
-		data-participant-name={props.person.name}
-		data-movable={(props.movable && !props.person.pending) || undefined}
-		data-pending={props.person.pending || undefined}
-		data-speaking={(props.live && props.person.speaking) || undefined}
-		class="flex min-w-0"
-	>
-		<Show
-			when={!props.person.pending}
-			fallback={
-				<span
-					data-voice-participant-skeleton=""
-					class="flex min-w-0 flex-1 items-center gap-2 p-1"
-				>
-					<SkeletonCircle size={24} />
-					<SkeletonText size="base" width="45%" />
-					<span class="sr-only">Loading participant</span>
-				</span>
+}) => {
+	return (
+		<li
+			ref={(element) =>
+				createMenuTrigger(element, {
+					enabled: () =>
+						!!props.onMenu && !props.person.pending && !props.movable,
+					onMenu: () => props.onMenu?.(props.person.id),
+				})
 			}
+			data-voice-participant=""
+			data-participant-id={props.person.id}
+			data-participant-name={props.person.name}
+			data-movable={(props.movable && !props.person.pending) || undefined}
+			data-pending={props.person.pending || undefined}
+			data-speaking={(props.live && props.person.speaking) || undefined}
+			class="flex min-w-0"
 		>
-			{wrapRow(
-				props.wrap,
-				<Show
-					when={props.onOpen}
-					fallback={
-						<span class="flex min-w-0 flex-1 items-center gap-2 p-1">
-							<ParticipantContent person={props.person} live={props.live} />
-						</span>
-					}
-				>
-					{(open) => (
-						<button
-							type="button"
-							onClick={() => open()(props.person.id)}
-							class={cx(
-								"flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control-xs border-0 bg-transparent p-1 text-left hover:bg-popover/60",
-								rowFocus,
-							)}
-						>
-							<ParticipantContent person={props.person} live={props.live} />
-						</button>
-					)}
-				</Show>,
-			)}
-		</Show>
-	</li>
-);
+			<Show
+				when={!props.person.pending}
+				fallback={
+					<span
+						data-voice-participant-skeleton=""
+						class="flex min-w-0 flex-1 items-center gap-2 p-1"
+					>
+						<SkeletonCircle size={24} />
+						<SkeletonText size="base" width="45%" />
+						<span class="sr-only">Loading participant</span>
+					</span>
+				}
+			>
+				{wrapRow(
+					props.wrap,
+					<Show
+						when={props.onOpen}
+						fallback={
+							<span class="flex min-w-0 flex-1 items-center gap-2 p-1">
+								<ParticipantContent person={props.person} live={props.live} />
+							</span>
+						}
+					>
+						{(open) => (
+							<button
+								type="button"
+								onClick={() => open()(props.person.id)}
+								class={cx(
+									"flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control-xs border-0 bg-transparent p-1 text-left hover:bg-popover/60",
+									rowFocus,
+								)}
+							>
+								<ParticipantContent person={props.person} live={props.live} />
+							</button>
+						)}
+					</Show>,
+				)}
+			</Show>
+		</li>
+	);
+};
 
 export type ChannelListEmptyProps = { children?: JSX.Element };
 
-export const CategoryEmpty = (props: ChannelListEmptyProps) => (
-	<span class="px-2 py-1.5 text-xs text-muted-foreground">
-		{props.children ?? "This category is empty."}
-	</span>
-);
+export const CategoryEmpty = (props: ChannelListEmptyProps) => {
+	return (
+		<span class="px-2 py-1.5 text-xs text-muted-foreground">
+			{props.children ?? "This category is empty."}
+		</span>
+	);
+};

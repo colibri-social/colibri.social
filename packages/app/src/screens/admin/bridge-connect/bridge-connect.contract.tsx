@@ -27,12 +27,15 @@ export const bridgeConnect = defineContract({
 	id: "adminBridgeConnect",
 	model: (args: AdminArgs) => {
 		const bridge = useBridgeAdmin(args);
+
 		const featured = createMemo(() =>
 			FEATURED_BRIDGES.find((entry) => entry.id === args.id),
 		);
+
 		const guide = createMemo(() =>
 			args.id ? PAIRING_GUIDES[args.id] : undefined,
 		);
+
 		return {
 			...bridge,
 			featured,

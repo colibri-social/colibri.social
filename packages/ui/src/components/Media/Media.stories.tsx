@@ -14,28 +14,35 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const iphone = { viewport: { defaultViewport: "iphone" } };
 
-const Screen = (props: { children: JSX.Element; desktop?: boolean }) => (
-	<div
-		class={
-			props.desktop
-				? "flex min-h-dvh max-w-[960px] flex-col gap-6 bg-background p-6 text-foreground"
-				: "flex min-h-dvh flex-col gap-6 bg-background p-4 text-foreground"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Screen = (props: { children: JSX.Element; desktop?: boolean }) => {
+	return (
+		<div
+			class={
+				props.desktop
+					? "flex min-h-dvh max-w-[960px] flex-col gap-6 bg-background p-6 text-foreground"
+					: "flex min-h-dvh flex-col gap-6 bg-background p-4 text-foreground"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
-const Section = (props: { title: string; children: JSX.Element }) => (
-	<section class="flex flex-col gap-2">
-		<h2 class="m-0 text-sm font-medium text-muted-foreground">{props.title}</h2>
-		{props.children}
-	</section>
-);
+const Section = (props: { title: string; children: JSX.Element }) => {
+	return (
+		<section class="flex flex-col gap-2">
+			<h2 class="m-0 text-sm font-medium text-muted-foreground">
+				{props.title}
+			</h2>
+			{props.children}
+		</section>
+	);
+};
 
 const seek = fn();
 const seekEnd = fn();
@@ -51,6 +58,7 @@ const ControlledScrubber = (props: {
 	label: string;
 }) => {
 	const [value, setValue] = createSignal(props.initial);
+
 	return (
 		<Scrubber
 			label={props.label}
@@ -115,8 +123,10 @@ export const Scrubbers: Story = {
 		seek.mockClear();
 		seekEnd.mockClear();
 		selection.mockClear();
+
 		const canvas = within(canvasElement);
 		const slider = canvas.getByRole("slider", { name: "Seek song" });
+
 		await expect(slider).toHaveAttribute("aria-valuetext", "1:23 of 4:56");
 		slider.focus();
 		await userEvent.keyboard("{ArrowRight}");
@@ -131,10 +141,15 @@ export const Scrubbers: Story = {
 
 		const track = slider.querySelector("[data-scrubber-track]") as HTMLElement;
 		const rect = track.getBoundingClientRect();
-		const at = (ratio: number) => rect.left + rect.width * ratio;
+
+		const at = (ratio: number) => {
+			return rect.left + rect.width * ratio;
+		};
+
 		const y = rect.top + rect.height / 2;
-		const fire = (type: string, x: number, pointerType = "touch") =>
-			slider.dispatchEvent(
+
+		const fire = (type: string, x: number, pointerType = "touch") => {
+			return slider.dispatchEvent(
 				new PointerEvent(type, {
 					bubbles: true,
 					cancelable: true,
@@ -145,6 +160,8 @@ export const Scrubbers: Story = {
 					clientY: y,
 				}),
 			);
+		};
+
 		seek.mockClear();
 		selection.mockClear();
 		fire("pointerdown", at(0.25));
@@ -162,6 +179,7 @@ export const Scrubbers: Story = {
 		await expect(slider).not.toHaveAttribute("data-dragging");
 
 		const disabled = canvas.getByRole("slider", { name: "Seek unavailable" });
+
 		await expect(disabled).toHaveAttribute("aria-disabled", "true");
 	},
 };
@@ -175,6 +193,7 @@ const ClipPlayer = (props: {
 	mimeType?: string;
 }) => {
 	const clip = createStoryClip(3);
+
 	return (
 		<Show when={clip()}>
 			{(value) => (
@@ -207,15 +226,20 @@ const playerIn = async (canvasElement: HTMLElement) => {
 			const element = canvasElement.querySelector(
 				"[data-video-player]",
 			) as HTMLElement | null;
+
 			expect(element).not.toBeNull();
+
 			return element as HTMLElement;
 		},
 		{ timeout: 8000 },
 	);
+
 	const video = root.querySelector("video") as HTMLVideoElement;
+
 	await waitFor(() => expect(Number.isFinite(video.duration)).toBe(true), {
 		timeout: 3000,
 	});
+
 	return { root, video };
 };
 
@@ -231,50 +255,67 @@ export const Inline: Story = {
 	play: async ({ canvasElement }) => {
 		const { root, video } = await playerIn(canvasElement);
 		const source = video.querySelector("source") as HTMLSourceElement;
+
 		await expect(source.getAttribute("src")).toMatch(
 			new RegExp(`${FIRST_FRAME_FRAGMENT}$`),
 		);
+
 		await expect(source).toHaveAttribute("type", "video/webm");
 		await expect(video).not.toHaveAttribute("src");
+
 		const player = within(root);
 		const play = player.getByRole("button", { name: "Play" });
+
 		await expect(play).toHaveAttribute("aria-pressed", "false");
 		await userEvent.click(play);
 		await waitFor(() => expect(video.paused).toBe(false));
+
 		const pause = player.getByRole("button", { name: "Pause" });
+
 		await expect(pause).toHaveAttribute("aria-pressed", "true");
+
 		await expect(pause.querySelector("[data-swap]")).toHaveAttribute(
 			"data-swap",
 			"second",
 		);
+
 		(document.activeElement as HTMLElement | null)?.blur();
+
 		await waitFor(
 			() => expect(root).toHaveAttribute("data-controls", "hidden"),
 			{ timeout: 2000 },
 		);
+
 		root.dispatchEvent(
 			new PointerEvent("pointermove", {
 				bubbles: true,
 				pointerType: "mouse",
 			}),
 		);
+
 		await waitFor(() =>
 			expect(root).toHaveAttribute("data-controls", "visible"),
 		);
+
 		const unmute = player.getByRole("button", { name: "Unmute" });
+
 		await expect(unmute).toHaveAttribute("aria-pressed", "true");
 		await userEvent.click(unmute);
 		await waitFor(() => expect(video.muted).toBe(false));
+
 		await expect(player.getByRole("button", { name: "Mute" })).toHaveAttribute(
 			"aria-pressed",
 			"false",
 		);
+
 		await userEvent.click(player.getByRole("button", { name: "Mute" }));
 		await waitFor(() => expect(video.muted).toBe(true));
+
 		if (!video.paused) {
 			await userEvent.click(player.getByRole("button", { name: "Pause" }));
 			await waitFor(() => expect(video.paused).toBe(true));
 		}
+
 		await expect(player.getByRole("button", { name: "Play" })).toHaveAttribute(
 			"aria-pressed",
 			"false",
@@ -292,6 +333,7 @@ export const KeyboardControls: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const { root, video } = await playerIn(canvasElement);
+
 		root.focus();
 		await userEvent.keyboard("k");
 		await waitFor(() => expect(video.paused).toBe(false));
@@ -317,11 +359,17 @@ export const Desktop: Story = {
 		const slider = root.querySelector("[data-video-volume]") as HTMLElement;
 		const group = slider.parentElement as HTMLElement;
 		const mute = within(root).getByRole("button", { name: /^(Mute|Unmute)$/ });
-		const width = () => slider.getBoundingClientRect().width;
+
+		const width = () => {
+			return slider.getBoundingClientRect().width;
+		};
+
 		await expect(width()).toBe(0);
+
 		document.dispatchEvent(
 			new PointerEvent("pointerdown", { pointerType: "mouse" }),
 		);
+
 		mute.focus();
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await expect(group).not.toHaveAttribute("data-keyboard-focus");
@@ -331,9 +379,11 @@ export const Desktop: Story = {
 		mute.focus();
 		await expect(group).toHaveAttribute("data-keyboard-focus");
 		await waitFor(() => expect(width()).toBe(64));
+
 		await waitFor(() =>
 			expect(Number(getComputedStyle(slider).opacity)).toBe(1),
 		);
+
 		mute.blur();
 		await expect(group).not.toHaveAttribute("data-keyboard-focus");
 		await waitFor(() => expect(width()).toBe(0));
@@ -368,8 +418,14 @@ export const NarrowPlayer: Story = {
 		const group = slider.parentElement as HTMLElement;
 		const duration = root.querySelector("[data-video-duration]") as Element;
 		const mute = within(root).getByRole("button", { name: /^(Mute|Unmute)$/ });
-		const opacity = () => Number(getComputedStyle(slider).opacity);
-		const width = () => slider.getBoundingClientRect().width;
+
+		const opacity = () => {
+			return Number(getComputedStyle(slider).opacity);
+		};
+
+		const width = () => {
+			return slider.getBoundingClientRect().width;
+		};
 
 		await expect(root.getBoundingClientRect().width).toBe(220);
 		await expect(getComputedStyle(duration).display).toBe("none");
@@ -398,12 +454,15 @@ export const NarrowPlayer: Story = {
 
 const BufferingPlayer = () => {
 	let started = false;
+
 	return (
 		<div
 			ref={(element) => {
 				queueMicrotask(() => {
 					if (started) return;
+
 					started = true;
+
 					setTimeout(() => {
 						element.querySelector("video")?.dispatchEvent(new Event("waiting"));
 					}, 800);
@@ -426,10 +485,13 @@ export const Buffering: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const { root, video } = await playerIn(canvasElement);
+
 		video.dispatchEvent(new Event("waiting"));
+
 		await waitFor(() =>
 			expect(root.querySelector("[data-video-buffering]")).not.toBeNull(),
 		);
+
 		await expect(
 			within(root).getByRole("img", { name: "Loading video" }),
 		).toBeInTheDocument();
@@ -448,16 +510,21 @@ export const PlaybackError: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		videoError.mockClear();
+
 		const canvas = within(canvasElement);
 		const alert = await canvas.findByRole("alert", {}, { timeout: 3000 });
+
 		await expect(alert).toHaveTextContent("This video can't be played");
 		await expect(videoError).toHaveBeenCalledTimes(1);
+
 		await userEvent.click(
 			within(alert).getByRole("button", { name: "Try again" }),
 		);
+
 		await waitFor(() => expect(videoError).toHaveBeenCalledTimes(2), {
 			timeout: 3000,
 		});
+
 		await expect(
 			await canvas.findByRole("alert", {}, { timeout: 3000 }),
 		).toHaveTextContent("This video can't be played");
@@ -467,6 +534,7 @@ export const PlaybackError: Story = {
 const ResignedPlayer = () => {
 	const clip = createStoryClip(3);
 	const [signature, setSignature] = createSignal<string>();
+
 	return (
 		<Show when={clip()}>
 			{(value) => (
@@ -505,15 +573,20 @@ export const ResignedSourceKeepsPlayback: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const { video } = await playerIn(canvasElement);
+
 		video.currentTime = 1.2;
 		await waitFor(() => expect(video.currentTime).toBeCloseTo(1.2, 1));
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Re-sign link" }),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 300));
+
 		await expect(video.querySelector("source")?.getAttribute("src")).toContain(
 			"sig=c41d",
 		);
+
 		await expect(video.currentTime).toBeCloseTo(1.2, 1);
 		await expect(video.error).toBeNull();
 		await expect(canvasElement.querySelector("[data-video-error]")).toBeNull();

@@ -19,8 +19,9 @@ const SVC_MIME_TYPES = new Set(["video/vp9"]);
 
 const SIMULCAST_MIME_TYPES = new Set(["video/vp8", "video/h264"]);
 
-export const supportsSimulcast = (mimeType: string): boolean =>
-	SIMULCAST_MIME_TYPES.has(mimeType.toLowerCase());
+export const supportsSimulcast = (mimeType: string): boolean => {
+	return SIMULCAST_MIME_TYPES.has(mimeType.toLowerCase());
+};
 
 const LAYERED_HANDLERS = new Set(["Chrome111"]);
 
@@ -63,7 +64,9 @@ export const browserEncodingProbe: VideoEncodingProbe = async (
 			? undefined
 			: (navigator as Navigator & { mediaCapabilities?: MediaCapabilitiesLike })
 					.mediaCapabilities;
+
 	if (!capabilities?.encodingInfo) return undefined;
+
 	try {
 		const info = await capabilities.encodingInfo({
 			type: "webrtc",
@@ -76,6 +79,7 @@ export const browserEncodingProbe: VideoEncodingProbe = async (
 				...(scalabilityMode ? { scalabilityMode } : {}),
 			},
 		});
+
 		return {
 			supported: !!info.supported,
 			powerEfficient: !!info.powerEfficient,
@@ -85,12 +89,14 @@ export const browserEncodingProbe: VideoEncodingProbe = async (
 			mimeType,
 			code: classifyThrown(error).code,
 		});
+
 		return undefined;
 	}
 };
 
-const mimeOf = (codec: types.RtpCodecCapability) =>
-	codec.mimeType.toLowerCase();
+const mimeOf = (codec: types.RtpCodecCapability) => {
+	return codec.mimeType.toLowerCase();
+};
 
 export const sendableVideoCodecs = (
 	device: Pick<types.Device, "rtpCapabilities"> & {
@@ -98,6 +104,7 @@ export const sendableVideoCodecs = (
 	},
 ): types.RtpCodecCapability[] => {
 	const caps = device.sendRtpCapabilities ?? device.rtpCapabilities;
+
 	return (caps?.codecs ?? []).filter(
 		(codec) => codec.kind === "video" && mimeOf(codec) !== "video/rtx",
 	);
@@ -107,14 +114,15 @@ export const layersFor = (
 	mimeType: string,
 	handlerName: string | undefined,
 	detail = false,
-): string | undefined =>
-	handlerName &&
-	LAYERED_HANDLERS.has(handlerName) &&
-	LAYERED_MIME_TYPES.has(mimeType.toLowerCase())
+): string | undefined => {
+	return handlerName &&
+		LAYERED_HANDLERS.has(handlerName) &&
+		LAYERED_MIME_TYPES.has(mimeType.toLowerCase())
 		? SVC_MIME_TYPES.has(mimeType.toLowerCase()) && !detail
 			? SCREEN_SVC_SCALABILITY_MODE
 			: SCREEN_SCALABILITY_MODE
 		: undefined;
+};
 
 export const screenHintFor = (
 	hint: string,
@@ -134,19 +142,23 @@ export const pickScreenCodec = async (input: {
 	detail?: boolean;
 }): Promise<ScreenCodecChoice> => {
 	const candidates = input.candidates ?? SCREEN_CODEC_CANDIDATES;
+
 	const available = candidates
 		.map((mimeType) => input.codecs.find((codec) => mimeOf(codec) === mimeType))
 		.filter((codec): codec is types.RtpCodecCapability => !!codec);
+
 	const choose = (
 		codec: types.RtpCodecCapability | undefined,
 		powerEfficient?: boolean,
 	): ScreenCodecChoice => {
 		const mimeType = codec ? mimeOf(codec) : "video/vp8";
+
 		const scalabilityMode = layersFor(
 			mimeType,
 			input.handlerName,
 			input.detail,
 		);
+
 		return {
 			...(codec ? { codec } : {}),
 			mimeType,
@@ -154,7 +166,9 @@ export const pickScreenCodec = async (input: {
 			...(powerEfficient === undefined ? {} : { powerEfficient }),
 		};
 	};
+
 	if (available.length <= 1) return choose(available[0]);
+
 	const probed = await Promise.all(
 		available.map(async (codec) => ({
 			codec,
@@ -165,10 +179,13 @@ export const pickScreenCodec = async (input: {
 			),
 		})),
 	);
+
 	const efficient = probed.find(
 		(entry) => entry.support?.supported && entry.support.powerEfficient,
 	);
+
 	if (efficient) return choose(efficient.codec, true);
+
 	const fallback =
 		probed.find(
 			(entry) =>
@@ -176,5 +193,6 @@ export const pickScreenCodec = async (input: {
 		) ??
 		probed.find((entry) => mimeOf(entry.codec) === "video/vp8") ??
 		probed[0];
+
 	return choose(fallback?.codec, fallback?.support?.powerEfficient);
 };

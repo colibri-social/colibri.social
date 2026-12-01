@@ -33,17 +33,20 @@ export type FacetResolvers = Pick<
 	| "resolveCustomEmoji"
 >;
 
-export const channelChipAttrs = (channelId: string, chip: ChannelChip) => ({
-	id: channelId,
-	label: chip.label,
-	handle: null,
-	avatar: chip.spaceAvatarSrc ?? null,
-	community: chip.spaceName ?? null,
-	category: chip.category ?? null,
-	type: "channel" as const,
-});
+export const channelChipAttrs = (channelId: string, chip: ChannelChip) => {
+	return {
+		id: channelId,
+		label: chip.label,
+		handle: null,
+		avatar: chip.spaceAvatarSrc ?? null,
+		community: chip.spaceName ?? null,
+		category: chip.category ?? null,
+		type: "channel" as const,
+	};
+};
 
 const LINK_FEATURE = "social.colibri.beta.richtext.facet#link";
+
 type ThreadLink = { uri: string; chip: ChannelChip };
 
 const textEncoder = new TextEncoder();
@@ -55,20 +58,31 @@ const withThreadLinks = (
 	resolvers: FacetResolvers,
 ): Array<ColibriRichTextFacet> => {
 	const resolve = resolvers.resolveThreadLink;
+
 	if (!resolve) return facets;
+
 	const bytes = textEncoder.encode(text);
+
 	return facets.map((facet) => {
 		if (facet.features.length !== 1) return facet;
+
 		const [feature] = facet.features;
+
 		if (feature.$type !== LINK_FEATURE) return facet;
+
 		const label = textDecoder.decode(
 			bytes.slice(facet.index.byteStart, facet.index.byteEnd),
 		);
+
 		if (!label.startsWith("#")) return facet;
+
 		const { uri } = feature as { uri: string };
 		const chip = resolve(uri);
+
 		if (!chip) return facet;
+
 		const threadLink: ThreadLink = { uri, chip };
+
 		return {
 			...facet,
 			features: [
@@ -92,12 +106,14 @@ export const facetsToProseMirror = (
 
 	if (!text) {
 		doc.content.push({ type: "paragraph", content: [], attrs: undefined });
+
 		return doc;
 	}
 
 	doc.content.push(
 		buildParagraph(text, normalizeFacets(facets), resolvers, suppressedEmbeds),
 	);
+
 	return doc;
 };
 
@@ -112,25 +128,33 @@ const buildParagraph = (
 		content: [],
 		attrs: undefined,
 	};
+
 	const { source, atoms } = facetsToSource(
 		text,
 		withThreadLinks(text, facets, resolvers),
 		suppressedEmbeds,
 	);
+
 	const sorted = [...atoms].sort((a, b) => a.start - b.start);
 
 	let cursor = 0;
+
 	for (const atom of sorted) {
 		if (atom.start < cursor) continue;
+
 		if (atom.start > cursor) {
 			addTextWithNewlines(paragraph, source.slice(cursor, atom.start));
 		}
+
 		const sourceText = source.slice(atom.start, atom.end);
 		const node = atomNode(atom.feature, sourceText, resolvers);
+
 		if (node) paragraph.content?.push(node);
 		else addTextWithNewlines(paragraph, sourceText);
+
 		cursor = atom.end;
 	}
+
 	if (cursor < source.length) {
 		addTextWithNewlines(paragraph, source.slice(cursor));
 	}
@@ -146,6 +170,7 @@ const atomNode = (
 	switch (feature.$type) {
 		case "social.colibri.beta.richtext.facet#channel": {
 			const { threadLink } = feature as { threadLink?: ThreadLink };
+
 			if (threadLink) {
 				return {
 					type: "mention",
@@ -155,9 +180,12 @@ const atomNode = (
 					},
 				};
 			}
+
 			const { channel } = feature as ColibriRichTextChannel;
 			const chip = resolvers.resolveChannel?.(channel);
+
 			if (!chip && resolvers.matchChannelUrl?.(sourceText)) return undefined;
+
 			return {
 				type: "mention",
 				attrs: channelChipAttrs(
@@ -168,6 +196,7 @@ const atomNode = (
 		}
 		case "social.colibri.beta.richtext.facet#bridgedMention": {
 			const bridged = feature as ColibriRichTextBridgedMention;
+
 			return {
 				type: "mention",
 				attrs: {
@@ -184,6 +213,7 @@ const atomNode = (
 		case "social.colibri.beta.richtext.facet#role": {
 			const { role: id } = feature as ColibriRichTextRole;
 			const role = resolvers.resolveRole?.(id);
+
 			return {
 				type: "mention",
 				attrs: {
@@ -200,6 +230,7 @@ const atomNode = (
 		case "social.colibri.beta.richtext.facet#time": {
 			const time = feature as ColibriRichTextTime;
 			const style = isTimestampStyle(time.style) ? time.style : undefined;
+
 			return {
 				type: "mention",
 				attrs: {
@@ -215,9 +246,13 @@ const atomNode = (
 		}
 		case "social.colibri.beta.richtext.facet#customEmoji" as Feature["$type"]: {
 			const { uri, cid } = feature as unknown as { uri?: string; cid?: string };
+
 			if (typeof uri !== "string") return undefined;
+
 			const emoji = resolvers.resolveCustomEmoji?.({ uri, cid });
+
 			if (!emoji) return undefined;
+
 			return {
 				type: "mention",
 				attrs: {
@@ -231,6 +266,7 @@ const atomNode = (
 		case "social.colibri.beta.richtext.facet#mention": {
 			const { did } = feature as ColibriRichTextMention;
 			const member = resolvers.resolveMember?.(did);
+
 			return {
 				type: "mention",
 				attrs: {
@@ -250,11 +286,14 @@ const atomNode = (
 
 const addTextWithNewlines = (paragraph: DocNode, text: string) => {
 	const lines = text.split("\n");
+
 	for (let index = 0; index < lines.length; index++) {
 		const line = lines[index];
+
 		if (line.length > 0) {
 			paragraph.content?.push({ type: "text", text: line, marks: [] });
 		}
+
 		if (index < lines.length - 1) {
 			paragraph.content?.push({ type: "hardBreak", attrs: undefined });
 		}
@@ -275,11 +314,14 @@ const legacyEmojiText = (
 ): string | undefined => {
 	if (node.type === "emoji") {
 		const name = String(node.attrs?.name ?? "");
+
 		return shortcodeToChar(name) ?? `:${name}:`;
 	}
+
 	if (node.type === "mention" && node.attrs?.type === "emoji") {
 		return String(node.attrs.label ?? "");
 	}
+
 	return undefined;
 };
 
@@ -289,16 +331,21 @@ export const flattenLegacyEmoji = (
 ): DocJSON => {
 	const walk = (nodes: LegacyNode[] | undefined): LegacyNode[] | undefined => {
 		if (!nodes) return nodes;
+
 		const out: LegacyNode[] = [];
+
 		for (const node of nodes) {
 			const emoji = legacyEmojiText(node, shortcodeToChar);
+
 			const value =
 				emoji === undefined
 					? node.content
 						? { ...node, content: walk(node.content) }
 						: node
 					: { type: "text", text: emoji, marks: [] };
+
 			const previous = out.at(-1);
+
 			if (
 				value.type === "text" &&
 				previous?.type === "text" &&
@@ -313,8 +360,10 @@ export const flattenLegacyEmoji = (
 				out.push(value);
 			}
 		}
+
 		return out;
 	};
+
 	return {
 		...doc,
 		content: walk(doc.content as LegacyNode[]) as DocJSON["content"],

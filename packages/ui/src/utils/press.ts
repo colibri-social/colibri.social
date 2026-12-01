@@ -12,10 +12,13 @@ export const callHandler = <T extends HTMLElement, E extends Event>(
 	event: E & { currentTarget: T; target: Element },
 ) => {
 	if (!handler) return;
+
 	if (typeof handler === "function") {
 		handler(event);
+
 		return;
 	}
+
 	handler[0](handler[1], event);
 };
 
@@ -40,6 +43,7 @@ export const createPress = <T extends HTMLElement>(options: {
 
 	const start = () => {
 		if (options.disabled()) return;
+
 		clearTimeout(releaseTimer);
 		pressedAt = performance.now();
 		setPressed(true);
@@ -48,12 +52,17 @@ export const createPress = <T extends HTMLElement>(options: {
 
 	const release = () => {
 		if (!pressed()) return;
+
 		const held = performance.now() - pressedAt;
+
 		clearTimeout(releaseTimer);
+
 		if (held >= MIN_PRESS_MS) {
 			setPressed(false);
+
 			return;
 		}
+
 		releaseTimer = setTimeout(() => setPressed(false), MIN_PRESS_MS - held);
 	};
 
@@ -71,7 +80,9 @@ export const createPress = <T extends HTMLElement>(options: {
 			event: PointerEvent & { currentTarget: T; target: Element },
 		) => {
 			callHandler(handlers.onPointerDown, event);
+
 			if (event.button !== 0) return;
+
 			start();
 		},
 		onPointerUp: (
@@ -96,10 +107,12 @@ export const createPress = <T extends HTMLElement>(options: {
 			event: KeyboardEvent & { currentTarget: T; target: Element },
 		) => {
 			callHandler(handlers.onKeyDown, event);
+
 			if (!event.repeat && PRESS_KEYS.has(event.key)) start();
 		},
 		onKeyUp: (event: KeyboardEvent & { currentTarget: T; target: Element }) => {
 			callHandler(handlers.onKeyUp, event);
+
 			if (PRESS_KEYS.has(event.key)) release();
 		},
 		onBlur: (event: FocusEvent & { currentTarget: T; target: Element }) => {

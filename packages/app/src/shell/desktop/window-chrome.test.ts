@@ -8,8 +8,10 @@ import {
 
 const MAC =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15";
+
 const WINDOWS =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/130.0";
+
 const LINUX = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15";
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; A065) AppleWebKit/537.36";
 
@@ -28,6 +30,7 @@ describe("window chrome", () => {
 		expect(composeWindowTitle("Colibri HQ", "general")).toBe(
 			"general · Colibri HQ",
 		);
+
 		expect(composeWindowTitle("Colibri HQ", undefined)).toBe("Colibri HQ");
 		expect(composeWindowTitle(undefined, "general")).toBe("Colibri");
 	});
@@ -37,15 +40,19 @@ describe("window chrome", () => {
 			side: "right",
 			order: ["minimize", "maximize", "close"],
 		});
+
 		expect(
 			controlsLayoutFrom({ left: ["close", "minimize"], right: [] }),
 		).toEqual({ side: "left", order: ["close", "minimize", "maximize"] });
+
 		expect(
 			controlsLayoutFrom({ left: ["appmenu"], right: ["spacer", "close"] }),
 		).toEqual({ side: "right", order: ["minimize", "maximize", "close"] });
+
 		expect(
 			controlsLayoutFrom({ left: [], right: ["maximize", "close", "close"] }),
 		).toEqual({ side: "right", order: ["minimize", "maximize", "close"] });
+
 		expect(controlsLayoutFrom({ left: [], right: [] })).toEqual({
 			side: "right",
 			order: ["minimize", "maximize", "close"],

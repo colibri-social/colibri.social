@@ -3,7 +3,11 @@ const DECELERATION_RATE = 0.998;
 export const projectDistance = (
 	velocityPerSecond: number,
 	decelerationRate = DECELERATION_RATE,
-) => ((velocityPerSecond / 1000) * decelerationRate) / (1 - decelerationRate);
+) => {
+	return (
+		((velocityPerSecond / 1000) * decelerationRate) / (1 - decelerationRate)
+	);
+};
 
 export const projectedTarget = (options: {
 	position: number;
@@ -13,5 +17,6 @@ export const projectedTarget = (options: {
 }) => {
 	const projected = options.position + projectDistance(options.velocity);
 	const clamped = Math.min(options.max, Math.max(options.min, projected));
+
 	return Math.round(clamped);
 };

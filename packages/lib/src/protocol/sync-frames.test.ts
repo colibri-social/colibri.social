@@ -16,8 +16,10 @@ import {
 } from "./sync-frames.js";
 
 const DID = "did:plc:community1234567890abc";
+
 const CHANNEL =
 	"at:space/did:plc:community1234567890abc/social.colibri.beta.channel.text/general";
+
 const HANDLE = "alice.test";
 const DATETIME = "2026-08-23T12:00:00.000Z";
 
@@ -36,6 +38,7 @@ describe("client frame round-tripping", () => {
 
 	it("round-trips subscribeFrame", () => {
 		const frame = subscribeFrame({ communities: [DID], channels: [CHANNEL] });
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#subscribe",
 			communities: [DID],
@@ -45,6 +48,7 @@ describe("client frame round-tripping", () => {
 
 	it("round-trips unsubscribeFrame", () => {
 		const frame = unsubscribeFrame({ communities: [DID] });
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#unsubscribe",
 			communities: [DID],
@@ -53,6 +57,7 @@ describe("client frame round-tripping", () => {
 
 	it("round-trips heartbeatFrame", () => {
 		const frame = heartbeatFrame();
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#heartbeat",
 		});
@@ -60,6 +65,7 @@ describe("client frame round-tripping", () => {
 
 	it("round-trips typingFrame", () => {
 		const frame = typingFrame(CHANNEL);
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#typing",
 			channel: CHANNEL,
@@ -74,6 +80,7 @@ describe("client frame round-tripping", () => {
 
 	it("round-trips viewChannelFrame with a channel", () => {
 		const frame = viewChannelFrame(CHANNEL);
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#viewChannel",
 			channel: CHANNEL,
@@ -82,6 +89,7 @@ describe("client frame round-tripping", () => {
 
 	it("round-trips viewChannelFrame with no channel", () => {
 		const frame = viewChannelFrame();
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#viewChannel",
 		});
@@ -92,6 +100,7 @@ describe("client frame round-tripping", () => {
 			onlineState: "away",
 			voice: { channel: CHANNEL, muted: true },
 		});
+
 		expect(JSON.parse(encodeFrame(frame))).toEqual({
 			$type: "social.colibri.beta.sync.defs#setPresence",
 			onlineState: "away",
@@ -105,6 +114,7 @@ describe("decodeFrame server shapes", () => {
 		const decoded = decodeFrame(
 			JSON.stringify({ $type: "social.colibri.beta.sync.defs#ack" }),
 		);
+
 		expect(decoded).toEqual({ $type: "social.colibri.beta.sync.defs#ack" });
 	});
 
@@ -116,6 +126,7 @@ describe("decodeFrame server shapes", () => {
 				message: "slow down",
 			}),
 		);
+
 		expect(decoded).toEqual({
 			$type: "social.colibri.beta.sync.defs#error",
 			error: "RateLimited",
@@ -131,6 +142,7 @@ describe("decodeFrame server shapes", () => {
 				channels: [CHANNEL],
 			}),
 		);
+
 		expect(decoded).toEqual({
 			$type: "social.colibri.beta.sync.defs#subscribed",
 			communities: [DID],
@@ -147,6 +159,7 @@ describe("decodeFrame server shapes", () => {
 				subject: { did: DID, rkey: "abc123" },
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "delete", channel: CHANNEL });
 	});
 
@@ -161,6 +174,7 @@ describe("decodeFrame server shapes", () => {
 				actor: DID,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "create", emoji: "🎉" });
 	});
 
@@ -173,6 +187,7 @@ describe("decodeFrame server shapes", () => {
 				space: CHANNEL,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "delete", community: DID });
 	});
 
@@ -185,6 +200,7 @@ describe("decodeFrame server shapes", () => {
 				rkey: "abc123",
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "delete", rkey: "abc123" });
 	});
 
@@ -197,6 +213,7 @@ describe("decodeFrame server shapes", () => {
 				rkey: "abc123",
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "delete", rkey: "abc123" });
 	});
 
@@ -209,6 +226,7 @@ describe("decodeFrame server shapes", () => {
 				subject: DID,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "leave", subject: DID });
 	});
 
@@ -220,6 +238,7 @@ describe("decodeFrame server shapes", () => {
 				community: DID,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "delete", community: DID });
 	});
 
@@ -232,6 +251,7 @@ describe("decodeFrame server shapes", () => {
 				subject: DID,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "approve", subject: DID });
 	});
 
@@ -244,6 +264,7 @@ describe("decodeFrame server shapes", () => {
 				code: "abc123",
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "create", code: "abc123" });
 	});
 
@@ -262,6 +283,7 @@ describe("decodeFrame server shapes", () => {
 				src: DID,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "create", val: "spam" });
 	});
 
@@ -285,6 +307,7 @@ describe("decodeFrame server shapes", () => {
 				},
 			}),
 		);
+
 		expect(decoded).toMatchObject({ community: DID });
 	});
 
@@ -308,6 +331,7 @@ describe("decodeFrame server shapes", () => {
 				},
 			}),
 		);
+
 		expect(decoded).toMatchObject({
 			$type: "social.colibri.beta.sync.defs#notificationEvent",
 		});
@@ -322,6 +346,7 @@ describe("decodeFrame server shapes", () => {
 				seenAt: DATETIME,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ unread: 3 });
 	});
 
@@ -333,6 +358,7 @@ describe("decodeFrame server shapes", () => {
 				cursors: [{ channel: "3lkchannel1", cursor: "3lkaaaaaaaaa7" }],
 			}),
 		);
+
 		expect(decoded).toMatchObject({
 			community: DID,
 			cursors: [{ channel: "3lkchannel1", cursor: "3lkaaaaaaaaa7" }],
@@ -359,6 +385,7 @@ describe("decodeFrame server shapes", () => {
 				presence: { onlineState: "online" },
 			}),
 		);
+
 		expect(decoded).toMatchObject({ did: DID });
 	});
 
@@ -374,6 +401,7 @@ describe("decodeFrame server shapes", () => {
 				},
 			}),
 		);
+
 		expect(decoded).toMatchObject({
 			preferences: { notificationLevel: "mentionsAndReplies" },
 		});
@@ -397,6 +425,7 @@ describe("decodeFrame server shapes", () => {
 				channel: CHANNEL,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ did: DID, channel: CHANNEL });
 	});
 
@@ -409,6 +438,7 @@ describe("decodeFrame server shapes", () => {
 				did: DID,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ event: "leave" });
 	});
 
@@ -421,6 +451,7 @@ describe("decodeFrame server shapes", () => {
 				total: 5,
 			}),
 		);
+
 		expect(decoded).toMatchObject({ step: "verifyingCredentials" });
 	});
 });
@@ -459,6 +490,7 @@ describe("decodeFrame rejection", () => {
 				unread: "three",
 			}),
 		);
+
 		expect(decoded).toBeNull();
 	});
 
@@ -469,6 +501,7 @@ describe("decodeFrame rejection", () => {
 				did: DID,
 			}),
 		);
+
 		expect(decoded).toBeNull();
 	});
 });
@@ -484,6 +517,7 @@ describe("progressStepLabel", () => {
 		expect(progressStepLabel("verifyingCredentials")).toBe(
 			"Verifying credentials",
 		);
+
 		expect(progressStepLabel("somethingBrandNew")).toBe("Working");
 	});
 
@@ -515,10 +549,12 @@ describe("frameIs", () => {
 		);
 
 		expect(frame).not.toBeNull();
+
 		if (!frame) return;
 
 		expect(frameIs(frame, "presenceEvent")).toBe(true);
 		expect(frameIs(frame, "memberEvent")).toBe(false);
+
 		if (frameIs(frame, "presenceEvent")) {
 			expect(frame.presence.onlineState).toBe("online");
 		}

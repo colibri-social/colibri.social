@@ -15,9 +15,9 @@
     "whats-new:preview": "node --experimental-strip-types scripts/collect-release-notes.ts preview",
     "typecheck:scripts": "tsc --build tsconfig.scripts.json",
     "knip": "knip",
-    "lint": "biome check .",
-    "lint:fix": "biome check . --write",
-    "format": "biome format . --write",
+    "lint": "biome check . && node --experimental-strip-types scripts/code-style.ts --check",
+    "lint:fix": "biome check . --write && node --experimental-strip-types scripts/code-style.ts",
+    "format": "node --experimental-strip-types scripts/code-style.ts",
     "biome": "biome",
     "ci:version": "node --experimental-strip-types scripts/collect-release-notes.ts collect && changeset version && node --experimental-strip-types scripts/collect-release-notes.ts finalize && pnpm install --lockfile-only --no-frozen-lockfile"
   },

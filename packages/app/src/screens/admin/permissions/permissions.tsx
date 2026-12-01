@@ -51,28 +51,40 @@ const INTRO: Record<PermissionTarget, string> = {
 		"Allow or deny permissions for a role or a single member in every channel of this category. Inherit keeps what the roles already set.",
 };
 
-const permissionsPage = (target: PermissionTarget): AdminPage =>
-	`${target}-permissions`;
+const permissionsPage = (target: PermissionTarget): AdminPage => {
+	return `${target}-permissions`;
+};
 
-const targetPage = (target: PermissionTarget): AdminPage =>
-	`${target}-audience`;
+const targetPage = (target: PermissionTarget): AdminPage => {
+	return `${target}-audience`;
+};
 
-const draftKey = (target: PermissionTarget, space: string, id: string) =>
-	adminDraftKey(`${target}-permissions`, space, id);
+const draftKey = (target: PermissionTarget, space: string, id: string) => {
+	return adminDraftKey(`${target}-permissions`, space, id);
+};
 
 export const providePermissionDraft = (
 	target: PermissionTarget,
 	space: string,
 	id: string,
 	draft: PermissionDraft,
-) => provideAdminDraft(draftKey(target, space, id), draft);
+) => {
+	return provideAdminDraft(draftKey(target, space, id), draft);
+};
 
 export const openPermissions = (
 	stack: ReturnType<typeof useStack>,
 	target: PermissionTarget,
 	space: string,
 	id: string,
-) => stack.push({ kind: "admin", space, page: permissionsPage(target), id });
+) => {
+	return stack.push({
+		kind: "admin",
+		space,
+		page: permissionsPage(target),
+		id,
+	});
+};
 
 const overrideKey = (target: { role?: string; member?: string }) => {
 	return target.role ? `role:${target.role}` : `member:${target.member}`;
@@ -81,6 +93,7 @@ const overrideKey = (target: { role?: string; member?: string }) => {
 const parseTargetId = (id: string | undefined) => {
 	const raw = id ?? "";
 	const split = raw.indexOf(TARGET_SEPARATOR);
+
 	if (split === -1) return { owner: raw, target: ADD };
 
 	return { owner: raw.slice(0, split), target: raw.slice(split + 1) };
@@ -91,6 +104,7 @@ const overrideValue = (
 	key: string,
 ): PermissionOverrideValue => {
 	const found = overrides.find((override) => overrideKey(override) === key);
+
 	if (!found) return EMPTY_PERMISSION_OVERRIDE;
 
 	return { allow: found.allow ?? [], deny: found.deny ?? [] };
@@ -104,9 +118,11 @@ const withValue = (
 	const index = overrides.findIndex(
 		(override) => overrideKey(override) === key,
 	);
+
 	const target = key.startsWith("role:")
 		? { role: key.slice("role:".length) }
 		: { member: key.slice("member:".length) as PermissionOverride["member"] };
+
 	const next = { ...target, allow: [...value.allow], deny: [...value.deny] };
 
 	if (index === -1) return [...overrides, next];
@@ -125,6 +141,7 @@ const withoutTarget = (
 
 const useDraft = (target: PermissionTarget, args: AdminArgs, owner: string) => {
 	const stack = useStack();
+
 	const draft = createMemo(() =>
 		adminDraft<PermissionDraft>(draftKey(target, args.space, owner)),
 	);
@@ -152,6 +169,7 @@ const entriesOf = (draft: PermissionDraft): PermissionOverrideEntry[] => {
 
 	const entries = [...shown].flatMap((key) => {
 		const target = draft.targets.resolve(key);
+
 		return target ? [{ target, value: overrideValue(overrides, key) }] : [];
 	});
 
@@ -165,19 +183,21 @@ const targetKey = (target: PermissionOverrideTarget) => {
 export const createPermissionsContract = (
 	id: string,
 	target: PermissionTarget,
-) =>
-	defineContract({
+) => {
+	return defineContract({
 		id,
 		model: (args: AdminArgs) => {
 			const owner = args.id ?? "";
 			const { stack, draft } = useDraft(target, args, owner);
-			const push = (suffix: string) =>
-				stack.push({
+
+			const push = (suffix: string) => {
+				return stack.push({
 					kind: "admin",
 					space: args.space,
 					page: targetPage(target),
 					id: `${owner}${TARGET_SEPARATOR}${suffix}`,
 				});
+			};
 
 			return {
 				title: TITLES[target],
@@ -185,6 +205,7 @@ export const createPermissionsContract = (
 				draft,
 				entries: () => {
 					const current = draft();
+
 					return current ? entriesOf(current) : [];
 				},
 				back: () => stack.pop(),
@@ -221,21 +242,32 @@ export const createPermissionsContract = (
 			)),
 		},
 	});
+};
 
-export const createAudienceContract = (id: string, target: PermissionTarget) =>
-	defineContract({
+export const createAudienceContract = (
+	id: string,
+	target: PermissionTarget,
+) => {
+	return defineContract({
 		id,
 		model: (args: AdminArgs) => {
 			const parsed = parseTargetId(args.id);
 			const { stack, draft } = useDraft(target, args, parsed.owner);
 			const adding = parsed.target === ADD;
-			const resolved = () => draft()?.targets.resolve(parsed.target);
+
+			const resolved = () => {
+				return draft()?.targets.resolve(parsed.target);
+			};
+
 			const isDefault = () => {
 				const current = resolved();
+
 				return current?.kind === "role" && current.isDefault === true;
 			};
+
 			const used = (key: string) => {
 				const current = draft();
+
 				if (!current) return true;
 				if (key === `role:${current.targets.defaultRole()}`) return true;
 
@@ -246,11 +278,13 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 
 			const pick = (key: string) => {
 				const current = draft();
+
 				if (!current || used(key)) return;
 
 				current.setOverrides(
 					withValue(current.overrides(), key, EMPTY_PERMISSION_OVERRIDE),
 				);
+
 				stack.replaceTop({
 					kind: "admin",
 					space: args.space,
@@ -268,6 +302,7 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 					if (adding) return "Add role or member";
 
 					const current = resolved();
+
 					return current
 						? permissionOverrideTargetName(current)
 						: TITLES[target];
@@ -275,6 +310,7 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 				value: () => overrideValue(draft()?.overrides() ?? [], parsed.target),
 				editable: () => {
 					const current = draft();
+
 					return (
 						!!current &&
 						!current.disabled() &&
@@ -283,6 +319,7 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 				},
 				change: (value: PermissionOverrideValue) => {
 					const current = draft();
+
 					if (!current) return;
 
 					current.setOverrides(
@@ -291,11 +328,13 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 				},
 				remove: () => {
 					const current = draft();
+
 					if (!current) return;
 
 					current.setOverrides(
 						withoutTarget(current.overrides(), parsed.target),
 					);
+
 					stack.pop();
 				},
 				canPickRole: (rkey: string) =>
@@ -305,10 +344,12 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 					!!draft()?.targets.canTarget(`member:${did}`),
 				pickRole: (ids: string[]) => {
 					const [rkey] = ids;
+
 					if (rkey) pick(`role:${rkey}`);
 				},
 				pickMember: (ids: string[]) => {
 					const [did] = ids;
+
 					if (did) pick(`member:${did}`);
 				},
 				back: () => stack.pop(),
@@ -368,6 +409,7 @@ export const createAudienceContract = (id: string, target: PermissionTarget) =>
 			)),
 		},
 	});
+};
 
 export const cleanOverrides = (
 	overrides: readonly PermissionOverride[],
@@ -392,12 +434,13 @@ export const sameOverrides = (
 	left: readonly PermissionOverride[],
 	right: readonly PermissionOverride[],
 ) => {
-	const canonical = (overrides: readonly PermissionOverride[]) =>
-		JSON.stringify(
+	const canonical = (overrides: readonly PermissionOverride[]) => {
+		return JSON.stringify(
 			cleanOverrides(overrides).sort((a, b) =>
 				overrideKey(a).localeCompare(overrideKey(b)),
 			),
 		);
+	};
 
 	return canonical(left) === canonical(right);
 };

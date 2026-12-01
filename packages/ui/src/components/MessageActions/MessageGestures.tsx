@@ -36,10 +36,12 @@ export const createMessageGestures = (
 		enabled: () => options().longPress ?? true,
 		shouldStart: (event) => {
 			const target = event.target as Element | null;
+
 			return !target?.closest?.(options().ignoreSelector ?? DEFAULT_IGNORE);
 		},
 		onMenu: (event) => {
 			if (event.type !== "contextmenu") haptics?.impact("medium");
+
 			options().onLongPress?.(event);
 		},
 	});
@@ -48,15 +50,21 @@ export const createMessageGestures = (
 		enabled: () => options().doubleTap ?? false,
 		onDoubleTap: (event) => {
 			const current = options();
+
 			current.onDoubleTap?.(event);
+
 			if ((current.doubleTapAction ?? "react") === "react") {
 				current.onReact?.(current.doubleTapEmoji ?? "👍");
+
 				return;
 			}
+
 			if (current.canEdit) {
 				current.onEdit?.();
+
 				return;
 			}
+
 			if (current.canReply ?? true) current.onReply?.();
 		},
 	});
@@ -70,11 +78,13 @@ export type MessageGesturesProps = MessageGestureOptions & {
 export const MessageGestures = (props: MessageGesturesProps) => {
 	const [local, options] = splitProps(props, ["class", "children"]);
 	const haptics = useHaptics();
+
 	const ripple = createRipple({
 		placement: "over",
 		ignore: RIPPLE_IGNORE,
 		disabled: () => !(options.longPress ?? true),
 	});
+
 	return (
 		<div
 			ref={(element) => {

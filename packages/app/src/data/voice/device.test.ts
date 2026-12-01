@@ -9,18 +9,25 @@ import {
 
 const TAURI_MACOS =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+
 const SAFARI_MACOS =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Safari/605.1.15";
+
 const IOS_WKWEBVIEW =
 	"Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+
 const CHROME_DESKTOP =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 const ANDROID_WEBVIEW =
 	"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36";
+
 const WEBKITGTK =
 	"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/8.0 Safari/605.1.15";
+
 const FIREFOX =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:133.0) Gecko/20100101 Firefox/133.0";
+
 const OLD_CHROME =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.113 Safari/537.36";
 
@@ -83,9 +90,9 @@ describe("supportsWebRtc", () => {
 	const original = Reflect.get(globalThis, "RTCPeerConnection");
 
 	afterEach(() => {
-		if (original === undefined)
+		if (original === undefined) {
 			Reflect.deleteProperty(globalThis, "RTCPeerConnection");
-		else Reflect.set(globalThis, "RTCPeerConnection", original);
+		} else Reflect.set(globalThis, "RTCPeerConnection", original);
 	});
 
 	it("is true when the engine exposes RTCPeerConnection", () => {

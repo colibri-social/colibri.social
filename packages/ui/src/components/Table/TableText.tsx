@@ -18,9 +18,13 @@ export const TableText = (props: TableTextProps) => {
 		"children",
 		"class",
 	]);
+
 	const [overflowing, setOverflowing] = createSignal(false);
-	const measure = (element: HTMLElement) =>
-		setOverflowing(element.scrollWidth > element.clientWidth + 1);
+
+	const measure = (element: HTMLElement) => {
+		return setOverflowing(element.scrollWidth > element.clientWidth + 1);
+	};
+
 	return (
 		<Tooltip placement="top" disabled={!overflowing() && !local.detail}>
 			<TooltipTrigger

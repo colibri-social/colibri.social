@@ -101,6 +101,7 @@ const sinkListeners = new Set<(force: boolean) => void>();
 
 export const setSoundEffectsSink = (deviceId: string | undefined) => {
 	effectsSink = deviceId || undefined;
+
 	for (const listener of sinkListeners) listener(false);
 };
 
@@ -108,13 +109,17 @@ export const refreshSoundEffectsSink = () => {
 	for (const listener of sinkListeners) listener(true);
 };
 
-export const soundEffectsSink = () => effectsSink;
+export const soundEffectsSink = () => {
+	return effectsSink;
+};
 
 const nativeSoundBridge = (): NativeSoundBridge | undefined => {
 	if (typeof window === "undefined") return undefined;
+
 	const bridge = (
 		window as unknown as { __colibriCall?: Partial<NativeSoundBridge> }
 	).__colibriCall;
+
 	return bridge?.playSound && bridge.hasSound && bridge.storeSound
 		? (bridge as NativeSoundBridge)
 		: undefined;
@@ -124,18 +129,23 @@ const toBase64 = (data: ArrayBuffer) => {
 	const bytes = new Uint8Array(data);
 	let binary = "";
 	const chunk = 0x8000;
+
 	for (let index = 0; index < bytes.length; index += chunk) {
 		binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
 	}
+
 	return btoa(binary);
 };
 
-const fileName = (url: string) =>
-	url
-		.split("/")
-		.pop()
-		?.split("?")[0]
-		?.replace(/\.[^.]+$/, "") ?? url;
+const fileName = (url: string) => {
+	return (
+		url
+			.split("/")
+			.pop()
+			?.split("?")[0]
+			?.replace(/\.[^.]+$/, "") ?? url
+	);
+};
 
 export const createNativeSoundPlayer = <
 	Sound extends GroupedSound = VoiceSound,
@@ -144,33 +154,46 @@ export const createNativeSoundPlayer = <
 	sounds: Record<Sound, string> = VOICE_SOUNDS as Record<Sound, string>,
 ): SoundPlayer<Sound> => {
 	const stored = new Map<Sound, Promise<string | undefined>>();
+
 	const ensure = (sound: Sound) => {
 		const cached = stored.get(sound);
+
 		if (cached) return cached;
+
 		const name = fileName(sounds[sound]);
+
 		const pending = bridge.hasSound(name)
 			? Promise.resolve(name)
 			: fetch(sounds[sound])
 					.then((response) => {
 						if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
 						return response.arrayBuffer();
 					})
 					.then((data) => {
 						bridge.storeSound(name, toBase64(data));
+
 						return name;
 					})
 					.catch(() => {
 						stored.delete(sound);
+
 						return undefined;
 					});
+
 		stored.set(sound, pending);
+
 		return pending;
 	};
+
 	return (sound, volume) => {
 		if (gainFor(sound, volume) <= 0) return;
+
 		void ensure(sound).then((name) => {
 			const gain = gainFor(sound, volume);
+
 			if (!name || gain <= 0) return;
+
 			if (bridge.playSoundAt) bridge.playSoundAt(name, gain);
 			else bridge.playSound(name);
 		});
@@ -181,7 +204,9 @@ export const createSoundPlayer = <Sound extends GroupedSound>(
 	sounds: Record<Sound, string>,
 ): SoundPlayer<Sound> => {
 	const native = nativeSoundBridge();
+
 	if (native) return createNativeSoundPlayer(native, sounds);
+
 	let context: AudioContext | undefined;
 	let unlockBound = false;
 	let routing: Promise<void> = Promise.resolve();
@@ -208,19 +233,25 @@ export const createSoundPlayer = <Sound extends GroupedSound>(
 	const ensureContext = () => {
 		if (context) return context;
 		if (typeof AudioContext === "undefined") return undefined;
+
 		const created = new AudioContext({ latencyHint: "interactive" });
+
 		context = created;
 		route(created, true);
 		sinkListeners.add((force) => route(created, force));
+
 		return created;
 	};
 
 	const bindUnlock = (ctx: AudioContext) => {
 		if (unlockBound || typeof window === "undefined") return;
+
 		unlockBound = true;
+
 		const unlock = () => {
 			if (ctx.state !== "running") void ctx.resume().catch(() => {});
 		};
+
 		for (const name of UNLOCK_EVENTS) {
 			window.addEventListener(name, unlock, { capture: true, passive: true });
 		}
@@ -228,26 +259,36 @@ export const createSoundPlayer = <Sound extends GroupedSound>(
 
 	const load = (ctx: AudioContext, sound: Sound) => {
 		const cached = buffers.get(sound);
+
 		if (cached) return cached;
+
 		const pending = fetch(sounds[sound])
 			.then((response) => {
 				if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
 				return response.arrayBuffer();
 			})
 			.then((data) => ctx.decodeAudioData(data))
 			.catch(() => {
 				buffers.delete(sound);
+
 				return undefined;
 			});
+
 		buffers.set(sound, pending);
+
 		return pending;
 	};
 
 	return (sound, volume) => {
 		if (gainFor(sound, volume) <= 0) return;
+
 		const ctx = ensureContext();
+
 		if (!ctx) return;
+
 		bindUnlock(ctx);
+
 		void (async () => {
 			const resumed =
 				ctx.state === "running" ||
@@ -255,23 +296,34 @@ export const createSoundPlayer = <Sound extends GroupedSound>(
 					() => (ctx.state as AudioContextState) === "running",
 					() => false,
 				));
+
 			const buffer = await load(ctx, sound);
+
 			await routing;
+
 			const gain = gainFor(sound, volume);
+
 			if (!buffer || !resumed || gain <= 0) return;
+
 			const source = ctx.createBufferSource();
+
 			source.buffer = buffer;
+
 			const output = ctx.createGain();
+
 			output.gain.value = gain;
 			source.connect(output);
 			output.connect(ctx.destination);
+
 			source.addEventListener("ended", () => output.disconnect(), {
 				once: true,
 			});
+
 			source.start();
 		})();
 	};
 };
 
-export const createVoiceSoundPlayer = (): VoiceSoundPlayer =>
-	createSoundPlayer(VOICE_SOUNDS);
+export const createVoiceSoundPlayer = (): VoiceSoundPlayer => {
+	return createSoundPlayer(VOICE_SOUNDS);
+};

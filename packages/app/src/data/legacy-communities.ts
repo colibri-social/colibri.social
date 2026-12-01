@@ -14,18 +14,29 @@ const log = createLogger("legacy-communities");
 
 const LEGACY_POLL_MS = 15_000;
 
-export const isLegacyBlocked = (community: LegacyCommunityView) =>
-	community.state === "blocked";
+export const isLegacyBlocked = (community: LegacyCommunityView) => {
+	return community.state === "blocked";
+};
 
-export const isLegacyMigrating = (community: LegacyCommunityView) =>
-	community.state === "migrating";
+export const isLegacyMigrating = (community: LegacyCommunityView) => {
+	return community.state === "migrating";
+};
+
+export const visibleLegacyCommunities = (
+	list: readonly LegacyCommunityView[],
+	dismissed: readonly string[],
+) => {
+	const hidden = new Set(dismissed);
+
+	return list.filter((entry) => !hidden.has(entry.did));
+};
 
 export const createLegacyCommunities = (input: {
 	source: DataSource;
 	onMigrated: (community: Did) => Promise<void>;
 	pollMs?: number;
-}) =>
-	createRoot((dispose) => {
+}) => {
+	return createRoot((dispose) => {
 		const { source } = input;
 		const [list, setList] = createSignal<LegacyCommunityView[]>();
 		const [loading, setLoading] = createSignal(true);
@@ -43,14 +54,19 @@ export const createLegacyCommunities = (input: {
 		const refresh = async () => {
 			const current = ++generation;
 			const before = list() ?? [];
+
 			try {
 				const next = await source.listLegacyCommunities();
+
 				if (current !== generation) return;
+
 				const present = new Set(next.map((entry) => entry.did));
+
 				batch(() => {
 					setList(next);
 					setLoading(false);
 				});
+
 				for (const entry of before) {
 					if (isLegacyMigrating(entry) && !present.has(entry.did)) {
 						finished(entry.did);
@@ -58,7 +74,9 @@ export const createLegacyCommunities = (input: {
 				}
 			} catch (thrown) {
 				if (current !== generation) return;
+
 				setLoading(false);
+
 				log.warn("legacy communities failed to load", {
 					code: classifyThrown(thrown, {
 						method: "social.colibri.beta.community.listMigratable",
@@ -72,11 +90,15 @@ export const createLegacyCommunities = (input: {
 			change: (entry: LegacyCommunityView) => LegacyCommunityView | undefined,
 		) => {
 			const current = list();
+
 			if (!current) return;
+
 			setList(
 				current.flatMap((entry) => {
 					if (entry.did !== did) return [entry];
+
 					const next = change(entry);
+
 					return next ? [next] : [];
 				}),
 			);
@@ -84,14 +106,20 @@ export const createLegacyCommunities = (input: {
 
 		const unsubscribe = source.subscribe((event) => {
 			if (event.$type !== "communityProgressEvent" || !event.community) return;
+
 			const did = event.community;
+
 			if (!list()?.some((entry) => entry.did === did)) return;
+
 			if (event.step === "done") {
 				patch(did, () => undefined);
 				finished(did);
+
 				return;
 			}
+
 			const failed = event.step === "failed";
+
 			patch(did, (entry) => ({
 				...entry,
 				state: failed ? "migratable" : "migrating",
@@ -107,31 +135,36 @@ export const createLegacyCommunities = (input: {
 		const anyMigrating = createMemo(
 			() => list()?.some(isLegacyMigrating) ?? false,
 		);
+
 		createEffect(() => {
 			if (!anyMigrating()) return;
+
 			const timer = setInterval(
 				() => void refresh(),
 				input.pollMs ?? LEGACY_POLL_MS,
 			);
+
 			onCleanup(() => clearInterval(timer));
 		});
 
-		const dismissed = () =>
-			source.preferences.client().dismissedLegacyCommunities;
+		const dismissed = () => {
+			return source.preferences.client().dismissedLegacyCommunities;
+		};
 
 		const visible = createMemo(() => {
-			const hidden = new Set(dismissed());
-			return (list() ?? []).filter(
-				(entry) => !(isLegacyBlocked(entry) && hidden.has(entry.did)),
-			);
+			return visibleLegacyCommunities(list() ?? [], dismissed());
 		});
 
-		const byDid = (did: string) => visible().find((entry) => entry.did === did);
+		const byDid = (did: string) => {
+			return visible().find((entry) => entry.did === did);
+		};
 
 		const migrate = async (did: Did) => {
 			setStarting(did);
+
 			try {
 				const started = await source.migrateLegacyCommunity(did);
+
 				patch(did, (entry) => ({
 					...entry,
 					...started,
@@ -145,7 +178,9 @@ export const createLegacyCommunities = (input: {
 
 		const dismiss = (did: Did) => {
 			const current = dismissed();
+
 			if (current.includes(did)) return Promise.resolve(true);
+
 			return source.preferences.setClient({
 				dismissedLegacyCommunities: [...current, did],
 			});
@@ -167,11 +202,14 @@ export const createLegacyCommunities = (input: {
 			},
 		};
 	});
+};
 
 const startingProgress = (
 	entry: LegacyCommunityView,
-): MigrationProgressView => ({
-	step: "readingLegacyRepo",
-	completed: entry.progress?.completed ?? 0,
-	total: entry.progress?.total ?? 11,
-});
+): MigrationProgressView => {
+	return {
+		step: "readingLegacyRepo",
+		completed: entry.progress?.completed ?? 0,
+		total: entry.progress?.total ?? 11,
+	};
+};

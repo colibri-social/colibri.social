@@ -4,28 +4,31 @@ import { authorGroupKey, toChatMessage } from "./types";
 
 const BRIDGE = "did:plc:matrixbridge";
 
-const bridged = (remoteId: string): ProfileView => ({
-	did: BRIDGE,
-	handle: "matrix.bridge.colibri.social",
-	displayName: remoteId,
-	isBot: false,
-	syncBluesky: false,
-	bridge: { registration: "3lbridgereg22", platform: "matrix", remoteId },
-});
+const bridged = (remoteId: string): ProfileView => {
+	return {
+		did: BRIDGE,
+		handle: "matrix.bridge.colibri.social",
+		displayName: remoteId,
+		isBot: false,
+		syncBluesky: false,
+		bridge: { registration: "3lbridgereg22", platform: "matrix", remoteId },
+	};
+};
 
 const view = (
 	rkey: string,
 	author: ProfileView,
 	createdAt: string,
-): MessageView =>
-	({
+): MessageView => {
+	return {
 		uri: `at://${author.did}/social.colibri.beta.message/${rkey}`,
 		rkey,
 		author,
 		text: rkey,
 		createdAt,
 		labels: [],
-	}) as unknown as MessageView;
+	} as unknown as MessageView;
+};
 
 describe("authorGroupKey", () => {
 	it("uses the DID for a Colibri account", () => {
@@ -52,12 +55,15 @@ describe("toChatMessage", () => {
 				view("c", bridged("@june:matrix.org"), "2026-10-18T09:02:00.000Z"),
 			),
 		];
+
 		expect(messages.map((message) => message.author)).toEqual([
 			BRIDGE,
 			BRIDGE,
 			BRIDGE,
 		]);
+
 		const [max, june, juneAgain] = messages.map((message) => message.groupKey);
+
 		expect(max).not.toBe(june);
 		expect(june).toBe(juneAgain);
 	});

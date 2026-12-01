@@ -15,8 +15,9 @@ import { ColibriError } from "./error.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const offline = (value: boolean) =>
-	vi.stubGlobal("navigator", { onLine: !value });
+const offline = (value: boolean) => {
+	return vi.stubGlobal("navigator", { onLine: !value });
+};
 
 describe("readEnvelope", () => {
 	it("reads the atproto error envelope", () => {
@@ -47,6 +48,7 @@ describe("classifyResponse", () => {
 			status: 400,
 			body: '{"error":"NotEnabled","message":"off"}',
 		});
+
 		expect(err.code).toBe("NotEnabled");
 		expect(err.serverMessage).toBe("off");
 	});
@@ -56,6 +58,7 @@ describe("classifyResponse", () => {
 			status: 401,
 			body: '{"error":"ExpiredToken","message":"Token has expired"}',
 		});
+
 		expect(err.code).toBe("ExpiredToken");
 		expect(err.context.unknownCode).toBeUndefined();
 	});
@@ -65,6 +68,7 @@ describe("classifyResponse", () => {
 			status: 403,
 			body: '{"error":"SomethingNew"}',
 		});
+
 		expect(err.code).toBe("Forbidden");
 		expect(err.context.unknownCode).toBe("SomethingNew");
 	});
@@ -79,6 +83,7 @@ describe("classifyResponse", () => {
 				body: JSON.stringify({ error: "InvalidRequest", message }),
 				method: "social.colibri.beta.actor.getProfile",
 			});
+
 			expect(err.code).toBe("Unreachable");
 			expect(err.domain).toBe("transport");
 			expect(err.retryable).toBe(true);
@@ -96,6 +101,7 @@ describe("classifyResponse", () => {
 			}),
 			method: "com.atproto.space.createRecord",
 		});
+
 		expect(err.code).toBe("SpacesUnsupported");
 		expect(err.context.unknownCode).toBeUndefined();
 	});
@@ -108,6 +114,7 @@ describe("classifyResponse", () => {
 				message: "No service configured for com.example.thing",
 			}),
 		});
+
 		expect(err.code).toBe("InvalidRequest");
 	});
 
@@ -116,6 +123,7 @@ describe("classifyResponse", () => {
 			status: 400,
 			body: '{"error":"InvalidRequest","message":"did and cid are required"}',
 		});
+
 		expect(err.code).toBe("InvalidRequest");
 		expect(err.domain).toBe("appview");
 		expect(err.retryable).toBe(false);
@@ -125,13 +133,17 @@ describe("classifyResponse", () => {
 		expect(classifyResponse({ status: 401, body: "" }).code).toBe(
 			"AuthRequired",
 		);
+
 		expect(classifyResponse({ status: 404, body: "" }).code).toBe("NotFound");
+
 		expect(classifyResponse({ status: 429, body: "" }).code).toBe(
 			"RateLimited",
 		);
+
 		expect(classifyResponse({ status: 500, body: "" }).code).toBe(
 			"InternalError",
 		);
+
 		expect(classifyResponse({ status: 502, body: "" }).code).toBe(
 			"UpstreamFailure",
 		);
@@ -153,6 +165,7 @@ describe("classifyResponse", () => {
 			body: "",
 			method: "social.colibri.community.getData",
 		});
+
 		expect(err.method).toBe("social.colibri.community.getData");
 	});
 });
@@ -164,6 +177,7 @@ describe("parseRetryAfterMs", () => {
 
 	it("reads an HTTP date", () => {
 		const now = Date.parse("2026-01-01T00:00:00Z");
+
 		expect(parseRetryAfterMs("Thu, 01 Jan 2026 00:00:10 GMT", now)).toBe(
 			10_000,
 		);
@@ -171,6 +185,7 @@ describe("parseRetryAfterMs", () => {
 
 	it("never returns a negative delay for a past date", () => {
 		const now = Date.parse("2026-01-01T00:00:30Z");
+
 		expect(parseRetryAfterMs("Thu, 01 Jan 2026 00:00:10 GMT", now)).toBe(0);
 	});
 
@@ -185,6 +200,7 @@ describe("parseFieldProblems", () => {
 	it("extracts field messages from an AppView validation failure", () => {
 		const message =
 			'Failed to validate: [{"path":["name"],"message":"Required"},{"path":["description"],"message":"Too long"}]';
+
 		expect(parseFieldProblems(message)).toEqual([
 			{ field: "name", message: "Required" },
 			{ field: "description", message: "Too long" },
@@ -207,11 +223,13 @@ describe("parseFieldProblems", () => {
 describe("classifyThrown", () => {
 	it("passes a ColibriError through untouched", () => {
 		const original = new ColibriError({ code: "Forbidden" });
+
 		expect(classifyThrown(original)).toBe(original);
 	});
 
 	it("reports offline before anything else", () => {
 		offline(true);
+
 		expect(classifyThrown(new TypeError("Failed to fetch")).code).toBe(
 			"Offline",
 		);
@@ -219,6 +237,7 @@ describe("classifyThrown", () => {
 
 	it("treats a bare fetch TypeError as a dropped connection", () => {
 		offline(false);
+
 		expect(classifyThrown(new TypeError("Failed to fetch")).code).toBe(
 			"NetworkFailed",
 		);
@@ -226,16 +245,20 @@ describe("classifyThrown", () => {
 
 	it("keeps the cause's meaning when the transport wrapper hides it", () => {
 		offline(false);
+
 		const wrap = (cause: unknown) => {
 			const err = new Error("wrapped");
+
 			err.name = "TransportFailure";
 			(err as { cause?: unknown }).cause = cause;
+
 			return err;
 		};
 
 		expect(classifyThrown(wrap(new TypeError("Failed to fetch"))).code).toBe(
 			"NetworkFailed",
 		);
+
 		expect(
 			classifyThrown(wrap(new DOMException("timed out", "TimeoutError"))).code,
 		).toBe("Timeout");
@@ -243,7 +266,9 @@ describe("classifyThrown", () => {
 
 	it("does not mistake a wrapped connection failure for an expired token", () => {
 		offline(false);
+
 		const err = new Error("Failed to fetch");
+
 		err.name = "TransportFailure";
 		(err as { cause?: unknown }).cause = new TypeError("Failed to fetch");
 
@@ -252,40 +277,53 @@ describe("classifyThrown", () => {
 
 	it("recognises a stalled local storage", () => {
 		offline(false);
+
 		const err = new Error("IndexedDB unavailable");
+
 		expect(classifyThrown(err).code).toBe("StorageStalled");
 	});
 
 	it("treats a lost IndexedDB connection as storage, not an ended session", () => {
 		offline(false);
+
 		const cause = new Error(
 			"Connection to Indexed Database server lost. Refresh the page to try again",
 		);
+
 		cause.name = "UnknownError";
+
 		const err = new Error("IndexedDB unavailable: connection lost", { cause });
+
 		err.name = "DBUnavailableError";
 
 		const classified = classifyThrown(err);
+
 		expect(classified.code).toBe("StorageStalled");
 		expect(classified.needsReauth).toBe(false);
 	});
 
 	it("names a blocked microphone permission", () => {
 		offline(false);
+
 		const err = new DOMException("Permission denied", "NotAllowedError");
+
 		expect(classifyThrown(err).code).toBe("DevicePermissionDenied");
 	});
 
 	it("names a constraint the input device cannot satisfy", () => {
 		offline(false);
+
 		const err = new Error("deviceId not satisfiable");
+
 		err.name = "OverconstrainedError";
 		expect(classifyThrown(err).code).toBe("DeviceUnavailable");
 	});
 
 	it("names a refused token refresh instead of calling it unexpected", () => {
 		offline(false);
+
 		const err = new Error("token refresh failed");
+
 		err.name = "TokenRefreshError";
 		expect(classifyThrown(err).code).toBe("ExpiredToken");
 		expect(classifyThrown(err).needsReauth).toBe(true);
@@ -293,9 +331,11 @@ describe("classifyThrown", () => {
 
 	it("keeps a token refresh that failed on the network retryable", () => {
 		offline(false);
+
 		const err = new Error("token refresh failed", {
 			cause: new TypeError("Failed to fetch"),
 		});
+
 		err.name = "TokenRefreshError";
 		expect(classifyThrown(err).code).toBe("NetworkFailed");
 		expect(classifyThrown(err).needsReauth).toBe(false);
@@ -303,9 +343,11 @@ describe("classifyThrown", () => {
 
 	it("reads an unreachable server behind a token refresh failure", () => {
 		offline(false);
+
 		const err = new Error("token refresh failed", {
 			cause: new ColibriError({ code: "Unreachable" }),
 		});
+
 		err.name = "TokenRefreshError";
 		expect(classifyThrown(err).code).toBe("Unreachable");
 	});
@@ -331,7 +373,9 @@ describe("classifyThrown", () => {
 
 	it("names a revoked session", () => {
 		offline(false);
+
 		const err = new Error("session revoked");
+
 		err.name = "TokenRevokedError";
 		expect(classifyThrown(err).code).toBe("InvalidToken");
 	});
@@ -343,6 +387,7 @@ describe("classifyThrown", () => {
 		"No refresh token available",
 	])("names a dead session that never set a name: %s", (message) => {
 		offline(false);
+
 		const err = Object.assign(new Error(message), { sub: "did:plc:abc" });
 
 		expect(err.name).toBe("Error");
@@ -352,10 +397,12 @@ describe("classifyThrown", () => {
 
 	it("sees a nameless session error behind a wrapper", () => {
 		offline(false);
+
 		const cause = Object.assign(
 			new Error("The session was deleted by another process"),
 			{ sub: "did:plc:abc" },
 		);
+
 		const wrapped = new Error("request failed", { cause });
 
 		expect(classifyThrown(wrapped).code).toBe("InvalidToken");
@@ -363,6 +410,7 @@ describe("classifyThrown", () => {
 
 	it("does not mistake an unrelated error carrying a sub field", () => {
 		offline(false);
+
 		const err = Object.assign(new Error("boom"), { sub: "not-a-did" });
 
 		expect(classifyThrown(err).code).toBe("Unexpected");
@@ -370,12 +418,16 @@ describe("classifyThrown", () => {
 
 	it("sees the token failure an XRPCError wrapper hides behind its status", () => {
 		offline(false);
+
 		const cause = new Error("The session was deleted by another process");
+
 		cause.name = "TokenRefreshError";
+
 		const wrapped = Object.assign(
 			new Error("The session was deleted by another process", { cause }),
 			{ status: 1 },
 		);
+
 		expect(classifyThrown(wrapped).code).toBe("ExpiredToken");
 	});
 
@@ -383,20 +435,26 @@ describe("classifyThrown", () => {
 		1, 2,
 	])("ignores a status of %i, which is no HTTP status", (status) => {
 		offline(false);
+
 		const err = Object.assign(new Error("network issue"), { status });
+
 		expect(classifyThrown(err).code).toBe("Unexpected");
 	});
 
 	it("still reports offline over a token failure", () => {
 		offline(true);
+
 		const err = new Error("token refresh failed");
+
 		err.name = "TokenRefreshError";
 		expect(classifyThrown(err).code).toBe("Offline");
 	});
 
 	it("uses a status carried on the thrown value", () => {
 		offline(false);
+
 		const err = Object.assign(new Error("nope"), { status: 403 });
+
 		expect(classifyThrown(err).code).toBe("Forbidden");
 	});
 
@@ -408,9 +466,11 @@ describe("classifyThrown", () => {
 
 	it("sees through a wrapper that hides a fetch failure in cause", () => {
 		offline(false);
+
 		const wrapped = new Error("Failed to fetch (pds.example.com)", {
 			cause: new TypeError("Failed to fetch"),
 		});
+
 		wrapped.name = "FetchRequestError";
 
 		const classified = classifyThrown(wrapped);
@@ -421,7 +481,9 @@ describe("classifyThrown", () => {
 
 	it("sees through a wrapper that hides an abort in cause", () => {
 		offline(false);
+
 		const abort = new Error("aborted");
+
 		abort.name = "AbortError";
 
 		expect(classifyThrown(new Error("wrapped", { cause: abort })).code).toBe(
@@ -431,6 +493,7 @@ describe("classifyThrown", () => {
 
 	it("prefers a status on the wrapper over a cause shape", () => {
 		offline(false);
+
 		const wrapped = Object.assign(
 			new Error("nope", { cause: new TypeError() }),
 			{
@@ -443,7 +506,9 @@ describe("classifyThrown", () => {
 
 	it("survives a cause that points back at itself", () => {
 		offline(false);
+
 		const looped: { message: string; cause?: unknown } = { message: "loop" };
+
 		looped.cause = looped;
 
 		expect(classifyThrown(looped).code).toBe("Unexpected");
@@ -451,6 +516,7 @@ describe("classifyThrown", () => {
 
 	it("treats a cross-realm TypeError as a dropped connection", () => {
 		offline(false);
+
 		const foreign = { name: "TypeError", message: "Failed to fetch" };
 
 		expect(classifyThrown(foreign).code).toBe("NetworkFailed");
@@ -458,6 +524,7 @@ describe("classifyThrown", () => {
 
 	it("keeps a programming TypeError apart from a dropped connection", () => {
 		offline(false);
+
 		for (const message of [
 			"Cannot read properties of undefined (reading 'did')",
 			'can\'t access property "did", session is undefined',
@@ -467,6 +534,7 @@ describe("classifyThrown", () => {
 		]) {
 			expect(classifyThrown(new TypeError(message)).code).toBe("Unexpected");
 		}
+
 		expect(
 			isConnectivityError(new TypeError("Cannot read properties of null")),
 		).toBe(false);
@@ -474,6 +542,7 @@ describe("classifyThrown", () => {
 
 	it("still treats a fetch TypeError from any engine as a dropped connection", () => {
 		offline(false);
+
 		for (const message of [
 			"Failed to fetch",
 			"NetworkError when attempting to fetch resource.",
@@ -499,6 +568,7 @@ describe("isConnectivityError", () => {
 		const wrapped = new Error("Failed to fetch (pds.example.com)", {
 			cause: new TypeError("Failed to fetch"),
 		});
+
 		wrapped.name = "FetchRequestError";
 
 		expect(isConnectivityError(wrapped)).toBe(true);
@@ -528,6 +598,7 @@ describe("statusOf", () => {
 describe("isStorageFailure", () => {
 	it("matches the storage error names the OAuth client throws", () => {
 		const named = new Error("nope");
+
 		named.name = "DBUnavailableError";
 		expect(isStorageFailure(named)).toBe(true);
 	});
@@ -539,6 +610,7 @@ describe("isStorageFailure", () => {
 	it("matches the WebKit quota and unknown storage errors", () => {
 		for (const name of ["QuotaExceededError", "UnknownError"]) {
 			const named = new Error("nope");
+
 			named.name = name;
 			expect(isStorageFailure(named)).toBe(true);
 		}
@@ -546,7 +618,9 @@ describe("isStorageFailure", () => {
 
 	it("matches a storage failure wrapped in another error", () => {
 		const cause = new Error("nope");
+
 		cause.name = "DBUnavailableError";
+
 		expect(isStorageFailure(new Error("authorize failed", { cause }))).toBe(
 			true,
 		);
@@ -558,6 +632,7 @@ describe("isStorageFailure", () => {
 
 	it("does not match a media error that is not about storage", () => {
 		const named = new Error("nope");
+
 		named.name = "InvalidStateError";
 		expect(isStorageFailure(named)).toBe(false);
 	});
@@ -571,6 +646,7 @@ describe("retryability", () => {
 
 	it("gives up on a permission failure when online", () => {
 		offline(false);
+
 		expect(retryability(new ColibriError({ code: "Forbidden" }))).toBe(
 			"terminal",
 		);
@@ -578,6 +654,7 @@ describe("retryability", () => {
 
 	it("retries a rate limit when online", () => {
 		offline(false);
+
 		expect(retryability(new ColibriError({ code: "RateLimited" }))).toBe(
 			"retry",
 		);

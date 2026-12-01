@@ -18,24 +18,27 @@ const EDGES: { direction: ResizeDirection; class: string }[] = [
 	},
 ];
 
-export const ResizeEdges = () => (
-	<div
-		data-resize-edges=""
-		aria-hidden="true"
-		class="pointer-events-none fixed inset-0 z-[86]"
-	>
-		<For each={EDGES}>
-			{(edge) => (
-				<div
-					data-resize-edge={edge.direction}
-					class={`pointer-events-auto absolute ${edge.class}`}
-					onPointerDown={(event) => {
-						if (event.button !== 0) return;
-						event.preventDefault();
-						void nativeWindow.startResizeDragging(edge.direction);
-					}}
-				/>
-			)}
-		</For>
-	</div>
-);
+export const ResizeEdges = () => {
+	return (
+		<div
+			data-resize-edges=""
+			aria-hidden="true"
+			class="pointer-events-none fixed inset-0 z-[86]"
+		>
+			<For each={EDGES}>
+				{(edge) => (
+					<div
+						data-resize-edge={edge.direction}
+						class={`pointer-events-auto absolute ${edge.class}`}
+						onPointerDown={(event) => {
+							if (event.button !== 0) return;
+
+							event.preventDefault();
+							void nativeWindow.startResizeDragging(edge.direction);
+						}}
+					/>
+				)}
+			</For>
+		</div>
+	);
+};

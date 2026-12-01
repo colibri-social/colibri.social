@@ -19,6 +19,7 @@ const element = (): BoostableElement & { playing: boolean } => {
 			el.playing = false;
 		},
 	};
+
 	return el;
 };
 
@@ -26,6 +27,7 @@ const fakeContext = () => {
 	const boosted = { id: "boosted" } as unknown as MediaStream;
 	const gain = { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
 	const source = { connect: vi.fn(), disconnect: vi.fn() };
+
 	const context: BoostAudioContext = {
 		state: "suspended",
 		createMediaStreamSource: vi.fn(() => source),
@@ -37,6 +39,7 @@ const fakeContext = () => {
 		})),
 		resume: vi.fn(async () => {}),
 	};
+
 	return { context, gain, source, boosted };
 };
 
@@ -46,12 +49,14 @@ describe("createAudioBoost", () => {
 	it("uses the element volume up to 100%", () => {
 		const el = element();
 		const context = vi.fn(() => fakeContext().context);
+
 		const boost = createAudioBoost({
 			el,
 			stream,
 			context,
 			createHolder: element,
 		});
+
 		boost.apply(0.4);
 		expect(el.volume).toBe(0.4);
 		expect(context).not.toHaveBeenCalled();
@@ -59,19 +64,25 @@ describe("createAudioBoost", () => {
 
 	it("routes through a gain node above 100% and back again", () => {
 		const el = element();
+
 		el.srcObject = stream;
+
 		const fake = fakeContext();
 		const holders: ReturnType<typeof element>[] = [];
+
 		const boost = createAudioBoost({
 			el,
 			stream,
 			context: () => fake.context,
 			createHolder: () => {
 				const holder = element();
+
 				holders.push(holder);
+
 				return holder;
 			},
 		});
+
 		boost.apply(1.5);
 		expect(el.volume).toBe(1);
 		expect(fake.gain.gain.value).toBe(1.5);
@@ -91,12 +102,14 @@ describe("createAudioBoost", () => {
 
 	it("caps at 100% where Web Audio is missing", () => {
 		const el = element();
+
 		const boost = createAudioBoost({
 			el,
 			stream,
 			context: () => undefined,
 			createHolder: element,
 		});
+
 		boost.apply(2);
 		expect(el.volume).toBe(1);
 	});
@@ -104,12 +117,14 @@ describe("createAudioBoost", () => {
 	it("tears the graph down on dispose", () => {
 		const el = element();
 		const fake = fakeContext();
+
 		const boost = createAudioBoost({
 			el,
 			stream,
 			context: () => fake.context,
 			createHolder: element,
 		});
+
 		boost.apply(2);
 		boost.dispose();
 		expect(fake.gain.disconnect).toHaveBeenCalled();

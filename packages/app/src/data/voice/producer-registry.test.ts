@@ -5,8 +5,10 @@ type Owner = { did: string };
 
 const withProducers = () => {
 	const registry = createProducerRegistry<Owner>();
+
 	registry.track("p1", { did: "did:plc:alice" });
 	registry.track("p2", { did: "did:plc:bob" });
+
 	return registry;
 };
 
@@ -44,6 +46,7 @@ describe("producer registry", () => {
 
 	it("drops every producer of a peer that left", () => {
 		const registry = withProducers();
+
 		registry.queue("p1");
 		registry.queue("p2");
 
@@ -56,6 +59,7 @@ describe("producer registry", () => {
 
 	it("empties on clear", () => {
 		const registry = withProducers();
+
 		registry.queue("p1");
 
 		registry.clear();

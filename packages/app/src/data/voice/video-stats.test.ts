@@ -9,11 +9,12 @@ import {
 	withTransportStats,
 } from "./video-stats";
 
-const report = (stats: Record<string, unknown>[]): StatsLike =>
-	new Map(stats.map((stat) => [stat.id as string, stat])) as StatsLike;
+const report = (stats: Record<string, unknown>[]): StatsLike => {
+	return new Map(stats.map((stat) => [stat.id as string, stat])) as StatsLike;
+};
 
-const outbound = (bytesSent: number, timestamp: number) =>
-	report([
+const outbound = (bytesSent: number, timestamp: number) => {
+	return report([
 		{
 			id: "out",
 			type: "outbound-rtp",
@@ -49,6 +50,7 @@ const outbound = (bytesSent: number, timestamp: number) =>
 		},
 		{ id: "audio", type: "outbound-rtp", kind: "audio", bytesSent: 999 },
 	]);
+};
 
 describe("readVideoStats", () => {
 	it("separates capture rate, encoder rate and the limiting resource", () => {
@@ -58,13 +60,17 @@ describe("readVideoStats", () => {
 			source: "screen" as const,
 			trackFps: 30,
 		};
+
 		const first = readVideoStats(outbound(1_000_000, 10_000), base, undefined);
+
 		expect(first.sample.bitrate).toBeUndefined();
+
 		const second = readVideoStats(
 			outbound(1_500_000, 12_000),
 			base,
 			first.mark,
 		);
+
 		expect(second.sample).toEqual({
 			id: "screen-1",
 			direction: "send",
@@ -87,6 +93,7 @@ describe("readVideoStats", () => {
 			fractionLost: 0.01,
 			keyFrames: 7,
 		});
+
 		expect(formatVideoSample(second.sample)).toBe(
 			"screen send | VP8 | 1920x1080 | 4 fps | capture 30 fps (track 30) | 2.00 Mbps | limit cpu (none 25%, cpu 75%) | L1T3 | encoder libvpx hw no | nack 2 pli 5 lost 3",
 		);
@@ -150,11 +157,13 @@ describe("readVideoStats", () => {
 				relayProtocol: "tcp",
 			},
 		];
+
 		const { sample } = readVideoStats(
 			report(stats),
 			{ id: "screen-1", direction: "send", source: "screen" },
 			undefined,
 		);
+
 		expect(sample).toMatchObject({
 			codec: "VP9",
 			packetsLost: 12,
@@ -166,6 +175,7 @@ describe("readVideoStats", () => {
 			rtt: 83,
 			availableBitrate: 3_200_000,
 		});
+
 		expect(formatVideoSample(sample)).toBe(
 			"screen send | VP9 | 1920x1080 | ? fps | capture ? fps (track ?) | ? | limit ? | net udp relay tcp rtt 83 ms avail 3.20 Mbps loss 4% | encoder ? hw ? | nack ? pli ? lost 12",
 		);
@@ -177,17 +187,20 @@ describe("readVideoStats", () => {
 			frameWidth: number,
 			active: boolean,
 			qualityLimitationReason: string,
-		) => ({
-			id,
-			type: "outbound-rtp",
-			kind: "video",
-			frameWidth,
-			frameHeight: frameWidth / 2,
-			bytesSent: 1_000,
-			timestamp: 1,
-			active,
-			qualityLimitationReason,
-		});
+		) => {
+			return {
+				id,
+				type: "outbound-rtp",
+				kind: "video",
+				frameWidth,
+				frameHeight: frameWidth / 2,
+				bytesSent: 1_000,
+				timestamp: 1,
+				active,
+				qualityLimitationReason,
+			};
+		};
+
 		const { sample, mark } = readVideoStats(
 			report([
 				layer("low", 320, true, "cpu"),
@@ -197,6 +210,7 @@ describe("readVideoStats", () => {
 			{ id: "cam-1", direction: "send", source: "cam" },
 			undefined,
 		);
+
 		expect(sample).toMatchObject({ width: 640, limitation: "cpu" });
 		expect(mark).toEqual({ bytes: 3_000, timestamp: 1 });
 	});
@@ -223,13 +237,16 @@ describe("readVideoStats", () => {
 			{ id: "cam-1", direction: "send", source: "cam" },
 			undefined,
 		);
+
 		expect(sample).toMatchObject({
 			protocol: "tcp",
 			candidateType: "host",
 			relayed: false,
 			rtt: 20,
 		});
+
 		expect(sample.relayProtocol).toBeUndefined();
+
 		expect(formatVideoSample(sample)).toContain(
 			"net tcp direct rtt 20 ms avail ? loss ?",
 		);
@@ -251,6 +268,7 @@ describe("readVideoStats", () => {
 			{ id: "c-1", direction: "recv", source: "cam" },
 			undefined,
 		);
+
 		expect(sample.protocol).toBeUndefined();
 		expect(sample.rtt).toBeUndefined();
 	});
@@ -282,6 +300,7 @@ describe("readVideoStats", () => {
 			{ id: "c-1", direction: "recv", source: "cam", did: "did:plc:peer" },
 			undefined,
 		);
+
 		expect(formatVideoSample(sample)).toBe(
 			"cam recv | VP9 | 1280x720 | 24 fps | ? | decoder ExternalDecoder hw yes | nack 0 pli 1 lost 4 | dropped 1 freezes 2 keyframes 9",
 		);
@@ -291,9 +310,11 @@ describe("readVideoStats", () => {
 describe("withTransportStats", () => {
 	const collect = (stats: StatsLike) => {
 		const ids: string[] = [];
+
 		stats.forEach((stat) => {
 			ids.push(stat.id ?? "");
 		});
+
 		return ids;
 	};
 
@@ -302,7 +323,11 @@ describe("withTransportStats", () => {
 			{ id: "out", type: "outbound-rtp" },
 			{ id: "pair", type: "candidate-pair" },
 		]);
-		const readTransport = async () => report([]);
+
+		const readTransport = async () => {
+			return report([]);
+		};
+
 		expect(await withTransportStats(own, readTransport)).toBe(own);
 	});
 
@@ -318,11 +343,13 @@ describe("withTransportStats", () => {
 					{ id: "remote", type: "remote-candidate" },
 				]),
 		);
+
 		expect(collect(merged)).toEqual(["out", "t", "pair", "local", "remote"]);
 	});
 
 	it("keeps the report when no transport is available", async () => {
 		const own = report([{ id: "out", type: "outbound-rtp" }]);
+
 		expect(await withTransportStats(own, undefined)).toBe(own);
 	});
 });
@@ -334,14 +361,17 @@ describe("debug information", () => {
 			{ id: "screen-1", direction: "send", source: "screen" },
 			undefined,
 		);
+
 		publishVideoStats([sample]);
 		expect(latestVideoStats()).toEqual([sample]);
+
 		expect(videoSection()).toEqual({
 			title: "Call video",
 			fields: [
 				{ kind: "list", label: "Streams", items: [formatVideoSample(sample)] },
 			],
 		});
+
 		publishVideoStats([]);
 		expect(videoSection().fields[0]).toMatchObject({ items: [] });
 	});

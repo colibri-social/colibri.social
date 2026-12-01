@@ -2,8 +2,9 @@ import type { InviteSummary } from "./invite-links";
 
 export const FIXED_NOW = new Date("2026-10-09T12:00:00Z");
 
-const hours = (count: number) =>
-	new Date(FIXED_NOW.getTime() + count * 60 * 60 * 1000).toISOString();
+const hours = (count: number) => {
+	return new Date(FIXED_NOW.getTime() + count * 60 * 60 * 1000).toISOString();
+};
 
 const handles = [
 	"timtinkers.online",
@@ -16,13 +17,15 @@ const invite = (
 	code: string,
 	index: number,
 	rest: Partial<InviteSummary> = {},
-): InviteSummary => ({
-	code,
-	url: `https://colibri.social/invite/${code}`,
-	creator: { handle: handles[index % handles.length] },
-	uses: 0,
-	...rest,
-});
+): InviteSummary => {
+	return {
+		code,
+		url: `https://colibri.social/invite/${code}`,
+		creator: { handle: handles[index % handles.length] },
+		uses: 0,
+		...rest,
+	};
+};
 
 export const inviteFixtures: InviteSummary[] = [
 	invite("kjAnf91jad92Q", 0, { uses: 69 }),

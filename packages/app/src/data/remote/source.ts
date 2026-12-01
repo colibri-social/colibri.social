@@ -85,8 +85,9 @@ const THREAD_FOLLOW_COLLECTION = "social.colibri.beta.thread.follow";
 
 type ProfileRecordValue = Record<string, unknown> & { syncBluesky?: unknown };
 
-const textOf = (value: unknown) =>
-	typeof value === "string" && value.trim() ? value : undefined;
+const textOf = (value: unknown) => {
+	return typeof value === "string" && value.trim() ? value : undefined;
+};
 
 const THREAD_PAGE_SIZE = 100;
 const THREAD_PAGES = 5;
@@ -128,14 +129,17 @@ export const DEFAULT_REMOTE_CONTROLS: ControlsPreferences = {
 	confirmVoiceJoin: false,
 };
 
-const notEnabled = (method: string) =>
-	new ColibriError({ code: "NotEnabled", method });
+const notEnabled = (method: string) => {
+	return new ColibriError({ code: "NotEnabled", method });
+};
 
-export const isNotEnabled = (error: unknown) =>
-	error instanceof ColibriError && error.code === "NotEnabled";
+export const isNotEnabled = (error: unknown) => {
+	return error instanceof ColibriError && error.code === "NotEnabled";
+};
 
-const rejectNotEnabled = (method: string) => () =>
-	Promise.reject(notEnabled(method));
+const rejectNotEnabled = (method: string) => {
+	return () => Promise.reject(notEnabled(method));
+};
 
 export const createRemoteSource = async (
 	options: RemoteSourceOptions,
@@ -145,37 +149,48 @@ export const createRemoteSource = async (
 		appViewDid: options.appViewDid,
 		onScopesRejected: options.onScopesRejected,
 	});
+
 	const host = createHostMode({ transport, publish: true });
+
 	const records = createRecords(transport, host, (space) => {
 		options.live.send(wroteToFrame(asSpaceRef(space)));
 	});
 
 	void host.refresh();
+
 	const index = createMessageIndex();
 	const uploads = createUploads();
 
-	const accountHost = async () =>
-		options.session.accountHost?.() ?? resolvePdsHost(options.session.did);
+	const accountHost = async () => {
+		return (
+			options.session.accountHost?.() ?? resolvePdsHost(options.session.did)
+		);
+	};
 
 	const sessionHandle = async () => {
 		try {
 			const session = await transport.pdsQuery<{
 				handle?: ProfileView["handle"];
 			}>("com.atproto.server.getSession");
+
 			return session.handle;
 		} catch (thrown) {
 			log.warn("could not read the session handle", {
 				code: classifyThrown(thrown).code,
 			});
+
 			return undefined;
 		}
 	};
+
 	const [blobUploadLimit, setBlobUploadLimit] = createSignal<unknown>();
+
 	const readUploadLimit = async () => {
 		try {
 			const description = await transport.pdsQuery<{
 				blobUploadLimit?: unknown;
 			}>("com.atproto.server.describeServer");
+
 			setBlobUploadLimit(description.blobUploadLimit);
 		} catch (thrown) {
 			log.warn("could not read the upload limit", {
@@ -183,6 +198,7 @@ export const createRemoteSource = async (
 			});
 		}
 	};
+
 	const uploadLimit = () => {
 		return effectiveUploadLimit(blobUploadLimit());
 	};
@@ -193,35 +209,46 @@ export const createRemoteSource = async (
 		const result = await transport.query(colibri.actor.getProfile.main, {
 			params: { actor: options.session.did },
 		});
+
 		const profile = result.profile as ProfileView;
+
 		if (profile.handle !== INVALID_HANDLE) return profile;
+
 		const handle = await sessionHandle();
+
 		return handle && handle !== INVALID_HANDLE
 			? { ...profile, handle }
 			: profile;
 	};
+
 	const localListeners = new Set<(event: LiveEvent) => void>();
+
 	const emitLocal = (event: LiveEvent) => {
 		for (const listener of localListeners) listener(event);
 	};
 
 	const imageOf = async (blob: unknown) => {
 		const cid = (blob as BlobRef | undefined)?.ref?.$link;
+
 		if (!cid) return undefined;
+
 		try {
 			return await transport.pdsBlob(cid);
 		} catch (error) {
 			log.warn("could not load a profile image", {
 				code: classifyThrown(error).code,
 			});
+
 			return undefined;
 		}
 	};
+
 	const seedOf = async (value: ProfileRecordValue): Promise<ProfileSeed> => {
 		const [avatar, banner] = await Promise.all([
 			imageOf(value.avatar),
 			imageOf(value.banner),
 		]);
+
 		return {
 			displayName: textOf(value.displayName),
 			description: textOf(value.description),
@@ -233,11 +260,13 @@ export const createRemoteSource = async (
 	};
 
 	const preferencesSpace = createPreferencesSpace(transport, host);
+
 	const preferencesGrant = createPreferencesGrant({
 		transport,
 		space: preferencesSpace,
 		host,
 	});
+
 	const migrator = createMigrator({
 		transport,
 		host,
@@ -249,6 +278,7 @@ export const createRemoteSource = async (
 	const [unavailable, setUnavailable] = createSignal<
 		readonly UnavailableCommunity[]
 	>([]);
+
 	const federation = createFederation({
 		transport,
 		records,
@@ -268,11 +298,13 @@ export const createRemoteSource = async (
 			host.dispose();
 		};
 	};
+
 	const deletion = createDeletion({
 		transport,
 		records,
 		space: preferencesSpace,
 	});
+
 	const preferences = createPreferenceStore({
 		backend: createRemotePreferenceBackend({
 			transport,
@@ -285,23 +317,28 @@ export const createRemoteSource = async (
 		onScopesRejected: options.onScopesRejected,
 	});
 
-	const loadPreferences = () =>
-		preferences.refresh().then(async (loaded) => {
-			if (loaded)
+	const loadPreferences = () => {
+		return preferences.refresh().then(async (loaded) => {
+			if (loaded) {
 				await importLegacyPreferences(preferences, options.session.did);
+			}
 		});
+	};
 
 	let viewer: ProfileView;
 	let presenceSinceStart = false;
+
 	if (options.cachedViewer) {
 		viewer = options.cachedViewer;
 		void loadPreferences();
+
 		void fetchProfile().then(
 			(profile) => {
 				viewer = {
 					...profile,
 					presence: presenceSinceStart ? viewer.presence : profile.presence,
 				};
+
 				emitLocal({ $type: "viewerEvent", profile: viewer });
 			},
 			(error: unknown) =>
@@ -311,32 +348,39 @@ export const createRemoteSource = async (
 		);
 	} else {
 		const [profile] = await Promise.all([fetchProfile(), loadPreferences()]);
+
 		viewer = profile;
 	}
 
 	options.live.subscribe((event) => {
 		index.observe(event);
+
 		if (event.$type === "presenceEvent" && event.did === viewer.did) {
 			presenceSinceStart = true;
 			viewer = { ...viewer, presence: event.presence };
 		}
 	});
 
-	const readCursorStatuses = async (community: string) =>
-		(
+	const readCursorStatuses = async (community: string) => {
+		return (
 			await transport.query(colibri.channel.listUnreadStatus.main, {
 				params: { community },
 			})
 		).statuses;
+	};
+
 	const cursorsOf = (
 		statuses: Awaited<ReturnType<typeof readCursorStatuses>>,
-	) =>
-		statuses.flatMap((status) => {
+	) => {
+		return statuses.flatMap((status) => {
 			const channel = spaceSkey(status.channel);
+
 			return channel && status.cursor
 				? [{ channel, cursor: status.cursor }]
 				: [];
 		});
+	};
+
 	const readCursors = createReadCursorWriter({
 		hydrate: async (community) =>
 			cursorsOf(await readCursorStatuses(community)),
@@ -358,17 +402,25 @@ export const createRemoteSource = async (
 			});
 		},
 	});
+
 	options.live.subscribe((event) => {
 		if (event.$type === "readCursorEvent") {
 			readCursors.adopt(event.community, event.cursors);
 		}
-		if (event.$type === "preferencesEvent")
+
+		if (event.$type === "preferencesEvent") {
 			preferences.adopt(event.preferences);
+		}
 	});
+
 	if (typeof window !== "undefined") {
-		const flush = () => void readCursors.flush();
+		const flush = () => {
+			return void readCursors.flush();
+		};
+
 		window.addEventListener("blur", flush);
 		window.addEventListener("beforeunload", flush);
+
 		document.addEventListener("visibilitychange", () => {
 			if (document.visibilityState === "hidden") flush();
 		});
@@ -393,8 +445,11 @@ export const createRemoteSource = async (
 				around: params.around,
 			},
 		});
+
 		const items = result.messages as MessageView[];
+
 		for (const message of items) index.put(message);
+
 		return {
 			items,
 			...(result.cursor ? { cursor: result.cursor } : {}),
@@ -402,14 +457,16 @@ export const createRemoteSource = async (
 		};
 	};
 
-	const listChannels = async (community: Did) =>
-		(
+	const listChannels = async (community: Did) => {
+		return (
 			await transport.query(colibri.community.listChannels.main, {
 				params: { community },
 			})
 		).channels as ChannelView[];
+	};
 
 	const emojiBlobUrl = emojiBlobLocator(appViewOrigin(options.appViewDid));
+
 	const { observe: observeEmoji, ...emoji } = createRemoteEmoji({
 		transport,
 		records,
@@ -418,6 +475,7 @@ export const createRemoteSource = async (
 		locate: emojiBlobUrl,
 		emit: emitLocal,
 	});
+
 	options.live.subscribe(observeEmoji);
 
 	const liveRoutes = (
@@ -436,10 +494,12 @@ export const createRemoteSource = async (
 	};
 
 	let releaseCommunities: (() => void) | undefined;
+
 	const watchCommunities = (communities: readonly CommunityView[]) => {
 		const release = options.live.watch({
 			communities: communities.map((community) => community.did),
 		});
+
 		releaseCommunities?.();
 		releaseCommunities = release;
 	};
@@ -455,21 +515,26 @@ export const createRemoteSource = async (
 		listCommunities: async () => {
 			const since = federation.mark();
 			const listed = await transport.query(colibri.actor.listCommunities.main);
+
 			const communities = federation.reconcile(
 				listed.communities as CommunityView[],
 				listed.unavailable,
 				since,
 			);
+
 			setUnavailable(listed.unavailable ?? []);
 			options.live.assign?.(liveRoutes(communities, listed.unavailable));
 			watchCommunities(communities);
+
 			return communities;
 		},
 		watchChannel: (channel) => {
 			const release = options.live.watch({ channels: [channel] });
 			let watching = true;
+
 			return () => {
 				if (!watching) return;
+
 				watching = false;
 				release();
 			};
@@ -503,6 +568,7 @@ export const createRemoteSource = async (
 				colibri.community.authorizeHost.main,
 				{ body: input },
 			);
+
 			return { authorizeUrl: result.authorizeUrl, request: result.request };
 		},
 		getCommunityHostAuthorization: async (request) =>
@@ -547,6 +613,7 @@ export const createRemoteSource = async (
 				.finally(progress.stop);
 
 			input.onProgress?.(1);
+
 			return result.community as CommunityView;
 		},
 		deleteCommunityImage: async (input) =>
@@ -565,15 +632,20 @@ export const createRemoteSource = async (
 		accountHost,
 		accountIssuer: async () => {
 			const known = options.session.accountIssuer?.();
+
 			if (known) return known;
+
 			const host = await accountHost();
+
 			if (!host) return undefined;
+
 			try {
 				return await resolveAuthorizationServer(`https://${host}`);
 			} catch (error) {
 				log.warn("could not resolve the account's authorization server", {
 					code: classifyThrown(error).code,
 				});
+
 				return undefined;
 			}
 		},
@@ -707,7 +779,9 @@ export const createRemoteSource = async (
 					cursor: paging.cursor,
 				},
 			});
+
 			const items = result.members as MemberView[];
+
 			return result.cursor ? { items, cursor: result.cursor } : { items };
 		},
 		setMemberRoles: async (input) => {
@@ -803,6 +877,7 @@ export const createRemoteSource = async (
 				channel,
 				async () => {
 					const page = await listMessages({ channel, limit: 1 });
+
 					return page.items[0]?.rkey;
 				},
 				readCursors.record,
@@ -811,19 +886,25 @@ export const createRemoteSource = async (
 		flushReadCursors: () => readCursors.flush(),
 		listUnreadStatus: async (community) => {
 			const statuses = await readCursorStatuses(community);
+
 			readCursors.adopt(community, cursorsOf(statuses));
+
 			return statuses;
 		},
 
 		listThreads: async (channel) => {
 			const community = spaceAuthority(channel);
-			if (!community)
+
+			if (!community) {
 				throw new ColibriError({
 					code: "ChannelNotFound",
 					method: colibri.thread.listThreads.main.nsid,
 				});
+			}
+
 			const threads: ThreadView[] = [];
 			let cursor: string | undefined;
+
 			for (let page = 0; page < THREAD_PAGES; page++) {
 				const result = await transport.query(colibri.thread.listThreads.main, {
 					params: {
@@ -833,10 +914,13 @@ export const createRemoteSource = async (
 						...(cursor ? { cursor } : {}),
 					},
 				});
+
 				threads.push(...result.threads);
 				cursor = result.cursor;
+
 				if (!cursor) break;
 			}
+
 			return threads;
 		},
 		getThread: async (thread) =>
@@ -880,12 +964,15 @@ export const createRemoteSource = async (
 				collection: THREAD_FOLLOW_COLLECTION,
 				rkey: "self",
 			};
+
 			if (input.follow) {
 				await records.putInSpace(target, {
 					createdAt: new Date().toISOString(),
 				});
+
 				return;
 			}
+
 			await records.deleteInSpace(target);
 		},
 
@@ -894,7 +981,9 @@ export const createRemoteSource = async (
 				colibri.notification.listNotifications.main,
 				{ params: { limit: params.limit, cursor: params.cursor } },
 			);
+
 			const items = result.notifications;
+
 			return result.cursor ? { items, cursor: result.cursor } : { items };
 		},
 		updateSeen: async (input) => {
@@ -926,7 +1015,9 @@ export const createRemoteSource = async (
 
 		subscribe: (listener) => {
 			localListeners.add(listener);
+
 			const release = options.live.subscribe(listener);
+
 			return () => {
 				localListeners.delete(listener);
 				release();
@@ -938,33 +1029,48 @@ export const createRemoteSource = async (
 
 		putProfile: async (input) => {
 			const existing = await records.getInRepo(PROFILE_COLLECTION, "self");
+
 			const record: Record<string, unknown> = {
 				...((existing?.value ?? {}) as Record<string, unknown>),
 				syncBluesky: input.syncBluesky,
 			};
-			if (input.displayName !== undefined)
+
+			if (input.displayName !== undefined) {
 				record.displayName = input.displayName;
-			if (input.description !== undefined)
+			}
+
+			if (input.description !== undefined) {
 				record.description = input.description;
+			}
+
 			if (input.theme !== undefined) record.theme = input.theme;
+
 			if (input.preferredBadge === null) delete record.preferredBadge;
-			else if (input.preferredBadge !== undefined)
+			else if (input.preferredBadge !== undefined) {
 				record.preferredBadge = input.preferredBadge;
+			}
+
 			if (input.pronouns === null) delete record.pronouns;
 			else if (input.pronouns !== undefined) record.pronouns = input.pronouns;
+
 			for (const field of ["avatar", "banner"] as const) {
 				const value = input[field];
+
 				if (value === null) delete record[field];
 				else if (value) {
 					const blob = uploads.blobFor(value.url);
-					if (!blob)
+
+					if (!blob) {
 						throw new ColibriError({
 							code: "UploadFailed",
 							method: "profile.put",
 						});
+					}
+
 					record[field] = blob;
 				}
 			}
+
 			delete record.$type;
 
 			try {
@@ -976,35 +1082,45 @@ export const createRemoteSource = async (
 			}
 
 			viewer = await fetchProfile();
+
 			return viewer;
 		},
 		loadProfileSetup: async () => {
 			const current = await records.getInRepo(PROFILE_COLLECTION, "self");
 			const value = current?.value as ProfileRecordValue | undefined;
-			if (value && ("pronouns" in value || value.syncBluesky === true))
+
+			if (value && ("pronouns" in value || value.syncBluesky === true)) {
 				return { complete: true };
+			}
+
 			const [legacy, bluesky] = await Promise.all([
 				value
 					? undefined
 					: records.getInRepo(LEGACY_PROFILE_COLLECTION, "self"),
 				records.getInRepo(BLUESKY_PROFILE_COLLECTION, "self"),
 			]);
+
 			const previous =
 				value ?? (legacy?.value as ProfileRecordValue | undefined);
+
 			const blueskyValue = bluesky?.value as ProfileRecordValue | undefined;
 			const syncedBefore = previous?.syncBluesky === true && !!blueskyValue;
+
 			const [colibriSeed, blueskySeed] = await Promise.all([
 				previous && !syncedBefore ? seedOf(previous) : undefined,
 				blueskyValue ? seedOf(blueskyValue) : undefined,
 			]);
+
 			return { complete: false, colibri: colibriSeed, bluesky: blueskySeed };
 		},
 		defaultCommunity: async () => {
 			const described = await transport.query(
 				colibri.server.describeServer.main,
 			);
+
 			const community = (described as { defaultCommunity?: unknown })
 				.defaultCommunity;
+
 			return typeof community === "string" && community.startsWith("did:")
 				? (community as Did)
 				: undefined;
@@ -1013,18 +1129,23 @@ export const createRemoteSource = async (
 			const result = await transport.procedure(colibri.actor.setStatus.main, {
 				body: input,
 			});
+
 			presenceSinceStart = true;
 			viewer = { ...viewer, presence: result.presence };
+
 			return result.presence;
 		},
 		setVoice: async (voice) => {
 			const presence = {
 				...(viewer.presence ?? { onlineState: "online" }),
 			};
+
 			if (voice) presence.voice = voice;
 			else delete presence.voice;
+
 			presenceSinceStart = true;
 			viewer = { ...viewer, presence };
+
 			return presence;
 		},
 		moderateVoice: async (input) => {
@@ -1033,15 +1154,18 @@ export const createRemoteSource = async (
 
 		listGifs: async (query) => {
 			const trimmed = query?.trim();
+
 			const result = trimmed
 				? await transport.query(colibri.embed.searchGifs.main, {
 						params: { q: trimmed },
 					})
 				: await transport.query(colibri.embed.trendingGifs.main);
+
 			return result.gifs as GifView[];
 		},
 		listGifCategories: async () => {
 			const result = await transport.query(colibri.embed.gifCategories.main);
+
 			return result.categories as GifCategoryView[];
 		},
 		gifFavorites: () => preferences.gifFavorites(),

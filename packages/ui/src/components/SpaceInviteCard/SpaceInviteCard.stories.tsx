@@ -22,6 +22,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const mobile = { viewport: { defaultViewport: "iphone" } };
@@ -41,33 +42,37 @@ const resetSpies = () => {
 	onRetry.mockClear();
 };
 
-const Screen = (props: { children: JSX.Element; desktop?: boolean }) => (
-	<div
-		class={
-			props.desktop
-				? "min-h-dvh max-w-[960px] bg-background py-4 text-foreground"
-				: "min-h-dvh bg-background py-2 text-foreground"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Screen = (props: { children: JSX.Element; desktop?: boolean }) => {
+	return (
+		<div
+			class={
+				props.desktop
+					? "min-h-dvh max-w-[960px] bg-background py-4 text-foreground"
+					: "min-h-dvh bg-background py-2 text-foreground"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
 const Message = (props: {
 	name?: string;
 	text: string;
 	attachments: JSX.Element;
-}) => (
-	<MessageRow
-		author={{ name: props.name ?? "Lou" }}
-		timestamp={AT}
-		now={NOW}
-		locale="en-GB"
-		attachments={props.attachments}
-	>
-		{props.text}
-	</MessageRow>
-);
+}) => {
+	return (
+		<MessageRow
+			author={{ name: props.name ?? "Lou" }}
+			timestamp={AT}
+			now={NOW}
+			locale="en-GB"
+			attachments={props.attachments}
+		>
+			{props.text}
+		</MessageRow>
+	);
+};
 
 const LiveInvite = (props: {
 	space?: SpaceInviteCardSpace;
@@ -75,13 +80,16 @@ const LiveInvite = (props: {
 }) => {
 	const [space, setSpace] = createSignal(props.space ?? inviteSpaceFixture());
 	const [busy, setBusy] = createSignal(false);
+
 	const settle = (viewer: SpaceInviteCardSpace["viewer"]) => {
 		setBusy(true);
+
 		setTimeout(() => {
 			setBusy(false);
 			setSpace({ ...space(), viewer });
 		}, props.delay ?? 600);
 	};
+
 	return (
 		<SpaceInviteCard
 			url={inviteUrlFixture("flock")}
@@ -101,8 +109,8 @@ const LiveInvite = (props: {
 	);
 };
 
-const PIXEL_GARDEN = () =>
-	inviteSpaceFixture({
+const PIXEL_GARDEN = () => {
+	return inviteSpaceFixture({
 		id: "did:plc:pixel",
 		name: "Pixel Garden",
 		bannerSrc: undefined,
@@ -111,45 +119,60 @@ const PIXEL_GARDEN = () =>
 		onlineCount: undefined,
 		joinMode: "approval",
 	});
+};
 
-const Conversation = (props: { desktop?: boolean }) => (
-	<Screen desktop={props.desktop}>
-		<Message
-			text={`Come hang out with us! ${inviteUrlFixture("flock")}`}
-			attachments={<LiveInvite />}
-		/>
-		<Message
-			name="Lis"
-			text={`Mine needs approval, ${inviteUrlFixture("pixel")}`}
-			attachments={<LiveInvite space={PIXEL_GARDEN()} />}
-		/>
-	</Screen>
-);
+const Conversation = (props: { desktop?: boolean }) => {
+	return (
+		<Screen desktop={props.desktop}>
+			<Message
+				text={`Come hang out with us! ${inviteUrlFixture("flock")}`}
+				attachments={<LiveInvite />}
+			/>
+			<Message
+				name="Lis"
+				text={`Mine needs approval, ${inviteUrlFixture("pixel")}`}
+				attachments={<LiveInvite space={PIXEL_GARDEN()} />}
+			/>
+		</Screen>
+	);
+};
 
 const expectConversationLaidOut = async (canvasElement: HTMLElement) => {
 	const cards =
 		canvasElement.querySelectorAll<HTMLElement>("[data-invite-card]");
+
 	await expect(cards).toHaveLength(2);
+
 	for (const card of Array.from(cards)) {
 		await expectNoLayoutIssues(card);
+
 		await expect(card.getBoundingClientRect().right).toBeLessThanOrEqual(
 			document.documentElement.clientWidth,
 		);
 	}
+
 	const approval = cards[1] as HTMLElement;
 	const note = approval.querySelector<HTMLElement>("[data-join-note]");
+
 	if (!note) throw new Error("Missing approval note");
+
 	const button = within(approval).getByRole("button", {
 		name: "Request to join",
 	});
+
 	const noteBox = note.getBoundingClientRect();
 	const buttonBox = button.getBoundingClientRect();
+
 	await expect(noteBox.top).toBeGreaterThanOrEqual(buttonBox.bottom);
+
 	const textBox = (() => {
 		const range = document.createRange();
+
 		range.selectNodeContents(note);
+
 		return range.getBoundingClientRect();
 	})();
+
 	await expect(
 		Math.abs(
 			textBox.left + textBox.width / 2 - (buttonBox.left + buttonBox.width / 2),
@@ -227,50 +250,58 @@ const STATE_CASES: StateCase[] = [
 	{ label: "Couldn't load", state: "failed" },
 ];
 
-const StatesGallery = () => (
-	<Screen desktop>
-		<div class="flex flex-col gap-1 px-4">
-			<For each={STATE_CASES}>
-				{(entry) => (
-					<section
-						data-state-case={entry.label}
-						class="flex flex-col gap-2 py-3"
-					>
-						<h2 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-							{entry.label}
-						</h2>
-						<SpaceInviteCard
-							url={inviteUrlFixture("flock")}
-							state={entry.state}
-							space={entry.space}
-							onJoin={onJoin}
-							onRequestJoin={onRequestJoin}
-							onOpenSpace={onOpenSpace}
-							onRetry={onRetry}
-						/>
-					</section>
-				)}
-			</For>
-		</div>
-	</Screen>
-);
+const StatesGallery = () => {
+	return (
+		<Screen desktop>
+			<div class="flex flex-col gap-1 px-4">
+				<For each={STATE_CASES}>
+					{(entry) => (
+						<section
+							data-state-case={entry.label}
+							class="flex flex-col gap-2 py-3"
+						>
+							<h2 class="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+								{entry.label}
+							</h2>
+							<SpaceInviteCard
+								url={inviteUrlFixture("flock")}
+								state={entry.state}
+								space={entry.space}
+								onJoin={onJoin}
+								onRequestJoin={onRequestJoin}
+								onOpenSpace={onOpenSpace}
+								onRetry={onRetry}
+							/>
+						</section>
+					)}
+				</For>
+			</div>
+		</Screen>
+	);
+};
 
 const caseSection = (canvasElement: HTMLElement, label: string) => {
 	const section = canvasElement.querySelector<HTMLElement>(
 		`[data-state-case="${label}"]`,
 	);
+
 	if (!section) throw new Error(`Missing state case ${label}`);
+
 	return section;
 };
 
 const expectStates = async (canvasElement: HTMLElement) => {
 	resetSpies();
+
 	for (const entry of STATE_CASES) {
 		const section = caseSection(canvasElement, entry.label);
+
 		const card = section.querySelector<HTMLElement>(
 			"[data-invite-card], [data-invite-card-skeleton]",
 		);
+
 		if (!card) throw new Error(`Missing card for ${entry.label}`);
+
 		await expectNoLayoutIssues(card);
 	}
 
@@ -278,6 +309,7 @@ const expectStates = async (canvasElement: HTMLElement) => {
 		"button",
 		{ name: "Join this Space" },
 	);
+
 	await userEvent.click(join);
 	await expect(onJoin).toHaveBeenCalledWith("did:plc:flock");
 
@@ -287,6 +319,7 @@ const expectStates = async (canvasElement: HTMLElement) => {
 			{ name: "Request to join" },
 		),
 	);
+
 	await expect(onRequestJoin).toHaveBeenCalledOnce();
 
 	await userEvent.click(
@@ -294,6 +327,7 @@ const expectStates = async (canvasElement: HTMLElement) => {
 			name: "Open Space",
 		}),
 	);
+
 	await expect(onOpenSpace).toHaveBeenCalledOnce();
 
 	await expect(
@@ -307,12 +341,15 @@ const expectStates = async (canvasElement: HTMLElement) => {
 			problem === "used-up"
 				? "Used up"
 				: problem[0].toUpperCase() + problem.slice(1);
+
 		const section = caseSection(canvasElement, label);
+
 		await expect(
 			within(section).getByRole("article", {
 				name: SPACE_INVITE_CARD_COPY[problem].title,
 			}),
 		).toBeVisible();
+
 		await expect(within(section).queryByRole("button")).toBeNull();
 	}
 
@@ -327,16 +364,21 @@ const expectStates = async (canvasElement: HTMLElement) => {
 			name: SPACE_INVITE_CARD_COPY.retry,
 		}),
 	);
+
 	await expect(onRetry).toHaveBeenCalledOnce();
 
 	const long = caseSection(canvasElement, "Long name and description");
 	const name = within(long).getByRole("heading", { name: LONG_SPACE_NAME });
+
 	await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
 	await expect(getComputedStyle(name).textOverflow).toBe("ellipsis");
+
 	const description = within(long).getByText(LONG_SPACE_DESCRIPTION);
+
 	await expect(description.scrollHeight).toBeGreaterThan(
 		description.clientHeight,
 	);
+
 	await expect(within(long).getByText("1,204,331 members")).toBeVisible();
 	await expect(within(long).getByText("48,210 online")).toBeVisible();
 };
@@ -348,20 +390,22 @@ export const States: Story = {
 	play: async ({ canvasElement }) => expectStates(canvasElement),
 };
 
-const JoinFlow = () => (
-	<Screen desktop>
-		<div class="flex flex-col gap-3 px-4">
-			<LiveInvite />
-			<LiveInvite
-				space={inviteSpaceFixture({
-					id: "did:plc:pixel",
-					name: "Pixel Garden",
-					joinMode: "approval",
-				})}
-			/>
-		</div>
-	</Screen>
-);
+const JoinFlow = () => {
+	return (
+		<Screen desktop>
+			<div class="flex flex-col gap-3 px-4">
+				<LiveInvite />
+				<LiveInvite
+					space={inviteSpaceFixture({
+						id: "did:plc:pixel",
+						name: "Pixel Garden",
+						joinMode: "approval",
+					})}
+				/>
+			</div>
+		</Screen>
+	);
+};
 
 export const JoinPending: Story = {
 	name: "Join shows pending, then opens",
@@ -369,6 +413,7 @@ export const JoinPending: Story = {
 	render: () => <JoinFlow />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
+
 		const [openCard, approvalCard] = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-invite-card]"),
 		);
@@ -376,14 +421,17 @@ export const JoinPending: Story = {
 		const join = within(openCard).getByRole("button", {
 			name: "Join this Space",
 		});
+
 		await userEvent.click(join);
 		await waitFor(() => expect(join).toHaveAttribute("aria-busy", "true"));
 		await expect(join).toBeDisabled();
+
 		const open = await within(openCard).findByRole(
 			"button",
 			{ name: "Open Space" },
 			{ timeout: 3000 },
 		);
+
 		await waitFor(() => expect(open).toHaveFocus());
 		await userEvent.click(open);
 		await expect(onOpenSpace).toHaveBeenLastCalledWith("did:plc:flock");
@@ -391,8 +439,10 @@ export const JoinPending: Story = {
 		const request = within(approvalCard).getByRole("button", {
 			name: "Request to join",
 		});
+
 		await userEvent.click(request);
 		await waitFor(() => expect(request).toHaveAttribute("aria-busy", "true"));
+
 		await waitFor(
 			() =>
 				expect(
@@ -402,6 +452,7 @@ export const JoinPending: Story = {
 				).toBeDisabled(),
 			{ timeout: 3000 },
 		);
+
 		await expectNoLayoutIssues(openCard);
 		await expectNoLayoutIssues(approvalCard);
 		await expect(onJoin).toHaveBeenCalledOnce();

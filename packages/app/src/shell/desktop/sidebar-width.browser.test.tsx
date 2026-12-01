@@ -10,6 +10,7 @@ import {
 
 const createStorage = () => {
 	const entries = new Map<string, string>();
+
 	return {
 		getItem: (key: string) => entries.get(key) ?? null,
 		setItem: (key: string, value: string) => entries.set(key, value),
@@ -41,10 +42,12 @@ describe("channel list width storage", () => {
 
 	it("ignores garbage and reads the previous client's preference", () => {
 		localStorage.setItem(SIDEBAR_WIDTH_KEY, "wide");
+
 		localStorage.setItem(
 			"colibri:user-preferences",
 			JSON.stringify({ channelSidebarWidth: 240 }),
 		);
+
 		expect(storedSidebarWidth()).toBe(240);
 		localStorage.setItem("colibri:user-preferences", "{");
 		expect(storedSidebarWidth()).toBe(288);
@@ -59,6 +62,7 @@ describe("channel list width storage", () => {
 				throw new Error("denied");
 			},
 		});
+
 		expect(() => storeSidebarWidth(300)).not.toThrow();
 		expect(storedSidebarWidth()).toBe(288);
 	});

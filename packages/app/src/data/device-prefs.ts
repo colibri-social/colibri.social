@@ -32,10 +32,12 @@ export const DEVICE_KEYS = {
 
 export const deviceString = (key: string) => {
 	const [value, setValue] = createSignal(readStored(key));
+
 	const set = (next: string | undefined) => {
 		setValue(next);
 		writeStored(key, next);
 	};
+
 	return [value, set] as const;
 };
 
@@ -47,18 +49,22 @@ export const devicePref = <T>(
 	const [value, setValue] = createSignal<T>(
 		readStoredJSON(key, accept) ?? fallback,
 	);
+
 	const set = (next: T) => {
 		setValue(() => next);
 		writeStoredJSON(key, next);
 	};
+
 	return [value, set] as const;
 };
 
-const isFiniteNumber = (value: unknown): value is number =>
-	typeof value === "number" && Number.isFinite(value);
+const isFiniteNumber = (value: unknown): value is number => {
+	return typeof value === "number" && Number.isFinite(value);
+};
 
-const isBoolean = (value: unknown): value is boolean =>
-	typeof value === "boolean";
+const isBoolean = (value: unknown): value is boolean => {
+	return typeof value === "boolean";
+};
 
 const createVoiceStripPrefs = () => {
 	const [height, setHeight] = devicePref(
@@ -66,11 +72,13 @@ const createVoiceStripPrefs = () => {
 		DEFAULT_VOICE_STRIP_HEIGHT,
 		isFiniteNumber,
 	);
+
 	const [hidden, setHidden] = devicePref(
 		DEVICE_KEYS.voiceStripHidden,
 		false,
 		isBoolean,
 	);
+
 	return {
 		height: () => clampStripHeight(height()),
 		setHeight: (next: number) => setHeight(clampStripHeight(next)),
@@ -83,5 +91,6 @@ let voiceStrip: ReturnType<typeof createVoiceStripPrefs> | undefined;
 
 export const voiceStripPrefs = () => {
 	voiceStrip ??= createRoot(createVoiceStripPrefs);
+
 	return voiceStrip;
 };

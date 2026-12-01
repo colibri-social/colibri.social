@@ -44,17 +44,23 @@ export const TimePicker = (props: TimePickerProps) => {
 	const id = createUniqueId();
 	const [query, setQuery] = createSignal("");
 	const [selected, setSelected] = createSignal(0);
-	const now = () => props.now?.() ?? new Date();
+
+	const now = () => {
+		return props.now?.() ?? new Date();
+	};
 
 	let root!: HTMLDivElement;
 	let input!: HTMLInputElement;
 
 	onMount(() => {
 		input.focus({ preventScroll: true });
+
 		const onPointerDown = (event: PointerEvent) => {
 			if (!root.contains(event.target as Node)) props.onDismiss();
 		};
+
 		document.addEventListener("pointerdown", onPointerDown, true);
+
 		onCleanup(() =>
 			document.removeEventListener("pointerdown", onPointerDown, true),
 		);
@@ -63,15 +69,20 @@ export const TimePicker = (props: TimePickerProps) => {
 	const parsed = createMemo<Date | null>(() => {
 		const value = query().trim();
 		const reference = now();
+
 		if (!value) return reference;
+
 		return chrono.parseDate(value, reference);
 	});
 
 	const options = createMemo(() => {
 		const date = parsed();
+
 		if (!date) return [];
+
 		const datetime = date.toISOString();
 		const reference = now();
+
 		return TIME_STYLES.map((style) => ({
 			style,
 			datetime,
@@ -81,7 +92,9 @@ export const TimePicker = (props: TimePickerProps) => {
 
 	const confirm = (index = selected()) => {
 		const option = options()[index];
+
 		if (!option) return;
+
 		props.onPick({
 			label: option.preview,
 			type: "time",
@@ -92,27 +105,35 @@ export const TimePicker = (props: TimePickerProps) => {
 
 	const onKeyDown = (event: KeyboardEvent) => {
 		const count = options().length;
+
 		switch (event.key) {
 			case "ArrowDown":
 				if (!count) return;
+
 				event.preventDefault();
 				setSelected((index) => (index + 1) % count);
+
 				break;
 			case "ArrowUp":
 				if (!count) return;
+
 				event.preventDefault();
 				setSelected((index) => (index - 1 + count) % count);
+
 				break;
 			case "Enter":
 			case "Tab":
 				if (event.isComposing) return;
+
 				event.preventDefault();
 				confirm();
+
 				break;
 			case "Escape":
 				event.preventDefault();
 				event.stopPropagation();
 				props.onCancel();
+
 				break;
 		}
 	};

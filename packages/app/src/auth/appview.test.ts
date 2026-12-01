@@ -8,6 +8,7 @@ const items = new Map<string, string>();
 beforeEach(() => {
 	items.clear();
 	vi.stubEnv("VITE_COLIBRI_APPVIEW_URL", "");
+
 	vi.stubGlobal("localStorage", {
 		getItem: (key: string) => items.get(key) ?? null,
 		setItem: (key: string, value: string) => items.set(key, value),

@@ -22,15 +22,17 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const iphone = { viewport: { defaultViewport: "iphone" } };
 const onOpen = fn();
 
-const groupHeader = (canvas: HTMLElement, kind: string) =>
-	canvas.querySelector<HTMLElement>(
+const groupHeader = (canvas: HTMLElement, kind: string) => {
+	return canvas.querySelector<HTMLElement>(
 		`[data-member-group-header="${kind}"]`,
 	) as HTMLElement;
+};
 
 const groupRows = (canvas: HTMLElement, kind: string) => {
 	const rows: HTMLElement[] = [];
@@ -42,12 +44,15 @@ const groupRows = (canvas: HTMLElement, kind: string) => {
 		const header = entry.querySelector<HTMLElement>(
 			"[data-member-group-header]",
 		);
+
 		if (header) {
 			inside = header.dataset.memberGroupHeader === kind;
+
 			continue;
 		}
 
 		const row = entry.querySelector<HTMLElement>("[data-member-row]");
+
 		if (inside && row) rows.push(row);
 	}
 
@@ -101,12 +106,17 @@ export const MobileScreen: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onOpen.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText("Online")).toBeInTheDocument();
+
 		const online = groupHeader(canvasElement, "online");
+
 		await expect(within(online).getByRole("heading")).toHaveAccessibleName(
 			"Online, 3",
 		);
+
 		await expect(within(online).getByText("· 3")).toBeInTheDocument();
 		await userEvent.click(canvas.getByRole("button", { name: /^Kris/ }));
 		await expect(onOpen).toHaveBeenCalledTimes(1);
@@ -127,47 +137,69 @@ export const DesktopSidebar: Story = {
 		const groups = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-member-group-header]"),
 		).map((group) => group.dataset.memberGroupHeader);
+
 		await expect(groups).toEqual(["role", "online", "bots", "offline"]);
+
 		const rows = groupRows(canvasElement, "offline");
+
 		await expect(rows.length).toBe(2);
+
 		for (const row of rows) {
 			await expect(row).toHaveAttribute("data-offline");
+
 			const avatar = row.firstElementChild as HTMLElement;
+
 			await expect(getComputedStyle(avatar).opacity).toBe("0.5");
+
 			await expect(
 				within(row).getByRole("img", { name: /Offline$/ }),
 			).toBeInTheDocument();
 		}
+
 		const bots = groupRows(canvasElement, "bots");
+
 		await expect(bots.length).toBe(2);
-		for (const bot of bots)
+
+		for (const bot of bots) {
 			await expect(within(bot).getByText("BOT")).toBeInTheDocument();
+		}
 
 		const list = canvasElement.querySelector<HTMLElement>("[data-member-list]");
 		const listStyle = getComputedStyle(list as HTMLElement);
+
 		await expect(listStyle.paddingTop).toBe("16px");
 		await expect(listStyle.paddingLeft).toBe("8px");
+
 		const firstGroup = groupHeader(canvasElement, "role");
+
 		await expect(getComputedStyle(firstGroup).paddingTop).toBe("0px");
 		await expect(getComputedStyle(firstGroup).paddingBottom).toBe("8px");
+
 		await expect(
 			getComputedStyle(groupHeader(canvasElement, "online")).paddingTop,
 		).toBe("16px");
+
 		const header = within(firstGroup).getByRole("heading");
 		const headerText = header.querySelector("span") as HTMLElement;
+
 		await expect(getComputedStyle(headerText).fontWeight).toBe("400");
 		await expect(getComputedStyle(headerText).fontSize).toBe("14px");
 		await expect(Math.round(header.getBoundingClientRect().height)).toBe(18);
+
 		const row = canvasElement.querySelector<HTMLElement>("[data-member-row]");
 		const rowStyle = getComputedStyle(row as HTMLElement);
+
 		await expect(
 			Math.round((row as HTMLElement).getBoundingClientRect().height),
 		).toBe(44);
+
 		await expect(rowStyle.borderTopLeftRadius).toBe("12px");
 		await expect(rowStyle.paddingLeft).toBe("6px");
 		await expect(rowStyle.paddingTop).toBe("6px");
 		await expect(rowStyle.paddingBottom).toBe("6px");
+
 		const avatar = (row as HTMLElement).firstElementChild as HTMLElement;
+
 		await expect(Math.round(avatar.getBoundingClientRect().width)).toBe(32);
 	},
 };
@@ -251,6 +283,7 @@ export const SizeParity: Story = {
 			const [real, skeleton] = Array.from(pair.children) as HTMLElement[];
 			const a = (real as HTMLElement).getBoundingClientRect();
 			const b = (skeleton as HTMLElement).getBoundingClientRect();
+
 			await expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(1);
 			await expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
 		}
@@ -261,15 +294,18 @@ export const GroupingHelper: Story = {
 	render: () => <div />,
 	play: async () => {
 		const groups = groupMembers(fixtureMembers(), fixtureRoles);
+
 		await expect(groups.map((group) => group.label)).toEqual([
 			"Moderators",
 			"Online",
 			"Bots",
 			"Offline",
 		]);
+
 		await expect(groups.map((group) => group.members.length)).toEqual([
 			3, 3, 2, 2,
 		]);
+
 		await expect(groups[1]?.members.map((member) => member.id)).toEqual([
 			"kris",
 			"mara",
@@ -288,18 +324,21 @@ export const RoleColorsAndBadges: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
-		const nameOf = (name: string) =>
-			Array.from(
+		const nameOf = (name: string) => {
+			return Array.from(
 				canvasElement.querySelectorAll<HTMLElement>("[data-member-name]"),
 			).find((element) => element.textContent === name) as HTMLElement;
+		};
 
 		await step("Names use the top role color, else plain", async () => {
 			await expect(getComputedStyle(nameOf("Lou")).color).toBe(
 				"rgb(196, 167, 255)",
 			);
+
 			await expect(getComputedStyle(nameOf("Kris")).color).toBe(
 				"rgb(255, 216, 87)",
 			);
+
 			await expect(getComputedStyle(nameOf("Mara")).color).toBe(
 				"rgb(255, 255, 255)",
 			);
@@ -309,9 +348,11 @@ export const RoleColorsAndBadges: Story = {
 			const header = within(groupHeader(canvasElement, "role")).getByRole(
 				"heading",
 			);
+
 			const badge = within(header).getByRole("button", {
 				name: "Moderators role",
 			});
+
 			await expect(badge).toBeVisible();
 			await expect(Math.round(header.getBoundingClientRect().height)).toBe(18);
 		});
@@ -321,14 +362,18 @@ export const RoleColorsAndBadges: Story = {
 			async () => {
 				const row = nameOf("Lou").closest("[data-member-row]") as HTMLElement;
 				const badge = row.querySelector<HTMLElement>("[data-role-badge]");
+
 				await expect(badge).not.toBeNull();
 				await expect(badge).toHaveAttribute("role", "img");
 				await expect(badge).toHaveAccessibleName("Moderators role");
 				await expect(row.querySelectorAll("button").length).toBe(0);
+
 				const glyph = badge?.querySelector("[data-role-badge-glyph]");
+
 				await expect(
 					Math.round(glyph?.getBoundingClientRect().width ?? 0),
 				).toBe(16);
+
 				await expect(
 					nameOf("Lou").compareDocumentPosition(badge as Node) &
 						Node.DOCUMENT_POSITION_FOLLOWING,
@@ -364,8 +409,10 @@ export const StatusWhileOffline: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvas.queryByText("Out on the water")).toBeNull();
 		await expect(canvas.getAllByText("Back on Monday").length).toBe(2);
+
 		await expect(canvas.getAllByText("Building a nest").length).toBeGreaterThan(
 			0,
 		);
@@ -407,22 +454,29 @@ export const EmojiStatuses: Story = {
 		await expect(
 			canvasElement.querySelectorAll("[data-status-line]"),
 		).toHaveLength(3);
+
 		const lineOf = (name: string) => {
 			const row = Array.from(
 				canvasElement.querySelectorAll<HTMLElement>("[data-member-row]"),
 			).find((element) => element.textContent?.includes(name));
+
 			return row?.querySelector<HTMLElement>("[data-status-line]");
 		};
+
 		await expect(
 			lineOf("Ramen Fan")?.querySelector('[data-emoji="unicode"]'),
 		).toHaveTextContent("🍜");
+
 		await expect(
 			lineOf("Pixel Lis")?.querySelector('[data-emoji="custom"]'),
 		).toHaveAttribute("alt", ":colibri:");
+
 		await expect(lineOf("Kernel Tim")).toHaveTextContent("Compiling kernels");
+
 		await expect(
 			lineOf("Kernel Tim")?.querySelector('[data-emoji="custom"]'),
 		).toHaveAttribute("alt", ":tux:");
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

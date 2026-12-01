@@ -23,22 +23,32 @@ import type {
 } from "../../types";
 import { catalogFromWire, libraryFromWire, type WireLibrary } from "../emoji";
 
-const asSpace = (value: string): SpaceRef => value as SpaceRef;
-const asDid = (value: string): Did => value as Did;
+const asSpace = (value: string): SpaceRef => {
+	return value as SpaceRef;
+};
+
+const asDid = (value: string): Did => {
+	return value as Did;
+};
 
 const CHANGE = ["create", "update", "delete"] as const;
 const TOGGLE = ["create", "delete"] as const;
 
-const layoutInvalidated = (community: string): LiveEvent => ({
-	$type: "layoutInvalidatedEvent",
-	community: asDid(community),
-});
+const layoutInvalidated = (community: string): LiveEvent => {
+	return {
+		$type: "layoutInvalidatedEvent",
+		community: asDid(community),
+	};
+};
 
 const known = <const T extends string>(
 	value: string,
 	allowed: ReadonlyArray<T>,
-): T | null =>
-	(allowed as ReadonlyArray<string>).includes(value) ? (value as T) : null;
+): T | null => {
+	return (allowed as ReadonlyArray<string>).includes(value)
+		? (value as T)
+		: null;
+};
 
 const messageEvents = (
 	frame: Extract<ServerFrame, { $type: `${string}#messageEvent` }>,
@@ -46,9 +56,11 @@ const messageEvents = (
 	const event = known(frame.event, CHANGE);
 	const message = frame.message as MessageView | undefined;
 	const rkey = message?.rkey ?? frame.subject?.rkey;
+
 	if (!event) return [];
 	if (event !== "delete" && !message) return [];
 	if (event === "delete" && !rkey) return [];
+
 	return [
 		{
 			$type: "messageEvent",
@@ -72,18 +84,23 @@ const voiceEvents = (
 			},
 		];
 	}
+
 	const did = asDid(frame.did);
 	const channel = asSpace(frame.channel);
+
 	if (frame.event === "leave") {
 		return [
 			{ $type: "voiceStateEvent", did, channel },
 			{ $type: "voiceActivityEvent", did, speaking: false },
 		];
 	}
+
 	if (frame.event === "join" || frame.event === "update") {
 		const voice = (frame.voice as VoiceState | undefined) ?? { channel };
+
 		return [{ $type: "voiceStateEvent", did, channel, voice }];
 	}
+
 	return [];
 };
 
@@ -98,6 +115,7 @@ export const toLiveEvents = (
 	if (frameIs(frame, "labelEvent")) {
 		if (frame.val === "moved") {
 			if (frame.event !== "create") return [];
+
 			return [
 				{
 					$type: "messagesMovedEvent",
@@ -106,8 +124,11 @@ export const toLiveEvents = (
 				},
 			];
 		}
+
 		const event = known(frame.event, ["create", "negate"] as const);
+
 		if (!event) return [];
+
 		return [
 			{
 				$type: "messageLabelEvent",
@@ -122,15 +143,20 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "reactionEvent")) {
 		const event = known(frame.event, TOGGLE);
+
 		if (!event) return [];
+
 		const { uri } = frame as { uri?: unknown };
+
 		const target = sameSpaceRecordRef(
 			frame.channel,
 			MESSAGE_COLLECTION,
 			typeof uri === "string" ? uri : undefined,
 			frame.target,
 		);
+
 		if (!target) return [];
+
 		return [
 			{
 				$type: "reactionEvent",
@@ -177,6 +203,7 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "seenEvent")) {
 		if (!frame.seenAt) return [];
+
 		return [
 			{
 				$type: "seenEvent",
@@ -198,6 +225,7 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "readCursorEvent")) {
 		if (frame.cursors.length === 0) return [];
+
 		return [
 			{
 				$type: "readCursorEvent",
@@ -212,7 +240,9 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "preferencesEvent")) {
 		const { communityOrder, gifFavorites, mutes } = frame.preferences;
+
 		if (!communityOrder || !gifFavorites || !mutes) return [];
+
 		return [
 			{ $type: "preferencesEvent", preferences: fromWire(frame.preferences) },
 		];
@@ -223,8 +253,10 @@ export const toLiveEvents = (
 			frame.event === "activity" ? "update" : frame.event,
 			CHANGE,
 		);
+
 		if (event === "delete" && !frame.thread) {
 			if (!frame.space) return [];
+
 			return [
 				{
 					$type: "threadRemovedEvent",
@@ -233,7 +265,9 @@ export const toLiveEvents = (
 				},
 			];
 		}
+
 		if (!frame.thread || !event) return [];
+
 		return [
 			{
 				$type: "threadEvent",
@@ -245,8 +279,10 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "channelEvent")) {
 		const event = known(frame.event, CHANGE);
+
 		if (event === "delete" && !frame.channel) {
 			if (!frame.space) return [];
+
 			return [
 				{
 					$type: "channelRemovedEvent",
@@ -255,8 +291,10 @@ export const toLiveEvents = (
 				},
 			];
 		}
+
 		if (!event) return [];
 		if (!frame.channel) return [layoutInvalidated(frame.community)];
+
 		return [
 			{
 				$type: "channelEvent",
@@ -269,8 +307,10 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "categoryEvent")) {
 		const event = known(frame.event, CHANGE);
+
 		if (event === "delete" && !frame.category) {
 			if (!frame.rkey) return [];
+
 			return [
 				{
 					$type: "categoryRemovedEvent",
@@ -279,8 +319,10 @@ export const toLiveEvents = (
 				},
 			];
 		}
+
 		if (!event) return [];
 		if (!frame.category) return [layoutInvalidated(frame.community)];
+
 		return [
 			{
 				$type: "categoryEvent",
@@ -293,8 +335,10 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "roleEvent")) {
 		const event = known(frame.event, CHANGE);
+
 		if (event === "delete" && !frame.role) {
 			if (!frame.rkey) return [];
+
 			return [
 				{
 					$type: "roleRemovedEvent",
@@ -304,13 +348,16 @@ export const toLiveEvents = (
 				layoutInvalidated(frame.community),
 			];
 		}
+
 		if (!event) return [];
+
 		if (!frame.role) {
 			return [
 				{ $type: "rolesInvalidatedEvent", community: asDid(frame.community) },
 				layoutInvalidated(frame.community),
 			];
 		}
+
 		return [
 			{
 				$type: "roleEvent",
@@ -323,12 +370,15 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "communityEvent")) {
 		const event = known(frame.event, ["update", "delete"] as const);
+
 		if (event === "delete" && !frame.view) {
 			return [
 				{ $type: "communityRemovedEvent", community: asDid(frame.community) },
 			];
 		}
+
 		if (!event) return [];
+
 		if (!frame.view) {
 			return [
 				{
@@ -338,6 +388,7 @@ export const toLiveEvents = (
 				layoutInvalidated(frame.community),
 			];
 		}
+
 		return [
 			{
 				$type: "communityEvent",
@@ -349,8 +400,10 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "memberEvent")) {
 		const member = frame.member;
+
 		if (frame.event === "join") {
 			if (!member) return [];
+
 			return [
 				{
 					$type: "memberJoinEvent",
@@ -359,9 +412,12 @@ export const toLiveEvents = (
 				},
 			];
 		}
+
 		if (frame.event === "leave") {
 			const subject = frame.subject ?? member?.actor.did;
+
 			if (!subject) return [];
+
 			return [
 				{
 					$type: "memberLeaveEvent",
@@ -370,7 +426,9 @@ export const toLiveEvents = (
 				},
 			];
 		}
+
 		if (frame.event !== "update" || !member) return [];
+
 		return [
 			{
 				$type: "memberUpdateEvent",
@@ -392,7 +450,9 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "bridgeUpdateEvent")) {
 		const event = known(frame.event, ["rooms", "backfill"] as const);
+
 		if (!event) return [];
+
 		return [
 			{
 				$type: "bridgeUpdateEvent",
@@ -406,6 +466,7 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "emojiEvent")) {
 		if (!context.emojiBlobUrl) return [];
+
 		return [
 			{
 				$type: "emojiEvent",
@@ -416,6 +477,7 @@ export const toLiveEvents = (
 
 	if (frameIs(frame, "emojiLibraryEvent")) {
 		if (!context.emojiBlobUrl) return [];
+
 		return [
 			{
 				$type: "emojiLibraryEvent",

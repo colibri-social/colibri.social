@@ -63,21 +63,28 @@ export type EmojiProvider = {
 export const createEmojiRegistry = (providers: readonly EmojiProvider[]) => {
 	const byId = new Map(providers.map((provider) => [provider.id, provider]));
 	const byCollection = new Map<string, EmojiProvider>();
+
 	for (const provider of providers) {
 		for (const collection of Object.values(provider.collections)) {
 			if (collection) byCollection.set(collection, provider);
 		}
 	}
 
-	const get = (id: string) => byId.get(id);
+	const get = (id: string) => {
+		return byId.get(id);
+	};
 
 	const require = (id: string) => {
 		const provider = byId.get(id);
+
 		if (!provider) throw new Error(`Unknown emoji provider ${id}`);
+
 		return provider;
 	};
 
-	const forUri = (uri: string) => byCollection.get(collectionOfUri(uri));
+	const forUri = (uri: string) => {
+		return byCollection.get(collectionOfUri(uri));
+	};
 
 	return {
 		providers,

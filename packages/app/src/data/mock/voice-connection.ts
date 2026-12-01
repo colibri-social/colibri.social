@@ -24,6 +24,7 @@ export const driftLatency = (
 	const pull = (baseline - current) * 0.25;
 	const noise = (random() - 0.5) * 24;
 	const spike = random() < 0.04 ? 140 + random() * 160 : 0;
+
 	return Math.max(8, Math.round(current + pull + noise + spike));
 };
 
@@ -32,8 +33,10 @@ export const createSimulatedConnection = (
 ): VoiceConnectionMonitor => {
 	const random = options.random ?? Math.random;
 	const baseline = options.baseline ?? 52;
+
 	const [connection, setConnection] =
 		createSignal<VoiceConnection>(DISCONNECTED);
+
 	let connectTimer: ReturnType<typeof setTimeout> | undefined;
 	let tickTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -45,19 +48,23 @@ export const createSimulatedConnection = (
 		setConnection(DISCONNECTED);
 	};
 
-	const measure = (latency: number) =>
-		setConnection({
+	const measure = (latency: number) => {
+		return setConnection({
 			state: "connected",
 			quality: qualityFor(latency),
 			latency,
 		});
+	};
 
 	const start = () => {
 		stop();
 		setConnection({ state: "connecting", quality: "unknown", latency: null });
+
 		connectTimer = setTimeout(() => {
 			let latency = Math.round(baseline + (random() - 0.5) * 20);
+
 			measure(latency);
+
 			tickTimer = setInterval(() => {
 				latency = driftLatency(latency, baseline, random);
 				measure(latency);

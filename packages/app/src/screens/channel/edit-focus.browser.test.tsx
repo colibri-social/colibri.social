@@ -10,26 +10,31 @@ import {
 	wait,
 } from "./desktop-test-kit";
 
-const composer = () =>
-	main().querySelector<HTMLElement>(
+const composer = () => {
+	return main().querySelector<HTMLElement>(
 		"[data-composer] [contenteditable='true']",
 	) as HTMLElement;
+};
 
-const sendForKey = async (text: string) =>
-	(await send(text)).getAttribute("data-message-key") as string;
+const sendForKey = async (text: string) => {
+	return (await send(text)).getAttribute("data-message-key") as string;
+};
 
-const articleOf = (key: string) =>
-	main().querySelector<HTMLElement>(
+const articleOf = (key: string) => {
+	return main().querySelector<HTMLElement>(
 		`article[data-message-key="${CSS.escape(key)}"]`,
 	);
+};
 
-const inlineEditor = (key: string) =>
-	articleOf(key)?.querySelector<HTMLElement>(
+const inlineEditor = (key: string) => {
+	return articleOf(key)?.querySelector<HTMLElement>(
 		"[data-message-editor] [contenteditable='true']",
 	);
+};
 
-const focusedIn = (element: HTMLElement | null | undefined) =>
-	!!element?.contains(document.activeElement);
+const focusedIn = (element: HTMLElement | null | undefined) => {
+	return !!element?.contains(document.activeElement);
+};
 
 const startEdit = async (key: string) => {
 	await until(() => !document.querySelector("[role='menu']"));
@@ -41,8 +46,10 @@ const startEdit = async (key: string) => {
 
 it("focuses a new inline edit right after saving another one", async () => {
 	await mount();
+
 	const first = await sendForKey("First draft");
 	const second = await sendForKey("Second draft");
+
 	await startEdit(first);
 	await until(() => focusedIn(inlineEditor(first)));
 	await userEvent.keyboard(" fixed{Enter}");
@@ -56,7 +63,9 @@ it("focuses a new inline edit right after saving another one", async () => {
 
 it("moves focus back into the open editor when the same message is edited again", async () => {
 	await mount();
+
 	const key = await sendForKey("Edit me twice");
+
 	await startEdit(key);
 	await until(() => focusedIn(inlineEditor(key)));
 	await userEvent.click(composer());
@@ -69,7 +78,9 @@ it("moves focus back into the open editor when the same message is edited again"
 
 it("keeps the composer focused after a save when no new edit starts", async () => {
 	await mount();
+
 	const key = await sendForKey("Save and return");
+
 	await startEdit(key);
 	await until(() => focusedIn(inlineEditor(key)));
 	await userEvent.keyboard(" again{Enter}");

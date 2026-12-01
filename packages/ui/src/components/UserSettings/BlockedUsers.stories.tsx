@@ -18,10 +18,12 @@ const meta = {
 } satisfies Meta<typeof BlockedUsers>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const LONG_NAME =
 	"Bartholomew Featherstonehaugh-Montgomery of the Very Long Display Name";
+
 const LONG_HANDLE = "bartholomew.featherstonehaugh-montgomery.example.social";
 
 const USERS: BlockedUser[] = [
@@ -47,11 +49,13 @@ const USERS: BlockedUser[] = [
 
 const unblocked = fn();
 
-const Page = (props: { children: unknown }) => (
-	<div data-story-page="" class="min-h-dvh bg-background p-4 text-foreground">
-		{props.children as never}
-	</div>
-);
+const Page = (props: { children: unknown }) => {
+	return (
+		<div data-story-page="" class="min-h-dvh bg-background p-4 text-foreground">
+			{props.children as never}
+		</div>
+	);
+};
 
 const pageRoot = (canvasElement: HTMLElement) => {
 	return canvasElement.querySelector("[data-story-page]") as HTMLElement;
@@ -62,11 +66,13 @@ const BlockedUsersDemo = () => {
 
 	const unblock = (id: string) => {
 		unblocked(id);
+
 		setUsers((current) =>
 			current.map((user) =>
 				user.id === id ? { ...user, unblocking: true } : user,
 			),
 		);
+
 		setTimeout(() => {
 			setUsers((current) => current.filter((user) => user.id !== id));
 		}, 600);
@@ -84,15 +90,20 @@ export const List: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		unblocked.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(canvas.getByText(BLOCKED_USERS_COPY.intro)).toBeVisible();
 		await expectNoLayoutIssues(pageRoot(canvasElement));
+
 		await userEvent.click(
 			canvas.getByRole("button", {
 				name: BLOCKED_USERS_COPY.unblockLabel("Kris"),
 			}),
 		);
+
 		await expect(unblocked).toHaveBeenCalledWith("did:plc:kris");
+
 		await waitFor(() =>
 			expect(
 				canvas.queryByRole("button", {
@@ -100,6 +111,7 @@ export const List: Story = {
 				}),
 			).not.toBeInTheDocument(),
 		);
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -118,6 +130,7 @@ export const Unblocking: Story = {
 		const button = within(canvasElement).getByRole("button", {
 			name: BLOCKED_USERS_COPY.unblockLabel("Kris"),
 		});
+
 		await expect(button).toBeDisabled();
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
@@ -134,6 +147,7 @@ export const Empty: Story = {
 		await expect(
 			within(canvasElement).getByText(BLOCKED_USERS_COPY.empty),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
@@ -150,9 +164,11 @@ export const InSettingsModal: Story = {
 	),
 	play: async () => {
 		const dialog = await screen.findByRole("dialog");
+
 		await waitFor(() =>
 			expect(within(dialog).getByText(BLOCKED_USERS_COPY.intro)).toBeVisible(),
 		);
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -161,6 +177,7 @@ const confirmed = fn();
 
 const BlockDialogDemo = (props: { name: string }) => {
 	const [open, setOpen] = createSignal(true);
+
 	return (
 		<Page>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -181,19 +198,25 @@ const BlockDialogDemo = (props: { name: string }) => {
 
 const playBlockDialog = async (name: string) => {
 	confirmed.mockClear();
+
 	const dialog = await screen.findByRole("dialog", {
 		name: BLOCK_USER_COPY.title(name),
 	});
+
 	await waitFor(() =>
 		expect(within(dialog).getByText(BLOCK_USER_COPY.description)).toBeVisible(),
 	);
+
 	await expectNoLayoutIssues(dialog);
+
 	const confirm = within(dialog).getByRole("button", {
 		name: BLOCK_USER_COPY.confirm,
 	});
+
 	await expect(document.activeElement).toBe(confirm);
 	await userEvent.click(confirm);
 	await expect(confirmed).toHaveBeenCalledWith(name);
+
 	await waitFor(() =>
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 	);

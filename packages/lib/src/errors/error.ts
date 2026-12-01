@@ -44,6 +44,7 @@ export class ColibriError extends Error {
 		super(options.message ?? options.serverMessage ?? options.code, {
 			cause: options.cause,
 		});
+
 		this.name = "ColibriError";
 		this.code = options.code;
 		this.domain = domainOf(options.code);
@@ -64,15 +65,19 @@ export class ColibriError extends Error {
 
 	withContext(extra: Record<string, unknown>): ColibriError {
 		Object.assign(this.context, extra);
+
 		return this;
 	}
 }
 
-export const isColibriError = (value: unknown): value is ColibriError =>
-	value instanceof ColibriError;
+export const isColibriError = (value: unknown): value is ColibriError => {
+	return value instanceof ColibriError;
+};
 
-export const colibriError = (options: ColibriErrorOptions): ColibriError =>
-	new ColibriError(options);
+export const colibriError = (options: ColibriErrorOptions): ColibriError => {
+	return new ColibriError(options);
+};
 
-export const isRetryable = (err: unknown): boolean =>
-	!isColibriError(err) || err.retryable;
+export const isRetryable = (err: unknown): boolean => {
+	return !isColibriError(err) || err.retryable;
+};

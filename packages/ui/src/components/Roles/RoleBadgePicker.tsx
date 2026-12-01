@@ -49,6 +49,7 @@ import { RoleBadgeSettingRow } from "./RoleRow";
 
 export const ROLE_BADGE_IMAGE_ACCEPT =
 	"image/png,image/jpeg,image/webp,image/gif";
+
 export const ROLE_BADGE_IMAGE_MAX_BYTES = 256 * 1024;
 
 export type RoleBadgePickerTab = "icons" | "image" | "emoji";
@@ -72,11 +73,14 @@ export type RoleBadgeEmojiPickerOptions = Omit<
 	"onPick" | "platform" | "autofocus" | "class"
 >;
 
-const tabFor = (value: RoleBadgeValue | undefined): RoleBadgePickerTab =>
-	value?.kind === "image" || value?.kind === "emoji" ? value.kind : "icons";
+const tabFor = (value: RoleBadgeValue | undefined): RoleBadgePickerTab => {
+	return value?.kind === "image" || value?.kind === "emoji"
+		? value.kind
+		: "icons";
+};
 
-const emojiBadgeOf = (pick: EmojiPick): RoleBadgeValue =>
-	pick.kind === "unicode"
+const emojiBadgeOf = (pick: EmojiPick): RoleBadgeValue => {
+	return pick.kind === "unicode"
 		? { kind: "emoji", emoji: pick.emoji }
 		: {
 				kind: "emoji",
@@ -86,9 +90,11 @@ const emojiBadgeOf = (pick: EmojiPick): RoleBadgeValue =>
 					src: pick.emoji.src,
 				},
 			};
+};
 
-const sameColor = (a: string | undefined, b: string | undefined) =>
-	(a && normalizeHex(a)) === (b && normalizeHex(b));
+const sameColor = (a: string | undefined, b: string | undefined) => {
+	return (a && normalizeHex(a)) === (b && normalizeHex(b));
+};
 
 const radioFocus =
 	"has-[:focus-visible]:[outline:var(--focus-ring-width)_solid_var(--primary)] has-[:focus-visible]:[outline-offset:var(--focus-ring-offset)]";
@@ -103,6 +109,7 @@ const IconGrid = (props: {
 	onSelect: (name: RoleBadgeIconName) => void;
 }) => {
 	const name = createUniqueId();
+
 	return (
 		<fieldset
 			data-role-badge-icons=""
@@ -149,28 +156,40 @@ const ColorChoice = (props: {
 	onChange: (color: string | undefined) => void;
 }) => {
 	const name = createUniqueId();
+
 	const options = () => {
 		const seen = new Set<string>();
 		const list: { color?: string; label: string }[] = [];
+
 		if (props.roleColor) list.push({ label: "Role color" });
+
 		for (const color of props.presets) {
 			const hex = normalizeHex(color);
+
 			if (!hex || seen.has(hex)) continue;
 			if (props.roleColor && sameColor(hex, props.roleColor)) continue;
+
 			seen.add(hex);
 			list.push({ color: hex, label: hex });
 		}
+
 		return list;
 	};
-	const isChecked = (color: string | undefined) =>
-		color === undefined
+
+	const isChecked = (color: string | undefined) => {
+		return color === undefined
 			? props.value === undefined
 			: sameColor(color, props.value);
-	const custom = () =>
-		props.value !== undefined &&
-		!options().some(
-			(option) => option.color && sameColor(option.color, props.value),
+	};
+
+	const custom = () => {
+		return (
+			props.value !== undefined &&
+			!options().some(
+				(option) => option.color && sameColor(option.color, props.value),
+			)
 		);
+	};
 
 	return (
 		<fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
@@ -235,17 +254,23 @@ const BadgeImageUpload = (props: {
 
 	const take = async (file: File | undefined) => {
 		if (!file || props.uploading) return;
+
 		const ticket = ++latestCheck;
+
 		const rejection = await validateImageFile(
 			file,
 			ROLE_BADGE_IMAGE_ACCEPT,
 			props.maxBytes,
 		);
+
 		if (ticket !== latestCheck) return;
+
 		if (rejection) {
 			props.onError(rejection.message);
+
 			return;
 		}
+
 		props.onError(undefined);
 		props.onFile(file);
 	};
@@ -261,6 +286,7 @@ const BadgeImageUpload = (props: {
 				}}
 				onDragOver={(event) => {
 					event.preventDefault();
+
 					if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
 				}}
 				onDragLeave={(event) => {
@@ -268,8 +294,9 @@ const BadgeImageUpload = (props: {
 						!(event.currentTarget as HTMLElement).contains(
 							event.relatedTarget as Node | null,
 						)
-					)
+					) {
 						setDragging(false);
+					}
 				}}
 				onDrop={(event) => {
 					event.preventDefault();
@@ -365,6 +392,7 @@ const BadgeImageUpload = (props: {
 					aria-hidden="true"
 					onChange={(event) => {
 						const file = event.currentTarget.files?.[0];
+
 						event.currentTarget.value = "";
 						void take(file);
 					}}
@@ -391,20 +419,32 @@ const BadgeImageUpload = (props: {
 };
 
 export const RoleBadgePickerPanel = (props: RoleBadgePickerPanelProps) => {
-	const platform = () => props.platform ?? "desktop";
+	const platform = () => {
+		return props.platform ?? "desktop";
+	};
+
 	const [tab, setTab] = createSignal<RoleBadgePickerTab>(tabFor(props.value));
 	const [uploading, setUploading] = createSignal(false);
 	const [uploadError, setUploadError] = createSignal<string>();
 	const [pendingSrc, setPendingSrc] = createSignal<string>();
+
 	const clearPending = () => {
 		const current = pendingSrc();
+
 		if (current) URL.revokeObjectURL(current);
+
 		setPendingSrc(undefined);
 	};
+
 	onCleanup(clearPending);
-	const iconValue = () =>
-		props.value?.kind === "icon" ? props.value : undefined;
-	const previewColor = () => nameColorStyle(themedColor(props.role.color));
+
+	const iconValue = () => {
+		return props.value?.kind === "icon" ? props.value : undefined;
+	};
+
+	const previewColor = () => {
+		return nameColorStyle(themedColor(props.role.color));
+	};
 
 	createEffect(
 		on(
@@ -416,31 +456,41 @@ export const RoleBadgePickerPanel = (props: RoleBadgePickerPanelProps) => {
 		),
 	);
 
-	const pickIcon = (name: RoleBadgeIconName) =>
-		props.onChange({ kind: "icon", name, color: iconValue()?.color });
+	const pickIcon = (name: RoleBadgeIconName) => {
+		return props.onChange({ kind: "icon", name, color: iconValue()?.color });
+	};
 
-	const pickColor = (color: string | undefined) =>
-		props.onChange({
+	const pickColor = (color: string | undefined) => {
+		return props.onChange({
 			kind: "icon",
 			name: iconValue()?.name ?? "shield-check",
 			color,
 		});
+	};
 
 	let latestUpload = 0;
+
 	const upload = async (file: File) => {
 		const upload = props.onUploadImage;
+
 		if (!upload) return;
+
 		const ticket = ++latestUpload;
+
 		setUploadError(undefined);
 		clearPending();
 		setPendingSrc(URL.createObjectURL(file));
 		setUploading(true);
+
 		try {
 			const url = await upload(file);
+
 			if (ticket !== latestUpload) return;
+
 			props.onChange({ kind: "image", url });
 		} catch {
 			if (ticket !== latestUpload) return;
+
 			setUploadError("The image couldn't be uploaded. Try again.");
 		} finally {
 			if (ticket === latestUpload) {
@@ -450,11 +500,13 @@ export const RoleBadgePickerPanel = (props: RoleBadgePickerPanelProps) => {
 		}
 	};
 
-	const tabs = () => [
-		{ value: "icons", label: "Icons" },
-		...(props.onUploadImage ? [{ value: "image", label: "Image" }] : []),
-		{ value: "emoji", label: "Emoji" },
-	];
+	const tabs = () => {
+		return [
+			{ value: "icons", label: "Icons" },
+			...(props.onUploadImage ? [{ value: "image", label: "Image" }] : []),
+			{ value: "emoji", label: "Emoji" },
+		];
+	};
 
 	return (
 		<div
@@ -551,20 +603,25 @@ export type RoleBadgePickerProps = RoleBadgePickerPanelProps & {
 };
 
 export const RoleBadgePicker = (props: RoleBadgePickerProps) => {
-	const close = () => props.onOpenChange(false);
-	const footer = (): JSX.Element => (
-		<>
-			<Show when={props.value}>
-				<Button
-					variant="destructive-subtle"
-					onClick={() => props.onChange(undefined)}
-				>
-					Remove badge
-				</Button>
-			</Show>
-			<Button onClick={close}>Done</Button>
-		</>
-	);
+	const close = () => {
+		return props.onOpenChange(false);
+	};
+
+	const footer = (): JSX.Element => {
+		return (
+			<>
+				<Show when={props.value}>
+					<Button
+						variant="destructive-subtle"
+						onClick={() => props.onChange(undefined)}
+					>
+						Remove badge
+					</Button>
+				</Show>
+				<Button onClick={close}>Done</Button>
+			</>
+		);
+	};
 
 	return (
 		<Show
@@ -607,6 +664,7 @@ export type RoleBadgeSettingProps = Omit<RoleBadgePickerPanelProps, "class"> & {
 
 export const RoleBadgeSetting = (props: RoleBadgeSettingProps) => {
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<>
 			<RoleBadgeSettingRow

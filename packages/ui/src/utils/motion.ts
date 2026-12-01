@@ -29,6 +29,7 @@ export const simulateSpring = (
 	for (let elapsed = 0; elapsed < MAX_DURATION_MS; elapsed += STEP_MS) {
 		const force =
 			-config.stiffness * (position - 1) - config.damping * velocity;
+
 		velocity += (force / mass) * dt;
 		position += velocity * dt;
 		samples.push(position);
@@ -36,10 +37,12 @@ export const simulateSpring = (
 		const settled =
 			Math.abs(position - 1) < SETTLE_EPSILON &&
 			Math.abs(velocity) < SETTLE_EPSILON * 20;
+
 		if (settled) break;
 	}
 
 	samples[samples.length - 1] = 1;
+
 	return samples;
 };
 
@@ -53,6 +56,7 @@ const easingCache = new Map<string, SpringEasing>();
 export const springEasing = (config: SpringConfig): SpringEasing => {
 	const key = `${config.stiffness}:${config.damping}:${config.mass ?? 1}`;
 	const cached = easingCache.get(key);
+
 	if (cached) return cached;
 
 	const samples = simulateSpring(config);
@@ -64,11 +68,14 @@ export const springEasing = (config: SpringConfig): SpringEasing => {
 		const sampleIndex = Math.round(
 			(index / (pointCount - 1)) * (samples.length - 1),
 		);
+
 		points.push(samples[sampleIndex].toFixed(4));
 	}
 
 	const result = { easing: `linear(${points.join(", ")})`, duration };
+
 	easingCache.set(key, result);
+
 	return result;
 };
 
@@ -77,28 +84,34 @@ const MOTION_TOKENS_ID = "colibri-ui-motion-tokens";
 export const motionTokensCss = () => {
 	const lines = Object.entries(springs).map(([name, config]) => {
 		const { easing, duration } = springEasing(config);
+
 		const token = name.replace(
 			/[A-Z]/g,
 			(letter) => `-${letter.toLowerCase()}`,
 		);
+
 		return `--ease-${token}: ${easing}; --duration-${token}: ${duration}ms;`;
 	});
+
 	return `:root { ${lines.join(" ")} }`;
 };
 
 export const installMotionTokens = () => {
 	if (typeof document === "undefined") return;
 	if (document.getElementById(MOTION_TOKENS_ID)) return;
+
 	const style = document.createElement("style");
+
 	style.id = MOTION_TOKENS_ID;
 	style.textContent = motionTokensCss();
 	document.head.append(style);
 };
 
-const rootDataset = () =>
-	typeof document === "undefined"
+const rootDataset = () => {
+	return typeof document === "undefined"
 		? undefined
 		: document.documentElement.dataset;
+};
 
 const SLOW_MOTION_SCALE = 5;
 
@@ -122,6 +135,7 @@ export const prefersReducedMotion = (): boolean => {
 	if (rootDataset()?.reducedMotion === "true") return true;
 	if (motionScale() === 0) return true;
 	if (typeof window === "undefined" || !window.matchMedia) return false;
+
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 };
 
@@ -131,6 +145,7 @@ export const springTransition = (
 ) => {
 	const { easing, duration } = springEasing(config);
 	const scaled = duration * motionScale();
+
 	return (Array.isArray(property) ? property : [property])
 		.map((name) => `${name} ${scaled}ms ${easing}`)
 		.join(", ");
@@ -147,9 +162,11 @@ export const playKeyframes = (
 	},
 ) => {
 	if (!element || prefersReducedMotion() || !element.animate) return;
+
 	element.getAnimations().forEach((animation) => {
 		animation.cancel();
 	});
+
 	return element.animate(keyframes, {
 		...options,
 		duration: options.duration * motionScale(),
@@ -179,6 +196,7 @@ export const animateSpring = (options: {
 
 	if (prefersReducedMotion() || from === to) {
 		onUpdate(to);
+
 		return { stop: () => {}, finished: Promise.resolve() };
 	}
 
@@ -188,6 +206,7 @@ export const animateSpring = (options: {
 	let frame = 0;
 	let last = 0;
 	let resolve = () => {};
+
 	const finished = new Promise<void>((done) => {
 		resolve = done;
 	});
@@ -198,22 +217,27 @@ export const animateSpring = (options: {
 		if (scale === 0) {
 			onUpdate(to);
 			resolve();
+
 			return;
 		}
 
 		const elapsed = last === 0 ? STEP_MS : now - last;
+
 		last = now;
+
 		const steps = Math.max(1, Math.round(elapsed / scale / STEP_MS));
 		const dt = STEP_MS / 1000;
 
 		for (let step = 0; step < steps; step++) {
 			const force =
 				-config.stiffness * (position - to) - config.damping * velocity;
+
 			velocity += (force / mass) * dt;
 			position += velocity * dt;
 		}
 
 		const range = Math.max(Math.abs(to - from), 1);
+
 		const settled =
 			Math.abs(position - to) / range < SETTLE_EPSILON &&
 			Math.abs(velocity) / range < SETTLE_EPSILON * 10;
@@ -221,6 +245,7 @@ export const animateSpring = (options: {
 		if (settled) {
 			onUpdate(to);
 			resolve();
+
 			return;
 		}
 

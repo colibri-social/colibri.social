@@ -22,6 +22,7 @@ const context: LinkTargetContext = {
 describe("message links", () => {
 	it("maps a channel message link to a message chip", () => {
 		const href = `https://colibri.social/app/c/${SPACE}/${TEXT}/general/m/3kmsg`;
+
 		expect(linkTargetFor(href, context)).toEqual({
 			kind: "message",
 			space: SPACE,
@@ -33,6 +34,7 @@ describe("message links", () => {
 
 	it("maps a thread message link to a message chip", () => {
 		const href = `https://colibri.social/app/c/${SPACE}/${TEXT}/general/t/3kthread/m/3kmsg`;
+
 		expect(linkTargetFor(href, context)).toEqual({
 			kind: "message",
 			space: SPACE,
@@ -45,6 +47,7 @@ describe("message links", () => {
 
 	it("maps a message in another space to a foreign message chip", () => {
 		const href = `https://colibri.social/app/c/${OTHER}/${TEXT}/general/m/3kmsg`;
+
 		expect(linkTargetFor(href, context)).toEqual({
 			kind: "message",
 			space: OTHER,
@@ -57,6 +60,7 @@ describe("message links", () => {
 
 	it("maps a channel in another space to a foreign channel chip", () => {
 		const href = `https://colibri.social/app/c/${OTHER}/${TEXT}/general`;
+
 		expect(linkTargetFor(href, context)).toEqual({
 			kind: "channel",
 			channel: "general",
@@ -66,6 +70,7 @@ describe("message links", () => {
 
 	it("keeps the app link on a thread in another space", () => {
 		const href = `https://colibri.social/app/c/${OTHER}/${TEXT}/general/t/3kthread`;
+
 		expect(linkTargetFor(href, context)).toEqual({
 			kind: "thread",
 			channel: "general",
@@ -93,6 +98,7 @@ describe("message links", () => {
 
 	it("maps a message at uri in a channel to a message chip", () => {
 		const uri = `${CHANNEL_REF}/did:plc:lou/social.colibri.beta.message/3kmsg`;
+
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "message",
 			space: SPACE,
@@ -104,6 +110,7 @@ describe("message links", () => {
 
 	it("maps a message at uri in a thread to a message chip", () => {
 		const uri = `${THREAD_REF}/did:plc:lou/social.colibri.beta.message/3kmsg`;
+
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "message",
 			space: SPACE,
@@ -116,6 +123,7 @@ describe("message links", () => {
 
 	it("maps a channel at uri in another space to a foreign channel chip", () => {
 		const uri = `at://${OTHER}/space/${TEXT}/general`;
+
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "channel",
 			channel: "general",
@@ -127,6 +135,7 @@ describe("message links", () => {
 describe("other at uris", () => {
 	it("opens a foreign record on pdsls", () => {
 		const uri = "at://did:plc:abc/app.bsky.feed.post/3kpost";
+
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
 			href: `https://pdsls.dev/${uri}`,
@@ -135,6 +144,7 @@ describe("other at uris", () => {
 
 	it("opens a thread it can't place on pdsls", () => {
 		const uri = `at://${SPACE}/space/${THREAD}/3kunknown`;
+
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
 			href: `https://pdsls.dev/${uri}`,
@@ -143,6 +153,7 @@ describe("other at uris", () => {
 
 	it("opens a message outside a space on pdsls", () => {
 		const uri = "at://did:plc:lou/social.colibri.beta.message/3kmsg";
+
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
 			href: `https://pdsls.dev/${uri}`,
@@ -183,6 +194,7 @@ describe("pack links", () => {
 		expect(packLinkTarget("https://moji.blue/packs/lou/3kowls")).toBe(
 			undefined,
 		);
+
 		expect(
 			packLinkTarget("at://did:plc:lou/blue.moji.collection.item/owl"),
 		).toBe(undefined);

@@ -18,15 +18,21 @@ export const createRecordStore = <V>(
 	initial: Record<string, V> = {},
 ): RecordStore<V> => {
 	const [state, setState] = createStore<Record<string, V | undefined>>(initial);
-	const put = (key: string, value: V) => setState(key, reconcile(value));
+
+	const put = (key: string, value: V) => {
+		return setState(key, reconcile(value));
+	};
+
 	const remove = (key: string) => {
 		if (!untrack(() => key in state)) return;
+
 		setState(
 			produce((draft) => {
 				delete draft[key];
 			}),
 		);
 	};
+
 	return {
 		state,
 		get: (key) => state[key],
@@ -37,6 +43,7 @@ export const createRecordStore = <V>(
 			}),
 		update: (key, change) => {
 			const next = change(untrack(() => state[key]));
+
 			if (next === undefined) remove(key);
 			else put(key, next);
 		},

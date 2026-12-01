@@ -75,38 +75,47 @@ const ANIMATED: ReadonlySet<EmojiFormat> = new Set(["apng", "gif", "lottie"]);
 
 const NAME_RKEY = /^[a-zA-Z0-9_~.:-]{1,512}$/;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === "object" && value !== null;
+const isObject = (value: unknown): value is Record<string, unknown> => {
+	return typeof value === "object" && value !== null;
+};
 
 const cidOf = (value: unknown) => {
 	if (typeof value === "string") return value;
 	if (!isObject(value)) return undefined;
+
 	const ref = value.ref;
+
 	if (isObject(ref) && typeof ref.$link === "string") return ref.$link;
 	if (typeof value.cid === "string") return value.cid;
+
 	return undefined;
 };
 
 const bluemojiRkey = (name: string) => {
 	const bare = bareName(name);
+
 	if (!NAME_RKEY.test(bare)) {
 		throw new Error(`Unsupported Bluemoji alias ${name}`);
 	}
+
 	return bare;
 };
 
-const blobRef = (blob: StoredBlob): BlobRef => ({
-	$type: "blob",
-	ref: { $link: blob.cid },
-	mimeType: blob.mimeType,
-	size: blob.size,
-});
+const blobRef = (blob: StoredBlob): BlobRef => {
+	return {
+		$type: "blob",
+		ref: { $link: blob.cid },
+		mimeType: blob.mimeType,
+		size: blob.size,
+	};
+};
 
 const formatForMime = (mimeType: string): FormatKey => {
 	if (mimeType === "image/webp") return "webp_128";
 	if (mimeType === "image/gif") return "gif_128";
 	if (mimeType === "image/apng") return "apng_128";
 	if (mimeType === "application/lottie+zip") return "lottie";
+
 	return "png_128";
 };
 
@@ -116,13 +125,17 @@ const imagesOf = (
 	locate: BlobLocator,
 ): EmojiImage[] => {
 	const images: EmojiImage[] = [];
+
 	for (const { key, format } of FORMATS) {
 		const value = formats[key];
 		const cid = cidOf(value);
+
 		if (!cid) continue;
+
 		const mimeType = isObject(value)
 			? (value.mimeType as string | undefined)
 			: undefined;
+
 		images.push({
 			src: locate({ did, cid, mimeType }),
 			cid,
@@ -133,24 +146,30 @@ const imagesOf = (
 			pixels: format === "lottie" ? undefined : 128,
 		});
 	}
+
 	return images;
 };
 
-const isItem = (value: unknown): value is BluemojiItem =>
-	isObject(value) &&
-	typeof value.name === "string" &&
-	typeof value.createdAt === "string" &&
-	isObject(value.formats);
+const isItem = (value: unknown): value is BluemojiItem => {
+	return (
+		isObject(value) &&
+		typeof value.name === "string" &&
+		typeof value.createdAt === "string" &&
+		isObject(value.formats)
+	);
+};
 
 const readItem = (
 	record: ProviderRecord,
 	locate: BlobLocator,
 ): EmojiView | undefined => {
 	if (!isItem(record.value)) return undefined;
+
 	const item = record.value;
 	const owner = repoOfUri(record.uri);
 	const images = imagesOf(owner, item.formats, locate);
 	const original = cidOf(item.formats.original);
+
 	if (images.length === 0 && original && item.formats.original) {
 		images.push({
 			src: locate({
@@ -165,8 +184,11 @@ const readItem = (
 			size: item.formats.original.size,
 		});
 	}
+
 	const image = bestImage(images);
+
 	if (!image) return undefined;
+
 	return {
 		id: record.uri,
 		ref: {
@@ -185,23 +207,32 @@ const readItem = (
 	};
 };
 
-const isPack = (value: unknown): value is BluemojiPack =>
-	isObject(value) &&
-	typeof value.name === "string" &&
-	typeof value.createdAt === "string";
+const isPack = (value: unknown): value is BluemojiPack => {
+	return (
+		isObject(value) &&
+		typeof value.name === "string" &&
+		typeof value.createdAt === "string"
+	);
+};
 
-const isPackItem = (value: unknown): value is BluemojiPackItem =>
-	isObject(value) &&
-	typeof value.subject === "string" &&
-	typeof value.pack === "string";
+const isPackItem = (value: unknown): value is BluemojiPackItem => {
+	return (
+		isObject(value) &&
+		typeof value.subject === "string" &&
+		typeof value.pack === "string"
+	);
+};
 
 const readPacks: NonNullable<EmojiProvider["readPacks"]> = (source) => {
 	const known = new Set(source.emojis.map((emoji) => emoji.id));
+
 	const memberships = source.memberships
 		.map((record) => record.value)
 		.filter(isPackItem);
+
 	return source.packs.flatMap((record): EmojiPackView[] => {
 		if (!isPack(record.value)) return [];
+
 		const emojis = [
 			...new Set(
 				memberships
@@ -210,6 +241,7 @@ const readPacks: NonNullable<EmojiProvider["readPacks"]> = (source) => {
 					.filter((subject) => known.has(subject)),
 			),
 		];
+
 		return [
 			{
 				id: record.uri,
@@ -223,14 +255,17 @@ const readPacks: NonNullable<EmojiProvider["readPacks"]> = (source) => {
 	});
 };
 
-const fallbackText = (emoji: EmojiView) =>
-	emoji.fallback?.trim() || shortcodeOf(emoji.name);
+const fallbackText = (emoji: EmojiView) => {
+	return emoji.fallback?.trim() || shortcodeOf(emoji.name);
+};
 
-const altText = (emoji: EmojiView) =>
-	emoji.alt?.trim() || emoji.fallback?.trim() || shortcodeOf(emoji.name);
+const altText = (emoji: EmojiView) => {
+	return emoji.alt?.trim() || emoji.fallback?.trim() || shortcodeOf(emoji.name);
+};
 
 const writeItem: EmojiProvider["writeItem"] = (draft) => {
 	const key = formatForMime(draft.image.mimeType);
+
 	const value: BluemojiItem = {
 		$type: BLUEMOJI.item,
 		name: shortcodeOf(draft.name),
@@ -241,8 +276,10 @@ const writeItem: EmojiProvider["writeItem"] = (draft) => {
 			[key]: blobRef(draft.image),
 		},
 	};
+
 	if (draft.alt) value.alt = draft.alt;
 	if (draft.fallback) value.fallbackText = draft.fallback;
+
 	return {
 		collection: BLUEMOJI.item,
 		rkey: bluemojiRkey(draft.name),
@@ -268,7 +305,9 @@ export const bluemojiProvider: EmojiProvider = {
 			name: draft.name,
 			createdAt: draft.createdAt,
 		};
+
 		if (draft.description) value.description = draft.description;
+
 		return { collection: BLUEMOJI.pack, rkey: draft.rkey, value };
 	},
 	writeMembership: (input) => ({

@@ -30,86 +30,95 @@ const SAFE_AREA_PRESETS: Record<string, SafeAreaInsets | null> = {
 	landscape: { top: 0, bottom: 21, left: 59, right: 59 },
 };
 
-const presetFor = (value: unknown) =>
-	SAFE_AREA_PRESETS[typeof value === "string" ? value : "none"] ?? null;
+const presetFor = (value: unknown) => {
+	return SAFE_AREA_PRESETS[typeof value === "string" ? value : "none"] ?? null;
+};
 
 const hatch =
 	"repeating-linear-gradient(135deg, rgb(255 87 90 / 0.18) 0 6px, transparent 6px 12px)";
 
-const SafeAreaOverlay = (props: { insets: SafeAreaInsets }) => (
-	<div
-		aria-hidden="true"
-		data-safe-area-overlay=""
-		style={{
-			position: "fixed",
-			inset: "0",
-			"pointer-events": "none",
-			"z-index": "2147483647",
-		}}
-	>
+const SafeAreaOverlay = (props: { insets: SafeAreaInsets }) => {
+	return (
 		<div
+			aria-hidden="true"
+			data-safe-area-overlay=""
 			style={{
-				position: "absolute",
-				top: "0",
-				left: "0",
-				right: "0",
-				height: `${props.insets.top}px`,
-				background: hatch,
+				position: "fixed",
+				inset: "0",
+				"pointer-events": "none",
+				"z-index": "2147483647",
 			}}
-		/>
-		<div
-			style={{
-				position: "absolute",
-				bottom: "0",
-				left: "0",
-				right: "0",
-				height: `${props.insets.bottom}px`,
-				background: hatch,
-			}}
-		/>
-		<div
-			style={{
-				position: "absolute",
-				top: "0",
-				bottom: "0",
-				left: "0",
-				width: `${props.insets.left}px`,
-				background: hatch,
-			}}
-		/>
-		<div
-			style={{
-				position: "absolute",
-				top: "0",
-				bottom: "0",
-				right: "0",
-				width: `${props.insets.right}px`,
-				background: hatch,
-			}}
-		/>
-	</div>
-);
+		>
+			<div
+				style={{
+					position: "absolute",
+					top: "0",
+					left: "0",
+					right: "0",
+					height: `${props.insets.top}px`,
+					background: hatch,
+				}}
+			/>
+			<div
+				style={{
+					position: "absolute",
+					bottom: "0",
+					left: "0",
+					right: "0",
+					height: `${props.insets.bottom}px`,
+					background: hatch,
+				}}
+			/>
+			<div
+				style={{
+					position: "absolute",
+					top: "0",
+					bottom: "0",
+					left: "0",
+					width: `${props.insets.left}px`,
+					background: hatch,
+				}}
+			/>
+			<div
+				style={{
+					position: "absolute",
+					top: "0",
+					bottom: "0",
+					right: "0",
+					width: `${props.insets.right}px`,
+					background: hatch,
+				}}
+			/>
+		</div>
+	);
+};
 
 const withRootFlags = createDecorator((Story, context) => {
 	const root = document.documentElement;
 	const theme = context.globals.theme ?? "dark";
+
 	if (root.dataset.theme !== theme) {
 		withoutTransitions(() => {
 			root.dataset.theme = theme;
 		});
 	}
+
 	root.dataset.slowMotion = String(context.globals.slowMotion === "on");
 	root.dataset.reducedMotion = String(context.globals.reducedMotion === "on");
+
 	const safeArea = String(context.globals.safeArea ?? "none");
+
 	if (root.dataset.safeArea !== safeArea) {
 		root.dataset.safeArea = safeArea;
 		applySafeAreaInsets(presetFor(safeArea));
 	}
+
 	return Story();
 });
 
 const withProviders = createJSXDecorator((Story, context) => {
 	const insets = presetFor(context.globals.safeArea);
+
 	return (
 		<HapticsProvider haptics={storybookHaptics}>
 			<div class="min-h-dvh bg-background p-6 font-sans text-foreground">

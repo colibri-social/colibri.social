@@ -50,6 +50,7 @@ export type CallControlButtonProps = {
 
 export const CallControlButton = (props: CallControlButtonProps) => {
 	const haptics = useHaptics();
+
 	return (
 		<IconButton
 			label={props.label}
@@ -84,6 +85,7 @@ export type CallLeaveButtonProps = {
 
 export const CallLeaveButton = (props: CallLeaveButtonProps) => {
 	const haptics = useHaptics();
+
 	return (
 		<IconButton
 			label={props.label ?? "Leave call"}
@@ -130,8 +132,15 @@ export const CALL_PERMISSION_COPY = {
 } as const;
 
 export const micControl = (state: CallMediaState) => {
-	const off = () =>
-		!!(state.muted || state.serverMuted || state.micDenied || state.micMissing);
+	const off = () => {
+		return !!(
+			state.muted ||
+			state.serverMuted ||
+			state.micDenied ||
+			state.micMissing
+		);
+	};
+
 	return {
 		off,
 		disabled: () =>
@@ -164,8 +173,10 @@ export const micControl = (state: CallMediaState) => {
 };
 
 export const deafenControl = (state: CallMediaState) => {
-	const off = () =>
-		!!(state.deafened || state.serverDeafened || state.listenDenied);
+	const off = () => {
+		return !!(state.deafened || state.serverDeafened || state.listenDenied);
+	};
+
 	return {
 		off,
 		disabled: () => !!(state.serverDeafened || state.listenDenied),
@@ -193,7 +204,10 @@ export const deafenControl = (state: CallMediaState) => {
 };
 
 export const cameraControl = (state: CallMediaState) => {
-	const on = () => !!state.cameraOn && !state.cameraDenied;
+	const on = () => {
+		return !!state.cameraOn && !state.cameraDenied;
+	};
+
 	return {
 		on,
 		disabled: () => !!state.cameraDenied,
@@ -211,7 +225,10 @@ export const cameraControl = (state: CallMediaState) => {
 };
 
 export const screenShareControl = (state: CallMediaState) => {
-	const on = () => !!state.screenSharing && !state.screenshareDenied;
+	const on = () => {
+		return !!state.screenSharing && !state.screenshareDenied;
+	};
+
 	return {
 		on,
 		disabled: () => !!state.screenshareDenied,
@@ -244,11 +261,13 @@ export type CallControlsProps = CallMediaState & {
 	class?: string;
 };
 
-export const chatToggleProps = (open: boolean | undefined) => ({
-	label: open ? "Close chat" : "Open chat",
-	pressed: open === undefined ? undefined : open,
-	tone: (open ? "active" : "default") as CallControlTone,
-});
+export const chatToggleProps = (open: boolean | undefined) => {
+	return {
+		label: open ? "Close chat" : "Open chat",
+		pressed: open === undefined ? undefined : open,
+		tone: (open ? "active" : "default") as CallControlTone,
+	};
+};
 
 export const CallControls = (props: CallControlsProps) => {
 	const [local] = splitProps(props, ["class"]);

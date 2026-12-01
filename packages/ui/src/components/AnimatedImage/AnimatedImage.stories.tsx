@@ -25,34 +25,42 @@ const meta = {
 } satisfies Meta<typeof AnimatedImage>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const Frame = (props: { label: string; src: string; animated?: boolean }) => (
-	<figure class="flex flex-col items-center gap-2">
-		<span
-			data-host=""
-			class="relative block size-32 overflow-hidden rounded-surface bg-muted"
-		>
-			<AnimatedImage
-				src={props.src}
-				animated={props.animated}
-				alt={props.label}
-				class="absolute inset-0 size-full object-cover"
-			/>
-		</span>
-		<figcaption class="text-sm text-muted-foreground">{props.label}</figcaption>
-	</figure>
-);
+const Frame = (props: { label: string; src: string; animated?: boolean }) => {
+	return (
+		<figure class="flex flex-col items-center gap-2">
+			<span
+				data-host=""
+				class="relative block size-32 overflow-hidden rounded-surface bg-muted"
+			>
+				<AnimatedImage
+					src={props.src}
+					animated={props.animated}
+					alt={props.label}
+					class="absolute inset-0 size-full object-cover"
+				/>
+			</span>
+			<figcaption class="text-sm text-muted-foreground">
+				{props.label}
+			</figcaption>
+		</figure>
+	);
+};
 
-const visibleMedia = (root: HTMLElement) =>
-	Array.from(
+const visibleMedia = (root: HTMLElement) => {
+	return Array.from(
 		root.querySelectorAll<HTMLElement>("[data-animated-image]"),
 	).filter((element) => getComputedStyle(element).display !== "none");
+};
 
 const withReducedMotion = async (run: () => Promise<void>) => {
 	const root = document.documentElement;
 	const previous = root.dataset.reducedMotion;
+
 	root.dataset.reducedMotion = "true";
+
 	try {
 		await run();
 	} finally {
@@ -62,6 +70,7 @@ const withReducedMotion = async (run: () => Promise<void>) => {
 
 const withAppInactive = async (run: () => Promise<void>) => {
 	setAppActive(false);
+
 	try {
 		await run();
 	} finally {
@@ -73,6 +82,7 @@ const loaded = async (root: HTMLElement) => {
 	await waitFor(
 		() => {
 			const image = root.querySelector("img");
+
 			expect(image?.complete && image.naturalWidth > 0).toBe(true);
 		},
 		{ timeout: 3000 },
@@ -92,15 +102,20 @@ export const PausesWhenAppInactive: Story = {
 	render: () => <Frame label="Animated GIF" src={bouncingDotGif} />,
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		const host = canvasElement.querySelector<HTMLElement>("[data-host]");
+
 		if (!host) throw new Error("Missing host");
+
 		const playingBox = host
 			.querySelector("[data-animated-image]")
 			?.getBoundingClientRect();
+
 		await expect(visibleMedia(host)[0]).toHaveAttribute(
 			"data-animated-image",
 			"playing",
 		);
+
 		await withAppInactive(async () => {
 			await waitFor(() =>
 				expect(visibleMedia(host)[0]).toHaveAttribute(
@@ -108,23 +123,29 @@ export const PausesWhenAppInactive: Story = {
 					"paused",
 				),
 			);
+
 			const frame = visibleMedia(host)[0];
+
 			await expect(visibleMedia(host)).toHaveLength(1);
 			await expect(frame.tagName).toBe("CANVAS");
 			await expect(frame).toHaveAttribute("role", "img");
 			await expect(frame).toHaveAttribute("aria-label", "Animated GIF");
+
 			const box = frame.getBoundingClientRect();
+
 			await expect(box.width).toBe(playingBox?.width);
 			await expect(box.height).toBe(playingBox?.height);
 			await expect(box.top).toBe(playingBox?.top);
 			await expect(box.left).toBe(playingBox?.left);
 		});
+
 		await waitFor(() =>
 			expect(visibleMedia(host)[0]).toHaveAttribute(
 				"data-animated-image",
 				"playing",
 			),
 		);
+
 		await expect(host.querySelector("canvas")).toBeNull();
 	},
 };
@@ -133,8 +154,11 @@ export const PausesForReducedMotion: Story = {
 	render: () => <Frame label="Animated GIF" src={bouncingDotGif} />,
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		const host = canvasElement.querySelector<HTMLElement>("[data-host]");
+
 		if (!host) throw new Error("Missing host");
+
 		await withReducedMotion(async () => {
 			await waitFor(() =>
 				expect(visibleMedia(host)[0]).toHaveAttribute(
@@ -142,14 +166,18 @@ export const PausesForReducedMotion: Story = {
 					"paused",
 				),
 			);
+
 			await userEvent.hover(host);
+
 			await waitFor(() =>
 				expect(visibleMedia(host)[0]).toHaveAttribute(
 					"data-animated-image",
 					"playing",
 				),
 			);
+
 			await userEvent.unhover(host);
+
 			await waitFor(() =>
 				expect(visibleMedia(host)[0]).toHaveAttribute(
 					"data-animated-image",
@@ -157,6 +185,7 @@ export const PausesForReducedMotion: Story = {
 				),
 			);
 		});
+
 		await waitFor(() =>
 			expect(visibleMedia(host)[0]).toHaveAttribute(
 				"data-animated-image",
@@ -170,10 +199,12 @@ export const StaticImagesAreUntouched: Story = {
 	render: () => <Frame label="Static image" src={staticImage} />,
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		await withAppInactive(async () => {
 			const image = within(canvasElement).getByRole("img", {
 				name: "Static image",
 			});
+
 			await expect(image.tagName).toBe("IMG");
 			await expect(image).not.toHaveAttribute("data-animated-image");
 			await expect(canvasElement.querySelector("canvas")).toBeNull();
@@ -181,8 +212,9 @@ export const StaticImagesAreUntouched: Story = {
 	},
 };
 
-const mediaState = (root: HTMLElement) =>
-	visibleMedia(root)[0]?.getAttribute("data-animated-image");
+const mediaState = (root: HTMLElement) => {
+	return visibleMedia(root)[0]?.getAttribute("data-animated-image");
+};
 
 export const ChatGifToggle: Story = {
 	render: () => (
@@ -202,20 +234,27 @@ export const ChatGifToggle: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await loaded(canvasElement);
 		await expect(canvas.queryByRole("button", { name: "Play GIF" })).toBeNull();
+
 		await withReducedMotion(async () => {
 			await waitFor(() => expect(mediaState(canvasElement)).toBe("paused"));
+
 			const toggle = await canvas.findByRole("button", { name: "Play GIF" });
+
 			await expect(toggle).toHaveAttribute("aria-pressed", "false");
 			await userEvent.click(toggle);
 			await waitFor(() => expect(mediaState(canvasElement)).toBe("playing"));
+
 			await expect(
 				canvas.getByRole("button", { name: "Pause GIF" }),
 			).toHaveAttribute("aria-pressed", "true");
+
 			await withAppInactive(async () => {
 				await waitFor(() => expect(mediaState(canvasElement)).toBe("paused"));
 			});
+
 			await waitFor(() => expect(mediaState(canvasElement)).toBe("playing"));
 			await userEvent.click(canvas.getByRole("button", { name: "Pause GIF" }));
 			await waitFor(() => expect(mediaState(canvasElement)).toBe("paused"));
@@ -223,19 +262,21 @@ export const ChatGifToggle: Story = {
 	},
 };
 
-const dotGrid = (label: string) => (
-	<MediaGrid
-		items={[
-			{
-				src: bouncingDotGif,
-				kind: "gif",
-				width: 64,
-				height: 64,
-				alt: label,
-			},
-		]}
-	/>
-);
+const dotGrid = (label: string) => {
+	return (
+		<MediaGrid
+			items={[
+				{
+					src: bouncingDotGif,
+					kind: "gif",
+					width: 64,
+					height: 64,
+					alt: label,
+				},
+			]}
+		/>
+	);
+};
 
 export const ChatGifLoopLimit: Story = {
 	render: () => (
@@ -250,19 +291,26 @@ export const ChatGifLoopLimit: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const limited = canvasElement.querySelector<HTMLElement>("[data-limited]");
+
 		const unlimited =
 			canvasElement.querySelector<HTMLElement>("[data-unlimited]");
+
 		if (!limited || !unlimited) throw new Error("Missing grids");
+
 		await loaded(limited);
 		await loaded(unlimited);
 		await expect(mediaState(limited)).toBe("playing");
+
 		await waitFor(() => expect(mediaState(limited)).toBe("paused"), {
 			timeout: 3000,
 		});
+
 		await expect(mediaState(unlimited)).toBe("playing");
+
 		const tile = within(limited).getByRole("button", {
 			name: "Open GIF: Limited dot",
 		});
+
 		await userEvent.hover(tile);
 		await waitFor(() => expect(mediaState(limited)).toBe("playing"));
 		await userEvent.unhover(tile);
@@ -272,14 +320,17 @@ export const ChatGifLoopLimit: Story = {
 
 const avatarImage = (root: HTMLElement) => {
 	const image = root.querySelector<HTMLElement>("[data-avatar-image]");
+
 	if (!image) throw new Error("Missing avatar image");
+
 	return image;
 };
 
-const expectAvatarState = (root: HTMLElement, state: string) =>
-	waitFor(() => expect(mediaState(avatarImage(root))).toBe(state), {
+const expectAvatarState = (root: HTMLElement, state: string) => {
+	return waitFor(() => expect(mediaState(avatarImage(root))).toBe(state), {
 		timeout: 3000,
 	});
+};
 
 const hoverCycle = async (root: HTMLElement, target: HTMLElement) => {
 	await expectAvatarState(root, "paused");
@@ -293,10 +344,13 @@ export const AvatarHover: Story = {
 	render: () => <Avatar name="Lou Escher" size="xl" src={bouncingDotGif} />,
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		const host = avatarImage(canvasElement);
+
 		await hoverCycle(canvasElement, host);
 		await withReducedMotion(() => hoverCycle(canvasElement, host));
 		await hoverCycle(canvasElement, host);
+
 		await withAppInactive(async () => {
 			await userEvent.hover(host);
 			await expectAvatarState(canvasElement, "paused");
@@ -308,6 +362,7 @@ export const AvatarHover: Story = {
 const bouncingDotBlobUrl = (() => {
 	const binary = atob(bouncingDotGif.slice(bouncingDotGif.indexOf(",") + 1));
 	const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+
 	return URL.createObjectURL(new Blob([bytes], { type: "image/gif" }));
 })();
 
@@ -326,9 +381,12 @@ export const AvatarPlaysWithHost: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		const row = canvasElement.querySelector<HTMLElement>("[data-row]");
 		const label = canvasElement.querySelector<HTMLElement>("[data-row-label]");
+
 		if (!row || !label) throw new Error("Missing row");
+
 		await hoverCycle(canvasElement, row);
 		await hoverCycle(canvasElement, label);
 		await withReducedMotion(() => hoverCycle(canvasElement, row));
@@ -347,7 +405,9 @@ export const AvatarFrameSize: Story = {
 			() => expect(canvasElement.querySelectorAll("canvas").length).toBe(2),
 			{ timeout: 3000 },
 		);
+
 		const ratio = Math.max(1, window.devicePixelRatio);
+
 		for (const [size, edge] of [
 			["sm", 24],
 			["xl", 88],
@@ -355,11 +415,16 @@ export const AvatarFrameSize: Story = {
 			const frame = canvasElement.querySelector<HTMLCanvasElement>(
 				`[data-size="${size}"] canvas`,
 			);
+
 			if (!frame) throw new Error(`Missing ${size} frame`);
+
 			const expected = Math.min(64, Math.round(edge * ratio));
+
 			await expect(frame.width).toBe(expected);
 			await expect(frame.height).toBe(expected);
+
 			const box = frame.getBoundingClientRect();
+
 			await expect(box.width).toBe(edge);
 			await expect(box.height).toBe(edge);
 		}
@@ -368,30 +433,39 @@ export const AvatarFrameSize: Story = {
 
 const crcTable = Array.from({ length: 256 }, (_, index) => {
 	let value = index;
-	for (let bit = 0; bit < 8; bit++)
+
+	for (let bit = 0; bit < 8; bit++) {
 		value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+	}
+
 	return value >>> 0;
 });
 
 const crc32 = (bytes: Uint8Array) => {
 	let value = 0xffffffff;
-	for (const byte of bytes)
+
+	for (const byte of bytes) {
 		value = crcTable[(value ^ byte) & 0xff] ^ (value >>> 8);
+	}
+
 	return (value ^ 0xffffffff) >>> 0;
 };
 
-const uint32 = (value: number) => [
-	(value >>> 24) & 0xff,
-	(value >>> 16) & 0xff,
-	(value >>> 8) & 0xff,
-	value & 0xff,
-];
+const uint32 = (value: number) => {
+	return [
+		(value >>> 24) & 0xff,
+		(value >>> 16) & 0xff,
+		(value >>> 8) & 0xff,
+		value & 0xff,
+	];
+};
 
 const pngChunk = (type: string, data: number[]) => {
 	const body = new Uint8Array([
 		...Array.from(type, (char) => char.charCodeAt(0)),
 		...data,
 	]);
+
 	return new Uint8Array([
 		...uint32(data.length),
 		...body,
@@ -403,6 +477,7 @@ const asSingleFrameApng = async (png: Blob, width: number, height: number) => {
 	const bytes = new Uint8Array(await png.arrayBuffer());
 	const afterHeader = 33;
 	const animationControl = pngChunk("acTL", [...uint32(1), ...uint32(0)]);
+
 	const frameControl = pngChunk("fcTL", [
 		...uint32(0),
 		...uint32(width),
@@ -416,6 +491,7 @@ const asSingleFrameApng = async (png: Blob, width: number, height: number) => {
 		0,
 		0,
 	]);
+
 	return new Blob(
 		[
 			bytes.subarray(0, afterHeader),
@@ -431,15 +507,19 @@ const unevenAvatarUrl = (() => {
 	const width = 333;
 	const height = 251;
 	const canvas = document.createElement("canvas");
+
 	canvas.width = width;
 	canvas.height = height;
+
 	const context = canvas.getContext("2d");
+
 	if (context) {
 		context.fillStyle = "#ff0000";
 		context.fillRect(0, 0, width / 2, height);
 		context.fillStyle = "#0000ff";
 		context.fillRect(width / 2, 0, width / 2, height);
 	}
+
 	return new Promise<Blob>((resolve) =>
 		canvas.toBlob((blob) => resolve(blob as Blob), "image/png"),
 	)
@@ -448,6 +528,7 @@ const unevenAvatarUrl = (() => {
 })();
 
 const [unevenAvatar, setUnevenAvatar] = createSignal<string>();
+
 void unevenAvatarUrl.then(setUnevenAvatar);
 
 export const AvatarFrameCentersUnevenImages: Story = {
@@ -462,22 +543,30 @@ export const AvatarFrameCentersUnevenImages: Story = {
 		await waitFor(
 			() => {
 				const frame = canvasElement.querySelector("canvas");
+
 				expect(frame).not.toBeNull();
+
 				const drawn = frame as HTMLCanvasElement;
+
 				expect(drawn.width).toBe(drawn.height);
+
 				const context = drawn.getContext("2d") as CanvasRenderingContext2D;
+
 				const row = context.getImageData(
 					0,
 					drawn.height / 2,
 					drawn.width,
 					1,
 				).data;
+
 				const middle = drawn.width / 2;
+
 				expect(row[(middle - 2) * 4]).toBeGreaterThan(200);
 				expect(row[(middle + 1) * 4 + 2]).toBeGreaterThan(200);
 			},
 			{ timeout: 8000 },
 		);
+
 		await expect(
 			canvasElement.querySelector("canvas[data-animated-image='paused']"),
 		).not.toBeNull();
@@ -495,14 +584,18 @@ export const StaticAvatarsStayImages: Story = {
 		await waitFor(
 			() => {
 				const images = Array.from(canvasElement.querySelectorAll("img"));
+
 				expect(images).toHaveLength(2);
+
 				for (const image of images) {
 					expect(image.complete && image.naturalWidth > 0).toBe(true);
 				}
 			},
 			{ timeout: 3000 },
 		);
+
 		await expect(canvasElement.querySelector("canvas")).toBeNull();
+
 		for (const image of canvasElement.querySelectorAll("img")) {
 			await expect(image).not.toHaveAttribute("data-animated-image");
 		}
@@ -517,9 +610,12 @@ export const MemberRowHost: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		const row = canvasElement.querySelector<HTMLElement>("[data-member-row]");
 		const name = canvasElement.querySelector<HTMLElement>("[data-member-name]");
+
 		if (!row || !name) throw new Error("Missing member row");
+
 		await expect(row).toHaveAttribute("data-media-play-host");
 		await hoverCycle(canvasElement, name);
 	},
@@ -548,17 +644,28 @@ export const MemberRowStatusEmojiOnDemand: Story = {
 		const status = await waitFor(() => {
 			const line =
 				canvasElement.querySelector<HTMLElement>("[data-status-line]");
+
 			if (!line) throw new Error("Missing status line");
+
 			return line;
 		});
+
 		const name = canvasElement.querySelector<HTMLElement>("[data-member-name]");
+
 		if (!name) throw new Error("Missing member name");
-		const expectStatus = (state: string) =>
-			waitFor(() => expect(mediaState(status)).toBe(state), { timeout: 3000 });
+
+		const expectStatus = (state: string) => {
+			return waitFor(() => expect(mediaState(status)).toBe(state), {
+				timeout: 3000,
+			});
+		};
+
 		await expectStatus("paused");
+
 		await expect(
 			status.querySelector("img[data-emoji='custom']"),
 		).toHaveAttribute("data-animated-image", "hidden");
+
 		await userEvent.hover(name);
 		await expectStatus("playing");
 		await userEvent.unhover(name);
@@ -579,11 +686,15 @@ export const MessageRowHost: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await loaded(canvasElement);
+
 		const row = canvasElement.querySelector<HTMLElement>("[data-message]");
+
 		const content = canvasElement.querySelector<HTMLElement>(
 			"[data-message-content]",
 		);
+
 		if (!row || !content) throw new Error("Missing message row");
+
 		await expect(row).toHaveAttribute("data-media-play-host");
 		await hoverCycle(canvasElement, content);
 	},
@@ -607,18 +718,23 @@ export const LightboxPlaysOnDemand: Story = {
 	),
 	play: async () => {
 		const dialog = await within(document.body).findByRole("dialog");
+
 		await waitFor(
 			() => {
 				const image = dialog.querySelector("img");
+
 				expect(image?.complete && image.naturalWidth > 0).toBe(true);
 			},
 			{ timeout: 3000 },
 		);
+
 		await withReducedMotion(async () => {
 			await expect(mediaState(dialog)).toBe("playing");
+
 			await withAppInactive(async () => {
 				await waitFor(() => expect(mediaState(dialog)).toBe("paused"));
 			});
+
 			await waitFor(() => expect(mediaState(dialog)).toBe("playing"));
 		});
 	},
@@ -645,11 +761,14 @@ export const UnmountsBeforeLoad: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const errors: unknown[] = [];
+
 		const record = (event: ErrorEvent) => {
 			errors.push(event.error ?? event.message);
 			event.preventDefault();
 		};
+
 		window.addEventListener("error", record);
+
 		try {
 			setUnmountSource(bouncingDotGif);
 			await expect(canvasElement.querySelector("img")).not.toBeNull();
@@ -668,6 +787,7 @@ export const UnmountsBeforeLoad: Story = {
 
 const [cachedSecond, setCachedSecond] = createSignal<string>();
 const cachedLoads: string[] = [];
+
 const cachedAlternate =
 	"data:image/svg+xml;utf8," +
 	encodeURIComponent(
@@ -694,13 +814,17 @@ export const ReportsCachedLoads: Story = {
 	play: async ({ canvasElement }) => {
 		cachedLoads.length = 0;
 		setCachedSecond(undefined);
+
 		const canvas = within(canvasElement);
+
 		await waitFor(() => {
 			for (const name of ["First", "Alternate"]) {
 				const image = canvas.getByRole("img", { name }) as HTMLImageElement;
+
 				expect(image.complete && image.naturalWidth > 0).toBe(true);
 			}
 		});
+
 		setCachedSecond(staticImage);
 		await waitFor(() => expect(cachedLoads).toEqual(["Second"]));
 		setCachedSecond(cachedAlternate);

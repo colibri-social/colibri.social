@@ -75,6 +75,7 @@ const keyOf = (record: { collection: string; rkey: string }) => {
 const collectBlobs = (value: unknown, found: Map<string, string>) => {
 	if (Array.isArray(value)) {
 		for (const item of value) collectBlobs(item, found);
+
 		return;
 	}
 
@@ -85,6 +86,7 @@ const collectBlobs = (value: unknown, found: Map<string, string>) => {
 
 	if (node.$type === "blob" && typeof link === "string") {
 		found.set(link, typeof node.mimeType === "string" ? node.mimeType : "");
+
 		return;
 	}
 
@@ -194,6 +196,7 @@ export const createMigrator = (deps: MigratorDeps) => {
 			listHosted(space),
 			listNative(space),
 		]);
+
 		const kept = new Set<string>();
 		const pending: MigrationRecord[] = [];
 		const writes: NativeWrite[] = [];
@@ -207,6 +210,7 @@ export const createMigrator = (deps: MigratorDeps) => {
 			if (existing === record.cid) continue;
 
 			pending.push(record);
+
 			writes.push({
 				$type: existing
 					? "com.atproto.space.applyWrites#update"
@@ -317,10 +321,12 @@ export const createMigrator = (deps: MigratorDeps) => {
 
 	const pass = async () => {
 		const { spaces } = await begin();
+
 		const total = Math.max(
 			host.status()?.migration?.spacesTotal ?? 0,
 			spaces.length,
 		);
+
 		let done = total - spaces.length;
 
 		report(total, done);
@@ -338,12 +344,13 @@ export const createMigrator = (deps: MigratorDeps) => {
 
 		const status = await host.refresh();
 
-		if (status.mode !== "native")
+		if (status.mode !== "native") {
 			throw new ColibriError({
 				code: "Unexpected",
 				method: colibri.polyfill.getStatus.main.nsid,
 				message: "The account's data has not finished moving",
 			});
+		}
 	};
 
 	const run = async () => {

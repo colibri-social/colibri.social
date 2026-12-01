@@ -51,10 +51,11 @@ const sendTyped = async (typed: string, marker: string) => {
 	return articleWithText(main(), marker) as HTMLElement;
 };
 
-const inlineEditor = (article: HTMLElement) =>
-	article.querySelector<HTMLElement>(
+const inlineEditor = (article: HTMLElement) => {
+	return article.querySelector<HTMLElement>(
 		"[data-message-editor] [contenteditable='true']",
 	);
+};
 
 const startEdit = async (article: HTMLElement) => {
 	await until(() => !document.querySelector("[role='menu']"));
@@ -83,6 +84,7 @@ it("sends angle bracket links with their previews turned off", async () => {
 
 it("shows stored entries as brackets when editing", async () => {
 	await mountRecording();
+
 	const article = await sendTyped(`Bravo <${FIRST}> now`, "Bravo");
 	const editor = await startEdit(article);
 

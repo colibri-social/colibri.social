@@ -14,20 +14,22 @@ import type { PreferenceStore } from "../../data/preferences/store";
 const blueskyProfileLink = (
 	client: ResolvedBlueskyClient,
 	did: string,
-): ProfileHeaderLink => ({
-	label: `View on ${client.name}`,
-	href: buildBskyProfileUrl(client, did),
-	icon: isBlueskyClientLogoId(client.id) ? (
-		<BlueskyClientLogo client={client.id} />
-	) : (
-		<ArrowRightUpIcon />
-	),
-	tint: client.accentColor || undefined,
-});
+): ProfileHeaderLink => {
+	return {
+		label: `View on ${client.name}`,
+		href: buildBskyProfileUrl(client, did),
+		icon: isBlueskyClientLogoId(client.id) ? (
+			<BlueskyClientLogo client={client.id} />
+		) : (
+			<ArrowRightUpIcon />
+		),
+		tint: client.accentColor || undefined,
+	};
+};
 
 export const blueskyProfileLinks = (
 	preferences: Pick<PreferenceStore, "client">,
 	did: string,
-): ProfileHeaderLink[] => [
-	blueskyProfileLink(blueskyClientOf(preferences), did),
-];
+): ProfileHeaderLink[] => {
+	return [blueskyProfileLink(blueskyClientOf(preferences), did)];
+};

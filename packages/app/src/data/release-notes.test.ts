@@ -53,6 +53,7 @@ describe("releaseNotesFor", () => {
 			],
 			"web",
 		);
+
 		expect(note?.entries[0]?.icon).toBe("palette");
 	});
 });

@@ -2,9 +2,10 @@ export const withDeadline = <T>(
 	promise: Promise<T>,
 	ms: number,
 	reason: () => unknown,
-): Promise<T> =>
-	new Promise((resolve, reject) => {
+): Promise<T> => {
+	return new Promise((resolve, reject) => {
 		const timer = setTimeout(() => reject(reason()), ms);
+
 		promise.then(
 			(value) => {
 				clearTimeout(timer);
@@ -16,3 +17,4 @@ export const withDeadline = <T>(
 			},
 		);
 	});
+};

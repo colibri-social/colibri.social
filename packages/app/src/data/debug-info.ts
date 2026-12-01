@@ -15,29 +15,36 @@ import {
 
 const RECENT_LOG_LINES = 60;
 
-const value = (label: string, text: string): DiagnosticsField => ({
-	kind: "value",
-	label,
-	value: text,
-});
+const value = (label: string, text: string): DiagnosticsField => {
+	return {
+		kind: "value",
+		label,
+		value: text,
+	};
+};
 
-const list = (label: string, items: string[]): DiagnosticsField => ({
-	kind: "list",
-	label,
-	items,
-});
+const list = (label: string, items: string[]): DiagnosticsField => {
+	return {
+		kind: "list",
+		label,
+		items,
+	};
+};
 
-const isNative = () =>
-	typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const isNative = () => {
+	return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+};
 
 const nativeFields = async (): Promise<DiagnosticsField[]> => {
 	try {
 		const app = await import("@tauri-apps/api/app");
+
 		const [version, tauri, identifier] = await Promise.all([
 			app.getVersion(),
 			app.getTauriVersion(),
 			app.getIdentifier(),
 		]);
+
 		return [
 			value("App version", version),
 			value("Tauri version", tauri),
@@ -48,38 +55,42 @@ const nativeFields = async (): Promise<DiagnosticsField[]> => {
 	}
 };
 
-const appSection = async (
-	native = isNative(),
-): Promise<DiagnosticsSection> => ({
-	title: "App",
-	fields: [
-		value("Runtime", native ? "native" : "web"),
-		value("Build", import.meta.env.DEV ? "development" : "production"),
-		...(native ? await nativeFields() : []),
-	],
-});
+const appSection = async (native = isNative()): Promise<DiagnosticsSection> => {
+	return {
+		title: "App",
+		fields: [
+			value("Runtime", native ? "native" : "web"),
+			value("Build", import.meta.env.DEV ? "development" : "production"),
+			...(native ? await nativeFields() : []),
+		],
+	};
+};
 
-const screenOf = () =>
-	typeof screen === "undefined"
+const screenOf = () => {
+	return typeof screen === "undefined"
 		? "unknown"
 		: `${screen.width}x${screen.height}`;
+};
 
-const viewportOf = () =>
-	typeof window === "undefined"
+const viewportOf = () => {
+	return typeof window === "undefined"
 		? "unknown"
 		: `${window.innerWidth}x${window.innerHeight}`;
+};
 
-const deviceSection = (): DiagnosticsSection => ({
-	title: "Device",
-	fields: [
-		value("Locale", navigator.language || "unknown"),
-		value("Timezone", Intl.DateTimeFormat().resolvedOptions().timeZone),
-		value("Screen", screenOf()),
-		value("Viewport", viewportOf()),
-		value("Pixel ratio", String(window.devicePixelRatio || "unknown")),
-		value("User agent", navigator.userAgent || "unknown"),
-	],
-});
+const deviceSection = (): DiagnosticsSection => {
+	return {
+		title: "Device",
+		fields: [
+			value("Locale", navigator.language || "unknown"),
+			value("Timezone", Intl.DateTimeFormat().resolvedOptions().timeZone),
+			value("Screen", screenOf()),
+			value("Viewport", viewportOf()),
+			value("Pixel ratio", String(window.devicePixelRatio || "unknown")),
+			value("User agent", navigator.userAgent || "unknown"),
+		],
+	};
+};
 
 export type AccountInput = {
 	did: string;
@@ -99,6 +110,7 @@ export const nodeNameAt = async (
 	const response = await fetchImpl(new URL("/health", origin), {
 		signal: AbortSignal.timeout(NODE_PROBE_TIMEOUT_MS),
 	});
+
 	const id = response.headers.get("colibri-node");
 	const region = response.headers.get("colibri-node-region");
 
@@ -124,6 +136,7 @@ export const accountSection = async (
 		(input.resolvePds ?? resolvePdsHost)(input.did).catch(() => undefined),
 		liveNodeOf(input),
 	]);
+
 	return {
 		title: "Account and services",
 		fields: [
@@ -137,51 +150,65 @@ export const accountSection = async (
 	};
 };
 
-const connectionType = () =>
-	(navigator as Navigator & { connection?: { effectiveType?: string } })
-		.connection?.effectiveType ?? "unavailable";
+const connectionType = () => {
+	return (
+		(navigator as Navigator & { connection?: { effectiveType?: string } })
+			.connection?.effectiveType ?? "unavailable"
+	);
+};
 
-const notificationPermission = () =>
-	typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+const notificationPermission = () => {
+	return typeof Notification === "undefined"
+		? "unsupported"
+		: Notification.permission;
+};
 
-const runtimeSection = (experiments: string[]): DiagnosticsSection => ({
-	title: "Runtime",
-	fields: [
-		value("Online", String(navigator.onLine)),
-		value("Connection type", connectionType()),
-		value("Notification permission", notificationPermission()),
-		list("Experiments", experiments),
-	],
-});
+const runtimeSection = (experiments: string[]): DiagnosticsSection => {
+	return {
+		title: "Runtime",
+		fields: [
+			value("Online", String(navigator.onLine)),
+			value("Connection type", connectionType()),
+			value("Notification permission", notificationPermission()),
+			list("Experiments", experiments),
+		],
+	};
+};
 
 export const logSection = (
 	entries: readonly LogEntry[] = logEntries(),
-): DiagnosticsSection => ({
-	title: "Recent log",
-	fields: [
-		value("Detailed logging", String(isVerboseLogging())),
-		value("Entries kept", String(entries.length)),
-		value(
-			"Warnings and errors",
-			String(
-				entries.filter(
-					(entry) => entry.level === "warn" || entry.level === "error",
-				).length,
+): DiagnosticsSection => {
+	return {
+		title: "Recent log",
+		fields: [
+			value("Detailed logging", String(isVerboseLogging())),
+			value("Entries kept", String(entries.length)),
+			value(
+				"Warnings and errors",
+				String(
+					entries.filter(
+						(entry) => entry.level === "warn" || entry.level === "error",
+					).length,
+				),
 			),
-		),
-		list(
-			"Last lines",
-			formatLogs(entries.slice(-RECENT_LOG_LINES)).split("\n").filter(Boolean),
-		),
-	],
-});
+			list(
+				"Last lines",
+				formatLogs(entries.slice(-RECENT_LOG_LINES))
+					.split("\n")
+					.filter(Boolean),
+			),
+		],
+	};
+};
 
 export const videoSection = (
 	samples: readonly VideoStatsSample[] = latestVideoStats(),
-): DiagnosticsSection => ({
-	title: "Call video",
-	fields: [list("Streams", samples.map(formatVideoSample))],
-});
+): DiagnosticsSection => {
+	return {
+		title: "Call video",
+		fields: [list("Streams", samples.map(formatVideoSample))],
+	};
+};
 
 export const collectDiagnostics = async (
 	input: AccountInput & { experiments: string[] },
@@ -190,6 +217,7 @@ export const collectDiagnostics = async (
 		appSection(),
 		accountSection(input),
 	]);
+
 	return [
 		app,
 		deviceSection(),
@@ -200,8 +228,8 @@ export const collectDiagnostics = async (
 	];
 };
 
-const labelWidthOf = (sections: readonly DiagnosticsSection[]) =>
-	Math.max(
+const labelWidthOf = (sections: readonly DiagnosticsSection[]) => {
+	return Math.max(
 		0,
 		...sections.flatMap((section) =>
 			section.fields
@@ -209,6 +237,7 @@ const labelWidthOf = (sections: readonly DiagnosticsSection[]) =>
 				.map((field) => field.label.length),
 		),
 	);
+};
 
 const formatField = (field: DiagnosticsField, width: number) => {
 	if (field.kind === "list") {
@@ -216,13 +245,16 @@ const formatField = (field: DiagnosticsField, width: number) => {
 			field.items.length > 0
 				? field.items.map((item) => `  - ${item}`).join("\n")
 				: "  - None";
+
 		return `${field.label}:\n${items}`;
 	}
+
 	return `${`${field.label}:`.padEnd(width + 1)} ${field.value}`;
 };
 
 export const formatDiagnostics = (sections: readonly DiagnosticsSection[]) => {
 	const width = labelWidthOf(sections);
+
 	return sections
 		.map(
 			(section) =>

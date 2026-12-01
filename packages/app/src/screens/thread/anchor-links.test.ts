@@ -6,17 +6,20 @@ import { createAnchorLinkRefresher } from "./anchor-links";
 const BLOB =
 	"https://appview.test/xrpc/social.colibri.beta.blob.get?did=did%3Aplc%3Aa&cid=bafy";
 
-const withLink = (exp: number) =>
-	({
+const withLink = (exp: number) => {
+	return {
 		attachments: [{ url: `${BLOB}&exp=${exp}&sig=s${exp}` }],
-	}) as unknown as MessageView;
+	} as unknown as MessageView;
+};
 
 describe("createAnchorLinkRefresher", () => {
 	it("reloads a stored anchor and reports the fresh link", async () => {
 		let current = withLink(1);
+
 		const reload = vi.fn(async () => {
 			current = withLink(2);
 		});
+
 		const links = createAnchorLinkRefresher({
 			live: () => undefined,
 			reload,
@@ -30,11 +33,13 @@ describe("createAnchorLinkRefresher", () => {
 	it("tries a failing link only once until retried", async () => {
 		const reload = vi.fn(async () => {});
 		const current = withLink(1);
+
 		const links = createAnchorLinkRefresher({
 			live: () => undefined,
 			reload,
 			current: () => current,
 		});
+
 		const url = `${BLOB}&exp=1&sig=s1`;
 
 		await expect(links.refresh(url)).resolves.toBe(false);
@@ -50,7 +55,9 @@ describe("createAnchorLinkRefresher", () => {
 			refresh: vi.fn(async () => true),
 			retry: vi.fn(),
 		};
+
 		const reload = vi.fn(async () => {});
+
 		const links = createAnchorLinkRefresher({
 			live: () => live,
 			reload,

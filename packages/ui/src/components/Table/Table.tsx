@@ -105,75 +105,90 @@ export const Table = <T,>(props: TableProps<T>) => {
 	const [target, setTarget] = createSignal<{ row: T; element: HTMLElement }>();
 	const [menuOpen, setMenuOpen] = createSignal(false);
 
-	const folded = (column: TableColumn<T>) =>
-		props.columns.filter((other) => other.fold?.into === column.id);
+	const folded = (column: TableColumn<T>) => {
+		return props.columns.filter((other) => other.fold?.into === column.id);
+	};
 
 	const menuEntries = createMemo(() => {
 		const current = target();
+
 		if (!current || !props.contextMenu) return [];
+
 		return props.contextMenu(current.row, current.element);
 	});
 
-	const colClass = (column: TableColumn<T>) =>
-		column.fold ? foldedOut[column.fold.below].col : undefined;
+	const colClass = (column: TableColumn<T>) => {
+		return column.fold ? foldedOut[column.fold.below].col : undefined;
+	};
 
-	const columnCellClass = (column: TableColumn<T>) =>
-		cx(
+	const columnCellClass = (column: TableColumn<T>) => {
+		return cx(
 			cellClass,
 			alignClass[column.align ?? "start"],
 			column.truncate && "truncate",
 			column.fold && foldedOut[column.fold.below].cell,
 		);
+	};
 
-	const Columns = () => (
-		<colgroup>
-			<For each={props.columns}>
-				{(column) => (
-					<col
-						class={colClass(column)}
-						style={column.width ? { width: column.width } : undefined}
-					/>
-				)}
-			</For>
-			<Show when={props.actions}>
-				<col style={{ width: props.actionsWidth ?? "5.5rem" }} />
-			</Show>
-		</colgroup>
-	);
-
-	const Head = () => (
-		<thead class="sticky top-0 z-1 bg-secondary">
-			<tr class="h-9 text-xs text-muted-foreground">
+	const Columns = () => {
+		return (
+			<colgroup>
 				<For each={props.columns}>
 					{(column) => (
-						<th
-							scope="col"
-							class={cx(
-								"px-3 font-semibold",
-								alignClass[column.align ?? "start"],
-								column.fold && foldedOut[column.fold.below].cell,
-							)}
-						>
-							<Show when={column.hideHeader} fallback={column.header}>
-								<span class="sr-only">{column.header}</span>
-							</Show>
-						</th>
+						<col
+							class={colClass(column)}
+							style={column.width ? { width: column.width } : undefined}
+						/>
 					)}
 				</For>
 				<Show when={props.actions}>
-					<th scope="col" class="px-3">
-						<span class="sr-only">{props.actionsLabel ?? "Actions"}</span>
-					</th>
+					<col style={{ width: props.actionsWidth ?? "5.5rem" }} />
 				</Show>
-			</tr>
-		</thead>
-	);
+			</colgroup>
+		);
+	};
+
+	const Head = () => {
+		return (
+			<thead class="sticky top-0 z-1 bg-secondary">
+				<tr class="h-9 text-xs text-muted-foreground">
+					<For each={props.columns}>
+						{(column) => (
+							<th
+								scope="col"
+								class={cx(
+									"px-3 font-semibold",
+									alignClass[column.align ?? "start"],
+									column.fold && foldedOut[column.fold.below].cell,
+								)}
+							>
+								<Show when={column.hideHeader} fallback={column.header}>
+									<span class="sr-only">{column.header}</span>
+								</Show>
+							</th>
+						)}
+					</For>
+					<Show when={props.actions}>
+						<th scope="col" class="px-3">
+							<span class="sr-only">{props.actionsLabel ?? "Actions"}</span>
+						</th>
+					</Show>
+				</tr>
+			</thead>
+		);
+	};
 
 	const keyboardFocus = keyboardFocusWithin();
 
 	const Row = (rowProps: { row: T }) => {
-		const state = () => props.rowState?.(rowProps.row);
-		const isTarget = () => menuOpen() && target()?.row === rowProps.row;
+		const state = () => {
+			return props.rowState?.(rowProps.row);
+		};
+
+		const isTarget = () => {
+			return menuOpen() && target()?.row === rowProps.row;
+		};
+
 		return (
 			<tr
 				data-table-row={props.rowKey(rowProps.row)}
@@ -238,68 +253,75 @@ export const Table = <T,>(props: TableProps<T>) => {
 		);
 	};
 
-	const SkeletonRows = () => (
-		<Index each={Array.from({ length: props.skeletonRows ?? 4 })}>
-			{() => (
-				<tr data-table-skeleton="" class="h-13 border-t border-border">
-					<For each={props.columns}>
-						{(column, index) => (
-							<td
-								class={cx(
-									cellClass,
-									column.fold && foldedOut[column.fold.below].cell,
-								)}
-							>
-								{column.skeleton?.() ?? (
-									<SkeletonText
-										size="sm"
-										width={skeletonWidths[index() % skeletonWidths.length]}
-									/>
-								)}
+	const SkeletonRows = () => {
+		return (
+			<Index each={Array.from({ length: props.skeletonRows ?? 4 })}>
+				{() => (
+					<tr data-table-skeleton="" class="h-13 border-t border-border">
+						<For each={props.columns}>
+							{(column, index) => (
+								<td
+									class={cx(
+										cellClass,
+										column.fold && foldedOut[column.fold.below].cell,
+									)}
+								>
+									{column.skeleton?.() ?? (
+										<SkeletonText
+											size="sm"
+											width={skeletonWidths[index() % skeletonWidths.length]}
+										/>
+									)}
+								</td>
+							)}
+						</For>
+						<Show when={props.actions}>
+							<td class={cellClass}>
+								<span class="flex justify-end gap-2">
+									{props.actionsSkeleton?.()}
+								</span>
 							</td>
-						)}
-					</For>
-					<Show when={props.actions}>
-						<td class={cellClass}>
-							<span class="flex justify-end gap-2">
-								{props.actionsSkeleton?.()}
-							</span>
-						</td>
-					</Show>
-				</tr>
-			)}
-		</Index>
-	);
+						</Show>
+					</tr>
+				)}
+			</Index>
+		);
+	};
 
-	const scroller = () => (
-		<div
-			data-table-scroller=""
-			onContextMenu={(event) => {
-				if (!(event.target as Element).closest("tbody [data-table-row]"))
-					setTarget(undefined);
-			}}
-			style={props.maxHeight ? { "max-height": props.maxHeight } : undefined}
-			class="min-w-0 overflow-y-auto rounded-control border border-border"
-		>
-			<table
-				aria-label={props.label}
-				aria-busy={props.loading || undefined}
-				class="w-full table-fixed border-collapse text-sm"
+	const scroller = () => {
+		return (
+			<div
+				data-table-scroller=""
+				onContextMenu={(event) => {
+					if (!(event.target as Element).closest("tbody [data-table-row]")) {
+						setTarget(undefined);
+					}
+				}}
+				style={props.maxHeight ? { "max-height": props.maxHeight } : undefined}
+				class="min-w-0 overflow-y-auto rounded-control border border-border"
 			>
-				<Columns />
-				<Head />
-				<tbody>
-					<Show when={!props.loading} fallback={<SkeletonRows />}>
-						<For each={props.rows}>{(row) => <Row row={row} />}</For>
-					</Show>
-				</tbody>
-			</table>
-		</div>
-	);
+				<table
+					aria-label={props.label}
+					aria-busy={props.loading || undefined}
+					class="w-full table-fixed border-collapse text-sm"
+				>
+					<Columns />
+					<Head />
+					<tbody>
+						<Show when={!props.loading} fallback={<SkeletonRows />}>
+							<For each={props.rows}>{(row) => <Row row={row} />}</For>
+						</Show>
+					</tbody>
+				</table>
+			</div>
+		);
+	};
 
 	const menuLabel = () => {
 		const current = target();
+
 		if (!current) return props.label;
+
 		return props.contextMenuLabel?.(current.row) ?? `${props.label} options`;
 	};
 

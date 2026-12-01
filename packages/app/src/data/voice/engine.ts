@@ -303,11 +303,14 @@ type FrameOf<T extends string> = Extract<
 
 export const voiceSocketUrl = (host: string): string => {
 	const url = new URL(/^[a-z]+:\/\//i.test(host) ? host : `https://${host}`);
+
 	url.protocol =
 		url.protocol === "http:" || url.protocol === "ws:" ? "ws:" : "wss:";
+
 	url.pathname = VOICE_SIGNAL_PATH;
 	url.search = "";
 	url.hash = "";
+
 	return url.toString();
 };
 
@@ -320,26 +323,33 @@ export const endReasonOf = (reason: string | undefined): VoiceEndReason => {
 	) {
 		return reason;
 	}
+
 	return "closed";
 };
 
-export const reconnectDelay = (attempt: number) =>
-	Math.min(1_000 * 2 ** (attempt - 1), 10_000);
+export const reconnectDelay = (attempt: number) => {
+	return Math.min(1_000 * 2 ** (attempt - 1), 10_000);
+};
 
 const syncGroupFor = (owner: {
 	did: string;
 	source: VoiceMediaSource;
-}): string => `${owner.did}|${owner.source === "screen" ? "screen" : "live"}`;
+}): string => {
+	return `${owner.did}|${owner.source === "screen" ? "screen" : "live"}`;
+};
 
 const browserMedia = (): VoiceMedia | undefined => {
 	if (typeof navigator === "undefined" || !navigator.mediaDevices) {
 		return undefined;
 	}
+
 	const devices = navigator.mediaDevices;
+
 	return {
 		getUserMedia: (constraints) => devices.getUserMedia(constraints),
 		onDeviceChange: (listener) => {
 			devices.addEventListener("devicechange", listener);
+
 			return () => devices.removeEventListener("devicechange", listener);
 		},
 	};
@@ -353,8 +363,9 @@ const pixelRatio = () => {
 	return typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
 };
 
-const isMissingDevice = (error: unknown): boolean =>
-	error instanceof DOMException && error.name === "NotFoundError";
+const isMissingDevice = (error: unknown): boolean => {
+	return error instanceof DOMException && error.name === "NotFoundError";
+};
 
 const trackSettings = (
 	track: MediaStreamTrack | null | undefined,
@@ -370,9 +381,11 @@ const readRtt = async (
 	transport: types.Transport | null,
 ): Promise<number | undefined> => {
 	if (!transport) return undefined;
+
 	try {
 		const stats = await transport.getStats();
 		let rtt: number | undefined;
+
 		stats.forEach((report: { type?: string } & Record<string, unknown>) => {
 			if (
 				report.type === "candidate-pair" &&
@@ -382,6 +395,7 @@ const readRtt = async (
 				rtt = report.currentRoundTripTime;
 			}
 		});
+
 		return rtt;
 	} catch {
 		return undefined;
@@ -422,6 +436,7 @@ const toTransportOptions = (
 	relayOnly = false,
 ): types.TransportOptions => {
 	const iceServers = frame.iceServers ?? [];
+
 	return {
 		...(relayOnly ? { iceTransportPolicy: "relay" as const } : {}),
 		id: frame.id,
@@ -434,58 +449,81 @@ const toTransportOptions = (
 	};
 };
 
-export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
-	createRoot((disposeRoot) => {
+export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
+	return createRoot((disposeRoot) => {
 		const settings = options.settings ?? (() => DEFAULT_VOICE_SETTINGS);
 		const volumes = options.volumes ?? (() => ({}));
+
 		const createSocket =
 			options.createSocket ??
 			((url: string, protocols: string[]) =>
 				new WebSocket(url, protocols) as unknown as VoiceSocket);
+
 		const createDevice =
 			options.createDevice ??
 			((handlerName?: types.BuiltinHandlerName) => new Device({ handlerName }));
+
 		const createAudio =
 			options.createAudio ?? (() => new Audio() as unknown as AudioOutput);
+
 		const createSuppressor = options.createSuppressor ?? createNoiseSuppressor;
+
 		const createAudioContext =
 			options.createAudioContext ?? browserAudioContext;
+
 		let boostContext: BoostAudioContext | null | undefined;
+
 		const sharedBoostContext = () => {
-			if (boostContext === undefined)
+			if (boostContext === undefined) {
 				boostContext = createAudioContext() ?? null;
+			}
+
 			return boostContext ?? undefined;
 		};
+
 		const media = options.media ?? browserMedia();
 		const webRtc = options.webRtc ?? supportsWebRtc;
 		const handlerName = options.handlerName ?? (() => pickVoiceHandler());
+
 		const probeVideoEncoding =
 			options.probeVideoEncoding ?? browserEncodingProbe;
+
 		const viewer = options.viewerDid;
 
 		const [connection, setConnection] =
 			createSignal<VoiceConnection>(DISCONNECTED);
+
 		const [speakers, setSpeakers] = createSignal<ReadonlySet<string>>(
 			new Set(),
 		);
+
 		const [videoMap, setVideoMap] = createSignal<Record<string, VoiceVideo>>(
 			{},
 		);
+
 		const [moderation, setModeration] = createSignal<
 			Record<string, VoiceModeration>
 		>({});
+
 		const [permissions, setPermissions] = createSignal<VoicePermissions>(
 			ALL_VOICE_PERMISSIONS,
 		);
-		const granted = (key: VoicePermission) => permissions().has(key);
+
+		const granted = (key: VoicePermission) => {
+			return permissions().has(key);
+		};
+
 		const [screenSharing, setScreenSharing] = createSignal(false);
 		const [camera, setCameraOn] = createSignal(false);
 		const cameraOffListeners = new Set<() => void>();
 		const [micAvailable, setMicAvailableSignal] = createSignal(true);
 		const micListeners = new Set<(available: boolean) => void>();
+
 		const setMicAvailable = (available: boolean) => {
 			if (micAvailable() === available) return;
+
 			setMicAvailableSignal(available);
+
 			for (const listener of [...micListeners]) listener(available);
 		};
 
@@ -506,10 +544,19 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		let switching = false;
 		const moveListeners = new Set<(move: VoiceMove | null) => void>();
 		const probe = options.probe ?? probeRoundTrip;
-		const relayOnly = () => options.forceRelay?.() ?? false;
-		const hostKey = (host: string) => socketOrigin(voiceSocketUrl(host));
-		const pickFrom = (avoid: ReadonlySet<string>) =>
-			server.pickHost?.(avoid) ?? null;
+
+		const relayOnly = () => {
+			return options.forceRelay?.() ?? false;
+		};
+
+		const hostKey = (host: string) => {
+			return socketOrigin(voiceSocketUrl(host));
+		};
+
+		const pickFrom = (avoid: ReadonlySet<string>) => {
+			return server.pickHost?.(avoid) ?? null;
+		};
+
 		const resolveHost = (): string | null => {
 			if (hostOverride && !failedHosts.has(hostKey(hostOverride))) {
 				return hostOverride;
@@ -530,6 +577,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				? null
 				: server.appViewHost;
 		};
+
 		const shun = (host: string | null) => {
 			if (!host) return;
 
@@ -539,12 +587,15 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				hostOverride = null;
 			}
 		};
+
 		const isOffline = () => {
 			return typeof navigator !== "undefined" && navigator.onLine === false;
 		};
+
 		const emitMove = (move: VoiceMove | null) => {
 			for (const listener of [...moveListeners]) listener(move);
 		};
+
 		let device: types.Device | null = null;
 		let sendTransport: types.Transport | null = null;
 		let recvTransport: types.Transport | null = null;
@@ -598,8 +649,9 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		let preferenceTimer: ReturnType<typeof setTimeout> | null = null;
 		let preferencesSupported = true;
 
-		const patchConnection = (patch: Partial<VoiceConnection>) =>
-			setConnection((current) => ({ ...current, ...patch }));
+		const patchConnection = (patch: Partial<VoiceConnection>) => {
+			return setConnection((current) => ({ ...current, ...patch }));
+		};
 
 		const emitEnded = (reason: VoiceEndReason) => {
 			for (const listener of [...endedListeners]) listener(reason);
@@ -615,23 +667,30 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const recomputeSpeakers = () => {
 			const others = serverSpeakers.filter((did) => did !== viewer);
+
 			setSpeakers(new Set(localSpeaking ? [...others, viewer] : others));
 		};
 
-		const setVideo = (key: string, video: VoiceVideo | undefined) =>
-			setVideoMap((current) => {
+		const setVideo = (key: string, video: VoiceVideo | undefined) => {
+			return setVideoMap((current) => {
 				const next = { ...current };
+
 				if (video) next[key] = video;
 				else delete next[key];
+
 				return next;
 			});
+		};
 
 		const send = (frame: ClientVoiceFrame) => {
 			if (ws?.readyState === OPEN) {
 				if (!QUIET_FRAMES.has(frame.$type)) log.debug(`send ${frame.$type}`);
+
 				ws.send(encodeVoiceFrame(frame));
+
 				return;
 			}
+
 			log.debug(`dropped ${frame.$type}, the socket is not open`);
 		};
 
@@ -643,17 +702,24 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					new Promise<ServerVoiceFrame>((resolve, reject) => {
 						const timer = setTimeout(() => {
 							const at = pendingReplies.indexOf(waiter);
+
 							if (at !== -1) pendingReplies.splice(at, 1);
+
 							reject(new ColibriError({ code: "VoiceConnectionLost" }));
+
 							if (!session || intentionalClose) return;
+
 							if (!ready) {
 								failNode(wsHost, "timeout");
+
 								return;
 							}
+
 							shun(wsHost);
 							teardownMedia();
 							scheduleReconnect();
 						}, REPLY_TIMEOUT_MS);
+
 						const waiter: Waiter = {
 							resolve: (value) => {
 								clearTimeout(timer);
@@ -664,14 +730,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 								reject(reason);
 							},
 						};
+
 						pendingReplies.push(waiter);
 						send(frame);
 					}),
 			);
+
 			sendChain = run.then(
 				() => undefined,
 				() => undefined,
 			);
+
 			return run;
 		};
 
@@ -685,13 +754,16 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					message: `expected ${type}, got ${frame.$type}`,
 				});
 			}
+
 			return frame as FrameOf<T>;
 		};
 
 		const rejectAllPending = () => {
 			const pending = pendingReplies;
+
 			pendingReplies = [];
 			sendChain = Promise.resolve();
+
 			for (const waiter of pending) {
 				waiter.reject(new ColibriError({ code: "VoiceConnectionLost" }));
 			}
@@ -700,20 +772,26 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const noteSignalingLatency = (sentAt: number) => {
 			if (!ready || connection().state !== "connected") return;
 			if (Date.now() - transportRttAt < STATS_INTERVAL_MS * 2) return;
+
 			const latency = Math.max(1, Math.round(performance.now() - sentAt));
+
 			patchConnection({ quality: qualityFor(latency), latency });
 		};
 
 		const setLocalSpeaking = (speaking: boolean) => {
 			if (speaking === localSpeaking) return;
+
 			localSpeaking = speaking;
 			recomputeSpeakers();
+
 			if (ready) send(setSpeakingFrame(speaking));
 		};
 
 		const sendSelfState = () => {
 			if (!ready || !session) return;
+
 			const sentAt = performance.now();
+
 			void sendAndWait(
 				setSelfStateFrame({
 					muted: session.muted || !micAvailable(),
@@ -731,12 +809,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const applyAudioSettings = (entry: AudioEntry, force = false) => {
 			const current = settings();
+
 			entry.boost.apply(
 				playbackGain(
 					current.outputVolume,
 					playbackVolumeOf(volumes(), entry.did, entry.channel),
 				),
 			);
+
 			void applyAudioSink(entry.el, current.speaker, { force }).catch(
 				(error: unknown) => {
 					log.warn("could not route voice audio to the selected speaker", {
@@ -754,22 +834,29 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			label: string,
 			transport: types.Transport,
 			isConnected: () => boolean,
-		) =>
-			setTimeout(() => {
+		) => {
+			return setTimeout(() => {
 				if (isConnected() || transport.closed) return;
+
 				log.warn(`${label} not connected after ${ICE_WATCHDOG_MS}ms`, {
 					connectionState: transport.connectionState,
 				});
 			}, ICE_WATCHDOG_MS);
+		};
 
 		const pollQuality = async (): Promise<boolean> => {
 			const rtts = (
 				await Promise.all([readRtt(sendTransport), readRtt(recvTransport)])
 			).filter((value): value is number => typeof value === "number");
+
 			if (rtts.length === 0) return false;
+
 			transportRttAt = Date.now();
+
 			const latency = Math.round(Math.min(...rtts) * 1_000);
+
 			patchConnection({ quality: qualityFor(latency), latency });
+
 			return true;
 		};
 
@@ -785,17 +872,21 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		): Promise<VideoStatsSample | undefined> => {
 			try {
 				const report = await read();
+
 				const { sample, mark } = readVideoStats(
 					report,
 					base,
 					videoByteMarks.get(base.id),
 				);
+
 				if (mark) videoByteMarks.set(base.id, mark);
+
 				return sample;
 			} catch (error) {
 				log.debug("video stats unavailable", {
 					code: classifyThrown(error).code,
 				});
+
 				return undefined;
 			}
 		};
@@ -803,12 +894,15 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const sampleVideo = async (): Promise<VideoStatsSample[]> => {
 			const jobs: Promise<VideoStatsSample | undefined>[] = [];
 			const transport = sendTransport;
+
 			const own: [types.Producer | null, VideoStatsSource][] = [
 				[camProducer, "cam"],
 				[screenProducer, "screen"],
 			];
+
 			for (const [producer, source] of own) {
 				if (!producer || producer.closed) continue;
+
 				jobs.push(
 					readVideoSample(
 						async () =>
@@ -826,9 +920,12 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					),
 				);
 			}
+
 			for (const consumer of consumers.values()) {
 				if (consumer.kind !== "video" || consumer.closed) continue;
+
 				const owner = producers.owner(consumer.producerId);
+
 				jobs.push(
 					readVideoSample(() => consumer.getStats(), {
 						id: consumer.id,
@@ -838,20 +935,26 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					}),
 				);
 			}
+
 			const samples = (await Promise.all(jobs)).filter(
 				(sample): sample is VideoStatsSample => !!sample,
 			);
+
 			const live = new Set(samples.map((sample) => sample.id));
+
 			for (const id of videoByteMarks.keys()) {
 				if (!live.has(id)) videoByteMarks.delete(id);
 			}
+
 			return samples;
 		};
 
 		const applySenderTuning = (producer: types.Producer) => {
 			const tuned = tunedSenders.get(producer.id);
 			const sender = producer.rtpSender;
+
 			if (!tuned || !sender) return;
+
 			const target = tunedEncodings(
 				tuned.base,
 				tuningFor(tuned.load.level, tuned.base.length),
@@ -905,6 +1008,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 				if (!producer) {
 					tunedSenders.delete(id);
+
 					continue;
 				}
 
@@ -917,11 +1021,13 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 					if (tuned.stallStreak >= ENCODER_STALL_POLLS) {
 						tuned.stalled = true;
+
 						log.warn("the screen encoder sent no frames", {
 							codec: sample?.codec,
 							layers: tuned.scalabilityMode ?? "none",
 							hint: producer.track?.contentHint,
 						});
+
 						void fallBackToVp8(id);
 					}
 				}
@@ -930,12 +1036,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				const moved = next.level !== tuned.load.level;
 
 				tuned.load = next;
+
 				if (!moved) continue;
 
 				log.info("adjusted the video for the encoder load", {
 					source: tuned.source,
 					level: next.level,
 				});
+
 				applySenderTuning(producer);
 			}
 		};
@@ -994,22 +1102,27 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			const epoch = mediaEpoch;
 
 			sentPreferences.set(consumerId, preference);
+
 			void sendAndWait(
 				setConsumerPreferenceFrame({ consumerId, ...preference }),
 			).catch((error: unknown) => {
 				const code = classifyThrown(error).code;
 
 				if (mediaEpoch !== epoch) return;
+
 				if (sentPreferences.get(consumerId) === preference) {
 					sentPreferences.delete(consumerId);
 				}
 
 				if (code === "InvalidFrame" || code === "InvalidRequest") {
 					if (!preferencesSupported) return;
+
 					preferencesSupported = false;
+
 					log.info("the voice server does not take layer preferences", {
 						code,
 					});
+
 					return;
 				}
 
@@ -1019,16 +1132,22 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const flushPreferences = () => {
 			if (!ready || !preferencesSupported || tileViews.size === 0) return;
+
 			const hidden = documentHidden();
 			const ratio = pixelRatio();
 
 			for (const consumer of consumers.values()) {
 				if (consumer.kind !== "video" || consumer.closed) continue;
+
 				const owner = producers.owner(consumer.producerId);
+
 				if (!owner) continue;
+
 				const source = owner.source === "screen" ? "screen" : "cam";
 				const view = tileViews.get(tileKeyFor({ did: owner.did, source }));
+
 				if (!view) continue;
+
 				const preference = preferredLayers(view, {
 					source,
 					spatialLayers: spatialLayersOf(
@@ -1059,6 +1178,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const cancelPreferences = () => {
 			if (preferenceTimer) clearTimeout(preferenceTimer);
+
 			preferenceTimer = null;
 			sentPreferences.clear();
 		};
@@ -1079,7 +1199,9 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const stopVideoStats = () => {
 			videoStatsGen += 1;
+
 			if (videoStatsTimer) clearTimeout(videoStatsTimer);
+
 			videoStatsTimer = null;
 			videoByteMarks.clear();
 			publishVideoStats([]);
@@ -1087,27 +1209,37 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const startVideoStats = () => {
 			stopVideoStats();
+
 			const gen = videoStatsGen;
+
 			const loop = async () => {
 				if (gen !== videoStatsGen) return;
+
 				const samples = await sampleVideo();
+
 				if (gen !== videoStatsGen) return;
+
 				publishVideoStats(samples);
 				tuneSenders(samples);
+
 				if (isVerboseLogging()) {
 					for (const sample of samples) log.debug("video stats", sample);
 				}
+
 				videoStatsTimer = setTimeout(
 					() => void loop(),
 					VIDEO_STATS_INTERVAL_MS,
 				);
 			};
+
 			videoStatsTimer = setTimeout(() => void loop(), VIDEO_STATS_INTERVAL_MS);
 		};
 
 		const stopStatsMonitor = () => {
 			statsGen += 1;
+
 			if (statsTimer) clearTimeout(statsTimer);
+
 			statsTimer = null;
 			stopVideoStats();
 		};
@@ -1115,28 +1247,37 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const startStatsMonitor = () => {
 			stopStatsMonitor();
 			startVideoStats();
+
 			const gen = statsGen;
+
 			const loop = async () => {
 				if (gen !== statsGen) return;
+
 				const ok = await pollQuality();
+
 				if (gen !== statsGen) return;
+
 				statsTimer = setTimeout(
 					() => void loop(),
 					ok ? STATS_INTERVAL_MS : STATS_FAST_MS,
 				);
 			};
+
 			void loop();
 		};
 
 		const stopHeartbeat = () => {
 			if (heartbeatTimer) clearInterval(heartbeatTimer);
+
 			heartbeatTimer = null;
 		};
 
 		const startHeartbeat = () => {
 			stopHeartbeat();
+
 			heartbeatTimer = setInterval(() => {
 				const sentAt = performance.now();
+
 				void sendAndWait(voiceHeartbeatFrame()).then(
 					() => noteSignalingLatency(sentAt),
 					(error: unknown) => {
@@ -1152,20 +1293,26 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			if (camEndedListener) {
 				camProducer?.track?.removeEventListener("ended", camEndedListener);
 			}
+
 			camEndedListener = null;
 		};
 
 		const releaseScreenCapture = () => {
 			const capture = screenCapture;
+
 			screenCapture = null;
 			screenQuality = null;
+
 			if (capture && screenEndedListener) {
 				capture.video.removeEventListener("ended", screenEndedListener);
 			}
+
 			screenEndedListener = null;
 			setVideo("self:screen", undefined);
 			setScreenSharing(false);
+
 			if (!capture) return;
+
 			capture.video.stop();
 			capture.audio?.stop();
 			capture.release();
@@ -1183,9 +1330,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			cameraGeneration += 1;
 			pendingCameraStart = null;
 			releaseCameraListener();
+
 			for (const producer of [micProducer, camProducer]) {
 				producer?.track?.stop();
 			}
+
 			micProducer = null;
 			camProducer = null;
 			screenProducer = null;
@@ -1194,13 +1343,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			tunedSenders.clear();
 			cancelPreferences();
+
 			for (const consumer of consumers.values()) consumer.close();
+
 			consumers.clear();
+
 			for (const { el, boost } of audioEls.values()) {
 				boost.dispose();
 				el.pause();
 				el.srcObject = null;
 			}
+
 			audioEls.clear();
 			producers.clear();
 			consumersByProducer.clear();
@@ -1209,6 +1362,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			if (sendWatchdog) clearTimeout(sendWatchdog);
 			if (recvWatchdog) clearTimeout(recvWatchdog);
+
 			sendWatchdog = null;
 			recvWatchdog = null;
 			sendConnected = false;
@@ -1222,14 +1376,18 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			suppressor?.destroy();
 			suppressor = null;
+
 			for (const track of micStream?.getTracks() ?? []) track.stop();
+
 			micStream = null;
 			ready = false;
 		};
 
 		const abandonSignaling = () => {
 			if (!ws) return;
+
 			const stale = ws;
+
 			ws = null;
 			wsHost = null;
 			stale.onclose = null;
@@ -1241,6 +1399,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const teardown = () => {
 			if (reconnectTimer) clearTimeout(reconnectTimer);
+
 			reconnectTimer = null;
 			cameraIntent += 1;
 			setCameraOn(false);
@@ -1264,6 +1423,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const buildMicGraph = async (stream: MediaStream) => {
 			const input = settings();
+
 			return createSuppressor(stream.getAudioTracks()[0], {
 				suppression: input.noiseSuppression,
 				gate: input.voiceGate,
@@ -1274,50 +1434,67 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			});
 		};
 
-		const openSavedMicrophone = (devices: VoiceMedia) =>
-			openMicrophone(
+		const openSavedMicrophone = (devices: VoiceMedia) => {
+			return openMicrophone(
 				(constraints) => devices.getUserMedia(constraints),
 				captureConstraints(),
 				settings().microphone,
 			);
+		};
 
 		const startMic = async () => {
 			const transport = sendTransport;
+
 			if (!transport || !media) {
 				throw new ColibriError({ code: "DeviceUnavailable" });
 			}
+
 			const epoch = mediaEpoch;
-			const stale = () => mediaEpoch !== epoch;
+
+			const stale = () => {
+				return mediaEpoch !== epoch;
+			};
+
 			const stream = await openSavedMicrophone(media);
 			let graph: NoiseSuppressor | null = null;
 			let adopted = false;
+
 			try {
 				if (stale()) return;
+
 				graph = await buildMicGraph(stream);
+
 				if (stale()) return;
+
 				const producer = await transport.produce({
 					track: graph.outputTrack,
 					appData: { source: "mic" },
 					codecOptions: MIC_CODEC_OPTIONS,
 				});
+
 				if (stale()) {
 					producer.close();
+
 					return;
 				}
+
 				micStream = stream;
 				suppressor = graph;
 				micProducer = producer;
 				adopted = true;
+
 				if (session?.muted) producer.pause();
 			} finally {
 				if (!adopted) {
 					graph?.destroy();
+
 					for (const track of stream.getTracks()) track.stop();
 				}
 			}
 		};
 
 		let recoveringMic = false;
+
 		const recoverMicrophone = async () => {
 			if (
 				!ready ||
@@ -1328,15 +1505,21 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			) {
 				return;
 			}
+
 			recoveringMic = true;
+
 			const epoch = mediaEpoch;
+
 			try {
 				await startMic();
+
 				if (mediaEpoch !== epoch || !micProducer) return;
+
 				setMicAvailable(true);
 				sendSelfState();
 			} catch (error) {
 				if (mediaEpoch !== epoch) return;
+
 				log.warn("the chosen microphone is still unavailable", {
 					code: classifyThrown(error).code,
 				});
@@ -1347,29 +1530,41 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const switchMicrophone = async () => {
 			const producer = micProducer;
+
 			if (!producer) return recoverMicrophone();
 			if (!media) return;
+
 			const epoch = mediaEpoch;
 			let stream: MediaStream | undefined;
 			let graph: NoiseSuppressor | undefined;
+
 			try {
 				stream = await openSavedMicrophone(media);
+
 				if (mediaEpoch !== epoch || micProducer !== producer) {
 					throw new ColibriError({ code: "VoiceConnectionLost" });
 				}
+
 				graph = await buildMicGraph(stream);
+
 				if (mediaEpoch !== epoch || micProducer !== producer) {
 					throw new ColibriError({ code: "VoiceConnectionLost" });
 				}
+
 				await producer.replaceTrack({ track: graph.outputTrack });
 				suppressor?.destroy();
+
 				for (const track of micStream?.getTracks() ?? []) track.stop();
+
 				suppressor = graph;
 				micStream = stream;
 			} catch (error) {
 				graph?.destroy();
+
 				for (const track of stream?.getTracks() ?? []) track.stop();
+
 				if (mediaEpoch !== epoch) return;
+
 				log.warn("could not switch the microphone", {
 					code: classifyThrown(error).code,
 				});
@@ -1379,20 +1574,30 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const consumeProducer = async (producerId: string) => {
 			const transport = recvTransport;
 			const loaded = device;
+
 			if (!transport || !loaded) return;
 			if (consumersByProducer.has(producerId)) return;
+
 			const owner = producers.owner(producerId);
+
 			if (!owner || ownProducers.has(producerId)) return;
+
 			recvWatchdog ??= armIceWatchdog(
 				"recvTransport",
 				transport,
 				() => recvConnected,
 			);
+
 			const epoch = mediaEpoch;
-			const stale = () => mediaEpoch !== epoch;
+
+			const stale = () => {
+				return mediaEpoch !== epoch;
+			};
+
 			consumersByProducer.set(producerId, null);
 
 			let reply: FrameOf<"consumerOptions">;
+
 			try {
 				reply = expectFrame(
 					await sendAndWait(
@@ -1402,17 +1607,22 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				);
 			} catch (error) {
 				consumersByProducer.delete(producerId);
+
 				if (stale()) return;
+
 				if (
 					!producers.has(producerId) ||
 					(isColibriError(error) && error.code === "NotFound")
 				) {
 					return;
 				}
+
 				log.warn("could not receive a participant's stream", {
 					code: classifyThrown(error).code,
 				});
+
 				notice("streamFailed");
+
 				return;
 			}
 
@@ -1423,11 +1633,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				rtpParameters: reply.rtpParameters as unknown as types.RtpParameters,
 				streamId: syncGroupFor(owner),
 			});
+
 			if (stale() || !producers.has(producerId)) {
 				consumer.close();
 				consumersByProducer.delete(producerId);
+
 				return;
 			}
+
 			consumers.set(consumer.id, consumer);
 			consumersByProducer.set(producerId, consumer.id);
 
@@ -1438,18 +1651,22 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					code: classifyThrown(error).code,
 				});
 			}
+
 			if (stale()) {
 				consumer.close();
 				consumers.delete(consumer.id);
 				consumersByProducer.delete(producerId);
+
 				return;
 			}
 
 			if (consumer.kind === "audio") {
 				const el = createAudio();
 				const stream = new MediaStream([consumer.track]);
+
 				el.autoplay = true;
 				el.srcObject = stream;
+
 				const entry: AudioEntry = {
 					el,
 					did: owner.did,
@@ -1461,35 +1678,47 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 						createHolder: createAudio,
 					}),
 				};
+
 				applyAudioSettings(entry);
 				audioEls.set(consumer.id, entry);
+
 				if (session?.deafened) consumer.pause();
+
 				el.play().catch(() => {});
+
 				return;
 			}
+
 			setVideo(producerId, {
 				did: owner.did,
 				source: owner.source === "screen" ? "screen" : "cam",
 				stream: new MediaStream([consumer.track]),
 			});
+
 			schedulePreferences();
 		};
 
 		const removeProducer = (producerId: string) => {
 			producers.remove(producerId);
 			consumersByProducer.delete(producerId);
+
 			for (const [id, consumer] of consumers) {
 				if (consumer.producerId !== producerId) continue;
+
 				consumer.close();
 				consumers.delete(id);
 				sentPreferences.delete(id);
+
 				const entry = audioEls.get(id);
+
 				if (!entry) continue;
+
 				entry.boost.dispose();
 				entry.el.pause();
 				entry.el.srcObject = null;
 				audioEls.delete(id);
 			}
+
 			setVideo(producerId, undefined);
 		};
 
@@ -1505,6 +1734,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			if (!wasConnected) {
 				failNode(wsHost, "ice");
+
 				return;
 			}
 
@@ -1526,13 +1756,18 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					})
 					.catch((error: unknown) => errback(error as Error));
 			});
+
 			transport.on("connectionstatechange", (state) => {
 				log.debug(`${label} ${state}`);
+
 				if (state === "failed") {
 					iceFailed(label, transport);
+
 					return;
 				}
+
 				if (state !== "connected") return;
+
 				if (label === "sendTransport") sendConnected = true;
 				else recvConnected = true;
 			});
@@ -1540,16 +1775,19 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const wireSendTransport = (transport: types.Transport) => {
 			wireTransport("sendTransport", transport);
+
 			transport.on(
 				"produce",
 				({ kind, rtpParameters, appData }, callback, errback) => {
 					const source =
 						(appData as { source?: VoiceMediaSource }).source ?? "mic";
+
 					sendWatchdog ??= armIceWatchdog(
 						"sendTransport",
 						transport,
 						() => sendConnected,
 					);
+
 					sendAndWait(produceFrame(transport.id, kind, rtpParameters, source))
 						.then((frame) => {
 							const id = expectFrame(frame, "producerInfo").producerId;
@@ -1564,52 +1802,73 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const performHandshake = async () => {
 			const epoch = mediaEpoch;
-			const stale = () => mediaEpoch !== epoch;
+
+			const stale = () => {
+				return mediaEpoch !== epoch;
+			};
+
 			const caps = expectFrame(
 				await sendAndWait(getRtpCapabilitiesFrame()),
 				"rtpCapabilities",
 			);
+
 			if (stale()) return;
+
 			const loaded = createDevice(handlerName());
+
 			await loaded.load({
 				routerRtpCapabilities: caps.payload as unknown as types.RtpCapabilities,
 			});
+
 			if (stale()) return;
+
 			device = loaded;
 
 			const sendOptions = expectFrame(
 				await sendAndWait(createTransportFrame("send")),
 				"transportOptions",
 			);
+
 			if (stale()) return;
+
 			sendTransport = loaded.createSendTransport(
 				toTransportOptions(sendOptions, relayOnly()),
 			);
+
 			wireSendTransport(sendTransport);
 
 			const recvOptions = expectFrame(
 				await sendAndWait(createTransportFrame("recv")),
 				"transportOptions",
 			);
+
 			if (stale()) return;
+
 			recvTransport = loaded.createRecvTransport(
 				toTransportOptions(recvOptions, relayOnly()),
 			);
+
 			wireTransport("recvTransport", recvTransport);
 
 			if (granted("voice.speak")) {
 				try {
 					await startMic();
+
 					if (stale()) return;
+
 					setMicAvailable(true);
 				} catch (error) {
 					if (stale()) return;
+
 					setMicAvailable(false);
+
 					log.warn("microphone unavailable, joining listen-only", {
 						code: classifyThrown(error).code,
 					});
+
 					if (!isMissingDevice(error)) notice("noMicrophone");
 				}
+
 				if (stale()) return;
 			}
 
@@ -1620,9 +1879,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			send(setSpeakingFrame(localSpeaking));
 			startStatsMonitor();
 			startHeartbeat();
+
 			for (const producerId of producers.drain()) {
 				void consumeProducer(producerId);
 			}
+
 			if (camera() && granted("voice.camera")) void resumeCamera();
 			else if (camera()) loseCamera();
 		};
@@ -1638,6 +1899,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				log.info("voice setup failed while offline", { cause, code });
 				teardownMedia();
 				scheduleReconnect();
+
 				return;
 			}
 
@@ -1645,19 +1907,24 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			failedHosts.add(key);
 			shun(host);
+
 			log.warn("a voice node failed, trying another one", {
 				cause,
 				code,
 				node: key,
 			});
+
 			teardownMedia();
 			abandonSignaling();
+
 			if (reconnectTimer) clearTimeout(reconnectTimer);
+
 			reconnectTimer = null;
 
 			if (!resolveHost()) {
 				log.warn("no voice node is left to try", { cause, code });
 				finish("nodesDown");
+
 				return;
 			}
 
@@ -1674,13 +1941,19 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const failSetup = (error: unknown, host: string) => {
 			if (!session) return;
+
 			const code = classifyThrown(error).code;
+
 			if (NODE_FAILURE_CODES.has(code)) {
 				failNode(host, "server", code);
+
 				return;
 			}
+
 			if (connection().state === "reconnecting") return;
+
 			log.error("voice setup failed", { code });
+
 			finish(
 				error instanceof Error && error.name === "UnsupportedError"
 					? "unsupported"
@@ -1691,21 +1964,26 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const handlePeerProducer = (frame: FrameOf<"producerInfo">) => {
 			if (ownProducers.has(frame.producerId)) {
 				log.debug("skipped an own producer");
+
 				return;
 			}
 
 			const source =
 				decodeMediaSource(frame.source) ??
 				(frame.kind === "audio" ? "mic" : "cam");
+
 			producers.track(frame.producerId, {
 				did: frame.did,
 				kind: frame.kind as types.MediaKind,
 				source,
 			});
+
 			if (ready) {
 				void consumeProducer(frame.producerId);
-				if (frame.kind === "video" && source === "screen")
+
+				if (frame.kind === "video" && source === "screen") {
 					emitScreenShare(true);
+				}
 			} else {
 				producers.queue(frame.producerId);
 			}
@@ -1715,12 +1993,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			for (const [producerId, owner] of producers.entries()) {
 				if (owner.did === did) removeProducer(producerId);
 			}
+
 			serverSpeakers = serverSpeakers.filter((entry) => entry !== did);
 			recomputeSpeakers();
+
 			setModeration((current) => {
 				if (!current[did]) return current;
+
 				const next = { ...current };
+
 				delete next[did];
+
 				return next;
 			});
 		};
@@ -1733,10 +2016,12 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				case `${DEFS}ack`:
 				case `${DEFS}consumerOptions`:
 					pendingReplies.shift()?.resolve(frame);
+
 					return;
 				case `${DEFS}producerInfo`:
 					if (frame.did === viewer) pendingReplies.shift()?.resolve(frame);
 					else handlePeerProducer(frame);
+
 					return;
 				case `${DEFS}error`: {
 					const error = new ColibriError({
@@ -1747,22 +2032,29 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 								: "InvalidRequest",
 						serverMessage: frame.message,
 					});
+
 					const next = pendingReplies.shift();
+
 					if (next) next.reject(error);
 					else log.error("unsolicited voice error", { code: error.code });
+
 					return;
 				}
 				case `${DEFS}peerJoined`:
 					return;
 				case `${DEFS}peerLeft`:
 					dropPeer(frame.did);
+
 					return;
 				case `${DEFS}codecUnsupported`:
 					void fallBackToVp8(frame.producerId);
+
 					return;
 				case `${DEFS}producerRemoved`: {
 					const owner = producers.owner(frame.producerId);
+
 					removeProducer(frame.producerId);
+
 					if (
 						ready &&
 						owner?.did !== viewer &&
@@ -1771,6 +2063,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					) {
 						emitScreenShare(false);
 					}
+
 					return;
 				}
 				case `${DEFS}speakingUpdate`:
@@ -1779,74 +2072,98 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 							? serverSpeakers
 							: [...serverSpeakers, frame.did]
 						: serverSpeakers.filter((did) => did !== frame.did);
+
 					recomputeSpeakers();
+
 					return;
 				case `${DEFS}moderationChanged`: {
 					const state: VoiceModeration = {
 						serverMuted: frame.serverMuted ?? false,
 						serverDeafened: frame.serverDeafened ?? false,
 					};
+
 					setModeration((current) => ({ ...current, [frame.did]: state }));
+
 					if (frame.did === viewer && state.serverMuted) {
 						setLocalSpeaking(false);
 					}
+
 					return;
 				}
 				case `${DEFS}disconnected`:
 					log.info("the server ended the call", { reason: frame.reason });
 					finish(endReasonOf(frame.reason));
+
 					return;
 				case `${DEFS}callElsewhere`:
 					pendingReplies.shift()?.resolve(frame);
+
 					return;
 				case `${DEFS}migrationProposal`:
 					void answerProposal(frame);
+
 					return;
 				case `${DEFS}migrateTo`:
 					emitMove(null);
+
 					log.info("the call moves to another node", {
 						now: frame.now === true,
 					});
+
 					void openSignaling({ host: frame.signalingUrl, keepCurrent: true });
+
 					return;
 				case `${DEFS}moved`: {
 					log.info("a moderator moved this client to another channel");
+
 					const view = movedChannelView(frame);
 					const after = movedAfter(frame);
+
 					const destination = view
 						? { view, ...(after ? { after } : {}) }
 						: undefined;
+
 					for (const listener of [...movedListeners]) {
 						listener(frame.channel, destination);
 					}
+
 					return;
 				}
 				case `${DEFS}permissionsChanged`:
 					if (!session || !sameChannel(frame.channel, session.channel)) return;
+
 					log.info("the voice permissions for this call changed");
 					applyPermissions(voiceFramePermissions(frame));
+
 					return;
 			}
 		};
 
 		const scheduleReconnect = () => {
 			if (reconnectTimer || !session) return;
+
 			abandonSignaling();
+
 			if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
 				log.warn("gave up reconnecting to voice");
 				finish("lost");
+
 				return;
 			}
+
 			reconnectAttempts += 1;
+
 			patchConnection({
 				state: "reconnecting",
 				quality: "lost",
 				latency: null,
 			});
+
 			setVideoMap({});
 			serverSpeakers = [];
 			localSpeaking = false;
 			setSpeakers(new Set<string>());
+
 			reconnectTimer = setTimeout(() => {
 				reconnectTimer = null;
 				void openSignaling();
@@ -1858,6 +2175,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		): Promise<void> => {
 			const socket = ws;
 			const deadline = Date.parse(frame.deadline);
+
 			const results = await Promise.all(
 				frame.candidates.map(async (candidate) => {
 					const rttMs = await probe(candidate.probeUrl).catch(() => null);
@@ -1874,6 +2192,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			if (ws !== socket || !session) return;
 
 			send(rttReportFrame(results));
+
 			emitMove({
 				deadline: Number.isFinite(deadline) ? deadline : Date.now() + 60_000,
 				moveNow: () => {
@@ -1886,33 +2205,46 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			move: { host: string; keepCurrent: boolean } | null = null,
 		) => {
 			const current = session;
+
 			if (!current) return;
+
 			if (move) {
 				if (switching) return;
+
 				switching = move.keepCurrent;
 				hostOverride = move.host;
+
 				if (shunnedHost === hostKey(move.host)) shunnedHost = null;
 			}
+
 			const id = sessionId;
 			let token: string;
+
 			try {
 				const { data } = await options.agent.com.atproto.server.getServiceAuth({
 					aud: server.serviceRef,
 					lxm: VOICE_SIGNAL_LXM,
 					exp: Math.floor(Date.now() / 1_000) + TOKEN_TTL_S,
 				});
+
 				token = data.token;
 			} catch (error) {
 				switching = false;
+
 				if (id !== sessionId) return;
+
 				log.warn("could not authorize the voice connection", {
 					code: classifyThrown(error).code,
 				});
+
 				scheduleReconnect();
+
 				return;
 			}
+
 			if (id !== sessionId || !session) {
 				switching = false;
+
 				return;
 			}
 
@@ -1923,6 +2255,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				switching = false;
 				log.warn("no voice node is left to try");
 				finish("nodesDown");
+
 				return;
 			}
 
@@ -1938,6 +2271,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				AUTH_SUBPROTOCOL,
 				token,
 			]);
+
 			let opened = false;
 
 			if (!keepCurrent) {
@@ -1947,10 +2281,12 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			const adopt = () => {
 				if (ws === socket) return;
+
 				if (screenProducer) {
 					notice("screenStoppedByMove");
 					emitScreenShare(false);
 				}
+
 				abandonSignaling();
 				teardownMedia();
 				patchConnection({ state: "connecting" });
@@ -1964,12 +2300,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 			socket.onopen = () => {
 				opened = true;
+
 				if (id !== sessionId || !session) {
 					socket.close();
+
 					return;
 				}
+
 				if (keepCurrent) adopt();
+
 				switching = false;
+
 				sendAndWait(joinFrame(current.channel))
 					.then((frame) => {
 						if (frame.$type === `${DEFS}callElsewhere`) {
@@ -1978,60 +2319,81 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 							if (elsewhereHops >= MAX_ELSEWHERE_HOPS) {
 								log.warn("the call kept pointing at other nodes");
 								finish("failed");
+
 								return;
 							}
 
 							elsewhereHops += 1;
+
 							log.info("the call runs on another node", {
 								node: elsewhere.nodeId,
 							});
+
 							void openSignaling({
 								host: elsewhere.signalingUrl,
 								keepCurrent: false,
 							});
+
 							return;
 						}
 
 						applyPermissions(
 							voiceFramePermissions(expectFrame(frame, "joined")),
 						);
+
 						joinedHops = elsewhereHops;
 						elsewhereHops = 0;
+
 						return performHandshake();
 					})
 					.catch((error: unknown) => {
 						if (ws !== socket) return;
+
 						failSetup(error, host);
 					});
 			};
+
 			socket.onmessage = (event) => {
 				if (ws !== socket || typeof event.data !== "string") return;
+
 				const frame = decodeVoiceFrame(event.data);
+
 				if (!frame || !isServerVoiceFrame(frame)) {
 					log.debug("ignored an unreadable voice frame");
+
 					return;
 				}
+
 				handleServerFrame(frame);
 			};
+
 			socket.onerror = () => {
 				log.warn("voice signaling socket errored");
 			};
+
 			socket.onclose = (event) => {
 				if (ws !== socket) {
 					if (keepCurrent && switching) {
 						switching = false;
+
 						if (!opened) failedHosts.add(hostKey(host));
+
 						log.warn("couldn't reach the node the call moves to", {
 							code: event.code,
 						});
 					}
+
 					return;
 				}
+
 				if (intentionalClose) return;
+
 				if (!opened) {
 					failNode(host, "socket");
+
 					return;
 				}
+
 				log.info("voice signaling socket closed", { code: event.code });
 				shun(host);
 				teardownMedia();
@@ -2041,12 +2403,16 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const start = (next?: VoiceSession) => {
 			if (!next) return;
+
 			if (session?.channel === next.channel) {
 				setMuted(next.muted);
 				setDeafened(next.deafened);
+
 				return;
 			}
+
 			if (session) stop();
+
 			sessionId += 1;
 			session = { ...next };
 			server = options.serverFor?.(next.channel) ?? options;
@@ -2060,11 +2426,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			setModeration({});
 			setPermissions(ALL_VOICE_PERMISSIONS);
 			setConnection({ state: "connecting", quality: "unknown", latency: null });
+
 			if (!webRtc()) {
 				log.warn("this system has no WebRTC");
 				finish("unsupported");
+
 				return;
 			}
+
 			void openSignaling();
 		};
 
@@ -2076,20 +2445,28 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			sessionId += 1;
 			cameraIntent += 1;
 			setCameraOn(false);
+
 			const close = () => {
 				teardown();
 				setModeration({});
 				setPermissions(ALL_VOICE_PERMISSIONS);
 				setConnection(DISCONNECTED);
 			};
+
 			const wait = pendingVideoTeardown;
+
 			pendingVideoTeardown = null;
+
 			if (!wait) {
 				close();
+
 				return;
 			}
+
 			const id = sessionId;
+
 			setConnection(DISCONNECTED);
+
 			void wait.then(() => {
 				if (id === sessionId) close();
 			});
@@ -2097,27 +2474,37 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 
 		const setMuted = (muted: boolean) => {
 			if (!session || session.muted === muted) return;
+
 			session = { ...session, muted };
+
 			if (micProducer) {
 				if (muted) micProducer.pause();
 				else micProducer.resume();
 			}
+
 			if (muted) {
 				const wasSpeaking = localSpeaking;
+
 				setLocalSpeaking(false);
+
 				if (!wasSpeaking && ready) send(setSpeakingFrame(false));
 			}
+
 			sendSelfState();
 		};
 
 		const setDeafened = (deafened: boolean) => {
 			if (!session || session.deafened === deafened) return;
+
 			session = { ...session, deafened };
+
 			for (const consumer of consumers.values()) {
 				if (consumer.kind !== "audio") continue;
+
 				if (deafened) consumer.pause();
 				else consumer.resume();
 			}
+
 			sendSelfState();
 		};
 
@@ -2131,6 +2518,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					},
 				);
 			}
+
 			producer.track?.stop();
 			producer.close();
 		};
@@ -2139,7 +2527,9 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			const settling = new Promise<void>((resolve) =>
 				setTimeout(resolve, VIDEO_SETTLE_MS),
 			);
+
 			pendingVideoTeardown = settling;
+
 			void settling.then(() => {
 				if (pendingVideoTeardown === settling) pendingVideoTeardown = null;
 			});
@@ -2149,8 +2539,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			cameraGeneration += 1;
 			pendingCameraStart = null;
 			setVideo("self:cam", undefined);
+
 			const producer = camProducer;
+
 			if (!producer) return;
+
 			releaseCameraListener();
 			closeProducer(producer, tellServer);
 			camProducer = null;
@@ -2160,12 +2553,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const stopScreen = (tellServer = true) => {
 			const video = screenProducer;
 			const audio = screenAudioProducer;
+
 			screenProducer = null;
 			screenAudioProducer = null;
+
 			if (audio) closeProducer(audio, tellServer);
 			if (video) closeProducer(video, tellServer);
+
 			const sharing = screenSharing();
+
 			releaseScreenCapture();
+
 			if (video) settleVideoTeardown();
 			if (sharing) emitScreenShare(false);
 		};
@@ -2182,6 +2580,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					tuned.scalabilityMode,
 					tuned.base.length > 1,
 				);
+
 				tuned.degradation = screenDegradationPreference(quality);
 			}
 
@@ -2196,7 +2595,9 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				const params = sender.getParameters() as RTCRtpSendParameters & {
 					degradationPreference?: RTCDegradationPreference;
 				};
+
 				params.degradationPreference = screenDegradationPreference(quality);
+
 				void sender.setParameters(params).catch((error: unknown) => {
 					log.debug("screen degradation preset rejected", {
 						code: classifyThrown(error).code,
@@ -2214,8 +2615,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			quality: ScreenShareQuality,
 		): Promise<ScreenCodecChoice> => {
 			const loaded = device;
+
 			if (!loaded) return { mimeType: "video/vp8" };
+
 			const settings = trackSettings(track);
+
 			return pickScreenCodec({
 				codecs: sendableVideoCodecs(loaded),
 				handlerName: loaded.handlerName,
@@ -2284,33 +2688,47 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			quality: ScreenShareQuality,
 		): Promise<boolean> => {
 			const transport = sendTransport;
+
 			if (!transport || !ready || !granted("voice.screenshare")) {
 				discardCapture(capture);
+
 				return false;
 			}
+
 			if (screenCapture) stopScreen();
+
 			const epoch = mediaEpoch;
-			const live = () => mediaEpoch === epoch && screenCapture === capture;
+
+			const live = () => {
+				return mediaEpoch === epoch && screenCapture === capture;
+			};
+
 			screenCapture = capture;
 			screenQuality = quality;
 			setScreenSharing(true);
 			constrainScreen(capture.video, quality);
 			capture.video.contentHint = screenContentHint(quality);
+
 			setVideo("self:screen", {
 				did: viewer,
 				source: "screen",
 				stream: new MediaStream([capture.video]),
 				local: true,
 			});
+
 			const choice = await chooseScreenCodec(capture.video, quality);
+
 			if (!live()) return false;
+
 			log.info("sending the screen", {
 				codec: choice.mimeType,
 				layers: choice.scalabilityMode ?? "none",
 				powerEfficient: choice.powerEfficient,
 			});
+
 			let producer: types.Producer;
 			let encodings: RTCRtpEncodingParameters[];
+
 			try {
 				({ producer, encodings } = await produceScreen(
 					transport,
@@ -2321,45 +2739,59 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			} catch (error) {
 				if (screenCapture === capture) releaseScreenCapture();
 				else discardCapture(capture);
+
 				log.warn("could not send the screen", {
 					code: classifyThrown(error).code,
 				});
+
 				notice("screenFailed");
+
 				return false;
 			}
+
 			if (!live()) {
 				if (mediaEpoch === epoch) closeProducer(producer);
 				else producer.close();
+
 				return false;
 			}
+
 			screenProducer = producer;
 			screenMimeType = choice.mimeType.toLowerCase();
+
 			trackSender(producer, {
 				source: "screen",
 				base: encodings,
 				scalabilityMode: choice.scalabilityMode,
 			});
+
 			applyDegradation(producer, quality);
 			screenEndedListener = () => stopScreen();
 			capture.video.addEventListener("ended", screenEndedListener);
 			emitScreenShare(true);
+
 			if (!capture.audio) return true;
+
 			try {
 				const audio = await transport.produce({
 					track: capture.audio,
 					appData: { source: "screen" },
 				});
+
 				if (!live()) {
 					if (mediaEpoch === epoch) closeProducer(audio);
 					else audio.close();
+
 					return screenCapture !== null;
 				}
+
 				screenAudioProducer = audio;
 			} catch (error) {
 				log.warn("could not send the screen sound", {
 					code: classifyThrown(error).code,
 				});
 			}
+
 			return true;
 		};
 
@@ -2368,6 +2800,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			const capture = screenCapture;
 			const quality = screenQuality;
 			const transport = sendTransport;
+
 			if (
 				screenVp8Only ||
 				!previous ||
@@ -2378,17 +2811,24 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			) {
 				return;
 			}
+
 			screenVp8Only = true;
+
 			const choice = await chooseScreenCodec(capture.video, quality);
+
 			if (screenProducer !== previous) return;
 			if (choice.mimeType.toLowerCase() === screenMimeType) return;
+
 			const epoch = mediaEpoch;
+
 			log.info("sending the screen again in VP8", {
 				codec: choice.mimeType,
 				layers: choice.scalabilityMode ?? "none",
 			});
+
 			let producer: types.Producer;
 			let encodings: RTCRtpEncodingParameters[];
+
 			try {
 				({ producer, encodings } = await produceScreen(
 					transport,
@@ -2400,21 +2840,28 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				log.warn("could not send the screen again", {
 					code: classifyThrown(error).code,
 				});
+
 				return;
 			}
+
 			if (mediaEpoch !== epoch || screenProducer !== previous) {
 				producer.close();
+
 				return;
 			}
+
 			screenProducer = producer;
 			screenMimeType = choice.mimeType.toLowerCase();
 			tunedSenders.delete(previous.id);
+
 			trackSender(producer, {
 				source: "screen",
 				base: encodings,
 				scalabilityMode: choice.scalabilityMode,
 			});
+
 			applyDegradation(producer, quality);
+
 			void sendAndWait(closeProducerFrame(previous.id)).catch(
 				(error: unknown) => {
 					log.debug("closeProducer failed", {
@@ -2422,30 +2869,41 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 					});
 				},
 			);
+
 			previous.close();
 		};
 
 		const applyScreenQuality = (quality: ScreenShareQuality) => {
 			screenQuality = quality;
+
 			const producer = screenProducer;
 			const track = producer?.track;
+
 			if (!producer || !track) return;
+
 			track.contentHint = screenHintFor(
 				screenContentHint(quality),
 				tunedSenders.get(producer.id)?.scalabilityMode,
 			);
+
 			constrainScreen(track, quality);
 			applyDegradation(producer, quality);
 		};
 
 		const startCamera = async (): Promise<boolean> => {
 			const transport = sendTransport;
+
 			if (!transport || !media || !ready) return false;
+
 			const epoch = mediaEpoch;
 			const generation = cameraGeneration;
-			const stale = () =>
-				mediaEpoch !== epoch || cameraGeneration !== generation;
+
+			const stale = () => {
+				return mediaEpoch !== epoch || cameraGeneration !== generation;
+			};
+
 			let stream: MediaStream;
+
 			try {
 				stream = await openCamera(
 					(constraints) => media.getUserMedia(constraints),
@@ -2453,28 +2911,39 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				);
 			} catch (error) {
 				if (stale()) return false;
+
 				log.warn("camera unavailable", { code: classifyThrown(error).code });
 				notice("cameraFailed");
+
 				return false;
 			}
+
 			const track = stream.getVideoTracks()[0];
+
 			const release = () => {
 				for (const entry of stream.getTracks()) entry.stop();
 			};
+
 			if (stale() || !track || camProducer) {
 				release();
+
 				return !stale() && !!camProducer;
 			}
+
 			const preview = new MediaStream([track]);
+
 			track.contentHint = CAMERA_CONTENT_HINT;
+
 			setVideo("self:cam", {
 				did: viewer,
 				source: "cam",
 				stream: preview,
 				local: true,
 			});
+
 			let producer: types.Producer;
 			let encodings: RTCRtpEncodingParameters[];
+
 			try {
 				({ producer, encodings } = await produceLayered(
 					transport,
@@ -2484,53 +2953,73 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				));
 			} catch (error) {
 				release();
+
 				if (stale()) return false;
+
 				setVideo("self:cam", undefined);
+
 				log.warn("could not send the camera", {
 					code: classifyThrown(error).code,
 				});
+
 				notice("cameraFailed");
+
 				return false;
 			}
+
 			if (mediaEpoch !== epoch) {
 				producer.close();
 				release();
 				setVideo("self:cam", undefined);
+
 				return false;
 			}
+
 			if (cameraGeneration !== generation) {
 				closeProducer(producer);
 				release();
+
 				return false;
 			}
+
 			camProducer = producer;
 			trackSender(producer, { source: "cam", base: encodings });
 			camEndedListener = () => loseCamera();
 			track.addEventListener("ended", camEndedListener);
+
 			return true;
 		};
 
 		const switchCamera = async () => {
 			const producer = camProducer;
+
 			if (!producer || !media) return;
+
 			const epoch = mediaEpoch;
+
 			try {
 				const stream = await openCamera(
 					(constraints) => media.getUserMedia(constraints),
 					settings().camera,
 				);
+
 				const track = stream.getVideoTracks()[0];
+
 				if (!track || mediaEpoch !== epoch || camProducer !== producer) {
 					for (const entry of stream.getTracks()) entry.stop();
+
 					return;
 				}
+
 				const previous = producer.track;
+
 				releaseCameraListener();
 				track.contentHint = CAMERA_CONTENT_HINT;
 				await producer.replaceTrack({ track });
 				previous?.stop();
 				camEndedListener = () => loseCamera();
 				track.addEventListener("ended", camEndedListener);
+
 				setVideo("self:cam", {
 					did: viewer,
 					source: "cam",
@@ -2547,29 +3036,41 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const ensureCamera = (): Promise<boolean> => {
 			if (camProducer) return Promise.resolve(true);
 			if (pendingCameraStart) return pendingCameraStart;
+
 			const starting = startCamera();
+
 			pendingCameraStart = starting;
+
 			void starting.finally(() => {
 				if (pendingCameraStart === starting) pendingCameraStart = null;
 			});
+
 			return starting;
 		};
 
 		const loseCamera = (tellServer = true) => {
 			cameraIntent += 1;
 			stopCamera(tellServer);
+
 			if (!camera()) return;
+
 			setCameraOn(false);
+
 			for (const listener of [...cameraOffListeners]) listener();
 		};
 
 		const releaseMic = () => {
 			const producer = micProducer;
+
 			micProducer = null;
+
 			if (producer) closeProducer(producer, false);
+
 			suppressor?.destroy();
 			suppressor = null;
+
 			for (const track of micStream?.getTracks() ?? []) track.stop();
+
 			micStream = null;
 			setLocalSpeaking(false);
 		};
@@ -2578,11 +3079,16 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			const next: VoicePermissions = keys
 				? new Set(keys)
 				: ALL_VOICE_PERMISSIONS;
+
 			setPermissions(next);
+
 			if (!ready) return;
+
 			if (!next.has("voice.speak")) releaseMic();
 			else void recoverMicrophone();
+
 			if (!next.has("voice.camera") && camera()) loseCamera(false);
+
 			if (!next.has("voice.screenshare") && screenSharing()) {
 				stopScreen(false);
 			}
@@ -2592,7 +3098,9 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			const intent = cameraIntent;
 			const epoch = mediaEpoch;
 			const live = await ensureCamera();
+
 			if (live || intent !== cameraIntent || epoch !== mediaEpoch) return;
+
 			loseCamera();
 		};
 
@@ -2601,17 +3109,24 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				cameraIntent += 1;
 				setCameraOn(false);
 				stopCamera();
+
 				return false;
 			}
+
 			if (!granted("voice.camera")) {
 				cameraIntent += 1;
 				setCameraOn(false);
+
 				return false;
 			}
+
 			setCameraOn(true);
+
 			const intent = cameraIntent;
 			const live = await ensureCamera();
+
 			if (!live && intent === cameraIntent) setCameraOn(false);
+
 			return live;
 		};
 
@@ -2663,6 +3178,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			const host = wsHost;
 			const described = host ? server.describeNode?.(hostKey(host)) : undefined;
 			const audioJobs: Promise<VoiceDebugAudio | undefined>[] = [];
+
 			const own: [types.Producer | null, string][] = [
 				[micProducer, "mic"],
 				[screenAudioProducer, "screen"],
@@ -2705,9 +3221,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				]),
 				Promise.all(audioJobs),
 			]);
+
 			const samples = audio.filter(
 				(sample): sample is VoiceDebugAudio => !!sample,
 			);
+
 			const live = new Set(samples.map((sample) => sample.id));
 
 			for (const id of audioByteMarks.keys()) {
@@ -2737,12 +3255,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			on(
 				() => {
 					const current = settings();
+
 					return [current.outputVolume, current.speaker, volumes()] as const;
 				},
 				() => reapplyAudioSettings(),
 				{ defer: true },
 			),
 		);
+
 		createEffect(
 			on(
 				() => settings().noiseSuppression,
@@ -2750,6 +3270,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				{ defer: true },
 			),
 		);
+
 		createEffect(
 			on(
 				() => settings().voiceGate,
@@ -2757,6 +3278,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				{ defer: true },
 			),
 		);
+
 		createEffect(
 			on(
 				() => settings().inputVolume,
@@ -2764,18 +3286,23 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 				{ defer: true },
 			),
 		);
+
 		const savedMicrophone = createMemo(() => settings().microphone);
 		const savedCamera = createMemo(() => settings().camera);
+
 		createEffect(
 			on(savedMicrophone, () => void switchMicrophone(), { defer: true }),
 		);
+
 		createEffect(on(savedCamera, () => void switchCamera(), { defer: true }));
 
 		const stopDeviceWatch = media?.onDeviceChange?.(() =>
 			reapplyAudioSettings(true),
 		);
 
-		const onVisibilityChange = () => schedulePreferences();
+		const onVisibilityChange = () => {
+			return schedulePreferences();
+		};
 
 		if (typeof document !== "undefined") {
 			document.addEventListener("visibilitychange", onVisibilityChange);
@@ -2784,9 +3311,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 		const dispose = () => {
 			stop();
 			stopDeviceWatch?.();
+
 			if (typeof document !== "undefined") {
 				document.removeEventListener("visibilitychange", onVisibilityChange);
 			}
+
 			endedListeners.clear();
 			movedListeners.clear();
 			noticeListeners.clear();
@@ -2807,6 +3336,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			camera,
 			onCameraOff: (listener) => {
 				cameraOffListeners.add(listener);
+
 				return () => cameraOffListeners.delete(listener);
 			},
 			shareScreen,
@@ -2821,30 +3351,37 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine =>
 			permissions,
 			onEnded: (listener) => {
 				endedListeners.add(listener);
+
 				return () => endedListeners.delete(listener);
 			},
 			onMoved: (listener) => {
 				movedListeners.add(listener);
+
 				return () => movedListeners.delete(listener);
 			},
 			onNotice: (listener) => {
 				noticeListeners.add(listener);
+
 				return () => noticeListeners.delete(listener);
 			},
 			onMove: (listener) => {
 				moveListeners.add(listener);
+
 				return () => moveListeners.delete(listener);
 			},
 			host: () => wsHost ?? hostOverride ?? server.appViewHost,
 			debugSnapshot,
 			onScreenShare: (listener) => {
 				screenShareListeners.add(listener);
+
 				return () => screenShareListeners.delete(listener);
 			},
 			onMicAvailable: (listener) => {
 				micListeners.add(listener);
+
 				return () => micListeners.delete(listener);
 			},
 			dispose,
 		};
 	});
+};

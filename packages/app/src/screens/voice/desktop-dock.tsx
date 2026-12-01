@@ -32,6 +32,7 @@ const CORNERS: readonly FloatingCorner[] = ["tl", "tr", "bl", "br"];
 
 const storedCorner = (): FloatingCorner => {
 	const raw = readStored(CORNER_KEY);
+
 	return CORNERS.includes(raw as FloatingCorner)
 		? (raw as FloatingCorner)
 		: "br";
@@ -39,28 +40,37 @@ const storedCorner = (): FloatingCorner => {
 
 const storedWidth = () => {
 	const raw = Number(readStored(WIDTH_KEY));
+
 	return Number.isFinite(raw) && raw > 0 ? raw : undefined;
 };
 
 export default function VoiceDock() {
 	installVoiceNotices();
+
 	const data = useData();
 	const stack = useStack();
 	const shell = useOptionalDesktopShell();
 	const [corner, setCorner] = createSignal<FloatingCorner>(storedCorner());
 	const [width, setWidth] = createSignal(storedWidth());
 	const [debugOpen, setDebugOpen] = createSignal(false);
+
 	const call = createMemo(() => {
 		const current = voice.current();
+
 		if (!current) return undefined;
+
 		const community = data.spaceByKey(current.space);
+
 		const view = community
 			? data.space(community).channelBySlug(skeyOf(current.channel))
 			: undefined;
+
 		return { ...current, community, view };
 	});
 
-	const developerMode = () => data.preferences.client().developerMode;
+	const developerMode = () => {
+		return data.preferences.client().developerMode;
+	};
 
 	createEffect(() => {
 		if (!call() || !developerMode()) setDebugOpen(false);
@@ -69,6 +79,7 @@ export default function VoiceDock() {
 	const viewingCall = () => {
 		const current = call();
 		const chat = shell?.stack.route().chat;
+
 		return (
 			!!current &&
 			!!chat &&
@@ -79,7 +90,9 @@ export default function VoiceDock() {
 
 	const participants = createMemo((): VoiceTileData[] => {
 		const current = call();
+
 		if (!current) return [];
+
 		return callTiles({
 			participants: voice.participants(current.channel),
 			videos: voice.videos(),
@@ -87,11 +100,15 @@ export default function VoiceDock() {
 			view: data.preferences.client().voiceView,
 		});
 	});
+
 	const [lastSpeaker, setLastSpeaker] = createSignal<string>();
+
 	createEffect(() => {
 		const speaking = participants().find((tile) => tile.speaking);
+
 		if (speaking) setLastSpeaker(speaking.id);
 	});
+
 	const subject = createMemo((): VoiceTileData | undefined =>
 		floatingSubject(participants(), {
 			focusedKey: voice.focusedKey(),
@@ -101,16 +118,24 @@ export default function VoiceDock() {
 		}),
 	);
 
-	const hasVideo = () => voice.camera() || voice.videos().length > 0;
-	const floating = () =>
-		voice.connection().state !== "disconnected" &&
-		!voice.floatingDismissed() &&
-		hasVideo() &&
-		!viewingCall();
+	const hasVideo = () => {
+		return voice.camera() || voice.videos().length > 0;
+	};
+
+	const floating = () => {
+		return (
+			voice.connection().state !== "disconnected" &&
+			!voice.floatingDismissed() &&
+			hasVideo() &&
+			!viewingCall()
+		);
+	};
 
 	const openCall = () => {
 		const current = call();
+
 		if (!current) return;
+
 		stack.push({
 			kind: "chat",
 			channelType: VOICE_CHANNEL,

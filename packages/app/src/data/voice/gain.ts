@@ -40,10 +40,11 @@ type Graph = {
 	holder: BoostableElement;
 };
 
-export const browserAudioContext = (): BoostAudioContext | undefined =>
-	typeof AudioContext === "undefined"
+export const browserAudioContext = (): BoostAudioContext | undefined => {
+	return typeof AudioContext === "undefined"
 		? undefined
 		: (new AudioContext() as unknown as BoostAudioContext);
+};
 
 export const createAudioBoost = (options: {
 	el: BoostableElement;
@@ -56,21 +57,29 @@ export const createAudioBoost = (options: {
 
 	const build = (): Graph | undefined => {
 		if (graph || unavailable) return graph;
+
 		try {
 			const context = options.context();
+
 			if (!context) {
 				unavailable = true;
+
 				return undefined;
 			}
+
 			const source = context.createMediaStreamSource(options.stream);
 			const gain = context.createGain();
 			const destination = context.createMediaStreamDestination();
+
 			source.connect(gain as never);
 			gain.connect(destination as never);
+
 			if (context.state === "suspended") {
 				void context.resume?.().catch(() => undefined);
 			}
+
 			const holder = options.createHolder();
+
 			holder.muted = true;
 			holder.autoplay = true;
 			holder.srcObject = options.stream;
@@ -78,19 +87,24 @@ export const createAudioBoost = (options: {
 			graph = { source, gain, destination, holder };
 			options.el.srcObject = destination.stream;
 			options.el.play().catch(() => undefined);
+
 			return graph;
 		} catch (thrown) {
 			unavailable = true;
+
 			log.warn("louder than 100% isn't available here", {
 				code: classifyThrown(thrown, { method: "voice.boost" }).code,
 			});
+
 			return undefined;
 		}
 	};
 
 	const teardown = () => {
 		if (!graph) return;
+
 		const current = graph;
+
 		graph = undefined;
 		current.source.disconnect();
 		current.gain.disconnect();
@@ -101,20 +115,27 @@ export const createAudioBoost = (options: {
 	return {
 		apply: (value) => {
 			const level = Math.max(0, value);
+
 			if (level <= 1) {
 				if (graph) {
 					teardown();
 					options.el.srcObject = options.stream;
 					options.el.play().catch(() => undefined);
 				}
+
 				options.el.volume = level;
+
 				return;
 			}
+
 			const active = build();
+
 			if (!active) {
 				options.el.volume = 1;
+
 				return;
 			}
+
 			options.el.volume = 1;
 			active.gain.gain.value = level;
 		},

@@ -68,35 +68,43 @@ const GROUPS: Record<number, number[]> = {
 	10: [4, 3, 3],
 };
 
-const clamp = (value: number, min: number, max: number) =>
-	Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) => {
+	return Math.min(max, Math.max(min, value));
+};
 
-const aspectOf = (item: Pick<MediaItem, "width" | "height">) =>
-	item.width && item.height ? item.width / item.height : 4 / 3;
+const aspectOf = (item: Pick<MediaItem, "width" | "height">) => {
+	return item.width && item.height ? item.width / item.height : 4 / 3;
+};
 
 const groupInto = <T,>(items: T[], sizes: number[]) => {
 	let taken = 0;
+
 	return sizes.map((size) => {
 		const group = items.slice(taken, taken + size);
+
 		taken += size;
+
 		return group;
 	});
 };
 
-const kindLabel = (kind: MediaKind | undefined) =>
-	kind === "video" ? "video" : kind === "gif" ? "GIF" : "image";
+const kindLabel = (kind: MediaKind | undefined) => {
+	return kind === "video" ? "video" : kind === "gif" ? "GIF" : "image";
+};
 
-const MediaPill = (props: { children: JSX.Element; class?: string }) => (
-	<span
-		aria-hidden="true"
-		class={cx(
-			"pointer-events-none absolute rounded-badge bg-black/60 px-1.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm",
-			props.class,
-		)}
-	>
-		{props.children}
-	</span>
-);
+const MediaPill = (props: { children: JSX.Element; class?: string }) => {
+	return (
+		<span
+			aria-hidden="true"
+			class={cx(
+				"pointer-events-none absolute rounded-badge bg-black/60 px-1.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm",
+				props.class,
+			)}
+		>
+			{props.children}
+		</span>
+	);
+};
 
 export type MediaFit = "cover" | "contain";
 
@@ -136,7 +144,11 @@ const MediaBroken = (props: {
 	onOpenInPlayer?: (progress: MediaPlayerProgress) => unknown;
 }) => {
 	const [download, setDownload] = createSignal<PlayerDownload>();
-	const subject = () => props.name ?? kindLabel(props.kind);
+
+	const subject = () => {
+		return props.name ?? kindLabel(props.kind);
+	};
+
 	const openInPlayer = async (
 		open: (progress: MediaPlayerProgress) => unknown,
 	) => {
@@ -207,23 +219,25 @@ const VideoFrame = (props: {
 	class?: string;
 	onLoad: () => void;
 	onError: () => void;
-}) => (
-	<Video
-		tabindex={-1}
-		muted
-		playsinline
-		preload="metadata"
-		class={props.class}
-		onLoadedData={() => props.onLoad()}
-		onError={() => props.onError()}
-	>
-		<VideoSource
-			src={props.src}
-			mimeType={props.mimeType}
-			onError={props.onError}
-		/>
-	</Video>
-);
+}) => {
+	return (
+		<Video
+			tabindex={-1}
+			muted
+			playsinline
+			preload="metadata"
+			class={props.class}
+			onLoadedData={() => props.onLoad()}
+			onError={() => props.onError()}
+		>
+			<VideoSource
+				src={props.src}
+				mimeType={props.mimeType}
+				onError={props.onError}
+			/>
+		</Video>
+	);
+};
 
 const LoopingVideo = (props: {
 	src: string;
@@ -239,42 +253,56 @@ const LoopingVideo = (props: {
 	const [exhausted, setExhausted] = createSignal(false);
 	const [demand, setDemand] = createSignal(false);
 	let plays = 0;
+
 	createEffect(
 		on([() => props.src, () => props.maxLoops], () => {
 			plays = 0;
 			setExhausted(false);
 		}),
 	);
+
 	createEffect(() => {
 		const host = element()?.parentElement;
+
 		if (!host || !props.maxLoops) return;
+
 		onCleanup(bindPlayDemand(host, setDemand));
 	});
+
 	createEffect(
 		on(
 			demand,
 			(wanted) => {
 				const video = element();
+
 				if (wanted && exhausted() && video) video.currentTime = 0;
 			},
 			{ defer: true },
 		),
 	);
+
 	createEffect(() => {
 		const video = element();
+
 		if (!video) return;
+
 		if (props.paused || (exhausted() && !demand())) video.pause();
 		else void video.play().catch(() => undefined);
 	});
+
 	const replayOrStop = (video: HTMLVideoElement) => {
 		plays += 1;
+
 		if (plays < (props.maxLoops ?? 0)) {
 			video.currentTime = 0;
 			void video.play().catch(() => undefined);
+
 			return;
 		}
+
 		setExhausted(true);
 	};
+
 	return (
 		<Video
 			ref={setElement}
@@ -302,8 +330,9 @@ const LoopingVideo = (props: {
 const downloadButtonClass =
 	"absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-control-sm bg-black/60 text-white opacity-0 outline-none backdrop-blur-sm group-hover/tile:opacity-100 hover:bg-black/75 focus-visible:opacity-100 focus-ring [&>svg]:size-4";
 
-const isVideoMime = (mimeType: string | undefined) =>
-	!!mimeType?.startsWith("video/");
+const isVideoMime = (mimeType: string | undefined) => {
+	return !!mimeType?.startsWith("video/");
+};
 
 export const MediaTile = (props: MediaTileProps) => {
 	const [revealed, setRevealed] = createSignal(false);
@@ -312,31 +341,41 @@ export const MediaTile = (props: MediaTileProps) => {
 	const [playing, setPlaying] = createSignal(false);
 	const [status, setStatus] = createSignal<MediaStatus>("ok");
 	const [attempt, setAttempt] = createSignal(1);
-	const tileSrc = () =>
-		props.item.kind === "video"
+
+	const tileSrc = () => {
+		return props.item.kind === "video"
 			? props.item.src
 			: (props.item.previewSrc ?? props.item.src);
+	};
+
 	const [heldSrc, setHeldSrc] = createSignal(tileSrc());
 	const [heldPoster, setHeldPoster] = createSignal(props.item.poster);
+
 	const adoptLatest = () => {
 		setHeldSrc(tileSrc());
 		setHeldPoster(props.item.poster);
 	};
+
 	createEffect(
 		on(
 			() => [tileSrc(), props.item.poster] as const,
 			([src, poster]) => {
 				const replace = status() !== "ok";
+
 				if (replace || !sameMediaSource(heldSrc(), src)) setHeldSrc(src);
-				if (replace || !sameMediaSource(heldPoster(), poster))
+
+				if (replace || !sameMediaSource(heldPoster(), poster)) {
 					setHeldPoster(poster);
+				}
 			},
 			{ defer: true },
 		),
 	);
+
 	const displayedSrc = createMemo(() =>
 		props.item.kind === "video" ? (heldPoster() ?? heldSrc()) : heldSrc(),
 	);
+
 	createEffect(
 		on(
 			displayedSrc,
@@ -347,27 +386,36 @@ export const MediaTile = (props: MediaTileProps) => {
 			{ defer: true },
 		),
 	);
+
 	const failMedia = async () => {
 		if (props.loading || status() !== "ok") return;
+
 		if (tileSrc() !== heldSrc() || props.item.poster !== heldPoster()) {
 			adoptLatest();
 			setLoaded(false);
 			setAttempt((value) => value + 1);
+
 			return;
 		}
+
 		const failedSrc = tileSrc();
 		const failedAttempt = attempt();
+
 		setStatus("refreshing");
+
 		await Promise.resolve(props.onMediaError?.(props.index)).catch(
 			() => undefined,
 		);
+
 		if (
 			tileSrc() === failedSrc &&
 			attempt() === failedAttempt &&
 			status() === "refreshing"
-		)
+		) {
 			setStatus("broken");
+		}
 	};
+
 	const retry = () => {
 		props.onRetry?.(props.index);
 		adoptLatest();
@@ -375,6 +423,7 @@ export const MediaTile = (props: MediaTileProps) => {
 		setStatus("ok");
 		setAttempt((value) => value + 1);
 	};
+
 	createEffect(
 		on(
 			appActive,
@@ -384,49 +433,83 @@ export const MediaTile = (props: MediaTileProps) => {
 			{ defer: true },
 		),
 	);
-	const working = () => status() === "ok";
+
+	const working = () => {
+		return status() === "ok";
+	};
+
 	const previewSrc = () => {
 		return props.item.kind === "video" ? heldPoster() : heldSrc();
 	};
+
 	const gifAnimated = () => {
 		return props.item.kind === "gif" ? true : undefined;
 	};
+
 	const gifMaxLoops = () => {
 		return props.item.kind === "gif" ? gifLoops() : undefined;
 	};
-	const animates = () =>
-		props.item.kind === "gif" ||
-		(props.item.kind !== "video" && isAnimatedSource(props.item.src));
-	const showPlayToggle = () =>
-		!props.loading &&
-		working() &&
-		animates() &&
-		reducedMotionActive() &&
-		appActive() &&
-		!hidden() &&
-		!props.overflow;
+
+	const animates = () => {
+		return (
+			props.item.kind === "gif" ||
+			(props.item.kind !== "video" && isAnimatedSource(props.item.src))
+		);
+	};
+
+	const showPlayToggle = () => {
+		return (
+			!props.loading &&
+			working() &&
+			animates() &&
+			reducedMotionActive() &&
+			appActive() &&
+			!hidden() &&
+			!props.overflow
+		);
+	};
+
 	const press = createPressRipple();
-	const hidden = () => !!props.item.spoiler && !revealed();
-	const inlineVideo = () =>
-		props.item.kind === "video" && !hidden() && !props.overflow;
-	const posterlessVideo = () =>
-		props.item.kind === "video" && !props.item.poster;
+
+	const hidden = () => {
+		return !!props.item.spoiler && !revealed();
+	};
+
+	const inlineVideo = () => {
+		return props.item.kind === "video" && !hidden() && !props.overflow;
+	};
+
+	const posterlessVideo = () => {
+		return props.item.kind === "video" && !props.item.poster;
+	};
+
 	const gifLoops = useGifLoopLimit();
-	const loopingGif = () =>
-		props.item.kind === "gif" && isVideoMime(props.item.mimeType);
-	const tileFit = (): MediaFit => (hidden() ? "cover" : (props.fit ?? "cover"));
-	const previewClass = () =>
-		cx(
+
+	const loopingGif = () => {
+		return props.item.kind === "gif" && isVideoMime(props.item.mimeType);
+	};
+
+	const tileFit = (): MediaFit => {
+		return hidden() ? "cover" : (props.fit ?? "cover");
+	};
+
+	const previewClass = () => {
+		return cx(
 			"size-full transition-opacity duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none reduced-motion:transition-none",
 			tileFit() === "contain" ? "object-contain" : "object-cover",
 			loaded() ? "opacity-100" : "opacity-0",
 			hidden() && "scale-110 blur-xl",
 		);
-	const downloadLabel = () =>
-		`Download ${props.item.name ?? kindLabel(props.item.kind)}`;
+	};
+
+	const downloadLabel = () => {
+		return `Download ${props.item.name ?? kindLabel(props.item.kind)}`;
+	};
+
 	const label = () => {
 		if (hidden()) return `Reveal spoiler ${kindLabel(props.item.kind)}`;
 		if (props.overflow) return `Show ${props.overflow} more`;
+
 		return `Open ${kindLabel(props.item.kind)}${props.item.alt ? `: ${props.item.alt}` : ""}`;
 	};
 
@@ -511,8 +594,10 @@ export const MediaTile = (props: MediaTileProps) => {
 					onClick={() => {
 						if (hidden()) {
 							setRevealed(true);
+
 							return;
 						}
+
 						props.onOpen?.(props.index);
 					}}
 				>
@@ -558,12 +643,15 @@ export const MediaTile = (props: MediaTileProps) => {
 								draggable={false}
 								onLoad={(event) => {
 									setLoaded(true);
+
 									const image = event.currentTarget;
-									if (image.naturalWidth && image.naturalHeight)
+
+									if (image.naturalWidth && image.naturalHeight) {
 										props.onNaturalSize?.({
 											width: image.naturalWidth,
 											height: image.naturalHeight,
 										});
+									}
 								}}
 								onError={() => void failMedia()}
 								class={previewClass()}
@@ -685,17 +773,35 @@ export type MediaGridProps = {
 };
 
 export const MediaGrid = (props: MediaGridProps) => {
-	const max = () =>
-		Math.min(props.maxTiles ?? MEDIA_GRID_MAX_TILES, MEDIA_GRID_MAX_TILES);
-	const shown = () => props.items.slice(0, max());
-	const overflow = () => Math.max(0, props.items.length - max());
-	const radius = () => props.radiusClass ?? "rounded-control-lg";
-	const groups = () =>
-		groupInto(
+	const max = () => {
+		return Math.min(
+			props.maxTiles ?? MEDIA_GRID_MAX_TILES,
+			MEDIA_GRID_MAX_TILES,
+		);
+	};
+
+	const shown = () => {
+		return props.items.slice(0, max());
+	};
+
+	const overflow = () => {
+		return Math.max(0, props.items.length - max());
+	};
+
+	const radius = () => {
+		return props.radiusClass ?? "rounded-control-lg";
+	};
+
+	const groups = () => {
+		return groupInto(
 			shown().map((item, index) => ({ item, index })),
 			GROUPS[shown().length] ?? [shown().length],
 		);
-	const columns = () => shown().length === 3;
+	};
+
+	const columns = () => {
+		return shown().length === 3;
+	};
 
 	return (
 		<Show
@@ -705,18 +811,33 @@ export const MediaGrid = (props: MediaGridProps) => {
 					{(item) => {
 						const [natural, setNatural] =
 							createSignal<Pick<MediaItem, "width" | "height">>();
-						const known = () => !!item().width && !!item().height;
-						const size = () => (known() ? item() : (natural() ?? item()));
-						const naturalAspect = () => aspectOf(size());
-						const wide = () => naturalAspect() > SINGLE_MAX_ASPECT;
-						const aspect = () =>
-							clamp(
+
+						const known = () => {
+							return !!item().width && !!item().height;
+						};
+
+						const size = () => {
+							return known() ? item() : (natural() ?? item());
+						};
+
+						const naturalAspect = () => {
+							return aspectOf(size());
+						};
+
+						const wide = () => {
+							return naturalAspect() > SINGLE_MAX_ASPECT;
+						};
+
+						const aspect = () => {
+							return clamp(
 								naturalAspect(),
 								item().kind === "video"
 									? SINGLE_VIDEO_MIN_ASPECT
 									: SINGLE_MIN_ASPECT,
 								SINGLE_MAX_ASPECT,
 							);
+						};
+
 						const tileWidth = () => {
 							const { width, height } = size();
 							const limits = [SINGLE_MAX_WIDTH, SINGLE_MAX_HEIGHT * aspect()];
@@ -725,11 +846,13 @@ export const MediaGrid = (props: MediaGridProps) => {
 
 							return Math.min(...limits);
 						};
+
 						const maxWidth = () => {
 							return wide() && size().width
 								? `${size().width}px`
 								: `${tileWidth()}px`;
 						};
+
 						const tileStyle = (): JSX.CSSProperties => {
 							if (!wide()) return { "aspect-ratio": String(aspect()) };
 
@@ -823,14 +946,16 @@ export type MediaGridSkeletonProps = {
 };
 
 export const MediaGridSkeleton = (props: MediaGridSkeletonProps) => {
-	const items = (): MediaItem[] =>
-		(
+	const items = (): MediaItem[] => {
+		return (
 			props.items ??
 			Array.from({ length: props.count ?? 1 }, () => ({
 				width: SINGLE_MAX_WIDTH,
 				height: (SINGLE_MAX_WIDTH * 3) / 4,
 			}))
 		).map((item) => ({ ...item, src: "" }));
+	};
+
 	return (
 		<MediaGrid
 			items={items()}

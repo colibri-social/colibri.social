@@ -8,11 +8,15 @@ const [fixedFrame, setFixedFrame] = createSignal(false);
 
 export { fixedFrame };
 
-export const isNativeShell = () =>
-	typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const isNativeShell = () => {
+	return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+};
 
-export const isTouchDevice = (agent: string, touchPoints = 0) =>
-	/Android|iPhone|iPad/.test(agent) || (/Mac/.test(agent) && touchPoints > 1);
+export const isTouchDevice = (agent: string, touchPoints = 0) => {
+	return (
+		/Android|iPhone|iPad/.test(agent) || (/Mac/.test(agent) && touchPoints > 1)
+	);
+};
 
 export const chromeModeFor = (
 	agent: string,
@@ -24,20 +28,24 @@ export const chromeModeFor = (
 	if (/Mac/.test(agent)) return "macos";
 	if (/Windows/.test(agent)) return "windows";
 	if (/Linux|X11/.test(agent)) return "linux";
+
 	return "none";
 };
 
-export const resolveChromeMode = (): ChromeMode =>
-	chromeModeFor(
+export const resolveChromeMode = (): ChromeMode => {
+	return chromeModeFor(
 		typeof navigator === "undefined" ? "" : navigator.userAgent,
 		isNativeShell(),
 		typeof navigator === "undefined" ? 0 : navigator.maxTouchPoints,
 	);
+};
 
 export const markChromeMode = () => {
 	const mode = resolveChromeMode();
 	const root = document.documentElement;
+
 	root.dataset.chrome = mode;
+
 	createRoot(() =>
 		createEffect(() => {
 			if (mode !== "none" && !windowBarShown(mode)) {
@@ -56,21 +64,26 @@ export const BAR_HEIGHT: Record<ChromeMode, number> = {
 	none: 0,
 };
 
-export const windowBarShown = (mode: ChromeMode = resolveChromeMode()) =>
-	mode !== "none" && !systemWindowControls()[0]() && !fixedFrame();
+export const windowBarShown = (mode: ChromeMode = resolveChromeMode()) => {
+	return mode !== "none" && !systemWindowControls()[0]() && !fixedFrame();
+};
 
-export const windowBarHeight = (mode: ChromeMode = resolveChromeMode()) =>
-	windowBarShown(mode) ? BAR_HEIGHT[mode] : 0;
+export const windowBarHeight = (mode: ChromeMode = resolveChromeMode()) => {
+	return windowBarShown(mode) ? BAR_HEIGHT[mode] : 0;
+};
 
 export const desktopRailPaddingTop = (
 	mode: ChromeMode = resolveChromeMode(),
-) => (windowBarShown(mode) ? undefined : 8);
+) => {
+	return windowBarShown(mode) ? undefined : 8;
+};
 
 export const composeWindowTitle = (
 	spaceName: string | undefined,
 	channelName: string | undefined,
 ) => {
 	if (!spaceName) return "Colibri";
+
 	return channelName ? `${channelName} · ${spaceName}` : spaceName;
 };
 
@@ -85,8 +98,9 @@ export type ControlsLayout = {
 	order: WindowControl[];
 };
 
-const isControl = (value: string): value is WindowControl =>
-	RENDERED.includes(value as WindowControl);
+const isControl = (value: string): value is WindowControl => {
+	return RENDERED.includes(value as WindowControl);
+};
 
 const withEveryControl = (
 	listed: WindowControl[],
@@ -95,7 +109,9 @@ const withEveryControl = (
 	const shown = listed.filter(
 		(control, index) => listed.indexOf(control) === index,
 	);
+
 	const missing = DEFAULT_ORDER.filter((control) => !shown.includes(control));
+
 	return side === "left" ? [...shown, ...missing] : [...missing, ...shown];
 };
 
@@ -103,11 +119,14 @@ export const controlsLayoutFrom = (
 	layout: ButtonLayout | null | undefined,
 ): ControlsLayout => {
 	if (!layout) return { side: "right", order: DEFAULT_ORDER };
+
 	const left = layout.left.filter(isControl);
 	const right = layout.right.filter(isControl);
+
 	if (left.length > 0 && right.length === 0) {
 		return { side: "left", order: withEveryControl(left, "left") };
 	}
+
 	return { side: "right", order: withEveryControl(right, "right") };
 };
 
@@ -124,6 +143,7 @@ export const toPhysicalRect = (
 ): PhysicalRect => {
 	const x = Math.floor(rect.left * dpr);
 	const y = Math.floor(rect.top * dpr);
+
 	return {
 		x,
 		y,
@@ -160,7 +180,9 @@ export const WINDOW_CONTROLS_EVENT = "colibri-titlebar-controls";
 
 const tauriWindow = async () => {
 	if (!isNativeShell()) throw new Error("No native shell");
+
 	const { getCurrentWindow } = await import("@tauri-apps/api/window");
+
 	return getCurrentWindow();
 };
 
@@ -169,7 +191,9 @@ const tauriInvoke = async <T>(
 	args?: Record<string, unknown>,
 ) => {
 	if (!isNativeShell()) throw new Error("No native shell");
+
 	const { invoke } = await import("@tauri-apps/api/core");
+
 	return invoke<T>(command, args);
 };
 
@@ -230,12 +254,15 @@ export const nativeWindow = {
 
 export const restoreSystemWindowControls = () => {
 	if (resolveChromeMode() === "none") return;
+
 	const [enabled] = systemWindowControls();
+
 	if (enabled()) void nativeWindow.setSystemControls(true);
 };
 
 export const syncFixedFrame = () => {
 	if (resolveChromeMode() !== "linux") return;
+
 	void nativeWindow
 		.init()
 		.then((info) => setFixedFrame(info.fixedFrame === true));

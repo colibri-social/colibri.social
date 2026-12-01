@@ -7,6 +7,7 @@ afterEach(cleanup);
 
 it("offers routing calls through the relay", async () => {
 	await mountPage(() => <ExperimentsPage platform="mobile" />);
+
 	await expect
 		.element(page.getByText("Route calls through the relay", { exact: false }))
 		.toBeVisible();

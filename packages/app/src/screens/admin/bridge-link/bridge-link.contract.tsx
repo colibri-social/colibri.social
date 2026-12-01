@@ -60,6 +60,7 @@ export const bridgeLink = defineContract({
 			if (!id) return;
 
 			leaving = true;
+
 			stack.replaceTop({
 				kind: "admin",
 				space: args.space,
@@ -74,6 +75,7 @@ export const bridgeLink = defineContract({
 
 		const unavailable = () => {
 			if (admin.missing()) return UNAVAILABLE.missing;
+
 			if (admin.community() && !admin.can(SPACE_PERMISSIONS.manage)) {
 				return UNAVAILABLE.denied;
 			}

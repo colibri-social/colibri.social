@@ -27,6 +27,7 @@ const meta = {
 } satisfies Meta<typeof Button>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
@@ -80,6 +81,7 @@ export const Loading: Story = {
 		const button = within(canvasElement).getByRole("button", {
 			name: "Join this Space",
 		});
+
 		await expect(button).toHaveAttribute("aria-busy", "true");
 		await userEvent.click(button);
 		await expect(args.onClick).not.toHaveBeenCalled();
@@ -104,7 +106,9 @@ export const PressFeedback: Story = {
 		const button = within(canvasElement).getByRole("button", {
 			name: "Hold me",
 		});
+
 		const user = userEvent.setup();
+
 		await user.pointer({ keys: "[MouseLeft>]", target: button });
 		await expect(button).toHaveAttribute("data-pressed");
 		await user.pointer({ keys: "[/MouseLeft]", target: button });
@@ -118,6 +122,7 @@ export const KeyboardPress: Story = {
 	args: { children: "Press with keyboard" },
 	play: async ({ canvasElement, args }) => {
 		const button = within(canvasElement).getByRole("button");
+
 		button.focus();
 		await userEvent.keyboard("{Enter}");
 		await expect(args.onClick).toHaveBeenCalledTimes(1);

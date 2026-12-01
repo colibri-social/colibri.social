@@ -53,8 +53,9 @@ export const SCREEN_SHARE_SURFACES: readonly ScreenShareSurface[] = [
 	"window",
 ];
 
-const isSurface = (value: string): value is ScreenShareSurface =>
-	(SCREEN_SHARE_SURFACES as readonly string[]).includes(value);
+const isSurface = (value: string): value is ScreenShareSurface => {
+	return (SCREEN_SHARE_SURFACES as readonly string[]).includes(value);
+};
 
 export type ScreenShareAudioApp = {
 	id: string;
@@ -141,82 +142,86 @@ const SourceTile = (props: {
 	selected: boolean;
 	onSelect: () => void;
 	onShare: () => void;
-}) => (
-	<button
-		type="button"
-		data-screen-source={props.source.id}
-		aria-pressed={props.selected}
-		onClick={() => props.onSelect()}
-		onDblClick={() => props.onShare()}
-		class={cx(
-			"group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-surface border-0 bg-transparent p-1.5 text-left outline-none focus-ring",
-			"hover:bg-secondary",
-			props.selected && "bg-secondary",
-		)}
-	>
-		<span
+}) => {
+	return (
+		<button
+			type="button"
+			data-screen-source={props.source.id}
+			aria-pressed={props.selected}
+			onClick={() => props.onSelect()}
+			onDblClick={() => props.onShare()}
 			class={cx(
-				"flex aspect-video w-full items-center justify-center overflow-hidden rounded-control border bg-muted text-muted-foreground [&_svg]:size-8",
-				props.selected
-					? "border-primary ring-2 ring-primary/40"
-					: "border-border",
+				"group flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-surface border-0 bg-transparent p-1.5 text-left outline-none focus-ring",
+				"hover:bg-secondary",
+				props.selected && "bg-secondary",
 			)}
 		>
-			<Show
-				when={props.source.thumbnail}
-				fallback={
-					props.source.kind === "display" ? (
-						<MonitorIcon />
-					) : (
-						<WindowFrameIcon />
-					)
-				}
-			>
-				{(src) => (
-					<img
-						src={src()}
-						alt=""
-						draggable={false}
-						class="size-full object-cover"
-					/>
+			<span
+				class={cx(
+					"flex aspect-video w-full items-center justify-center overflow-hidden rounded-control border bg-muted text-muted-foreground [&_svg]:size-8",
+					props.selected
+						? "border-primary ring-2 ring-primary/40"
+						: "border-border",
 				)}
-			</Show>
-		</span>
-		<span class="flex min-w-0 flex-col px-0.5">
-			<span class="truncate text-sm font-semibold">{props.source.name}</span>
-			<Show
-				when={
-					props.source.application &&
-					props.source.application !== props.source.name
-						? props.source.application
-						: undefined
-				}
 			>
-				{(application) => (
-					<span class="truncate text-xs text-muted-foreground">
-						{application()}
+				<Show
+					when={props.source.thumbnail}
+					fallback={
+						props.source.kind === "display" ? (
+							<MonitorIcon />
+						) : (
+							<WindowFrameIcon />
+						)
+					}
+				>
+					{(src) => (
+						<img
+							src={src()}
+							alt=""
+							draggable={false}
+							class="size-full object-cover"
+						/>
+					)}
+				</Show>
+			</span>
+			<span class="flex min-w-0 flex-col px-0.5">
+				<span class="truncate text-sm font-semibold">{props.source.name}</span>
+				<Show
+					when={
+						props.source.application &&
+						props.source.application !== props.source.name
+							? props.source.application
+							: undefined
+					}
+				>
+					{(application) => (
+						<span class="truncate text-xs text-muted-foreground">
+							{application()}
+						</span>
+					)}
+				</Show>
+			</span>
+		</button>
+	);
+};
+
+const SourceSkeletons = () => {
+	return (
+		<div
+			data-screen-sources-loading=""
+			class="grid grid-cols-2 gap-1 md:grid-cols-3"
+		>
+			<For each={SKELETON_TILES}>
+				{() => (
+					<span class="flex flex-col gap-1.5 p-1.5">
+						<Skeleton class="aspect-video w-full rounded-control" />
+						<Skeleton width="60%" height={12} />
 					</span>
 				)}
-			</Show>
-		</span>
-	</button>
-);
-
-const SourceSkeletons = () => (
-	<div
-		data-screen-sources-loading=""
-		class="grid grid-cols-2 gap-1 md:grid-cols-3"
-	>
-		<For each={SKELETON_TILES}>
-			{() => (
-				<span class="flex flex-col gap-1.5 p-1.5">
-					<Skeleton class="aspect-video w-full rounded-control" />
-					<Skeleton width="60%" height={12} />
-				</span>
-			)}
-		</For>
-	</div>
-);
+			</For>
+		</div>
+	);
+};
 
 const QualityFields = (props: {
 	platform?: SelectPlatform;
@@ -229,146 +234,171 @@ const QualityFields = (props: {
 	screenAudioApps?: readonly ScreenShareAudioApp[];
 	excludedAudioApps?: readonly string[];
 	onExcludedAudioAppsChange?: (ids: string[]) => void;
-}) => (
-	<div class="flex flex-col gap-3" data-screen-share-quality="">
-		<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-			<Select
-				platform={props.platform}
-				label="Resolution"
-				options={SCREEN_SHARE_RESOLUTIONS.map((resolution) => ({
-					value: resolution,
-					label: screenShareResolutionLabel(resolution),
-				}))}
-				value={props.settings.resolution}
-				onChange={(value) =>
-					props.onSettingsChange({
-						resolution: value as ScreenShareResolution,
-					})
-				}
-			/>
-			<Show when={props.settings.framerate}>
-				{(framerate) => (
-					<Select
-						platform={props.platform}
-						label="Frame rate"
-						options={SCREEN_SHARE_FRAMERATES.map((option) => ({
-							value: String(option),
-							label: screenShareFramerateLabel(option),
-						}))}
-						value={String(framerate())}
-						onChange={(value) =>
-							props.onSettingsChange({
-								framerate: Number(value) as ScreenShareFramerate,
-							})
+}) => {
+	return (
+		<div class="flex flex-col gap-3" data-screen-share-quality="">
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+				<Select
+					platform={props.platform}
+					label="Resolution"
+					options={SCREEN_SHARE_RESOLUTIONS.map((resolution) => ({
+						value: resolution,
+						label: screenShareResolutionLabel(resolution),
+					}))}
+					value={props.settings.resolution}
+					onChange={(value) =>
+						props.onSettingsChange({
+							resolution: value as ScreenShareResolution,
+						})
+					}
+				/>
+				<Show when={props.settings.framerate}>
+					{(framerate) => (
+						<Select
+							platform={props.platform}
+							label="Frame rate"
+							options={SCREEN_SHARE_FRAMERATES.map((option) => ({
+								value: String(option),
+								label: screenShareFramerateLabel(option),
+							}))}
+							value={String(framerate())}
+							onChange={(value) =>
+								props.onSettingsChange({
+									framerate: Number(value) as ScreenShareFramerate,
+								})
+							}
+						/>
+					)}
+				</Show>
+			</div>
+			<p class="m-0 text-xs text-muted-foreground">
+				{SCREEN_SHARE_PICKER_COPY.quality}
+			</p>
+			<Show when={props.settings.shareAudio !== undefined}>
+				<ListGroup>
+					<ToggleRow
+						title={SCREEN_SHARE_PICKER_COPY.sound}
+						description={SCREEN_SHARE_PICKER_COPY.soundDescription}
+						checked={props.settings.shareAudio}
+						onChange={(checked) =>
+							props.onSettingsChange({ shareAudio: checked })
 						}
 					/>
+				</ListGroup>
+			</Show>
+			<Show when={props.settings.shareAudio ? props.audioApps : undefined}>
+				{(apps) => (
+					<div data-screen-share-audio-app="">
+						<Select
+							platform={props.platform}
+							label={SCREEN_SHARE_PICKER_COPY.soundFrom}
+							options={[
+								{
+									value: NO_AUDIO_APP,
+									label:
+										props.audioAppFallback === "everything"
+											? SCREEN_SHARE_PICKER_COPY.allSound
+											: SCREEN_SHARE_PICKER_COPY.noSound,
+								},
+								...apps().map((app) => ({ value: app.id, label: app.name })),
+							]}
+							value={props.audioApp ?? NO_AUDIO_APP}
+							onChange={(value) =>
+								props.onAudioAppChange?.(
+									value === NO_AUDIO_APP ? undefined : value,
+								)
+							}
+						/>
+					</div>
+				)}
+			</Show>
+			<Show
+				when={props.settings.shareAudio ? props.screenAudioApps : undefined}
+			>
+				{(apps) => (
+					<div data-screen-share-audio-apps="" class="flex flex-col gap-2">
+						<ListGroup label={SCREEN_SHARE_PICKER_COPY.soundFrom}>
+							<For each={apps()}>
+								{(app) => (
+									<CheckboxRow
+										label={app.name}
+										value={app.id}
+										checked={!props.excludedAudioApps?.includes(app.id)}
+										onChange={(checked) => {
+											const others = (props.excludedAudioApps ?? []).filter(
+												(id) => id !== app.id,
+											);
+
+											props.onExcludedAudioAppsChange?.(
+												checked ? others : [...others, app.id],
+											);
+										}}
+									/>
+								)}
+							</For>
+						</ListGroup>
+						<p class="m-0 text-xs text-pretty text-muted-foreground">
+							{SCREEN_SHARE_PICKER_COPY.routerNote}
+						</p>
+					</div>
 				)}
 			</Show>
 		</div>
-		<p class="m-0 text-xs text-muted-foreground">
-			{SCREEN_SHARE_PICKER_COPY.quality}
-		</p>
-		<Show when={props.settings.shareAudio !== undefined}>
-			<ListGroup>
-				<ToggleRow
-					title={SCREEN_SHARE_PICKER_COPY.sound}
-					description={SCREEN_SHARE_PICKER_COPY.soundDescription}
-					checked={props.settings.shareAudio}
-					onChange={(checked) =>
-						props.onSettingsChange({ shareAudio: checked })
-					}
-				/>
-			</ListGroup>
-		</Show>
-		<Show when={props.settings.shareAudio ? props.audioApps : undefined}>
-			{(apps) => (
-				<div data-screen-share-audio-app="">
-					<Select
-						platform={props.platform}
-						label={SCREEN_SHARE_PICKER_COPY.soundFrom}
-						options={[
-							{
-								value: NO_AUDIO_APP,
-								label:
-									props.audioAppFallback === "everything"
-										? SCREEN_SHARE_PICKER_COPY.allSound
-										: SCREEN_SHARE_PICKER_COPY.noSound,
-							},
-							...apps().map((app) => ({ value: app.id, label: app.name })),
-						]}
-						value={props.audioApp ?? NO_AUDIO_APP}
-						onChange={(value) =>
-							props.onAudioAppChange?.(
-								value === NO_AUDIO_APP ? undefined : value,
-							)
-						}
-					/>
-				</div>
-			)}
-		</Show>
-		<Show when={props.settings.shareAudio ? props.screenAudioApps : undefined}>
-			{(apps) => (
-				<div data-screen-share-audio-apps="" class="flex flex-col gap-2">
-					<ListGroup label={SCREEN_SHARE_PICKER_COPY.soundFrom}>
-						<For each={apps()}>
-							{(app) => (
-								<CheckboxRow
-									label={app.name}
-									value={app.id}
-									checked={!props.excludedAudioApps?.includes(app.id)}
-									onChange={(checked) => {
-										const others = (props.excludedAudioApps ?? []).filter(
-											(id) => id !== app.id,
-										);
-										props.onExcludedAudioAppsChange?.(
-											checked ? others : [...others, app.id],
-										);
-									}}
-								/>
-							)}
-						</For>
-					</ListGroup>
-					<p class="m-0 text-xs text-pretty text-muted-foreground">
-						{SCREEN_SHARE_PICKER_COPY.routerNote}
-					</p>
-				</div>
-			)}
-		</Show>
-	</div>
-);
+	);
+};
 
 export const ScreenSharePicker = (props: ScreenSharePickerProps) => {
 	const [tab, setTab] = createSignal<ScreenShareSourceKind>("application");
 	const [selectedId, setSelectedId] = createSignal<string>();
-	const sources = () => props.sources ?? [];
-	const ofKind = (kind: ScreenShareSourceKind) =>
-		sources().filter((source) => source.kind === kind);
+
+	const sources = () => {
+		return props.sources ?? [];
+	};
+
+	const ofKind = (kind: ScreenShareSourceKind) => {
+		return sources().filter((source) => source.kind === kind);
+	};
+
 	const selected = createMemo(() =>
 		sources().find((source) => source.id === selectedId()),
 	);
-	const native = () => props.mode === "native";
+
+	const native = () => {
+		return props.mode === "native";
+	};
+
 	const confirmDisabled = () => {
 		return native() && !selected();
 	};
-	const surface = () => props.surface ?? "screen";
-	const audioApps = () =>
-		props.mode === "system" && surface() === "window"
+
+	const surface = () => {
+		return props.surface ?? "screen";
+	};
+
+	const audioApps = () => {
+		return props.mode === "system" && surface() === "window"
 			? props.audioApps
 			: undefined;
-	const wholeScreen = () =>
-		native()
+	};
+
+	const wholeScreen = () => {
+		return native()
 			? selected()?.kind === "display"
 			: props.mode === "system" && surface() === "screen";
-	const screenAudioApps = () =>
-		wholeScreen() && props.audioApps?.some((app) => app.router)
+	};
+
+	const screenAudioApps = () => {
+		return wholeScreen() && props.audioApps?.some((app) => app.router)
 			? props.audioApps
 			: undefined;
+	};
 
 	createEffect(
 		on(
 			() => props.open,
 			(open) => {
 				if (!open) return;
+
 				setSelectedId(undefined);
 			},
 		),
@@ -379,7 +409,9 @@ export const ScreenSharePicker = (props: ScreenSharePickerProps) => {
 			() => [props.open, props.sources] as const,
 			([open]) => {
 				if (!open || ofKind(tab()).length > 0) return;
+
 				const first = TABS.find((entry) => ofKind(entry.kind).length > 0);
+
 				if (first) setTab(first.kind);
 			},
 		),
@@ -387,6 +419,7 @@ export const ScreenSharePicker = (props: ScreenSharePickerProps) => {
 
 	const share = (source?: ScreenShareSource) => {
 		if (native() && !source) return;
+
 		props.onShare(source);
 	};
 

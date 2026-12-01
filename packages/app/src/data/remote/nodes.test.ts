@@ -54,6 +54,7 @@ const listing = [
 
 const fakeNetwork = (latency: Record<string, number>) => {
 	let clock = 1_000_000;
+
 	const request = vi.fn(async (input: string | URL) => {
 		const url = new URL(String(input));
 
@@ -84,6 +85,7 @@ describe("createNodeDirectory", () => {
 			"us-1.nodes.colibri.test": 12,
 			"voice-1.nodes.colibri.test": 30,
 		});
+
 		const directory = createNodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
@@ -98,18 +100,22 @@ describe("createNodeDirectory", () => {
 			["voice-1", 30],
 			["hel-1", 40],
 		]);
+
 		expect(directory.endpointFor("live")).toBe(
 			"https://us-1.nodes.colibri.test",
 		);
+
 		expect(directory.endpointFor("voice")).toBe(
 			"https://voice-1.nodes.colibri.test",
 		);
+
 		expect(
 			directory.endpointFor(
 				"live",
 				new Set(["https://us-1.nodes.colibri.test"]),
 			),
 		).toBe("https://hel-1.nodes.colibri.test");
+
 		expect(
 			directory.nodeAt("https://hel-1.nodes.colibri.test/xrpc/x")?.id,
 		).toBe("hel-1");
@@ -117,6 +123,7 @@ describe("createNodeDirectory", () => {
 
 	it("sends the listing and every probe through the injected fetch", async () => {
 		const globalFetch = vi.spyOn(globalThis, "fetch");
+
 		const network = fakeNetwork({
 			"hel-1.nodes.colibri.test": 5,
 			"us-1.nodes.colibri.test": 9,
@@ -144,6 +151,7 @@ describe("createNodeDirectory", () => {
 
 	it("remembers the measurement for the next start", async () => {
 		const storage = memoryStorage();
+
 		const network = fakeNetwork({
 			"hel-1.nodes.colibri.test": 5,
 			"us-1.nodes.colibri.test": 9,
@@ -225,6 +233,7 @@ describe("createNodeDirectory", () => {
 	it("measures again only once the last measurement is old", async () => {
 		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
 		let clock = 0;
+
 		const directory = createNodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
@@ -234,10 +243,11 @@ describe("createNodeDirectory", () => {
 
 		await directory.refresh();
 
-		const listed = () =>
-			network.calls.mock.calls.filter(([url]) =>
+		const listed = () => {
+			return network.calls.mock.calls.filter(([url]) =>
 				String(url).includes(LIST_NODES_PATH),
 			).length;
+		};
 
 		await directory.refreshIfStale();
 		expect(listed()).toBe(1);

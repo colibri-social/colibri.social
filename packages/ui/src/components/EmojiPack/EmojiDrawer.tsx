@@ -54,38 +54,40 @@ const EmojiHeader = (props: {
 	src: string;
 	subtitle?: string;
 	onBack?: () => void;
-}) => (
-	<div data-emoji-drawer-header="" class="flex min-w-0 items-center gap-2">
-		<Show when={props.onBack}>
-			<IconButton
-				variant="ghost"
-				size="md"
-				label="Back to emoji options"
-				icon={<ArrowLeftIcon />}
-				onClick={() => props.onBack?.()}
-				class="-ml-1.5 [&_svg]:size-5"
-			/>
-		</Show>
-		<img
-			src={props.src}
-			alt=""
-			draggable={false}
-			class="size-8 shrink-0 object-contain"
-		/>
-		<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-			<span class="min-w-0 truncate text-lg leading-6 font-bold">
-				{`:${props.name}:`}
-			</span>
-			<Show when={props.subtitle}>
-				{(subtitle) => (
-					<span class="min-w-0 truncate text-sm text-muted-foreground">
-						{subtitle()}
-					</span>
-				)}
+}) => {
+	return (
+		<div data-emoji-drawer-header="" class="flex min-w-0 items-center gap-2">
+			<Show when={props.onBack}>
+				<IconButton
+					variant="ghost"
+					size="md"
+					label="Back to emoji options"
+					icon={<ArrowLeftIcon />}
+					onClick={() => props.onBack?.()}
+					class="-ml-1.5 [&_svg]:size-5"
+				/>
 			</Show>
-		</span>
-	</div>
-);
+			<img
+				src={props.src}
+				alt=""
+				draggable={false}
+				class="size-8 shrink-0 object-contain"
+			/>
+			<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+				<span class="min-w-0 truncate text-lg leading-6 font-bold">
+					{`:${props.name}:`}
+				</span>
+				<Show when={props.subtitle}>
+					{(subtitle) => (
+						<span class="min-w-0 truncate text-sm text-muted-foreground">
+							{subtitle()}
+						</span>
+					)}
+				</Show>
+			</span>
+		</div>
+	);
+};
 
 const createEmojiEditor = (props: EmojiDrawerProps) => {
 	const [view, setView] = createSignal<EmojiDrawerView>("actions");
@@ -95,10 +97,13 @@ const createEmojiEditor = (props: EmojiDrawerProps) => {
 	const [failed, setFailed] = createSignal(false);
 
 	const open = createMemo(() => props.open);
+
 	createEffect(
 		on(open, (isOpen) => {
 			if (!isOpen) return;
+
 			const initial = props.initialView ?? "actions";
+
 			setView(initial);
 			setDraft(props.name);
 			setTouched(false);
@@ -109,34 +114,53 @@ const createEmojiEditor = (props: EmojiDrawerProps) => {
 
 	const taken = () => {
 		const names = new Set(props.takenNames ?? []);
+
 		names.delete(props.name);
+
 		return names;
 	};
-	const error = () =>
-		touched() || draft() !== props.name
+
+	const error = () => {
+		return touched() || draft() !== props.name
 			? emojiNameError(draft(), taken())
 			: undefined;
-	const directRename = () => props.initialView === "rename";
+	};
+
+	const directRename = () => {
+		return props.initialView === "rename";
+	};
+
 	const back = (event: KeyboardEvent) => {
 		if (view() === "actions" || directRename()) return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		setView("actions");
 	};
-	const run = (action?: () => void) => () => {
-		props.onOpenChange(false);
-		action?.();
+
+	const run = (action?: () => void) => {
+		return () => {
+			props.onOpenChange(false);
+			action?.();
+		};
 	};
+
 	const rename = async () => {
 		setTouched(true);
+
 		if (error() || busy()) return;
+
 		const next = normalizeEmojiName(draft());
+
 		if (next === props.name && !directRename()) {
 			props.onOpenChange(false);
+
 			return;
 		}
+
 		setBusy(true);
 		setFailed(false);
+
 		try {
 			await props.onRename?.(next);
 			props.onOpenChange(false);
@@ -146,64 +170,79 @@ const createEmojiEditor = (props: EmojiDrawerProps) => {
 			setBusy(false);
 		}
 	};
-	const dirty = () =>
-		props.open &&
-		view() === "rename" &&
-		!busy() &&
-		(directRename() || normalizeEmojiName(draft()) !== props.name);
-	const discardDescription = () =>
-		directRename()
+
+	const dirty = () => {
+		return (
+			props.open &&
+			view() === "rename" &&
+			!busy() &&
+			(directRename() || normalizeEmojiName(draft()) !== props.name)
+		);
+	};
+
+	const discardDescription = () => {
+		return directRename()
 			? "This emoji won't be uploaded."
 			: "The new name won't be saved.";
-	const title = () => props.renameTitle ?? "Rename emoji";
-	const label = () =>
-		view() === "rename" ? title() : `:${props.name}: options`;
+	};
 
-	const header = () => (
-		<EmojiHeader
-			name={
-				view() === "rename"
-					? normalizeEmojiName(draft()) || props.name
-					: props.name
-			}
-			src={props.src}
-			subtitle={view() === "rename" ? title() : props.packName}
-			onBack={
-				view() === "rename" && !directRename()
-					? () => setView("actions")
-					: undefined
-			}
-		/>
-	);
+	const title = () => {
+		return props.renameTitle ?? "Rename emoji";
+	};
 
-	const renameForm = () => (
-		<form
-			data-emoji-rename=""
-			class="flex flex-col gap-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void rename();
-			}}
-		>
-			<TextField
-				label="Name"
-				description="Type it between colons to use it, like :party_parrot:."
-				value={draft()}
-				onChange={(value) => {
-					setDraft(value);
-					setFailed(false);
-				}}
-				maxLength={EMOJI_NAME_MAX + 2}
-				error={
-					error() ??
-					(failed() ? "Couldn't save the emoji. Try again." : undefined)
+	const label = () => {
+		return view() === "rename" ? title() : `:${props.name}: options`;
+	};
+
+	const header = () => {
+		return (
+			<EmojiHeader
+				name={
+					view() === "rename"
+						? normalizeEmojiName(draft()) || props.name
+						: props.name
+				}
+				src={props.src}
+				subtitle={view() === "rename" ? title() : props.packName}
+				onBack={
+					view() === "rename" && !directRename()
+						? () => setView("actions")
+						: undefined
 				}
 			/>
-			<Button type="submit" block loading={busy()} disabled={!!error()}>
-				{props.renameLabel ?? "Save"}
-			</Button>
-		</form>
-	);
+		);
+	};
+
+	const renameForm = () => {
+		return (
+			<form
+				data-emoji-rename=""
+				class="flex flex-col gap-4"
+				onSubmit={(event) => {
+					event.preventDefault();
+					void rename();
+				}}
+			>
+				<TextField
+					label="Name"
+					description="Type it between colons to use it, like :party_parrot:."
+					value={draft()}
+					onChange={(value) => {
+						setDraft(value);
+						setFailed(false);
+					}}
+					maxLength={EMOJI_NAME_MAX + 2}
+					error={
+						error() ??
+						(failed() ? "Couldn't save the emoji. Try again." : undefined)
+					}
+				/>
+				<Button type="submit" block loading={busy()} disabled={!!error()}>
+					{props.renameLabel ?? "Save"}
+				</Button>
+			</form>
+		);
+	};
 
 	return {
 		view,
@@ -278,32 +317,34 @@ const PopoverRow = (props: {
 	label: string;
 	tone?: "destructive";
 	onClick: () => void;
-}) => (
-	<button
-		type="button"
-		data-emoji-popover-row=""
-		onClick={() => props.onClick()}
-		class={cx(
-			"focus-ring flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-control-sm border-0 bg-transparent px-2 text-left text-sm font-semibold",
-			props.tone === "destructive"
-				? "text-destructive hover:bg-[color-mix(in_srgb,var(--destructive)_14%,transparent)]"
-				: "text-foreground hover:bg-popover-highlight",
-		)}
-	>
-		<span
-			aria-hidden="true"
+}) => {
+	return (
+		<button
+			type="button"
+			data-emoji-popover-row=""
+			onClick={() => props.onClick()}
 			class={cx(
-				"flex size-4 shrink-0 items-center justify-center [&>svg]:size-4",
+				"focus-ring flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-control-sm border-0 bg-transparent px-2 text-left text-sm font-semibold",
 				props.tone === "destructive"
-					? "text-destructive"
-					: "text-muted-foreground",
+					? "text-destructive hover:bg-[color-mix(in_srgb,var(--destructive)_14%,transparent)]"
+					: "text-foreground hover:bg-popover-highlight",
 			)}
 		>
-			{props.icon}
-		</span>
-		<span class="min-w-0 flex-1 truncate">{props.label}</span>
-	</button>
-);
+			<span
+				aria-hidden="true"
+				class={cx(
+					"flex size-4 shrink-0 items-center justify-center [&>svg]:size-4",
+					props.tone === "destructive"
+						? "text-destructive"
+						: "text-muted-foreground",
+				)}
+			>
+				{props.icon}
+			</span>
+			<span class="min-w-0 flex-1 truncate">{props.label}</span>
+		</button>
+	);
+};
 
 export type EmojiPopoverProps = EmojiDrawerProps & {
 	anchor?: HTMLElement;
@@ -312,7 +353,9 @@ export type EmojiPopoverProps = EmojiDrawerProps & {
 export const EmojiPopover = (props: EmojiPopoverProps) => {
 	const editor = createEmojiEditor(props);
 	const guard = createDirtyGuard();
+
 	guard.register({ dirty: editor.dirty });
+
 	createEffect(
 		on(
 			() => props.open,
@@ -321,21 +364,27 @@ export const EmojiPopover = (props: EmojiPopoverProps) => {
 			},
 		),
 	);
+
 	const change = (next: boolean) => {
 		if (next) props.onOpenChange(true);
 		else guard.attempt(() => props.onOpenChange(false));
 	};
+
 	trackOpenOverlay(
 		() => props.open,
 		() => change(false),
 	);
+
 	const overflowPadding = usePopperOverflowPadding(16);
 	let lastRect: DOMRect | undefined;
+
 	const anchorRect = (anchor?: HTMLElement) => {
 		const rect = anchor?.isConnected
 			? anchor.getBoundingClientRect()
 			: undefined;
+
 		if (rect && (rect.width > 0 || rect.height > 0)) lastRect = rect;
+
 		return lastRect;
 	};
 
@@ -359,6 +408,7 @@ export const EmojiPopover = (props: EmojiPopoverProps) => {
 					onEscapeKeyDown={editor.back}
 					onCloseAutoFocus={(event: Event) => {
 						if (!props.anchor?.isConnected) return;
+
 						event.preventDefault();
 						props.anchor.focus();
 					}}
@@ -449,6 +499,7 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 			() => props.open,
 			(isOpen) => {
 				if (!isOpen) return;
+
 				setStep("image");
 				setDraft(props.suggestedName);
 				setEdited(false);
@@ -457,6 +508,7 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 			},
 		),
 	);
+
 	createEffect(
 		on(
 			() => props.suggestedName,
@@ -466,20 +518,33 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 		),
 	);
 
-	const index = () => UPLOAD_STEPS.findIndex((entry) => entry.id === step());
-	const name = () => normalizeEmojiName(draft());
-	const error = () => emojiNameError(draft(), new Set(props.takenNames ?? []));
+	const index = () => {
+		return UPLOAD_STEPS.findIndex((entry) => entry.id === step());
+	};
+
+	const name = () => {
+		return normalizeEmojiName(draft());
+	};
+
+	const error = () => {
+		return emojiNameError(draft(), new Set(props.takenNames ?? []));
+	};
+
 	const canContinue = () => {
 		if (step() === "image") return !!props.src;
 		if (step() === "name") return !error();
+
 		return !busy();
 	};
+
 	const next = async () => {
 		if (!canContinue()) return;
 		if (step() === "image") return void setStep("name");
 		if (step() === "name") return void setStep("review");
+
 		setBusy(true);
 		setFailed(false);
+
 		try {
 			await props.onUpload(name());
 			props.onOpenChange(false);
@@ -489,6 +554,7 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 			setBusy(false);
 		}
 	};
+
 	const back = () => {
 		if (step() === "review") setStep("name");
 		else if (step() === "name") setStep("image");
@@ -499,6 +565,7 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 			open={props.open}
 			onOpenChange={(next) => {
 				if (!next && busy()) return;
+
 				props.onOpenChange(next);
 			}}
 			dirty={!busy() && (step() !== "image" || edited())}

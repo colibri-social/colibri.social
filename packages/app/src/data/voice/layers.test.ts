@@ -20,6 +20,7 @@ const screen: LayerContext = { ...camera, source: "screen", spatialLayers: 2 };
 describe("tileKeyFor", () => {
 	it("matches the grid's camera and screen tile keys", () => {
 		expect(tileKeyFor({ did: "did:plc:a", source: "cam" })).toBe("p:did:plc:a");
+
 		expect(tileKeyFor({ did: "did:plc:a", source: "screen" })).toBe(
 			"s:did:plc:a",
 		);
@@ -44,6 +45,7 @@ describe("layerHeight", () => {
 		expect([0, 1, 2].map((layer) => layerHeight(layer, 3, "cam"))).toEqual([
 			180, 360, 720,
 		]);
+
 		expect([0, 1].map((layer) => layerHeight(layer, 2, "screen"))).toEqual([
 			540, 1080,
 		]);
@@ -56,20 +58,24 @@ describe("preferredLayers", () => {
 			spatialLayer: 0,
 			paused: true,
 		});
+
 		expect(
 			preferredLayers(
 				{ height: 400, visible: true },
 				{ ...camera, documentHidden: true },
 			),
 		).toEqual({ spatialLayer: 0, paused: true });
+
 		expect(preferredLayers({ height: 0, visible: true }, camera).paused).toBe(
 			true,
 		);
 	});
 
 	it("picks camera layers by rendered height", () => {
-		const layer = (height: number) =>
-			preferredLayers({ height, visible: true }, camera).spatialLayer;
+		const layer = (height: number) => {
+			return preferredLayers({ height, visible: true }, camera).spatialLayer;
+		};
+
 		expect([180, 225, 226, 450, 451, 1000].map(layer)).toEqual([
 			0, 0, 1, 1, 2, 2,
 		]);
@@ -85,8 +91,10 @@ describe("preferredLayers", () => {
 	});
 
 	it("keeps screen text sharp once the tile outgrows the half layer", () => {
-		const layer = (height: number) =>
-			preferredLayers({ height, visible: true }, screen).spatialLayer;
+		const layer = (height: number) => {
+			return preferredLayers({ height, visible: true }, screen).spatialLayer;
+		};
+
 		expect([300, 540, 541, 900].map(layer)).toEqual([0, 0, 1, 1]);
 	});
 
@@ -96,6 +104,7 @@ describe("preferredLayers", () => {
 			temporalLayer: 1,
 			paused: false,
 		});
+
 		expect(preferredLayers({ height: 300, visible: true }, camera)).toEqual({
 			spatialLayer: 1,
 			paused: false,
@@ -115,6 +124,7 @@ describe("preferredLayers", () => {
 describe("samePreference", () => {
 	it("compares every field", () => {
 		const base = { spatialLayer: 1, paused: false };
+
 		expect(samePreference(undefined, base)).toBe(false);
 		expect(samePreference({ ...base }, base)).toBe(true);
 		expect(samePreference({ ...base, temporalLayer: 1 }, base)).toBe(false);

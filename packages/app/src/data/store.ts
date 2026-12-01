@@ -133,6 +133,7 @@ const sameRoleSet = (
 ) => {
 	const before = new Set(left ?? []);
 	const after = new Set(right ?? []);
+
 	return (
 		before.size === after.size && [...before].every((rkey) => after.has(rkey))
 	);
@@ -146,6 +147,7 @@ const inOrder = <T>(
 	keyOf: (item: T) => string,
 ) => {
 	const rank = new Map(order.map((key, index) => [key, index]));
+
 	return items
 		.map((item, index) => ({
 			item,
@@ -305,20 +307,23 @@ type FeedGap = {
 	cursor?: string;
 };
 
-const byRkey = (left: MessageView, right: MessageView) =>
-	left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
+const byRkey = (left: MessageView, right: MessageView) => {
+	return left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
+};
 
-const oldestRkey = (items: readonly MessageView[]) =>
-	items.reduce<string | undefined>(
+const oldestRkey = (items: readonly MessageView[]) => {
+	return items.reduce<string | undefined>(
 		(min, message) => (!min || message.rkey < min ? message.rkey : min),
 		undefined,
 	);
+};
 
 const isBehind = (
 	newest: string,
 	page: { items: readonly MessageView[]; cursor?: string },
 ) => {
 	const oldest = oldestRkey(page.items);
+
 	return !!page.cursor && !!oldest && oldest > newest;
 };
 
@@ -327,13 +332,16 @@ const insertSorted = (
 	incoming: readonly MessageView[],
 ): MessageView[] => {
 	const next = list.slice();
+
 	for (const message of [...incoming].sort((a, b) =>
 		a.rkey < b.rkey ? -1 : 1,
 	)) {
 		const at = next.findIndex((entry) => entry.rkey > message.rkey);
+
 		if (at < 0) next.push(message);
 		else next.splice(at, 0, message);
 	}
+
 	return next;
 };
 
@@ -353,72 +361,103 @@ const createLoad = <T>(
 	let inFlight = false;
 	let stale = false;
 	let journal: ((current: T) => T)[] = [];
+
 	const replayed = (result: T) => {
 		const changes = journal;
+
 		journal = [];
+
 		return changes.reduce((current, change) => change(current), result);
 	};
+
 	const run = (quiet = false): Promise<void> => {
 		const current = ++attempt;
+
 		inFlight = true;
 		stale = false;
 		journal = [];
-		if (!quiet)
+
+		if (!quiet) {
 			batch(() => {
 				setLoading(true);
 				setError(undefined);
 			});
+		}
+
 		let request: Promise<T>;
+
 		try {
 			request = fetch();
 		} catch (thrown) {
 			request = Promise.reject(thrown);
 		}
+
 		const settled = request.then(
 			(result) => {
 				if (current !== attempt) return;
+
 				inFlight = false;
+
 				const next = replayed(result);
+
 				batch(() => {
 					setValue((previous) =>
 						quiet && previous !== undefined
 							? keepUnchanged(previous, next)
 							: next,
 					);
+
 					setLoading(false);
 				});
+
 				if (stale) void run(true);
 			},
 			(thrown: unknown) => {
 				if (current !== attempt) return;
+
 				inFlight = false;
 				journal = [];
+
 				const failure = classifyThrown(thrown, { method });
+
 				log.warn("load failed", { method, code: failure.code });
+
 				if (quiet && untrack(value) !== undefined) return;
+
 				batch(() => {
 					setError(failure);
 					setLoading(false);
 				});
 			},
 		);
+
 		running = settled;
+
 		return settled;
 	};
+
 	void run(seed !== undefined);
+
 	const update = (change: (current: T) => T) => {
 		if (options.replay && inFlight) journal.push(change);
+
 		setValue((current) => (current === undefined ? current : change(current)));
 	};
-	const retry = (): Promise<void> =>
-		untrack(loading) ? (running ?? Promise.resolve()) : run();
+
+	const retry = (): Promise<void> => {
+		return untrack(loading) ? (running ?? Promise.resolve()) : run();
+	};
+
 	const refresh = () => {
 		if (inFlight) {
 			stale = true;
+
 			return running ?? Promise.resolve();
 		}
+
 		return untrack(value) === undefined ? Promise.resolve() : run(true);
 	};
+
 	return { value, loading, error, retry, update, refresh };
 };
 
@@ -431,13 +470,16 @@ const createLazyLoad = <T>(
 	let inner: MutableLoad<T> | undefined;
 	let pendingSeed = seed;
 	const [started, setStarted] = createSignal(false);
+
 	const ensure = () => {
 		if (!inner) {
 			inner = createRoot(() => createLoad(fetch, method, pendingSeed, options));
 			setStarted(true);
 		}
+
 		return inner;
 	};
+
 	return {
 		value: () => ensure().value(),
 		loading: () => ensure().loading(),
@@ -462,14 +504,18 @@ type ChannelWatcher = {
 
 const watchesChannels = (
 	source: DataSource,
-): source is DataSource & ChannelWatcher =>
-	typeof (source as Partial<ChannelWatcher>).watchChannel === "function" &&
-	typeof (source as Partial<ChannelWatcher>).viewChannel === "function";
+): source is DataSource & ChannelWatcher => {
+	return (
+		typeof (source as Partial<ChannelWatcher>).watchChannel === "function" &&
+		typeof (source as Partial<ChannelWatcher>).viewChannel === "function"
+	);
+};
 
 const reportsActivity = (
 	source: DataSource,
-): source is DataSource & { markActive: () => void } =>
-	typeof (source as { markActive?: unknown }).markActive === "function";
+): source is DataSource & { markActive: () => void } => {
+	return typeof (source as { markActive?: unknown }).markActive === "function";
+};
 
 const UNAVAILABLE_RETRY_MS = [60_000, 120_000, 300_000, 600_000];
 
@@ -510,57 +556,76 @@ export type WriteFailure = {
 };
 
 const OUTBOX_NONCE = "outbox:";
-const outboxNonce = (seq: number) => `${OUTBOX_NONCE}${seq}`;
-const outboxSeq = (nonce: string) =>
-	nonce.startsWith(OUTBOX_NONCE)
+
+const outboxNonce = (seq: number) => {
+	return `${OUTBOX_NONCE}${seq}`;
+};
+
+const outboxSeq = (nonce: string) => {
+	return nonce.startsWith(OUTBOX_NONCE)
 		? Number(nonce.slice(OUTBOX_NONCE.length))
 		: undefined;
+};
 
 const channelOfOp = (op: OutboxOp): SpaceRef | undefined => {
 	if (op.t === "forward") return op.to;
 	if (op.t === "deleteThread") return undefined;
+
 	return op.channel;
 };
 
 const seededUnread = (snapshot: SpaceSnapshot | undefined) => {
 	const seeded: Record<string, Record<string, UnreadState>> = {};
-	for (const [community, entry] of Object.entries(snapshot?.spaces ?? {}))
+
+	for (const [community, entry] of Object.entries(snapshot?.spaces ?? {})) {
 		if (entry.unread) seeded[community] = { ...entry.unread };
+	}
+
 	return seeded;
 };
 
 export const createDataStore = (
 	source: DataSource,
 	options: DataStoreOptions = {},
-) =>
-	createRoot((dispose) => {
+) => {
+	return createRoot((dispose) => {
 		const owner = getOwner();
 		const spaceCache = options.spaces;
 		const snapshot = spaceCache?.snapshot();
+
 		const persist = (track: () => void) => {
 			if (!spaceCache) return;
+
 			runWithOwner(owner, () => createEffect(track));
 		};
+
 		const [viewer, setViewer] = createStore<ProfileView>(source.viewer());
 		const memberLoads = new Map<Did, MutableLoad<MemberView[]>>();
 		const memberStarts = new Map<Did, () => void>();
 		const coreReady = new Map<Did, Accessor<boolean>>();
 		const roleLoads = new Map<Did, MutableLoad<RoleView[]>>();
 		const [simulation, setSimulationSignal] = createSignal(source.simulation());
+
 		const loadedCommunities = createLoad(
 			() => source.listCommunities(),
 			"community.list",
 			snapshot?.communities,
 		);
+
 		const orderedCommunities = createMemo(() =>
 			orderCommunities(
 				loadedCommunities.value(),
 				source.preferences.communityOrder(),
 			),
 		);
+
 		const communities: MutableLoad<CommunityView[]> = {
 			...loadedCommunities,
 			value: orderedCommunities,
+			update: (change) =>
+				loadedCommunities.update((current) =>
+					keepUnchanged(current, change(current)),
+				),
 		};
 
 		const knownCommunities = new Map<string, CommunityView>(
@@ -584,6 +649,7 @@ export const createDataStore = (
 				};
 			});
 		});
+
 		const [retryAttempt, setRetryAttempt] = createSignal(0);
 
 		runWithOwner(owner, () => {
@@ -603,7 +669,9 @@ export const createDataStore = (
 					void communities.refresh();
 				}, unavailableRetryDelay(attempt));
 
-				const restart = () => setRetryAttempt(0);
+				const restart = () => {
+					return setRetryAttempt(0);
+				};
 
 				if (typeof window !== "undefined") {
 					window.addEventListener("focus", restart);
@@ -618,8 +686,10 @@ export const createDataStore = (
 				});
 			});
 		});
+
 		persist(() => {
 			const list = loadedCommunities.value();
+
 			if (!list) return;
 
 			const kept = unavailableSpaces().flatMap((entry) => {
@@ -630,53 +700,89 @@ export const createDataStore = (
 
 			spaceCache?.offerCommunities([...list, ...kept]);
 		});
+
 		persist(() => {
 			const profile: Record<string, unknown> = {};
+
 			for (const key of Object.keys(viewer)) {
 				if (key !== "presence") profile[key] = viewer[key as keyof ProfileView];
 			}
+
 			if (viewer.did) spaceCache?.offerViewer(profile as ProfileView);
 		});
+
 		const spaces = new Map<Did, SpaceData>();
 		let resumes = 0;
+
 		const currentEpoch = () => {
 			const live = untrack(() => options.live?.epoch());
+
 			return live === undefined ? undefined : `${live}:${resumes}`;
 		};
+
 		const summaryAnchors = new Map<SpaceRef, { rkey: string; epoch: string }>();
+
 		const tails = createLiveTails({
 			onEvict: (ref) => summaryAnchors.delete(ref),
 		});
+
 		const readStates = new Map<string, ReadState>();
 		const cachedReads = new Map<string, ReadState>();
-		const readKey = (community: string, slug: string) => `${community} ${slug}`;
+
+		const readKey = (community: string, slug: string) => {
+			return `${community} ${slug}`;
+		};
+
+		const messageKey = (ref: SpaceRef, rkey: string) => {
+			return `${ref} ${rkey}`;
+		};
+
 		const summaries = createRecordStore<ChannelSummary>();
 		const lastMessages = summaries.state;
+		const deletedMessages = new Set<string>();
+
+		const isDeletedSummary = (summary: ChannelSummary) => {
+			return deletedMessages.has(messageKey(summary.channel, summary.rkey));
+		};
+
 		const putSummary = (summary: ChannelSummary, own = false) => {
 			if (!own && isFutureDated(summary)) return;
+			if (isDeletedSummary(summary)) return;
+
 			if (newerSummary(lastMessages[summary.channel], summary)) {
 				summaries.put(summary.channel, summary);
 			}
 		};
+
 		const anchorSummary = (summary: ChannelSummary, epoch?: string) => {
 			const ref = summary.channel;
+
 			if (epoch === undefined || isThreadSpace(ref) || tails.has(ref)) return;
 			if (untrack(() => channels.get(ref)?.ready())) return;
+
 			summaryAnchors.set(ref, { rkey: summary.rkey, epoch });
 		};
+
 		const loadSummaries = (community: Did, only?: SpaceRef): Promise<void> => {
 			const epoch = currentEpoch();
+
 			return source.listChannelSummaries(community).then(
 				(list) => {
 					const seen = new Set<string>();
+
 					for (const summary of list) {
 						seen.add(summary.channel);
+
 						if (only && summary.channel !== only) continue;
 						if (isFutureDated(summary)) continue;
+						if (isDeletedSummary(summary)) continue;
+
 						anchorSummary(summary, epoch);
+
 						if (only) summaries.put(summary.channel, summary);
 						else putSummary(summary);
 					}
+
 					if (only && !seen.has(only)) summaries.remove(only);
 				},
 				(thrown: unknown) =>
@@ -686,20 +792,27 @@ export const createDataStore = (
 					}),
 			);
 		};
+
 		const syncViewer = (community: Did, viewerRoles?: readonly string[]) => {
 			const list = roleLoads.get(community)?.value();
+
 			if (!list) return;
+
 			communities.update((views) =>
 				views.map((view) =>
 					view.did === community ? viewerFrom(view, list, viewerRoles) : view,
 				),
 			);
 		};
-		const viewerRolesIn = (community: Did) =>
-			untrack(() => communities.value())?.find((view) => view.did === community)
-				?.viewer.roles;
-		const refetchCommunity = (community: Did) =>
-			source.getCommunity(community).then(
+
+		const viewerRolesIn = (community: Did) => {
+			return untrack(() => communities.value())?.find(
+				(view) => view.did === community,
+			)?.viewer.roles;
+		};
+
+		const refetchCommunity = (community: Did) => {
+			return source.getCommunity(community).then(
 				(view) =>
 					communities.update((list) =>
 						list.map((entry) => (entry.did === community ? view : entry)),
@@ -709,79 +822,113 @@ export const createDataStore = (
 						code: classifyThrown(thrown, { method: "community.get" }).code,
 					}),
 			);
+		};
+
 		const invalidated = new Map<Did, Invalidation>();
 		let invalidationTimer: ReturnType<typeof setTimeout> | undefined;
+
 		const flushInvalidations = () => {
 			invalidationTimer = undefined;
+
 			const pending = [...invalidated];
+
 			invalidated.clear();
+
 			for (const [community, scope] of pending) {
 				if (scope.community) void refetchCommunity(community);
+
 				if (scope.roles) {
 					void roleLoads
 						.get(community)
 						?.refresh()
 						.then(() => syncViewer(community));
 				}
+
 				if (!scope.layout) continue;
+
 				void categoryLoads.get(community)?.refresh();
 				void channelLoads.get(community)?.refresh();
+
 				if (!spaces.has(community)) continue;
+
 				void loadSummaries(community);
 				void loadUnread(community);
 			}
 		};
+
 		const invalidate = (community: Did, scope: keyof Invalidation) => {
 			const entry = invalidated.get(community) ?? {
 				layout: false,
 				roles: false,
 				community: false,
 			};
+
 			entry[scope] = true;
 			invalidated.set(community, entry);
+
 			invalidationTimer ??= setTimeout(
 				flushInvalidations,
 				INVALIDATION_DELAY_MS,
 			);
 		};
+
 		onCleanup(() => clearTimeout(invalidationTimer));
+
 		source.subscribe((event) => {
 			if (event.$type === "layoutInvalidatedEvent") {
 				invalidate(event.community, "layout");
+
 				return;
 			}
+
 			if (event.$type === "rolesInvalidatedEvent") {
 				invalidate(event.community, "roles");
+
 				return;
 			}
+
 			if (event.$type === "communityInvalidatedEvent") {
 				invalidate(event.community, "community");
+
 				return;
 			}
+
 			if (event.$type === "roleRemovedEvent") {
 				const roles = roleLoads.get(event.community);
+
 				if (!roles) return;
+
 				roles.update((list) => withoutRole(list, event.rkey));
+
 				memberLoads
 					.get(event.community)
 					?.update((list) => stripRole(list, event.rkey));
+
 				syncViewer(event.community);
+
 				return;
 			}
+
 			if (event.$type === "roleEvent") {
 				const roles = roleLoads.get(event.community);
+
 				if (!roles) return;
+
 				if (event.event === "delete") {
 					roles.update((list) => withoutRole(list, event.role.rkey));
+
 					memberLoads
 						.get(event.community)
 						?.update((list) => stripRole(list, event.role.rkey));
 				} else {
 					roles.update((list) => upsertRole(list, event.role));
 				}
+
 				syncViewer(event.community);
+
 				return;
 			}
+
 			if (event.$type === "memberRolesEvent") {
 				memberLoads
 					.get(event.community)
@@ -792,18 +939,24 @@ export const createDataStore = (
 								: member,
 						),
 					);
+
 				if (event.subject === viewer.did) {
 					const changed = !sameRoleSet(
 						viewerRolesIn(event.community),
 						event.roles,
 					);
+
 					syncViewer(event.community, event.roles);
+
 					if (changed) invalidate(event.community, "layout");
 				}
+
 				return;
 			}
+
 			if (event.$type === "memberUpdateEvent") {
 				const subject = event.member.actor.did;
+
 				memberLoads
 					.get(event.community)
 					?.update((list) =>
@@ -813,18 +966,23 @@ export const createDataStore = (
 								)
 							: [...list, event.member],
 					);
+
 				if (subject === viewer.did) {
 					const changed = !sameRoleSet(
 						viewerRolesIn(event.community),
 						event.member.roles,
 					);
+
 					syncViewer(event.community, event.member.roles);
 					applyViewer(event.member.actor);
+
 					if (changed) invalidate(event.community, "layout");
 				}
 			}
 		});
+
 		const channels = new Map<SpaceRef, ChannelData>();
+
 		const feedControls = new Map<
 			SpaceRef,
 			{
@@ -835,121 +993,176 @@ export const createDataStore = (
 				evict: () => void;
 			}
 		>();
+
 		const cache = options.cache;
 		const recentFeeds = createLru<true>(MEMORY_WINDOW_COUNT);
+
 		const presences = createRecordStore<Presence>(
 			snapshot?.presence ? { ...snapshot.presence } : {},
 		);
+
 		const presence = presences.state;
 		const seededPresence = new Set(Object.keys(snapshot?.presence ?? {}));
+
 		persist(() => {
 			const known: Record<string, Presence> = {};
+
 			for (const did of Object.keys(presence)) {
 				const entry = presence[did];
+
 				if (entry) known[did] = entry;
 			}
+
 			spaceCache?.offerPresence(known);
 		});
+
 		const [speaking, setSpeaking] = createStore<Record<string, boolean>>({});
+
 		const voiceRoster = createMemo(() => {
 			const roster = new Map<string, Did[]>();
+
 			for (const did of Object.keys(presence)) {
 				const channel = presence[did]?.voice?.channel;
+
 				if (!channel) continue;
+
 				const entry = roster.get(channel);
+
 				if (entry) entry.push(did as Did);
 				else roster.set(channel, [did as Did]);
 			}
+
 			return roster;
 		});
+
 		const unreadStates = createRecordStore<Record<string, UnreadState>>(
 			seededUnread(snapshot),
 		);
+
 		const unread = unreadStates.state;
-		const setUnread = (community: Did, slug: string, state: UnreadState) =>
-			unreadStates.update(community, (entries) => ({
+
+		const setUnread = (community: Did, slug: string, state: UnreadState) => {
+			return unreadStates.update(community, (entries) => ({
 				...entries,
 				[slug]: state,
 			}));
+		};
+
 		const [viewing, setViewing] = createSignal<SpaceRef>();
 		const clock = options.now ?? Date.now;
 		const threadOpenedAt = createRecordStore<number>();
 		const holds = new Map<SpaceRef, { count: number; release: () => void }>();
+
 		const holdChannel = (ref: SpaceRef): (() => void) => {
 			const held = holds.get(ref);
+
 			if (held) held.count += 1;
 			else {
 				const watching = watchesChannels(source);
+
 				holds.set(ref, {
 					count: 1,
 					release: watching ? source.watchChannel(ref) : () => {},
 				});
+
 				if (watching) void feedControls.get(ref)?.refreshIfStale();
 			}
+
 			let holding = true;
+
 			return () => {
 				if (!holding) return;
+
 				holding = false;
+
 				const entry = holds.get(ref);
+
 				if (!entry) return;
+
 				entry.count -= 1;
+
 				if (entry.count > 0) return;
+
 				holds.delete(ref);
 				entry.release();
 			};
 		};
+
 		if (watchesChannels(source)) {
 			createEffect(
 				on(viewing, (ref) => {
 					if (!ref) return;
+
 					onCleanup(holdChannel(ref));
 				}),
 			);
+
 			createEffect(
 				on(
 					() => (appVisible() ? viewing() : undefined),
 					(ref) => {
 						if (!ref) return;
+
 						source.viewChannel(ref);
 						onCleanup(() => source.viewChannel(undefined));
 					},
 				),
 			);
 		}
+
 		if (reportsActivity(source)) trackActivity(() => source.markActive());
+
 		const lastChannels = createRecordStore<string>();
 		const [lastSpace, setLastSpace] = deviceString(DEVICE_KEYS.lastSpace);
-		const lastChannel = (space: string) =>
-			lastChannels.state[space] ?? readStored(DEVICE_KEYS.lastChannel(space));
+
+		const lastChannel = (space: string) => {
+			return (
+				lastChannels.state[space] ?? readStored(DEVICE_KEYS.lastChannel(space))
+			);
+		};
+
 		const setLastChannel = (space: string, channel: string) => {
 			lastChannels.put(space, channel);
 			setLastSpace(space);
 			writeStored(DEVICE_KEYS.lastChannel(space), channel);
 		};
+
 		const rememberedThreads = new Map<string, RememberedThread>();
-		const rememberedThread = (space: string) => rememberedThreads.get(space);
+
+		const rememberedThread = (space: string) => {
+			return rememberedThreads.get(space);
+		};
+
 		const rememberThread = (space: string, thread?: RememberedThread) => {
 			if (thread) rememberedThreads.set(space, thread);
 			else rememberedThreads.delete(space);
 		};
+
 		const typingListeners = new Map<SpaceRef, (did: Did) => void>();
 		const typingStops = new Map<SpaceRef, (did: Did) => void>();
 		const sentNonces = new Map<string, string>();
 		const arrivals = createArrivalOrder();
+
 		const outbox = createOutbox({
 			source,
 			queue: options.outbox?.queue,
 			held: options.outbox?.held,
 		});
+
 		const outboxListeners = new Map<SpaceRef, (event: OutboxEvent) => void>();
+
 		outbox.subscribe((event) => {
 			const ref = channelOfOp(event.entry.op);
+
 			if (ref) outboxListeners.get(ref)?.(event);
 		});
+
 		const writeFailureListeners = new Set<(failure: WriteFailure) => void>();
+
 		const notifyWriteFailure = (failure: WriteFailure) => {
 			for (const listener of [...writeFailureListeners]) listener(failure);
 		};
+
 		const reportWriteFailure = (
 			kind: WriteFailure["kind"],
 			thrown: unknown,
@@ -958,42 +1171,62 @@ export const createDataStore = (
 
 			notifyWriteFailure({ kind, code });
 		};
+
 		const reactionKeys = new Map<string, string>();
-		const reactionKeyOf = (ref: SpaceRef, rkey: string, emoji: string) =>
-			`${ref}\n${rkey}\n${emoji}`;
+
+		const reactionKeyOf = (ref: SpaceRef, rkey: string, emoji: string) => {
+			return `${ref}\n${rkey}\n${emoji}`;
+		};
+
 		const ownReactionOps = new Map<
 			string,
 			{ ops: number; timer?: ReturnType<typeof setTimeout> }
 		>();
+
 		const beginOwnReaction = (key: string) => {
 			const current = ownReactionOps.get(key) ?? { ops: 0 };
+
 			if (current.timer) clearTimeout(current.timer);
+
 			ownReactionOps.set(key, { ops: current.ops + 1 });
 		};
+
 		const endOwnReaction = (key: string) => {
 			const current = ownReactionOps.get(key);
+
 			if (!current) return;
+
 			const ops = current.ops - 1;
+
 			if (ops > 0) {
 				ownReactionOps.set(key, { ops });
+
 				return;
 			}
+
 			const timer = setTimeout(() => {
-				if (ownReactionOps.get(key)?.timer === timer)
+				if (ownReactionOps.get(key)?.timer === timer) {
 					ownReactionOps.delete(key);
+				}
 			}, OWN_REACTION_ECHO_MS);
+
 			ownReactionOps.set(key, { ops: 0, timer });
 		};
+
 		const keepOwnReactions = (
 			ref: SpaceRef,
 			existing: MessageView,
 			incoming: MessageView,
 		): MessageView => {
 			if (ownReactionOps.size === 0) return incoming;
+
 			const prefix = reactionKeyOf(ref, incoming.rkey, "");
 			const held = new Set<string>();
-			for (const key of ownReactionOps.keys())
+
+			for (const key of ownReactionOps.keys()) {
 				if (key.startsWith(prefix)) held.add(key.slice(prefix.length));
+			}
+
 			if (held.size === 0) return incoming;
 
 			const kept = new Map(
@@ -1004,26 +1237,36 @@ export const createDataStore = (
 
 			const reactions = incoming.reactions.flatMap((reaction) => {
 				if (!held.has(reaction.emoji)) return [reaction];
+
 				const own = kept.get(reaction.emoji);
+
 				kept.delete(reaction.emoji);
+
 				return own ? [own] : [];
 			});
 
 			return { ...incoming, reactions: [...reactions, ...kept.values()] };
 		};
+
 		const messageListeners = new Map<SpaceRef, (event: LiveEvent) => boolean>();
+
 		const notifications = createNotificationStore(source, (views, seen) => {
 			const counts = new Map<SpaceRef, number>();
+
 			for (const view of views) {
 				if (view.thread || !isPingNotification(view)) continue;
+
 				counts.set(view.channel, (counts.get(view.channel) ?? 0) + 1);
 			}
+
 			batch(() => {
 				for (const [ref, count] of counts) {
 					const community = communityOfRef(ref);
 					const slug = skeyOf(ref);
 					const current = unread[community]?.[slug];
+
 					if (!current) continue;
+
 					setUnread(community, slug, {
 						...current,
 						mentions: Math.max(0, current.mentions + (seen ? -count : count)),
@@ -1031,25 +1274,33 @@ export const createDataStore = (
 				}
 			});
 		});
+
 		const jumps = createJumpRequests();
 		const spaceNotifications = createSpaceNotificationPrefs(source.preferences);
 
-		const communityOfRef = (ref: SpaceRef) =>
-			(spaceAuthority(ref) ?? "") as Did;
+		const communityOfRef = (ref: SpaceRef) => {
+			return (spaceAuthority(ref) ?? "") as Did;
+		};
 
-		const onScreen = (ref: SpaceRef) =>
-			untrack(viewing) === ref && untrack(appVisible);
+		const onScreen = (ref: SpaceRef) => {
+			return untrack(viewing) === ref && untrack(appVisible);
+		};
+
 		const unreadLoads = new Map<Did, Promise<void>>();
+
 		const loadUnread = (community: Did): Promise<void> => {
 			const load = source.listUnreadStatus(community).then(
 				(statuses) => {
 					const entries: Record<string, UnreadState> = {};
+
 					for (const status of statuses) {
 						const slug = skeyOf(status.channel);
+
 						readStates.set(readKey(community, slug), {
 							...(status.cursor ? { cursor: status.cursor } : {}),
 							hasUnread: status.hasUnread,
 						});
+
 						entries[slug] = onScreen(status.channel)
 							? {
 									hasUnread: false,
@@ -1060,6 +1311,7 @@ export const createDataStore = (
 									mentions: status.unreadMentions,
 								};
 					}
+
 					unreadStates.put(community, entries);
 				},
 				(thrown: unknown) =>
@@ -1067,28 +1319,39 @@ export const createDataStore = (
 						code: classifyThrown(thrown, { method: "unread.list" }).code,
 					}),
 			);
+
 			unreadLoads.set(community, load);
+
 			return load;
 		};
-		const knownReadState = (ref: SpaceRef) =>
-			readStates.get(readKey(communityOfRef(ref), skeyOf(ref)));
+
+		const knownReadState = (ref: SpaceRef) => {
+			return readStates.get(readKey(communityOfRef(ref), skeyOf(ref)));
+		};
+
 		const readStateOf = (ref: SpaceRef): Promise<ReadState | undefined> => {
 			const known = knownReadState(ref);
+
 			if (known) return Promise.resolve(known);
+
 			const community = communityOfRef(ref);
+
 			return (unreadLoads.get(community) ?? loadUnread(community)).then(
 				() =>
 					knownReadState(ref) ??
 					cachedReads.get(readKey(community, skeyOf(ref))),
 			);
 		};
+
 		const noteRead = (ref: SpaceRef, cursor?: string) => {
 			const key = readKey(communityOfRef(ref), skeyOf(ref));
 			const current = readStates.get(key);
+
 			const next =
 				cursor && (!current?.cursor || cursor > current.cursor)
 					? cursor
 					: current?.cursor;
+
 			readStates.set(key, {
 				...(next ? { cursor: next } : {}),
 				hasUnread: false,
@@ -1098,76 +1361,104 @@ export const createDataStore = (
 		const readsOf = (community: Did) => {
 			const prefix = `${community} `;
 			const reads: Record<string, ReadState> = {};
-			for (const known of [cachedReads, readStates])
-				for (const [key, state] of known)
+
+			for (const known of [cachedReads, readStates]) {
+				for (const [key, state] of known) {
 					if (key.startsWith(prefix)) reads[key.slice(prefix.length)] = state;
+				}
+			}
+
 			return Object.keys(reads).length > 0 ? reads : undefined;
 		};
 
 		const space = (community: CommunityView): SpaceData => {
 			const existing = spaces.get(community.did);
+
 			if (existing) return existing;
+
 			const cached = snapshot?.spaces[community.did];
+
 			const categories = createLoad(
 				() => source.listCategories(community.did),
 				"category.list",
 				cached?.categories,
 			);
+
 			const channelList = createLoad(
 				() => source.listChannels(community.did),
 				"channel.list",
 				cached?.channels,
 			);
+
 			for (const summary of cached?.summaries ?? []) putSummary(summary);
-			for (const [slug, read] of Object.entries(cached?.reads ?? {}))
+
+			for (const [slug, read] of Object.entries(cached?.reads ?? {})) {
 				cachedReads.set(readKey(community.did, slug), read);
+			}
+
 			const summariesLoaded = loadSummaries(community.did);
+
 			categoryLoads.set(community.did, categories);
 			channelLoads.set(community.did, channelList);
+
 			const roles = createLoad(
 				() => source.listRoles(community.did),
 				"role.list",
 				cached?.roles,
 			);
+
 			roleLoads.set(community.did, roles);
+
 			const members = createLazyLoad(
 				async () => {
 					const all: MemberView[] = [];
 					let cursor: string | undefined;
+
 					do {
 						const page = await source.listMembers(community.did, {
 							limit: 100,
 							cursor,
 						});
+
 						all.push(...page.items);
 						cursor = page.cursor;
 					} while (cursor);
+
 					presences.putAll(
 						all.flatMap((member) => {
 							const did = member.actor.did;
 							const current = member.actor.presence;
 							const stale = seededPresence.delete(did);
+
 							if (stale && !current) presences.remove(did);
+
 							return current && (stale || !untrack(() => presence[did]))
 								? [[did, current] as const]
 								: [];
 						}),
 					);
+
 					return all;
 				},
 				"member.list",
 				cached?.members,
 				{ replay: true },
 			);
+
 			memberLoads.set(community.did, members);
 			memberStarts.set(community.did, members.start);
+
 			const unreadLoaded = loadUnread(community.did);
 			const [extrasReady, setExtrasReady] = createSignal(!!cached?.channels);
+
 			void Promise.all([summariesLoaded, unreadLoaded]).then(() =>
 				setExtrasReady(true),
 			);
-			const settled = (load: Load<unknown>) =>
-				load.value() !== undefined || !!load.error();
+
+			const settled = (load: Load<unknown>) => {
+				return load.value() !== undefined || !!load.error();
+			};
+
 			coreReady.set(
 				community.did,
 				() =>
@@ -1179,34 +1470,47 @@ export const createDataStore = (
 
 			let memberIndex: Map<string, MemberView> | undefined;
 			let memberIndexSource: MemberView[] | undefined;
+
 			const memberByDid = (did: Did) => {
 				const list = members.value();
+
 				if (!list) return undefined;
+
 				if (memberIndexSource !== list) {
 					memberIndex = new Map(
 						list.map((member) => [member.actor.did, member]),
 					);
+
 					memberIndexSource = list;
 				}
+
 				return memberIndex?.get(did);
 			};
 
-			const replaceMembers = (change: (list: MemberView[]) => MemberView[]) =>
-				members.update(change);
+			const replaceMembers = (change: (list: MemberView[]) => MemberView[]) => {
+				return members.update(change);
+			};
+
 			const setMemberRoles = async (did: Did, next: string[]) => {
 				const previous = memberByDid(did)?.roles ?? [];
-				const apply = (roles: string[]) =>
-					replaceMembers((list) =>
+
+				const apply = (roles: string[]) => {
+					return replaceMembers((list) =>
 						list.map((member) =>
 							member.actor.did === did ? { ...member, roles } : member,
 						),
 					);
+				};
+
 				const recount = (from: string[], to: string[]) => {
 					roles.update((list) => countChange(list, from, to));
+
 					if (did === viewer.did) syncViewer(community.did, to);
 				};
+
 				apply(next);
 				recount(previous, next);
+
 				try {
 					await source.setMemberRoles({
 						community: community.did,
@@ -1216,16 +1520,20 @@ export const createDataStore = (
 				} catch (error) {
 					apply(previous);
 					recount(next, previous);
+
 					throw error;
 				}
 			};
-			const removeWith =
-				(call: DataSource["kickMember"]) => async (did: Did) => {
+
+			const removeWith = (call: DataSource["kickMember"]) => {
+				return async (did: Did) => {
 					await call({ community: community.did, subject: did });
+
 					replaceMembers((list) =>
 						list.filter((member) => member.actor.did !== did),
 					);
 				};
+			};
 
 			const roleActions = createRoleActions({
 				source,
@@ -1240,6 +1548,7 @@ export const createDataStore = (
 
 				return guest?.community === community.did ? guest : undefined;
 			};
+
 			let layoutInput:
 				| [
 						CategoryView[] | undefined,
@@ -1247,11 +1556,14 @@ export const createDataStore = (
 						GuestChannel | undefined,
 				  ]
 				| undefined;
+
 			let layoutOutput: ReturnType<typeof normalizeChannelLayout> | undefined;
+
 			const layout = () => {
 				const nextCategories = categories.value();
 				const nextChannels = channelList.value();
 				const nextGuest = guestView();
+
 				if (
 					!layoutOutput ||
 					layoutInput?.[0] !== nextCategories ||
@@ -1259,18 +1571,22 @@ export const createDataStore = (
 					layoutInput?.[2] !== nextGuest
 				) {
 					layoutInput = [nextCategories, nextChannels, nextGuest];
+
 					const merged = withGuestChannel(
 						nextCategories,
 						nextChannels,
 						nextGuest,
 					);
+
 					layoutOutput = normalizeChannelLayout(
 						merged.categories,
 						merged.channels,
 					);
 				}
+
 				return layoutOutput;
 			};
+
 			const isGuestChannel = (space: string) => {
 				const guest = guestView();
 				const listed = channelList.value();
@@ -1304,6 +1620,7 @@ export const createDataStore = (
 					if (spaceNotifications.isMuted(community.did)) {
 						return { hasUnread: false, mentions: 0 };
 					}
+
 					const quietSlugs = new Set(
 						(layout().channels ?? [])
 							.filter(
@@ -1313,6 +1630,7 @@ export const createDataStore = (
 							)
 							.map(channelSlug),
 					);
+
 					const entries = Object.entries(unread[community.did] ?? {});
 
 					return {
@@ -1326,14 +1644,20 @@ export const createDataStore = (
 					};
 				},
 			};
+
 			spaces.set(community.did, data);
+
 			let layoutSeen = !!cached?.channels?.length;
+
 			persist(() => {
 				const channels = channelList.value();
+
 				if (channels?.length) layoutSeen = true;
+
 				const layout = layoutSeen
 					? { categories: categories.value(), channels }
 					: {};
+
 				const patch = {
 					...layout,
 					roles: roles.value(),
@@ -1346,59 +1670,80 @@ export const createDataStore = (
 					),
 					reads: readsOf(community.did),
 				};
+
 				spaceCache?.offerSpace(community.did, patch);
 			});
+
 			persist(() => {
 				const summaries = (channelList.value() ?? []).flatMap((channel) => {
 					const summary = lastMessages[channel.space];
+
 					return summary ? [summary] : [];
 				});
-				if (summaries.length > 0)
+
+				if (summaries.length > 0) {
 					spaceCache?.offerSpace(community.did, { summaries });
+				}
 			});
+
 			return data;
 		};
 
 		const markChannelUnread = (ref: SpaceRef, mentions = 0) => {
 			const community = communityOfRef(ref);
 			const slug = skeyOf(ref);
+
 			const current = unread[community]?.[slug] ?? {
 				hasUnread: false,
 				mentions: 0,
 			};
+
 			setUnread(community, slug, {
 				hasUnread: true,
 				mentions: current.mentions + mentions,
 			});
+
 			const key = readKey(community, slug);
 			const known = readStates.get(key);
+
 			if (known) readStates.set(key, { ...known, hasUnread: true });
 		};
 
 		const markUnread = (message: MessageView) => {
 			const ref = message.channel;
+
 			if (viewing() === ref) return;
 			if (message.author.did === viewer.did) return;
+
 			markChannelUnread(ref);
 		};
 
 		const countedNotifications = new Set<string>();
+
 		source.subscribe((event) => {
 			if (event.$type !== "notificationEvent") return;
+
 			const view = event.notification;
+
 			if (view.seenAt || view.author?.did === viewer.did) return;
 			if (view.author && source.preferences.isBlocked(view.author.did)) return;
 			if (countedNotifications.has(view.id)) return;
+
 			countedNotifications.add(view.id);
+
 			const ref = view.channel as SpaceRef;
 			const mentions = !view.thread && isPingNotification(view) ? 1 : 0;
 			const current = viewing();
+
 			const viewed =
 				current === ref || (!!view.thread && current === view.thread);
+
 			if (!viewed) {
 				markChannelUnread(ref, mentions);
+
 				return;
 			}
+
 			const community = communityOfRef(ref);
 			const slug = skeyOf(ref);
 			const state = unread[community]?.[slug];
@@ -1416,10 +1761,14 @@ export const createDataStore = (
 		});
 
 		const threadLoads = new Map<SpaceRef, MutableLoad<ThreadView[]>>();
+
 		const threadsOf = (ref: SpaceRef): Load<ThreadView[]> => {
 			const existing = threadLoads.get(ref);
+
 			if (existing) return existing;
+
 			const community = communityOfRef(ref);
+
 			const created = createLazyLoad(
 				() =>
 					source.listThreads(ref).then((list) =>
@@ -1441,13 +1790,18 @@ export const createDataStore = (
 				"thread.list",
 				snapshot?.spaces[community]?.threads?.[ref],
 			);
+
 			threadLoads.set(ref, created);
+
 			persist(() => {
 				const list = created.peek?.();
+
 				if (list) spaceCache?.offerThreads(community, ref, list);
 			});
+
 			return created;
 		};
+
 		const markThreadSeen = (space: SpaceRef) => {
 			for (const load of threadLoads.values()) {
 				load.update((list) =>
@@ -1468,43 +1822,60 @@ export const createDataStore = (
 				);
 			}
 		};
+
 		const channelLoads = new Map<Did, MutableLoad<ChannelView[]>>();
 		const categoryLoads = new Map<Did, MutableLoad<CategoryView[]>>();
+
 		const upsertThread = (thread: ThreadView) => {
 			for (const [parent, load] of threadLoads) {
 				if (parent === thread.channel) continue;
+
 				load.update((list) =>
 					list.some((entry) => entry.space === thread.space)
 						? list.filter((entry) => entry.space !== thread.space)
 						: list,
 				);
 			}
+
 			threadLoads.get(thread.channel)?.update((list) => {
 				const index = list.findIndex((entry) => entry.space === thread.space);
+
 				if (index < 0) return [...list, withoutFutureActivity(thread)];
+
 				const next = [...list];
+
 				next[index] = withoutFutureActivity(thread, list[index]);
+
 				return next;
 			});
 		};
-		const removeThread = (thread: ThreadView) =>
-			threadLoads
+
+		const removeThread = (thread: ThreadView) => {
+			return threadLoads
 				.get(thread.channel)
 				?.update((list) =>
 					list.filter((entry) => entry.space !== thread.space),
 				);
+		};
+
 		source.subscribe((event) => {
 			if (event.$type === "threadRemovedEvent") {
-				const drop = (list: ThreadView[]) =>
-					list.some((entry) => entry.space === event.space)
+				const drop = (list: ThreadView[]) => {
+					return list.some((entry) => entry.space === event.space)
 						? list.filter((entry) => entry.space !== event.space)
 						: list;
+				};
+
 				const known = event.channel && threadLoads.get(event.channel);
+
 				if (known) known.update(drop);
 				else for (const load of threadLoads.values()) load.update(drop);
+
 				return;
 			}
+
 			if (event.$type !== "threadEvent") return;
+
 			if (event.event === "delete") removeThread(event.thread);
 			else upsertThread(event.thread);
 		});
@@ -1514,34 +1885,42 @@ export const createDataStore = (
 			cursors: readonly { channel: string; cursor: string }[],
 		) => {
 			const refs = new Map<string, SpaceRef>();
+
 			for (const channel of untrack(
 				() => channelLoads.get(community)?.value() ?? [],
 			)) {
 				refs.set(channelSlug(channel), channel.space);
 			}
+
 			const staleThreads = new Set<MutableLoad<ThreadView[]>>();
 			let staleChannels = false;
+
 			batch(() => {
 				for (const { channel: slug, cursor } of cursors) {
 					const key = readKey(community, slug);
 					const known = readStates.get(key);
 					const latest = refs.get(slug);
 					const newest = latest ? lastMessages[latest]?.rkey : undefined;
+
 					if (known && (!known.cursor || cursor > known.cursor)) {
 						readStates.set(key, {
 							cursor,
 							hasUnread: known.hasUnread && (!newest || newest > cursor),
 						});
 					}
+
 					const state = unread[community]?.[slug];
+
 					if (state?.hasUnread) {
 						const ref = refs.get(slug);
 						const last = ref ? lastMessages[ref]?.rkey : undefined;
+
 						if (last === undefined) staleChannels = true;
 						else if (cursor >= last) {
 							setUnread(community, slug, { ...state, hasUnread: false });
 						}
 					}
+
 					for (const load of threadLoads.values()) {
 						const unreadThread = load
 							.peek?.()
@@ -1551,13 +1930,17 @@ export const createDataStore = (
 									communityOfRef(entry.space) === community &&
 									skeyOf(entry.space) === slug,
 							);
+
 						if (unreadThread) staleThreads.add(load);
 					}
 				}
 			});
+
 			for (const load of staleThreads) void load.refresh();
+
 			if (staleChannels) void loadUnread(community);
 		};
+
 		source.subscribe((event) => {
 			if (event.$type === "readCursorEvent") {
 				applyReadCursors(event.community, event.cursors);
@@ -1567,8 +1950,10 @@ export const createDataStore = (
 		const findThread = (ref: SpaceRef) => {
 			for (const load of threadLoads.values()) {
 				const hit = load.value()?.find((entry) => entry.space === ref);
+
 				if (hit) return hit;
 			}
+
 			return undefined;
 		};
 
@@ -1578,13 +1963,16 @@ export const createDataStore = (
 			call: () => Promise<unknown>,
 		) => {
 			upsertThread(next);
+
 			try {
 				const result = await call();
+
 				if (result && typeof result === "object" && "space" in result) {
 					upsertThread(result as ThreadView);
 				}
 			} catch (error) {
 				upsertThread(thread);
+
 				throw error;
 			}
 		};
@@ -1593,52 +1981,71 @@ export const createDataStore = (
 			SpaceRef,
 			Promise<ThreadView["anchorMessage"]>
 		>();
+
 		const anchorMessageOf = (thread: ThreadView) => {
 			if (thread.anchorMessage) return Promise.resolve(thread.anchorMessage);
 			if (!thread.anchor) return Promise.resolve(undefined);
+
 			const existing = anchorLoads.get(thread.space);
+
 			if (existing) return existing;
+
 			const load = source
 				.getThread(thread.space)
 				.then((full) => full.anchorMessage)
 				.catch((error: unknown) => {
 					anchorLoads.delete(thread.space);
+
 					throw error;
 				});
+
 			anchorLoads.set(thread.space, load);
+
 			return load;
 		};
 
 		const threadMemberLoads = new Map<SpaceRef, MutableLoad<Did[]>>();
+
 		const threadMembersOf = (
 			thread: SpaceRef,
 		): Load<Did[]> & {
 			refresh: () => Promise<void>;
 		} => {
 			let load = threadMemberLoads.get(thread);
+
 			if (!load) {
 				const community = communityOfRef(thread);
+
 				const created = createLazyLoad(
 					() => source.listThreadMembers(thread),
 					"thread.listMembers",
 					snapshot?.spaces[community]?.threadMembers?.[thread],
 				);
+
 				load = created;
 				threadMemberLoads.set(thread, load);
+
 				persist(() => {
 					const roster = created.peek?.();
+
 					if (roster) spaceCache?.offerThreadMembers(community, thread, roster);
 				});
 			}
+
 			const fetched = load;
+
 			return {
 				value: () => {
 					const roster = fetched.value();
+
 					if (!roster) return undefined;
+
 					const live = (channels.get(thread)?.messages() ?? []).flatMap(
 						(message) => [message.author.did, ...mentionedDids(message.facets)],
 					);
+
 					const added = live.filter((did) => !roster.includes(did));
+
 					return added.length ? [...roster, ...new Set(added)] : roster;
 				},
 				loading: fetched.loading,
@@ -1647,10 +2054,12 @@ export const createDataStore = (
 				refresh: fetched.refresh,
 			};
 		};
-		const addThreadMember = (thread: SpaceRef, did: Did) =>
-			threadMemberLoads
+
+		const addThreadMember = (thread: SpaceRef, did: Did) => {
+			return threadMemberLoads
 				.get(thread)
 				?.update((list) => (list.includes(did) ? list : [...list, did]));
+		};
 
 		const threadActions = {
 			find: findThread,
@@ -1677,8 +2086,11 @@ export const createDataStore = (
 				),
 			follow: async (thread: ThreadView, follow: boolean) => {
 				if (follow) addThreadMember(thread.space, viewer.did);
+
 				const wasLeft = source.preferences.leftAt(thread.space) !== undefined;
+
 				void source.preferences.setLeft(thread.space, !follow);
+
 				try {
 					await patchThread(
 						thread,
@@ -1687,8 +2099,10 @@ export const createDataStore = (
 					);
 				} catch (error) {
 					void source.preferences.setLeft(thread.space, wasLeft);
+
 					throw error;
 				}
+
 				void threadMemberLoads.get(thread.space)?.refresh();
 			},
 			leftAt: (ref: SpaceRef) => source.preferences.leftAt(ref),
@@ -1697,8 +2111,11 @@ export const createDataStore = (
 					.items()
 					.filter((entry) => entry.thread === thread.space && !entry.seenAt)
 					.map((entry) => entry.id);
+
 				if (ids.length) void notifications.markRead(ids).catch(() => {});
+
 				channels.get(thread.space)?.clearUnreadMarker();
+
 				return patchThread(
 					thread,
 					{
@@ -1710,18 +2127,22 @@ export const createDataStore = (
 			},
 			remove: async (thread: ThreadView) => {
 				removeThread(thread);
+
 				try {
 					await outbox.enqueue({ t: "deleteThread", thread: thread.space })
 						.settled;
 				} catch (error) {
 					upsertThread(thread);
+
 					throw error;
 				}
 			},
 			repoint: async (thread: ThreadView, target: SpaceRef) => {
 				const moved = { ...thread, channel: target };
+
 				removeThread(thread);
 				upsertThread(moved);
+
 				try {
 					upsertThread(
 						await source.repoint({ thread: thread.space, channel: target }),
@@ -1729,19 +2150,26 @@ export const createDataStore = (
 				} catch (error) {
 					removeThread(moved);
 					upsertThread(thread);
+
 					throw error;
 				}
 			},
 		};
 
 		const autoFollowing = new Set<SpaceRef>();
+
 		const autoFollow = (ref: SpaceRef, lookup: boolean) => {
 			if (autoFollowing.has(ref)) return;
+
 			const known = untrack(() => findThread(ref));
+
 			if (known?.viewer.following) return;
 			if (!known && !lookup) return;
+
 			autoFollowing.add(ref);
+
 			const resolved = known ? Promise.resolve(known) : source.getThread(ref);
+
 			void resolved
 				.then((thread) =>
 					thread.viewer.following
@@ -1752,39 +2180,51 @@ export const createDataStore = (
 					const failure = classifyThrown(thrown, {
 						method: "thread.autoFollow",
 					});
+
 					log.warn("thread auto-follow failed", { code: failure.code });
 				})
 				.finally(() => autoFollowing.delete(ref));
 		};
+
 		outbox.subscribe((event) => {
 			if (event.type !== "sent" || event.entry.op.t !== "send") return;
+
 			void source.preferences.setLeft(event.entry.op.channel, false);
 			autoFollow(event.entry.op.channel, false);
 		});
+
 		source.subscribe((event) => {
 			if (event.$type !== "notificationEvent") return;
+
 			const view = event.notification;
+
 			if (!view.thread || !isPingNotification(view)) return;
 			if (view.author?.did === viewer.did) return;
 			if (view.author && source.preferences.isBlocked(view.author.did)) return;
+
 			void source.preferences.setLeft(view.thread, false);
 			autoFollow(view.thread, true);
 		});
 
 		const forgetLive = (match: (ref: SpaceRef) => boolean) => {
 			tails.dropWhere(match);
-			for (const ref of [...summaryAnchors.keys()])
+
+			for (const ref of [...summaryAnchors.keys()]) {
 				if (match(ref)) summaryAnchors.delete(ref);
+			}
 		};
+
 		const dropChannel = (community: Did, space: SpaceRef) => {
 			cache?.forget(space);
 			forgetLive((ref) => sameChannel(ref, space));
 			readStates.delete(readKey(community, skeyOf(space)));
+
 			channelLoads
 				.get(community)
 				?.update((list) =>
 					list.filter((entry) => !sameChannel(entry.space, space)),
 				);
+
 			categoryLoads.get(community)?.update((list) =>
 				list.map((category) =>
 					category.channels.some((entry) => sameChannel(entry.space, space))
@@ -1798,20 +2238,25 @@ export const createDataStore = (
 				),
 			);
 		};
+
 		const withChannel = (community: Did, view: ChannelView, add: boolean) => {
 			channelLoads.get(community)?.update((list) => {
 				const rest = list.filter(
 					(entry) => !sameChannel(entry.space, view.space),
 				);
+
 				return add ? [...rest, view] : rest;
 			});
+
 			categoryLoads.get(community)?.update((list) =>
 				list.map((category) => {
 					const rest = category.channels.filter(
 						(entry) => !sameChannel(entry.space, view.space),
 					);
+
 					const channels =
 						add && view.category === category.rkey ? [...rest, view] : rest;
+
 					return channels.length === category.channels.length &&
 						channels.every((entry, index) => entry === category.channels[index])
 						? category
@@ -1819,6 +2264,7 @@ export const createDataStore = (
 				}),
 			);
 		};
+
 		const patchChannel = (community: Did, view: ChannelView) => {
 			channelLoads
 				.get(community)
@@ -1829,64 +2275,83 @@ export const createDataStore = (
 							)
 						: [...list, view],
 				);
+
 			categoryLoads.get(community)?.update((list) =>
 				list.map((category) => {
 					const index = category.channels.findIndex((entry) =>
 						sameChannel(entry.space, view.space),
 					);
+
 					const belongs = view.category === category.rkey;
+
 					if (index === -1) {
 						return belongs
 							? { ...category, channels: [...category.channels, view] }
 							: category;
 					}
+
 					const channels = belongs
 						? category.channels.map((entry, at) =>
 								at === index ? view : entry,
 							)
 						: category.channels.filter((_, at) => at !== index);
+
 					return { ...category, channels };
 				}),
 			);
 		};
+
 		const withCategory = (
 			community: Did,
 			view: CategoryView,
 			event: "create" | "update" | "delete",
-		) =>
-			categoryLoads.get(community)?.update((list) => {
+		) => {
+			return categoryLoads.get(community)?.update((list) => {
 				if (event === "delete") {
 					return list.filter((entry) => entry.rkey !== view.rkey);
 				}
+
 				if (!list.some((entry) => entry.rkey === view.rkey)) {
 					return [...list, { ...view, channels: [...view.channels] }];
 				}
+
 				return list.map((entry) =>
 					entry.rkey === view.rkey
 						? { ...entry, ...view, channels: [...view.channels] }
 						: entry,
 				);
 			});
+		};
+
 		source.subscribe((event) => {
 			if (event.$type === "categoryRemovedEvent") {
 				categoryLoads
 					.get(event.community)
 					?.update((list) => list.filter((entry) => entry.rkey !== event.rkey));
+
 				return;
 			}
+
 			if (event.$type === "channelRemovedEvent") {
 				dropChannel(event.community, event.channel);
+
 				return;
 			}
+
 			if (event.$type === "categoryEvent") {
 				withCategory(event.community, event.category, event.event);
+
 				return;
 			}
+
 			if (event.$type !== "channelEvent") return;
+
 			if (event.event === "update") {
 				patchChannel(event.community, event.channel);
+
 				return;
 			}
+
 			withChannel(event.community, event.channel, event.event === "create");
 		});
 
@@ -1894,6 +2359,7 @@ export const createDataStore = (
 			duplicate: async (view: ChannelView) => {
 				const community = communityOfRef(view.space);
 				const base = view.name.slice(0, 27);
+
 				return source.createChannel({
 					community,
 					type: view.type,
@@ -1907,31 +2373,40 @@ export const createDataStore = (
 			},
 			remove: async (view: ChannelView) => {
 				const community = communityOfRef(view.space);
+
 				withChannel(community, view, false);
+
 				try {
 					await source.deleteChannel({ channel: view.space });
 				} catch (error) {
 					withChannel(community, view, true);
+
 					throw error;
 				}
 			},
 			create: async (input: CreateChannelInput) => {
 				const view = await source.createChannel(input);
+
 				withChannel(input.community, view, true);
+
 				return view;
 			},
 			update: async (input: UpdateChannelInput) => {
 				const view = await source.updateChannel(input);
+
 				patchChannel(communityOfRef(view.space), view);
+
 				return view;
 			},
 			reorder: async (community: Did, category: string, channels: string[]) => {
 				const load = categoryLoads.get(community);
+
 				const previous = (load?.value() ?? [])
 					.find((entry) => entry.rkey === category)
 					?.channels.map((entry) => skeyOf(entry.space));
-				const sortChannels = (order: readonly string[]) =>
-					load?.update((list) =>
+
+				const sortChannels = (order: readonly string[]) => {
+					return load?.update((list) =>
 						list.map((entry) =>
 							entry.rkey === category
 								? {
@@ -1943,11 +2418,15 @@ export const createDataStore = (
 								: entry,
 						),
 					);
+				};
+
 				sortChannels(channels);
+
 				try {
 					await source.reorderChannels({ community, category, channels });
 				} catch (error) {
 					if (previous) sortChannels(previous);
+
 					throw error;
 				}
 			},
@@ -1964,7 +2443,9 @@ export const createDataStore = (
 					name,
 					...permissions,
 				});
+
 				withCategory(community, view, "create");
+
 				return view;
 			},
 			update: async (
@@ -1977,12 +2458,16 @@ export const createDataStore = (
 					category,
 					...changes,
 				});
+
 				withCategory(community, view, "update");
+
 				return view;
 			},
 			rename: async (community: Did, category: string, name: string) => {
 				const view = await source.updateCategory({ community, category, name });
+
 				withCategory(community, view, "update");
+
 				return view;
 			},
 			remove: async (community: Did, category: CategoryView) => {
@@ -1992,38 +2477,52 @@ export const createDataStore = (
 			reorder: async (community: Did, categories: string[]) => {
 				const load = categoryLoads.get(community);
 				const previous = (load?.value() ?? []).map((entry) => entry.rkey);
-				const sortCategories = (order: readonly string[]) =>
-					load?.update((list) => inOrder(list, order, (entry) => entry.rkey));
+
+				const sortCategories = (order: readonly string[]) => {
+					return load?.update((list) =>
+						inOrder(list, order, (entry) => entry.rkey),
+					);
+				};
+
 				sortCategories(categories);
+
 				try {
 					await source.reorderCategories({ community, categories });
 				} catch (error) {
 					sortCategories(previous);
+
 					throw error;
 				}
 			},
 		};
 
-		const unseenInCommunity = (community: Did) =>
-			notifications
+		const unseenInCommunity = (community: Did) => {
+			return notifications
 				.items()
 				.filter(
 					(entry) =>
 						!entry.seenAt && communityOfRef(entry.channel) === community,
 				)
 				.map((entry) => entry.id);
+		};
 
 		const dropCommunity = (community: Did) => {
 			cache?.forgetCommunity(community);
 			forgetLive((ref) => communityOfRef(ref) === community);
-			for (const key of [...readStates.keys()])
+
+			for (const key of [...readStates.keys()]) {
 				if (key.startsWith(`${community} `)) readStates.delete(key);
+			}
+
 			unreadLoads.delete(community);
 			spaceCache?.forgetCommunity(community);
+
 			communities.update((list) =>
 				list.filter((entry) => entry.did !== community),
 			);
+
 			const ids = unseenInCommunity(community);
+
 			if (ids.length) void notifications.markRead(ids).catch(() => {});
 		};
 
@@ -2031,13 +2530,19 @@ export const createDataStore = (
 			if (event.$type === "memberJoinEvent") {
 				if (event.member.actor.did === viewer.did) {
 					void communities.refresh();
+
 					return;
 				}
+
 				const joined = event.member.actor;
+
+				invalidate(event.community, "community");
+
 				if (joined.presence && !untrack(() => presence[joined.did])) {
 					seededPresence.delete(joined.did);
 					presences.put(joined.did, joined.presence);
 				}
+
 				memberLoads
 					.get(event.community)
 					?.update((list) =>
@@ -2045,30 +2550,44 @@ export const createDataStore = (
 							? list
 							: [...list, event.member],
 					);
+
 				return;
 			}
+
 			if (event.$type === "memberLeaveEvent") {
 				if (event.subject === viewer.did) {
 					dropCommunity(event.community);
+
 					return;
 				}
+
+				invalidate(event.community, "community");
+
 				memberLoads
 					.get(event.community)
 					?.update((list) =>
 						list.filter((entry) => entry.actor.did !== event.subject),
 					);
+
 				return;
 			}
+
 			if (event.$type === "communityRemovedEvent") {
 				dropCommunity(event.community);
+
 				return;
 			}
+
 			if (event.$type !== "communityEvent") return;
+
 			const view = event.community;
+
 			if (event.event === "delete") {
 				dropCommunity(view.did);
+
 				return;
 			}
+
 			communities.update((list) =>
 				list.some((entry) => entry.did === view.did)
 					? list.map((entry) => (entry.did === view.did ? view : entry))
@@ -2080,15 +2599,27 @@ export const createDataStore = (
 
 		const communityActions = {
 			update: (input: UpdateCommunityInput) => source.updateCommunity(input),
-			setImage: (
+			setImage: async (
 				community: Did,
 				kind: CommunityImageKind,
 				file: File | null,
 				onProgress?: (fraction: number) => void,
-			) =>
-				file
-					? source.putCommunityImage({ community, kind, file, onProgress })
-					: source.deleteCommunityImage({ community, kind }),
+			) => {
+				const view = file
+					? await source.putCommunityImage({
+							community,
+							kind,
+							file,
+							onProgress,
+						})
+					: await source.deleteCommunityImage({ community, kind });
+
+				communities.update((list) =>
+					list.map((entry) => (entry.did === community ? view : entry)),
+				);
+
+				return view;
+			},
 			remove: async (community: Did) => {
 				await source.deleteCommunity({ community });
 				dropCommunity(community);
@@ -2099,8 +2630,10 @@ export const createDataStore = (
 			},
 			transferOwnership: async (community: Did, subject: Did) => {
 				const result = await source.transferOwnership({ community, subject });
+
 				try {
 					const view = await source.getCommunity(community);
+
 					communities.update((list) =>
 						list.map((entry) => (entry.did === community ? view : entry)),
 					);
@@ -2109,28 +2642,38 @@ export const createDataStore = (
 						code: classifyThrown(error).code,
 					});
 				}
+
 				return result;
 			},
 			markRead: async (community: Did) => {
 				const views =
 					channelLoads.get(community)?.value() ??
 					(await source.listChannels(community));
+
 				for (const view of views) {
 					if (isVoiceChannel(view)) continue;
+
 					const feed = channels.get(view.space);
+
 					feed?.markRead();
 					feed?.clearUnreadMarker();
+
 					const slug = skeyOf(view.space);
+
 					noteRead(view.space);
+
 					if (unread[community]?.[slug]?.hasUnread) {
 						setUnread(community, slug, {
 							...unread[community][slug],
 							hasUnread: false,
 						});
 					}
+
 					void source.markRead(view.space).catch(() => {});
 				}
+
 				const ids = unseenInCommunity(community);
+
 				if (ids.length) await notifications.markRead(ids);
 			},
 		};
@@ -2138,10 +2681,13 @@ export const createDataStore = (
 		const touchFeed = (ref: SpaceRef) => {
 			for (const key of recentFeeds.remember(ref, true)) {
 				const evicted = key as SpaceRef;
+
 				if (holds.has(evicted) || viewing() === evicted) {
 					recentFeeds.remember(evicted, true);
+
 					continue;
 				}
+
 				feedControls.get(evicted)?.evict();
 			}
 		};
@@ -2150,37 +2696,46 @@ export const createDataStore = (
 			const items: MessageView[] = [];
 			let next: string | undefined;
 			let pages = 0;
+
 			do {
 				const page = await source.listMessages({
 					channel: ref,
 					limit: PAGE_SIZE,
 					cursor: next,
 				});
+
 				items.push(...page.items);
 				next = page.cursor;
 				pages += 1;
+
 				const oldest = oldestRkey(page.items);
+
 				if (!newestKnown || !oldest || oldest <= newestKnown) break;
 			} while (next && pages < CATCH_UP_PAGES);
+
 			return next ? { items, cursor: next } : { items };
 		};
 
 		const channel = (ref: SpaceRef): ChannelData => {
 			const existing = channels.get(ref);
+
 			if (existing) {
 				feedControls.get(ref)?.ensureOpen();
+
 				return existing;
 			}
 
 			const [storedMessages, setMessageList] = createSignal<
 				readonly MessageView[]
 			>([]);
+
 			const messages = withQueuedWrites(
 				storedMessages,
 				outbox.entries,
 				ref,
 				viewer.did,
 			);
+
 			const shownMessages = withArrivalOrder(messages, arrivals, ref);
 			const [pending, setPending] = createSignal<readonly PendingMessage[]>([]);
 			const [ready, setReady] = createSignal(false);
@@ -2188,6 +2743,7 @@ export const createDataStore = (
 			const [openError, setOpenError] = createSignal<ColibriError>();
 			let opening = false;
 			let attempt: { started: number; promise: Promise<void> } | undefined;
+
 			const track = (
 				run: (isCurrent: () => boolean) => Promise<void>,
 			): Promise<void> => {
@@ -2195,16 +2751,24 @@ export const createDataStore = (
 					started: Date.now(),
 					promise: Promise.resolve(),
 				};
-				const isCurrent = () => attempt === entry;
+
+				const isCurrent = () => {
+					return attempt === entry;
+				};
+
 				attempt = entry;
 				opening = true;
+
 				entry.promise = run(isCurrent).finally(() => {
 					if (!isCurrent()) return;
+
 					attempt = undefined;
 					opening = false;
 				});
+
 				return entry.promise;
 			};
+
 			const [cursor, setCursor] = createSignal<string>();
 			const [loadingOlder, setLoadingOlder] = createSignal(false);
 			const [unreadAfter, setUnreadAfter] = createSignal<string>();
@@ -2221,28 +2785,37 @@ export const createDataStore = (
 
 			const remember = () => {
 				if (!cache || !ready()) return;
+
 				const held = gap();
 				const next = held ? held.cursor : cursor();
+
 				cache.offer(ref, held ? held.latest : messages(), {
 					cursor: next,
 					hasMore: !!next,
 					readCursor: readThrough,
 				});
 			};
+
 			const editLatest = (
 				change: (latest: readonly MessageView[]) => readonly MessageView[],
 			) => {
 				const held = untrack(gap);
+
 				if (!held) return;
+
 				setGap({ ...held, latest: change(held.latest) });
 				remember();
 			};
+
 			const discardedSends = new Map<string, "waiting" | "retracting">();
-			const withoutDiscarded = (list: readonly MessageView[]) =>
-				discardedSends.size > 0 &&
-				list.some((message) => discardedSends.has(message.rkey))
+
+			const withoutDiscarded = (list: readonly MessageView[]) => {
+				return discardedSends.size > 0 &&
+					list.some((message) => discardedSends.has(message.rkey))
 					? list.filter((message) => !discardedSends.has(message.rkey))
 					: list;
+			};
+
 			const setMessages = (
 				next:
 					| readonly MessageView[]
@@ -2251,6 +2824,7 @@ export const createDataStore = (
 				setMessageList((current) =>
 					withoutDiscarded(typeof next === "function" ? next(current) : next),
 				);
+
 				remember();
 			};
 
@@ -2258,23 +2832,30 @@ export const createDataStore = (
 				messages: MessageView[];
 				cursor?: string;
 				readCursor?: string;
-			}) =>
-				batch(() => {
+			}) => {
+				return batch(() => {
 					predecessor = undefined;
 					setMessageList(window.messages);
 					setCursor(window.cursor);
 					readThrough = window.readCursor ?? readThrough;
 					setReady(true);
 				});
+			};
 
 			const covers = (list: readonly MessageView[], after?: string) => {
 				const target = jumps.peek(ref);
-				if (target && !list.some((message) => message.rkey === target))
+
+				if (target && !list.some((message) => message.rkey === target)) {
 					return false;
-				if (!untrack(() => unread[community]?.[skeyOf(ref)]?.hasUnread))
+				}
+
+				if (!untrack(() => unread[community]?.[skeyOf(ref)]?.hasUnread)) {
 					return true;
+				}
+
 				const through = knownReadState(ref)?.cursor;
 				const floor = after ?? list[0]?.rkey;
+
 				return !!through && !!floor && through >= floor;
 			};
 
@@ -2286,20 +2867,27 @@ export const createDataStore = (
 				const tail = tails.peek(ref);
 				const latest = tail?.messages ?? [];
 				const first = latest[0];
+
 				if (!tail || !first) return undefined;
+
 				const epoch = currentEpoch();
+
 				const continuous =
 					!isThreadSpace(ref) && epoch !== undefined && tail.epoch === epoch;
+
 				const stored = window?.messages ?? [];
 				const storedNewest = stored.at(-1)?.rkey;
 				const overlaps = !!storedNewest && storedNewest >= first.rkey;
 				const target = jumps.peek(ref);
+
 				const targetInTail =
 					!!target && latest.some((message) => message.rkey === target);
+
 				const held: FeedGap | undefined =
 					storedNewest && !overlaps && !continuous && !targetInTail
 						? { after: storedNewest, latest, cursor: tail.cursor }
 						: undefined;
+
 				const list = overlaps
 					? [
 							...new Map(
@@ -2312,51 +2900,68 @@ export const createDataStore = (
 					: held
 						? stored.slice()
 						: latest.slice();
+
 				const after = overlaps || held ? undefined : tail.after;
+
 				if (!targetInTail && !covers(list, after)) return undefined;
+
 				tails.take(ref);
 				summaryAnchors.delete(ref);
+
 				batch(() => {
 					setGap(held);
 					setMessageList(list);
 					setCursor(overlaps || held ? window?.cursor : tail.cursor);
 					setUnreadAfter(undefined);
+
 					readThrough =
 						knownReadState(ref)?.cursor ?? window?.readCursor ?? readThrough;
+
 					setReady(true);
 				});
+
 				confirmedEpoch = continuous ? epoch : undefined;
 				provisionalFrom = continuous ? undefined : first.rkey;
 				predecessor = after;
+
 				if (continuous) setConfirmed(true);
+
 				remember();
+
 				return continuous ? "continuous" : "provisional";
 			};
 
 			const paintFromMemory = () => {
 				const remembered = cache?.recall(ref);
 				const outcome = paintFromTail(remembered);
+
 				if (!outcome && remembered) paint(remembered);
+
 				return outcome;
 			};
+
 			const painted = paintFromMemory();
 
 			const refreshFromNetwork = async (keepPlace = false) => {
 				const held = untrack(gap);
 				const patchy = provisionalFrom;
+
 				const newestKnown = patchy
 					? undefined
 					: (held ? held.latest : untrack(messages)).at(-1)?.rkey;
+
 				const knownBefore = new Set(
 					[...untrack(messages), ...(held?.latest ?? [])].map(
 						(message) => message.rkey,
 					),
 				);
+
 				const keepArrived = (
 					list: readonly MessageView[],
 					merged: MessageView[],
 				) => {
 					const kept = new Set(merged.map((message) => message.rkey));
+
 					const arrived = list.filter(
 						(message) =>
 							!knownBefore.has(message.rkey) && !kept.has(message.rkey),
@@ -2366,49 +2971,67 @@ export const createDataStore = (
 
 					return arrived.length > 0 ? insertSorted(merged, arrived) : merged;
 				};
+
 				const fetched = await newestSince(ref, newestKnown);
+
 				const page = {
 					...fetched,
 					items: withoutDiscarded(fetched.items) as MessageView[],
 				};
+
 				readThrough = knownReadState(ref)?.cursor ?? readThrough;
 				provisionalFrom = undefined;
+
 				const replaces =
 					!!patchy && !!page.cursor && (oldestRkey(page.items) ?? "") > patchy;
+
 				if (replaces) predecessor = undefined;
+
 				const refreshed = (
 					list: readonly MessageView[],
 					cachedCursor: string | undefined,
-				) =>
-					replaces
+				) => {
+					return replaces
 						? { messages: [...page.items].sort(byRkey), cursor: page.cursor }
 						: refreshMessageWindow(list, page, {
 								pageSize: PAGE_SIZE,
 								cachedCursor,
 							});
+				};
+
 				const current = untrack(gap);
+
 				if (current) {
 					const merged = refreshed(current.latest, current.cursor);
+
 					setGap({
 						after: current.after,
 						latest: keepArrived(current.latest, merged.messages),
 						cursor: merged.cursor,
 					});
+
 					remember();
+
 					return;
 				}
+
 				const newest = untrack(messages).at(-1)?.rkey;
+
 				if (keepPlace && newest && isBehind(newest, page)) {
 					setGap({
 						after: newest,
 						latest: [...page.items].sort(byRkey),
 						cursor: page.cursor,
 					});
+
 					remember();
+
 					return;
 				}
+
 				const live = untrack(messages);
 				const merged = refreshed(live, untrack(cursor));
+
 				batch(() => {
 					setCursor(merged.cursor);
 					setMessages(keepArrived(live, merged.messages));
@@ -2418,26 +3041,34 @@ export const createDataStore = (
 			const open = async (): Promise<boolean> => {
 				if (!untrack(ready) && cache) {
 					const stored = await cache.read(ref);
+
 					if (stored && !untrack(ready)) {
 						const outcome = paintFromTail(stored);
+
 						if (outcome === "continuous") return true;
 						if (!outcome) paint(stored);
 					}
 				}
+
 				if (untrack(ready) && untrack(messages).length > 0) {
 					await refreshFromNetwork();
+
 					return false;
 				}
+
 				const target = jumps.peek(ref);
 				const position = readStateOf(ref);
-				const aroundPageOf = (rkey: string | undefined) =>
-					rkey
+
+				const aroundPageOf = (rkey: string | undefined) => {
+					return rkey
 						? source.listMessages({
 								channel: ref,
 								limit: PAGE_SIZE,
 								around: rkey,
 							})
 						: undefined;
+				};
+
 				const [latestPage, aroundPage, status] = await Promise.all([
 					source.listMessages({ channel: ref, limit: PAGE_SIZE }),
 					target
@@ -2447,16 +3078,19 @@ export const createDataStore = (
 							),
 					position,
 				]);
+
 				const readCursor = status?.hasUnread ? status.cursor : undefined;
 				const latest = latestPage.items.slice().sort(byRkey);
 				const around = aroundPage?.items.slice().sort(byRkey) ?? [];
 				const aroundNewest = around.at(-1)?.rkey;
 				const joinAt = latest[0]?.rkey;
+
 				const detached =
 					!!aroundPage?.forwardCursor &&
 					!!aroundNewest &&
 					!!joinAt &&
 					aroundNewest < joinAt;
+
 				const collected = detached
 					? around
 					: [
@@ -2467,35 +3101,48 @@ export const createDataStore = (
 								]),
 							).values(),
 						].sort(byRkey);
+
 				const oldest = collected[0]?.rkey;
+
 				const next =
 					aroundPage && (detached || (oldest && joinAt && oldest < joinAt))
 						? aroundPage.cursor
 						: latestPage.cursor;
+
 				const firstUnread = readCursor
 					? collected.find((message) => message.rkey > readCursor)
 					: undefined;
+
 				readThrough = status?.cursor ?? latest.at(-1)?.rkey;
+
 				const late = tails.take(ref);
+
 				summaryAnchors.delete(ref);
 				predecessor = undefined;
+
 				batch(() => {
 					setGap(
 						detached && aroundNewest
 							? { after: aroundNewest, latest, cursor: latestPage.cursor }
 							: undefined,
 					);
+
 					setMessages(collected);
 					setCursor(next);
+
 					setUnreadAfter(
 						firstUnread
 							? collected[collected.indexOf(firstUnread) - 1]?.rkey
 							: undefined,
 					);
+
 					setReady(true);
+
 					for (const message of late?.messages ?? []) upsert(message);
 				});
+
 				remember();
+
 				return false;
 			};
 
@@ -2507,19 +3154,25 @@ export const createDataStore = (
 			const openFeed = (keepError = false): Promise<void> => {
 				if (attempt) return attempt.promise;
 				if (!keepError) setOpenError(undefined);
+
 				const epoch = currentEpoch();
+
 				return track((isCurrent) =>
 					open().then(
 						(continuous) => {
 							if (!isCurrent()) return;
+
 							setOpenError(undefined);
+
 							if (!continuous) confirm(epoch);
 						},
 						(thrown: unknown) => {
 							const failure = classifyThrown(thrown, {
 								method: "channel.listMessages",
 							});
+
 							log.warn("channel open failed", { code: failure.code });
+
 							if (isCurrent()) setOpenError(failure);
 						},
 					),
@@ -2528,21 +3181,28 @@ export const createDataStore = (
 
 			const reload = (): Promise<void> => {
 				const running = attempt;
+
 				if (running && Date.now() - running.started < STALE_OPEN_MS) {
 					return running.promise;
 				}
+
 				if (running) {
 					attempt = undefined;
 					opening = false;
 				}
+
 				if (untrack(ready) && !untrack(openError)) return Promise.resolve();
+
 				return openFeed(true);
 			};
 
 			const loadOlder = () => {
 				const before = cursor();
+
 				if (!before || loadingOlder()) return;
+
 				setLoadingOlder(true);
+
 				void source
 					.listMessages({ channel: ref, limit: PAGE_SIZE, cursor: before })
 					.then(
@@ -2552,6 +3212,7 @@ export const createDataStore = (
 									...page.items.slice().reverse(),
 									...list,
 								]);
+
 								setCursor(page.cursor);
 								setLoadingOlder(false);
 							}),
@@ -2561,6 +3222,7 @@ export const createDataStore = (
 									method: "channel.listMessages",
 								}).code,
 							});
+
 							setLoadingOlder(false);
 						},
 					);
@@ -2568,8 +3230,11 @@ export const createDataStore = (
 
 			const loadNewer = () => {
 				const held = gap();
+
 				if (!held || loadingNewer()) return;
+
 				setLoadingNewer(true);
+
 				void source
 					.listMessages({
 						channel: ref,
@@ -2580,17 +3245,23 @@ export const createDataStore = (
 					.then(
 						(page) => {
 							const current = untrack(gap);
+
 							if (current?.after !== held.after) {
 								setLoadingNewer(false);
+
 								return;
 							}
+
 							const items = page.items
 								.filter((message) => message.rkey > current.after)
 								.sort(byRkey);
+
 							const joinAt = current.latest[0]?.rkey;
 							const newest = items.at(-1)?.rkey;
+
 							const joined =
 								!page.cursor || !newest || (!!joinAt && newest >= joinAt);
+
 							batch(() => {
 								if (joined) {
 									const tail = [
@@ -2601,12 +3272,14 @@ export const createDataStore = (
 											]),
 										).values(),
 									].sort(byRkey);
+
 									setGap(undefined);
 									setMessages((list) => [...list, ...tail]);
 								} else {
 									setGap({ ...current, after: newest });
 									setMessages((list) => [...list, ...items]);
 								}
+
 								setLoadingNewer(false);
 							});
 						},
@@ -2616,31 +3289,39 @@ export const createDataStore = (
 									method: "channel.listMessages",
 								}).code,
 							});
+
 							setLoadingNewer(false);
 						},
 					);
 			};
 
 			const loadAround = async (rkey: string) => {
-				if (untrack(storedMessages).some((message) => message.rkey === rkey))
+				if (untrack(storedMessages).some((message) => message.rkey === rkey)) {
 					return true;
+				}
+
 				const page = await source.listMessages({
 					channel: ref,
 					limit: PAGE_SIZE,
 					around: rkey,
 				});
+
 				const items = page.items.slice().sort(byRkey);
 				const oldest = items[0]?.rkey;
 				const newest = items.at(-1)?.rkey;
+
 				if (!oldest || !newest) return false;
+
 				const held = untrack(gap);
 				const latest = held ? held.latest : untrack(storedMessages);
 				const latestCursor = held ? held.cursor : untrack(cursor);
 				const joinAt = latest[0]?.rkey;
 				const joined = !page.forwardCursor || (!!joinAt && newest >= joinAt);
+
 				batch(() => {
 					if (joined) {
 						setGap(undefined);
+
 						setMessages(
 							[
 								...new Map(
@@ -2651,6 +3332,7 @@ export const createDataStore = (
 								).values(),
 							].sort(byRkey),
 						);
+
 						setCursor(!joinAt || oldest < joinAt ? page.cursor : latestCursor);
 					} else {
 						setGap({ after: newest, latest, cursor: latestCursor });
@@ -2658,12 +3340,15 @@ export const createDataStore = (
 						setCursor(page.cursor);
 					}
 				});
+
 				return items.some((message) => message.rkey === rkey);
 			};
 
 			const jumpToLatest = () => {
 				const held = untrack(gap);
+
 				if (!held) return;
+
 				batch(() => {
 					setGap(undefined);
 					setCursor(held.cursor);
@@ -2673,14 +3358,17 @@ export const createDataStore = (
 
 			const retract = (rkey: string) => {
 				if (discardedSends.get(rkey) !== "waiting") return;
+
 				discardedSends.set(rkey, "retracting");
 				void data.remove(rkey);
 			};
 
 			const upsert = (message: MessageView) => {
 				if (discardedSends.has(message.rkey)) return;
+
 				const place = (list: readonly MessageView[]) => {
 					const index = list.findIndex((entry) => entry.rkey === message.rkey);
+
 					if (index === -1) {
 						arrivals.arrive(ref, message.rkey);
 
@@ -2688,10 +3376,14 @@ export const createDataStore = (
 					}
 
 					const next = list.slice();
+
 					next[index] = keepOwnReactions(ref, list[index] ?? message, message);
+
 					return next;
 				};
+
 				const after = untrack(gap)?.after;
+
 				if (after && message.rkey > after) editLatest(place);
 				else setMessages(place);
 			};
@@ -2699,6 +3391,7 @@ export const createDataStore = (
 			const beforeWindow = (message: MessageView) => {
 				const list = untrack(messages);
 				const oldest = list[0]?.rkey;
+
 				return (
 					!!untrack(cursor) &&
 					!!oldest &&
@@ -2713,67 +3406,84 @@ export const createDataStore = (
 
 			const settlePending = (nonce: string, message: MessageView) => {
 				const settled = pending().find((entry) => entry.nonce === nonce);
+
 				arrivals.confirm(ref, message.rkey);
+
 				batch(() => {
 					if (settled) {
 						setPending((list) => list.filter((entry) => entry.nonce !== nonce));
 					}
+
 					upsert(message);
 					replaceSummary(message.rkey, summarizeMessage(message));
 				});
+
 				if (settled) revokePreviews(settled);
 			};
 
 			const settleEcho = (message: MessageView) => {
 				if (discardedSends.has(message.rkey)) {
 					retract(message.rkey);
+
 					return true;
 				}
+
 				const nonce = sentNonces.get(message.rkey);
+
 				if (!nonce) return false;
+
 				settlePending(nonce, message);
+
 				return true;
 			};
 
 			const rekeyPending = (nonce: string, from: string, to: string) => {
 				const moved = untrack(pending).find((entry) => entry.nonce === nonce);
+
 				if (sentNonces.get(from) === nonce) sentNonces.delete(from);
+
 				sentNonces.set(to, nonce);
+
 				batch(() => {
 					setPending((list) =>
 						list.map((entry) => {
 							if (entry.nonce === nonce) return { ...entry, rkey: to };
 							if (entry.parent === from) return { ...entry, parent: to };
+
 							return entry;
 						}),
 					);
-					if (moved)
+
+					if (moved) {
 						replaceSummary(
 							from,
 							summarizePending({ ...moved, rkey: to }, viewer.did),
 						);
+					}
 				});
 			};
 
 			const patchPending = (
 				nonce: string,
 				change: (entry: PendingMessage) => PendingMessage,
-			) =>
-				setPending((list) =>
+			) => {
+				return setPending((list) =>
 					list.map((item) => (item.nonce === nonce ? change(item) : item)),
 				);
+			};
 
 			const patchUpload = (
 				nonce: string,
 				id: string,
 				change: Partial<PendingUpload>,
-			) =>
-				patchPending(nonce, (entry) => ({
+			) => {
+				return patchPending(nonce, (entry) => ({
 					...entry,
 					uploads: entry.uploads?.map((upload) =>
 						upload.id === id ? { ...upload, ...change } : upload,
 					),
 				}));
+			};
 
 			const revokePreviews = (entry: PendingMessage) => {
 				for (const upload of entry.uploads ?? []) {
@@ -2785,7 +3495,9 @@ export const createDataStore = (
 
 			const dropPending = (nonce: string) => {
 				const dropped = untrack(pending).find((entry) => entry.nonce === nonce);
+
 				if (!dropped) return;
+
 				setPending((list) => list.filter((entry) => entry.nonce !== nonce));
 				revokePreviews(dropped);
 			};
@@ -2793,12 +3505,18 @@ export const createDataStore = (
 			const adoptQueued = () => {
 				const known = new Set(untrack(pending).map((entry) => entry.rkey));
 				const adopted: PendingMessage[] = [];
+
 				for (const entry of untrack(outbox.entries)) {
 					const op = entry.op;
-					if (op.t !== "send" || op.channel !== ref || known.has(op.rkey))
+
+					if (op.t !== "send" || op.channel !== ref || known.has(op.rkey)) {
 						continue;
+					}
+
 					const nonce = outboxNonce(entry.seq);
+
 					sentNonces.set(op.rkey, nonce);
+
 					adopted.push({
 						nonce,
 						rkey: op.rkey,
@@ -2827,7 +3545,9 @@ export const createDataStore = (
 						state: entry.failed ? "failed" : "pending",
 					});
 				}
+
 				const newest = adopted.at(-1);
+
 				if (newest) {
 					setPending((list) => [...list, ...adopted]);
 					putSummary(summarizePending(newest, viewer.did), true);
@@ -2841,8 +3561,8 @@ export const createDataStore = (
 				add: boolean,
 				customEmoji?: ReactionEmojiRef,
 			) => {
-				const react = (list: readonly MessageView[]) =>
-					reactIn(list, {
+				const react = (list: readonly MessageView[]) => {
+					return reactIn(list, {
 						rkey: target.rkey,
 						...(target.did ? { author: target.did } : {}),
 						emoji,
@@ -2851,6 +3571,8 @@ export const createDataStore = (
 						add,
 						viewer: viewer.did,
 					});
+				};
+
 				setMessages(react);
 				editLatest(react);
 			};
@@ -2863,21 +3585,32 @@ export const createDataStore = (
 					untrack(ready)
 				) {
 					upsert(event.message);
+
 					return;
 				}
+
 				if (event.entry.op.t !== "send") return;
+
 				const nonce = outboxNonce(event.entry.seq);
+
 				if (event.type === "rekeyed") {
 					rekeyPending(nonce, event.from, event.entry.op.rkey);
+
 					return;
 				}
+
 				if (event.type === "landedAfterDiscard") {
 					const landed = event.message?.rkey ?? event.entry.op.rkey;
-					if (!discardedSends.has(landed))
+
+					if (!discardedSends.has(landed)) {
 						discardedSends.set(landed, "waiting");
+					}
+
 					retract(landed);
+
 					return;
 				}
+
 				if (event.type === "progress") {
 					patchUpload(
 						nonce,
@@ -2886,29 +3619,42 @@ export const createDataStore = (
 							? { failed: true }
 							: { progress: event.fraction, failed: false },
 					);
+
 					return;
 				}
+
 				if (event.type === "sent") {
 					if (event.message) {
 						settlePending(nonce, event.message);
+
 						return;
 					}
-					const drop = () => dropPending(nonce);
+
+					const drop = () => {
+						return dropPending(nonce);
+					};
+
 					const refreshing = feedControls.get(ref)?.refresh();
+
 					if (refreshing) void refreshing.then(drop, drop);
 					else drop();
+
 					return;
 				}
+
 				if (event.type === "failed") {
 					patchPending(nonce, (item) => ({ ...item, state: "failed" }));
 
-					if (event.code === "ServerFileTooLarge")
+					if (event.code === "ServerFileTooLarge") {
 						notifyWriteFailure({ kind: "send", code: event.code });
+					}
 
 					return;
 				}
+
 				dropPending(nonce);
 			});
+
 			void outbox.ready().then(adoptQueued);
 
 			messageListeners.set(ref, (event) => {
@@ -2917,32 +3663,45 @@ export const createDataStore = (
 					event.event !== "delete" &&
 					event.message &&
 					settleEcho(event.message)
-				)
+				) {
 					return true;
+				}
+
 				if (!untrack(ready)) return false;
+
 				if (event.$type === "messageEvent") {
 					if (event.event === "delete" && event.rkey) {
 						const rkey = event.rkey;
-						const drop = (list: readonly MessageView[]) =>
-							list.filter((entry) => entry.rkey !== rkey);
+
+						const drop = (list: readonly MessageView[]) => {
+							return list.filter((entry) => entry.rkey !== rkey);
+						};
+
 						setMessages(drop);
 						editLatest(drop);
+
 						return true;
 					}
+
 					if (event.message && beforeWindow(event.message)) return true;
 					if (event.message) upsert(event.message);
+
 					return true;
 				}
+
 				if (event.$type === "messageLabelEvent") {
 					const current = untrack(messages).find(
 						(entry) =>
 							entry.rkey === event.subject.rkey &&
 							entry.author.did === event.subject.did,
 					);
+
 					if (!current) return true;
+
 					const others = current.labels.filter(
 						(label) => label.val !== event.val,
 					);
+
 					upsert({
 						...current,
 						labels:
@@ -2957,8 +3716,10 @@ export const createDataStore = (
 									]
 								: others,
 					});
+
 					return true;
 				}
+
 				if (event.$type === "reactionEvent") {
 					applyReaction(
 						event.target,
@@ -2968,14 +3729,19 @@ export const createDataStore = (
 						event.customEmoji,
 					);
 				}
+
 				return true;
 			});
 
 			typingListeners.set(ref, (did) => {
 				if (did === viewer.did) return;
+
 				const timer = typingTimers.get(did);
+
 				if (timer) clearTimeout(timer);
+
 				setTypingSet((list) => (list.includes(did) ? list : [...list, did]));
+
 				typingTimers.set(
 					did,
 					setTimeout(() => {
@@ -2987,7 +3753,9 @@ export const createDataStore = (
 
 			const stopTyping = (did: Did) => {
 				const timer = typingTimers.get(did);
+
 				if (timer) clearTimeout(timer);
+
 				typingTimers.delete(did);
 				setTypingSet((list) => list.filter((entry) => entry !== did));
 			};
@@ -3011,62 +3779,85 @@ export const createDataStore = (
 				unreadAfter,
 				enter: (fresh) => {
 					touchFeed(ref);
+
 					if (!ready()) return undefined;
+
 					const state = unread[community]?.[skeyOf(ref)];
 					const through = readThrough;
+
 					if (!state?.hasUnread || !through) {
 						if (fresh) setUnreadAfter(undefined);
+
 						return undefined;
 					}
+
 					const list = messages();
+
 					const first = list.findIndex(
 						(message) =>
 							message.rkey > through && message.author.did !== viewer.did,
 					);
+
 					if (first < 0) {
 						if (fresh) setUnreadAfter(undefined);
+
 						return undefined;
 					}
+
 					const before =
 						list[first - 1]?.rkey ??
 						(predecessor && through >= predecessor && untrack(cursor)
 							? through
 							: undefined);
+
 					setUnreadAfter(before);
+
 					return list[first]?.rkey;
 				},
 				threads,
 				detach: (rkeys) => {
 					const keys = new Set(rkeys);
-					const keep = (list: readonly MessageView[]) =>
-						list.filter((entry) => !keys.has(entry.rkey));
+
+					const keep = (list: readonly MessageView[]) => {
+						return list.filter((entry) => !keys.has(entry.rkey));
+					};
+
 					const removed = [
 						...messages(),
 						...(untrack(gap)?.latest ?? []),
 					].filter((entry) => keys.has(entry.rkey));
+
 					if (removed.length > 0) {
 						setMessages(keep);
 						editLatest(keep);
 					}
+
 					return removed;
 				},
 				attach: (incoming) => {
 					if (!ready() || incoming.length === 0) return;
+
 					const keys = new Set(incoming.map((entry) => entry.rkey));
 					const after = untrack(gap)?.after;
+
 					const newer = after
 						? incoming.filter((entry) => entry.rkey > after)
 						: [];
+
 					const older = after
 						? incoming.filter((entry) => entry.rkey <= after)
 						: incoming;
-					const merge =
-						(add: readonly MessageView[]) => (list: readonly MessageView[]) =>
+
+					const merge = (add: readonly MessageView[]) => {
+						return (list: readonly MessageView[]) =>
 							insertSorted(
 								list.filter((entry) => !keys.has(entry.rkey)),
 								add,
 							);
+					};
+
 					setMessages(merge(older));
+
 					if (newer.length > 0) editLatest(merge(newer));
 				},
 				createThread: async (input) => {
@@ -3076,17 +3867,22 @@ export const createDataStore = (
 						name: input.name,
 						anchor: input.anchor,
 					});
+
 					upsertThread(created);
+
 					return created;
 				},
 				typing: typingSet,
 				send: async (input) => {
 					const rkey = nextTid();
+
 					const parentAuthor = input.parent
 						? untrack(messages).find((message) => message.rkey === input.parent)
 								?.author.did
 						: undefined;
+
 					const files = input.files ?? [];
+
 					const issued = outbox.enqueue({
 						t: "send",
 						channel: ref,
@@ -3107,6 +3903,7 @@ export const createDataStore = (
 							...(file.alt ? { alt: file.alt } : {}),
 						})),
 					});
+
 					const entry: PendingMessage = {
 						nonce: outboxNonce(issued.seq),
 						rkey,
@@ -3131,6 +3928,7 @@ export const createDataStore = (
 						createdAt: new Date().toISOString(),
 						state: "pending",
 					};
+
 					sentNonces.set(rkey, entry.nonce);
 					setPending((list) => [...list, entry]);
 					putSummary(summarizePending(entry, viewer.did), true);
@@ -3138,7 +3936,9 @@ export const createDataStore = (
 				},
 				retry: async (nonce) => {
 					const seq = outboxSeq(nonce);
+
 					if (seq === undefined) return;
+
 					patchPending(nonce, (item) => ({
 						...item,
 						state: "pending",
@@ -3147,23 +3947,30 @@ export const createDataStore = (
 							failed: false,
 						})),
 					}));
+
 					outbox.retry(seq);
 				},
 				discard: (nonce) => {
 					const discarded = untrack(pending).find(
 						(entry) => entry.nonce === nonce,
 					);
+
 					const seq = outboxSeq(nonce);
+
 					if (discarded) discardedSends.set(discarded.rkey, "waiting");
 					if (seq !== undefined) outbox.discard(seq);
+
 					dropPending(nonce);
-					if (discarded && lastMessages[ref]?.rkey === discarded.rkey)
+
+					if (discarded && lastMessages[ref]?.rkey === discarded.rkey) {
 						void loadSummaries(community, ref);
+					}
 				},
 				edit: async (rkey, text, facets, suppressedEmbeds) => {
 					const previous = untrack(messages).find(
 						(message) => message.rkey === rkey,
 					);
+
 					const queued = untrack(pending).find((entry) => entry.rkey === rkey);
 					const suppression = suppressedEmbeds ? { suppressedEmbeds } : {};
 
@@ -3174,17 +3981,20 @@ export const createDataStore = (
 							facets,
 							...suppression,
 						}));
+
 						replaceSummary(
 							rkey,
 							summarizePending({ ...queued, text, facets }, viewer.did),
 						);
 					}
+
 					if (previous) {
 						const next: MessageView = {
 							...previous,
 							text,
 							updatedAt: new Date().toISOString() as MessageView["updatedAt"],
 						};
+
 						if (facets?.length) next.facets = facets;
 						else delete next.facets;
 
@@ -3198,6 +4008,7 @@ export const createDataStore = (
 						upsert(next);
 						replaceSummary(rkey, summarizeMessage(next));
 					}
+
 					const issued = outbox.enqueue({
 						t: "edit",
 						channel: ref,
@@ -3206,6 +4017,7 @@ export const createDataStore = (
 						...(facets?.length ? { facets } : {}),
 						...suppression,
 					});
+
 					void issued.settled.then(
 						(result) => {
 							if (result.message && !queued) {
@@ -3218,6 +4030,7 @@ export const createDataStore = (
 								upsert(previous);
 								replaceSummary(rkey, summarizeMessage(previous));
 							}
+
 							reportWriteFailure("edit", thrown);
 						},
 					);
@@ -3226,27 +4039,41 @@ export const createDataStore = (
 					const previous = untrack(messages).find(
 						(message) => message.rkey === rkey,
 					);
-					const drop = (list: readonly MessageView[]) =>
-						list.filter((entry) => entry.rkey !== rkey);
+
+					const drop = (list: readonly MessageView[]) => {
+						return list.filter((entry) => entry.rkey !== rkey);
+					};
+
 					setMessages(drop);
 					editLatest(drop);
+
 					const wasLatest = lastMessages[ref]?.rkey === rkey;
+
 					if (wasLatest) {
 						const fallback = (
 							untrack(gap)?.latest ?? untrack(messages)
 						).findLast((message) => !isFutureDated(message));
+
 						if (fallback) summaries.put(ref, summarizeMessage(fallback));
 						else summaries.remove(ref);
 					}
+
+					deletedMessages.add(messageKey(ref, rkey));
+
 					const issued = outbox.enqueue({ t: "delete", channel: ref, rkey });
+
 					void issued.settled.then(
 						() => {
 							if (wasLatest) void loadSummaries(community, ref);
 						},
 						(thrown: unknown) => {
+							deletedMessages.delete(messageKey(ref, rkey));
+
 							if (previous) upsert(previous);
+
 							if (wasLatest && previous) putSummary(summarizeMessage(previous));
 							else if (wasLatest) void loadSummaries(community, ref);
+
 							reportWriteFailure("delete", thrown);
 						},
 					);
@@ -3257,21 +4084,26 @@ export const createDataStore = (
 						rkey,
 						hidden,
 					});
+
 					upsert(message);
 				},
 				setSuppressedEmbeds: async (rkey, uris, as) => {
 					const input = { channel: ref, rkey, uris };
+
 					const message =
 						as === "author"
 							? await source.setSuppressedEmbeds(input)
 							: await source.setModeratedEmbeds(input);
+
 					upsert(message);
 				},
 				react: async (rkey, emoji, add, customEmoji) => {
 					const author = untrack(messages).find(
 						(message) => message.rkey === rkey,
 					)?.author.did;
+
 					if (!author) return;
+
 					applyReaction(
 						{ did: author, rkey },
 						emoji,
@@ -3279,12 +4111,16 @@ export const createDataStore = (
 						add,
 						customEmoji,
 					);
+
 					const key = reactionKeyOf(ref, rkey, emoji);
 					const previous = reactionKeys.get(key);
 					const reaction = add ? nextTid() : previous;
+
 					if (add && reaction) reactionKeys.set(key, reaction);
 					else reactionKeys.delete(key);
+
 					beginOwnReaction(key);
+
 					const issued = outbox.enqueue({
 						t: "react",
 						channel: ref,
@@ -3295,10 +4131,12 @@ export const createDataStore = (
 						author,
 						...(reaction ? { reaction } : {}),
 					});
+
 					issued.settled.then(
 						() => endOwnReaction(key),
 						(thrown: unknown) => {
 							endOwnReaction(key);
+
 							applyReaction(
 								{ did: author, rkey },
 								emoji,
@@ -3306,10 +4144,12 @@ export const createDataStore = (
 								!add,
 								customEmoji,
 							);
+
 							if (reactionKeys.get(key) === (add ? reaction : undefined)) {
 								if (previous) reactionKeys.set(key, previous);
 								else reactionKeys.delete(key);
 							}
+
 							reportWriteFailure("react", thrown);
 						},
 					);
@@ -3374,13 +4214,17 @@ export const createDataStore = (
 
 			typingStops.set(ref, stopTyping);
 			channels.set(ref, data);
+
 			const refresh = (): Promise<void> => {
 				if (!untrack(ready) || opening) return Promise.resolve();
+
 				const epoch = currentEpoch();
+
 				return track((isCurrent) =>
 					refreshFromNetwork(untrack(viewing) === ref || holds.has(ref)).then(
 						() => {
 							if (!isCurrent()) return;
+
 							setOpenError(undefined);
 							confirm(epoch);
 						},
@@ -3397,14 +4241,20 @@ export const createDataStore = (
 
 			const catchUpStored = async () => {
 				if (!cache || opening || untrack(ready)) return;
+
 				const stored = await cache.read(ref);
+
 				if (!stored || opening || untrack(ready)) return;
+
 				const page = await newestSince(ref, stored.messages.at(-1)?.rkey);
+
 				if (opening || untrack(ready)) return;
+
 				const refreshed = refreshMessageWindow(stored.messages, page, {
 					pageSize: PAGE_SIZE,
 					cachedCursor: stored.cursor,
 				});
+
 				cache.offer(ref, refreshed.messages, {
 					cursor: refreshed.cursor,
 					hasMore: !!refreshed.cursor,
@@ -3422,11 +4272,13 @@ export const createDataStore = (
 				refresh,
 				refreshIfStale: () => {
 					const epoch = currentEpoch();
+
 					const fresh =
 						!isThreadSpace(ref) &&
 						epoch !== undefined &&
 						confirmedEpoch === epoch &&
 						untrack(confirmed);
+
 					return fresh ? Promise.resolve() : refresh();
 				},
 				catchUp: () =>
@@ -3441,17 +4293,21 @@ export const createDataStore = (
 							),
 				evict: () => {
 					if (untrack(pending).length > 0) return;
+
 					const held = untrack(gap);
 					const window = held ? held.latest : untrack(storedMessages);
 					const epoch = currentEpoch();
+
 					if (untrack(ready) && window.length > 0) {
 						const kept = window.slice(-TAIL_PER_CHANNEL);
+
 						const continuous =
 							!isThreadSpace(ref) &&
 							epoch !== undefined &&
 							confirmedEpoch === epoch &&
 							provisionalFrom === undefined &&
 							untrack(confirmed);
+
 						tails.put(ref, {
 							messages: kept,
 							cursor:
@@ -3466,9 +4322,11 @@ export const createDataStore = (
 							...(continuous ? { epoch } : {}),
 						});
 					}
+
 					confirmedEpoch = undefined;
 					provisionalFrom = undefined;
 					predecessor = undefined;
+
 					batch(() => {
 						setGap(undefined);
 						setMessageList([]);
@@ -3479,33 +4337,49 @@ export const createDataStore = (
 					});
 				},
 			});
+
 			if (painted !== "continuous") openFeed();
+
 			return data;
 		};
 
 		const tailStart = (ref: SpaceRef, message: MessageView) => {
 			const anchor = summaryAnchors.get(ref);
+
 			summaryAnchors.delete(ref);
+
 			const epoch = currentEpoch();
-			if (!anchor || epoch === undefined || anchor.epoch !== epoch)
+
+			if (!anchor || epoch === undefined || anchor.epoch !== epoch) {
 				return undefined;
+			}
+
 			return message.rkey > anchor.rkey
 				? { epoch, after: anchor.rkey }
 				: undefined;
 		};
+
 		const feedTail = (event: Extract<LiveEvent, { $type: "messageEvent" }>) => {
 			const ref = event.channel;
+
 			if (event.event === "delete") {
 				const rkey = event.rkey ?? event.message?.rkey;
+
 				if (rkey) tails.remove(ref, rkey);
+
 				return;
 			}
+
 			const message = event.message;
+
 			if (!message) return;
+
 			if (event.event === "update") {
 				tails.update(ref, message);
+
 				return;
 			}
+
 			tails.append(
 				ref,
 				message,
@@ -3515,37 +4389,46 @@ export const createDataStore = (
 
 		const feedNotifiedMessage = (view: NotificationView) => {
 			const message = view.message;
+
 			if (!message) return;
+
 			const ref = (view.thread ?? view.channel) as SpaceRef;
-			const known = (list: readonly MessageView[] | undefined) =>
-				!!list?.some((entry) => entry.rkey === message.rkey);
+
+			const known = (list: readonly MessageView[] | undefined) => {
+				return !!list?.some((entry) => entry.rkey === message.rkey);
+			};
+
 			if (known(untrack(() => channels.get(ref)?.messages()))) return;
 			if (known(tails.peek(ref)?.messages)) return;
+
 			const event = {
 				$type: "messageEvent",
 				event: "create",
 				channel: ref,
 				message,
 			} as const;
+
 			if (!messageListeners.get(ref)?.(event)) feedTail(event);
+
 			refetchNotified(ref, message.rkey);
 		};
 
 		const notifiedCopies = new Map<string, ReturnType<typeof setTimeout>>();
+
 		onCleanup(() => {
 			for (const timer of notifiedCopies.values()) clearTimeout(timer);
+
 			notifiedCopies.clear();
 		});
 
-		const notifiedKey = (ref: SpaceRef, rkey: string) => `${ref} ${rkey}`;
-
 		const refetchNotified = (ref: SpaceRef, rkey: string) => {
-			const key = notifiedKey(ref, rkey);
+			const key = messageKey(ref, rkey);
 
 			clearTimeout(notifiedCopies.get(key));
 
 			const timer = setTimeout(() => {
 				if (notifiedCopies.get(key) !== timer) return;
+
 				void source
 					.listMessages({
 						channel: ref,
@@ -3555,13 +4438,16 @@ export const createDataStore = (
 					.then(
 						(page) => {
 							const message = page.items.find((entry) => entry.rkey === rkey);
+
 							if (!message || notifiedCopies.get(key) !== timer) return;
+
 							const event = {
 								$type: "messageEvent",
 								event: "update",
 								channel: ref,
 								message,
 							} as const;
+
 							if (!messageListeners.get(ref)?.(event)) feedTail(event);
 						},
 						(thrown: unknown) => {
@@ -3582,7 +4468,8 @@ export const createDataStore = (
 
 		const forgetNotified = (ref: SpaceRef, rkey: string | undefined) => {
 			if (!rkey) return;
-			const key = notifiedKey(ref, rkey);
+
+			const key = messageKey(ref, rkey);
 
 			clearTimeout(notifiedCopies.get(key));
 			notifiedCopies.delete(key);
@@ -3592,13 +4479,16 @@ export const createDataStore = (
 			switch (event.$type) {
 				case "messageEvent": {
 					forgetNotified(event.channel, event.message?.rkey ?? event.rkey);
+
 					if (event.event === "create" && event.message) {
 						markUnread(event.message);
 						typingStops.get(event.channel)?.(event.message.author.did);
 						putSummary(summarizeMessage(event.message));
 					}
+
 					if (event.event === "update" && event.message) {
 						const current = lastMessages[event.channel];
+
 						if (
 							current?.rkey === event.message.rkey &&
 							!isFutureDated(event.message)
@@ -3606,37 +4496,49 @@ export const createDataStore = (
 							summaries.put(event.channel, summarizeMessage(event.message));
 						}
 					}
+
 					if (event.event === "delete") {
 						const rkey = event.rkey ?? event.message?.rkey;
 						const current = lastMessages[event.channel];
+
 						if (current && current.rkey === rkey) {
 							void loadSummaries(communityOfRef(event.channel), event.channel);
 						}
+
 						if (rkey) notifications.dropMessage(event.channel, rkey);
 					}
+
 					if (!messageListeners.get(event.channel)?.(event)) feedTail(event);
+
 					return;
 				}
 				case "messagesMovedEvent": {
 					const current = lastMessages[event.space];
+
 					if (current && event.rkeys.includes(current.rkey)) {
 						void loadSummaries(communityOfRef(event.space), event.space);
 					}
+
 					for (const rkey of event.rkeys) {
 						forgetNotified(event.space, rkey);
+
 						const detached = {
 							$type: "messageEvent",
 							event: "delete",
 							channel: event.space,
 							rkey,
 						} as const;
-						if (!messageListeners.get(event.space)?.(detached))
+
+						if (!messageListeners.get(event.space)?.(detached)) {
 							feedTail(detached);
+						}
 					}
+
 					return;
 				}
 				case "messageLabelEvent":
 					messageListeners.get(event.space)?.(event);
+
 					return;
 				case "reactionEvent":
 					if (
@@ -3644,9 +4546,11 @@ export const createDataStore = (
 						ownReactionOps.has(
 							reactionKeyOf(event.channel, event.target.rkey, event.emoji),
 						)
-					)
+					) {
 						return;
-					if (!messageListeners.get(event.channel)?.(event))
+					}
+
+					if (!messageListeners.get(event.channel)?.(event)) {
 						tails.react(event.channel, {
 							rkey: event.target.rkey,
 							author: event.target.did,
@@ -3656,29 +4560,39 @@ export const createDataStore = (
 							add: event.event === "create",
 							viewer: viewer.did,
 						});
+					}
+
 					return;
 				case "typingEvent":
 					typingListeners.get(event.channel)?.(event.did);
+
 					return;
 				case "presenceEvent":
 					seededPresence.delete(event.did);
 					presences.put(event.did, event.presence);
+
 					if (!event.presence.voice) setSpeaking(event.did, false);
+
 					return;
 				case "voiceActivityEvent":
 					setSpeaking(event.did, event.speaking);
+
 					return;
 				case "voiceStateEvent":
 					applyVoiceState(event.did, event.channel, event.voice);
+
 					return;
 				case "viewerEvent":
 					applyViewer(event.profile);
+
 					return;
 				case "seenEvent":
 					if (event.channel) markThreadSeen(event.channel);
+
 					return;
 				case "notificationEvent":
 					feedNotifiedMessage(event.notification);
+
 					return;
 			}
 		});
@@ -3691,19 +4605,25 @@ export const createDataStore = (
 			presences.update(did, (current) => {
 				if (voice) return { onlineState: "online", ...current, voice };
 				if (current?.voice?.channel !== channel) return current;
+
 				const { voice: _left, ...rest } = current;
+
 				return rest;
 			});
 		};
 
 		const applyViewer = (next: ProfileView) => {
 			const { presence: nextPresence, ...profile } = next;
+
 			setViewer(reconcile({ ...profile, presence: viewer.presence }));
+
 			const known = untrack(() => presence[next.did]);
+
 			if (nextPresence && (!known || seededPresence.has(next.did))) {
 				seededPresence.delete(next.did);
 				presences.put(next.did, nextPresence);
 			}
+
 			for (const load of memberLoads.values()) {
 				load.update((list) =>
 					list.map((member) =>
@@ -3727,6 +4647,7 @@ export const createDataStore = (
 			onProgress: (fraction: number) => void,
 		) => {
 			if (!file) return file;
+
 			return source.uploadBlob(file, { onProgress, destination: "repo" });
 		};
 
@@ -3735,17 +4656,22 @@ export const createDataStore = (
 			options: { onProgress?: (progress: ProfileSaveProgress) => void } = {},
 		) => {
 			const progress: ProfileSaveProgress = {};
-			const report =
-				(part: keyof ProfileSaveProgress) => (fraction: number) => {
+
+			const report = (part: keyof ProfileSaveProgress) => {
+				return (fraction: number) => {
 					progress[part] = fraction;
 					options.onProgress?.({ ...progress });
 				};
+			};
+
 			const synced = draft.syncBluesky;
 			const pronouns = draft.pronouns?.trim();
+
 			const [avatar, banner] = await Promise.all([
 				synced ? undefined : uploadImage(draft.avatar, report("avatar")),
 				synced ? undefined : uploadImage(draft.banner, report("banner")),
 			]);
+
 			const next = await source.putProfile({
 				syncBluesky: synced,
 				displayName: synced ? undefined : draft.displayName.trim(),
@@ -3758,28 +4684,36 @@ export const createDataStore = (
 					? { preferredBadge: draft.preferredBadge }
 					: {}),
 			});
+
 			applyViewer(next);
 		};
 
 		const setStatus = async (input: StatusInput) => {
 			const next = await source.setStatus(input);
+
 			presences.put(viewer.did, next);
 		};
 
 		const setVoice = async (voice: VoiceState | undefined) => {
 			const current = presence[viewer.did];
 			const previous = current ? { ...current } : undefined;
+
 			const optimistic: Presence = {
 				...(previous ?? { onlineState: "online" }),
 			};
+
 			if (voice) optimistic.voice = voice;
 			else delete optimistic.voice;
+
 			presences.put(viewer.did, optimistic);
+
 			try {
 				const next = await source.setVoice(voice);
+
 				presences.put(viewer.did, next);
 			} catch (error) {
 				presences.put(viewer.did, previous ?? { onlineState: "online" });
+
 				throw error;
 			}
 		};
@@ -3787,12 +4721,16 @@ export const createDataStore = (
 		const setOnlineState = async (onlineState: Presence["onlineState"]) => {
 			const current = presence[viewer.did];
 			const previous = current ? { ...current } : undefined;
+
 			presences.put(viewer.did, { ...(current ?? {}), onlineState });
+
 			try {
 				const next = await source.setStatus({ onlineState });
+
 				presences.put(viewer.did, next);
 			} catch (error) {
 				if (previous) presences.put(viewer.did, previous);
+
 				throw error;
 			}
 		};
@@ -3807,7 +4745,9 @@ export const createDataStore = (
 			const to = channels.get(input.destination);
 			const removed = from?.detach(rkeys) ?? [];
 			const moving = removed.length > 0 ? removed : input.messages;
+
 			to?.attach(moving);
+
 			try {
 				return await source.moveMessages({
 					source: input.source,
@@ -3821,6 +4761,7 @@ export const createDataStore = (
 			} catch (error) {
 				to?.detach(rkeys);
 				from?.attach(moving);
+
 				throw error;
 			}
 		};
@@ -3836,48 +4777,68 @@ export const createDataStore = (
 		);
 
 		const backfill = createCatchUpQueue();
+
 		onCleanup(backfill.cancel);
+
 		let lastCatchUp = Number.NEGATIVE_INFINITY;
+
 		const catchUp = () => {
 			resumes += 1;
+
 			const now = Date.now();
+
 			if (now - lastCatchUp < CATCH_UP_SPACING_MS) return;
+
 			lastCatchUp = now;
 			backfill.cancel();
+
 			const shown = new Set<SpaceRef>(holds.keys());
 			const current = untrack(viewing);
+
 			if (current) shown.add(current);
+
 			for (const ref of shown) {
 				void feedControls.get(ref)?.refresh();
 				void threadLoads.get(ref)?.refresh();
 			}
+
 			void communities.refresh();
 			void source.preferences.refresh();
 			emojiStore.resume();
+
 			for (const community of spaces.keys()) {
 				void loadUnread(community);
 				void loadSummaries(community);
 				void categoryLoads.get(community)?.refresh();
 				void channelLoads.get(community)?.refresh();
 			}
+
 			void notifications.refresh();
+
 			const queued: CatchUpTask[] = [];
+
 			for (const [ref, control] of [...feedControls].reverse()) {
 				if (!shown.has(ref)) queued.push(control.catchUp);
 			}
+
 			for (const [ref, load] of threadLoads) {
 				if (!shown.has(ref)) queued.push(load.refresh);
 			}
+
 			for (const [community, roles] of roleLoads) {
 				queued.push(() => roles.refresh().then(() => syncViewer(community)));
 			}
+
 			for (const members of memberLoads.values()) queued.push(members.refresh);
+
 			void backfill.run(queued);
 		};
 
 		createEffect(() => {
 			const list = communities.value();
+
 			if (!list) return;
+
 			untrack(() => {
 				for (const entry of list) runWithOwner(owner, () => space(entry));
 			});
@@ -3885,77 +4846,104 @@ export const createDataStore = (
 
 		const bootReady = createMemo(() => {
 			const list = communities.value();
+
 			if (!list) return false;
+
 			for (const entry of list) {
 				runWithOwner(owner, () => space(entry));
+
 				if (!coreReady.get(entry.did)?.()) return false;
 			}
+
 			const ref = viewing();
 			const feed = ref ? channels.get(ref) : undefined;
+
 			return !feed || feed.ready();
 		});
 
 		const [bootCapped, setBootCapped] = createSignal(false);
 		const bootCap = setTimeout(() => setBootCapped(true), BOOT_CAP_MS);
+
 		onCleanup(() => clearTimeout(bootCap));
-		const bootSettled = () => bootReady() || bootCapped();
+
+		const bootSettled = () => {
+			return bootReady() || bootCapped();
+		};
 
 		createEffect(() => {
 			if (!bootSettled()) return;
+
 			const list = communities.value();
+
 			if (!list) return;
+
 			untrack(() => {
 				for (const entry of list) memberStarts.get(entry.did)?.();
 			});
 		});
 
 		const setupWatches = new Set<() => void>();
+
 		onCleanup(() => {
 			for (const stop of [...setupWatches]) stop();
 		});
+
 		const refreshLayout = (community: Did) => {
 			for (const load of [
 				channelLoads.get(community),
 				categoryLoads.get(community),
 			]) {
 				if (!load) continue;
+
 				void (untrack(load.error) ? load.retry() : load.refresh());
 			}
 		};
+
 		const hasTextChannel = (community: Did) => {
 			return (channelLoads.get(community)?.value() ?? []).some(
 				(channel) => !isVoiceChannel(channel),
 			);
 		};
+
 		const whenSpaceReady = (community: CommunityView) => {
 			return new Promise<boolean>((resolve) => {
 				const did = community.did;
+
 				runWithOwner(owner, () => space(community));
+
 				createRoot((disposeWatch) => {
 					let settled = false;
+
 					const settle = (ready: boolean) => {
 						if (settled) return;
+
 						settled = true;
 						resolve(ready);
 					};
+
 					const poll = setInterval(
 						() => refreshLayout(did),
 						options.spaceSetup?.pollMs ?? SPACE_SETUP_POLL_MS,
 					);
+
 					const waited = setTimeout(() => {
 						log.warn("space setup is slow", { code: "Timeout" });
 						settle(false);
 					}, options.spaceSetup?.waitMs ?? SPACE_SETUP_WAIT_MS);
+
 					const abandoned = setTimeout(() => {
 						log.warn("space setup gave up", { code: "Timeout" });
 						stop();
 					}, SPACE_SETUP_GIVE_UP_MS);
+
 					const unsubscribe = source.subscribe((event) => {
 						if (event.$type !== "communityProgressEvent") return;
+
 						if (event.community === did && event.step === "done") {
 							refreshLayout(did);
 						}
 					});
+
 					const stop = () => {
 						clearInterval(poll);
 						clearTimeout(waited);
@@ -3965,9 +4953,12 @@ export const createDataStore = (
 						settle(false);
 						disposeWatch();
 					};
+
 					setupWatches.add(stop);
+
 					createEffect(() => {
 						if (!coreReady.get(did)?.() || !hasTextChannel(did)) return;
+
 						settle(true);
 						queueMicrotask(stop);
 					});
@@ -3976,18 +4967,23 @@ export const createDataStore = (
 		};
 
 		const accessStore = createAccessStore({ source, memberLoads });
+
 		const legacy = createLegacyCommunities({
 			source,
 			onMigrated: () => communities.refresh(),
 		});
+
 		onCleanup(legacy.dispose);
+
 		const store = {
 			legacy,
 			access: {
 				...accessStore,
 				join: async (community: Did, invitation?: string) => {
 					const result = await accessStore.join(community, invitation);
+
 					if (result.status === "joined") await communities.refresh();
+
 					return result;
 				},
 			},
@@ -4036,6 +5032,7 @@ export const createDataStore = (
 				const message = untrack(() =>
 					channels.get(input.from)?.messages(),
 				)?.find((entry) => entry.rkey === input.rkey);
+
 				const issued = outbox.enqueue({
 					t: "forward",
 					from: input.from,
@@ -4046,6 +5043,7 @@ export const createDataStore = (
 					forwardRkey: nextTid(),
 					...(message ? { message } : {}),
 				});
+
 				return issued.settled;
 			},
 			outbox: {
@@ -4055,11 +5053,13 @@ export const createDataStore = (
 			},
 			onWriteFailed: (listener: (failure: WriteFailure) => void) => {
 				writeFailureListeners.add(listener);
+
 				return () => writeFailureListeners.delete(listener);
 			},
 			viewing,
 			setViewing: (ref?: SpaceRef) => {
 				if (ref) threadOpenedAt.put(ref, clock());
+
 				setViewing(ref);
 			},
 			holdChannel,
@@ -4090,8 +5090,10 @@ export const createDataStore = (
 			catchUp,
 			pauseCatchUp: backfill.cancel,
 			dispose: () => {
-				for (const { timer } of ownReactionOps.values())
+				for (const { timer } of ownReactionOps.values()) {
 					if (timer) clearTimeout(timer);
+				}
+
 				ownReactionOps.clear();
 				tails.clear();
 				summaryAnchors.clear();
@@ -4099,21 +5101,27 @@ export const createDataStore = (
 				dispose();
 			},
 		};
+
 		connectVoice(store);
+
 		return store;
 	});
+};
 
 export type DataStore = ReturnType<typeof createDataStore>;
 
 export const DataContext = createContext<DataStore>();
 
-const muteSubjectOf = (ref: SpaceRef): MuteSubject =>
-	isThreadSpace(ref)
+const muteSubjectOf = (ref: SpaceRef): MuteSubject => {
+	return isThreadSpace(ref)
 		? { kind: "thread", thread: ref }
 		: { kind: "channel", channel: ref };
+};
 
 export const useData = () => {
 	const store = useContext(DataContext);
+
 	if (!store) throw new Error("useData needs a DataContext provider");
+
 	return store;
 };

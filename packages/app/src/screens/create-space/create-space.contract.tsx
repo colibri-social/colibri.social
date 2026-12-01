@@ -41,11 +41,15 @@ export type CreateSpaceArgs = Record<string, string>;
 const createPreview = () => {
 	const [file, setFile] = createSignal<File>();
 	const [src, setSrc] = createSignal<string>();
+
 	const release = () => {
 		const current = src();
+
 		if (current?.startsWith("blob:")) URL.revokeObjectURL(current);
 	};
+
 	onCleanup(release);
+
 	return {
 		file,
 		src,
@@ -64,6 +68,9 @@ export const CREATE_SPACE_COPY = {
 } as const;
 
 const log = createLogger("create-space");
+
+const SIGNED_IN_ACCOUNT_ERROR =
+	"That's the account you're signed in with. Use an account made for just this Space, or a brand account.";
 
 const readyCopy = (name: string) => {
 	return `${name} is ready`;
@@ -94,30 +101,57 @@ export const createSpace = defineContract({
 		const [created, setCreated] = createSignal(false);
 		const picture = createPreview();
 		let waiting: AbortController | undefined;
+
 		onCleanup(() => waiting?.abort());
 
-		const trimmedName = () => name().trim();
-		const trimmedAccount = () => account().trim().replace(/^@/, "");
-		const nameError = () =>
-			name().length > 0 && trimmedName().length === 0
+		const trimmedName = () => {
+			return name().trim();
+		};
+
+		const trimmedAccount = () => {
+			return account().trim().replace(/^@/, "");
+		};
+
+		const isSignedInAccount = () => {
+			const entered = trimmedAccount().toLowerCase();
+
+			return (
+				entered === data.viewer.did ||
+				entered === data.viewer.handle.toLowerCase()
+			);
+		};
+
+		const nameError = () => {
+			return name().length > 0 && trimmedName().length === 0
 				? "Enter a name for your Space."
 				: trimmedName().length > COMMUNITY_NAME_MAX
 					? `Use ${COMMUNITY_NAME_MAX} characters or fewer.`
 					: undefined;
-		const canCreate = () =>
-			trimmedName().length > 0 && !nameError() && !creating();
-		const settingUp = () => !!setupStep() || !!setupError();
+		};
+
+		const canCreate = () => {
+			return trimmedName().length > 0 && !nameError() && !creating();
+		};
+
+		const settingUp = () => {
+			return !!setupStep() || !!setupError();
+		};
 
 		const pickIcon = (file: File) => {
 			setImageError(undefined);
+
 			if (file.type === "image/gif") {
 				if (file.size > PROFILE_AVATAR_MAX_BYTES) {
 					setImageError("This image is too large. Pick one under 1 MB.");
+
 					return;
 				}
+
 				picture.set(file);
+
 				return;
 			}
+
 			setCropping(file);
 			setCropOpen(true);
 		};
@@ -125,16 +159,23 @@ export const createSpace = defineContract({
 		const applyIconCrop = (file: File) => {
 			if (file.size > PROFILE_AVATAR_MAX_BYTES) {
 				setImageError("This image is still too large after cropping.");
+
 				return;
 			}
+
 			picture.set(file);
 		};
 
-		const depth = () =>
-			stack.mounted().findIndex((layer) => layer.kind === "createSpace") + 1;
+		const depth = () => {
+			return (
+				stack.mounted().findIndex((layer) => layer.kind === "createSpace") + 1
+			);
+		};
+
 		const locked = () => {
 			return preparing() || (creating() && !setupStep());
 		};
+
 		onCleanup(
 			stack.setPopGuard({
 				get depth() {
@@ -144,6 +185,7 @@ export const createSpace = defineContract({
 				onBlocked: () => {},
 			}),
 		);
+
 		useUnsavedChanges({
 			depth,
 			dirty: () =>
@@ -155,6 +197,7 @@ export const createSpace = defineContract({
 
 		const close = () => {
 			if (locked()) return;
+
 			waiting?.abort();
 			stack.pop();
 		};
@@ -175,16 +218,21 @@ export const createSpace = defineContract({
 
 		const openSpace = (community: CommunityView) => {
 			const space = data.space(community);
+
 			const channel = topmostTextChannel(
 				space.channels.value() ?? [],
 				space.categories.value(),
 			);
+
 			stack.setRoot(
 				{ tab: "spaces", space: spaceKey(community) },
 				{ force: true },
 			);
+
 			stack.popTo(0);
+
 			if (!channel) return;
+
 			stack.push({
 				kind: "chat",
 				channelType: channel.type,
@@ -195,20 +243,26 @@ export const createSpace = defineContract({
 
 		const finish = async (result: CreateSpaceResult) => {
 			setPreparing(true);
+
 			const ready = await data.whenSpaceReady(result.community);
+
 			batch(() => {
 				setCreated(true);
 				setPreparing(false);
 				setCreating(false);
 			});
+
 			if (result.imagesFailed) toast.info(IMAGES_NOT_SAVED);
+
 			if (ready) toast.success(readyCopy(result.community.name));
 			else toast.info(settingUpCopy(result.community.name));
+
 			openSpace(result.community);
 		};
 
 		const createOnColibri = async () => {
 			setCreating(true);
+
 			try {
 				await finish(
 					await data.directory.create({
@@ -220,6 +274,7 @@ export const createSpace = defineContract({
 				log.warn("create failed", {
 					code: classifyThrown(error, { method: "community.create" }).code,
 				});
+
 				toast.error(
 					error instanceof Error && error.message
 						? error.message
@@ -233,19 +288,33 @@ export const createSpace = defineContract({
 		const createOnOwnAccount = async () => {
 			if (!trimmedAccount()) {
 				setAccountError("Enter the account you want to use.");
+
 				return;
 			}
+
+			if (isSignedInAccount()) {
+				setAccountError(SIGNED_IN_ACCOUNT_ERROR);
+
+				return;
+			}
+
 			setAccountError(undefined);
 			setCreating(true);
+
 			const tab = prepareExternalTab(openExternalUrl, isNativeShell());
+
 			waiting?.abort();
+
 			const controller = new AbortController();
+
 			waiting = controller;
+
 			batch(() => {
 				setSetupError(undefined);
 				setSignedInAs(undefined);
 				setSetupStep("signIn");
 			});
+
 			try {
 				const result = await data.directory.create({
 					name: trimmedName(),
@@ -260,21 +329,34 @@ export const createSpace = defineContract({
 						onSignedIn: () => setSetupStep("creating"),
 					},
 				});
+
 				if (controller.signal.aborted) return;
+
 				setSetupStep("done");
 				await finish(result);
 			} catch (error) {
 				if (controller.signal.aborted) return;
-				log.warn("create on own account failed", {
-					code: classifyThrown(error, { method: "community.adopt" }).code,
-				});
+
+				const { code } = classifyThrown(error, { method: "community.adopt" });
+
+				log.warn("create on own account failed", { code });
 				tab.close();
+
+				if (code === "HostIsSignedInAccount") {
+					backToForm();
+					setAccountError(SIGNED_IN_ACCOUNT_ERROR);
+
+					return;
+				}
+
 				if (error instanceof HostSignInError) {
 					setSetupStep(undefined);
 					setSetupError(error.failure);
 					setSignedInAs(error.signedInAs);
+
 					return;
 				}
+
 				backToForm();
 				toast.error(describeError(error).title);
 			} finally {
@@ -284,10 +366,13 @@ export const createSpace = defineContract({
 
 		const create = async () => {
 			if (!canCreate()) return;
+
 			if (hosting() === "own") {
 				await createOnOwnAccount();
+
 				return;
 			}
+
 			await createOnColibri();
 		};
 
@@ -320,6 +405,7 @@ export const createSpace = defineContract({
 			trimmedAccount,
 			reopenSignIn: () => {
 				const url = signInUrl();
+
 				if (url) openExternalUrl(url);
 			},
 			backToForm,

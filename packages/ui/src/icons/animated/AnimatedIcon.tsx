@@ -63,13 +63,16 @@ export const AnimatedIcon = (
 		"class",
 		"children",
 	]);
+
 	let svg: SVGSVGElement | undefined;
 
 	const runOnce = async (attribute: string, value: string) => {
 		if (!svg || prefersReducedMotion()) return;
+
 		svg.removeAttribute(attribute);
 		void svg.getBoundingClientRect();
 		svg.setAttribute(attribute, value);
+
 		const running = svg
 			.getAnimations({ subtree: true })
 			.filter(
@@ -78,33 +81,45 @@ export const AnimatedIcon = (
 					(animation.effect as KeyframeEffect | null)?.getTiming()
 						.iterations !== Number.POSITIVE_INFINITY,
 			);
+
 		await Promise.allSettled(running.map((animation) => animation.finished));
+
 		if (svg.getAttribute(attribute) === value) svg.removeAttribute(attribute);
 	};
 
 	onMount(() => {
 		const host = svg?.closest<HTMLElement>("[data-icon-host]") ?? svg;
+
 		if (!host) return;
-		const pressOnly = () => local.trigger === "press";
+
+		const pressOnly = () => {
+			return local.trigger === "press";
+		};
+
 		const onEnter = (event: PointerEvent) => {
 			if (event.pointerType === "mouse" && !pressOnly()) {
 				void runOnce("data-hover", "");
 			}
 		};
+
 		const onDown = (event: PointerEvent) => {
 			if (event.pointerType !== "mouse" || pressOnly()) {
 				void runOnce("data-hover", "");
 			}
 		};
+
 		host.addEventListener("pointerenter", onEnter as EventListener);
 		host.addEventListener("pointerdown", onDown as EventListener);
+
 		onCleanup(() => {
 			host.removeEventListener("pointerenter", onEnter as EventListener);
 			host.removeEventListener("pointerdown", onDown as EventListener);
 		});
 	});
 
-	const play = (effect = "default") => runOnce("data-attention", effect);
+	const play = (effect = "default") => {
+		return runOnce("data-attention", effect);
+	};
 
 	let stopLoop: (() => void) | undefined;
 
@@ -113,14 +128,20 @@ export const AnimatedIcon = (
 			() => !!local.loop,
 			(looping) => {
 				const element = svg;
+
 				if (!element) return;
+
 				stopLoop?.();
 				stopLoop = undefined;
+
 				if (looping) {
 					element.setAttribute("data-loop", "");
+
 					return;
 				}
+
 				if (!element.hasAttribute("data-loop")) return;
+
 				const loops = element
 					.getAnimations({ subtree: true })
 					.filter(
@@ -128,23 +149,31 @@ export const AnimatedIcon = (
 							(animation.effect as KeyframeEffect | null)?.getTiming()
 								.iterations === Number.POSITIVE_INFINITY,
 					);
+
 				if (loops.length === 0 || prefersReducedMotion()) {
 					element.removeAttribute("data-loop");
+
 					return;
 				}
+
 				let cancelled = false;
+
 				for (const animation of loops) {
 					const effect = animation.effect as KeyframeEffect;
 					const iteration = effect.getComputedTiming().currentIteration ?? 0;
+
 					effect.updateTiming({ iterations: iteration + 1 });
 				}
+
 				void Promise.allSettled(
 					loops.map((animation) => animation.finished),
 				).then(() => {
 					if (!cancelled) element.removeAttribute("data-loop");
 				});
+
 				stopLoop = () => {
 					cancelled = true;
+
 					for (const animation of loops) {
 						(animation.effect as KeyframeEffect).updateTiming({
 							iterations: Number.POSITIVE_INFINITY,
@@ -189,33 +218,37 @@ export type PartProps = {
 	children: JSX.Element;
 };
 
-const partAttributes = (props: Omit<PartProps, "children">) => ({
-	"data-part": props.name ?? "",
-	"data-hover-fx": props.hover,
-	"data-attention-fx": props.attention,
-	"data-loop-fx": props.loop,
-	style: {
-		...(props.origin ? { "transform-origin": props.origin } : {}),
-		...(props.vars ?? {}),
-	},
-});
+const partAttributes = (props: Omit<PartProps, "children">) => {
+	return {
+		"data-part": props.name ?? "",
+		"data-hover-fx": props.hover,
+		"data-attention-fx": props.attention,
+		"data-loop-fx": props.loop,
+		style: {
+			...(props.origin ? { "transform-origin": props.origin } : {}),
+			...(props.vars ?? {}),
+		},
+	};
+};
 
-export const Part = (props: PartProps) => (
-	<g {...partAttributes(props)}>{props.children}</g>
-);
+export const Part = (props: PartProps) => {
+	return <g {...partAttributes(props)}>{props.children}</g>;
+};
 
 export const SolarShape = (
 	props: Omit<PartProps, "children"> & { path: SolarPath; mask?: string },
-) => (
-	<path
-		{...partAttributes(props)}
-		d={props.path.d}
-		fill="currentColor"
-		fill-rule={props.path.evenOdd ? "evenodd" : undefined}
-		clip-rule={props.path.evenOdd ? "evenodd" : undefined}
-		mask={props.mask}
-	/>
-);
+) => {
+	return (
+		<path
+			{...partAttributes(props)}
+			d={props.path.d}
+			fill="currentColor"
+			fill-rule={props.path.evenOdd ? "evenodd" : undefined}
+			clip-rule={props.path.evenOdd ? "evenodd" : undefined}
+			mask={props.mask}
+		/>
+	);
+};
 
 export const LinearShape = (
 	props: Omit<PartProps, "children"> & {
@@ -223,18 +256,20 @@ export const LinearShape = (
 		strokeWidth?: number;
 		linecap?: "round" | "butt" | "square";
 	},
-) => (
-	<path
-		{...partAttributes(props)}
-		d={props.d}
-		fill="none"
-		stroke="currentColor"
-		stroke-width={props.strokeWidth ?? 1.5}
-		stroke-linecap={props.linecap ?? "round"}
-		stroke-linejoin="round"
-		pathLength="1"
-	/>
-);
+) => {
+	return (
+		<path
+			{...partAttributes(props)}
+			d={props.d}
+			fill="none"
+			stroke="currentColor"
+			stroke-width={props.strokeWidth ?? 1.5}
+			stroke-linecap={props.linecap ?? "round"}
+			stroke-linejoin="round"
+			pathLength="1"
+		/>
+	);
+};
 
 export const SLASH_PATH = "M21 3.31L3.75 20.56";
 
@@ -244,7 +279,10 @@ export const Slashed = (props: {
 	children: JSX.Element;
 }) => {
 	const maskId = `slash-${createUniqueId()}`;
-	const slashPath = () => props.path ?? SLASH_PATH;
+
+	const slashPath = () => {
+		return props.path ?? SLASH_PATH;
+	};
 
 	return (
 		<g data-slashed={props.on ? "on" : "off"}>
@@ -283,25 +321,29 @@ export const Swap = (props: {
 	showSecond: boolean;
 	first: JSX.Element;
 	second: JSX.Element;
-}) => (
-	<g data-swap={props.showSecond ? "second" : "first"}>
-		<g data-swap-first="">{props.first}</g>
-		<g data-swap-second="">{props.second}</g>
-	</g>
-);
+}) => {
+	return (
+		<g data-swap={props.showSecond ? "second" : "first"}>
+			<g data-swap-first="">{props.first}</g>
+			<g data-swap-second="">{props.second}</g>
+		</g>
+	);
+};
 
 export const Turn = (props: {
 	angle: number;
 	origin?: string;
 	children: JSX.Element;
-}) => (
-	<g
-		data-turn=""
-		style={{
-			transform: `rotate(${props.angle}deg)`,
-			"transform-origin": props.origin ?? "12px 12px",
-		}}
-	>
-		{props.children}
-	</g>
-);
+}) => {
+	return (
+		<g
+			data-turn=""
+			style={{
+				transform: `rotate(${props.angle}deg)`,
+				"transform-origin": props.origin ?? "12px 12px",
+			}}
+		>
+			{props.children}
+		</g>
+	);
+};

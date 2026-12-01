@@ -70,6 +70,7 @@ let counter = 0;
 
 const nextId = () => {
 	counter += 1;
+
 	return `toast-${counter}`;
 };
 
@@ -78,14 +79,19 @@ const durationFor = (
 	options: { duration?: number; action?: ToastAction },
 ) => {
 	if (options.duration !== undefined) return options.duration;
+
 	const base = TOAST_DURATIONS[type];
-	if (options.action && Number.isFinite(base))
+
+	if (options.action && Number.isFinite(base)) {
 		return Math.max(base, TOAST_ACTION_MIN_DURATION);
+	}
+
 	return base;
 };
 
-const announcementFor = (title: string, description?: string) =>
-	description ? `${title}. ${description}` : title;
+const announcementFor = (title: string, description?: string) => {
+	return description ? `${title}. ${description}` : title;
+};
 
 type ToastInput = {
 	type: ToastType;
@@ -101,6 +107,7 @@ type ToastInput = {
 
 const upsert = (id: ToastId | undefined, input: ToastInput): ToastId => {
 	const key = id ?? nextId();
+
 	const fields = {
 		type: input.type,
 		title: input.title,
@@ -112,15 +119,20 @@ const upsert = (id: ToastId | undefined, input: ToastInput): ToastId => {
 		onDismiss: input.onDismiss,
 		onAutoClose: input.onAutoClose,
 	};
+
 	setState(
 		produce((draft) => {
 			const index = draft.toasts.findIndex((toast) => toast.id === key);
 			const existing = index >= 0 ? draft.toasts[index] : undefined;
+
 			if (existing && !existing.dismissed) {
 				Object.assign(existing, fields, { version: existing.version + 1 });
+
 				return;
 			}
+
 			if (existing) draft.toasts.splice(index, 1);
+
 			draft.toasts.push({
 				id: key,
 				...fields,
@@ -130,27 +142,31 @@ const upsert = (id: ToastId | undefined, input: ToastInput): ToastId => {
 			});
 		}),
 	);
+
 	return key;
 };
 
-const create =
-	(type: ToastType) =>
-	(title: string, options: ToastOptions = {}): ToastId =>
+const create = (type: ToastType) => {
+	return (title: string, options: ToastOptions = {}): ToastId =>
 		upsert(options.id, { ...options, type, title });
+};
 
 const dismiss = (id?: ToastId, swiped = false) => {
 	const dismissed: ToastRecord[] = [];
+
 	setState(
 		produce((draft) => {
 			for (const toast of draft.toasts) {
 				if (toast.dismissed) continue;
 				if (id !== undefined && toast.id !== id) continue;
+
 				toast.dismissed = true;
 				toast.swiped = swiped;
 				dismissed.push(toast);
 			}
 		}),
 	);
+
 	for (const toast of dismissed) toast.onDismiss?.(toast.id);
 };
 
@@ -172,7 +188,9 @@ const promise = <T>(
 		title: messages.loading,
 		description: messages.description,
 	});
+
 	const run = typeof pending === "function" ? pending() : pending;
+
 	run.then(
 		(value) => {
 			upsert(id, {
@@ -195,19 +213,21 @@ const promise = <T>(
 			});
 		},
 	);
+
 	return id;
 };
 
 const custom = (
 	render: (id: ToastId) => JSX.Element,
 	options: CustomToastOptions = {},
-): ToastId =>
-	upsert(options.id, {
+): ToastId => {
+	return upsert(options.id, {
 		...options,
 		type: "default",
 		title: options.announce ?? "",
 		custom: render,
 	});
+};
 
 export const removeToast = (id: ToastId) => {
 	setState("toasts", (toasts) =>

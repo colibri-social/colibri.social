@@ -62,7 +62,9 @@ import type { Navigator } from "./stack";
 const MESSAGE_TOAST_ID = "message-notification";
 const MESSAGE_TOAST_DURATION = 5000;
 
-const communityOfRef = (ref: string) => spaceAuthority(ref) ?? "";
+const communityOfRef = (ref: string) => {
+	return spaceAuthority(ref) ?? "";
+};
 
 export const NotificationHost = (props: {
 	stack: NotificationStack & Pick<Navigator, "root" | "mounted">;
@@ -78,7 +80,11 @@ export const NotificationHost = (props: {
 	const device = props.device ?? deviceNotifications();
 	const notifier = props.notifier ?? osNotifier;
 	const play = props.play ?? createNotificationSoundPlayer();
-	const push = () => props.push ?? currentPush();
+
+	const push = () => {
+		return props.push ?? currentPush();
+	};
+
 	const liveStatus = useLiveStatus();
 	const handled = new Set<string>();
 	const rendered = createRenderedMessages();
@@ -97,19 +103,28 @@ export const NotificationHost = (props: {
 	const openLayers = () => {
 		return props.stack.mounted().slice(0, props.stack.depth());
 	};
-	const settingsOpen = () =>
-		props.stack.root().tab === "settings" ||
-		openLayers().some(
-			(layer) => layer.kind === "settings" || layer.kind === "admin",
+
+	const settingsOpen = () => {
+		return (
+			props.stack.root().tab === "settings" ||
+			openLayers().some(
+				(layer) => layer.kind === "settings" || layer.kind === "admin",
+			)
 		);
-	const inboxOpen = () =>
-		props.stack.root().tab === "inbox" ||
-		openLayers().some((layer) => layer.kind === "inbox");
+	};
+
+	const inboxOpen = () => {
+		return (
+			props.stack.root().tab === "inbox" ||
+			openLayers().some((layer) => layer.kind === "inbox")
+		);
+	};
 
 	const content = (view: NotificationView) => {
 		const described = describeNotification(data, view);
 		const root = props.stack.root();
 		const sameSpace = root.tab === "spaces" && root.space === view.community;
+
 		return {
 			...described,
 			spaceName: sameSpace ? undefined : described.spaceName,
@@ -118,15 +133,18 @@ export const NotificationHost = (props: {
 
 	const open = (view: NotificationView) => {
 		if (settingsOpen()) return;
+
 		void data.notifications.markRead([view.id]).catch(() => {});
 		openNotificationTarget(props.stack, data.jumps.request, view, desktop);
 	};
 
 	const showToast = (view: NotificationView) => {
 		setShown(view);
+
 		toast.custom(
 			(id) => {
 				const current = createMemo(() => content(view));
+
 				return (
 					<MessageToast
 						authorName={current().authorName}
@@ -155,6 +173,7 @@ export const NotificationHost = (props: {
 
 	const showOs = (view: NotificationView) => {
 		const described = describeNotification(data, view);
+
 		void notifier().then((target) =>
 			target.show({
 				title: described.authorName,
@@ -173,21 +192,31 @@ export const NotificationHost = (props: {
 		void notifier().then((current) =>
 			target ? current.dismiss(target) : current.clearAll(),
 		);
+
 		void push()?.dismiss(target);
 	};
 
 	const waiting = new Set<() => void>();
+
 	const markActivated = (activation: OsActivation) => {
-		const matches = (view: NotificationView) =>
-			view.channel === activation.channel &&
-			view.thread === activation.thread &&
-			(!activation.rkey || view.message?.rkey === activation.rkey);
+		const matches = (view: NotificationView) => {
+			return (
+				view.channel === activation.channel &&
+				view.thread === activation.thread &&
+				(!activation.rkey || view.message?.rkey === activation.rkey)
+			);
+		};
+
 		const markMatch = () => {
 			const match = data.notifications.items().find(matches);
+
 			if (match) void data.notifications.markRead([match.id]).catch(() => {});
+
 			return !!match;
 		};
+
 		if (markMatch()) return;
+
 		if (activation.rkey) {
 			void data.source
 				.markRead(
@@ -196,13 +225,17 @@ export const NotificationHost = (props: {
 				)
 				.catch(() => {});
 		}
+
 		if (data.notifications.status() !== "loading") return;
+
 		createRoot((dispose) => {
 			const stop = () => {
 				waiting.delete(stop);
 				dispose();
 			};
+
 			waiting.add(stop);
+
 			createEffect(() => {
 				if (markMatch() || data.notifications.status() !== "loading") stop();
 			});
@@ -211,6 +244,7 @@ export const NotificationHost = (props: {
 
 	const activate = (activation: OsActivation) => {
 		markActivated(activation);
+
 		openNotificationTarget(
 			props.stack,
 			data.jumps.request,
@@ -227,6 +261,7 @@ export const NotificationHost = (props: {
 	const markReadFromNotification = async (target: MarkReadTarget) => {
 		await data.source.markRead(target.space as SpaceRef, target.rkey);
 		await data.source.flushReadCursors?.();
+
 		const ids = data.notifications
 			.items()
 			.filter(
@@ -234,6 +269,7 @@ export const NotificationHost = (props: {
 					(view.thread ?? view.channel) === target.space && isUnread(view),
 			)
 			.map((view) => view.id);
+
 		if (ids.length) await data.notifications.markRead(ids);
 	};
 
@@ -242,6 +278,7 @@ export const NotificationHost = (props: {
 	onCleanup(installMarkReadDrain(markReadFromNotification));
 
 	let stopActivation: (() => void) | undefined;
+
 	void notifier().then((current) => {
 		if (!disposed) stopActivation = current.onActivation(activate);
 	});
@@ -250,8 +287,10 @@ export const NotificationHost = (props: {
 		data.source.subscribe((event) => {
 			if (event.$type === "seenEvent") {
 				if (!event.channel) dismissOs(undefined);
+
 				return;
 			}
+
 			if (event.$type === "messageEvent") {
 				if (
 					event.event === "create" &&
@@ -261,13 +300,20 @@ export const NotificationHost = (props: {
 				) {
 					rendered.record(event.channel, event.message.rkey);
 				}
+
 				return;
 			}
+
 			if (event.$type !== "notificationEvent") return;
+
 			const view = event.notification;
+
 			if (handled.has(view.id)) return;
+
 			handled.add(view.id);
+
 			const visible = appVisible();
+
 			const alert = shouldAlertNotification(view, {
 				viewer: data.viewer.did,
 				preferencesLoaded: data.source.preferences.loaded(),
@@ -288,15 +334,23 @@ export const NotificationHost = (props: {
 				voiceChannel: voice.current()?.channel,
 				now: Date.now(),
 			});
+
 			if (!alert) return;
+
 			if (visible) {
 				if (settingsOpen()) return;
+
 				play("ping");
+
 				if (!inboxOpen()) showToast(view);
+
 				return;
 			}
+
 			if (push()?.active()) return;
+
 			play("ping");
+
 			if (device.active()) showOs(view);
 		}),
 	);
@@ -307,6 +361,7 @@ export const NotificationHost = (props: {
 
 	createEffect(() => {
 		const viewing = data.viewing();
+
 		if (viewing && appVisible()) dismissOs(viewing);
 	});
 
@@ -316,6 +371,7 @@ export const NotificationHost = (props: {
 
 	createEffect(() => {
 		const current = shown();
+
 		if (current && data.viewing() === notificationTarget(current)) {
 			toast.dismiss(MESSAGE_TOAST_ID);
 		}
@@ -323,7 +379,9 @@ export const NotificationHost = (props: {
 
 	onCleanup(() => {
 		disposed = true;
+
 		for (const stop of [...waiting]) stop();
+
 		stopActivation?.();
 		push()?.setLive(false);
 		toast.dismiss(MESSAGE_TOAST_ID);

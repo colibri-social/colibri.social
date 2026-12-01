@@ -10,14 +10,17 @@ const LOUNGE =
 
 const until = async (check: () => boolean, timeout = 4000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
 
 const fakeCache = (snapshot: SpaceSnapshot | undefined) => {
 	const offered: ProfileView[] = [];
+
 	const cache = {
 		snapshot: () => snapshot,
 		load: async () => snapshot,
@@ -29,6 +32,7 @@ const fakeCache = (snapshot: SpaceSnapshot | undefined) => {
 		offerPresence: () => {},
 		offerEmoji: () => {},
 	} as unknown as SpaceCache;
+
 	return { cache, offered };
 };
 
@@ -37,27 +41,34 @@ const setup = (
 	presence?: ProfileView["presence"],
 ) => {
 	setLatency(0);
+
 	const source = createMockSource({ live: false });
 	const base = source.viewer();
 	const viewer = presence ? { ...base, presence } : base;
+
 	source.viewer = () => viewer;
+
 	const { cache, offered } = fakeCache(snapshot?.(viewer.did));
 	const store = createRoot(() => createDataStore(source, { spaces: cache }));
+
 	return { source, store, viewer, offered };
 };
 
 describe("viewer presence", () => {
 	it("keeps a live viewer presence when a profile refresh carries an older one", () => {
 		const { source, store, viewer } = setup();
+
 		source.emit({
 			$type: "presenceEvent",
 			did: viewer.did,
 			presence: { onlineState: "online", voice: { channel: LOUNGE } },
 		});
+
 		source.emit({
 			$type: "viewerEvent",
 			profile: { ...viewer, presence: { onlineState: "online" } },
 		});
+
 		expect(store.presenceOf(viewer.did)?.voice?.channel).toBe(LOUNGE);
 	});
 
@@ -69,11 +80,14 @@ describe("viewer presence", () => {
 				[did]: { onlineState: "online", voice: { channel: LOUNGE } },
 			},
 		}));
+
 		expect(store.presenceOf(viewer.did)?.voice?.channel).toBe(LOUNGE);
+
 		source.emit({
 			$type: "viewerEvent",
 			profile: { ...viewer, presence: { onlineState: "online" } },
 		});
+
 		expect(store.presenceOf(viewer.did)?.voice).toBeUndefined();
 	});
 
@@ -82,6 +96,7 @@ describe("viewer presence", () => {
 			onlineState: "online",
 			voice: { channel: LOUNGE },
 		});
+
 		await until(() => offered.length > 0);
 		expect(offered.at(-1)).not.toHaveProperty("presence");
 	});

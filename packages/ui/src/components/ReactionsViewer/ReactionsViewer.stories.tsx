@@ -12,6 +12,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const iphone = { viewport: { defaultViewport: "iphone" } };
@@ -19,40 +20,43 @@ const onRemove = fn();
 const onOpenProfile = fn();
 const onCustomEmojiOpen = fn();
 
-const fixtureReactions = (): ReactionGroup[] => [
-	{
-		emoji: "🔥",
-		count: 4,
-		reactors: [
-			{ id: "lou", name: "Lou", handle: "lou.gg", mine: true },
-			{
-				id: "ana",
-				name: "Ana Lima",
-				handle: "ana.bsky.social",
-				avatarSrc: storyImages.violetIcon(),
-			},
-			{ id: "ben", name: "Ben", handle: "ben.colibri.social" },
-			{ id: "matrix", name: "kai", via: "Matrix" },
-		],
-	},
-	{
-		emoji: "🐦",
-		count: 9,
-		loading: true,
-		reactors: [{ id: "cam", name: "Cam", handle: "cam.dev" }],
-	},
-	{
-		emoji: "tux",
-		name: "tux",
-		src: storyImages.tealIcon(),
-		count: 3,
-		reactors: [{ id: "dee", name: "Dee", handle: "dee.example" }],
-	},
-];
+const fixtureReactions = (): ReactionGroup[] => {
+	return [
+		{
+			emoji: "🔥",
+			count: 4,
+			reactors: [
+				{ id: "lou", name: "Lou", handle: "lou.gg", mine: true },
+				{
+					id: "ana",
+					name: "Ana Lima",
+					handle: "ana.bsky.social",
+					avatarSrc: storyImages.violetIcon(),
+				},
+				{ id: "ben", name: "Ben", handle: "ben.colibri.social" },
+				{ id: "matrix", name: "kai", via: "Matrix" },
+			],
+		},
+		{
+			emoji: "🐦",
+			count: 9,
+			loading: true,
+			reactors: [{ id: "cam", name: "Cam", handle: "cam.dev" }],
+		},
+		{
+			emoji: "tux",
+			name: "tux",
+			src: storyImages.tealIcon(),
+			count: 3,
+			reactors: [{ id: "dee", name: "Dee", handle: "dee.example" }],
+		},
+	];
+};
 
 const Harness = (props: { platform: "mobile" | "desktop" }) => {
 	const [open, setOpen] = createSignal(false);
 	const [active, setActive] = createSignal<string>();
+
 	return (
 		<>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -79,50 +83,69 @@ export const Desktop: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Show reactions" }),
 		);
+
 		const dialog = await screen.findByRole("dialog", { name: "Reactions" });
 		const tabs = within(dialog).getByRole("tablist", { name: "Reactions" });
+
 		await expect(tabs).toHaveAttribute("aria-orientation", "vertical");
+
 		await expect(
 			within(dialog).getByRole("tab", { name: "🔥, 4 reactions" }),
 		).toHaveAttribute("aria-selected", "true");
+
 		await waitFor(() =>
 			expect(within(dialog).getByText("via Matrix")).toBeVisible(),
 		);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Remove your reaction" }),
 		);
+
 		await expect(onRemove).toHaveBeenCalledWith("🔥");
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: /Ana Lima/ }),
 		);
+
 		await expect(onOpenProfile).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "ana" }),
 		);
+
 		await userEvent.click(
 			within(dialog).getByRole("tab", { name: "🐦, 9 reactions" }),
 		);
+
 		const panel = within(dialog).getByRole("tabpanel");
+
 		await expect(panel.querySelector("[data-reactor='cam']")).not.toBeNull();
+
 		await expect(
 			panel.querySelectorAll("[data-reactor-skeletons] > div"),
 		).toHaveLength(6);
+
 		await userEvent.click(
 			within(dialog).getByRole("tab", { name: ":tux:, 3 reactions" }),
 		);
+
 		await expect(within(dialog).getByText("2 more people")).toBeVisible();
 		onCustomEmojiOpen.mockClear();
+
 		const emojiOpen = within(dialog).getByRole("button", { name: ":tux:" });
+
 		await expect(Math.round(emojiOpen.getBoundingClientRect().height)).toBe(44);
 		await userEvent.click(emojiOpen);
+
 		await expect(onCustomEmojiOpen).toHaveBeenCalledWith(
 			expect.objectContaining({ emoji: "tux", name: "tux" }),
 			emojiOpen,
 		);
+
 		await expect(
 			within(dialog)
 				.getByRole("tabpanel")
 				.querySelectorAll("[data-reaction-emoji-open]"),
 		).toHaveLength(1);
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -134,19 +157,26 @@ export const Mobile: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Show reactions" }),
 		);
+
 		const dialog = await screen.findByRole("dialog", { name: "Reactions" });
 		const tabs = within(dialog).getByRole("tablist", { name: "Reactions" });
+
 		await expect(tabs).toHaveAttribute("aria-orientation", "horizontal");
+
 		const row = dialog.querySelector("[data-reactor='ana']") as HTMLElement;
+
 		await expect(row.getBoundingClientRect().height).toBe(56);
+
 		await expect(
 			within(dialog)
 				.getByRole("tabpanel")
 				.querySelector("[data-reaction-emoji-open]"),
 		).toBeNull();
+
 		const remove = within(dialog).getByRole("button", {
 			name: "Remove your reaction",
 		});
+
 		await expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(
 			40,
 		);
@@ -158,7 +188,11 @@ const brokenEmojiRefresh = fn();
 const CustomEmojiHarness = () => {
 	const [open, setOpen] = createSignal(false);
 	const [owl, setOwl] = createSignal("/expired-owl.png");
-	const reactor = (id: string) => [{ id, name: id, handle: `${id}.test` }];
+
+	const reactor = (id: string) => {
+		return [{ id, name: id, handle: `${id}.test` }];
+	};
+
 	return (
 		<>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -201,8 +235,11 @@ const CustomEmojiHarness = () => {
 				]}
 				onEmojiError={async (emoji, src) => {
 					brokenEmojiRefresh(emoji, src);
+
 					if (emoji !== ":owl:") return false;
+
 					setOwl(storyImages.tealIcon());
+
 					return true;
 				}}
 			/>
@@ -215,46 +252,65 @@ export const CustomEmojiPlaceholders: Story = {
 	render: () => <CustomEmojiHarness />,
 	play: async ({ canvasElement }) => {
 		brokenEmojiRefresh.mockClear();
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Show reactions" }),
 		);
+
 		const dialog = await screen.findByRole("dialog", { name: "Reactions" });
 		const tabs = within(dialog).getByRole("tablist", { name: "Reactions" });
-		const glyph = (name: string) =>
-			tabs.querySelector<HTMLElement>(`[data-custom-emoji-image="${name}"]`);
+
+		const glyph = (name: string) => {
+			return tabs.querySelector<HTMLElement>(
+				`[data-custom-emoji-image="${name}"]`,
+			);
+		};
+
 		await waitFor(() =>
 			expect(brokenEmojiRefresh).toHaveBeenCalledWith(
 				":deleted:",
 				"/deleted-emoji.png",
 			),
 		);
+
 		await waitFor(() =>
 			expect(glyph("deleted")).toHaveAttribute("data-custom-emoji-unavailable"),
 		);
+
 		await waitFor(() =>
 			expect(glyph("owl")).not.toHaveAttribute("data-custom-emoji-pending"),
 		);
+
 		await expect(
 			glyph("owl")?.querySelector("img")?.getAttribute("src"),
 		).not.toBe("/expired-owl.png");
+
 		await expect(brokenEmojiRefresh).toHaveBeenCalledWith(
 			":owl:",
 			"/expired-owl.png",
 		);
+
 		await expect(glyph("loading")).toHaveAttribute("data-skeleton");
+
 		await expect(glyph("removed")).toHaveAttribute(
 			"data-custom-emoji-unavailable",
 		);
+
 		await expect(glyph("removed")).not.toHaveAttribute("data-skeleton");
+
 		for (const name of ["owl", "deleted", "loading", "removed"]) {
 			const box = glyph(name)?.getBoundingClientRect();
+
 			await expect(Math.round(box?.width ?? 0)).toBe(20);
 			await expect(Math.round(box?.height ?? 0)).toBe(20);
 		}
+
 		await expect(tabs.textContent).not.toMatch(/:\w+:/);
+
 		await expect(
 			within(dialog).getByRole("tab", { name: ":deleted:, 1 reaction" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(dialog);
 	},
 };
@@ -264,6 +320,7 @@ export const FromReactionBar: Story = {
 		const [open, setOpen] = createSignal(false);
 		const [active, setActive] = createSignal<string>();
 		const groups = fixtureReactions();
+
 		const reactions: Reaction[] = groups
 			.filter((group) => !group.src)
 			.map((group) => ({
@@ -272,6 +329,7 @@ export const FromReactionBar: Story = {
 				mine: group.reactors.some((reactor) => reactor.mine),
 				reactors: group.reactors.map((reactor) => reactor.name),
 			}));
+
 		return (
 			<div class="bg-background p-4">
 				<ReactionBar
@@ -300,7 +358,9 @@ export const FromReactionBar: Story = {
 		const chip = canvasElement.querySelector(
 			"[data-reaction='🐦']",
 		) as HTMLElement;
+
 		const rect = chip.getBoundingClientRect();
+
 		const init = {
 			bubbles: true,
 			pointerType: "touch",
@@ -309,10 +369,13 @@ export const FromReactionBar: Story = {
 			clientX: rect.left + 4,
 			clientY: rect.top + 4,
 		};
+
 		chip.dispatchEvent(new PointerEvent("pointerdown", init));
 		await new Promise((resolve) => setTimeout(resolve, 500));
 		chip.dispatchEvent(new PointerEvent("pointerup", init));
+
 		const dialog = await screen.findByRole("dialog", { name: "Reactions" });
+
 		await waitFor(() =>
 			expect(
 				within(dialog).getByRole("tab", { name: "🐦, 9 reactions" }),

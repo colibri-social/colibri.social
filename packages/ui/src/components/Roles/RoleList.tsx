@@ -39,13 +39,19 @@ export type SpaceRoleListProps = {
 const listBox =
 	"flex flex-col divide-y divide-border overflow-hidden rounded-control bg-secondary";
 
-const isFixed = (role: SpaceRole) => !!role.protected || !!role.locked;
+const isFixed = (role: SpaceRole) => {
+	return !!role.protected || !!role.locked;
+};
 
 const splitProtected = (roles: readonly SpaceRole[]) => {
 	let start = 0;
+
 	while (start < roles.length && isFixed(roles[start])) start++;
+
 	let end = roles.length;
+
 	while (end > start && isFixed(roles[end - 1])) end--;
+
 	return {
 		head: roles.slice(0, start),
 		middle: roles.slice(start, end),
@@ -66,36 +72,40 @@ type HeldRole = {
 	scale: number;
 };
 
-const LockedRow = (props: { role: SpaceRole }) => (
-	<LockedRoleRow role={props.role} lockLabel="Fixed position" />
-);
+const LockedRow = (props: { role: SpaceRole }) => {
+	return <LockedRoleRow role={props.role} lockLabel="Fixed position" />;
+};
 
 export const SpaceRoleListSkeleton = (props: {
 	rows?: number;
 	class?: string;
-}) => (
-	<div
-		aria-hidden="true"
-		data-space-role-list-skeleton=""
-		class={cx("flex w-full flex-col gap-2", props.class)}
-	>
-		<div class="flex min-h-5 items-center">
-			<Skeleton width={72} height={10} />
+}) => {
+	return (
+		<div
+			aria-hidden="true"
+			data-space-role-list-skeleton=""
+			class={cx("flex w-full flex-col gap-2", props.class)}
+		>
+			<div class="flex min-h-5 items-center">
+				<Skeleton width={72} height={10} />
+			</div>
+			<div class={listBox}>
+				<For
+					each={Array.from({ length: props.rows ?? 5 }, (_, index) => index)}
+				>
+					{(index) => (
+						<div class="flex h-10 items-center gap-2 px-3">
+							<Skeleton width={12} height={12} class="rounded-full" />
+							<Skeleton width={`${46 - (index % 3) * 9}%`} height={10} />
+							<span class="flex-1" />
+							<Skeleton width={56} height={8} />
+						</div>
+					)}
+				</For>
+			</div>
 		</div>
-		<div class={listBox}>
-			<For each={Array.from({ length: props.rows ?? 5 }, (_, index) => index)}>
-				{(index) => (
-					<div class="flex h-10 items-center gap-2 px-3">
-						<Skeleton width={12} height={12} class="rounded-full" />
-						<Skeleton width={`${46 - (index % 3) * 9}%`} height={10} />
-						<span class="flex-1" />
-						<Skeleton width={56} height={8} />
-					</div>
-				)}
-			</For>
-		</div>
-	</div>
-);
+	);
+};
 
 export const SpaceRoleList = (props: SpaceRoleListProps) => {
 	const haptics = useHaptics();
@@ -106,16 +116,26 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 	const [saving, setSaving] = createSignal(false);
 	const [failed, setFailed] = createSignal(false);
 	const parts = createMemo(() => splitProtected(props.roles));
-	const original = () => parts().middle.map((role) => role.id);
+
+	const original = () => {
+		return parts().middle.map((role) => role.id);
+	};
+
 	const draftRoles = () => {
 		const byId = new Map(parts().middle.map((role) => [role.id, role]));
+
 		return draft()
 			.map((id) => byId.get(id))
 			.filter((role): role is SpaceRole => !!role);
 	};
-	const changed = () => draft().some((id, index) => id !== original()[index]);
-	const canReorder = () =>
-		(props.canReorder ?? !!props.onReorder) && parts().middle.length > 1;
+
+	const changed = () => {
+		return draft().some((id, index) => id !== original()[index]);
+	};
+
+	const canReorder = () => {
+		return (props.canReorder ?? !!props.onReorder) && parts().middle.length > 1;
+	};
 
 	createEffect(
 		on(
@@ -127,34 +147,46 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 
 	const shown = createMemo(() => {
 		const order = pending();
+
 		if (!order) return props.roles;
+
 		const byId = new Map(props.roles.map((role) => [role.id, role]));
+
 		const list = order
 			.map((id) => byId.get(id))
 			.filter((role): role is SpaceRole => !!role);
+
 		return list.length === props.roles.length ? list : props.roles;
 	});
 
-	const movable = (role: SpaceRole) =>
-		canReorder() && !reordering() && !isFixed(role) && !!props.onReorder;
+	const movable = (role: SpaceRole) => {
+		return canReorder() && !reordering() && !isFixed(role) && !!props.onReorder;
+	};
 
 	const movableRange = () => {
 		const { head, middle } = splitProtected(shown());
+
 		return { first: head.length, last: head.length + middle.length - 1 };
 	};
 
 	const drop = () => {
 		const current = held();
+
 		setHeld(undefined);
+
 		if (!current || current.to === current.from) return;
+
 		haptics.impact("soft");
+
 		const ids = moveItem(
 			shown().map((role) => role.id),
 			current.from,
 			current.to,
 		);
+
 		setPending(ids);
 		setFailed(false);
+
 		Promise.resolve(props.onReorder?.(ids)).catch(() => {
 			setPending(undefined);
 			setFailed(true);
@@ -167,14 +199,18 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 		element: HTMLElement,
 	) => {
 		if (event.button !== 0 || !event.isPrimary || !movable(role)) return;
+
 		const from = shown().findIndex((entry) => entry.id === role.id);
+
 		if (from < 0) return;
+
 		startReorderPress({
 			event,
 			element,
 			canDrag: true,
 			onLift: (point, pointerType) => {
 				haptics.impact("medium");
+
 				setHeld({
 					id: role.id,
 					from,
@@ -188,17 +224,22 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 			},
 			onMove: (point) => {
 				const current = held();
+
 				if (!current) return;
+
 				const { first, last } = movableRange();
 				const dy = point.y - current.originY;
 				const minDy = (first - current.from) * current.step;
 				const maxDy = (last - current.from) * current.step;
 				const clamped = Math.min(maxDy, Math.max(minDy, dy));
+
 				const to = Math.min(
 					last,
 					Math.max(first, current.from + Math.round(clamped / current.step)),
 				);
+
 				if (to !== current.to) haptics.selection();
+
 				setHeld({ ...current, dy: clamped, to });
 			},
 			onRelease: drop,
@@ -208,31 +249,40 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 
 	const shift = (index: number) => {
 		const current = held();
+
 		if (!current) return 0;
+
 		if (
 			current.from < current.to &&
 			index > current.from &&
 			index <= current.to
-		)
+		) {
 			return -current.step;
+		}
+
 		if (
 			current.to < current.from &&
 			index >= current.to &&
 			index < current.from
-		)
+		) {
 			return current.step;
+		}
+
 		return 0;
 	};
 
 	const rowStyle = (role: SpaceRole, index: number) => {
 		const current = held();
+
 		if (!current) return undefined;
+
 		if (current.id === role.id) {
 			return {
 				transform: `translate3d(0,${current.dy}px,0) scale(${current.scale})`,
 				"z-index": 10,
 			};
 		}
+
 		return {
 			transform: `translate3d(0,${shift(index)}px,0)`,
 			transition:
@@ -254,15 +304,19 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 	const save = async () => {
 		if (!changed()) {
 			stop();
+
 			return;
 		}
+
 		const ids = [
 			...parts().head.map((role) => role.id),
 			...draft(),
 			...parts().tail.map((role) => role.id),
 		];
+
 		setSaving(true);
 		setFailed(false);
+
 		try {
 			await props.onReorder?.(ids);
 			stop();
@@ -323,6 +377,7 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 															"[data-role-hold]",
 														)
 													: null;
+
 											if (element) press(event, role, element);
 										}}
 										style={rowStyle(role, index())}

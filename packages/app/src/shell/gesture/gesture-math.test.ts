@@ -30,6 +30,7 @@ describe("projection", () => {
 		expect(
 			projectedTarget({ position: 0.4, velocity: 0, min: 0, max: 1 }),
 		).toBe(0);
+
 		expect(
 			projectedTarget({ position: 0.6, velocity: 0, min: 0, max: 1 }),
 		).toBe(1);
@@ -39,6 +40,7 @@ describe("projection", () => {
 		expect(
 			projectedTarget({ position: 0.9, velocity: -1.5, min: 0, max: 1 }),
 		).toBe(0);
+
 		expect(
 			projectedTarget({ position: 0.1, velocity: 1.5, min: 0, max: 1 }),
 		).toBe(1);
@@ -55,10 +57,12 @@ describe("spring", () => {
 	it("settles on the target without overshooting from rest", () => {
 		let state = { position: 0, velocity: 0 };
 		let peak = 0;
+
 		for (let frame = 0; frame < 120; frame++) {
 			state = stepSpring(state, 1, paneSpring, 1 / 60);
 			peak = Math.max(peak, state.position);
 		}
+
 		expect(isAtRest(state, 1)).toBe(true);
 		expect(peak).toBeLessThanOrEqual(1.0005);
 	});
@@ -70,6 +74,7 @@ describe("spring", () => {
 			paneSpring,
 			1 / 120,
 		);
+
 		expect(next.position).toBeLessThan(0.5 - 3 / 120 + 0.01);
 		expect(next.velocity).toBeLessThan(0);
 	});
@@ -82,6 +87,7 @@ describe("rubber band", () => {
 
 	it("resists past the bounds", () => {
 		const banded = bandedValue(1.5, 0, 1, 1);
+
 		expect(banded).toBeGreaterThan(1);
 		expect(banded).toBeLessThan(1.5);
 	});
@@ -90,6 +96,7 @@ describe("rubber band", () => {
 describe("velocity tracker", () => {
 	it("measures recent motion in units per second", () => {
 		const tracker = createVelocityTracker();
+
 		tracker.add(0, 0);
 		tracker.add(10, 16);
 		tracker.add(20, 32);
@@ -98,6 +105,7 @@ describe("velocity tracker", () => {
 
 	it("reports zero once the finger rests before lifting", () => {
 		const tracker = createVelocityTracker();
+
 		tracker.add(0, 0);
 		tracker.add(30, 16);
 		tracker.add(30, 200);
@@ -106,6 +114,7 @@ describe("velocity tracker", () => {
 
 	it("keeps the speed of a flick lifted mid-motion", () => {
 		const tracker = createVelocityTracker();
+
 		tracker.add(0, 0);
 		tracker.add(40, 16);
 		tracker.add(80, 32);

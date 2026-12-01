@@ -31,7 +31,9 @@ export type SwitchProps = {
 	"aria-label"?: string;
 };
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const clamp = (value: number) => {
+	return Math.min(1, Math.max(0, value));
+};
 
 export const Switch = (props: SwitchProps) => {
 	const [local, rest] = splitProps(props, [
@@ -44,9 +46,14 @@ export const Switch = (props: SwitchProps) => {
 		"class",
 		"aria-label",
 	]);
+
 	const haptics = useHaptics();
 	const [internal, setInternal] = createSignal(local.defaultChecked ?? false);
-	const checked = () => local.checked ?? internal();
+
+	const checked = () => {
+		return local.checked ?? internal();
+	};
+
 	const label = createSlot(() => local.label);
 	const description = createSlot(() => local.description);
 
@@ -55,15 +62,27 @@ export const Switch = (props: SwitchProps) => {
 
 	const commit = (next: boolean) => {
 		if (next === checked()) return;
+
 		setInternal(next);
 		local.onChange?.(next);
 		haptics.selection();
 	};
 
-	const thumbWidth = () => (pressed() ? THUMB_STRETCHED : THUMB_SIZE);
-	const travel = () => TRACK_WIDTH - INSET * 2 - thumbWidth();
-	const progress = () => dragProgress() ?? (checked() ? 1 : 0);
-	const thumbX = () => INSET + progress() * travel();
+	const thumbWidth = () => {
+		return pressed() ? THUMB_STRETCHED : THUMB_SIZE;
+	};
+
+	const travel = () => {
+		return TRACK_WIDTH - INSET * 2 - thumbWidth();
+	};
+
+	const progress = () => {
+		return dragProgress() ?? (checked() ? 1 : 0);
+	};
+
+	const thumbX = () => {
+		return INSET + progress() * travel();
+	};
 
 	let drag:
 		| {
@@ -77,18 +96,22 @@ export const Switch = (props: SwitchProps) => {
 				crossed: boolean;
 		  }
 		| undefined;
+
 	let suppressClick = false;
 
 	const onPointerDown: JSX.EventHandler<HTMLDivElement, PointerEvent> = (
 		event,
 	) => {
 		if (local.disabled || event.button !== 0) return;
+
 		if (event.currentTarget.hasPointerCapture?.(event.pointerId) === false) {
 			try {
 				event.currentTarget.setPointerCapture(event.pointerId);
 			} catch {}
 		}
+
 		setPressed(true);
+
 		drag = {
 			pointerId: event.pointerId,
 			startX: event.clientX,
@@ -105,19 +128,25 @@ export const Switch = (props: SwitchProps) => {
 		event,
 	) => {
 		if (!drag || event.pointerId !== drag.pointerId) return;
+
 		const dx = event.clientX - drag.startX;
+
 		if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD) return;
+
 		drag.moved = true;
 
 		const elapsed = Math.max(1, event.timeStamp - drag.lastTime);
+
 		drag.velocity = (event.clientX - drag.lastX) / elapsed;
 		drag.lastX = event.clientX;
 		drag.lastTime = event.timeStamp;
 
 		const next = clamp(drag.startProgress + dx / travel());
+
 		setDragProgress(next);
 
 		const past = next > 0.5;
+
 		if (past !== drag.crossed) {
 			drag.crossed = past;
 			haptics.selection();
@@ -126,22 +155,27 @@ export const Switch = (props: SwitchProps) => {
 
 	const endDrag = (event: PointerEvent, cancelled: boolean) => {
 		if (!drag || event.pointerId !== drag.pointerId) return;
+
 		const { moved, velocity } = drag;
 		const current = dragProgress();
+
 		drag = undefined;
 		setPressed(false);
 
 		if (!moved || current === null) {
 			setDragProgress(null);
+
 			return;
 		}
 
 		suppressClick = true;
 		setDragProgress(null);
+
 		if (cancelled) return;
 
 		const flicked = Math.abs(velocity) > FLICK_VELOCITY;
 		const next = flicked ? velocity > 0 : current > 0.5;
+
 		if (next !== checked()) {
 			setInternal(next);
 			local.onChange?.(next);
@@ -151,15 +185,19 @@ export const Switch = (props: SwitchProps) => {
 	const onClick = () => {
 		if (suppressClick) {
 			suppressClick = false;
+
 			return;
 		}
+
 		if (local.disabled) return;
+
 		commit(!checked());
 	};
 
 	const thumbTransition = () => {
 		if (dragProgress() !== null) return "none";
 		if (prefersReducedMotion()) return "none";
+
 		return springTransition(["transform", "width"], springs.toggle);
 	};
 

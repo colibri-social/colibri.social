@@ -10,4 +10,6 @@ export type MessageListItemState = {
 
 export const MessageListItemContext = createContext<MessageListItemState>();
 
-export const useMessageListItem = () => useContext(MessageListItemContext);
+export const useMessageListItem = () => {
+	return useContext(MessageListItemContext);
+};

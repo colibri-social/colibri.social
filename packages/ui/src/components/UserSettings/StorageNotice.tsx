@@ -37,9 +37,18 @@ export const storageNoticePercent = (progress?: StorageNoticeProgress) => {
 
 export const StorageNotice = (props: StorageNoticeProps) => {
 	const titleId = createUniqueId();
-	const copy = () => STORAGE_NOTICE_COPY[props.state];
-	const moving = () => props.state === "moving";
-	const percent = () => storageNoticePercent(props.progress);
+
+	const copy = () => {
+		return STORAGE_NOTICE_COPY[props.state];
+	};
+
+	const moving = () => {
+		return props.state === "moving";
+	};
+
+	const percent = () => {
+		return storageNoticePercent(props.progress);
+	};
 
 	return (
 		<section

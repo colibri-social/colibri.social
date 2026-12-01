@@ -23,16 +23,19 @@ const meta = {
 } satisfies Meta<typeof InboxGroupCard>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
-const Placeholder = (props: { lines: number }) => (
-	<div data-placeholder-row="" class="flex flex-col gap-2 px-3 py-3">
-		<div class="h-3 w-32 rounded-badge bg-secondary" />
-		<For each={Array.from({ length: props.lines })}>
-			{() => <div class="h-3 w-full rounded-badge bg-secondary" />}
-		</For>
-	</div>
-);
+const Placeholder = (props: { lines: number }) => {
+	return (
+		<div data-placeholder-row="" class="flex flex-col gap-2 px-3 py-3">
+			<div class="h-3 w-32 rounded-badge bg-secondary" />
+			<For each={Array.from({ length: props.lines })}>
+				{() => <div class="h-3 w-full rounded-badge bg-secondary" />}
+			</For>
+		</div>
+	);
+};
 
 export const Mentions: Story = {
 	args: {
@@ -48,12 +51,15 @@ export const Mentions: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getByRole("heading", { name: "Colibri Social Flock" }),
 		).toBeInTheDocument();
+
 		await expect(
 			canvasElement.querySelectorAll("[data-placeholder-row]"),
 		).toHaveLength(2);
+
 		await expect(
 			canvasElement.querySelectorAll('[aria-hidden="true"].h-px'),
 		).toHaveLength(2);
@@ -138,13 +144,19 @@ export const WithActionsAndRows: Story = {
 	play: async ({ canvasElement }) => {
 		markGroupRead.mockClear();
 		markRowRead.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expectNoLayoutIssues(canvasElement);
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Mark Space as read" }),
 		);
+
 		await expect(markGroupRead).toHaveBeenCalledOnce();
+
 		const markRead = canvas.getAllByRole("button", { name: "Mark as read" });
+
 		await expect(markRead).toHaveLength(1);
 		await userEvent.click(markRead[0] as HTMLElement);
 		await expect(markRowRead).toHaveBeenCalledWith("a");

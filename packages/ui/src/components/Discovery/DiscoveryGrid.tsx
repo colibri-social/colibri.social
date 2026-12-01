@@ -27,8 +27,9 @@ const columnsClass: Record<DiscoveryPlatform, string> = {
 
 const SKELETON_LINES = [3, 2, 3, 2, 3, 1];
 
-const sameIds = (a: string[], b: string[]) =>
-	a.length === b.length && a.every((id, index) => id === b[index]);
+const sameIds = (a: string[], b: string[]) => {
+	return a.length === b.length && a.every((id, index) => id === b[index]);
+};
 
 export const DiscoveryGrid = (props: DiscoveryGridProps) => {
 	const resultIds = createMemo(
@@ -39,10 +40,14 @@ export const DiscoveryGrid = (props: DiscoveryGridProps) => {
 		[],
 		{ equals: sameIds },
 	);
-	const spaceById = (id: string) =>
-		props.spaces.find((space) => space.id === id);
-	const gridClass = () =>
-		cx("grid min-w-0 gap-3", columnsClass[props.platform]);
+
+	const spaceById = (id: string) => {
+		return props.spaces.find((space) => space.id === id);
+	};
+
+	const gridClass = () => {
+		return cx("grid min-w-0 gap-3", columnsClass[props.platform]);
+	};
 
 	return (
 		<div class={cx("flex min-w-0 flex-col gap-4", props.class)}>

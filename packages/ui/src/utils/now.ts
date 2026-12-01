@@ -7,7 +7,9 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 export const useNow = () => {
 	if (!getOwner()) return now;
+
 	subscribers++;
+
 	if (!timer) {
 		setNow(Date.now());
 		timer = setInterval(() => setNow(Date.now()), 1000);
@@ -15,6 +17,7 @@ export const useNow = () => {
 
 	onCleanup(() => {
 		subscribers--;
+
 		if (subscribers === 0 && timer) {
 			clearInterval(timer);
 			timer = undefined;

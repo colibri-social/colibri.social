@@ -25,6 +25,7 @@ const LIFT_SCALE_TOUCH = 1.08;
 const LIFT_SCALE_POINTER = 1.04;
 const OUTSIDE_MARGIN = 64;
 const RUBBER_BAND_RANGE = 24;
+
 const SHIFT_TRANSITION =
 	"transform calc(200ms * var(--motion-scale)) cubic-bezier(0.2, 0, 0, 1)";
 
@@ -68,14 +69,17 @@ export type RailReorderOptions = {
 	haptics: () => Haptics;
 };
 
-const focusableOf = (element: HTMLElement) =>
-	element.querySelector<HTMLElement>("[data-rail-focusable]") ?? element;
+const focusableOf = (element: HTMLElement) => {
+	return element.querySelector<HTMLElement>("[data-rail-focusable]") ?? element;
+};
 
 const stripClone = (node: HTMLElement) => {
 	node.removeAttribute("id");
 	node.removeAttribute("data-rail-focusable");
-	for (const child of node.querySelectorAll<HTMLElement>("[id]"))
+
+	for (const child of node.querySelectorAll<HTMLElement>("[id]")) {
 		child.removeAttribute("id");
+	}
 };
 
 const createRailOverlay = (
@@ -86,8 +90,10 @@ const createRailOverlay = (
 ): Overlay => {
 	const computed = getComputedStyle(source);
 	const host = document.createElement("div");
+
 	host.dataset.railReorderOverlay = "";
 	host.setAttribute("aria-hidden", "true");
+
 	Object.assign(host.style, {
 		position: "fixed",
 		left: "0",
@@ -103,20 +109,26 @@ const createRailOverlay = (
 		fontSize: computed.fontSize,
 		lineHeight: computed.lineHeight,
 	});
+
 	const lift = document.createElement("div");
+
 	Object.assign(lift.style, {
 		width: "100%",
 		height: "100%",
 		borderRadius: "var(--radius-control)",
 		transformOrigin: `${grab.x}px ${grab.y}px`,
 	});
+
 	const fade = document.createElement("div");
+
 	Object.assign(fade.style, {
 		width: "100%",
 		height: "100%",
 		transformOrigin: `${grab.x}px ${grab.y}px`,
 	});
+
 	const clone = source.cloneNode(true) as HTMLElement;
+
 	stripClone(clone);
 	clone.inert = true;
 	fade.append(clone);
@@ -127,13 +139,17 @@ const createRailOverlay = (
 	const shadow = getComputedStyle(document.documentElement)
 		.getPropertyValue("--shadow-overlay")
 		.trim();
+
 	const rest = { transform: "scale(1)", boxShadow: "0 0 0 0 transparent" };
+
 	const raised = {
 		transform: `scale(${scale})`,
 		boxShadow: shadow || "0 8px 8px 2px rgb(0 0 0 / 0.25)",
 	};
-	if (!springAnimation(lift, [rest, raised], reorderSprings.lift))
+
+	if (!springAnimation(lift, [rest, raised], reorderSprings.lift)) {
 		lift.style.boxShadow = raised.boxShadow;
+	}
 
 	let x = rect.left;
 	let y = rect.top;
@@ -154,20 +170,26 @@ const createRailOverlay = (
 						{ opacity: 0.55, transform: "scale(0.94)" },
 						{ opacity: 1, transform: "scale(1)" },
 					];
+
 			for (const animation of fade.getAnimations()) animation.cancel();
-			if (!springAnimation(fade, keyframes, reorderSprings.lift))
+
+			if (!springAnimation(fade, keyframes, reorderSprings.lift)) {
 				fade.style.opacity = away ? "0.55" : "1";
+			}
 		},
 		settle: (left, top) => {
 			const from = `translate3d(${x}px, ${y}px, 0)`;
 			const to = `translate3d(${left}px, ${top}px, 0)`;
+
 			host.style.transform = to;
 			springAnimation(lift, [raised, rest], reorderSprings.settle);
+
 			const move = springAnimation(
 				host,
 				[{ transform: from }, { transform: to }],
 				reorderSprings.settle,
 			);
+
 			return move ? move.finished.then(() => undefined) : Promise.resolve();
 		},
 		remove: () => host.remove(),
@@ -176,9 +198,11 @@ const createRailOverlay = (
 
 export const createRailReorder = (options: RailReorderOptions) => {
 	const items = new Map<string, RailItemEntry>();
+
 	const [actual, setActual] = createSignal<string[]>([], {
 		equals: sameOrder,
 	});
+
 	const [target, setTarget] = createSignal<string[]>();
 	const [lifted, setLifted] = createSignal<string>();
 	const [instant, setInstant] = createSignal(false);
@@ -189,16 +213,23 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	let instantFrame: number | undefined;
 	let syncQueued = false;
 
-	const enabled = () => options.enabled();
+	const enabled = () => {
+		return options.enabled();
+	};
 
 	const order = createMemo(() => {
 		const pending = target();
+
 		return pending ? reconcileOrder(pending, actual()) : undefined;
 	});
 
-	const currentOrder = () => order() ?? actual();
+	const currentOrder = () => {
+		return order() ?? actual();
+	};
 
-	const labelOf = (id: string) => items.get(id)?.label() ?? id;
+	const labelOf = (id: string) => {
+		return items.get(id)?.label() ?? id;
+	};
 
 	const announce = (message: string) => {
 		setAnnouncement("");
@@ -207,7 +238,9 @@ export const createRailReorder = (options: RailReorderOptions) => {
 
 	const readOrder = () => {
 		const content = elements?.content;
+
 		if (!content) return [];
+
 		return Array.from(content.querySelectorAll<HTMLElement>("[data-rail-id]"))
 			.map((element) => element.dataset.railId ?? "")
 			.filter((id) => items.has(id));
@@ -215,16 +248,27 @@ export const createRailReorder = (options: RailReorderOptions) => {
 
 	const sync = () => {
 		syncQueued = false;
+
 		const next = readOrder();
+
 		if (sameOrder(next, actual())) return;
 		if (instantFrame !== undefined) cancelAnimationFrame(instantFrame);
+
 		batch(() => {
 			setInstant(true);
 			setActual(next);
+
 			const pending = target();
-			if (pending && !session && sameOrder(reconcileOrder(pending, next), next))
+
+			if (
+				pending &&
+				!session &&
+				sameOrder(reconcileOrder(pending, next), next)
+			) {
 				setTarget(undefined);
+			}
 		});
+
 		instantFrame = requestAnimationFrame(() => {
 			instantFrame = undefined;
 			setInstant(false);
@@ -233,6 +277,7 @@ export const createRailReorder = (options: RailReorderOptions) => {
 
 	const queueSync = () => {
 		if (syncQueued) return;
+
 		syncQueued = true;
 		queueMicrotask(sync);
 	};
@@ -240,38 +285,53 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	const register = (id: string, element: HTMLElement, label: () => string) => {
 		items.set(id, { element, label });
 		queueSync();
+
 		onCleanup(() => {
 			if (items.get(id)?.element === element) items.delete(id);
+
 			queueSync();
 		});
 	};
 
-	const offset = (id: string) => shiftOf(order(), actual(), id, options.step());
+	const offset = (id: string) => {
+		return shiftOf(order(), actual(), id, options.step());
+	};
 
-	const transition = () =>
-		instant() || prefersReducedMotion() ? undefined : SHIFT_TRANSITION;
+	const transition = () => {
+		return instant() || prefersReducedMotion() ? undefined : SHIFT_TRANSITION;
+	};
 
 	const retarget = () => {
 		const active = session;
+
 		if (!active || active.outside || active.settling || !elements) return;
+
 		const ids = actual();
 		const first = ids[0] === undefined ? undefined : items.get(ids[0]);
+
 		if (!first) return;
+
 		const contentTop = elements.content.getBoundingClientRect().top;
 		const overlayTop = active.pointer.y - active.grab.y;
+
 		const index = slotAt(
 			overlayTop - contentTop,
 			first.element.offsetTop,
 			options.step(),
 			ids.length,
 		);
+
 		const current = currentOrder();
+
 		if (current.indexOf(active.id) === index) return;
+
 		options.haptics().selection();
 		setTarget(placeAt(current, active.id, index));
 	};
 
-	const onScroll = () => retarget();
+	const onScroll = () => {
+		return retarget();
+	};
 
 	const teardownPointer = (active: Session) => {
 		active.autoscroll?.stop();
@@ -280,27 +340,35 @@ export const createRailReorder = (options: RailReorderOptions) => {
 
 	const settleTarget = () => {
 		if (session) return;
+
 		sync();
 		setTarget(undefined);
 	};
 
 	const revert = (id: string) => {
 		if (!session) setTarget(undefined);
+
 		options.haptics().notification("error");
 		announce(`Couldn't move ${labelOf(id)}. It's back where it was.`);
 	};
 
 	const commit = (id: string, final: string[]) => {
 		const mine = ++token;
+
 		setTarget(final);
+
 		let result: unknown;
+
 		try {
 			result = options.onReorder(final);
 		} catch {
 			revert(id);
+
 			return;
 		}
+
 		sync();
+
 		if (result instanceof Promise) {
 			result.then(
 				() => {
@@ -310,8 +378,10 @@ export const createRailReorder = (options: RailReorderOptions) => {
 					if (mine === token) revert(id);
 				},
 			);
+
 			return;
 		}
+
 		requestAnimationFrame(() => {
 			if (mine === token) settleTarget();
 		});
@@ -319,39 +389,52 @@ export const createRailReorder = (options: RailReorderOptions) => {
 
 	const endSession = (active: Session) => {
 		if (session !== active) return;
+
 		teardownPointer(active);
 		active.overlay?.remove();
 		session = undefined;
 		setLifted(undefined);
+
 		const pending = target();
-		if (pending && sameOrder(reconcileOrder(pending, actual()), actual()))
+
+		if (pending && sameOrder(reconcileOrder(pending, actual()), actual())) {
 			setTarget(undefined);
+		}
 	};
 
 	const settle = (active: Session) => {
 		active.settling = true;
 		teardownPointer(active);
 		sync();
+
 		const entry = items.get(active.id);
+
 		if (!active.overlay || !entry || !elements) {
 			endSession(active);
+
 			return;
 		}
+
 		const left = focusableOf(entry.element).getBoundingClientRect().left;
+
 		const top =
 			elements.content.getBoundingClientRect().top +
 			entry.element.offsetTop +
 			offset(active.id);
+
 		void active.overlay.settle(left, top).then(() => endSession(active));
 	};
 
 	const finishImmediately = () => {
 		const active = session;
+
 		if (!active) return;
+
 		active.press?.cancel();
 		teardownPointer(active);
 		active.overlay?.remove();
 		session = undefined;
+
 		batch(() => {
 			setLifted(undefined);
 			setTarget(undefined);
@@ -366,9 +449,11 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	) => {
 		finishImmediately();
 		sync();
+
 		const source = focusableOf(element);
 		const rect = source.getBoundingClientRect();
 		const scroller = elements?.scroller;
+
 		const active: Session = {
 			id,
 			origin: currentOrder(),
@@ -380,58 +465,76 @@ export const createRailReorder = (options: RailReorderOptions) => {
 			outside: false,
 			settling: false,
 		};
+
 		active.overlay = createRailOverlay(
 			source,
 			rect,
 			active.grab,
 			pointerType === "mouse" ? LIFT_SCALE_POINTER : LIFT_SCALE_TOUCH,
 		);
+
 		if (scroller) {
 			active.autoscroll = createAutoscroller({ scroller, onScroll });
 			scroller.addEventListener("scroll", onScroll, { passive: true });
 		}
+
 		session = active;
+
 		batch(() => {
 			setTarget(active.origin);
 			setLifted(id);
 		});
+
 		options.haptics().impact("medium");
+
 		announce(
 			`Picked up ${labelOf(id)}, ${positionText(active.origin.indexOf(id), active.origin.length)}.`,
 		);
+
 		retarget();
+
 		return active;
 	};
 
 	const move = (active: Session, point: PressPoint) => {
 		active.pointer = point;
+
 		active.overlay?.place(
 			active.left + rubberBand(point.x - active.lift.x, RUBBER_BAND_RANGE),
 			point.y - active.grab.y,
 		);
+
 		const bounds = elements?.rail.getBoundingClientRect();
+
 		const outside =
 			!!bounds &&
 			(point.x < bounds.left - OUTSIDE_MARGIN ||
 				point.x > bounds.right + OUTSIDE_MARGIN);
+
 		if (outside !== active.outside) {
 			active.outside = outside;
 			active.overlay?.fade(outside);
 			options.haptics().impact("light");
+
 			if (outside) {
 				active.autoscroll?.stop();
 				setTarget(active.origin);
+
 				return;
 			}
 		}
+
 		if (outside) return;
+
 		active.autoscroll?.update(point.y);
 		retarget();
 	};
 
 	const cancelDrag = (active: Session, quiet = false) => {
 		setTarget(undefined);
+
 		if (quiet) return;
+
 		announce(
 			`Reorder cancelled. ${labelOf(active.id)} is back at ${positionText(active.origin.indexOf(active.id), active.origin.length)}.`,
 		);
@@ -440,15 +543,20 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	const drop = (active: Session) => {
 		const final = currentOrder();
 		const changed = !sameOrder(final, active.origin);
+
 		options.haptics().impact("soft");
+
 		if (!changed) {
 			setTarget(undefined);
 			announce(`Dropped ${labelOf(active.id)}. Its position didn't change.`);
+
 			return;
 		}
+
 		announce(
 			`Moved ${labelOf(active.id)} to ${positionText(final.indexOf(active.id), final.length)}.`,
 		);
+
 		commit(active.id, final);
 	};
 
@@ -460,15 +568,20 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	) => {
 		if (!enabled() || event.button !== 0 || !event.isPrimary) return;
 		if (session && !session.settling) return;
+
 		const hold = isHoldPointer(event.pointerType);
+
 		if (hold) stopScrollMotion(element);
+
 		const pointerId = event.pointerId;
 		let active: Session | undefined;
+
 		const release = () => {
 			document.removeEventListener("gotpointercapture", onCapture, true);
 			document.removeEventListener("pointerup", onEnd, true);
 			document.removeEventListener("pointercancel", onEnd, true);
 		};
+
 		const handle = startReorderPress({
 			event,
 			element,
@@ -482,39 +595,54 @@ export const createRailReorder = (options: RailReorderOptions) => {
 			},
 			onRelease: (moved) => {
 				release();
+
 				if (!active || session !== active) return;
+
 				suppressNextClick(element);
+
 				if (!moved && hold && menu) {
 					cancelDrag(active, true);
 					settle(active);
 					menu(event);
+
 					return;
 				}
+
 				if (active.outside) {
 					cancelDrag(active);
 					settle(active);
+
 					return;
 				}
+
 				drop(active);
 				settle(active);
 			},
 			onCancel: () => {
 				release();
+
 				if (!active || session !== active) return;
+
 				cancelDrag(active);
 				settle(active);
 			},
 		});
+
 		const onCapture = (capture: PointerEvent) => {
 			if (capture.pointerId !== pointerId) return;
-			if (capture.target instanceof Node && element.contains(capture.target))
+
+			if (capture.target instanceof Node && element.contains(capture.target)) {
 				return;
+			}
+
 			release();
 			handle.cancel();
 		};
+
 		const onEnd = (end: PointerEvent) => {
 			if (end.pointerId === pointerId) queueMicrotask(release);
 		};
+
 		document.addEventListener("gotpointercapture", onCapture, true);
 		document.addEventListener("pointerup", onEnd, true);
 		document.addEventListener("pointercancel", onEnd, true);
@@ -523,45 +651,65 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	const refocus = (button: HTMLElement) => {
 		const focus = () => {
 			if (!button.isConnected || document.activeElement === button) return;
+
 			button.focus({ preventScroll: true });
 		};
+
 		focus();
+
 		button.scrollIntoView({
 			block: "nearest",
 			behavior: prefersReducedMotion() ? "auto" : "smooth",
 		});
+
 		requestAnimationFrame(focus);
 	};
 
 	const keyMove = (event: KeyboardEvent, id: string) => {
-		if (!enabled() || !event.altKey || event.ctrlKey || event.metaKey)
+		if (!enabled() || !event.altKey || event.ctrlKey || event.metaKey) {
 			return false;
+		}
+
 		const current = currentOrder();
 		const from = current.indexOf(id);
+
 		if (from < 0) return false;
+
 		const to = keyboardSlot(event.key, from, current.length);
+
 		if (to === undefined) return false;
+
 		event.preventDefault();
 		event.stopPropagation();
+
 		if (session || to === from) return true;
+
 		const final = placeAt(current, id, to);
 		const button = items.get(id)?.element;
+
 		options.haptics().selection();
 		announce(`Moved ${labelOf(id)} to ${positionText(to, final.length)}.`);
 		commit(id, final);
+
 		if (button) refocus(focusableOf(button));
+
 		return true;
 	};
 
 	const attach = (next: RailReorderElements) => {
 		elements = next;
+
 		const observer = new MutationObserver(queueSync);
+
 		observer.observe(next.content, { childList: true, subtree: true });
 		queueSync();
+
 		onCleanup(() => {
 			observer.disconnect();
 			finishImmediately();
+
 			if (instantFrame !== undefined) cancelAnimationFrame(instantFrame);
+
 			elements = undefined;
 		});
 	};

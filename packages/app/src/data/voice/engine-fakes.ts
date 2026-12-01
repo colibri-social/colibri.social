@@ -12,16 +12,19 @@ import type { VoiceEndReason, VoiceNotice } from "./types";
 
 export const VIEWER = "did:plc:viewer00000000000000000000";
 export const PEER = "did:plc:peer0000000000000000000000";
+
 export const CHANNEL = spaceUri(
 	"did:plc:examplecommunityauthority01",
 	"social.colibri.beta.channel.voice",
 	"3lz4x5y6z7a8b",
 );
+
 export const OTHER_CHANNEL = spaceUri(
 	"did:plc:examplecommunityauthority01",
 	"social.colibri.beta.channel.voice",
 	"3lz4x5y6z7a8c",
 );
+
 export const DEFS = "social.colibri.beta.voice.defs#";
 
 export type Frame = { $type: string } & Record<string, unknown>;
@@ -81,9 +84,10 @@ export class FakeSocket implements VoiceSocket {
 
 	send(data: string) {
 		const frame = JSON.parse(data);
-		if (frame.$type === `${DEFS}setSpeaking`)
+
+		if (frame.$type === `${DEFS}setSpeaking`) {
 			this.speaking.push(frame.speaking);
-		else this.sent.push(frame);
+		} else this.sent.push(frame);
 	}
 
 	close() {
@@ -174,6 +178,7 @@ export class FakeTransport {
 				callback: (value: { id: string }) => void,
 				errback: (error: Error) => void,
 			) => void;
+
 			handler(
 				{
 					kind: options.track.kind,
@@ -191,7 +196,9 @@ export class FakeTransport {
 			options.producerId,
 			options.kind,
 		);
+
 		this.consumers.push(consumer);
+
 		return consumer;
 	}
 }
@@ -205,10 +212,12 @@ export class FakeDevice {
 	createSendTransport(options: { id: string; iceTransportPolicy?: string }) {
 		this.sendOptions = options;
 		this.send = new FakeTransport(options.id);
+
 		return this.send;
 	}
 	createRecvTransport(options: { id: string }) {
 		this.recv = new FakeTransport(options.id);
+
 		return this.recv;
 	}
 }
@@ -227,16 +236,19 @@ const fakeAudio = () => {
 			el.playing = false;
 		},
 	};
+
 	return el;
 };
 
-export const suppressor = (track: FakeTrack): NoiseSuppressor => ({
-	outputTrack: track as unknown as MediaStreamTrack,
-	setSuppression: vi.fn(),
-	setGate: vi.fn(),
-	setInputGain: vi.fn(),
-	destroy: vi.fn(),
-});
+export const suppressor = (track: FakeTrack): NoiseSuppressor => {
+	return {
+		outputTrack: track as unknown as MediaStreamTrack,
+		setSuppression: vi.fn(),
+		setGate: vi.fn(),
+		setInputGain: vi.fn(),
+		destroy: vi.fn(),
+	};
+};
 
 export const flush = async () => {
 	for (let step = 0; step < 10; step += 1) await Promise.resolve();
@@ -249,12 +261,14 @@ export const setup = (overrides: Partial<VoiceEngineOptions> = {}) => {
 	const ended: VoiceEndReason[] = [];
 	const notices: VoiceNotice[] = [];
 	const getServiceAuth = vi.fn(async () => ({ data: { token: "token" } }));
+
 	const getUserMedia = vi.fn(
 		async (constraints: MediaStreamConstraints) =>
 			new FakeStream([
 				new FakeTrack(constraints.video ? "video" : "audio"),
 			]) as unknown as MediaStream,
 	);
+
 	const engine = createVoiceEngine({
 		agent: { com: { atproto: { server: { getServiceAuth } } } },
 		appViewHost: "wss://appview.test",
@@ -262,17 +276,23 @@ export const setup = (overrides: Partial<VoiceEngineOptions> = {}) => {
 		viewerDid: VIEWER,
 		createSocket: (url, protocols) => {
 			const socket = new FakeSocket(url, protocols);
+
 			sockets.push(socket);
+
 			return socket;
 		},
 		createDevice: () => {
 			const device = new FakeDevice();
+
 			devices.push(device);
+
 			return device as unknown as types.Device;
 		},
 		createAudio: () => {
 			const el = fakeAudio();
+
 			audio.push(el);
+
 			return el as unknown as AudioOutput;
 		},
 		createSuppressor: async (track) =>
@@ -282,8 +302,10 @@ export const setup = (overrides: Partial<VoiceEngineOptions> = {}) => {
 		handlerName: () => undefined,
 		...overrides,
 	});
+
 	engine.onEnded((reason) => ended.push(reason));
 	engine.onNotice((notice) => notices.push(notice));
+
 	return {
 		engine,
 		sockets,
@@ -299,29 +321,37 @@ export const setup = (overrides: Partial<VoiceEngineOptions> = {}) => {
 export const pending = async (socket: FakeSocket, type: string) => {
 	await vi.waitFor(() => {
 		const frame = socket.sent.slice(socket.answered).find(Boolean);
+
 		if (frame?.$type !== `${DEFS}${type}`) {
 			throw new Error(`waiting for ${type}, saw ${frame?.$type}`);
 		}
 	});
+
 	const frame = socket.sent[socket.answered];
+
 	socket.answered += 1;
+
 	return frame;
 };
 
 export const reply = async (socket: FakeSocket, type: string, frame: Frame) => {
 	const request = await pending(socket, type);
+
 	socket.serve(frame);
+
 	return request;
 };
 
-export const transportOptions = (id: string, direction: "send" | "recv") => ({
-	$type: `${DEFS}transportOptions`,
-	id,
-	iceParameters: { usernameFragment: "u", password: "p" },
-	iceCandidates: [],
-	dtlsParameters: { fingerprints: [], role: "auto" },
-	direction,
-});
+export const transportOptions = (id: string, direction: "send" | "recv") => {
+	return {
+		$type: `${DEFS}transportOptions`,
+		id,
+		iceParameters: { usernameFragment: "u", password: "p" },
+		iceCandidates: [],
+		dtlsParameters: { fingerprints: [], role: "auto" },
+		direction,
+	};
+};
 
 export const connect = async (
 	harness: ReturnType<typeof setup>,
@@ -329,6 +359,7 @@ export const connect = async (
 ) => {
 	harness.engine.start(session);
 	await vi.waitFor(() => expect(harness.sockets).toHaveLength(1));
+
 	return handshake(harness, harness.sockets[0]);
 };
 
@@ -338,12 +369,15 @@ export const handshake = async (
 ) => {
 	socket.open();
 	await reply(socket, "join", { $type: `${DEFS}joined`, channel: CHANNEL });
+
 	await reply(socket, "getRtpCapabilities", {
 		$type: `${DEFS}rtpCapabilities`,
 		payload: { codecs: [] },
 	});
+
 	await reply(socket, "createTransport", transportOptions("send-1", "send"));
 	await reply(socket, "createTransport", transportOptions("recv-1", "recv"));
+
 	await reply(socket, "produce", {
 		$type: `${DEFS}producerInfo`,
 		producerId: "mic-1",
@@ -351,11 +385,14 @@ export const handshake = async (
 		kind: "audio",
 		source: "microphone",
 	});
+
 	await vi.waitFor(() =>
 		expect(harness.engine.connection().state).toBe("connected"),
 	);
+
 	const selfState = await reply(socket, "setSelfState", {
 		$type: `${DEFS}ack`,
 	});
+
 	return { socket, selfState };
 };

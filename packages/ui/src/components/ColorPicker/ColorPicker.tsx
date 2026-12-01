@@ -33,7 +33,9 @@ export { DEFAULT_SWATCHES, isLightColor, normalizeHex } from "./color";
 const AREA_STEP = 0.01;
 const AREA_PAGE_STEP = 0.1;
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const clamp01 = (value: number) => {
+	return Math.min(1, Math.max(0, value));
+};
 
 const focusRing = "focus-ring";
 
@@ -47,9 +49,17 @@ export type ColorPickerPanelProps = {
 
 export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 	const haptics = useHaptics();
-	const initial = () => normalizeHex(props.value) ?? "#000000";
+
+	const initial = () => {
+		return normalizeHex(props.value) ?? "#000000";
+	};
+
 	const [hsv, setHsv] = createSignal<Hsv>(hexToHsv(initial()));
-	const hex = () => hsvToHex(hsv());
+
+	const hex = () => {
+		return hsvToHex(hsv());
+	};
+
 	const [draft, setDraft] = createSignal(initial().slice(1));
 	const [draftInvalid, setDraftInvalid] = createSignal(false);
 	const [editingHex, setEditingHex] = createSignal(false);
@@ -59,9 +69,12 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 			() => normalizeHex(props.value),
 			(next) => {
 				if (!next || next === hex()) return;
+
 				const parsed = hexToHsv(next);
 				const keepHue = parsed.s === 0 || parsed.v === 0;
+
 				setHsv({ ...parsed, h: keepHue ? hsv().h : parsed.h });
+
 				if (!editingHex()) {
 					setDraft(next.slice(1));
 					setDraftInvalid(false);
@@ -73,21 +86,29 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 
 	const commit = (next: Hsv) => {
 		setHsv(next);
+
 		const nextHex = hsvToHex(next);
+
 		if (!editingHex()) {
 			setDraft(nextHex.slice(1));
 			setDraftInvalid(false);
 		}
+
 		if (nextHex !== normalizeHex(props.value)) props.onChange(nextHex);
 	};
 
-	const end = () => props.onChangeEnd?.(hex());
+	const end = () => {
+		return props.onChangeEnd?.(hex());
+	};
 
 	const pick = (value: string) => {
 		const normalized = normalizeHex(value);
+
 		if (!normalized) return;
+
 		const parsed = hexToHsv(normalized);
 		const keepHue = parsed.s === 0 || parsed.v === 0;
+
 		commit({ ...parsed, h: keepHue ? hsv().h : parsed.h });
 		end();
 	};
@@ -98,9 +119,11 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 
 	const setFromPointer = (event: PointerEvent) => {
 		if (!area) return;
+
 		const rect = area.getBoundingClientRect();
 		const s = clamp01((event.clientX - rect.left) / rect.width);
 		const v = clamp01(1 - (event.clientY - rect.top) / rect.height);
+
 		commit({ ...hsv(), s, v });
 	};
 
@@ -108,24 +131,30 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 		event: PointerEvent & { currentTarget: HTMLDivElement },
 	) => {
 		if (event.button !== 0) return;
+
 		event.preventDefault();
 		areaPointer = event.pointerId;
+
 		try {
 			event.currentTarget.setPointerCapture(event.pointerId);
 		} catch {}
+
 		event.currentTarget
 			.querySelector<HTMLElement>("[data-color-area-thumb]")
 			?.focus();
+
 		setFromPointer(event);
 	};
 
 	const onAreaPointerMove = (event: PointerEvent) => {
 		if (event.pointerId !== areaPointer) return;
+
 		setFromPointer(event);
 	};
 
 	const onAreaPointerEnd = (event: PointerEvent) => {
 		if (event.pointerId !== areaPointer) return;
+
 		areaPointer = undefined;
 		end();
 	};
@@ -133,6 +162,7 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 	const onAreaKeyDown = (event: KeyboardEvent) => {
 		const step = event.shiftKey ? AREA_PAGE_STEP : AREA_STEP;
 		const current = hsv();
+
 		const moves: Record<string, Partial<Hsv>> = {
 			ArrowLeft: { s: clamp01(current.s - step) },
 			ArrowRight: { s: clamp01(current.s + step) },
@@ -143,26 +173,40 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 			Home: { s: 0 },
 			End: { s: 1 },
 		};
+
 		const move = moves[event.key];
+
 		if (!move) return;
+
 		event.preventDefault();
 		keyboardDirty = true;
+
 		const next = { ...current, ...move };
-		if ((next.s === 0 || next.s === 1) && next.s !== current.s)
+
+		if ((next.s === 0 || next.s === 1) && next.s !== current.s) {
 			haptics.selection();
+		}
+
 		commit(next);
 	};
 
-	const hueHex = () => hsvToHex({ h: hsv().h, s: 1, v: 1 });
+	const hueHex = () => {
+		return hsvToHex({ h: hsv().h, s: 1, v: 1 });
+	};
 
 	const onDraftChange = (value: string) => {
 		const cleaned = value.replace(/^#/, "").slice(0, 6);
+
 		setDraft(cleaned);
+
 		const normalized = normalizeHex(cleaned);
+
 		setDraftInvalid(false);
+
 		if (normalized) {
 			const parsed = hexToHsv(normalized);
 			const keepHue = parsed.s === 0 || parsed.v === 0;
+
 			commit({ ...parsed, h: keepHue ? hsv().h : parsed.h });
 		}
 	};
@@ -171,18 +215,26 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 
 	const settleDraft = () => {
 		if (!editingHex()) return;
+
 		setEditingHex(false);
+
 		const normalized = normalizeHex(draft());
+
 		if (!normalized) {
 			setDraftInvalid(true);
+
 			return;
 		}
+
 		setDraft(hex().slice(1));
 		setDraftInvalid(false);
+
 		if (normalized !== draftAtFocus) end();
 	};
 
-	const swatches = () => props.presets ?? DEFAULT_SWATCHES;
+	const swatches = () => {
+		return props.presets ?? DEFAULT_SWATCHES;
+	};
 
 	return (
 		<div
@@ -216,6 +268,7 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 					onKeyDown={onAreaKeyDown}
 					onBlur={() => {
 						if (!keyboardDirty) return;
+
 						keyboardDirty = false;
 						end();
 					}}
@@ -279,6 +332,7 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 						setEditingHex(true);
 						draftAtFocus = hex();
 					});
+
 					input.addEventListener("blur", settleDraft);
 					input.spellcheck = false;
 				}}
@@ -289,7 +343,11 @@ export const ColorPickerPanel = (props: ColorPickerPanelProps) => {
 					<For each={swatches()}>
 						{(swatch) => {
 							const normalized = normalizeHex(swatch) ?? swatch;
-							const selected = () => normalized === hex();
+
+							const selected = () => {
+								return normalized === hex();
+							};
+
 							return (
 								<button
 									type="button"
@@ -324,9 +382,12 @@ type TriggerButtonProps = Omit<
 
 const useRippleRef = (ref: () => TriggerButtonProps["ref"]) => {
 	const ripple = createRipple();
+
 	return (element: HTMLButtonElement) => {
 		ripple(element);
+
 		const forwarded = ref();
+
 		if (typeof forwarded === "function") forwarded(element);
 	};
 };
@@ -339,7 +400,10 @@ export type ColorSwatchButtonProps = TriggerButtonProps & {
 export const ColorSwatchButton = (props: ColorSwatchButtonProps) => {
 	const [local, rest] = splitProps(props, ["color", "label", "class", "ref"]);
 	const ref = useRippleRef(() => local.ref);
-	const light = () => isLightColor(normalizeHex(local.color) ?? "#000000");
+
+	const light = () => {
+		return isLightColor(normalizeHex(local.color) ?? "#000000");
+	};
 
 	return (
 		<button
@@ -371,34 +435,36 @@ export type ColorSwatchFrameProps = {
 	children: JSX.Element;
 };
 
-export const ColorSwatchFrame = (props: ColorSwatchFrameProps) => (
-	<div
-		data-color-swatch=""
-		class={cx("relative flex h-10 min-w-0 flex-1", props.class)}
-	>
-		{props.children}
-		<Show when={props.onRemove}>
-			{(onRemove) => (
-				<button
-					type="button"
-					aria-label={
-						props.removeLabel ?? `Remove ${props.label.toLowerCase()}`
-					}
-					data-color-swatch-remove=""
-					onClick={() => onRemove()()}
-					class={cx(
-						"absolute -top-3 -right-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-foreground",
-						"before:absolute before:-inset-2 before:content-['']",
-						"hover:bg-secondary-highlight active:scale-95",
-						focusRing,
-					)}
-				>
-					<TrashBinTrashIcon aria-hidden="true" class="size-4" />
-				</button>
-			)}
-		</Show>
-	</div>
-);
+export const ColorSwatchFrame = (props: ColorSwatchFrameProps) => {
+	return (
+		<div
+			data-color-swatch=""
+			class={cx("relative flex h-10 min-w-0 flex-1", props.class)}
+		>
+			{props.children}
+			<Show when={props.onRemove}>
+				{(onRemove) => (
+					<button
+						type="button"
+						aria-label={
+							props.removeLabel ?? `Remove ${props.label.toLowerCase()}`
+						}
+						data-color-swatch-remove=""
+						onClick={() => onRemove()()}
+						class={cx(
+							"absolute -top-3 -right-3 z-10 flex size-6 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary text-foreground",
+							"before:absolute before:-inset-2 before:content-['']",
+							"hover:bg-secondary-highlight active:scale-95",
+							focusRing,
+						)}
+					>
+						<TrashBinTrashIcon aria-hidden="true" class="size-4" />
+					</button>
+				)}
+			</Show>
+		</div>
+	);
+};
 
 export type ColorSwatchProps = ColorSwatchButtonProps & {
 	onRemove?: () => void;
@@ -407,6 +473,7 @@ export type ColorSwatchProps = ColorSwatchButtonProps & {
 
 export const ColorSwatch = (props: ColorSwatchProps) => {
 	const [local, rest] = splitProps(props, ["onRemove", "removeLabel", "class"]);
+
 	return (
 		<ColorSwatchFrame
 			label={rest.label}
@@ -427,8 +494,10 @@ export type ColorRowProps = TriggerButtonProps & {
 export const ColorRow = (props: ColorRowProps) => {
 	const [local, rest] = splitProps(props, ["color", "label", "class", "ref"]);
 	const ref = useRippleRef(() => local.ref);
-	const hex = () =>
-		local.color ? (normalizeHex(local.color) ?? local.color) : "None";
+
+	const hex = () => {
+		return local.color ? (normalizeHex(local.color) ?? local.color) : "None";
+	};
 
 	return (
 		<button
@@ -479,23 +548,29 @@ export type ColorPickerProps = {
 
 export const ColorPicker = (props: ColorPickerProps) => {
 	const [internalOpen, setInternalOpen] = createSignal(false);
-	const open = () => props.open ?? internalOpen();
+
+	const open = () => {
+		return props.open ?? internalOpen();
+	};
+
 	const setOpen = (next: boolean) => {
 		setInternalOpen(next);
 		props.onOpenChange?.(next);
 	};
 
-	const panel = () => (
-		<ColorPickerPanel
-			value={props.value}
-			onChange={props.onChange}
-			onChangeEnd={props.onChangeEnd}
-			presets={props.presets}
-		/>
-	);
+	const panel = () => {
+		return (
+			<ColorPickerPanel
+				value={props.value}
+				onChange={props.onChange}
+				onChangeEnd={props.onChangeEnd}
+				presets={props.presets}
+			/>
+		);
+	};
 
-	const desktopTrigger = () =>
-		props.variant === "row" ? (
+	const desktopTrigger = () => {
+		return props.variant === "row" ? (
 			<KobaltePopover.Trigger
 				as={ColorRow}
 				color={props.value}
@@ -518,6 +593,7 @@ export const ColorPicker = (props: ColorPickerProps) => {
 				/>
 			</ColorSwatchFrame>
 		);
+	};
 
 	const mobileTrigger = () => {
 		const shared = {
@@ -530,6 +606,7 @@ export const ColorPicker = (props: ColorPickerProps) => {
 				return props.disabled;
 			},
 		};
+
 		return props.variant === "row" ? (
 			<ColorRow
 				{...shared}
@@ -609,6 +686,7 @@ export type AddColorSwatchProps = {
 
 export const AddColorSwatch = (props: AddColorSwatchProps) => {
 	const ripple = createRipple();
+
 	return (
 		<div
 			data-color-swatch=""
@@ -640,6 +718,7 @@ export const AddColorSwatch = (props: AddColorSwatchProps) => {
 
 const companionColor = (hex: string) => {
 	const base = hexToHsv(normalizeHex(hex) ?? "#000000");
+
 	return hsvToHex({
 		h: (base.h + 40) % 360,
 		s: Math.max(base.s, 0.45),
@@ -663,8 +742,14 @@ export type ThemeColorPickerProps = {
 export const ThemeColorPicker = (props: ThemeColorPickerProps) => {
 	const [secondaryOpen, setSecondaryOpen] = createSignal(false);
 	let addButton: HTMLButtonElement | undefined;
-	const primary = () => props.colors[0] ?? "#000000";
-	const secondary = () => props.colors[1];
+
+	const primary = () => {
+		return props.colors[0] ?? "#000000";
+	};
+
+	const secondary = () => {
+		return props.colors[1];
+	};
 
 	const add = () => {
 		props.onChange([primary(), companionColor(primary())]);

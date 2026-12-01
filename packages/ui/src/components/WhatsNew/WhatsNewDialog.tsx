@@ -28,6 +28,7 @@ export const WhatsNewDialog = (props: WhatsNewDialogProps) => {
 	const title = () => {
 		return props.note.title ?? WHATS_NEW_DIALOG_COPY.title;
 	};
+
 	const description = () => {
 		return `Version ${props.note.version}, ${props.note.date}`;
 	};

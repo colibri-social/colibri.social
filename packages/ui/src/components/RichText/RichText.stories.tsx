@@ -82,12 +82,15 @@ const PACKS: Record<string, { name?: string }> = {
 const onLinkOpen = fn((_href: string, event: MouseEvent) =>
 	event.preventDefault(),
 ).mockName("onLinkOpen");
+
 const onNavigate = fn((_href: string, event: MouseEvent) =>
 	event.preventDefault(),
 ).mockName("onNavigate");
+
 const onChannelOpen = fn((_channel: string, event: MouseEvent) =>
 	event.preventDefault(),
 ).mockName("onChannelOpen");
+
 const onLockedChannel = fn().mockName("onLockedChannel");
 const onExternalLink = fn().mockName("onExternalLink");
 const onLinkConfirm = fn().mockName("onLinkConfirm");
@@ -117,8 +120,10 @@ const resolvers: RichTextResolvers = {
 		const other = uri.match(
 			/^https:\/\/colibri\.social\/s\/([\w:]+)\/c\/(\w+)(?:\/t\/([\w-]+))?(?:\/m\/(\w+))?$/,
 		);
+
 		if (other) {
 			const [, space, channel, thread, rkey] = other;
+
 			if (rkey) {
 				return {
 					kind: "message",
@@ -130,15 +135,19 @@ const resolvers: RichTextResolvers = {
 					...(thread ? { thread } : {}),
 				};
 			}
+
 			return thread
 				? { kind: "thread", space, channel, thread, href: uri }
 				: { kind: "channel", space, channel };
 		}
+
 		const message = uri.match(
 			/^https:\/\/colibri\.social\/c\/(\w+)(?:\/t\/([\w-]+))?\/m\/(\w+)$/,
 		);
+
 		if (message) {
 			const [, channel, thread, rkey] = message;
+
 			return {
 				kind: "message",
 				space: "did:plc:space",
@@ -148,7 +157,9 @@ const resolvers: RichTextResolvers = {
 				...(thread ? { thread } : {}),
 			};
 		}
+
 		const pack = uri.match(/^https:\/\/colibri\.social\/emoji\/(\w+)$/);
+
 		if (pack) {
 			return {
 				kind: "pack",
@@ -158,18 +169,27 @@ const resolvers: RichTextResolvers = {
 				...PACKS[pack[1]],
 			};
 		}
+
 		if (uri.startsWith("at://")) {
 			return { kind: "external", href: `https://pdsls.dev/${uri}` };
 		}
+
 		const invite = uri.match(/^https:\/\/colibri\.social\/invite\/(\w+)$/);
+
 		if (invite) return { kind: "internal", href: `/app/invite/${invite[1]}` };
+
 		const thread = uri.match(
 			/^https:\/\/colibri\.social\/c\/(\w+)\/t\/([\w-]+)$/,
 		);
-		if (thread)
+
+		if (thread) {
 			return { kind: "thread", channel: thread[1], thread: thread[2] };
+		}
+
 		const channel = uri.match(/^https:\/\/colibri\.social\/c\/(\w+)$/);
+
 		if (channel) return { kind: "channel", channel: channel[1] };
+
 		return undefined;
 	},
 	threadName: (_channel, thread) => THREADS[thread],
@@ -191,13 +211,15 @@ const resolvers: RichTextResolvers = {
 const Frame = (props: {
 	value: TextWithFacets;
 	platform?: "mobile" | "desktop";
-}) => (
-	<RichTextProvider value={{ ...resolvers, platform: props.platform }}>
-		<div class="min-h-dvh bg-background p-4 text-base leading-message text-foreground">
-			<RichTextRenderer value={props.value} />
-		</div>
-	</RichTextProvider>
-);
+}) => {
+	return (
+		<RichTextProvider value={{ ...resolvers, platform: props.platform }}>
+			<div class="min-h-dvh bg-background p-4 text-base leading-message text-foreground">
+				<RichTextRenderer value={props.value} />
+			</div>
+		</RichTextProvider>
+	);
+};
 
 const meta = {
 	title: "Messaging/Rich text",
@@ -205,6 +227,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const MARKS = build([
@@ -226,12 +249,15 @@ export const Marks: Story = {
 	render: () => <Frame value={MARKS} />,
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector("[data-rich-text]");
+
 		await expect(root?.querySelector("strong")).toHaveTextContent("Bold");
 		await expect(root?.querySelector("em")).toHaveTextContent("italic");
 		await expect(root?.querySelector("u")).toHaveTextContent("underline");
 		await expect(root?.querySelector("s")).toHaveTextContent("struck");
 		await expect(root?.querySelector("code")).toHaveTextContent("inline code");
+
 		const nested = root?.querySelector("a[data-facet-type='link'] em strong");
+
 		await expect(nested).toHaveTextContent("bold italic link");
 		await expect(root?.querySelectorAll("img").length).toBe(0);
 		await expect(root?.textContent).toContain("Second line with 🐦");
@@ -275,18 +301,24 @@ export const MentionsAndChips: Story = {
 	play: async ({ canvasElement }) => {
 		onChannelOpen.mockClear();
 		onLockedChannel.mockClear();
+
 		const canvas = within(canvasElement);
 		const lou = canvasElement.querySelector("[data-did='did:plc:lou']");
+
 		await expect(lou).toHaveAttribute("data-mention-kind", "user");
+
 		await expect(
 			canvasElement.querySelector("[data-did='did:plc:ghost']"),
 		).toHaveAttribute("data-mention-kind", "unknown");
+
 		await expect(
 			canvasElement.querySelector("[data-facet-type='bridgedMention']"),
 		).toHaveAttribute("title", "On Chat");
+
 		await expect(
 			canvasElement.querySelector("[data-role='gone']"),
 		).toHaveTextContent("@Unknown role");
+
 		await expect(
 			canvasElement.querySelector("[data-role='plain']"),
 		).toHaveTextContent("@Plain");
@@ -294,23 +326,30 @@ export const MentionsAndChips: Story = {
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Open Lou's profile" }),
 		);
+
 		await waitFor(() =>
 			expect(screen.getByRole("dialog")).toHaveTextContent("Lou"),
 		);
+
 		await userEvent.keyboard("{Escape}");
 
 		const rules = canvasElement.querySelector("[data-channel='rules']");
+
 		await expect(rules).toHaveTextContent("Info#rules");
 		await userEvent.click(rules as HTMLElement);
+
 		await expect(onChannelOpen).toHaveBeenCalledWith(
 			"rules",
 			expect.anything(),
 		);
+
 		const foreign = canvasElement.querySelector(
 			"[data-channel='foreign']",
 		) as HTMLElement;
+
 		await expect(foreign).not.toHaveAttribute("title");
 		await userEvent.hover(foreign);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -318,24 +357,32 @@ export const MentionsAndChips: Story = {
 				),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.unhover(foreign);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 		);
+
 		const locked = canvas.getByRole("button", { name: "No access" });
+
 		locked.focus();
 		await userEvent.keyboard("{Enter}");
 		await expect(onLockedChannel).toHaveBeenCalledWith("secret");
+
 		await expect(
 			canvasElement.querySelector("[data-channel='pending']"),
 		).toHaveAttribute("data-loading");
 
 		const times = canvasElement.querySelectorAll("time");
+
 		await expect(times.length).toBe(2);
+
 		await expect(times[0]).toHaveAttribute(
 			"datetime",
 			"2026-10-07T09:00:00.000Z",
 		);
+
 		await expect(canvasElement.textContent).toContain("broken [bad time]");
 	},
 };
@@ -361,12 +408,15 @@ export const Links: Story = {
 	play: async ({ canvasElement }) => {
 		onLinkOpen.mockClear();
 		onNavigate.mockClear();
+
 		const canvas = within(canvasElement);
 		const docs = canvas.getByRole("link", { name: "Docs" });
+
 		await expect(docs).toHaveAttribute("target", "_blank");
 		await expect(docs).toHaveAttribute("rel", "noreferrer noopener");
 		await expect(docs).not.toHaveAttribute("title");
 		await userEvent.hover(docs);
+
 		await waitFor(
 			() =>
 				expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -374,43 +424,58 @@ export const Links: Story = {
 				),
 			{ timeout: 2000 },
 		);
+
 		await userEvent.click(docs);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 		);
+
 		await userEvent.unhover(docs);
+
 		await expect(onLinkOpen).toHaveBeenCalledWith(
 			"https://colibri.social/docs",
 			expect.anything(),
 		);
+
 		const bare = canvas.getByRole("link", {
 			name: "https://witchsky.app/profile/lou",
 		});
+
 		await expect(bare).toHaveAttribute(
 			"href",
 			"https://witchsky.app/profile/lou",
 		);
+
 		const invite = canvas.getByRole("link", { name: "Join us" });
+
 		await expect(invite).toHaveAttribute("href", "/app/invite/abc123");
 		await expect(invite).not.toHaveAttribute("target");
 		await userEvent.click(invite);
+
 		await expect(onNavigate).toHaveBeenCalledWith(
 			"/app/invite/abc123",
 			expect.anything(),
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-channel='general']"),
 		).toHaveTextContent("#general");
+
 		const unsafe = canvasElement.querySelectorAll(
 			"[data-facet-type='unsafe-link']",
 		);
+
 		await expect(unsafe.length).toBe(2);
+
 		await expect(unsafe[0]).toHaveTextContent(
 			"[click me](javascript:alert(1))",
 		);
+
 		await expect(unsafe[1]).toHaveTextContent(
 			"[google.com](https://evil.example/login)",
 		);
+
 		await expect(canvas.getByRole("link", { name: "Mail us" })).toHaveAttribute(
 			"href",
 			"mailto:hi@colibri.social",
@@ -448,7 +513,9 @@ const ConfirmedLinks = () => {
 		url: string;
 		disguised: boolean;
 	}>();
+
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<RichTextProvider
 			value={{
@@ -492,21 +559,28 @@ export const ThreadLinks: Story = {
 	play: async ({ canvasElement }) => {
 		onNavigate.mockClear();
 		onChannelOpen.mockClear();
-		const chips = () =>
-			Array.from(
+
+		const chips = () => {
+			return Array.from(
 				canvasElement.querySelectorAll<HTMLElement>(
 					"[data-facet-type='thread']",
 				),
 			);
+		};
+
 		await expect(chips()).toHaveLength(4);
+
 		const [spring, unknown, hidden, waiting] = chips();
+
 		await expect(spring).toHaveTextContent("#general");
 		await expect(spring).toHaveTextContent("Spring tuning");
 		await expect(spring.querySelector("[data-icon='thread']")).not.toBeNull();
+
 		await expect(spring).toHaveAttribute(
 			"href",
 			"https://colibri.social/c/general/t/spring-tuning",
 		);
+
 		await expect(unknown).toHaveTextContent("Info");
 		await expect(unknown).toHaveTextContent("#rules");
 		await expect(unknown).toHaveTextContent("Thread");
@@ -514,10 +588,12 @@ export const ThreadLinks: Story = {
 		await expect(hidden).toHaveTextContent("No access");
 		await expect(waiting).toHaveAttribute("data-loading");
 		await userEvent.click(spring);
+
 		await expect(onNavigate).toHaveBeenCalledWith(
 			"https://colibri.social/c/general/t/spring-tuning",
 			expect.anything(),
 		);
+
 		await expect(onChannelOpen).not.toHaveBeenCalled();
 	},
 };
@@ -541,14 +617,19 @@ export const MessageLinks: Story = {
 	play: async ({ canvasElement }) => {
 		onNavigate.mockClear();
 		onChannelOpen.mockClear();
-		const chips = () =>
-			Array.from(
+
+		const chips = () => {
+			return Array.from(
 				canvasElement.querySelectorAll<HTMLElement>(
 					"[data-facet-type='message']",
 				),
 			);
+		};
+
 		await expect(chips()).toHaveLength(4);
+
 		const [plain, threaded, hidden, waiting] = chips();
+
 		await expect(plain).toHaveTextContent("#general");
 		await expect(plain).toHaveAccessibleName("#general Message");
 		await expect(plain.querySelector(".sr-only")).toHaveTextContent("Message");
@@ -557,26 +638,28 @@ export const MessageLinks: Story = {
 		await expect(threaded).toHaveTextContent("Spring tuning");
 		await expect(threaded).toHaveTextContent("Spring tuning");
 		await expect(threaded.querySelector("[data-icon='thread']")).not.toBeNull();
+
 		await expect(threaded).toHaveAttribute(
 			"href",
 			"https://colibri.social/c/general/t/spring-tuning/m/3kreply",
 		);
+
 		await expect(hidden).toHaveAttribute("data-locked");
 		await expect(waiting).toHaveAttribute("data-loading");
 		await userEvent.click(plain);
+
 		await expect(onNavigate).toHaveBeenCalledWith(
 			"https://colibri.social/c/general/m/3kmsg",
 			expect.anything(),
 		);
+
 		await expect(onChannelOpen).not.toHaveBeenCalled();
 	},
 };
 
-const pill = (label: string, uri: string) => [
-	`${label}: `,
-	mark(uri, f.link(uri)),
-	"\n",
-];
+const pill = (label: string, uri: string) => {
+	return [`${label}: `, mark(uri, f.link(uri)), "\n"];
+};
 
 const LINK_PILLS = build([
 	...pill("Channel", "https://colibri.social/c/general"),
@@ -629,24 +712,32 @@ export const LinkPills: Story = {
 		const foreign = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-space]"),
 		);
+
 		await expect(foreign.length).toBeGreaterThan(0);
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.getAllByRole("link", { name: "#showcase Message" }),
 		).toHaveLength(2);
+
 		const offCenter: string[] = [];
+
 		for (const chip of canvasElement.querySelectorAll<HTMLElement>(
 			"[data-chip]",
 		)) {
 			const rects = chip.getClientRects();
 			const box = rects[0];
+
 			if (!box || rects.length > 1) continue;
+
 			for (const icon of chip.querySelectorAll<Element>(
 				"[aria-hidden='true'], img",
 			)) {
 				const rect = icon.getBoundingClientRect();
 				const top = rect.top - box.top;
 				const bottom = box.bottom - rect.bottom;
+
 				if (Math.abs(top - bottom) > 0.5 || top < 2) {
 					offCenter.push(
 						`${chip.dataset.facetType} ${icon.tagName} ${top} ${bottom}`,
@@ -654,11 +745,16 @@ export const LinkPills: Story = {
 				}
 			}
 		}
+
 		await expect(offCenter).toEqual([]);
+
 		const locked = canvasElement.querySelectorAll("[data-locked]");
+
 		await expect(locked).toHaveLength(2);
-		for (const chip of locked)
+
+		for (const chip of locked) {
 			await expect(chip).toHaveTextContent("No access");
+		}
 	},
 };
 
@@ -685,11 +781,15 @@ export const PackLinks: Story = {
 	render: () => <Frame value={PACK_LINKS} platform="desktop" />,
 	play: async ({ canvasElement }) => {
 		onNavigate.mockClear();
+
 		const chips = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-facet-type='pack']"),
 		);
+
 		await expect(chips).toHaveLength(3);
+
 		const [owls, plain, loading] = chips;
+
 		await expect(owls).toHaveTextContent("Night owls");
 		await expect(owls.querySelector("[data-pack-cover]")).toBeNull();
 		await expect(owls.querySelector("svg")).not.toBeNull();
@@ -700,6 +800,7 @@ export const PackLinks: Story = {
 		await expect(loading).toHaveTextContent("Emoji pack");
 		await expect(loading).toHaveAttribute("data-loading");
 		await userEvent.click(owls);
+
 		await expect(onNavigate).toHaveBeenCalledWith(
 			"/app/emoji/did:plc:lou/owls",
 			expect.anything(),
@@ -720,17 +821,23 @@ export const AtUriLinks: Story = {
 	render: () => <Frame value={AT_URI_LINKS} />,
 	play: async ({ canvasElement }) => {
 		onLinkOpen.mockClear();
+
 		const canvas = within(canvasElement);
 		const bare = canvas.getByRole("link", { name: AT_URI });
+
 		await expect(bare).toHaveAttribute("href", `https://pdsls.dev/${AT_URI}`);
 		await expect(bare).toHaveAttribute("target", "_blank");
+
 		await expect(
 			canvas.getByRole("link", { name: "the post" }),
 		).toHaveAttribute("href", `https://pdsls.dev/${AT_URI}`);
+
 		await expect(
 			canvasElement.querySelector("[data-facet-type='unsafe-link']"),
 		).toBeNull();
+
 		await userEvent.click(bare);
+
 		await expect(onLinkOpen).toHaveBeenCalledWith(
 			`https://pdsls.dev/${AT_URI}`,
 			expect.anything(),
@@ -744,25 +851,34 @@ export const LinksWithConfirmation: Story = {
 	play: async ({ canvasElement }) => {
 		onExternalLink.mockClear();
 		onLinkConfirm.mockClear();
+
 		const canvas = within(canvasElement);
 		const disguised = canvas.getByRole("link", { name: "google.com" });
+
 		await expect(disguised).toHaveAttribute("data-disguised", "true");
 		await userEvent.click(disguised);
+
 		await expect(onExternalLink).toHaveBeenCalledWith(
 			"https://evil.example/login",
 			{ label: "google.com", disguised: true },
 		);
+
 		const drawer = await screen.findByRole("dialog", {
 			name: "Open external link?",
 		});
+
 		await expect(drawer).toHaveTextContent("different address");
+
 		await expect(
 			drawer.querySelector("[data-link-warning-url]"),
 		).toHaveTextContent("https://evil.example/login");
+
 		await userEvent.click(
 			within(drawer).getByRole("button", { name: "Cancel" }),
 		);
+
 		await expect(onLinkConfirm).not.toHaveBeenCalled();
+
 		await expect(
 			canvasElement.querySelectorAll("[data-facet-type='unsafe-link']").length,
 		).toBe(1);
@@ -773,26 +889,76 @@ export const Blocks: Story = {
 	render: () => <Frame value={BLOCKS} />,
 	play: async ({ canvasElement }) => {
 		const quote = canvasElement.querySelector("blockquote");
+
 		await expect(quote?.querySelector("h2")).toHaveTextContent(
 			"Quoted heading",
 		);
+
 		const items = quote?.querySelectorAll("ul > li") ?? [];
+
 		await expect(items.length).toBe(2);
 		await expect(items[1]?.querySelector("strong")).toHaveTextContent("second");
+
 		await expect(canvasElement.querySelector("h1")).toHaveTextContent(
 			"Release notes",
 		);
+
 		const ordered = canvasElement.querySelector("ol");
+
 		await expect(ordered?.querySelector("li ol li")).toHaveTextContent(
 			"nested",
 		);
+
 		const subtext = canvasElement.querySelector<HTMLElement>(
 			"[data-facet-type='subtext']",
 		);
+
 		await expect(subtext).toHaveTextContent("Subtext under it");
+
 		const style = subtext ? getComputedStyle(subtext) : undefined;
+
 		await expect(style?.fontSize).toBe("14px");
 		await expect(style?.lineHeight).toBe("24px");
+
+		await expect(
+			canvasElement.querySelectorAll("[data-blank-line]").length,
+		).toBe(0);
+	},
+};
+
+const BLANK_LINES = build([
+	{ block: [f.heading(2)], parts: ["Test"] },
+	"\n",
+	{ block: [f.list()], parts: ["List item 1"] },
+	"\n",
+	{ block: [f.list()], parts: ["List item 2"] },
+	"\n\n",
+	{ block: [f.heading(2)], parts: ["Test 2"] },
+	"\n",
+	{ block: [f.list()], parts: ["Test more"] },
+	"\nA paragraph\n\n",
+	{ block: [f.heading(3)], parts: ["After a paragraph"] },
+	"\nOne\n\n\n\nTwo\n\n\n",
+	{ block: [f.list()], parts: ["After three blank lines"] },
+]);
+
+export const BlankLines: Story = {
+	render: () => <Frame value={BLANK_LINES} />,
+	play: async ({ canvasElement }) => {
+		const root = canvasElement.querySelector("[data-rich-text]");
+		const blanks = root?.querySelectorAll("[data-blank-line]") ?? [];
+
+		await expect(blanks.length).toBe(4);
+		await expect(blanks[0]?.previousElementSibling?.tagName).toBe("UL");
+		await expect(blanks[0]?.nextElementSibling).toHaveTextContent("Test 2");
+		await expect(blanks[1]?.nextElementSibling?.tagName).toBe("H3");
+		await expect(blanks[3]?.nextElementSibling?.tagName).toBe("UL");
+		await expect(root?.textContent).toContain("One\n\n\n\nTwo");
+
+		const blank = blanks[0] as HTMLElement | undefined;
+		const height = blank?.getBoundingClientRect().height ?? 0;
+
+		await expect(height).toBeGreaterThan(0);
 	},
 };
 
@@ -810,22 +976,30 @@ export const CodeBlockCopy: Story = {
 		const writeText = spyOn(navigator.clipboard, "writeText").mockResolvedValue(
 			undefined,
 		);
+
 		const canvas = within(canvasElement);
+
 		const block = canvasElement.querySelector(
 			"[data-facet-type='codeblock']",
 		) as HTMLElement;
+
 		await expect(getComputedStyle(block).position).toBe("relative");
+
 		await waitFor(() =>
 			expect(block.querySelector("code span")).toHaveTextContent("const"),
 		);
+
 		await expect(block.querySelector("code")?.textContent).toContain("1 < 2");
 		await userEvent.click(canvas.getByRole("button", { name: "Copy code" }));
+
 		await expect(writeText).toHaveBeenCalledWith(
 			"const nest = () => {\n  return 1 < 2;\n};",
 		);
+
 		await expect(
 			canvas.getByRole("button", { name: "Copied" }),
 		).toBeInTheDocument();
+
 		writeText.mockRestore();
 	},
 };
@@ -841,10 +1015,13 @@ export const SpoilerReveal: Story = {
 	render: () => <Frame value={SPOILER} />,
 	play: async ({ canvasElement }) => {
 		onLinkOpen.mockClear();
+
 		const canvas = within(canvasElement);
+
 		const spoilers = canvas.getAllByRole("button", {
 			name: "Spoiler, press to reveal",
 		});
+
 		await expect(spoilers.length).toBe(2);
 		await expect(canvas.queryByRole("link")).toBeNull();
 		await userEvent.click(spoilers[1]);
@@ -852,9 +1029,11 @@ export const SpoilerReveal: Story = {
 		await userEvent.tab();
 		await expect(document.activeElement).toBe(spoilers[0]);
 		await userEvent.keyboard("{Enter}");
+
 		await expect(
 			canvasElement.querySelectorAll("[data-revealed='true']").length,
 		).toBe(2);
+
 		await expect(
 			canvas.getByRole("link", { name: "was a hummingbird" }),
 		).toBeInTheDocument();
@@ -872,6 +1051,7 @@ export const JumboEmoji: Story = {
 		const [jumbo, inline] = Array.from(
 			canvasElement.querySelectorAll("[data-rich-text]"),
 		);
+
 		await expect(jumbo).toHaveAttribute("data-jumbo");
 		await expect(inline).not.toHaveAttribute("data-jumbo");
 	},
@@ -879,14 +1059,20 @@ export const JumboEmoji: Story = {
 
 const emojiRect = (root: Element, emoji: string) => {
 	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		const index = node.textContent?.indexOf(emoji) ?? -1;
+
 		if (index < 0) continue;
+
 		const range = document.createRange();
+
 		range.setStart(node, index);
 		range.setEnd(node, index + emoji.length);
+
 		return range.getBoundingClientRect();
 	}
+
 	throw new Error(`${emoji} not found`);
 };
 
@@ -894,7 +1080,9 @@ const emojiButton = (root: Element, emoji: string) => {
 	const element = root.querySelector<HTMLElement>(
 		`[data-emoji-button][data-emoji="${emoji}"]`,
 	);
+
 	if (!element) throw new Error(`${emoji} not found`);
+
 	return element;
 };
 
@@ -906,25 +1094,32 @@ export const EmojiInfoDesktop: Story = {
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector("[data-rich-text]") as Element;
 		const bird = emojiButton(root, "🐦");
+
 		await expect(bird).toHaveAttribute("role", "button");
 		await expect(bird).toHaveAccessibleName(":bird:");
 		await expect(getComputedStyle(bird).cursor).toBe("pointer");
 		await expect(root.textContent).toContain("Look at this 🐦 bird");
 		await userEvent.click(bird);
+
 		await waitFor(() =>
 			expect(document.querySelector("[data-emoji-info]")).toHaveTextContent(
 				":bird:",
 			),
 		);
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(document.querySelector("[data-emoji-info]")).toBeNull(),
 		);
+
 		const textRect = emojiRect(root, "text");
+
 		await fireEvent.click(root, {
 			clientX: textRect.left + 2,
 			clientY: textRect.top + textRect.height / 2,
 		});
+
 		await expect(document.querySelector("[data-emoji-info]")).toBeNull();
 	},
 };
@@ -935,25 +1130,32 @@ export const EmojiInfoKeyboard: Story = {
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector("[data-rich-text]") as Element;
 		const bird = emojiButton(root, "🐦");
+
 		bird.focus();
 		await expect(document.activeElement).toBe(bird);
 		await userEvent.keyboard("{Enter}");
+
 		await waitFor(() =>
 			expect(document.querySelector("[data-emoji-info]")).toHaveTextContent(
 				":bird:",
 			),
 		);
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() =>
 			expect(document.querySelector("[data-emoji-info]")).toBeNull(),
 		);
+
 		await waitFor(() => expect(document.activeElement).toBe(bird));
 		await userEvent.keyboard(" ");
+
 		await waitFor(() =>
 			expect(document.querySelector("[data-emoji-info]")).toHaveTextContent(
 				":bird:",
 			),
 		);
+
 		await userEvent.keyboard("{Escape}");
 	},
 };
@@ -962,8 +1164,10 @@ let rerenderListLine: (() => void) | undefined;
 
 const ListFrame = () => {
 	const [value, setValue] = createSignal(EMOJI_LINE);
+
 	rerenderListLine = () =>
 		setValue(build(["Look at this ", "🐦", " bird and this text."]));
+
 	return (
 		<RichTextProvider value={{ ...resolvers, platform: "desktop" }}>
 			<div
@@ -983,6 +1187,7 @@ const ListFrame = () => {
 const sitsAbove = (info: Element, anchor: Element) => {
 	const box = info.getBoundingClientRect();
 	const target = anchor.getBoundingClientRect();
+
 	return (
 		box.bottom <= target.top &&
 		target.top - box.bottom < 40 &&
@@ -997,14 +1202,21 @@ export const EmojiInfoFollowsListRerender: Story = {
 		const scroller = canvasElement.querySelector(
 			"[data-story-scroller]",
 		) as HTMLElement;
-		const rowRoot = () =>
-			canvasElement.querySelector("[data-rich-text]") as Element;
-		const info = () => document.querySelector("[data-emoji-info]");
+
+		const rowRoot = () => {
+			return canvasElement.querySelector("[data-rich-text]") as Element;
+		};
+
+		const info = () => {
+			return document.querySelector("[data-emoji-info]");
+		};
+
 		const first = emojiButton(rowRoot(), "🐦");
 
 		await step("Opens above the emoji", async () => {
 			await userEvent.click(first);
 			await waitFor(() => expect(info()).not.toBeNull());
+
 			await waitFor(() =>
 				expect(sitsAbove(info() as Element, first)).toBe(true),
 			);
@@ -1013,8 +1225,11 @@ export const EmojiInfoFollowsListRerender: Story = {
 		await step("Stays on the emoji when the row re-renders", async () => {
 			rerenderListLine?.();
 			await waitFor(() => expect(first.isConnected).toBe(false));
+
 			const next = emojiButton(rowRoot(), "🐦");
+
 			await expect(next).not.toBe(first);
+
 			await waitFor(() =>
 				expect(sitsAbove(info() as Element, next)).toBe(true),
 			);
@@ -1022,7 +1237,9 @@ export const EmojiInfoFollowsListRerender: Story = {
 
 		await step("Follows the emoji while the list scrolls", async () => {
 			scroller.scrollTop = 80;
+
 			const next = emojiButton(rowRoot(), "🐦");
+
 			await waitFor(() =>
 				expect(sitsAbove(info() as Element, next)).toBe(true),
 			);
@@ -1039,7 +1256,9 @@ export const EmojiInfoMobile: Story = {
 	render: () => <Frame value={EMOJI_LINE} platform="mobile" />,
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector("[data-rich-text]") as Element;
+
 		await userEvent.click(emojiButton(root, "🐦"));
+
 		await waitFor(() =>
 			expect(
 				document.querySelector("[data-corvu-drawer-content]"),
@@ -1061,6 +1280,7 @@ export const EmojiInCodeAndLinks: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const buttons = canvasElement.querySelectorAll("[data-emoji-button]");
+
 		await expect(buttons.length).toBe(1);
 		await expect(buttons[0].closest("code, a")).toBeNull();
 	},
@@ -1072,19 +1292,21 @@ const CUSTOM_EMOJI: Record<string, string> = {
 	)}`,
 };
 
-const CustomFrame = (props: { value: TextWithFacets }) => (
-	<RichTextProvider
-		value={{
-			...resolvers,
-			customEmoji: (name) =>
-				CUSTOM_EMOJI[name] ? { name, src: CUSTOM_EMOJI[name] } : undefined,
-		}}
-	>
-		<div class="bg-background p-4 text-base leading-message text-foreground">
-			<RichTextRenderer value={props.value} />
-		</div>
-	</RichTextProvider>
-);
+const CustomFrame = (props: { value: TextWithFacets }) => {
+	return (
+		<RichTextProvider
+			value={{
+				...resolvers,
+				customEmoji: (name) =>
+					CUSTOM_EMOJI[name] ? { name, src: CUSTOM_EMOJI[name] } : undefined,
+			}}
+		>
+			<div class="bg-background p-4 text-base leading-message text-foreground">
+				<RichTextRenderer value={props.value} />
+			</div>
+		</RichTextProvider>
+	);
+};
 
 export const CustomEmoji: Story = {
 	render: () => (
@@ -1105,29 +1327,42 @@ export const CustomEmoji: Story = {
 		const [inline, jumbo] = Array.from(
 			canvasElement.querySelectorAll("[data-rich-text]"),
 		);
+
 		const images = inline.querySelectorAll("img[data-custom-emoji]");
+
 		await expect(images.length).toBe(1);
 		await expect(images[0]).toHaveAttribute("alt", ":party_parrot:");
 		await expect(inline.textContent).toContain(":unknown:");
+
 		await expect(inline.querySelector("code")?.textContent).toBe(
 			":party_parrot:",
 		);
+
 		await expect(inline.querySelectorAll("[data-emoji-button]").length).toBe(1);
 		await expect(inline).not.toHaveAttribute("data-jumbo");
 		await expect(jumbo).toHaveAttribute("data-jumbo");
+
 		await expect(jumbo.querySelectorAll("img[data-custom-emoji]").length).toBe(
 			2,
 		);
+
 		await expect(images[0]).not.toHaveAttribute("title");
+
 		const trigger = images[0].closest<HTMLElement>(
 			"[data-custom-emoji-tooltip]",
 		);
+
 		await expect(trigger).not.toBeNull();
+
 		if (!trigger) return;
+
 		await userEvent.hover(trigger);
+
 		const tip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
+
 		await expect(tip).toHaveTextContent(":party_parrot:");
 		await userEvent.unhover(trigger);
+
 		await waitFor(() =>
 			expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 		);
@@ -1138,29 +1373,32 @@ const OWL_URI = "at://did:plc:owls/blue.moji.collection.item/owl";
 
 const openedEmoji = fn();
 
-const ForeignFrame = (props: { value: TextWithFacets }) => (
-	<RichTextProvider
-		value={{
-			...resolvers,
-			customEmojiFeature: (feature) =>
-				feature.$type === CUSTOM_EMOJI_FEATURE && feature.uri === OWL_URI
-					? {
-							id: OWL_URI,
-							name: "owl",
-							src: CUSTOM_EMOJI.party_parrot as string,
-							alt: "An owl",
-						}
-					: undefined,
-		}}
-	>
-		<div class="bg-background p-4 text-base leading-message text-foreground">
-			<RichTextRenderer value={props.value} />
-		</div>
-	</RichTextProvider>
-);
+const ForeignFrame = (props: { value: TextWithFacets }) => {
+	return (
+		<RichTextProvider
+			value={{
+				...resolvers,
+				customEmojiFeature: (feature) =>
+					feature.$type === CUSTOM_EMOJI_FEATURE && feature.uri === OWL_URI
+						? {
+								id: OWL_URI,
+								name: "owl",
+								src: CUSTOM_EMOJI.party_parrot as string,
+								alt: "An owl",
+							}
+						: undefined,
+			}}
+		>
+			<div class="bg-background p-4 text-base leading-message text-foreground">
+				<RichTextRenderer value={props.value} />
+			</div>
+		</RichTextProvider>
+	);
+};
 
 const foreignFacet = (text: string, token: string, uri = OWL_URI) => {
 	const byteStart = encoder.encode(text.slice(0, text.indexOf(token))).length;
+
 	return {
 		$type: FACET,
 		index: { byteStart, byteEnd: byteStart + encoder.encode(token).length },
@@ -1171,6 +1409,7 @@ const foreignFacet = (text: string, token: string, uri = OWL_URI) => {
 export const CustomEmojiPendingJumbo: Story = {
 	render: () => {
 		const [ready, setReady] = createSignal(false);
+
 		return (
 			<RichTextProvider
 				value={{
@@ -1203,24 +1442,33 @@ export const CustomEmojiPendingJumbo: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(canvasElement.querySelector("[data-jumbo]")).not.toBeNull();
+
 		const skeleton = canvasElement.querySelector<HTMLElement>(
 			"[data-custom-emoji-pending]",
 		);
+
 		const pending = skeleton?.getBoundingClientRect();
+
 		await userEvent.click(canvas.getByRole("button", { name: "Resolve" }));
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector("img[data-custom-emoji='owl']"),
 			).not.toBeNull(),
 		);
+
 		const image = canvasElement
 			.querySelector("img[data-custom-emoji='owl']")
 			?.getBoundingClientRect();
+
 		await expect(Math.round(pending?.width ?? 0)).toBeGreaterThan(22);
+
 		await expect(Math.round(pending?.width ?? 0)).toBe(
 			Math.round(image?.width ?? -1),
 		);
+
 		await expect(Math.round(pending?.height ?? 0)).toBe(
 			Math.round(image?.height ?? -1),
 		);
@@ -1230,6 +1478,7 @@ export const CustomEmojiPendingJumbo: Story = {
 export const CustomEmojiPending: Story = {
 	render: () => {
 		const [ready, setReady] = createSignal(false);
+
 		return (
 			<RichTextProvider
 				value={{
@@ -1262,24 +1511,31 @@ export const CustomEmojiPending: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const skeleton = canvasElement.querySelector<HTMLElement>(
 			"[data-custom-emoji-pending]",
 		);
+
 		await expect(skeleton).toHaveAttribute("aria-label", ":owl:");
 		await expect(skeleton).toHaveAttribute("data-skeleton");
+
 		const box = skeleton?.getBoundingClientRect();
+
 		await expect(Math.round(box?.width ?? 0)).toBe(22);
 		await expect(Math.round(box?.height ?? 0)).toBe(22);
 		await expect(canvasElement.textContent).not.toContain(":owl:");
 		await userEvent.click(canvas.getByRole("button", { name: "Resolve" }));
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector("img[data-custom-emoji='owl']"),
 			).not.toBeNull(),
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-custom-emoji-pending]"),
 		).toBeNull();
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelector("img[data-custom-emoji='owl']"),
@@ -1307,11 +1563,14 @@ export const CustomEmojiTap: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		openedEmoji.mockClear();
+
 		const button = canvasElement.querySelector<HTMLElement>(
 			"[data-custom-emoji-button]",
 		);
+
 		await expect(button).toHaveAttribute("aria-label", ":party_parrot:");
 		await userEvent.click(button as HTMLElement);
+
 		await expect(openedEmoji).toHaveBeenCalledWith(
 			expect.objectContaining({
 				id: "emoji:party_parrot",
@@ -1319,6 +1578,7 @@ export const CustomEmojiTap: Story = {
 			}),
 			button,
 		);
+
 		button?.focus();
 		await userEvent.keyboard("{Enter}");
 		await expect(openedEmoji).toHaveBeenCalledTimes(2);
@@ -1358,7 +1618,9 @@ export const CustomEmojiFacet: Story = {
 		const [inline, jumbo, unresolved] = Array.from(
 			canvasElement.querySelectorAll("[data-rich-text]"),
 		);
+
 		const image = inline.querySelector("img[data-custom-emoji]");
+
 		await expect(image).toHaveAttribute("data-custom-emoji", "owl");
 		await expect(image).toHaveAttribute("alt", "An owl");
 		await expect(inline.textContent).not.toContain("🦉");
@@ -1369,7 +1631,9 @@ export const CustomEmojiFacet: Story = {
 	},
 };
 
-const encodedLength = (value: string) => encoder.encode(value).length;
+const encodedLength = (value: string) => {
+	return encoder.encode(value).length;
+};
 
 const MALFORMED: TextWithFacets = {
 	text: "Grüße 🐦 overlap end",
@@ -1401,16 +1665,21 @@ export const MalformedFacets: Story = {
 	render: () => <Frame value={MALFORMED} />,
 	play: async ({ canvasElement }) => {
 		const root = canvasElement.querySelector("[data-rich-text]");
+
 		await expect(root?.textContent).toBe("Grüße 🐦 overlap end");
 		await expect(root?.textContent).not.toContain("�");
 		await expect(root?.textContent).not.toContain("UNKNOWN");
+
 		const italic = Array.from(root?.querySelectorAll("em") ?? [])
 			.map((element) => element.textContent)
 			.join("");
+
 		await expect(italic).toBe("🐦 overlap end");
+
 		const bold = Array.from(root?.querySelectorAll("strong") ?? [])
 			.map((element) => element.textContent)
 			.join("");
+
 		await expect(bold).toBe("ße 🐦");
 	},
 };
@@ -1421,6 +1690,7 @@ export const LiveUpdate: Story = {
 			text: "Original message",
 			facets: [],
 		});
+
 		return (
 			<div>
 				<button
@@ -1437,8 +1707,11 @@ export const LiveUpdate: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
+
 		const root = canvasElement.querySelector("[data-rich-text]");
+
 		await expect(root).toHaveTextContent("Edited message");
 		await expect(root?.querySelector("strong")).toHaveTextContent("message");
 	},

@@ -4,8 +4,11 @@ import { createDirtyGuard } from "./dirty-guard";
 describe("createDirtyGuard", () => {
 	it("leaves at once while nothing is dirty", () => {
 		const guard = createDirtyGuard();
+
 		guard.register({ dirty: () => false });
+
 		const leave = vi.fn();
+
 		guard.attempt(leave);
 		expect(leave).toHaveBeenCalledOnce();
 		expect(guard.prompting()).toBe(false);
@@ -14,8 +17,11 @@ describe("createDirtyGuard", () => {
 	it("holds a leave until the changes are discarded", () => {
 		const guard = createDirtyGuard();
 		const onDiscard = vi.fn();
+
 		guard.register({ dirty: () => true, onDiscard });
+
 		const leave = vi.fn();
+
 		guard.attempt(leave);
 		expect(leave).not.toHaveBeenCalled();
 		expect(guard.prompting()).toBe(true);
@@ -28,9 +34,12 @@ describe("createDirtyGuard", () => {
 	it("blocks a leave without prompting when every dirty source handles it", () => {
 		const guard = createDirtyGuard();
 		const onBlocked = vi.fn();
+
 		guard.register({ dirty: () => true, onBlocked });
 		guard.register({ dirty: () => false });
+
 		const leave = vi.fn();
+
 		guard.attempt(leave);
 		guard.attempt(leave);
 		expect(leave).not.toHaveBeenCalled();
@@ -41,6 +50,7 @@ describe("createDirtyGuard", () => {
 	it("prompts when a dirty source has no block handler", () => {
 		const guard = createDirtyGuard();
 		const onBlocked = vi.fn();
+
 		guard.register({ dirty: () => true, onBlocked });
 		guard.register({ dirty: () => true });
 		guard.attempt(vi.fn());
@@ -50,8 +60,11 @@ describe("createDirtyGuard", () => {
 
 	it("drops the held leave when the person keeps editing", () => {
 		const guard = createDirtyGuard();
+
 		guard.register({ dirty: () => true });
+
 		const leave = vi.fn();
+
 		guard.attempt(leave);
 		guard.keep();
 		guard.discard();
@@ -60,13 +73,16 @@ describe("createDirtyGuard", () => {
 
 	it("only asks about the sources a leave affects", () => {
 		const guard = createDirtyGuard<{ dirty: () => boolean; depth: number }>();
+
 		guard.register({ dirty: () => true, depth: 2 });
+
 		expect(
 			guard.hold(
 				() => {},
 				(source) => source.depth > 2,
 			),
 		).toBe(false);
+
 		expect(
 			guard.hold(
 				() => {},
@@ -78,6 +94,7 @@ describe("createDirtyGuard", () => {
 	it("stops asking about a source once it unregisters", () => {
 		const guard = createDirtyGuard();
 		const release = guard.register({ dirty: () => true });
+
 		release();
 		expect(guard.isDirty()).toBe(false);
 	});
@@ -86,16 +103,19 @@ describe("createDirtyGuard", () => {
 describe("discard description", () => {
 	it("names what a single source loses", () => {
 		const guard = createDirtyGuard();
+
 		guard.register({
 			dirty: () => true,
 			description: () => "This role won't be created.",
 		});
+
 		guard.attempt(() => {});
 		expect(guard.description()).toBe("This role won't be created.");
 	});
 
 	it("falls back to the generic text when several sources are dirty", () => {
 		const guard = createDirtyGuard();
+
 		guard.register({ dirty: () => true, description: () => "One" });
 		guard.register({ dirty: () => true, description: () => "Two" });
 		guard.attempt(() => {});

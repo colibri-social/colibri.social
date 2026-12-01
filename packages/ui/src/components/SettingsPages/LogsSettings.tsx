@@ -41,15 +41,18 @@ const levelTone: Record<LogLineLevel, string> = {
 	error: "text-destructive",
 };
 
-const isProblem = (line: LogLine) =>
-	line.level === "warn" || line.level === "error";
+const isProblem = (line: LogLine) => {
+	return line.level === "warn" || line.level === "error";
+};
 
 export const LogsSettings = (props: LogsSettingsProps) => {
 	const { copied, copy } = createCopied();
 	const [filter, setFilter] = createSignal<LogsFilter>("all");
+
 	const shown = createMemo(() => {
 		const lines =
 			filter() === "problems" ? props.lines.filter(isProblem) : props.lines;
+
 		return [...lines].reverse();
 	});
 
@@ -90,7 +93,9 @@ export const LogsSettings = (props: LogsSettingsProps) => {
 					}
 					onClick={(event) => {
 						const value = props.copyValue;
+
 						if (!value) return;
+
 						void copy(value, event.currentTarget).then((done) => {
 							if (done) props.onCopy?.();
 						});

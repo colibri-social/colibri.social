@@ -23,11 +23,16 @@ export const mountPage = async (
 ) => {
 	setLatency(0);
 	await page.viewport(size.width, size.height);
+
 	const data = createDataStore(createMockSource({ live: false }));
+
 	store = data;
+
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0;overflow:auto;padding:16px";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={data}>
@@ -36,5 +41,6 @@ export const mountPage = async (
 		),
 		host,
 	);
+
 	return { store: data, host };
 };

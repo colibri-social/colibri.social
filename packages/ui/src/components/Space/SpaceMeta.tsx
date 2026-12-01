@@ -4,25 +4,31 @@ import { Chip } from "../Badge/Badge";
 
 const memberFormat = new Intl.NumberFormat("en");
 
-export const formatMemberCount = (count: number) =>
-	`${memberFormat.format(count)} ${count === 1 ? "member" : "members"}`;
+export const formatMemberCount = (count: number) => {
+	return `${memberFormat.format(count)} ${count === 1 ? "member" : "members"}`;
+};
 
 export const MemberCountChip = (props: {
 	count: number;
 	label?: string;
 	id?: string;
-}) => (
-	<Chip id={props.id} icon={<UsersGroupRoundedIcon />}>
-		{props.label ?? formatMemberCount(props.count)}
-	</Chip>
-);
+}) => {
+	return (
+		<Chip id={props.id} icon={<UsersGroupRoundedIcon />}>
+			{props.label ?? formatMemberCount(props.count)}
+		</Chip>
+	);
+};
 
 export const OwnerChip = (props: {
 	handle: string;
 	short?: boolean;
 	class?: string;
 }) => {
-	const handle = () => `@${props.handle.replace(/^@/, "")}`;
+	const handle = () => {
+		return `@${props.handle.replace(/^@/, "")}`;
+	};
+
 	return (
 		<Chip
 			icon={<MentionCircleIcon />}

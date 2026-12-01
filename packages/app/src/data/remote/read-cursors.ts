@@ -35,39 +35,49 @@ export const createReadCursorWriter = <H = ReturnType<typeof setTimeout>>(
 ) => {
 	const clock = (options.clock ??
 		realSnapshotClock) as unknown as SnapshotClock<H>;
+
 	const state = new Map<string, CommunityState>();
 	const schedulers = new Map<string, SnapshotScheduler<string>>();
 	const chains = new Map<string, Promise<void>>();
 
 	const entryFor = (community: string) => {
 		let entry = state.get(community);
+
 		if (!entry) {
 			entry = { cursors: new Map() };
 			state.set(community, entry);
 		}
+
 		return entry;
 	};
 
 	const bump = (community: string, channel: string, cursor: string) => {
 		const entry = entryFor(community);
 		const current = entry.cursors.get(channel);
+
 		if (current !== undefined && current >= cursor) return false;
+
 		entry.cursors.set(channel, cursor);
+
 		return true;
 	};
 
 	const hydrate = (community: string) => {
 		const entry = entryFor(community);
+
 		entry.hydrated ??= io.hydrate(community).then(
 			(cursors) => {
-				for (const { channel, cursor } of cursors)
+				for (const { channel, cursor } of cursors) {
 					bump(community, channel, cursor);
+				}
 			},
 			(error: unknown) => {
 				entry.hydrated = undefined;
+
 				throw error;
 			},
 		);
+
 		return entry.hydrated;
 	};
 
@@ -80,20 +90,26 @@ export const createReadCursorWriter = <H = ReturnType<typeof setTimeout>>(
 						.code,
 				});
 			});
+
 		chains.set(community, chain);
+
 		void chain.finally(() => {
 			if (chains.get(community) === chain) chains.delete(community);
 		});
+
 		return chain;
 	};
 
-	const write = (community: string) =>
-		enqueue(community, async () => {
+	const write = (community: string) => {
+		return enqueue(community, async () => {
 			await hydrate(community);
+
 			const cursors = [...entryFor(community).cursors].map(
 				([channel, cursor]) => ({ channel, cursor }),
 			);
+
 			if (cursors.length === 0) return;
+
 			try {
 				await io.persist(community, cursors);
 			} catch (error) {
@@ -101,11 +117,14 @@ export const createReadCursorWriter = <H = ReturnType<typeof setTimeout>>(
 					code: classifyThrown(error, { method: "space.putRecord" }).code,
 				});
 			}
+
 			await io.push(community, cursors);
 		});
+	};
 
 	const schedulerFor = (community: string) => {
 		let scheduler = schedulers.get(community);
+
 		if (!scheduler) {
 			scheduler = createSnapshotScheduler<string, H>({
 				maxIntervalMs: options.maxIntervalMs ?? READ_CURSOR_MAX_INTERVAL_MS,
@@ -113,25 +132,31 @@ export const createReadCursorWriter = <H = ReturnType<typeof setTimeout>>(
 				clock,
 				write: (target) => void write(target),
 			});
+
 			schedulers.set(community, scheduler);
 		}
+
 		return scheduler;
 	};
 
 	return {
 		record: (community: string, channel: string, cursor: string) => {
 			if (!bump(community, channel, cursor)) return false;
+
 			schedulerFor(community).schedule(community);
+
 			return true;
 		},
 		adopt: (community: string, cursors: readonly ChannelCursor[]) => {
-			for (const { channel, cursor } of cursors)
+			for (const { channel, cursor } of cursors) {
 				bump(community, channel, cursor);
+			}
 		},
 		recall: (community: string, channel: string) =>
 			state.get(community)?.cursors.get(channel),
 		flush: async () => {
 			for (const scheduler of schedulers.values()) scheduler.flush();
+
 			await Promise.all([...chains.values()]);
 		},
 	};

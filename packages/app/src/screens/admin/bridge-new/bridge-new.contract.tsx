@@ -15,6 +15,7 @@ export const bridgeNew = defineContract({
 	id: "adminBridgeNew",
 	model: (args: AdminArgs) => {
 		const bridge = useBridgeAdmin(args);
+
 		return {
 			...bridge,
 			featured: FEATURED_BRIDGES,
@@ -62,6 +63,7 @@ export const bridgeNew = defineContract({
 		)),
 		Featured: slot((m) => {
 			const labelId = createUniqueId();
+
 			return (
 				<section aria-labelledby={labelId} class="flex flex-col gap-4">
 					<SectionLabel id={labelId} label="Featured Bridges" />

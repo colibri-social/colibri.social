@@ -37,8 +37,15 @@ const motion =
 export const PermissionNotice = (props: PermissionNoticeProps) => {
 	const titleId = createUniqueId();
 	const descriptionId = createUniqueId();
-	const mobile = () => props.platform === "mobile";
-	const inset = () => PERMISSION_NOTICE_INSET[props.platform];
+
+	const mobile = () => {
+		return props.platform === "mobile";
+	};
+
+	const inset = () => {
+		return PERMISSION_NOTICE_INSET[props.platform];
+	};
+
 	return (
 		<Portal mount={props.mount}>
 			<div

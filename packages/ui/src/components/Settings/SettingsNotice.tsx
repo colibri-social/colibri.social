@@ -13,7 +13,10 @@ export type SettingsNoticeProps = {
 
 export const SettingsNotice = (props: SettingsNoticeProps) => {
 	const titleId = createUniqueId();
-	const info = () => props.tone === "info";
+
+	const info = () => {
+		return props.tone === "info";
+	};
 
 	return (
 		<section

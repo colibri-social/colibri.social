@@ -47,13 +47,15 @@ const TITLES: Record<OnboardingStep, string> = {
 
 const titleClass =
 	"m-0 w-full text-center text-4xl leading-tight font-extrabold text-balance";
+
 const descriptionClass =
 	"m-0 w-full text-center text-base font-medium text-balance text-muted-foreground";
 
-const asFile = (blob: Blob | undefined, name: string) =>
-	blob instanceof File || !blob
+const asFile = (blob: Blob | undefined, name: string) => {
+	return blob instanceof File || !blob
 		? blob
 		: new File([blob], name, { type: blob.type });
+};
 
 type Saving =
 	| { kind: "editing" }
@@ -69,10 +71,14 @@ export type ProfileOnboardingProps = {
 
 export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 	const account = useAccountActions();
-	const records = () => ({
-		colibriProfile: !!props.setup.colibri,
-		blueskyProfile: !!props.setup.bluesky,
-	});
+
+	const records = () => {
+		return {
+			colibriProfile: !!props.setup.colibri,
+			blueskyProfile: !!props.setup.bluesky,
+		};
+	};
+
 	const [displayName, setDisplayName] = createSignal("");
 	const [nameColor, setNameColor] = createSignal<string>();
 	const [pronouns, setPronouns] = createSignal("");
@@ -83,18 +89,21 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 	const [sync, setSync] = createSignal(false);
 	const [saving, setSaving] = createSignal<Saving>({ kind: "editing" });
 
-	const fallbackAvatar = () =>
-		defaultAvatarUrl(defaultAvatarFor(props.store.viewer.did));
+	const fallbackAvatar = () => {
+		return defaultAvatarUrl(defaultAvatarFor(props.store.viewer.did));
+	};
 
-	const seedFor = (source: ProfileSetupSource): ProfileSeed =>
-		source === "existing"
+	const seedFor = (source: ProfileSetupSource): ProfileSeed => {
+		return source === "existing"
 			? (props.setup.colibri ?? {})
 			: source === "bluesky"
 				? (props.setup.bluesky ?? {})
 				: {};
+	};
 
 	const fill = (source: ProfileSetupSource) => {
 		const seed = seedFor(source);
+
 		setDisplayName(seed.displayName ?? "");
 		setNameColor(seed.theme?.accentColor);
 		setPronouns(seed.pronouns ?? "");
@@ -108,9 +117,11 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 	const save = async (result: OnboardingResult) => {
 		deviceNotifications().dismissPrompt();
 		setSaving({ kind: "saving" });
+
 		try {
 			const profile = result.profile;
 			const synced = result.source === "bluesky" && sync();
+
 			const avatarFile =
 				synced || avatar()
 					? asFile(avatar(), "avatar")
@@ -120,6 +131,7 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 							),
 							"avatar.png",
 						);
+
 			await props.store.saveProfile({
 				displayName: profile?.displayName ?? displayName(),
 				description: profile?.bio ?? "",
@@ -132,6 +144,7 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 					profile?.themeColors ?? themeColors(),
 				),
 			});
+
 			props.onDone();
 		} catch (thrown) {
 			setSaving({
@@ -150,21 +163,31 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 
 	createEffect(on(onboarding.source, fill));
 
-	const back = () => (onboarding.canGoBack() ? onboarding.back : undefined);
+	const back = () => {
+		return onboarding.canGoBack() ? onboarding.back : undefined;
+	};
 
 	const avatarSrc = createMemo(() => {
 		const blob = avatar();
+
 		if (!blob) return fallbackAvatar();
+
 		const url = URL.createObjectURL(blob);
+
 		onCleanup(() => URL.revokeObjectURL(url));
+
 		return url;
 	});
 
 	const bannerSrc = createMemo(() => {
 		const blob = banner();
+
 		if (!blob) return undefined;
+
 		const url = URL.createObjectURL(blob);
+
 		onCleanup(() => URL.revokeObjectURL(url));
+
 		return url;
 	});
 
@@ -190,11 +213,15 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 			<Match
 				when={(() => {
 					const current = saving();
+
 					return current.kind === "failed" ? current : undefined;
 				})()}
 			>
 				{(failed) => {
-					const copy = () => describeError(failed().error);
+					const copy = () => {
+						return describeError(failed().error);
+					};
+
 					return (
 						<OnboardingFlow platform={props.platform} title={copy().title}>
 							<div

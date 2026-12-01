@@ -29,27 +29,32 @@ const HOMEBREW_CASKROOM_PATHS = [
 	"/usr/local/Caskroom/colibri-social",
 ];
 
-const isTauri = () =>
-	typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const isTauri = () => {
+	return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+};
 
 export const detectInstallChannel = async (): Promise<InstallChannel> => {
 	try {
 		if (navigator.userAgent.includes("Mac")) {
 			const { exists } = await import("@tauri-apps/plugin-fs");
+
 			for (const caskroom of HOMEBREW_CASKROOM_PATHS) {
 				if (await exists(caskroom)) return "homebrew";
 			}
 		} else if (navigator.userAgent.includes("Windows")) {
 			const { resourceDir } = await import("@tauri-apps/api/path");
+
 			if (/[\\/]scoop[\\/]apps[\\/]/i.test(await resourceDir())) return "scoop";
 		}
 	} catch {}
+
 	return "direct";
 };
 
 const upgradeCommandFor = (channel: InstallChannel): string | null => {
 	if (channel === "homebrew") return "brew upgrade --cask colibri-social";
 	if (channel === "scoop") return "scoop update colibri-social";
+
 	return null;
 };
 
@@ -58,6 +63,7 @@ const invokeNative = async <T>(
 	args?: Record<string, unknown>,
 ) => {
 	const { invoke } = await import("@tauri-apps/api/core");
+
 	return invoke<T>(command, args);
 };
 
@@ -73,12 +79,18 @@ export const runUpdateCheck = async (): Promise<UpdateCheckResult> => {
 	if (!isTauri()) return { status: "unsupported" };
 
 	let startedAt = performance.now();
+
 	try {
 		const { check } = await import("@tauri-apps/plugin-updater");
+
 		startedAt = performance.now();
+
 		const update = await check();
+
 		if (!update) return { status: "up-to-date" };
+
 		const installsOnRestart = await updateInstallsOnRestart();
+
 		return {
 			status: "update-available",
 			channel: await detectInstallChannel(),
@@ -95,6 +107,7 @@ export const runUpdateCheck = async (): Promise<UpdateCheckResult> => {
 		) {
 			return { status: "unsupported" };
 		}
+
 		return { status: "error", error };
 	}
 };
@@ -106,6 +119,7 @@ export const restartToApply = async (): Promise<void> => {
 		log.error("restart after update failed", {
 			code: classifyThrown(error).code,
 		});
+
 		toast.error("Couldn't restart Colibri", {
 			description: "Quit and open it again to finish the update.",
 		});
@@ -120,6 +134,7 @@ export const createUpdater = () => {
 
 	const notifyOnce = (version: string, show: () => void) => {
 		if (notifiedVersion === version) return;
+
 		notifiedVersion = version;
 		show();
 	};
@@ -128,31 +143,41 @@ export const createUpdater = () => {
 		if (state().status === "ready") return;
 
 		const previous = state();
+
 		setState({ status: "checking" });
+
 		const result = await runUpdateCheck();
 
 		if (result.status === "unsupported") {
 			setSupported(false);
 			setState(previous);
+
 			return;
 		}
+
 		setSupported(true);
 
 		if (result.status === "up-to-date") {
 			setState({ status: "up-to-date" });
+
 			return;
 		}
+
 		if (result.status === "error") {
 			log.warn("update check failed", {
 				code: classifyThrown(result.error).code,
 			});
+
 			setState({ status: "error" });
+
 			return;
 		}
 
 		const command = upgradeCommandFor(result.channel);
+
 		if (command) {
 			setState({ status: "managed", version: result.version, command });
+
 			if (notify) {
 				notifyOnce(result.version, () =>
 					toast(`Colibri ${result.version} is available`, {
@@ -161,10 +186,12 @@ export const createUpdater = () => {
 					}),
 				);
 			}
+
 			return;
 		}
 
 		setState({ status: "downloading", version: result.version });
+
 		try {
 			await result.download();
 		} catch (error) {
@@ -172,11 +199,14 @@ export const createUpdater = () => {
 				code: classifyThrown(error).code,
 				message: error instanceof Error ? error.message : String(error),
 			});
+
 			setState({ status: "error" });
+
 			return;
 		}
 
 		setState({ status: "ready", version: result.version });
+
 		if (notify) {
 			notifyOnce(result.version, () =>
 				toast("Update ready", {
@@ -194,6 +224,7 @@ export const createUpdater = () => {
 		running ??= performCheck(options.notify ?? false).finally(() => {
 			running = undefined;
 		});
+
 		return running;
 	};
 
@@ -208,6 +239,7 @@ export const checkForUpdates = updater.check;
 
 export const installUpdater = (): void => {
 	if (!isTauri()) return;
+
 	void checkForUpdates({ notify: true });
 	setInterval(() => void checkForUpdates({ notify: true }), CHECK_INTERVAL_MS);
 };

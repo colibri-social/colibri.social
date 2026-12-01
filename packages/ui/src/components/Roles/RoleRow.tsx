@@ -18,28 +18,33 @@ const roleRowClass = cx(
 	"outline-none focus-ring-inset disabled:cursor-not-allowed disabled:opacity-50",
 );
 
-const Chevron = () => (
-	<span
-		aria-hidden="true"
-		class="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4"
-	>
-		<AltArrowRightIcon />
-	</span>
-);
-
-export const roleMemberCountLabel = (count: number) =>
-	count === 1 ? "1 member" : `${count} members`;
-
-const MemberCount = (props: { count?: number }) => (
-	<Show when={props.count !== undefined}>
+const Chevron = () => {
+	return (
 		<span
-			data-role-member-count=""
-			class="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums"
+			aria-hidden="true"
+			class="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4"
 		>
-			{roleMemberCountLabel(props.count ?? 0)}
+			<AltArrowRightIcon />
 		</span>
-	</Show>
-);
+	);
+};
+
+export const roleMemberCountLabel = (count: number) => {
+	return count === 1 ? "1 member" : `${count} members`;
+};
+
+const MemberCount = (props: { count?: number }) => {
+	return (
+		<Show when={props.count !== undefined}>
+			<span
+				data-role-member-count=""
+				class="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums"
+			>
+				{roleMemberCountLabel(props.count ?? 0)}
+			</span>
+		</Show>
+	);
+};
 
 export type RoleRowProps = {
 	role: RoleIdentity;
@@ -51,6 +56,7 @@ export type RoleRowProps = {
 
 export const RoleRow = (props: RoleRowProps) => {
 	const ripple = createRipple();
+
 	return (
 		<button
 			ref={ripple}
@@ -84,30 +90,32 @@ export type LockedRoleRowProps = {
 	class?: string;
 };
 
-export const LockedRoleRow = (props: LockedRoleRowProps) => (
-	<div
-		data-role-row=""
-		data-locked=""
-		class={cx(
-			"flex h-10 w-full items-center gap-2 px-3 text-muted-foreground",
-			props.class,
-		)}
-	>
-		<RoleMark role={props.role} interactive={false} />
-		<span class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-			{props.role.name}
-		</span>
-		<MemberCount count={props.memberCount} />
-		<span
-			role="img"
-			aria-label={props.lockLabel}
-			title={props.lockLabel}
-			class="flex size-4 shrink-0 items-center justify-center [&>svg]:size-4"
+export const LockedRoleRow = (props: LockedRoleRowProps) => {
+	return (
+		<div
+			data-role-row=""
+			data-locked=""
+			class={cx(
+				"flex h-10 w-full items-center gap-2 px-3 text-muted-foreground",
+				props.class,
+			)}
 		>
-			<LockKeyholeMinimalisticIcon />
-		</span>
-	</div>
-);
+			<RoleMark role={props.role} interactive={false} />
+			<span class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+				{props.role.name}
+			</span>
+			<MemberCount count={props.memberCount} />
+			<span
+				role="img"
+				aria-label={props.lockLabel}
+				title={props.lockLabel}
+				class="flex size-4 shrink-0 items-center justify-center [&>svg]:size-4"
+			>
+				<LockKeyholeMinimalisticIcon />
+			</span>
+		</div>
+	);
+};
 
 export type RoleBadgeSettingRowProps = {
 	label?: JSX.Element;
@@ -123,6 +131,7 @@ export type RoleBadgeSettingRowProps = {
 export const RoleBadgeSettingRow = (props: RoleBadgeSettingRowProps) => {
 	const ripple = createRipple();
 	const label = createSlot(() => props.label ?? "Badge");
+
 	return (
 		<button
 			ref={ripple}

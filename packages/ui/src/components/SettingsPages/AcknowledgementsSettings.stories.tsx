@@ -19,6 +19,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 const desktop = {
@@ -36,34 +37,41 @@ const desktop = {
 
 type Platform = "mobile" | "desktop";
 
-const Frame = (props: { platform: Platform; children: JSX.Element }) => (
-	<div
-		data-frame={props.platform}
-		class={
-			props.platform === "mobile"
-				? "h-[844px] w-[402px] max-w-full overflow-y-auto bg-background px-4 py-6"
-				: "h-[860px] w-[720px] overflow-y-auto bg-background px-8 py-8"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Frame = (props: { platform: Platform; children: JSX.Element }) => {
+	return (
+		<div
+			data-frame={props.platform}
+			class={
+				props.platform === "mobile"
+					? "h-[844px] w-[402px] max-w-full overflow-y-auto bg-background px-4 py-6"
+					: "h-[860px] w-[720px] overflow-y-auto bg-background px-8 py-8"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
-const frameOf = (canvasElement: HTMLElement) =>
-	canvasElement.querySelector<HTMLElement>("[data-frame]") as HTMLElement;
+const frameOf = (canvasElement: HTMLElement) => {
+	return canvasElement.querySelector<HTMLElement>(
+		"[data-frame]",
+	) as HTMLElement;
+};
 
 const contributor = (
 	name: string,
 	handle?: string,
 	did?: string,
 	role?: string,
-): Contributor => ({
-	name,
-	handle,
-	did,
-	role,
-	href: did ? `https://bsky.app/profile/${did}` : undefined,
-});
+): Contributor => {
+	return {
+		name,
+		handle,
+		did,
+		role,
+		href: did ? `https://bsky.app/profile/${did}` : undefined,
+	};
+};
 
 const CONTRIBUTORS: Contributor[] = [
 	contributor(
@@ -99,14 +107,18 @@ const npm = (
 	version: string,
 	license: string | undefined,
 	href?: string,
-): OpenSourceLibrary => ({ name, version, license, href, ecosystem: "npm" });
+): OpenSourceLibrary => {
+	return { name, version, license, href, ecosystem: "npm" };
+};
 
 const rust = (
 	name: string,
 	version: string,
 	license: string | undefined,
 	href?: string,
-): OpenSourceLibrary => ({ name, version, license, href, ecosystem: "rust" });
+): OpenSourceLibrary => {
+	return { name, version, license, href, ecosystem: "rust" };
+};
 
 const LIBRARIES: OpenSourceLibrary[] = [
 	npm("solid-js", "1.9.9", "MIT", "https://github.com/solidjs/solid"),
@@ -210,27 +222,33 @@ const AcknowledgementsStory = (props: {
 	contributors?: Contributor[];
 	onOpenLink?: (event: MouseEvent, href: string) => void;
 	onOpenContributor?: (event: MouseEvent, contributor: Contributor) => void;
-}) => (
-	<Frame platform={props.platform}>
-		<AcknowledgementsSettings
-			contributors={props.contributors ?? CONTRIBUTORS}
-			libraries={props.libraries ?? LIBRARIES}
-			onOpenContributor={props.onOpenContributor}
-			onOpenLink={(event, href) => {
-				event.preventDefault();
-				props.onOpenLink?.(event, href);
-			}}
-		/>
-	</Frame>
-);
+}) => {
+	return (
+		<Frame platform={props.platform}>
+			<AcknowledgementsSettings
+				contributors={props.contributors ?? CONTRIBUTORS}
+				libraries={props.libraries ?? LIBRARIES}
+				onOpenContributor={props.onOpenContributor}
+				onOpenLink={(event, href) => {
+					event.preventDefault();
+					props.onOpenLink?.(event, href);
+				}}
+			/>
+		</Frame>
+	);
+};
 
-const libraryNames = (canvasElement: HTMLElement) =>
-	[...canvasElement.querySelectorAll<HTMLElement>("[data-library]")].map(
+const libraryNames = (canvasElement: HTMLElement) => {
+	return [...canvasElement.querySelectorAll<HTMLElement>("[data-library]")].map(
 		(row) => row.dataset.library,
 	);
+};
 
-const searchOf = (canvasElement: HTMLElement) =>
-	within(canvasElement).getByRole("searchbox", { name: "Search libraries" });
+const searchOf = (canvasElement: HTMLElement) => {
+	return within(canvasElement).getByRole("searchbox", {
+		name: "Search libraries",
+	});
+};
 
 export const Mobile: Story = {
 	render: (args) => (
@@ -239,29 +257,37 @@ export const Mobile: Story = {
 	args: { onOpenLink: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvasElement.querySelectorAll("[data-contributor]"),
 		).toHaveLength(7);
+
 		await expect(
 			canvasElement.querySelectorAll("[data-contributor-role]"),
 		).toHaveLength(3);
+
 		await expect(
 			canvasElement.querySelector(
 				'[data-contributor="felixs.dev"] [data-contributor-role]',
 			),
 		).toBeNull();
+
 		await expect(
 			canvasElement.querySelector('[data-contributor="Matthew Justice"]')
 				?.tagName,
 		).toBe("DIV");
+
 		await expect(canvas.getByText("@lou.gg")).toBeVisible();
+
 		await waitFor(() =>
 			expect(libraryNames(canvasElement)[0]).toBe("@atproto/api"),
 		);
 
 		const search = searchOf(canvasElement);
+
 		await userEvent.type(search, "tokio");
 		await waitFor(() => expect(libraryNames(canvasElement)).toEqual(["tokio"]));
+
 		await expect(
 			canvasElement.querySelector('[data-library-group="npm"]'),
 		).toBeNull();
@@ -272,6 +298,7 @@ export const Mobile: Story = {
 
 		await userEvent.clear(search);
 		await userEvent.type(search, "zzz");
+
 		await waitFor(() =>
 			expect(
 				canvas.getByText(
@@ -282,10 +309,13 @@ export const Mobile: Story = {
 
 		await userEvent.clear(search);
 		await userEvent.type(search, "solid-js");
+
 		const solid = await canvas.findByRole("link", {
 			name: /^solid-js\s*1\.9\.9\s*MIT$/,
 		});
+
 		await userEvent.click(solid);
+
 		await expect(args.onOpenLink).toHaveBeenCalledWith(
 			expect.anything(),
 			"https://github.com/solidjs/solid",
@@ -307,18 +337,22 @@ export const Desktop: Story = {
 	args: { onOpenLink: fn() },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("link", { name: /^Louis Escher/ }));
+
 		await expect(args.onOpenLink).toHaveBeenCalledWith(
 			expect.anything(),
 			"https://bsky.app/profile/did:plc:w64dlsa4zwjv2wljlvmymldc",
 		);
 
 		await userEvent.click(canvas.getByRole("radio", { name: "Rust" }));
+
 		await waitFor(() =>
 			expect(
 				canvasElement.querySelectorAll('[data-ecosystem="npm"]'),
 			).toHaveLength(0),
 		);
+
 		await expect(
 			canvasElement.querySelector('[data-library-group="rust"]'),
 		).toHaveTextContent(
@@ -326,6 +360,7 @@ export const Desktop: Story = {
 		);
 
 		await userEvent.type(searchOf(canvasElement), "solid");
+
 		await waitFor(() =>
 			expect(
 				canvas.getByText(
@@ -335,6 +370,7 @@ export const Desktop: Story = {
 		);
 
 		await userEvent.click(canvas.getByRole("radio", { name: "JavaScript" }));
+
 		await waitFor(() =>
 			expect(libraryNames(canvasElement)).toEqual([
 				"@solar-icons/solid",
@@ -342,6 +378,7 @@ export const Desktop: Story = {
 				"solid-js",
 			]),
 		);
+
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };
@@ -352,22 +389,28 @@ export const LongList: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const frame = frameOf(canvasElement);
+
 		await waitFor(() =>
 			expect(libraryNames(canvasElement).length).toBeGreaterThan(0),
 		);
+
 		await expect(libraryNames(canvasElement).length).toBeLessThan(60);
+
 		await expect(
 			canvasElement.querySelector('[data-library-group="rust"]'),
 		).toHaveTextContent("Rust · 600");
 
 		frame.scrollTop = frame.scrollHeight;
+
 		await waitFor(() =>
 			expect(libraryNames(canvasElement)).toContain("crate-600"),
 		);
+
 		await expect(libraryNames(canvasElement)).not.toContain("crate-001");
 
 		frame.scrollTop = 0;
 		await userEvent.type(searchOf(canvasElement), "crate-42");
+
 		await waitFor(() =>
 			expect(libraryNames(canvasElement)).toEqual([
 				"crate-420",
@@ -398,6 +441,7 @@ export const ContributorCallback: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: /^Reuben Tier/ }),
 		);
+
 		await expect(args.onOpenContributor).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.objectContaining({ handle: "otterlord.dev" }),
@@ -409,6 +453,7 @@ export const NoContributors: Story = {
 	render: () => <AcknowledgementsStory platform="mobile" contributors={[]} />,
 	play: async ({ canvasElement }) => {
 		await expect(within(canvasElement).queryByText("Made by")).toBeNull();
+
 		await waitFor(() =>
 			expect(libraryNames(canvasElement).length).toBeGreaterThan(0),
 		);

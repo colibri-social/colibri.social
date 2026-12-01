@@ -69,13 +69,16 @@ describe("stepSenderLoad", () => {
 
 	it("leaves bandwidth limits and missing samples to the network", () => {
 		expect(run([BANDWIDTH, BANDWIDTH, BANDWIDTH]).level).toBe(0);
+
 		const loaded = run([CPU, CPU]);
+
 		expect(stepSenderLoad(loaded, undefined, 3)).toBe(loaded);
 	});
 
 	it("steps back up one level after the recovery window", () => {
 		const loaded = run([CPU, CPU, CPU, CPU]);
 		const clear = Array.from({ length: BASE_RECOVERY_POLLS }, () => CLEAR);
+
 		expect(run(clear.slice(1), 3, loaded).level).toBe(2);
 		expect(run(clear, 3, loaded).level).toBe(1);
 		expect(run([...clear, ...clear], 3, loaded).level).toBe(0);
@@ -84,15 +87,18 @@ describe("stepSenderLoad", () => {
 	it("waits longer each time the load returns right after a step up", () => {
 		const clear = Array.from({ length: BASE_RECOVERY_POLLS }, () => CLEAR);
 		const bounced = run([CPU, CPU, ...clear, CPU, CPU]);
+
 		expect(bounced).toMatchObject({
 			level: 1,
 			recoveryPolls: BASE_RECOVERY_POLLS * 2,
 		});
+
 		const capped = Array.from({ length: 6 }).reduce<SenderLoad>(
 			(load) =>
 				run([...clear, ...clear, ...clear, ...clear, CPU, CPU], 3, load),
 			bounced,
 		);
+
 		expect(capped.recoveryPolls).toBe(MAX_RECOVERY_POLLS);
 	});
 });
@@ -139,6 +145,7 @@ describe("tunedEncodings", () => {
 		expect(
 			tunedEncodings(base, tuningFor(2, 3)).map((encoding) => encoding.active),
 		).toEqual([true, true, false]);
+
 		expect(
 			tunedEncodings([base[2]], tuningFor(2, 1)).map(
 				(encoding) => encoding.active,

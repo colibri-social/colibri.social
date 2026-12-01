@@ -16,8 +16,8 @@ export type InviteMenuActions = {
 
 export const inviteMenuEntries = (
 	actions: InviteMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			items: [
 				actions.onCopyLink && {
@@ -49,18 +49,21 @@ export const inviteMenuEntries = (
 			],
 		},
 	]);
+};
 
 export type InviteContextMenuProps = InviteMenuActions &
 	TargetContextMenuProps & { code: string };
 
-export const InviteContextMenu = (props: InviteContextMenuProps) => (
-	<EntryContextMenu
-		label={`Invite ${props.code} options`}
-		entries={() => inviteMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+export const InviteContextMenu = (props: InviteContextMenuProps) => {
+	return (
+		<EntryContextMenu
+			label={`Invite ${props.code} options`}
+			entries={() => inviteMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};

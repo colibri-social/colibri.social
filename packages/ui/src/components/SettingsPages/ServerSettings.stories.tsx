@@ -18,6 +18,7 @@ const meta: Meta<Args> = {
 };
 
 export default meta;
+
 type Story = StoryObj<Args>;
 
 const desktop = {
@@ -69,36 +70,40 @@ const mockCheck = async (url: string): Promise<ServerCheck> => {
 
 type Platform = "mobile" | "desktop";
 
-const Frame = (props: { platform: Platform; children: JSX.Element }) => (
-	<div
-		data-frame={props.platform}
-		class={
-			props.platform === "mobile"
-				? "w-[402px] max-w-full bg-background px-4 py-6"
-				: "w-[720px] bg-background px-8 py-8"
-		}
-	>
-		{props.children}
-	</div>
-);
+const Frame = (props: { platform: Platform; children: JSX.Element }) => {
+	return (
+		<div
+			data-frame={props.platform}
+			class={
+				props.platform === "mobile"
+					? "w-[402px] max-w-full bg-background px-4 py-6"
+					: "w-[720px] bg-background px-8 py-8"
+			}
+		>
+			{props.children}
+		</div>
+	);
+};
 
-const MockSignIn = (props: { host: string; onSignIn: () => void }) => (
-	<div
-		data-mock-sign-in=""
-		class="flex flex-col items-start gap-3 rounded-surface bg-secondary p-4"
-	>
-		<p class="m-0 text-xs font-semibold text-muted-foreground">
-			Story mock: the app signs out and opens sign-in
-		</p>
-		<h2 class="m-0 text-xl font-semibold text-foreground">
-			Sign in to Colibri
-		</h2>
-		<p class="m-0 text-sm text-muted-foreground">
-			Requests go to {props.host} after you sign in.
-		</p>
-		<Button onClick={() => props.onSignIn()}>Sign in</Button>
-	</div>
-);
+const MockSignIn = (props: { host: string; onSignIn: () => void }) => {
+	return (
+		<div
+			data-mock-sign-in=""
+			class="flex flex-col items-start gap-3 rounded-surface bg-secondary p-4"
+		>
+			<p class="m-0 text-xs font-semibold text-muted-foreground">
+				Story mock: the app signs out and opens sign-in
+			</p>
+			<h2 class="m-0 text-xl font-semibold text-foreground">
+				Sign in to Colibri
+			</h2>
+			<p class="m-0 text-sm text-muted-foreground">
+				Requests go to {props.host} after you sign in.
+			</p>
+			<Button onClick={() => props.onSignIn()}>Sign in</Button>
+		</div>
+	);
+};
 
 const ServerFlow = (props: {
 	platform: Platform;
@@ -206,9 +211,11 @@ export const SwitchServer: Story = {
 		const current = canvasElement.querySelector("[data-server-current]");
 
 		await expect(current).toHaveTextContent("colibri.social");
+
 		await expect(
 			within(current as HTMLElement).getByText("Default"),
 		).toBeVisible();
+
 		await expect(
 			canvas.queryByRole("button", { name: /Go back to/ }),
 		).toBeNull();
@@ -230,11 +237,14 @@ export const SwitchServer: Story = {
 		await expect(
 			verified.querySelectorAll('[data-server-feature="available"]'),
 		).toHaveLength(3);
+
 		await expect(verified.querySelector("[data-server-warning]")).toBeNull();
 		await waitFor(() => expectNoLayoutIssues(dialog), { timeout: 3000 });
+
 		await userEvent.click(
 			within(verified).getByRole("button", { name: "Switch and sign out" }),
 		);
+
 		await expect(args.onSwitch).toHaveBeenCalledWith(
 			"https://chat.example.com",
 		);
@@ -248,12 +258,15 @@ export const SwitchServer: Story = {
 		await expect(signIn).toBeVisible();
 		await expect(canvas.getByText(/chat\.example\.com/)).toBeVisible();
 		await userEvent.click(canvas.getByRole("button", { name: "Sign in" }));
+
 		await expect(
 			canvasElement.querySelector("[data-server-current]"),
 		).toHaveTextContent("chat.example.com");
+
 		await expect(
 			canvas.getByRole("button", { name: "Go back to colibri.social" }),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(
 			canvasElement.querySelector("[data-frame]") as HTMLElement,
 		);
@@ -309,14 +322,17 @@ export const OlderServer: Story = {
 			{ name: "Switch to old.example.com?" },
 			FIND,
 		);
+
 		const scope = within(verified);
 
 		await expect(
 			verified.querySelectorAll('[data-server-feature="missing"]'),
 		).toHaveLength(2);
+
 		await expect(
 			scope.getByText("Doesn't connect voice and video calls"),
 		).toBeVisible();
+
 		await expect(
 			verified.querySelector("[data-server-warning]"),
 		).toHaveTextContent(/won't show up while you use this server/);
@@ -324,6 +340,7 @@ export const OlderServer: Story = {
 		await userEvent.click(scope.getByRole("button", { name: "Back" }));
 
 		const back = await screen.findByRole("dialog", { name: "Change server" });
+
 		const backField = within(back).getByRole("textbox", {
 			name: "Server address",
 		});
@@ -344,9 +361,11 @@ export const CancelWhileChecking: Story = {
 
 		await enter(field, "chat.example.com");
 		await userEvent.click(check);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Cancel" }),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		await wait(CHECK_DELAY + 200);
 		await expect(screen.queryByRole("dialog")).toBeNull();
@@ -355,9 +374,11 @@ export const CancelWhileChecking: Story = {
 
 		await expect(reopened.field).toHaveValue("");
 		await expect(args.onSwitch).not.toHaveBeenCalled();
+
 		await expect(
 			canvasElement.querySelector("[data-server-current]"),
 		).toHaveTextContent("colibri.social");
+
 		await expect(
 			canvas.queryByRole("heading", { name: "Sign in to Colibri" }),
 		).toBeNull();
@@ -378,17 +399,21 @@ export const SwitchFails: Story = {
 			{ name: "Switch to chat.example.com?" },
 			FIND,
 		);
+
 		const scope = within(verified);
 
 		await userEvent.click(
 			scope.getByRole("button", { name: "Switch and sign out" }),
 		);
+
 		await expect(await scope.findByRole("alert", {}, FIND)).toHaveTextContent(
 			"Couldn't switch servers. Try again.",
 		);
+
 		await expect(
 			scope.getByRole("button", { name: "Switch and sign out" }),
 		).toBeEnabled();
+
 		await waitFor(() => expectNoLayoutIssues(verified), { timeout: 3000 });
 	},
 };
@@ -405,12 +430,14 @@ export const BackToDefault: Story = {
 	),
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
+
 		const current = canvasElement.querySelector(
 			"[data-server-current]",
 		) as HTMLElement;
 
 		await expect(current).toHaveTextContent("chat.example.com");
 		await expect(within(current).queryByText("Default")).toBeNull();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Go back to colibri.social" }),
 		);
@@ -420,13 +447,17 @@ export const BackToDefault: Story = {
 		});
 
 		await waitFor(() => expectNoLayoutIssues(dialog), { timeout: 3000 });
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Switch and sign out" }),
 		);
+
 		await expect(args.onReset).toHaveBeenCalledOnce();
+
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Sign in" }, FIND),
 		);
+
 		await expect(
 			canvasElement.querySelector("[data-server-current]"),
 		).toHaveTextContent("colibri.social");
@@ -451,6 +482,7 @@ export const SwitchServerMobile: Story = {
 			field,
 			"another-very-long-server-name.colibri-servers.example.org",
 		);
+
 		await userEvent.click(check);
 
 		const verified = await screen.findByRole(

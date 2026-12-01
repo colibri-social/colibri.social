@@ -12,4 +12,6 @@ export type LiveStatusSource = {
 
 export const LiveStatusContext = createContext<LiveStatusSource>();
 
-export const useLiveStatus = () => useContext(LiveStatusContext);
+export const useLiveStatus = () => {
+	return useContext(LiveStatusContext);
+};

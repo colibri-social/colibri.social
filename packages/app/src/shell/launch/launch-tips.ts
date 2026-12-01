@@ -49,7 +49,8 @@ export const LAUNCH_TIPS: readonly LaunchTip[] = [
 	},
 ];
 
-export const launchTips = (platform: Platform) =>
-	LAUNCH_TIPS.filter((tip) => !tip.platform || tip.platform === platform).map(
-		(tip) => tip.text,
-	);
+export const launchTips = (platform: Platform) => {
+	return LAUNCH_TIPS.filter(
+		(tip) => !tip.platform || tip.platform === platform,
+	).map((tip) => tip.text);
+};

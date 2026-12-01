@@ -46,21 +46,28 @@ export type ComposerMedia = {
 	Sheet: Component;
 };
 
-export const gifMessage = (gif: GifView) => linkMessage(gif.url);
+export const gifMessage = (gif: GifView) => {
+	return linkMessage(gif.url);
+};
 
 const OVERLAY_SELECTOR = '[role="dialog"]';
 const CLOSE_TIMEOUT_MS = 1200;
 
 export const afterOverlaysClose = (run: () => void) => {
 	const started = performance.now();
+
 	const check = () => {
 		const open = document.querySelector(OVERLAY_SELECTOR);
+
 		if (!open || performance.now() - started > CLOSE_TIMEOUT_MS) {
 			requestAnimationFrame(run);
+
 			return;
 		}
+
 		requestAnimationFrame(check);
 	};
+
 	requestAnimationFrame(check);
 };
 
@@ -70,15 +77,18 @@ export const createComposerMedia = (
 	const session = mediaSession();
 	const source = createGifSource(options.gifs);
 	const [open, setOpen] = createSignal<MediaPickerKind | null>(null);
+
 	const [favorites, setFavorites] = createSignal<Gif[]>(
 		options.gifs.gifFavorites(),
 	);
 
 	const [panelMounted, setPanelMounted] = createSignal(false);
 	const [panelHeight, setPanelHeight] = createSignal(keyboardPanelHeight());
+
 	const mobile = () => {
 		return options.platform !== "desktop";
 	};
+
 	let reservation: KeyboardReservation | undefined;
 	let releaseGuard: (() => void) | undefined;
 	let lastToggle = Number.NEGATIVE_INFINITY;
@@ -90,6 +100,7 @@ export const createComposerMedia = (
 
 	const hidePanel = (untilKeyboard: boolean) => {
 		if (open() === null) return;
+
 		setOpen(null);
 		releaseGuard?.();
 		releaseGuard = undefined;
@@ -99,17 +110,24 @@ export const createComposerMedia = (
 	const showPanel = (kind: MediaPickerKind) => {
 		if (open() !== null) {
 			setOpen(kind);
+
 			return;
 		}
+
 		const height = keyboardPanelHeight();
+
 		setPanelHeight(height);
 		setPanelMounted(true);
 		setOpen(kind);
+
 		const next = reserveKeyboardSpace(height, () => {
 			if (reservation !== next) return;
+
 			reservation = undefined;
+
 			if (open() === null) setPanelMounted(false);
 		});
+
 		reservation = next;
 		releaseGuard = options.guardBack?.(() => hidePanel(false));
 		options.blurComposer?.();
@@ -128,13 +146,18 @@ export const createComposerMedia = (
 	const toggleEmoji = () => {
 		if (mobile()) {
 			const now = performance.now();
+
 			if (now - lastToggle < KEYBOARD_SWAP_MS) return;
+
 			lastToggle = now;
 		}
+
 		if (!mobile() || open() === null) {
 			show("emoji");
+
 			return;
 		}
+
 		options.focusComposer?.();
 		hidePanel(true);
 	};
@@ -148,9 +171,12 @@ export const createComposerMedia = (
 		if (pick.kind === "unicode") {
 			session.recordEmoji(pick.emoji);
 			options.onInsertEmoji(pick.emoji);
+
 			return;
 		}
+
 		session.recordEmoji(pick.emoji.id);
+
 		if (options.onInsertCustomEmoji) options.onInsertCustomEmoji(pick.emoji);
 		else options.onInsertEmoji(`:${pick.emoji.name}:`);
 	};
@@ -158,8 +184,10 @@ export const createComposerMedia = (
 	const pickEmoji = (pick: EmojiPick) => {
 		if (mobile()) {
 			insertEmoji(pick);
+
 			return;
 		}
+
 		setOpen(null);
 		afterOverlaysClose(() => insertEmoji(pick));
 	};
@@ -169,49 +197,51 @@ export const createComposerMedia = (
 		options.onSendGif(gif as GifView);
 	};
 
-	const Sheet: Component = () => (
-		<MediaPickers
-			platform={options.platform ?? "mobile"}
-			open={open()}
-			onOpenChange={(next) => {
-				if (next) show(next);
-				else close();
-			}}
-			anchorElement={options.anchor?.()}
-			panelHeight={panelHeight()}
-			panelMounted={panelMounted()}
-			onPanelClose={close}
-			onOutsideFocus={() => hidePanel(true)}
-			onSearchingChange={(searching) =>
-				reservation?.setStacked(searching ? MEDIA_PANEL_SEARCH_STRIP : 0)
-			}
-			emoji={{
-				get usage() {
-					return session.usage();
-				},
-				get skinTone() {
-					return session.skinTone();
-				},
-				onSkinToneChange: session.setSkinTone,
-				get packs() {
-					return options.packs?.() ?? [];
-				},
-				customEmoji: options.customEmoji,
-			}}
-			gif={{
-				source,
-				get favorites() {
-					return favorites();
-				},
-				onToggleFavorite: toggleFavorite,
-				get recents() {
-					return session.recentGifs();
-				},
-			}}
-			onEmoji={pickEmoji}
-			onGif={pickGif}
-		/>
-	);
+	const Sheet: Component = () => {
+		return (
+			<MediaPickers
+				platform={options.platform ?? "mobile"}
+				open={open()}
+				onOpenChange={(next) => {
+					if (next) show(next);
+					else close();
+				}}
+				anchorElement={options.anchor?.()}
+				panelHeight={panelHeight()}
+				panelMounted={panelMounted()}
+				onPanelClose={close}
+				onOutsideFocus={() => hidePanel(true)}
+				onSearchingChange={(searching) =>
+					reservation?.setStacked(searching ? MEDIA_PANEL_SEARCH_STRIP : 0)
+				}
+				emoji={{
+					get usage() {
+						return session.usage();
+					},
+					get skinTone() {
+						return session.skinTone();
+					},
+					onSkinToneChange: session.setSkinTone,
+					get packs() {
+						return options.packs?.() ?? [];
+					},
+					customEmoji: options.customEmoji,
+				}}
+				gif={{
+					source,
+					get favorites() {
+						return favorites();
+					},
+					onToggleFavorite: toggleFavorite,
+					get recents() {
+						return session.recentGifs();
+					},
+				}}
+				onEmoji={pickEmoji}
+				onGif={pickGif}
+			/>
+		);
+	};
 
 	return {
 		openEmoji: () => show("emoji"),

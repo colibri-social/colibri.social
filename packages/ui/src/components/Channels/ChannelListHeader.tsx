@@ -63,45 +63,47 @@ const SpaceNameContent = (props: {
 	overlay?: boolean;
 	attention?: boolean;
 	badge?: number;
-}) => (
-	<>
-		<span
-			data-space-name=""
-			class={cx(
-				"min-w-0 truncate font-bold",
-				props.desktop ? "text-base" : "text-xl",
-				props.overlay && overlayTextClass,
-			)}
-		>
-			{props.name}
-		</span>
-		<Show when={props.attention}>
-			<SpaceAttentionMark />
-		</Show>
-		<Show when={(props.badge ?? 0) > 0}>
-			<Badge
-				variant="count"
-				data-pending-badge=""
-				data-count={(props.badge ?? 0) > 9 ? "9+" : String(props.badge)}
-				aria-hidden="true"
-				class="before:content-[attr(data-count)]"
-			/>
-		</Show>
-		<span
-			data-space-chevron=""
-			class={cx(
-				"flex size-4 shrink-0 transition-transform duration-[calc(200ms*var(--motion-scale))] ease-[cubic-bezier(0.2,0,0,1)] group-data-expanded/space-name:rotate-180 motion-reduce:transition-none reduced-motion:transition-none [&>svg]:size-4",
-				props.overlay
-					? "text-white [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.7))]"
-					: "text-muted-foreground",
-			)}
-		>
-			<Show when={props.desktop} fallback={<AltArrowRightIcon />}>
-				<AltArrowDownIcon />
+}) => {
+	return (
+		<>
+			<span
+				data-space-name=""
+				class={cx(
+					"min-w-0 truncate font-bold",
+					props.desktop ? "text-base" : "text-xl",
+					props.overlay && overlayTextClass,
+				)}
+			>
+				{props.name}
+			</span>
+			<Show when={props.attention}>
+				<SpaceAttentionMark />
 			</Show>
-		</span>
-	</>
-);
+			<Show when={(props.badge ?? 0) > 0}>
+				<Badge
+					variant="count"
+					data-pending-badge=""
+					data-count={(props.badge ?? 0) > 9 ? "9+" : String(props.badge)}
+					aria-hidden="true"
+					class="before:content-[attr(data-count)]"
+				/>
+			</Show>
+			<span
+				data-space-chevron=""
+				class={cx(
+					"flex size-4 shrink-0 transition-transform duration-[calc(200ms*var(--motion-scale))] ease-[cubic-bezier(0.2,0,0,1)] group-data-expanded/space-name:rotate-180 motion-reduce:transition-none reduced-motion:transition-none [&>svg]:size-4",
+					props.overlay
+						? "text-white [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.7))]"
+						: "text-muted-foreground",
+				)}
+			>
+				<Show when={props.desktop} fallback={<AltArrowRightIcon />}>
+					<AltArrowDownIcon />
+				</Show>
+			</span>
+		</>
+	);
+};
 
 const mobileSpaceNameClass =
 	"ripple flex max-w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control-xs border-0 bg-transparent p-0 text-left text-foreground outline-none focus-ring";
@@ -123,11 +125,12 @@ const optionsLabel = (props: {
 	);
 };
 
-const attentionNotice =
-	(attention: SpaceAttention | undefined) => (close: () => void) =>
+const attentionNotice = (attention: SpaceAttention | undefined) => {
+	return (close: () => void) =>
 		attention ? (
 			<SpaceAttentionNotice attention={attention} onAction={close} />
 		) : undefined;
+};
 
 const MobileSpaceButton = (props: {
 	name: string;
@@ -141,6 +144,7 @@ const MobileSpaceButton = (props: {
 }) => {
 	const ripple = createRipple();
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<>
 			<button
@@ -181,11 +185,15 @@ export const SPACE_HEADER_HEIGHT = 44;
 
 const scrollParentOf = (node: HTMLElement) => {
 	let current = node.parentElement;
+
 	while (current) {
 		const overflow = getComputedStyle(current).overflowY;
+
 		if (overflow === "auto" || overflow === "scroll") return current;
+
 		current = current.parentElement;
 	}
+
 	return undefined;
 };
 
@@ -200,50 +208,29 @@ const DesktopSpaceRow = (props: {
 	overlay: boolean;
 	scrolled: boolean;
 	ref: (node: HTMLDivElement) => void;
-}) => (
-	<div
-		ref={props.ref}
-		data-space-header-row=""
-		data-overlay={props.overlay ? "" : undefined}
-		data-scrolled={props.scrolled ? "" : undefined}
-		class={cx(
-			"sticky top-0 z-20 flex h-11 min-w-0 shrink-0 items-center justify-between gap-2 p-2 transition-[background-color,box-shadow] duration-[calc(150ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none",
-			props.overlay ? "bg-transparent" : "bg-background",
-			props.scrolled && "shadow-[inset_0_-1px_0_var(--secondary)]",
-		)}
-	>
-		<Show
-			when={props.menu}
-			fallback={
-				<button
-					type="button"
-					data-space-name-button=""
-					aria-label={optionsLabel(props)}
-					onClick={() => props.onClick?.()}
-					class={spaceNameClass}
-				>
-					<SpaceNameContent
-						name={props.name}
-						desktop
-						overlay={props.overlay}
-						attention={!!props.attention}
-						badge={props.badge}
-					/>
-				</button>
-			}
+}) => {
+	return (
+		<div
+			ref={props.ref}
+			data-space-header-row=""
+			data-overlay={props.overlay ? "" : undefined}
+			data-scrolled={props.scrolled ? "" : undefined}
+			class={cx(
+				"sticky top-0 z-20 flex h-11 min-w-0 shrink-0 items-center justify-between gap-2 p-2 transition-[background-color,box-shadow] duration-[calc(150ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none",
+				props.overlay ? "bg-transparent" : "bg-background",
+				props.scrolled && "shadow-[inset_0_-1px_0_var(--secondary)]",
+			)}
 		>
-			{(menu) => (
-				<DropdownMenu
-					platform="desktop"
-					label={optionsLabel(props)}
-					placement="bottom-start"
-					items={spaceMenuEntries(menu())}
-					notice={
-						props.attention ? attentionNotice(props.attention) : undefined
-					}
-					triggerClass={spaceNameClass}
-					triggerProps={{ "data-space-name-button": "" }}
-					trigger={
+			<Show
+				when={props.menu}
+				fallback={
+					<button
+						type="button"
+						data-space-name-button=""
+						aria-label={optionsLabel(props)}
+						onClick={() => props.onClick?.()}
+						class={spaceNameClass}
+					>
 						<SpaceNameContent
 							name={props.name}
 							desktop
@@ -251,45 +238,85 @@ const DesktopSpaceRow = (props: {
 							attention={!!props.attention}
 							badge={props.badge}
 						/>
-					}
-				/>
-			)}
-		</Show>
-	</div>
-);
+					</button>
+				}
+			>
+				{(menu) => (
+					<DropdownMenu
+						platform="desktop"
+						label={optionsLabel(props)}
+						placement="bottom-start"
+						items={spaceMenuEntries(menu())}
+						notice={
+							props.attention ? attentionNotice(props.attention) : undefined
+						}
+						triggerClass={spaceNameClass}
+						triggerProps={{ "data-space-name-button": "" }}
+						trigger={
+							<SpaceNameContent
+								name={props.name}
+								desktop
+								overlay={props.overlay}
+								attention={!!props.attention}
+								badge={props.badge}
+							/>
+						}
+					/>
+				)}
+			</Show>
+		</div>
+	);
+};
 
 const DesktopHeader = (props: ChannelListHeaderProps) => {
-	const banner = () => hasSpaceBanner(props);
+	const banner = () => {
+		return hasSpaceBanner(props);
+	};
+
 	const [scrolled, setScrolled] = createSignal(false);
 	let row: HTMLDivElement | undefined;
 	let hero: HTMLDivElement | undefined;
 
 	onMount(() => {
 		if (!row) return;
+
 		const scroller = scrollParentOf(row);
+
 		if (!scroller) return;
+
 		let frame = 0;
+
 		const measure = () => {
 			frame = 0;
+
 			if (!row) return;
+
 			const rowBottom = row.getBoundingClientRect().bottom;
+
 			const reference = hero?.isConnected
 				? hero.getBoundingClientRect().bottom
 				: scroller.getBoundingClientRect().top + SPACE_HEADER_HEIGHT;
+
 			setScrolled(
 				banner() ? reference <= rowBottom + 0.5 : scroller.scrollTop > 0.5,
 			);
 		};
+
 		const schedule = () => {
 			if (!frame) frame = requestAnimationFrame(measure);
 		};
+
 		measure();
 		scroller.addEventListener("scroll", schedule, { passive: true });
+
 		const resize = new ResizeObserver(schedule);
+
 		resize.observe(scroller);
+
 		onCleanup(() => {
 			scroller.removeEventListener("scroll", schedule);
 			resize.disconnect();
+
 			if (frame) cancelAnimationFrame(frame);
 		});
 	});
@@ -336,15 +363,20 @@ const DesktopHeader = (props: ChannelListHeaderProps) => {
 };
 
 export const ChannelListHeader = (props: ChannelListHeaderProps) => {
-	const desktop = () => props.platform === "desktop";
-	const chips = () => (
-		<div data-space-chips="" class="flex min-w-0 flex-wrap gap-1">
-			<MemberCountChip count={props.memberCount} label={props.memberLabel} />
-			<Show when={props.ownerHandle}>
-				{(handle) => <OwnerChip handle={handle()} short />}
-			</Show>
-		</div>
-	);
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
+
+	const chips = () => {
+		return (
+			<div data-space-chips="" class="flex min-w-0 flex-wrap gap-1">
+				<MemberCountChip count={props.memberCount} label={props.memberLabel} />
+				<Show when={props.ownerHandle}>
+					{(handle) => <OwnerChip handle={handle()} short />}
+				</Show>
+			</div>
+		);
+	};
 
 	return (
 		<div
@@ -434,33 +466,39 @@ export type ActionTileProps = {
 	class?: string;
 };
 
-export const ActionTile = (props: ActionTileProps) => (
-	<Card
-		tone="secondary"
-		onClick={() => props.onClick?.()}
-		class={cx(
-			"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-2 px-2 py-4",
-			props.class,
-		)}
-	>
-		<span
-			aria-hidden="true"
-			class="flex size-6 shrink-0 text-foreground [&>svg]:size-6"
+export const ActionTile = (props: ActionTileProps) => {
+	return (
+		<Card
+			tone="secondary"
+			onClick={() => props.onClick?.()}
+			class={cx(
+				"relative flex min-w-0 flex-1 flex-col items-center justify-center gap-2 px-2 py-4",
+				props.class,
+			)}
 		>
-			{props.icon}
-		</span>
-		<span class="w-full truncate text-center text-sm leading-5 text-foreground">
-			{props.label}
-		</span>
-		<PendingBadge
-			count={props.badge}
-			label={props.badgeLabel}
-			class="absolute top-2 right-2"
-		/>
-	</Card>
-);
+			<span
+				aria-hidden="true"
+				class="flex size-6 shrink-0 text-foreground [&>svg]:size-6"
+			>
+				{props.icon}
+			</span>
+			<span class="w-full truncate text-center text-sm leading-5 text-foreground">
+				{props.label}
+			</span>
+			<PendingBadge
+				count={props.badge}
+				label={props.badgeLabel}
+				class="absolute top-2 right-2"
+			/>
+		</Card>
+	);
+};
 
 export const ActionTiles = (props: {
 	children: JSX.Element;
 	class?: string;
-}) => <div class={cx("flex w-full gap-2", props.class)}>{props.children}</div>;
+}) => {
+	return (
+		<div class={cx("flex w-full gap-2", props.class)}>{props.children}</div>
+	);
+};

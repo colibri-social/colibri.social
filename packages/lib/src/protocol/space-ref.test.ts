@@ -40,6 +40,7 @@ describe("parseSpace", () => {
 		expect(
 			parseSpace(`at://${DID}/social.colibri.beta.message/3l`),
 		).toBeUndefined();
+
 		expect(parseSpace(`at://${DID}/space/only.two.parts`)).toBeUndefined();
 		expect(parseSpace(`${DID}/space/a.b.c/self`)).toBeUndefined();
 		expect(parseSpace("")).toBeUndefined();
@@ -99,6 +100,7 @@ describe("channelSpaceType", () => {
 		expect(
 			channelSpaceType("social.colibri.beta.community.members"),
 		).toBeUndefined();
+
 		expect(channelSpaceType("forum")).toBeUndefined();
 	});
 });
@@ -106,6 +108,7 @@ describe("channelSpaceType", () => {
 describe("channelSpaceRef", () => {
 	it("builds a ref from either type form", () => {
 		expect(channelSpaceRef(DID, "text", "general")).toBe(TEXT);
+
 		expect(
 			channelSpaceRef(DID, "social.colibri.beta.channel.voice", "lounge"),
 		).toBe(VOICE);
@@ -117,6 +120,7 @@ describe("channelSpaceRef", () => {
 
 	it("round-trips through parseSpace", () => {
 		const ref = channelSpaceRef(DID, "text", "off topic") as string;
+
 		expect(parseSpace(ref)).toEqual({
 			authority: DID,
 			type: "social.colibri.beta.channel.text",
@@ -178,9 +182,11 @@ describe("space URI forms", () => {
 
 		expect(canonicalSpaceUri(post)).toBe(post);
 		expect(legacySpaceUri(post)).toBe(post);
+
 		expect(canonicalSpaceUri(`${LEGACY_TEXT}/extra`)).toBe(
 			`${LEGACY_TEXT}/extra`,
 		);
+
 		expect(canonicalSpaceUri(`see ${LEGACY_TEXT}`)).toBe(`see ${LEGACY_TEXT}`);
 		expect(isSpaceUri(post)).toBe(false);
 		expect(isSpaceUri(TEXT)).toBe(true);
@@ -194,6 +200,7 @@ describe("space URI forms", () => {
 			collection: "social.colibri.beta.message",
 			rkey: "3lmsg",
 		});
+
 		expect(parseSpaceRecordUri(RECORD)).toEqual(
 			parseSpaceRecordUri(LEGACY_RECORD),
 		);
@@ -223,6 +230,7 @@ describe("space URI forms", () => {
 		expect(canonicalSpaceUrisInText(stored)).toBe(
 			JSON.stringify({ [`channel:${TEXT}`]: RECORD }),
 		);
+
 		expect(legacySpaceUrisInText(`draft:${TEXT}`)).toBe(`draft:${LEGACY_TEXT}`);
 	});
 });

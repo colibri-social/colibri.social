@@ -28,14 +28,19 @@ export const pack = defineContract({
 	model: (args: PackArgs) => {
 		const stack = useStack();
 		const platform = usePlatform();
+
 		const target = createMemo((): PackTarget | undefined =>
 			args.did.startsWith("did:") && args.rkey
 				? { did: args.did as Did, rkey: args.rkey }
 				: undefined,
 		);
+
 		const preview = usePackPreview(target);
-		const current = () =>
-			preview.state() === "ready" ? preview.pack() : undefined;
+
+		const current = () => {
+			return preview.state() === "ready" ? preview.pack() : undefined;
+		};
+
 		return {
 			platform,
 			preview,
@@ -43,6 +48,7 @@ export const pack = defineContract({
 			title: () => current()?.name ?? PACK_COPY.title,
 			summary: () => {
 				const loaded = current();
+
 				return loaded ? emojiPackSummary(loaded) : undefined;
 			},
 			canFollow: () => !!current() && !preview.own(),

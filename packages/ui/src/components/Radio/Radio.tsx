@@ -32,9 +32,14 @@ export const RadioGroup = (props: RadioGroupProps) => {
 		"class",
 		"children",
 	]);
+
 	const haptics = useHaptics();
 	const [internal, setInternal] = createSignal(local.defaultValue ?? "");
-	const value = () => local.value ?? internal();
+
+	const value = () => {
+		return local.value ?? internal();
+	};
+
 	const groupLabel = createSlot(() => local.label);
 
 	const onChange = (next: string) => {
@@ -77,7 +82,9 @@ export const Radio = (props: RadioProps) => {
 
 	const popDot = (dot: HTMLDivElement) => {
 		if (!armed) return;
+
 		const { easing, duration } = springEasing(springs.pop);
+
 		playKeyframes(dot, [{ transform: "scale(0)" }, { transform: "scale(1)" }], {
 			duration,
 			easing,
@@ -87,6 +94,7 @@ export const Radio = (props: RadioProps) => {
 
 	const arm = () => {
 		armed = true;
+
 		playKeyframes(control, popKeyframes, {
 			duration: 260,
 			easing: "cubic-bezier(0.2, 0, 0, 1)",

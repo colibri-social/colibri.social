@@ -28,8 +28,10 @@ const blobUrl = (did: string, cid: string) => {
 		"/xrpc/social.colibri.beta.blob.get",
 		DEFAULT_APPVIEW_URL,
 	);
+
 	url.searchParams.set("did", did);
 	url.searchParams.set("cid", cid);
+
 	return url.toString();
 };
 
@@ -41,6 +43,7 @@ export const getEmojiPackPreview = async (
 		"/xrpc/social.colibri.beta.emoji.getCatalog",
 		DEFAULT_APPVIEW_URL,
 	);
+
 	url.searchParams.set("owner", did);
 
 	try {
@@ -48,21 +51,27 @@ export const getEmojiPackPreview = async (
 			headers: { accept: "application/json" },
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
+
 		if (!res.ok) return null;
+
 		const { catalog } = (await res.json()) as CatalogResponse;
 		const pack = catalog.packs.find((p) => p.uri.endsWith(`/${rkey}`));
+
 		if (!pack) return null;
 
 		const byUri = new Map(catalog.emojis.map((e) => [e.uri, e]));
+
 		const imageUrls = pack.emojis
 			.map((uri) => byUri.get(uri))
 			.flatMap((emoji) => {
 				const image = emoji?.images.find((i) => STATIC_FORMATS.has(i.format));
+
 				return emoji && image ? [blobUrl(emoji.owner, image.cid)] : [];
 			})
 			.slice(0, MAX_EMOJI);
 
 		const creatorHandle = await resolveHandle(did);
+
 		return {
 			name: pack.name,
 			count: pack.emojis.length,

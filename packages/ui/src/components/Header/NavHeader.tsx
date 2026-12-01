@@ -35,34 +35,36 @@ export type NavHeaderProps = {
 	safeTop?: boolean;
 };
 
-export const NavHeaderActionButton = (props: { action: NavHeaderAction }) => (
-	<Show
-		when={props.action.type === "text" ? props.action : undefined}
-		fallback={
-			<IconButton
-				variant="ghost"
-				size="md"
-				label={props.action.label}
-				icon={props.action.type === "icon" ? props.action.icon : undefined}
-				disabled={props.action.disabled}
-				onClick={() => props.action.onClick?.()}
-				class={iconButtonTouchTarget}
-			/>
-		}
-	>
-		{(text) => (
-			<Button
-				variant="tertiary"
-				class="px-3 text-primary-highlight enabled:hover:bg-primary-highlight/10 data-pressed:bg-primary-highlight/10"
-				disabled={text().disabled}
-				loading={text().loading}
-				onClick={() => text().onClick?.()}
-			>
-				{text().label}
-			</Button>
-		)}
-	</Show>
-);
+export const NavHeaderActionButton = (props: { action: NavHeaderAction }) => {
+	return (
+		<Show
+			when={props.action.type === "text" ? props.action : undefined}
+			fallback={
+				<IconButton
+					variant="ghost"
+					size="md"
+					label={props.action.label}
+					icon={props.action.type === "icon" ? props.action.icon : undefined}
+					disabled={props.action.disabled}
+					onClick={() => props.action.onClick?.()}
+					class={iconButtonTouchTarget}
+				/>
+			}
+		>
+			{(text) => (
+				<Button
+					variant="tertiary"
+					class="px-3 text-primary-highlight enabled:hover:bg-primary-highlight/10 data-pressed:bg-primary-highlight/10"
+					disabled={text().disabled}
+					loading={text().loading}
+					onClick={() => text().onClick?.()}
+				>
+					{text().label}
+				</Button>
+			)}
+		</Show>
+	);
+};
 
 export const NavHeader = (props: NavHeaderProps) => {
 	const [local, rest] = splitProps(props, [
@@ -75,8 +77,12 @@ export const NavHeader = (props: NavHeaderProps) => {
 		"titleId",
 		"safeTop",
 	]);
+
 	const title = createSlot(() => local.title);
-	const kind = () => local.kind ?? "back";
+
+	const kind = () => {
+		return local.kind ?? "back";
+	};
 
 	return (
 		<header

@@ -20,10 +20,12 @@ afterEach(() => {
 const mount = (embeds: LinkEmbed[]) => {
 	host = document.createElement("div");
 	document.body.append(host);
+
 	stop = render(
 		() => <MessageAttachments split={split} embeds={embeds} />,
 		host,
 	);
+
 	return host;
 };
 
@@ -40,6 +42,7 @@ it("renders a Tenor link as a bare GIF tile", () => {
 	const tile = root.querySelector<HTMLElement>(
 		"[data-inline-media] [data-media-tile]",
 	);
+
 	expect(tile).toBeTruthy();
 	expect(tile?.textContent).toContain("GIF");
 	expect(root.querySelector("[data-link-embed]")).toBeNull();

@@ -26,6 +26,7 @@ export type AttachmentAltDialogProps = {
 
 export const AttachmentAltDialog = (props: AttachmentAltDialogProps) => {
 	const [draft, setDraft] = createSignal(props.value ?? "");
+
 	createEffect(
 		on(
 			() => props.open,
@@ -34,7 +35,11 @@ export const AttachmentAltDialog = (props: AttachmentAltDialogProps) => {
 			},
 		),
 	);
-	const initial = () => props.value ?? "";
+
+	const initial = () => {
+		return props.value ?? "";
+	};
+
 	const save = () => {
 		props.onSave(draft().trim());
 		props.onOpenChange(false);

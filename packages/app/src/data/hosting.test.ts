@@ -15,9 +15,11 @@ describe("host sign-in outcomes", () => {
 		expect(toHostAuthorization({ status: "pending" })).toEqual({
 			status: "pending",
 		});
+
 		expect(
 			toHostAuthorization({ status: "done", community: "did:plc:owls" }),
 		).toEqual({ status: "done", community: "did:plc:owls" });
+
 		expect(
 			toHostAuthorization({
 				status: "failed",
@@ -29,6 +31,7 @@ describe("host sign-in outcomes", () => {
 			failure: "wrongAccount",
 			signedInAs: "alex.example.com",
 		});
+
 		expect(
 			toHostAuthorization({ status: "failed", failure: "somethingNew" }),
 		).toEqual({ status: "failed", failure: "failed" });
@@ -39,6 +42,7 @@ describe("host sign-in outcomes", () => {
 			{ status: "pending" },
 			{ status: "done", community: "did:plc:owls" as never },
 		];
+
 		const source = {
 			getCommunityHostAuthorization: vi.fn(
 				async () => answers.shift() ?? { status: "pending" as const },
@@ -48,6 +52,7 @@ describe("host sign-in outcomes", () => {
 		await expect(
 			waitForHostAuthorization(source, "request-1", { intervalMs: 5 }),
 		).resolves.toEqual({ status: "done", community: "did:plc:owls" });
+
 		expect(source.getCommunityHostAuthorization).toHaveBeenCalledWith(
 			"request-1",
 		);
@@ -55,15 +60,18 @@ describe("host sign-in outcomes", () => {
 
 	it("stops waiting when the user goes back", async () => {
 		const controller = new AbortController();
+
 		const source = {
 			getCommunityHostAuthorization: async () => ({
 				status: "pending" as const,
 			}),
 		};
+
 		const waiting = waitForHostAuthorization(source, "request-1", {
 			intervalMs: 5,
 			signal: controller.signal,
 		});
+
 		controller.abort();
 
 		await expect(waiting).rejects.toBeInstanceOf(HostSignInError);

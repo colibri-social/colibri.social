@@ -18,8 +18,9 @@ import { createHostSignIn } from "./host-sign-in";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
-const formatDate = (value: string | undefined) =>
-	value ? dateFormat.format(new Date(value)) : undefined;
+const formatDate = (value: string | undefined) => {
+	return value ? dateFormat.format(new Date(value)) : undefined;
+};
 
 const serverName = (server: string) => {
 	try {
@@ -29,12 +30,13 @@ const serverName = (server: string) => {
 	}
 };
 
-const hostingStateOf = (view: HostingView): HostingState =>
-	view.needsSignIn
+const hostingStateOf = (view: HostingView): HostingState => {
+	return view.needsSignIn
 		? "needsSignIn"
 		: view.kind === "colibri"
 			? "colibri"
 			: "connected";
+};
 
 export const spaceHosting = defineContract({
 	id: "adminHosting",
@@ -43,15 +45,23 @@ export const spaceHosting = defineContract({
 		const admin = useAdminSpace(args.space);
 		const { data, community } = admin;
 		const hosting = communityHostingFor(data.source);
-		const allowed = () => !!community()?.viewer.isOwner;
+
+		const allowed = () => {
+			return !!community()?.viewer.isOwner;
+		};
+
 		const view = createMemo(() => {
 			const current = community();
+
 			return current && allowed() ? hosting.get(current.did)() : undefined;
 		});
+
 		const host = createHostSignIn(data);
+
 		const signIn = async () => {
 			const current = community();
 			const hosted = view();
+
 			if (current && hosted) await host.signIn(current, hosted.account);
 		};
 
@@ -67,6 +77,7 @@ export const spaceHosting = defineContract({
 				stack.push({ kind: "admin", space: args.space, page: "hosting-move" }),
 			connectedBy: () => {
 				const by = view()?.connectedBy;
+
 				return by && by === data.viewer.did ? data.viewer.handle : undefined;
 			},
 		};

@@ -73,7 +73,9 @@ export const SOUND_VOLUME_GROUPS = [
 	label: string;
 }[];
 
-const percent = (value: number) => `${Math.round(value)}%`;
+const percent = (value: number) => {
+	return `${Math.round(value)}%`;
+};
 
 export const NotificationSettings = (props: NotificationSettingsProps) => {
 	const soundsHeadingId = createUniqueId();

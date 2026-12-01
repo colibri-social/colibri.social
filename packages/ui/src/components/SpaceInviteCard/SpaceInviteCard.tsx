@@ -31,7 +31,10 @@ const surfaceClass =
 	"relative w-full max-w-[416px] overflow-hidden rounded-surface border border-border bg-card text-foreground";
 
 const InviteMeta = (props: { space: SpaceInviteCardSpace }) => {
-	const meta = () => spaceInviteCardMeta(props.space);
+	const meta = () => {
+		return spaceInviteCardMeta(props.space);
+	};
+
 	return (
 		<span
 			data-invite-meta=""
@@ -56,11 +59,13 @@ const InviteMeta = (props: { space: SpaceInviteCardSpace }) => {
 	);
 };
 
-const Eyebrow = () => (
-	<span class="text-xs leading-4 font-semibold text-muted-foreground">
-		{SPACE_INVITE_CARD_COPY.eyebrow}
-	</span>
-);
+const Eyebrow = () => {
+	return (
+		<span class="text-xs leading-4 font-semibold text-muted-foreground">
+			{SPACE_INVITE_CARD_COPY.eyebrow}
+		</span>
+	);
+};
 
 const ReadyInvite = (
 	props: DiscoveryActions & {
@@ -68,54 +73,57 @@ const ReadyInvite = (
 		busy?: boolean;
 		nameId: string;
 	},
-) => (
-	<>
-		<Banner
-			src={props.space.bannerSrc}
-			tintFrom={props.space.iconSrc}
-			color={props.space.bannerColor}
-			ratio="space"
-		/>
-		<div class="flex flex-col gap-3 px-4 pb-4">
-			<SpaceIcon
-				name={props.space.name}
-				src={props.space.iconSrc}
-				size={64}
-				class="-mt-8 border-4 border-card"
+) => {
+	return (
+		<>
+			<Banner
+				src={props.space.bannerSrc}
+				tintFrom={props.space.iconSrc}
+				color={props.space.bannerColor}
+				ratio="space"
 			/>
-			<div class="flex min-w-0 flex-col gap-1">
-				<Eyebrow />
-				<h3
-					id={props.nameId}
-					class="truncate text-lg leading-6 font-bold text-foreground"
-				>
-					{props.space.name}
-				</h3>
-				<InviteMeta space={props.space} />
+			<div class="flex flex-col gap-3 px-4 pb-4">
+				<SpaceIcon
+					name={props.space.name}
+					src={props.space.iconSrc}
+					size={64}
+					class="-mt-8 border-4 border-card"
+				/>
+				<div class="flex min-w-0 flex-col gap-1">
+					<Eyebrow />
+					<h3
+						id={props.nameId}
+						class="truncate text-lg leading-6 font-bold text-foreground"
+					>
+						{props.space.name}
+					</h3>
+					<InviteMeta space={props.space} />
+				</div>
+				<Show when={props.space.description}>
+					{(description) => (
+						<p class="line-clamp-2 text-sm leading-prose text-pretty text-muted-foreground">
+							{description()}
+						</p>
+					)}
+				</Show>
+				<JoinSpaceAction
+					space={props.space}
+					busy={props.busy}
+					layout="stacked"
+					noteAlign="center"
+					onJoin={props.onJoin}
+					onRequestJoin={props.onRequestJoin}
+					onOpenSpace={props.onOpenSpace}
+				/>
 			</div>
-			<Show when={props.space.description}>
-				{(description) => (
-					<p class="line-clamp-2 text-sm leading-prose text-pretty text-muted-foreground">
-						{description()}
-					</p>
-				)}
-			</Show>
-			<JoinSpaceAction
-				space={props.space}
-				busy={props.busy}
-				layout="stacked"
-				noteAlign="center"
-				onJoin={props.onJoin}
-				onRequestJoin={props.onRequestJoin}
-				onOpenSpace={props.onOpenSpace}
-			/>
-		</div>
-	</>
-);
+		</>
+	);
+};
 
 const noticeIcon = (state: SpaceInviteCardProblem | "failed") => {
 	if (state === "banned") return <ForbiddenCircleIcon />;
 	if (state === "failed") return <CloudCrossIcon />;
+
 	return <UnlinkIcon />;
 };
 
@@ -124,7 +132,10 @@ const InviteNotice = (props: {
 	onRetry?: () => void;
 	titleId: string;
 }) => {
-	const copy = () => SPACE_INVITE_CARD_COPY[props.state];
+	const copy = () => {
+		return SPACE_INVITE_CARD_COPY[props.state];
+	};
+
 	return (
 		<div class="flex flex-col gap-3 p-4">
 			<div class="flex min-w-0 items-center gap-3">
@@ -166,38 +177,45 @@ const InviteNotice = (props: {
 	);
 };
 
-export const SpaceInviteCardSkeleton = (props: { class?: string }) => (
-	<div
-		role="status"
-		aria-label={SPACE_INVITE_CARD_COPY.loading}
-		data-invite-card-skeleton=""
-		class={cx(surfaceClass, props.class)}
-	>
-		<Skeleton class="block aspect-[2/1] w-full rounded-none" />
-		<div class="flex flex-col gap-3 px-4 pb-4">
-			<Skeleton
-				width={64}
-				height={64}
-				class="-mt-8 rounded-surface border-4 border-card"
-			/>
-			<div class="flex flex-col gap-1">
-				<SkeletonText size="xs" width={72} />
-				<SkeletonText size="lg" width="55%" />
-				<SkeletonText size="xs" width="40%" />
+export const SpaceInviteCardSkeleton = (props: { class?: string }) => {
+	return (
+		<div
+			role="status"
+			aria-label={SPACE_INVITE_CARD_COPY.loading}
+			data-invite-card-skeleton=""
+			class={cx(surfaceClass, props.class)}
+		>
+			<Skeleton class="block aspect-[2/1] w-full rounded-none" />
+			<div class="flex flex-col gap-3 px-4 pb-4">
+				<Skeleton
+					width={64}
+					height={64}
+					class="-mt-8 rounded-surface border-4 border-card"
+				/>
+				<div class="flex flex-col gap-1">
+					<SkeletonText size="xs" width={72} />
+					<SkeletonText size="lg" width="55%" />
+					<SkeletonText size="xs" width="40%" />
+				</div>
+				<Skeleton class="block h-9 w-full rounded-control" />
 			</div>
-			<Skeleton class="block h-9 w-full rounded-control" />
 		</div>
-	</div>
-);
+	);
+};
 
 export const SpaceInviteCard = (props: SpaceInviteCardProps) => {
 	const nameId = createUniqueId();
+
 	const notice = () => {
 		if (props.state === "failed") return "failed" as const;
 		if (isSpaceInviteCardProblem(props.state)) return props.state;
+
 		return undefined;
 	};
-	const readySpace = () => (props.state === "ready" ? props.space : undefined);
+
+	const readySpace = () => {
+		return props.state === "ready" ? props.space : undefined;
+	};
 
 	return (
 		<Switch>

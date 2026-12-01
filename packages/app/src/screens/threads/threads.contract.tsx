@@ -50,11 +50,15 @@ const FILTERS: { value: ThreadFilter; label: string }[] = [
 const matchesThreadFilter = (thread: ThreadView, filter: ThreadFilter) => {
 	if (filter === "unread") return !!thread.viewer.hasUnread;
 	if (filter === "following") return !!thread.viewer.following;
+
 	return true;
 };
 
-const newestActivityFirst = (threads: readonly ThreadView[]) =>
-	[...threads].sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
+const newestActivityFirst = (threads: readonly ThreadView[]) => {
+	return [...threads].sort((a, b) =>
+		b.lastActivityAt.localeCompare(a.lastActivityAt),
+	);
+};
 
 type ThreadListModel = {
 	now: () => Date;
@@ -67,47 +71,49 @@ const ThreadList = (props: {
 	m: ThreadListModel;
 	platform?: "mobile" | "desktop";
 	threads: ThreadView[];
-}) => (
-	<ul data-thread-list="" class="m-0 flex list-none flex-col gap-2 p-0">
-		<For each={props.threads}>
-			{(thread) => (
-				<li data-thread-id={thread.space}>
-					<Show
-						when={props.platform === "desktop"}
-						fallback={
-							<ThreadRow
-								name={thread.name}
-								messageCount={thread.messageCount}
-								age={formatAge(thread.lastActivityAt, props.m.now())}
-								lastMessage={props.m.preview(thread)}
-								unread={thread.viewer.hasUnread}
-								mentions={thread.viewer.unreadMentions}
-								private={thread.private}
-								onOpen={() => props.m.open(thread)}
-								onMenu={() => props.m.menu.open(thread)}
-							/>
-						}
-					>
-						<props.m.menu.ContextMenu thread={thread}>
-							<ThreadRow
-								name={thread.name}
-								messageCount={thread.messageCount}
-								age={formatAge(thread.lastActivityAt, props.m.now())}
-								lastMessage={props.m.preview(thread)}
-								unread={thread.viewer.hasUnread}
-								mentions={thread.viewer.unreadMentions}
-								private={thread.private}
-								onOpen={(event) =>
-									props.m.open(thread, event.shiftKey ? undefined : "full")
-								}
-							/>
-						</props.m.menu.ContextMenu>
-					</Show>
-				</li>
-			)}
-		</For>
-	</ul>
-);
+}) => {
+	return (
+		<ul data-thread-list="" class="m-0 flex list-none flex-col gap-2 p-0">
+			<For each={props.threads}>
+				{(thread) => (
+					<li data-thread-id={thread.space}>
+						<Show
+							when={props.platform === "desktop"}
+							fallback={
+								<ThreadRow
+									name={thread.name}
+									messageCount={thread.messageCount}
+									age={formatAge(thread.lastActivityAt, props.m.now())}
+									lastMessage={props.m.preview(thread)}
+									unread={thread.viewer.hasUnread}
+									mentions={thread.viewer.unreadMentions}
+									private={thread.private}
+									onOpen={() => props.m.open(thread)}
+									onMenu={() => props.m.menu.open(thread)}
+								/>
+							}
+						>
+							<props.m.menu.ContextMenu thread={thread}>
+								<ThreadRow
+									name={thread.name}
+									messageCount={thread.messageCount}
+									age={formatAge(thread.lastActivityAt, props.m.now())}
+									lastMessage={props.m.preview(thread)}
+									unread={thread.viewer.hasUnread}
+									mentions={thread.viewer.unreadMentions}
+									private={thread.private}
+									onOpen={(event) =>
+										props.m.open(thread, event.shiftKey ? undefined : "full")
+									}
+								/>
+							</props.m.menu.ContextMenu>
+						</Show>
+					</li>
+				)}
+			</For>
+		</ul>
+	);
+};
 
 export const threads = defineContract({
 	id: "threads",
@@ -117,40 +123,66 @@ export const threads = defineContract({
 		const [filter, setFilter] = createSignal<ThreadFilter>("all");
 		const [now, setNow] = createSignal(new Date());
 		const timer = setInterval(() => setNow(new Date()), 60_000);
+
 		onCleanup(() => clearInterval(timer));
+
 		const community = createMemo(() => data.spaceByKey(args.space));
+
 		const space = createMemo(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
+
 		const parent = createMemo(() => space()?.channelBySlug(args.channel));
+
 		const load = createMemo(() => {
 			const ref = parent()?.space;
+
 			return ref ? data.channel(ref).threads : undefined;
 		});
+
 		const unavailable = createMemo<"space" | "channel" | undefined>(() => {
 			if (data.communities.loading()) return undefined;
+
 			const current = space();
+
 			if (!current) return "space";
 			if (current.channels.loading()) return undefined;
+
 			return parent() ? undefined : "channel";
 		});
+
 		const all = createMemo(() => newestActivityFirst(load()?.value() ?? []));
+
 		const visible = createMemo(() =>
 			all().filter((thread) => matchesThreadFilter(thread, filter())),
 		);
+
 		const openThreads = createMemo(() =>
 			visible().filter((thread) => !thread.closedAt),
 		);
+
 		const closedThreads = createMemo(() =>
 			visible().filter((thread) => !!thread.closedAt),
 		);
+
 		const [showClosed, setShowClosed] = createSignal(false);
-		const loading = () => !load() || load()?.loading();
-		const canCreate = () => viewerCan(community(), parent(), "thread.create");
-		const channelType = () => parent()?.type ?? args.channelType;
-		const open = (thread: ThreadView, presentation?: "full") =>
-			stack.push({
+
+		const loading = () => {
+			return !load() || load()?.loading();
+		};
+
+		const canCreate = () => {
+			return viewerCan(community(), parent(), "thread.create");
+		};
+
+		const channelType = () => {
+			return parent()?.type ?? args.channelType;
+		};
+
+		const open = (thread: ThreadView, presentation?: "full") => {
+			return stack.push({
 				kind: "thread",
 				space: args.space,
 				channel: args.channel,
@@ -159,20 +191,25 @@ export const threads = defineContract({
 				via: "threads",
 				...(presentation ? { presentation } : {}),
 			});
-		const startThread = () =>
-			stack.push({
+		};
+
+		const startThread = () => {
+			return stack.push({
 				kind: "threadDraft",
 				space: args.space,
 				channel: args.channel,
 				channelType: channelType(),
 			});
+		};
+
 		const menu = createThreadMenu({
 			space: args.space,
 			channel: args.channel,
 			channelType: args.channelType,
 		});
-		const preview = (thread: ThreadView) =>
-			threadPreview(thread, {
+
+		const preview = (thread: ThreadView) => {
+			return threadPreview(thread, {
 				viewer: data.viewer,
 				member: (did) => space()?.memberByDid(did),
 				live: (entry) => data.lastMessage(entry.space),
@@ -180,6 +217,8 @@ export const threads = defineContract({
 				isBlocked: (did) => data.preferences.isBlocked(did),
 				rewriteUrl: blueskyUrlRewriter(data.preferences),
 			});
+		};
+
 		return {
 			args,
 			stack,

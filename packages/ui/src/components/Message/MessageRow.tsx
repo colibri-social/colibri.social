@@ -49,12 +49,13 @@ export type MessageAuthor = {
 	owner?: boolean;
 };
 
-export const useAuthorNameColor = (author: () => MessageAuthor | undefined) =>
-	useNameColor(() => ({
+export const useAuthorNameColor = (author: () => MessageAuthor | undefined) => {
+	return useNameColor(() => ({
 		userColor: author()?.nameColor,
 		roleColor: author()?.role?.color,
 		context: "chat",
 	}));
+};
 
 export type MessageReplyEmoji = { name: string; src: string; alt?: string };
 
@@ -118,6 +119,7 @@ const supportsTopLayer =
 
 const clippingAncestors = (element: HTMLElement) => {
 	const found: HTMLElement[] = [];
+
 	for (
 		let node = element.parentElement;
 		node && node !== document.documentElement;
@@ -125,6 +127,7 @@ const clippingAncestors = (element: HTMLElement) => {
 	) {
 		if (getComputedStyle(node).overflowY !== "visible") found.push(node);
 	}
+
 	return found;
 };
 
@@ -133,20 +136,26 @@ const OVERLAY_SELECTOR =
 
 const bodyChildOf = (element: HTMLElement) => {
 	let node = element;
-	while (node.parentElement && node.parentElement !== document.body)
+
+	while (node.parentElement && node.parentElement !== document.body) {
 		node = node.parentElement;
+	}
+
 	return node;
 };
 
 const overlayOutside = (host: HTMLElement) => {
 	for (const child of Array.from(document.body.children)) {
 		if (child === host) continue;
+
 		if (
 			child.matches(OVERLAY_SELECTOR) ||
 			child.querySelector(OVERLAY_SELECTOR)
-		)
+		) {
 			return true;
+		}
 	}
+
 	return false;
 };
 
@@ -158,19 +167,26 @@ const coveredInPage = (row: HTMLElement, layer: HTMLElement | undefined) => {
 	const bottom = Math.min(rect.bottom, window.innerHeight);
 	const left = Math.max(rect.left, 0);
 	const right = Math.min(rect.right, window.innerWidth);
+
 	if (bottom <= top || right <= left) return false;
+
 	const y = (top + bottom) / 2;
+
 	return COVER_SAMPLES.every((share) => {
 		const stack = document.elementsFromPoint(left + (right - left) * share, y);
 		const topmost = stack.find((element) => !layer?.contains(element));
+
 		return !!topmost && !row.contains(topmost);
 	});
 };
 
 const clipTopOf = (clippers: HTMLElement[]) => {
 	let top = Number.NEGATIVE_INFINITY;
-	for (const clipper of clippers)
+
+	for (const clipper of clippers) {
 		top = Math.max(top, clipper.getBoundingClientRect().top);
+	}
+
 	return top;
 };
 
@@ -191,9 +207,16 @@ const contentText =
 export const REPLY_BLOCKED_TEXT = "Replying to someone you blocked.";
 
 const ReplyLine = (props: { reply: MessageReply }) => {
-	const masked = () => !!props.reply.unavailable || !!props.reply.blocked;
-	const interactive = () => !!props.reply.onClick && !props.reply.unavailable;
+	const masked = () => {
+		return !!props.reply.unavailable || !!props.reply.blocked;
+	};
+
+	const interactive = () => {
+		return !!props.reply.onClick && !props.reply.unavailable;
+	};
+
 	const replyNameColor = useAuthorNameColor(() => props.reply.author);
+
 	return (
 		<div
 			data-message-reply=""
@@ -337,64 +360,105 @@ export const MessageRow = (props: MessageRowProps) => {
 		"wrapAuthor",
 		"class",
 	]);
+
 	const badge = createSlot(() => local.badge);
-	const authorInteractive = () => !!(local.onAuthorClick || local.onAuthorMenu);
-	const authorMenu = (element: HTMLElement) =>
-		createMenuTrigger(element, {
+
+	const authorInteractive = () => {
+		return !!(local.onAuthorClick || local.onAuthorMenu);
+	};
+
+	const authorMenu = (element: HTMLElement) => {
+		return createMenuTrigger(element, {
 			enabled: () => !!local.onAuthorMenu,
 			onMenu: (event) => local.onAuthorMenu?.(event),
 		});
-	const wrapAuthor = (trigger: JSX.Element, wrapperClass: string) =>
-		local.wrapAuthor ? local.wrapAuthor(trigger, wrapperClass) : trigger;
+	};
+
+	const wrapAuthor = (trigger: JSX.Element, wrapperClass: string) => {
+		return local.wrapAuthor ? local.wrapAuthor(trigger, wrapperClass) : trigger;
+	};
+
 	const nameColor = useAuthorNameColor(() => local.author);
-	const nameTone = () =>
-		failed()
+
+	const nameTone = () => {
+		return failed()
 			? "text-destructive"
 			: nameColor()
 				? nameColorClass
 				: "text-foreground";
+	};
+
 	const content = createSlot(() => local.children);
 	const attachments = createSlot(() => local.attachments);
 	const reactions = createSlot(() => local.reactions);
 	const thread = createSlot(() => local.thread);
 	const [toolbarArmed, setToolbarArmed] = createSignal(false);
+
 	const armToolbar = () => {
 		if (!toolbarArmed()) setToolbarArmed(true);
 	};
+
 	const toolbarMounted = createMemo(
 		() => toolbarArmed() || !!local.toolbarOpen,
 	);
+
 	const toolbar = createSlot(() =>
 		toolbarMounted() ? local.toolbar : undefined,
 	);
-	const showToolbar = () =>
-		!editing() && (toolbarMounted() ? toolbar.has() : !mobile());
+
+	const showToolbar = () => {
+		return !editing() && (toolbarMounted() ? toolbar.has() : !mobile());
+	};
+
 	const typing = useTypingSincePointer();
 	const [pointerInside, setPointerInside] = createSignal(false);
 	const [pointerOnToolbar, setPointerOnToolbar] = createSignal(false);
 	const [focusInside, setFocusInside] = createSignal(false);
 	const [returning, setReturning] = createSignal(false);
-	const toolbarHeld = () => !!local.toolbarOpen || returning();
-	const toolbarActive = () =>
-		toolbarHeld() ||
-		(!typing() && (pointerInside() || pointerOnToolbar() || focusInside()));
+
+	const toolbarHeld = () => {
+		return !!local.toolbarOpen || returning();
+	};
+
+	const toolbarActive = () => {
+		return (
+			toolbarHeld() ||
+			(!typing() && (pointerInside() || pointerOnToolbar() || focusInside()))
+		);
+	};
+
 	const [toolbarLayer, setToolbarLayer] = createSignal<HTMLDivElement>();
 	const [overlayOpen, setOverlayOpen] = createSignal(false);
-	const inTopLayer = () => supportsTopLayer && !local.toolbarOpen;
-	const overlayHides = () => overlayOpen() && !toolbarHeld();
-	const dimmed = () => local.state === "pending";
+
+	const inTopLayer = () => {
+		return supportsTopLayer && !local.toolbarOpen;
+	};
+
+	const overlayHides = () => {
+		return overlayOpen() && !toolbarHeld();
+	};
+
+	const dimmed = () => {
+		return local.state === "pending";
+	};
+
 	const [failedMenuOpen, setFailedMenuOpen] = createSignal(false);
 	const keyboardModality = useKeyboardModality();
 	const [keyboardFocus, setKeyboardFocus] = createSignal(false);
 	const listItem = useMessageListItem();
-	const highlight = (): MessageHighlight | undefined =>
-		listItem?.jumped() ? "jumped" : local.highlight;
+
+	const highlight = (): MessageHighlight | undefined => {
+		return listItem?.jumped() ? "jumped" : local.highlight;
+	};
+
 	let root: HTMLElement | undefined;
 
 	createEffect(
 		on(highlight, (value) => {
 			if (value !== "jumped" || !root) return;
+
 			const reduced = prefersReducedMotion();
+
 			const fade = root.animate(
 				[
 					{},
@@ -410,6 +474,7 @@ export const MessageRow = (props: MessageRowProps) => {
 					fill: "forwards",
 				},
 			);
+
 			onCleanup(() => fade.cancel());
 		}),
 	);
@@ -419,10 +484,17 @@ export const MessageRow = (props: MessageRowProps) => {
 			() => !!local.toolbarOpen,
 			(open, wasOpen) => {
 				if (open || !wasOpen) return;
+
 				setReturning(true);
-				const release = () => queueMicrotask(() => setReturning(false));
+
+				const release = () => {
+					return queueMicrotask(() => setReturning(false));
+				};
+
 				const timer = setTimeout(release, FOCUS_RETURN_MS);
+
 				document.addEventListener("focusin", release, true);
+
 				onCleanup(() => {
 					clearTimeout(timer);
 					document.removeEventListener("focusin", release, true);
@@ -434,122 +506,183 @@ export const MessageRow = (props: MessageRowProps) => {
 
 	createEffect(() => {
 		const row = root;
+
 		if (!showToolbar() || !toolbarActive() || !row?.isConnected) {
 			setOverlayOpen(false);
+
 			return;
 		}
+
 		const host = bodyChildOf(row);
-		const check = () =>
-			setOverlayOpen(
+
+		const check = () => {
+			return setOverlayOpen(
 				overlayOutside(host) || coveredInPage(row, toolbarLayer()),
 			);
+		};
+
 		check();
+
 		let frame: number | undefined;
+
 		const recheck = () => {
 			if (frame !== undefined) return;
+
 			frame = requestAnimationFrame(() => {
 				frame = undefined;
+
 				if (row.isConnected) check();
 			});
 		};
+
 		const observer = new MutationObserver((records) => {
 			if (records.some((record) => !host.contains(record.target))) check();
-			else if (records.some((record) => !row.contains(record.target)))
+			else if (records.some((record) => !row.contains(record.target))) {
 				recheck();
+			}
 		});
+
 		observer.observe(document.body, {
 			childList: true,
 			subtree: true,
 			attributes: true,
 			attributeFilter: ["open", "role"],
 		});
+
 		onCleanup(() => {
 			observer.disconnect();
+
 			if (frame !== undefined) cancelAnimationFrame(frame);
 		});
 	});
 
 	createEffect(() => {
 		const layer = toolbarLayer();
-		if (!layer || !showToolbar() || !toolbarActive() || mediaCoversPage())
+
+		if (!layer || !showToolbar() || !toolbarActive() || mediaCoversPage()) {
 			return;
+		}
+
 		const row = root;
+
 		if (!row || !layer.isConnected) return;
+
 		const topLayer = inTopLayer();
 		const clippers = clippingAncestors(row);
+
 		const placeInTopLayer = () => {
 			const rect = row.getBoundingClientRect();
 			const clipTop = clipTopOf(clippers);
 			const lifted = Math.max(rect.top + 1, clipTop + layer.offsetHeight);
 			const anchor = Math.min(lifted, rect.bottom);
+
 			layer.style.top = `max(${anchor}px, calc(var(--overlay-top, 0px) + ${layer.offsetHeight}px))`;
 			layer.style.left = `${rect.right - TOOLBAR_END_INSET}px`;
 			layer.style.right = "";
 		};
+
 		const placeInRow = () => {
 			const rect = row.getBoundingClientRect();
 			const clipTop = clipTopOf(clippers);
 			const offset = Math.max(1, clipTop - rect.top + layer.offsetHeight);
+
 			layer.style.top = `${Math.min(offset, rect.height)}px`;
 			layer.style.left = "";
 			layer.style.right = "";
 		};
+
 		const place = topLayer ? placeInTopLayer : placeInRow;
+
 		if (topLayer && !layer.matches(":popover-open")) layer.showPopover();
+
 		place();
+
 		const observer = new ResizeObserver(place);
+
 		observer.observe(row);
 		observer.observe(layer);
 		window.addEventListener("scroll", place, { capture: true, passive: true });
 		window.addEventListener("resize", place);
+
 		onCleanup(() => {
 			observer.disconnect();
 			window.removeEventListener("scroll", place, { capture: true });
 			window.removeEventListener("resize", place);
-			if (layer.isConnected && layer.matches(":popover-open"))
+
+			if (layer.isConnected && layer.matches(":popover-open")) {
 				layer.hidePopover();
+			}
 		});
 	});
 
-	const fullTime = () => formatFullTimestamp(local.timestamp, local.locale);
+	const fullTime = () => {
+		return formatFullTimestamp(local.timestamp, local.locale);
+	};
+
 	const isoTime = () => {
 		const value = local.timestamp;
 		const date = value instanceof Date ? value : new Date(value);
+
 		return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 	};
-	const failed = () => local.state === "failed";
-	const mobile = () => local.platform === "mobile";
+
+	const failed = () => {
+		return local.state === "failed";
+	};
+
+	const mobile = () => {
+		return local.platform === "mobile";
+	};
+
 	const openFailedOptions = () => {
 		if (local.onFailedPress) {
 			local.onFailedPress();
+
 			return;
 		}
+
 		setFailedMenuOpen(true);
 	};
+
 	const pressFailed = (event: MouseEvent) => {
 		if (!failed() || !mobile() || editing()) return;
+
 		const target = event.target as Element | null;
+
 		if (target?.closest("a, button, input, textarea, [role='button']")) return;
+
 		openFailedOptions();
 	};
+
 	const runFailedAction = (action?: () => void) => {
 		setFailedMenuOpen(false);
 		action?.();
 	};
-	const grouped = () => !!local.continuation && !local.reply;
-	const headless = () => !!local.anonymous || grouped();
-	const editing = () => (mobile() ? undefined : local.editing);
 
-	const AuthorAvatar = () => (
-		<Avatar
-			name={local.author.name}
-			seed={local.author.seed}
-			src={local.author.avatarSrc}
-			color={local.author.color}
-			size="md"
-			class="select-none"
-		/>
-	);
+	const grouped = () => {
+		return !!local.continuation && !local.reply;
+	};
+
+	const headless = () => {
+		return !!local.anonymous || grouped();
+	};
+
+	const editing = () => {
+		return mobile() ? undefined : local.editing;
+	};
+
+	const AuthorAvatar = () => {
+		return (
+			<Avatar
+				name={local.author.name}
+				seed={local.author.seed}
+				src={local.author.avatarSrc}
+				color={local.author.color}
+				size="md"
+				class="select-none"
+			/>
+		);
+	};
 
 	return (
 		<>
@@ -579,37 +712,47 @@ export const MessageRow = (props: MessageRowProps) => {
 				data-keyboard-focus={keyboardFocus() || undefined}
 				onClick={(event) => {
 					pressFailed(event);
+
 					if (typeof rest.onClick === "function") rest.onClick(event);
 				}}
 				onPointerEnter={(event) => {
 					armToolbar();
 					setPointerInside(true);
-					if (typeof rest.onPointerEnter === "function")
+
+					if (typeof rest.onPointerEnter === "function") {
 						rest.onPointerEnter(event);
+					}
 				}}
 				onPointerLeave={(event) => {
 					setPointerInside(false);
-					if (typeof rest.onPointerLeave === "function")
+
+					if (typeof rest.onPointerLeave === "function") {
 						rest.onPointerLeave(event);
+					}
 				}}
 				onFocusIn={(event) => {
 					armToolbar();
 					setFocusInside(true);
 					setKeyboardFocus(keyboardModality());
+
 					if (typeof rest.onFocusIn === "function") rest.onFocusIn(event);
 				}}
 				onFocusOut={(event) => {
 					const next = event.relatedTarget as Node | null;
+
 					if (!next || !event.currentTarget.contains(next)) {
 						setKeyboardFocus(false);
 						setFocusInside(false);
 					}
+
 					if (typeof rest.onFocusOut === "function") rest.onFocusOut(event);
 				}}
 				onPointerDown={(event) => {
 					setKeyboardFocus(false);
-					if (typeof rest.onPointerDown === "function")
+
+					if (typeof rest.onPointerDown === "function") {
 						rest.onPointerDown(event);
+					}
 				}}
 				class={cx(
 					"group/message relative flex flex-col gap-2 pr-(--chat-row-end-padding) pl-(--chat-row-padding)",

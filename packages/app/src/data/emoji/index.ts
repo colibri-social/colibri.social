@@ -93,19 +93,25 @@ export type EmojiSource = {
 
 const nameCollator = new Intl.Collator(undefined, { sensitivity: "base" });
 
-export const byEmojiName = (a: { name: string }, b: { name: string }) =>
-	nameCollator.compare(a.name, b.name);
+export const byEmojiName = (a: { name: string }, b: { name: string }) => {
+	return nameCollator.compare(a.name, b.name);
+};
 
-export const sortedEmoji = <T extends { name: string }>(emojis: readonly T[]) =>
-	[...emojis].sort(byEmojiName);
+export const sortedEmoji = <T extends { name: string }>(
+	emojis: readonly T[],
+) => {
+	return [...emojis].sort(byEmojiName);
+};
 
 export const ungroupedEmoji = (catalog: EmojiCatalogView) => {
 	const grouped = new Set(catalog.packs.flatMap((pack) => pack.emojis));
+
 	return sortedEmoji(catalog.emojis.filter((emoji) => !grouped.has(emoji.id)));
 };
 
 export const packEmoji = (catalog: EmojiCatalogView, pack: EmojiPackView) => {
 	const byId = new Map(catalog.emojis.map((emoji) => [emoji.id, emoji]));
+
 	return sortedEmoji(
 		pack.emojis
 			.map((id) => byId.get(id))
@@ -116,15 +122,18 @@ export const packEmoji = (catalog: EmojiCatalogView, pack: EmojiPackView) => {
 export const followOf = (
 	library: EmojiLibraryView | undefined,
 	subject: string,
-) => library?.follows.find((follow) => follow.subject === subject);
+) => {
+	return library?.follows.find((follow) => follow.subject === subject);
+};
 
 export const packFollowOf = (
 	library: EmojiLibraryView | undefined,
 	emoji: string,
-) =>
-	library?.follows.find(
+) => {
+	return library?.follows.find(
 		(follow) =>
 			follow.kind === "pack" &&
 			(follow.pack?.emojis.includes(emoji) ||
 				follow.emojis.some((entry) => entry.id === emoji)),
 	);
+};

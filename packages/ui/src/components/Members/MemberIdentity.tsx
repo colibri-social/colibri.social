@@ -31,8 +31,9 @@ export type MemberIdentityProps = {
 	class?: string;
 };
 
-export const memberHandleLabel = (handle: string) =>
-	handle.startsWith("@") ? handle : `@${handle}`;
+export const memberHandleLabel = (handle: string) => {
+	return handle.startsWith("@") ? handle : `@${handle}`;
+};
 
 export type MemberNameSize = "sm" | "base";
 
@@ -47,6 +48,7 @@ export const MemberNameLine = (props: {
 	class?: string;
 }) => {
 	const badge = createSlot(() => props.member.badge);
+
 	const nameColor = useNameColor(() => ({
 		roleColor: props.member.role?.color,
 		context: "member-list",
@@ -79,28 +81,30 @@ export const MemberNameLine = (props: {
 	);
 };
 
-export const MemberIdentity = (props: MemberIdentityProps) => (
-	<span
-		data-member-identity=""
-		class={cx("flex min-w-0 items-center gap-3", props.class)}
-	>
-		<Avatar
-			size={props.avatarSize ?? "md"}
-			name={props.member.name}
-			seed={props.member.id}
-			src={props.member.avatarSrc}
-			color={props.member.avatarColor}
-			presence={props.member.presence}
-		/>
-		<span class="flex min-w-0 flex-1 flex-col">
-			<MemberNameLine member={props.member} />
-			<Show when={(props.showHandle ?? true) && props.member.handle}>
-				{(handle) => (
-					<span class="truncate text-xs leading-4 text-muted-foreground select-text">
-						{memberHandleLabel(handle())}
-					</span>
-				)}
-			</Show>
+export const MemberIdentity = (props: MemberIdentityProps) => {
+	return (
+		<span
+			data-member-identity=""
+			class={cx("flex min-w-0 items-center gap-3", props.class)}
+		>
+			<Avatar
+				size={props.avatarSize ?? "md"}
+				name={props.member.name}
+				seed={props.member.id}
+				src={props.member.avatarSrc}
+				color={props.member.avatarColor}
+				presence={props.member.presence}
+			/>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<MemberNameLine member={props.member} />
+				<Show when={(props.showHandle ?? true) && props.member.handle}>
+					{(handle) => (
+						<span class="truncate text-xs leading-4 text-muted-foreground select-text">
+							{memberHandleLabel(handle())}
+						</span>
+					)}
+				</Show>
+			</span>
 		</span>
-	</span>
-);
+	);
+};

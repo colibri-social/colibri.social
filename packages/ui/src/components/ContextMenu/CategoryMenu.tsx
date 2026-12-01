@@ -23,8 +23,8 @@ export type CategoryMenuActions = DeveloperMenuActions & {
 
 export const categoryMenuEntries = (
 	actions: CategoryMenuActions,
-): DropdownMenuEntry[] =>
-	sectionEntries([
+): DropdownMenuEntry[] => {
+	return sectionEntries([
 		{
 			label: "Notifications",
 			items: [
@@ -65,18 +65,21 @@ export const categoryMenuEntries = (
 			],
 		},
 	]);
+};
 
 export type CategoryContextMenuProps = CategoryMenuActions &
 	TargetContextMenuProps & { name: string };
 
-export const CategoryContextMenu = (props: CategoryContextMenuProps) => (
-	<EntryContextMenu
-		label={`${props.name} options`}
-		entries={() => categoryMenuEntries(props)}
-		disabled={props.disabled}
-		onOpenChange={props.onOpenChange}
-		class={props.class}
-	>
-		{props.children}
-	</EntryContextMenu>
-);
+export const CategoryContextMenu = (props: CategoryContextMenuProps) => {
+	return (
+		<EntryContextMenu
+			label={`${props.name} options`}
+			entries={() => categoryMenuEntries(props)}
+			disabled={props.disabled}
+			onOpenChange={props.onOpenChange}
+			class={props.class}
+		>
+			{props.children}
+		</EntryContextMenu>
+	);
+};

@@ -24,6 +24,7 @@ import { useStack } from "../stack";
 import { useDesktopShell } from "./context";
 
 const VoiceDock = lazy(() => import("../../screens/voice/desktop-dock"));
+
 const ProfileScreen = lazy(
 	() => import("../../screens/profile/profile.screen"),
 );
@@ -33,10 +34,14 @@ export const Dock = () => {
 	const stack = useStack();
 	const shell = useDesktopShell();
 	const [profileOpen, setProfileOpen] = createSignal(false);
-	const presence = () =>
-		data.presenceOf(data.viewer.did) ?? data.viewer.presence;
+
+	const presence = () => {
+		return data.presenceOf(data.viewer.did) ?? data.viewer.presence;
+	};
+
 	const status = createMemo(() => uiStatus(presence()?.status, data.emoji));
 	const bio = createBioRenderer();
+
 	const profile = createMemo(() =>
 		ownProfileData(
 			data,
@@ -45,6 +50,7 @@ export const Dock = () => {
 			bio.openLink,
 		),
 	);
+
 	createEffect(
 		on(
 			() => stack.mounted().length,
@@ -52,6 +58,7 @@ export const Dock = () => {
 			{ defer: true },
 		),
 	);
+
 	return (
 		<>
 			<OwnProfilePopover

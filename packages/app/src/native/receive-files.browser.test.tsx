@@ -16,34 +16,46 @@ afterEach(() => {
 
 const until = async (check: () => boolean, timeout = 2000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 10));
 	}
 };
 
 const mountEditor = () => {
 	const editor = document.createElement("div");
+
 	editor.className = "ProseMirror";
 	editor.contentEditable = "true";
 	document.body.append(editor);
+
 	const pasted: File[][] = [];
+
 	editor.addEventListener("paste", (event) => {
 		pasted.push(Array.from(event.clipboardData?.files ?? []));
 	});
+
 	return { editor, pasted };
 };
 
-const fakeFetch = async (entry: ReceivedFile) =>
-	new File([new Uint8Array([1, 2, 3])], entry.name, { type: entry.type });
+const fakeFetch = async (entry: ReceivedFile) => {
+	return new File([new Uint8Array([1, 2, 3])], entry.name, {
+		type: entry.type,
+	});
+};
 
-const receive = (detail: unknown) =>
-	window.dispatchEvent(new CustomEvent(RECEIVE_FILES_EVENT, { detail }));
+const receive = (detail: unknown) => {
+	return window.dispatchEvent(new CustomEvent(RECEIVE_FILES_EVENT, { detail }));
+};
 
 it("pastes received files into the focused composer", async () => {
 	const { editor, pasted } = mountEditor();
+
 	uninstall = installReceiveFiles({ fetchFile: fakeFetch });
 	editor.focus();
+
 	receive([
 		{
 			name: "photo.png",
@@ -56,7 +68,9 @@ it("pastes received files into the focused composer", async () => {
 			url: "http://colibri-files.localhost/b.mp4",
 		},
 	]);
+
 	await until(() => pasted.length === 1);
+
 	expect(pasted[0]?.map((file) => [file.name, file.type])).toEqual([
 		["photo.png", "image/png"],
 		["clip.mp4", "video/mp4"],
@@ -65,6 +79,7 @@ it("pastes received files into the focused composer", async () => {
 
 it("falls back to the last focused composer when nothing has focus", async () => {
 	const { editor, pasted } = mountEditor();
+
 	uninstall = installReceiveFiles({ fetchFile: fakeFetch });
 	editor.focus();
 	editor.blur();
@@ -74,6 +89,7 @@ it("falls back to the last focused composer when nothing has focus", async () =>
 
 it("ignores malformed events and failed downloads", async () => {
 	const { editor, pasted } = mountEditor();
+
 	uninstall = installReceiveFiles({ fetchFile: async () => undefined });
 	editor.focus();
 	receive("nope");
@@ -86,23 +102,30 @@ it("ignores malformed events and failed downloads", async () => {
 it("asks the native clipboard for media when a paste carries nothing", () => {
 	const { editor } = mountEditor();
 	const readClipboard = vi.fn(() => true);
+
 	(window as { __colibriReceiveFiles?: unknown }).__colibriReceiveFiles = {
 		readClipboard,
 	};
+
 	uninstall = installReceiveFiles({ fetchFile: fakeFetch });
+
 	const empty = new ClipboardEvent("paste", {
 		clipboardData: new DataTransfer(),
 		bubbles: true,
 		cancelable: true,
 	});
+
 	editor.dispatchEvent(empty);
 	expect(readClipboard).toHaveBeenCalledTimes(1);
 	expect(empty.defaultPrevented).toBe(true);
 
 	const text = new DataTransfer();
+
 	text.setData("text/plain", "hello");
+
 	editor.dispatchEvent(
 		new ClipboardEvent("paste", { clipboardData: text, bubbles: true }),
 	);
+
 	expect(readClipboard).toHaveBeenCalledTimes(1);
 });

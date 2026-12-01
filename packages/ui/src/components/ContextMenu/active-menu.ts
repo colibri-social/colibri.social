@@ -4,7 +4,9 @@ let activeMenuClose: (() => void) | undefined;
 
 export const claimActiveMenu = (close: () => void) => {
 	const previous = activeMenuClose;
+
 	activeMenuClose = close;
+
 	if (previous && previous !== close) previous();
 };
 
@@ -18,6 +20,7 @@ export const hasActiveMenu = () => {
 
 export const closeActiveMenu = () => {
 	const close = activeMenuClose;
+
 	activeMenuClose = undefined;
 	close?.();
 };
@@ -27,6 +30,7 @@ export const trackActiveMenu = (open: () => boolean, close: () => void) => {
 		if (open()) claimActiveMenu(close);
 		else releaseActiveMenu(close);
 	});
+
 	onCleanup(() => releaseActiveMenu(close));
 };
 

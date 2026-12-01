@@ -30,6 +30,7 @@ export type StoredValue = {
 
 export const storedValue = (key: string): StoredValue => {
 	const [value, setValue] = deviceString(key);
+
 	return { get: value, set: setValue };
 };
 
@@ -39,6 +40,8 @@ export const retirePrevious = async (
 	unregister: (previous: string) => Promise<unknown>,
 ): Promise<void> => {
 	const previous = cached.get();
+
 	if (!previous || previous === next) return;
+
 	await unregister(previous).catch(() => undefined);
 };

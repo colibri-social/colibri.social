@@ -9,16 +9,19 @@ import { proseMirrorToFacets } from "./prosemirror-to-facets";
 
 type Inline = { type: string; text?: string; attrs?: Record<string, unknown> };
 
-const inline = (doc: ReturnType<typeof facetsToProseMirror>) =>
-	(doc.content[0].content ?? []) as Inline[];
+const inline = (doc: ReturnType<typeof facetsToProseMirror>) => {
+	return (doc.content[0].content ?? []) as Inline[];
+};
 
-const nodes = (text: string) =>
-	inline(facetsToProseMirror(text, [])).map((node) =>
+const nodes = (text: string) => {
+	return inline(facetsToProseMirror(text, [])).map((node) =>
 		node.type === "hardBreak" ? "\n" : node.text,
 	);
+};
 
-const roundTrip = (text: string, facets: ColibriRichTextFacet[]) =>
-	proseMirrorToFacets(facetsToProseMirror(text, facets) as never);
+const roundTrip = (text: string, facets: ColibriRichTextFacet[]) => {
+	return proseMirrorToFacets(facetsToProseMirror(text, facets) as never);
+};
 
 describe("emoji", () => {
 	it("keeps emoji inside plain text", () => {
@@ -48,9 +51,11 @@ describe("emoji", () => {
 				},
 			],
 		};
+
 		const flat = flattenLegacyEmoji(legacy as never, (name) =>
 			name === "wave" ? "👋" : undefined,
 		);
+
 		expect(flat.content[0].content).toEqual([
 			expect.objectContaining({
 				type: "text",
@@ -72,7 +77,9 @@ describe("bridged mentions", () => {
 		const doc = facetsToProseMirror("hi @Nelly", [
 			{ index: { byteStart: 3, byteEnd: 9 }, features: [feature] },
 		]);
+
 		const mention = inline(doc).find((node) => node.type === "mention");
+
 		expect(mention?.attrs).toMatchObject({
 			type: "bridged",
 			label: "Nelly",
@@ -80,7 +87,9 @@ describe("bridged mentions", () => {
 		});
 
 		const { text, facets } = proseMirrorToFacets(doc as never);
+
 		expect(text).toBe("hi @Nelly");
+
 		expect(facets).toEqual([
 			expect.objectContaining({
 				index: expect.objectContaining({ byteStart: 3, byteEnd: 9 }),
@@ -103,7 +112,9 @@ describe("unresolved mentions", () => {
 				],
 			},
 		];
+
 		const { text } = roundTrip("hey @Lena!", facets);
+
 		expect(text).toBe("hey @Lena!");
 	});
 
@@ -119,7 +130,9 @@ describe("unresolved mentions", () => {
 				],
 			},
 		];
+
 		const { text } = roundTrip("@mods help", facets);
+
 		expect(text).toBe("@mods help");
 	});
 
@@ -139,13 +152,16 @@ describe("unresolved mentions", () => {
 			],
 			{ resolveMember: () => ({ did: "did:plc:lou", name: "Lou" }) },
 		);
+
 		const mention = inline(doc).find((node) => node.type === "mention");
+
 		expect(mention?.attrs).toMatchObject({ label: "Lou", type: "member" });
 	});
 });
 
 describe("custom emoji", () => {
 	const uri = "at://did:plc:hq/blue.moji.collection.item/shipit";
+
 	const facets = [
 		{
 			index: { byteStart: 3, byteEnd: 7 },
@@ -158,13 +174,16 @@ describe("custom emoji", () => {
 			],
 		},
 	] as unknown as ColibriRichTextFacet[];
-	const resolveCustomEmoji = ({ uri: target }: { uri: string }) =>
-		target === uri
+
+	const resolveCustomEmoji = ({ uri: target }: { uri: string }) => {
+		return target === uri
 			? { id: uri, name: "shipit", src: "https://blobs.test/shipit" }
 			: undefined;
+	};
 
 	it("loads an emoji facet back as an inline emoji node", () => {
 		const doc = facetsToProseMirror("Go 🚀", facets, { resolveCustomEmoji });
+
 		expect(inline(doc)[1]).toMatchObject({
 			type: "mention",
 			attrs: {
@@ -176,6 +195,7 @@ describe("custom emoji", () => {
 				avatar: "https://blobs.test/shipit",
 			},
 		});
+
 		expect(proseMirrorToFacets(doc as never)).toMatchObject({
 			text: "Go 🚀",
 			facets: [
@@ -195,7 +215,9 @@ describe("custom emoji", () => {
 
 	it("keeps an unresolvable emoji facet as plain text", () => {
 		const doc = facetsToProseMirror("Go 🚀", facets);
+
 		expect(inline(doc).every((node) => node.type === "text")).toBe(true);
+
 		expect(proseMirrorToFacets(doc as never)).toEqual({
 			text: "Go 🚀",
 			facets: [],
@@ -205,13 +227,17 @@ describe("custom emoji", () => {
 });
 
 describe("pasted links", () => {
-	const bytes = (value: string) => new TextEncoder().encode(value).length;
+	const bytes = (value: string) => {
+		return new TextEncoder().encode(value).length;
+	};
+
 	const linkFacet = (
 		text: string,
 		label: string,
 		uri: string,
 	): ColibriRichTextFacet => {
 		const start = bytes(text.slice(0, text.indexOf(label)));
+
 		return {
 			index: { byteStart: start, byteEnd: start + bytes(label) },
 			features: [
@@ -222,15 +248,18 @@ describe("pasted links", () => {
 			],
 		};
 	};
-	const textOf = (doc: ReturnType<typeof facetsToProseMirror>) =>
-		inline(doc)
+
+	const textOf = (doc: ReturnType<typeof facetsToProseMirror>) => {
+		return inline(doc)
 			.map((node) => node.text ?? "")
 			.join("");
+	};
 
 	it("inserts a bare url as plain text", () => {
 		const uri = "https://colibri.social/docs";
 		const text = `read ${uri} first`;
 		const doc = facetsToProseMirror(text, [linkFacet(text, uri, uri)]);
+
 		expect(textOf(doc)).toBe(text);
 	});
 
@@ -238,6 +267,7 @@ describe("pasted links", () => {
 		const uri = "https://colibri.social/docs";
 		const text = `read  ${uri} first`;
 		const doc = facetsToProseMirror(text, [linkFacet(text, ` ${uri}`, uri)]);
+
 		expect(textOf(doc)).toBe(text);
 	});
 
@@ -245,6 +275,7 @@ describe("pasted links", () => {
 		const uri = "https://colibri.social/docs";
 		const text = `read ${uri} first`;
 		const { facets } = roundTrip(text, [linkFacet(text, uri, uri)]);
+
 		expect(facets).toEqual([
 			expect.objectContaining({
 				index: expect.objectContaining({
@@ -265,6 +296,7 @@ describe("pasted links", () => {
 		const uri = "https://colibri.social/docs";
 		const text = "read the docs first";
 		const doc = facetsToProseMirror(text, [linkFacet(text, "the docs", uri)]);
+
 		expect(textOf(doc)).toBe(`read [the docs](${uri}) first`);
 	});
 
@@ -272,17 +304,22 @@ describe("pasted links", () => {
 		const uri = "https://colibri.social/docs";
 		const text = `read${uri}`;
 		const doc = facetsToProseMirror(text, [linkFacet(text, uri, uri)]);
+
 		expect(textOf(doc)).toBe(`read[${uri}](${uri})`);
 	});
 
 	it("pastes a copied message link as plain text", () => {
 		const uri = "at://did:plc:abc123/app.bsky.feed.post/3kabc";
 		const text = `see ${uri}`;
+
 		const payload = readClipboardFacets(
 			buildClipboardHtml(text, [linkFacet(text, uri, uri)]),
 		);
+
 		if (!payload) throw new Error("clipboard payload missing");
+
 		const doc = facetsToProseMirror(payload.text, payload.facets);
+
 		expect(textOf(doc)).toBe(text);
 	});
 });
@@ -290,8 +327,10 @@ describe("pasted links", () => {
 describe("thread mentions", () => {
 	const thread =
 		"at://did:plc:space/space/social.colibri.beta.channel.thread/3kthread";
+
 	const text = "see #release-notes today";
 	const start = new TextEncoder().encode("see ").length;
+
 	const facets: ColibriRichTextFacet[] = [
 		{
 			index: {
@@ -306,6 +345,7 @@ describe("thread mentions", () => {
 			],
 		},
 	];
+
 	const resolvers = {
 		resolveThreadLink: (uri: string) =>
 			uri === thread
@@ -315,6 +355,7 @@ describe("thread mentions", () => {
 
 	it("maps a thread link back to a thread chip", () => {
 		const doc = facetsToProseMirror(text, facets, resolvers);
+
 		expect(inline(doc)).toContainEqual(
 			expect.objectContaining({
 				type: "mention",
@@ -330,6 +371,7 @@ describe("thread mentions", () => {
 
 	it("round-trips a thread chip as a link facet with the thread uri", () => {
 		const doc = facetsToProseMirror(text, facets, resolvers);
+
 		expect(proseMirrorToFacets(doc as never)).toEqual({
 			text,
 			facets: [
@@ -349,7 +391,9 @@ describe("thread mentions", () => {
 
 	it("keeps an unknown thread link as a markdown link", () => {
 		const doc = facetsToProseMirror(text, facets);
+
 		expect(inline(doc).some((node) => node.type === "mention")).toBe(false);
+
 		expect(roundTrip(text, facets).facets[0].features).toEqual([
 			{ $type: "social.colibri.beta.richtext.facet#link", uri: thread },
 		]);
@@ -358,25 +402,33 @@ describe("thread mentions", () => {
 
 describe("suppressed embeds", () => {
 	const URI = "https://example.com/page";
+
 	const linkFacet = (
 		byteStart: number,
 		byteEnd: number,
-	): ColibriRichTextFacet => ({
-		$type: "social.colibri.beta.richtext.facet",
-		index: {
-			$type: "social.colibri.beta.richtext.facet#byteSlice",
-			byteStart,
-			byteEnd,
-		},
-		features: [{ $type: "social.colibri.beta.richtext.facet#link", uri: URI }],
-	});
-	const sourceOf = (doc: ReturnType<typeof facetsToProseMirror>) =>
-		inline(doc)
+	): ColibriRichTextFacet => {
+		return {
+			$type: "social.colibri.beta.richtext.facet",
+			index: {
+				$type: "social.colibri.beta.richtext.facet#byteSlice",
+				byteStart,
+				byteEnd,
+			},
+			features: [
+				{ $type: "social.colibri.beta.richtext.facet#link", uri: URI },
+			],
+		};
+	};
+
+	const sourceOf = (doc: ReturnType<typeof facetsToProseMirror>) => {
+		return inline(doc)
 			.map((node) => (node.type === "hardBreak" ? "\n" : node.text))
 			.join("");
+	};
 
 	it("shows angle brackets around a suppressed bare url", () => {
 		const text = `see ${URI}`;
+
 		const doc = facetsToProseMirror(text, [linkFacet(4, text.length)], {}, [
 			URI,
 		]);
@@ -392,9 +444,11 @@ describe("suppressed embeds", () => {
 
 	it("round trips the suppressed list through the editor", () => {
 		const text = `see ${URI}`;
+
 		const doc = facetsToProseMirror(text, [linkFacet(4, text.length)], {}, [
 			URI,
 		]);
+
 		const result = proseMirrorToFacets(doc as never);
 
 		expect(result.text).toBe(text);

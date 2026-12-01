@@ -45,9 +45,9 @@ import { IconButton } from "../IconButton/IconButton";
 import { DestructiveRow, ListGroup } from "../List/List";
 import type { RenderEmoji } from "./ReactionBar";
 
-const defaultRenderEmoji: RenderEmoji = (emoji) => (
-	<span class="text-2xl leading-none">{emoji}</span>
-);
+const defaultRenderEmoji: RenderEmoji = (emoji) => {
+	return <span class="text-2xl leading-none">{emoji}</span>;
+};
 
 export type ActionRowProps = {
 	label: JSX.Element;
@@ -61,6 +61,7 @@ export type ActionRowProps = {
 
 export const ActionRow = (props: ActionRowProps) => {
 	const ripple = createRipple();
+
 	return (
 		<button
 			ref={ripple}
@@ -93,6 +94,7 @@ const QuickReaction = (props: {
 	children: JSX.Element;
 }) => {
 	const ripple = createRipple();
+
 	return (
 		<button
 			ref={ripple}
@@ -156,6 +158,7 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 	const [view, setView] = createSignal<MessageActionsView>("actions");
 	const [restoreFocus, setRestoreFocus] = createSignal(true);
 	let freshInput = false;
+
 	const markFresh = () => {
 		freshInput = true;
 	};
@@ -176,6 +179,7 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 	onMount(() => {
 		window.addEventListener("pointerdown", markFresh, true);
 		window.addEventListener("keydown", markFresh, true);
+
 		onCleanup(() => {
 			window.removeEventListener("pointerdown", markFresh, true);
 			window.removeEventListener("keydown", markFresh, true);
@@ -184,19 +188,26 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 
 	const handleOpenChange = (next: boolean) => {
 		if (!next && !freshInput) return;
+
 		props.onOpenChange(next);
 	};
 
-	const run = (handler?: () => void) => () => {
-		props.onOpenChange(false);
-		handler?.();
+	const run = (handler?: () => void) => {
+		return () => {
+			props.onOpenChange(false);
+			handler?.();
+		};
 	};
-	const handOff = (handler?: () => void) => () => {
-		setRestoreFocus(false);
-		run(handler)();
+
+	const handOff = (handler?: () => void) => {
+		return () => {
+			setRestoreFocus(false);
+			run(handler)();
+		};
 	};
-	const hasPrimary = () =>
-		!!(
+
+	const hasPrimary = () => {
+		return !!(
 			props.onRetry ||
 			props.onEdit ||
 			props.onReply ||
@@ -204,39 +215,59 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 			props.onOpenThread ||
 			props.onSelect
 		);
-	const canPickInPlace = () => !props.onMoreReactions && !!props.onReact;
-	const showMore = () => !!props.onMoreReactions || canPickInPlace();
+	};
+
+	const canPickInPlace = () => {
+		return !props.onMoreReactions && !!props.onReact;
+	};
+
+	const showMore = () => {
+		return !!props.onMoreReactions || canPickInPlace();
+	};
+
 	const openMore = () => {
 		if (props.onMoreReactions) {
 			handOff(props.onMoreReactions)();
+
 			return;
 		}
+
 		setView("reactions");
 	};
+
 	const pickReaction = (pick: EmojiPick) => {
 		props.onOpenChange(false);
+
 		if (props.onEmojiPick) {
 			props.onEmojiPick(pick);
+
 			return;
 		}
+
 		if (pick.kind === "unicode") props.onReact?.(pick.emoji);
 	};
+
 	const backToActions = (event: KeyboardEvent) => {
 		if (view() !== "reactions") return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		setView("actions");
 	};
-	const hasUtility = () =>
-		!!(
+
+	const hasUtility = () => {
+		return !!(
 			props.onCopyText ||
 			props.onCopyMessageLink ||
 			props.gif ||
 			props.onLinkPreviews ||
 			props.onViewReactions
 		);
-	const hasModeration = () =>
-		!!(props.hidden ? props.onUnhide : props.onHide) || !!props.onDelete;
+	};
+
+	const hasModeration = () => {
+		return !!(props.hidden ? props.onUnhide : props.onHide) || !!props.onDelete;
+	};
 
 	return (
 		<Drawer

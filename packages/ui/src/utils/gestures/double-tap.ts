@@ -21,7 +21,9 @@ export const createDoubleTap = (
 	const moveTolerance = options.moveTolerance ?? 10;
 	const maxTapDuration = options.maxTapDuration ?? 350;
 
-	const isEnabled = () => !options.enabled || options.enabled();
+	const isEnabled = () => {
+		return !options.enabled || options.enabled();
+	};
 
 	let startX = 0;
 	let startY = 0;
@@ -36,8 +38,11 @@ export const createDoubleTap = (
 
 	const onClickCapture = (event: MouseEvent) => {
 		if (performance.now() > suppressClickUntil) return;
+
 		const target = event.target as Node | null;
+
 		if (!target || !element.contains(target)) return;
+
 		event.stopPropagation();
 		event.preventDefault();
 		suppressClickUntil = 0;
@@ -46,6 +51,7 @@ export const createDoubleTap = (
 	const onPointerDown = (event: PointerEvent) => {
 		if (!isEnabled()) return;
 		if (event.pointerType === "mouse") return;
+
 		pointerId = event.pointerId;
 		listen();
 		startX = event.clientX;
@@ -57,6 +63,7 @@ export const createDoubleTap = (
 
 	const onPointerMove = (event: PointerEvent) => {
 		if (!pressing || moved || event.pointerId !== pointerId) return;
+
 		if (
 			Math.hypot(event.clientX - startX, event.clientY - startY) > moveTolerance
 		) {
@@ -66,23 +73,32 @@ export const createDoubleTap = (
 
 	const onPointerUp = (event: PointerEvent) => {
 		if (!pressing || event.pointerId !== pointerId) return;
+
 		pressing = false;
 		unlisten();
+
 		const now = performance.now();
 		const isValidTap = !moved && now - startT <= maxTapDuration;
+
 		if (!isValidTap) {
 			lastTapAt = Number.NEGATIVE_INFINITY;
+
 			return;
 		}
+
 		const gap = startT - lastTapAt;
+
 		const nearPrevious =
 			Math.hypot(startX - lastTapX, startY - lastTapY) <= TAP_SLOP;
+
 		if (gap >= 0 && gap <= delay && nearPrevious) {
 			lastTapAt = Number.NEGATIVE_INFINITY;
 			suppressClickUntil = now + CLICK_SUPPRESS_MS;
 			options.onDoubleTap(event);
+
 			return;
 		}
+
 		lastTapAt = now;
 		lastTapX = startX;
 		lastTapY = startY;
@@ -90,14 +106,18 @@ export const createDoubleTap = (
 
 	const onPointerCancel = (event: PointerEvent) => {
 		if (event.pointerId !== pointerId) return;
+
 		pressing = false;
 		unlisten();
 	};
 
 	let applied = false;
+
 	createEffect(() => {
 		const enabled = isEnabled();
+
 		if (!enabled && !applied) return;
+
 		applied = enabled;
 		element.style.touchAction = enabled ? "manipulation" : "";
 		element.style.setProperty("user-select", enabled ? "none" : "");
@@ -108,9 +128,11 @@ export const createDoubleTap = (
 
 	const listen = () => {
 		if (listening) return;
+
 		listening = true;
 		document.addEventListener("pointermove", onPointerMove, PASSIVE_CAPTURE);
 		document.addEventListener("pointerup", onPointerUp, PASSIVE_CAPTURE);
+
 		document.addEventListener(
 			"pointercancel",
 			onPointerCancel,
@@ -120,9 +142,11 @@ export const createDoubleTap = (
 
 	const unlisten = () => {
 		if (!listening) return;
+
 		listening = false;
 		document.removeEventListener("pointermove", onPointerMove, PASSIVE_CAPTURE);
 		document.removeEventListener("pointerup", onPointerUp, PASSIVE_CAPTURE);
+
 		document.removeEventListener(
 			"pointercancel",
 			onPointerCancel,

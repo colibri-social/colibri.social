@@ -16,8 +16,10 @@ const chromeHeights = new Map<HTMLElement, number>();
 const publishChromeTop = () => {
 	if (chromeHeights.size === 0) {
 		setWindowChromeTop(null);
+
 		return;
 	}
+
 	setWindowChromeTop(Math.max(...chromeHeights.values()));
 };
 
@@ -40,38 +42,49 @@ const CELL =
 const CLOSE =
 	"hover:bg-[#c42b1c] hover:text-white active:bg-[#b2261a] active:text-white data-hovered:bg-[#c42b1c] data-hovered:text-white";
 
-const Glyph = (props: { d: string; diagonal?: boolean }) => (
-	<svg
-		width="10"
-		height="10"
-		viewBox="0 0 10 10"
-		fill="none"
-		stroke="currentColor"
-		stroke-width="1"
-		shape-rendering={props.diagonal ? "geometricPrecision" : "crispEdges"}
-		aria-hidden="true"
-	>
-		<path d={props.d} />
-	</svg>
-);
+const Glyph = (props: { d: string; diagonal?: boolean }) => {
+	return (
+		<svg
+			width="10"
+			height="10"
+			viewBox="0 0 10 10"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1"
+			shape-rendering={props.diagonal ? "geometricPrecision" : "crispEdges"}
+			aria-hidden="true"
+		>
+			<path d={props.d} />
+		</svg>
+	);
+};
 
 export const WindowControls = (props: WindowControlsProps) => {
-	const order = () => props.order ?? ["minimize", "maximize", "close"];
+	const order = () => {
+		return props.order ?? ["minimize", "maximize", "close"];
+	};
+
 	const label = (control: WindowControl) => {
 		if (control === "minimize") return "Minimize";
 		if (control === "close") return "Close";
+
 		return props.maximized ? "Restore" : "Maximize";
 	};
+
 	const glyph = (control: WindowControl) => {
 		if (control === "minimize") return <Glyph d="M0 5.5h10" />;
-		if (control === "close")
+
+		if (control === "close") {
 			return <Glyph d="M0.5 0.5l9 9M9.5 0.5l-9 9" diagonal />;
+		}
+
 		return props.maximized ? (
 			<Glyph d="M2.5 2.5v-2h7v7h-2M0.5 2.5h7v7h-7z" />
 		) : (
 			<Glyph d="M0.5 0.5h9v9h-9z" />
 		);
 	};
+
 	const activate = (control: WindowControl) => {
 		if (control === "minimize") props.onMinimize?.();
 		else if (control === "close") props.onClose?.();
@@ -127,16 +140,23 @@ export const WindowBar = (props: WindowBarProps) => {
 
 	onMount(() => {
 		if (!bar) return;
+
 		const target = bar;
+
 		const publish = () => {
 			const height = Math.round(target.getBoundingClientRect().height);
+
 			if (chromeHeights.get(target) === height) return;
+
 			chromeHeights.set(target, height);
 			publishChromeTop();
 		};
+
 		const observer = new ResizeObserver(publish);
+
 		observer.observe(target);
 		publish();
+
 		onCleanup(() => {
 			observer.disconnect();
 			chromeHeights.delete(target);
@@ -145,16 +165,20 @@ export const WindowBar = (props: WindowBarProps) => {
 	});
 
 	onMount(() => {
-		const measure = () =>
-			setGutter(
+		const measure = () => {
+			return setGutter(
 				Math.max(
 					leadingBox?.getBoundingClientRect().width ?? 0,
 					trailingBox?.getBoundingClientRect().width ?? 0,
 				),
 			);
+		};
+
 		const observer = new ResizeObserver(measure);
+
 		if (leadingBox) observer.observe(leadingBox);
 		if (trailingBox) observer.observe(trailingBox);
+
 		measure();
 		onCleanup(() => observer.disconnect());
 	});

@@ -16,6 +16,7 @@ describe("copyForCode", () => {
 	it("has copy for every code the AppView lexicons declare", () => {
 		for (const code of appViewCodes) {
 			const copy = copyForCode(code);
+
 			expect(copy, code).not.toBe(FALLBACK_COPY);
 			expect(copy.title.length, code).toBeGreaterThan(0);
 		}
@@ -34,6 +35,7 @@ describe("describeError", () => {
 			code: "InvalidRequest",
 			fields: [{ field: "name", message: "Name is required." }],
 		});
+
 		expect(describeError(err).description).toBe("Name is required.");
 	});
 
@@ -42,11 +44,13 @@ describe("describeError", () => {
 			code: "InvalidRequest",
 			fields: [{ message: "Name is required." }],
 		});
+
 		expect(describeError(err).title).toBe(copyForCode("InvalidRequest").title);
 	});
 
 	it("never surfaces a raw thrown message as the title", () => {
 		const copy = describeError(new Error("TypeError: Failed to fetch"));
+
 		expect(copy.title).not.toContain("TypeError");
 	});
 
@@ -60,6 +64,7 @@ describe("codeForFileRejection", () => {
 		expect(codeForFileRejection("TOO_MANY_FILES")).toBe("TooManyFiles");
 		expect(codeForFileRejection("FILE_TOO_LARGE")).toBe("FileTooLarge");
 		expect(codeForFileRejection("FILE_TOO_SMALL")).toBe("FileTooSmall");
+
 		expect(codeForFileRejection("FILE_INVALID_TYPE")).toBe(
 			"UnsupportedFileType",
 		);
@@ -75,6 +80,7 @@ describe("the catalog covers every code", () => {
 		const missing = ALL_ERROR_CODES.filter(
 			(code) => copyForCode(code) === FALLBACK_COPY && code !== "Unexpected",
 		);
+
 		expect(missing).toEqual([]);
 	});
 

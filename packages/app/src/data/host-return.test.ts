@@ -11,6 +11,7 @@ describe("returning from a host sign-in", () => {
 		expect(
 			readHostReturn(new URLSearchParams("hostRequest=r1&hostStatus=done")),
 		).toEqual({ status: "done", request: "r1" });
+
 		expect(
 			readHostReturn(
 				new URLSearchParams(
@@ -18,9 +19,11 @@ describe("returning from a host sign-in", () => {
 				),
 			),
 		).toEqual({ status: "failed", request: "r1", failure: "cancelled" });
+
 		expect(
 			readHostReturn(new URLSearchParams("hostStatus=failed&hostFailure=x")),
 		).toEqual({ status: "failed", request: undefined, failure: "failed" });
+
 		expect(readHostReturn(new URLSearchParams("oc=linked"))).toBeUndefined();
 	});
 
@@ -38,6 +41,7 @@ describe("returning from a host sign-in", () => {
 				replaceState: (_state, _title, url) => replaced.push(String(url)),
 			},
 		);
+
 		stop();
 
 		expect(replaced).toEqual(["https://colibri.social/app?tab=x"]);

@@ -68,6 +68,7 @@ const collect = (report: StatsLike) => {
 
 	report.forEach((stat) => {
 		if (stat.id) byId.set(stat.id, stat);
+
 		all.push(stat);
 	});
 
@@ -97,10 +98,12 @@ export const readTransportDebug = (
 	const transport = all.find((stat) => stat.type === "transport");
 	const pairs = all.filter((stat) => stat.type === "candidate-pair");
 	const selectedId = str(transport?.selectedCandidatePairId);
+
 	const pair =
 		(selectedId ? byId.get(selectedId) : undefined) ??
 		pairs.find((stat) => stat.selected === true) ??
 		pairs.find((stat) => stat.nominated === true && stat.state === "succeeded");
+
 	const rttSeconds = num(pair?.currentRoundTripTime);
 	const localId = str(pair?.localCandidateId);
 	const remoteId = str(pair?.remoteCandidateId);
@@ -133,27 +136,34 @@ export const readAudioDebug = (
 	const send = base.direction === "send";
 	const rtpType = send ? "outbound-rtp" : "inbound-rtp";
 	const rtp = all.find((stat) => stat.type === rtpType && isAudio(stat));
+
 	const remote = all.find(
 		(stat) =>
 			stat.type === "remote-inbound-rtp" &&
 			isAudio(stat) &&
 			(!rtp?.id || stat.localId === rtp.id),
 	);
+
 	const mediaSource = all.find(
 		(stat) => stat.type === "media-source" && isAudio(stat),
 	);
+
 	const bytes = num(send ? rtp?.bytesSent : rtp?.bytesReceived);
 	const timestamp = num(rtp?.timestamp);
+
 	const mark =
 		bytes !== undefined && timestamp !== undefined
 			? { bytes, timestamp }
 			: undefined;
+
 	const elapsed =
 		previous && mark ? mark.timestamp - previous.timestamp : undefined;
+
 	const bitrate =
 		previous && mark && elapsed && elapsed > 0 && mark.bytes >= previous.bytes
 			? Math.round(((mark.bytes - previous.bytes) * 8 * 1_000) / elapsed)
 			: undefined;
+
 	const codecId = str(rtp?.codecId);
 	const codec = codecId ? str(byId.get(codecId)?.mimeType) : undefined;
 	const jitter = num(send ? remote?.jitter : rtp?.jitter);

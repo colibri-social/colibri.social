@@ -38,6 +38,7 @@ export const encodeMediaSource = (
 ): WireMediaSource => {
 	if (source === "mic") return "microphone";
 	if (source === "cam") return "camera";
+
 	return "screen";
 };
 
@@ -47,27 +48,34 @@ export const decodeMediaSource = (
 	if (source === "microphone") return "mic";
 	if (source === "camera") return "cam";
 	if (source === "screen") return "screen";
+
 	return null;
 };
 
 export type JoinFrame = ReturnType<typeof defs.join.build>;
 export type LeaveFrame = ReturnType<typeof defs.leave.build>;
+
 export type GetRtpCapabilitiesFrame = ReturnType<
 	typeof defs.getRtpCapabilities.build
 >;
+
 export type CreateTransportFrame = ReturnType<
 	typeof defs.createTransport.build
 >;
+
 export type ConnectTransportFrame = ReturnType<
 	typeof defs.connectTransport.build
 >;
+
 export type ProduceFrame = ReturnType<typeof defs.produce.build>;
 export type CloseProducerFrame = ReturnType<typeof defs.closeProducer.build>;
 export type ConsumeFrame = ReturnType<typeof defs.consume.build>;
 export type ResumeConsumerFrame = ReturnType<typeof defs.resumeConsumer.build>;
+
 export type SetConsumerPreferenceFrame = ReturnType<
 	typeof defs.setConsumerPreference.build
 >;
+
 export type SetSelfStateFrame = ReturnType<typeof defs.setSelfState.build>;
 export type VoiceHeartbeatFrame = ReturnType<typeof defs.heartbeat.build>;
 export type SetSpeakingFrame = ReturnType<typeof defs.setSpeaking.build>;
@@ -94,35 +102,47 @@ export type ClientVoiceFrame =
 export type RtpCapabilitiesFrame = ReturnType<
 	typeof defs.rtpCapabilities.build
 >;
+
 export type TransportOptionsFrame = ReturnType<
 	typeof defs.transportOptions.build
 >;
+
 export type VoiceAckFrame = ReturnType<typeof defs.ack.build>;
 export type ProducerInfoFrame = ReturnType<typeof defs.producerInfo.build>;
+
 export type ConsumerOptionsFrame = ReturnType<
 	typeof defs.consumerOptions.build
 >;
+
 export type VoiceErrorFrame = ReturnType<typeof defs.error.build>;
 export type JoinedFrame = ReturnType<typeof defs.joined.build>;
 export type PeerJoinedFrame = ReturnType<typeof defs.peerJoined.build>;
 export type PeerLeftFrame = ReturnType<typeof defs.peerLeft.build>;
+
 export type ProducerRemovedFrame = ReturnType<
 	typeof defs.producerRemoved.build
 >;
+
 export type CodecUnsupportedFrame = ReturnType<
 	typeof defs.codecUnsupported.build
 >;
+
 export type SpeakingUpdateFrame = ReturnType<typeof defs.speakingUpdate.build>;
+
 export type ModerationChangedFrame = ReturnType<
 	typeof defs.moderationChanged.build
 >;
+
 export type DisconnectedFrame = ReturnType<typeof defs.disconnected.build>;
 export type MovedFrame = ReturnType<typeof defs.moved.build>;
+
 export type MigrationProposalFrame = ReturnType<
 	typeof defs.migrationProposal.build
 >;
+
 export type MigrateToFrame = ReturnType<typeof defs.migrateTo.build>;
 export type CallElsewhereFrame = ReturnType<typeof defs.callElsewhere.build>;
+
 export type PermissionsChangedFrame = {
 	$type: typeof PERMISSIONS_CHANGED_TYPE;
 	channel: string;
@@ -154,56 +174,69 @@ export type VoiceFrame = ClientVoiceFrame | ServerVoiceFrame;
 
 export type VoiceFrameErrorCode = VoiceErrorFrame["error"];
 
-export const joinFrame = (channel: string): JoinFrame =>
-	defs.join.build({ channel: asSpaceRef(channel) });
+export const joinFrame = (channel: string): JoinFrame => {
+	return defs.join.build({ channel: asSpaceRef(channel) });
+};
 
-export const leaveFrame = (): LeaveFrame => defs.leave.build({});
+export const leaveFrame = (): LeaveFrame => {
+	return defs.leave.build({});
+};
 
-export const getRtpCapabilitiesFrame = (): GetRtpCapabilitiesFrame =>
-	defs.getRtpCapabilities.build({});
+export const getRtpCapabilitiesFrame = (): GetRtpCapabilitiesFrame => {
+	return defs.getRtpCapabilities.build({});
+};
 
 export const createTransportFrame = (
 	direction: "send" | "recv",
-): CreateTransportFrame => defs.createTransport.build({ direction });
+): CreateTransportFrame => {
+	return defs.createTransport.build({ direction });
+};
 
 export const connectTransportFrame = (
 	transportId: string,
 	dtlsParameters: object,
-): ConnectTransportFrame =>
-	defs.connectTransport.build({
+): ConnectTransportFrame => {
+	return defs.connectTransport.build({
 		transportId,
 		dtlsParameters: dtlsParameters as WireObject as never,
 	});
+};
 
 export const produceFrame = (
 	transportId: string,
 	kind: VoiceMediaKind,
 	rtpParameters: object,
 	source: VoiceMediaSource,
-): ProduceFrame =>
-	defs.produce.build({
+): ProduceFrame => {
+	return defs.produce.build({
 		transportId,
 		kind,
 		rtpParameters: rtpParameters as WireObject as never,
 		source: encodeMediaSource(source),
 	});
+};
 
-export const closeProducerFrame = (producerId: string): CloseProducerFrame =>
-	defs.closeProducer.build({ producerId });
+export const closeProducerFrame = (producerId: string): CloseProducerFrame => {
+	return defs.closeProducer.build({ producerId });
+};
 
 export const consumeFrame = (
 	transportId: string,
 	producerId: string,
 	rtpCapabilities: object,
-): ConsumeFrame =>
-	defs.consume.build({
+): ConsumeFrame => {
+	return defs.consume.build({
 		transportId,
 		producerId,
 		rtpCapabilities: rtpCapabilities as WireObject as never,
 	});
+};
 
-export const resumeConsumerFrame = (consumerId: string): ResumeConsumerFrame =>
-	defs.resumeConsumer.build({ consumerId });
+export const resumeConsumerFrame = (
+	consumerId: string,
+): ResumeConsumerFrame => {
+	return defs.resumeConsumer.build({ consumerId });
+};
 
 export const setConsumerPreferenceFrame = (preference: {
 	consumerId: string;
@@ -224,13 +257,17 @@ export const setConsumerPreferenceFrame = (preference: {
 export const setSelfStateFrame = (state: {
 	muted?: boolean;
 	deafened?: boolean;
-}): SetSelfStateFrame => defs.setSelfState.build(state);
+}): SetSelfStateFrame => {
+	return defs.setSelfState.build(state);
+};
 
-export const setSpeakingFrame = (speaking: boolean): SetSpeakingFrame =>
-	defs.setSpeaking.build({ speaking });
+export const setSpeakingFrame = (speaking: boolean): SetSpeakingFrame => {
+	return defs.setSpeaking.build({ speaking });
+};
 
-export const voiceHeartbeatFrame = (): VoiceHeartbeatFrame =>
-	defs.heartbeat.build({});
+export const voiceHeartbeatFrame = (): VoiceHeartbeatFrame => {
+	return defs.heartbeat.build({});
+};
 
 export const rttReportFrame = (
 	results: ReadonlyArray<{ nodeId: string; rttMs?: number }>,
@@ -242,8 +279,9 @@ export const moveNowFrame = (): MoveNowFrame => {
 	return defs.moveNow.build({});
 };
 
-export const encodeVoiceFrame = (frame: VoiceFrame): string =>
-	JSON.stringify(frame);
+export const encodeVoiceFrame = (frame: VoiceFrame): string => {
+	return JSON.stringify(frame);
+};
 
 type AnyFrameSchema = {
 	$type: string;
@@ -283,8 +321,11 @@ const FRAME_SCHEMAS = [
 	defs.callElsewhere,
 ] as unknown as ReadonlyArray<AnyFrameSchema>;
 
-const isStringList = (value: unknown): value is string[] =>
-	Array.isArray(value) && value.every((entry) => typeof entry === "string");
+const isStringList = (value: unknown): value is string[] => {
+	return (
+		Array.isArray(value) && value.every((entry) => typeof entry === "string")
+	);
+};
 
 const permissionsChangedSchema: AnyFrameSchema = {
 	$type: PERMISSIONS_CHANGED_TYPE,
@@ -293,9 +334,11 @@ const permissionsChangedSchema: AnyFrameSchema = {
 			channel?: unknown;
 			permissions?: unknown;
 		};
+
 		if (typeof channel !== "string" || !l.isSpaceRefString(channel)) {
 			return { success: false };
 		}
+
 		if (!isStringList(permissions)) return { success: false };
 
 		return {
@@ -341,10 +384,13 @@ const SERVER_FRAME_TYPES = new Set<string>([
 
 export const isServerVoiceFrame = (
 	frame: VoiceFrame,
-): frame is ServerVoiceFrame => SERVER_FRAME_TYPES.has(frame.$type);
+): frame is ServerVoiceFrame => {
+	return SERVER_FRAME_TYPES.has(frame.$type);
+};
 
 export const decodeVoiceFrame = (raw: string): VoiceFrame | null => {
 	let parsed: unknown;
+
 	try {
 		parsed = JSON.parse(raw);
 	} catch {
@@ -356,12 +402,15 @@ export const decodeVoiceFrame = (raw: string): VoiceFrame | null => {
 	}
 
 	const type = (parsed as { $type?: unknown }).$type;
+
 	if (typeof type !== "string") return null;
 
 	const schema = FRAME_SCHEMA_BY_TYPE.get(type);
+
 	if (!schema) return null;
 
 	const result = schema.safeParse(canonicalSpaceUris(parsed));
+
 	if (!result.success) return null;
 
 	return schema.build(result.value) as VoiceFrame;
@@ -371,6 +420,7 @@ export const voiceFramePermissions = (
 	frame: JoinedFrame | PermissionsChangedFrame,
 ): VoicePermission[] | undefined => {
 	const granted = (frame as { permissions?: unknown }).permissions;
+
 	if (!isStringList(granted)) return undefined;
 
 	return VOICE_PERMISSIONS.filter((key) => granted.includes(key));
@@ -394,11 +444,13 @@ export const movedChannelView = (
 	frame: MovedFrame,
 ): MovedChannelView | undefined => {
 	const view = (frame as { view?: unknown }).view;
+
 	if (view === undefined) return undefined;
 
 	const parsed = colibri.community.defs.channelView.safeParse(
 		canonicalSpaceUris(view),
 	);
+
 	if (!parsed.success) return undefined;
 
 	return sameSpace(parsed.value.space, frame.channel)

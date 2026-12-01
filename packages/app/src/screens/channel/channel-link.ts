@@ -13,6 +13,7 @@ export const openLinkedChannel = (options: {
 	confirmJoin: boolean;
 }) => {
 	const { space, skey, channel, stack } = options;
+
 	if (channel && isVoiceChannel(channel)) {
 		if (options.desktop) {
 			clickVoiceChannel({
@@ -24,8 +25,10 @@ export const openLinkedChannel = (options: {
 		} else {
 			openVoicePrompt({ space, channel: channel.space });
 		}
+
 		return;
 	}
+
 	stack.replaceTop({
 		kind: "chat",
 		space,

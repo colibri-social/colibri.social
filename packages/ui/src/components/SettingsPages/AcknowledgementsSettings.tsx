@@ -96,14 +96,16 @@ const rowClass =
 const interactiveRowClass =
 	"ripple cursor-pointer outline-none hover:bg-secondary-highlight focus-ring-inset";
 
-const ExternalMark = () => (
-	<span
-		aria-hidden="true"
-		class="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4"
-	>
-		<ArrowRightUpIcon />
-	</span>
-);
+const ExternalMark = () => {
+	return (
+		<span
+			aria-hidden="true"
+			class="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-4"
+		>
+			<ArrowRightUpIcon />
+		</span>
+	);
+};
 
 const LinkRow = (props: {
 	href?: string;
@@ -118,12 +120,19 @@ const LinkRow = (props: {
 		"onPress",
 		"children",
 	]);
+
 	const ripple = createRipple();
-	const interactive = () => Boolean(local.href || local.onPress);
+
+	const interactive = () => {
+		return Boolean(local.href || local.onPress);
+	};
+
 	const component = () => {
 		if (local.href) return "a";
+
 		return local.onPress ? "button" : "div";
 	};
+
 	return (
 		<Dynamic
 			{...rest}
@@ -153,90 +162,102 @@ const ContributorRow = (props: {
 	contributor: Contributor;
 	onOpenContributor?: (event: MouseEvent, contributor: Contributor) => void;
 	onOpenLink?: (event: MouseEvent, href: string) => void;
-}) => (
-	<LinkRow
-		data-contributor={props.contributor.handle ?? props.contributor.name}
-		href={props.contributor.href}
-		onOpenLink={props.onOpenLink}
-		onPress={
-			props.onOpenContributor
-				? (event) => props.onOpenContributor?.(event, props.contributor)
-				: undefined
-		}
-	>
-		<Avatar
-			size="md"
-			name={props.contributor.name}
-			src={props.contributor.avatar}
-			seed={props.contributor.did ?? props.contributor.handle}
-		/>
-		<span class="flex min-w-0 flex-1 flex-col">
-			<span class="flex min-w-0 items-baseline gap-2">
-				<span class="truncate text-sm font-semibold">
-					{props.contributor.name}
+}) => {
+	return (
+		<LinkRow
+			data-contributor={props.contributor.handle ?? props.contributor.name}
+			href={props.contributor.href}
+			onOpenLink={props.onOpenLink}
+			onPress={
+				props.onOpenContributor
+					? (event) => props.onOpenContributor?.(event, props.contributor)
+					: undefined
+			}
+		>
+			<Avatar
+				size="md"
+				name={props.contributor.name}
+				src={props.contributor.avatar}
+				seed={props.contributor.did ?? props.contributor.handle}
+			/>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<span class="flex min-w-0 items-baseline gap-2">
+					<span class="truncate text-sm font-semibold">
+						{props.contributor.name}
+					</span>
+					<Show when={props.contributor.handle}>
+						{(handle) => (
+							<span class="truncate text-xs text-muted-foreground">
+								@{handle()}
+							</span>
+						)}
+					</Show>
 				</span>
-				<Show when={props.contributor.handle}>
-					{(handle) => (
-						<span class="truncate text-xs text-muted-foreground">
-							@{handle()}
+				<Show when={props.contributor.role}>
+					{(role) => (
+						<span
+							data-contributor-role=""
+							class="truncate text-sm text-muted-foreground"
+						>
+							{role()}
 						</span>
 					)}
 				</Show>
 			</span>
-			<Show when={props.contributor.role}>
-				{(role) => (
-					<span
-						data-contributor-role=""
-						class="truncate text-sm text-muted-foreground"
-					>
-						{role()}
-					</span>
-				)}
-			</Show>
-		</span>
-	</LinkRow>
-);
+		</LinkRow>
+	);
+};
 
 const LibraryRow = (props: {
 	library: OpenSourceLibrary;
 	onOpenLink?: (event: MouseEvent, href: string) => void;
-}) => (
-	<LinkRow
-		data-library={props.library.name}
-		data-ecosystem={props.library.ecosystem}
-		href={props.library.href}
-		onOpenLink={props.onOpenLink}
-	>
-		<span class="flex min-w-0 flex-1 flex-col">
-			<span class="flex min-w-0 items-baseline gap-2">
-				<span class="truncate text-sm font-semibold">{props.library.name}</span>
-				<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-					{props.library.version}
+}) => {
+	return (
+		<LinkRow
+			data-library={props.library.name}
+			data-ecosystem={props.library.ecosystem}
+			href={props.library.href}
+			onOpenLink={props.onOpenLink}
+		>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<span class="flex min-w-0 items-baseline gap-2">
+					<span class="truncate text-sm font-semibold">
+						{props.library.name}
+					</span>
+					<span class="shrink-0 text-xs text-muted-foreground tabular-nums">
+						{props.library.version}
+					</span>
+				</span>
+				<span class="truncate text-xs text-muted-foreground">
+					{props.library.license ?? "License not listed"}
 				</span>
 			</span>
-			<span class="truncate text-xs text-muted-foreground">
-				{props.library.license ?? "License not listed"}
-			</span>
-		</span>
-	</LinkRow>
-);
+		</LinkRow>
+	);
+};
 
 const matchesQuery = (library: OpenSourceLibrary, tokens: string[]) => {
 	if (tokens.length === 0) return true;
+
 	const haystack = foldText(`${library.name} ${library.license ?? ""}`);
+
 	return tokens.every((token) => haystack.includes(token));
 };
 
-const libraryKey = (library: OpenSourceLibrary) =>
-	`${library.ecosystem}:${library.name}@${library.version}`;
+const libraryKey = (library: OpenSourceLibrary) => {
+	return `${library.ecosystem}:${library.name}@${library.version}`;
+};
 
 const toRows = (libraries: OpenSourceLibrary[]): LibraryListRow[] => {
 	const rows: LibraryListRow[] = [];
+
 	for (const ecosystem of ECOSYSTEM_ORDER) {
 		const members = libraries.filter(
 			(library) => library.ecosystem === ecosystem,
 		);
+
 		if (members.length === 0) continue;
+
 		rows.push({
 			kind: "header",
 			key: `header:${ecosystem}`,
@@ -244,6 +265,7 @@ const toRows = (libraries: OpenSourceLibrary[]): LibraryListRow[] => {
 			count: members.length,
 			first: rows.length === 0,
 		});
+
 		members.forEach((library, index) => {
 			rows.push({
 				kind: "library",
@@ -254,6 +276,7 @@ const toRows = (libraries: OpenSourceLibrary[]): LibraryListRow[] => {
 			});
 		});
 	}
+
 	return rows;
 };
 
@@ -268,40 +291,56 @@ const LibraryList = (props: {
 
 	const keepMounted = createMemo(() => {
 		const key = focusedKey();
+
 		if (key === undefined) return [];
+
 		const index = props.rows.findIndex((row) => row.key === key);
+
 		return index === -1 ? [] : [index];
 	});
 
 	const measureStartMargin = () => {
 		const element = untrack(target)?.element;
+
 		if (!element || !root) return;
+
 		const value =
 			root.getBoundingClientRect().top -
 			element.getBoundingClientRect().top -
 			element.clientTop +
 			element.scrollTop;
+
 		if (Math.abs(value - untrack(startMargin)) > 0.5) setStartMargin(value);
 	};
 
 	onMount(() => {
 		if (!root) return;
+
 		setTarget({ element: findScrollParent(root) ?? null });
 	});
 
 	createEffect(() => {
 		const element = target()?.element;
+
 		if (!element || !root) return;
+
 		measureStartMargin();
+
 		let frame = 0;
+
 		const resize = new ResizeObserver(() => {
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(measureStartMargin);
 		});
+
 		resize.observe(element);
+
 		const content = root.parentElement;
+
 		if (content) resize.observe(content);
+
 		element.addEventListener("scroll", measureStartMargin, { passive: true });
+
 		onCleanup(() => {
 			cancelAnimationFrame(frame);
 			resize.disconnect();
@@ -309,42 +348,48 @@ const LibraryList = (props: {
 		});
 	});
 
-	const keyFromEvent = (event: Event) =>
-		(event.target as Element | null)?.closest?.<HTMLElement>("[data-row-key]")
-			?.dataset.rowKey;
+	const keyFromEvent = (event: Event) => {
+		return (event.target as Element | null)?.closest?.<HTMLElement>(
+			"[data-row-key]",
+		)?.dataset.rowKey;
+	};
 
-	const Item = (item: CustomItemComponentProps) => (
-		<div ref={item.ref} style={item.style} data-index={item.index}>
-			{item.children}
-		</div>
-	);
+	const Item = (item: CustomItemComponentProps) => {
+		return (
+			<div ref={item.ref} style={item.style} data-index={item.index}>
+				{item.children}
+			</div>
+		);
+	};
 
-	const renderRow = (row: LibraryListRow): JSX.Element => (
-		<div data-row-key={row.key}>
-			{row.kind === "header" ? (
-				<div
-					data-library-group={row.ecosystem}
-					class={cx("pb-2", !row.first && "pt-4")}
-				>
-					<SectionLabel
-						label={ECOSYSTEM_LABELS[row.ecosystem]}
-						count={row.count}
-					/>
-				</div>
-			) : (
-				<div
-					class={cx(
-						"overflow-hidden bg-secondary",
-						row.first && "rounded-t-control",
-						row.last && "rounded-b-control",
-						!row.first && "border-t border-border",
-					)}
-				>
-					<LibraryRow library={row.library} onOpenLink={props.onOpenLink} />
-				</div>
-			)}
-		</div>
-	);
+	const renderRow = (row: LibraryListRow): JSX.Element => {
+		return (
+			<div data-row-key={row.key}>
+				{row.kind === "header" ? (
+					<div
+						data-library-group={row.ecosystem}
+						class={cx("pb-2", !row.first && "pt-4")}
+					>
+						<SectionLabel
+							label={ECOSYSTEM_LABELS[row.ecosystem]}
+							count={row.count}
+						/>
+					</div>
+				) : (
+					<div
+						class={cx(
+							"overflow-hidden bg-secondary",
+							row.first && "rounded-t-control",
+							row.last && "rounded-b-control",
+							!row.first && "border-t border-border",
+						)}
+					>
+						<LibraryRow library={row.library} onOpenLink={props.onOpenLink} />
+					</div>
+				)}
+			</div>
+		);
+	};
 
 	return (
 		<div
@@ -353,7 +398,9 @@ const LibraryList = (props: {
 			onFocusIn={(event) => setFocusedKey(keyFromEvent(event))}
 			onFocusOut={(event) => {
 				const next = event.relatedTarget as Node | null;
+
 				if (next && root?.contains(next)) return;
+
 				setFocusedKey(undefined);
 			}}
 		>
@@ -400,6 +447,7 @@ export const AcknowledgementsSettings = (
 	const matches = createMemo(() => {
 		const tokens = foldText(query().trim()).split(/\s+/).filter(Boolean);
 		const filter = ecosystem();
+
 		return sorted().filter(
 			(library) =>
 				(filter === "all" || library.ecosystem === filter) &&

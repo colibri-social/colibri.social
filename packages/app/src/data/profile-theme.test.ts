@@ -13,6 +13,7 @@ describe("profileBannerFill", () => {
 
 	it("falls back to the banner colour", () => {
 		expect(profileBannerFill({ bannerColor: "#2b2b31" })).toBe("#2b2b31");
+
 		expect(profileBannerFill({ gradient: { primary: "#a579ff" } })).toBe(
 			"#a579ff",
 		);
@@ -29,6 +30,7 @@ describe("profileBannerFill", () => {
 				gradient: { primary: "url(https://x.test)", secondary: "#4dd4c6" },
 			}),
 		).toBeUndefined();
+
 		expect(profileBannerFill({ bannerColor: "red" })).toBeUndefined();
 	});
 });

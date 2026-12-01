@@ -46,10 +46,16 @@ export const MessagePreview = (props: MessagePreviewProps) => {
 		"href",
 		"class",
 	]);
+
 	const badge = createSlot(() => local.badge);
 	const reply = createSlot(() => local.reply);
-	const interactive = () => !!(local.onClick || local.href);
+
+	const interactive = () => {
+		return !!(local.onClick || local.href);
+	};
+
 	const ripple = createRipple();
+
 	const nameColor = useNameColor(() => ({
 		userColor: local.nameColor,
 		roleColor: local.role?.color,

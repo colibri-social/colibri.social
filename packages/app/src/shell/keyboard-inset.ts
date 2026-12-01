@@ -30,9 +30,11 @@ let rememberedKeyboard = 0;
 
 export const keyboardPanelHeight = () => {
 	if (rememberedKeyboard >= MIN_PANEL_HEIGHT) return rememberedKeyboard;
+
 	const viewport = typeof window === "undefined" ? 800 : window.innerHeight;
 	const max = Math.min(MAX_PANEL_HEIGHT, viewport * MAX_INSET_RATIO);
 	const preferred = viewport * FALLBACK_PANEL_RATIO;
+
 	return Math.round(Math.min(Math.max(preferred, MIN_PANEL_HEIGHT), max));
 };
 
@@ -52,6 +54,7 @@ export const reserveKeyboardSpace = (
 	onReleased: () => void,
 ): KeyboardReservation => {
 	if (reserveController) return reserveController.reserve(floor, onReleased);
+
 	return {
 		setStacked: () => {},
 		release: () => onReleased(),
@@ -69,11 +72,14 @@ export type KeyboardSpring = {
 	at: number;
 };
 
-const isSpring = (value: unknown): value is KeyboardSpring =>
-	!!value &&
-	typeof value === "object" &&
-	typeof (value as KeyboardSpring).inset === "number" &&
-	typeof (value as KeyboardSpring).duration === "number";
+const isSpring = (value: unknown): value is KeyboardSpring => {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		typeof (value as KeyboardSpring).inset === "number" &&
+		typeof (value as KeyboardSpring).duration === "number"
+	);
+};
 
 const springProgress = (
 	omega: number,
@@ -82,9 +88,11 @@ const springProgress = (
 	t: number,
 ) => {
 	if (t <= 0) return 0;
+
 	if (zeta < 1 - CRITICAL_TOLERANCE) {
 		const damped = omega * Math.sqrt(1 - zeta * zeta);
 		const decay = Math.exp(-zeta * omega * t);
+
 		return (
 			1 -
 			decay *
@@ -92,13 +100,16 @@ const springProgress = (
 					((zeta * omega - velocity) / damped) * Math.sin(damped * t))
 		);
 	}
+
 	if (zeta <= 1 + CRITICAL_TOLERANCE) {
 		return 1 - Math.exp(-omega * t) * (1 + (omega - velocity) * t);
 	}
+
 	const spread = omega * Math.sqrt(zeta * zeta - 1);
 	const fast = -omega * zeta - spread;
 	const slow = -omega * zeta + spread;
 	const slowWeight = (-velocity - fast) / (slow - fast);
+
 	return (
 		1 -
 		(slowWeight * Math.exp(slow * t) + (1 - slowWeight) * Math.exp(fast * t))
@@ -110,11 +121,15 @@ export const springSamples = (spring: KeyboardSpring): number[] => {
 	const zeta = spring.damping / (2 * Math.sqrt(spring.stiffness * spring.mass));
 	const seconds = spring.duration / 1000;
 	const samples: number[] = [];
+
 	for (let index = 0; index < SPRING_SAMPLES; index++) {
 		const t = (seconds * index) / (SPRING_SAMPLES - 1);
+
 		samples.push(springProgress(omega, zeta, spring.velocity, t));
 	}
+
 	samples[SPRING_SAMPLES - 1] = 1;
+
 	return samples;
 };
 
@@ -124,22 +139,31 @@ type KeyboardProgress =
 
 export const readProgress = (value: unknown): KeyboardProgress | undefined => {
 	if (!value || typeof value !== "object") return undefined;
+
 	const detail = value as Record<string, unknown>;
+
 	if (
 		detail.phase === "start" &&
 		typeof detail.from === "number" &&
 		typeof detail.to === "number"
-	)
+	) {
 		return { phase: "start", from: detail.from, to: detail.to };
-	if (detail.phase === "progress" && typeof detail.inset === "number")
+	}
+
+	if (detail.phase === "progress" && typeof detail.inset === "number") {
 		return { phase: "progress", inset: detail.inset };
+	}
+
 	return undefined;
 };
 
-const clampInset = (value: number) =>
-	Math.min(Math.max(value, 0), window.innerHeight * MAX_INSET_RATIO);
+const clampInset = (value: number) => {
+	return Math.min(Math.max(value, 0), window.innerHeight * MAX_INSET_RATIO);
+};
 
-const shellHeight = (inset: number) => `calc(100dvh - ${inset}px)`;
+const shellHeight = (inset: number) => {
+	return `calc(100dvh - ${inset}px)`;
+};
 
 export type KeyboardInsetOptions = {
 	shell: () => HTMLElement | undefined;
@@ -187,6 +211,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	const effective = (raw: number) => {
 		if (floor <= 0) return raw;
 		if (releasing || stacked <= 0 || raw <= 0) return floor;
+
 		return Math.max(raw + stacked, floor);
 	};
 
@@ -196,33 +221,46 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 
 	const noteKeyboard = (raw: number) => {
 		keyboard = raw;
+
 		if (rememberTimer) clearTimeout(rememberTimer);
+
 		rememberTimer = undefined;
+
 		if (raw < MIN_PANEL_HEIGHT) return;
+
 		rememberTimer = setTimeout(() => {
 			rememberTimer = undefined;
+
 			if (keyboard === raw) rememberedKeyboard = raw;
 		}, KEYBOARD_STABLE_MS);
 	};
 
 	const focusedTarget = (): Target => {
 		const active = document.activeElement;
+
 		if (active instanceof HTMLElement && active.matches(EDITABLE)) {
 			const element = active.closest<HTMLElement>(
 				`[${KEYBOARD_LIFT_ATTRIBUTE}]`,
 			);
+
 			if (element) return { kind: "lift", element };
 			if (active.closest(TOP_LAYER)) return { kind: "overlay" };
 		}
-		if (lifted?.element.isConnected && lifted.inset > 0)
+
+		if (lifted?.element.isConnected && lifted.inset > 0) {
 			return { kind: "lift", element: lifted.element };
+		}
+
 		return { kind: "shell" };
 	};
 
 	const committedFor = (target: Target) => {
 		if (target.kind === "shell") return current;
-		if (target.kind === "lift" && lifted?.element === target.element)
+
+		if (target.kind === "lift" && lifted?.element === target.element) {
 			return lifted.inset;
+		}
+
 		return 0;
 	};
 
@@ -231,12 +269,14 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			Number.parseFloat(
 				getComputedStyle(root).getPropertyValue("--overlay-top"),
 			) || 0;
+
 		return Math.max(0, element.getBoundingClientRect().top - overlayTop);
 	};
 
 	const moversFor = (target: Target) => {
 		if (target.kind === "lift") return [target.element];
 		if (target.kind === "overlay") return [];
+
 		return Array.from(
 			root.querySelectorAll<HTMLElement>(
 				`[${KEYBOARD_FOLLOW_ATTRIBUTE}], [${KEYBOARD_PANEL_ATTRIBUTE}]`,
@@ -245,13 +285,14 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	};
 
 	const announceOffset = (movers: HTMLElement[], offset: number) => {
-		for (const mover of movers)
+		for (const mover of movers) {
 			mover.dispatchEvent(
 				new CustomEvent(KEYBOARD_OFFSET_EVENT, {
 					bubbles: true,
 					detail: offset,
 				}),
 			);
+		}
 	};
 
 	const place = (
@@ -260,21 +301,27 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		kind: Target["kind"],
 	) => {
 		const lift = Math.round(offset);
+
 		for (const mover of movers) {
 			if (kind === "lift") mover.style.translate = lift ? `0 ${-lift}px` : "";
 			else mover.style.transform = lift ? `translate3d(0, ${-lift}px, 0)` : "";
 		}
+
 		announceOffset(movers, lift);
 	};
 
 	const endMotion = () => {
 		if (!motion) return;
+
 		const { movers, target } = motion;
+
 		for (const mover of movers) {
 			if (target.kind === "lift") mover.style.translate = "";
 			else mover.style.transform = "";
+
 			mover.style.willChange = "";
 		}
+
 		motion = undefined;
 		announceOffset(movers, 0);
 	};
@@ -287,8 +334,10 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	};
 
 	const applyLift = (element: HTMLElement, inset: number) => {
-		if (lifted && lifted.element !== element)
+		if (lifted && lifted.element !== element) {
 			lifted.element.style.removeProperty(KEYBOARD_LIFT_VAR);
+		}
+
 		if (inset > 0) {
 			element.style.setProperty(KEYBOARD_LIFT_VAR, `${inset}px`);
 			lifted = { element, inset };
@@ -296,50 +345,69 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			element.style.removeProperty(KEYBOARD_LIFT_VAR);
 			lifted = undefined;
 		}
+
 		root.toggleAttribute("data-keyboard-open", inset > 0);
 	};
 
 	const revealFocus = () => {
 		const active = document.activeElement;
-		if (active instanceof HTMLElement && active.matches(EDITABLE))
+
+		if (active instanceof HTMLElement && active.matches(EDITABLE)) {
 			active.scrollIntoView({ block: "nearest" });
+		}
 	};
 
 	const commit = (target: Target, inset: number) => {
 		if (target.kind === "shell") {
 			if (inset !== current) applyShell(inset);
 			else root.toggleAttribute("data-keyboard-open", inset > 0);
+
 			return;
 		}
+
 		const shellInset = effective(inset);
+
 		if (shellInset < current) applyShell(shellInset);
+
 		if (target.kind === "lift") {
 			applyLift(target.element, inset);
+
 			if (inset > 0) requestAnimationFrame(revealFocus);
+
 			return;
 		}
+
 		root.toggleAttribute("data-keyboard-open", inset > 0);
 	};
 
 	const flush = () => {
 		frame = 0;
+
 		const next = queued;
+
 		queued = undefined;
+
 		if (next === undefined) return;
+
 		const target = motion?.target ?? focusedTarget();
+
 		endMotion();
 		noteKeyboard(next);
+
 		if (releasing && next > 0 && next >= floor) settleSoon();
+
 		commit(target, valueFor(target, next));
 	};
 
 	const queue = (inset: number) => {
 		queued = inset;
+
 		if (!frame) frame = requestAnimationFrame(flush);
 	};
 
 	const cancelQueued = () => {
 		if (frame) cancelAnimationFrame(frame);
+
 		frame = 0;
 		queued = undefined;
 	};
@@ -347,7 +415,9 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	const cancelAnimations = () => {
 		animation?.cancel();
 		animation = undefined;
+
 		for (const running of panelAnimations) running.cancel();
+
 		panelAnimations = [];
 	};
 
@@ -357,9 +427,11 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		spring: KeyboardSpring,
 	) => {
 		const last = samples.length - 1;
+
 		const panels = root.querySelectorAll<HTMLElement>(
 			`[${KEYBOARD_PANEL_ATTRIBUTE}]`,
 		);
+
 		for (const panel of panels) {
 			const running = panel.animate(
 				samples.map((progress, index) => ({
@@ -368,25 +440,32 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 				})),
 				{ duration: spring.duration, easing: "linear", fill: "none" },
 			);
+
 			running.currentTime = Math.min(
 				Math.max(performance.now() - spring.at + spring.latency, 0),
 				spring.duration,
 			);
+
 			panelAnimations.push(running);
 		}
 	};
 
 	const animate = (target: Target, from: number, spring: KeyboardSpring) => {
 		cancelAnimations();
+
 		if (spring.duration <= 0 || spring.mass <= 0) return;
+
 		const to = clampInset(spring.inset);
 		const span = to - from;
 		const samples = springSamples(spring);
 		const last = samples.length - 1;
 		let running: Animation | undefined;
+
 		if (target.kind === "shell") {
 			const shell = options.shell();
+
 			if (!shell) return;
+
 			running = shell.animate(
 				samples.map((progress, index) => ({
 					offset: index / last,
@@ -394,6 +473,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 				})),
 				{ duration: spring.duration, easing: "linear", fill: "none" },
 			);
+
 			animatePanels(span, samples, spring);
 		} else if (target.kind === "lift") {
 			running = target.element.animate(
@@ -404,97 +484,141 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 				{ duration: spring.duration, easing: "linear", fill: "none" },
 			);
 		}
+
 		if (!running) return;
+
 		running.currentTime = Math.min(
 			Math.max(performance.now() - spring.at + spring.latency, 0),
 			spring.duration,
 		);
+
 		animation = running;
 	};
 
 	const onInset = (event: Event) => {
 		native = true;
+
 		const detail = (event as CustomEvent<unknown>).detail;
+
 		if (isSpring(detail)) {
 			const target = focusedTarget();
 			const raw = clampInset(detail.inset);
+
 			noteKeyboard(raw);
-			if (releasing && raw > 0)
+
+			if (releasing && raw > 0) {
 				clearReserve(detail.duration + Math.max(detail.latency, 0));
+			}
+
 			const next = valueFor(target, raw);
 			const from = committedFor(target);
+
 			if (next === from) return;
+
 			cancelQueued();
 			endMotion();
 			commit(target, next);
 			animate(target, from, detail);
+
 			return;
 		}
+
 		const reported = typeof detail === "number" ? detail : Number(detail);
+
 		if (!Number.isFinite(reported)) return;
+
 		queue(clampInset(reported));
 	};
 
 	const onProgress = (event: Event) => {
 		native = true;
+
 		const progress = readProgress((event as CustomEvent<unknown>).detail);
+
 		if (!progress) return;
+
 		if (progress.phase === "start") {
 			cancelQueued();
 			endMotion();
+
 			const target = focusedTarget();
 			const from = committedFor(target);
 			const raw = clampInset(progress.to);
+
 			keyboard = raw;
+
 			if (releasing && raw > 0 && raw < floor) releaseAt = raw;
+
 			const to = valueFor(target, raw);
 			const base = Math.min(from, to);
 			const movers = moversFor(target);
-			for (const mover of movers)
+
+			for (const mover of movers) {
 				mover.style.willChange =
 					target.kind === "lift" ? "translate" : "transform";
+			}
+
 			commit(target, base);
+
 			let cap = Math.max(from, to) - base;
+
 			if (target.kind === "lift") cap = Math.min(cap, headroom(target.element));
+
 			motion = { target, base, cap, movers };
 			place(movers, Math.min(from - base, cap), target.kind);
+
 			return;
 		}
+
 		if (releaseAt !== undefined && clampInset(progress.inset) >= releaseAt) {
 			releaseNow();
+
 			return;
 		}
+
 		if (!motion) return;
+
 		const offset = Math.min(
 			Math.max(clampInset(progress.inset) - motion.base, 0),
 			motion.cap,
 		);
+
 		place(motion.movers, offset, motion.target.kind);
 	};
 
 	const onFocus = (event: FocusEvent) => {
 		const focused = event.target;
+
 		if (motion || keyboard <= 0) return;
 		if (!(focused instanceof HTMLElement) || !focused.matches(EDITABLE)) return;
+
 		const element = focused.closest<HTMLElement>(
 			`[${KEYBOARD_LIFT_ATTRIBUTE}]`,
 		);
+
 		if (element) {
 			if (lifted?.element === element && lifted.inset === keyboard) return;
+
 			commit({ kind: "lift", element }, keyboard);
+
 			return;
 		}
+
 		if (focused.closest(TOP_LAYER)) return;
+
 		if (lifted) {
 			lifted.element.style.removeProperty(KEYBOARD_LIFT_VAR);
 			lifted = undefined;
 		}
+
 		commit({ kind: "shell" }, effective(keyboard));
 	};
 
 	const viewport = window.visualViewport;
+
 	const onViewport = () => {
 		if (native || !viewport || viewport.scale > ZOOMED_SCALE) return;
+
 		queue(
 			clampInset(window.innerHeight - viewport.height - viewport.offsetTop),
 		);
@@ -503,6 +627,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	const reserveSpring = (inset: number): KeyboardSpring => {
 		const reduced = prefersReducedMotion() || !(motionScale() > 0);
 		const scale = reduced ? 0 : motionScale();
+
 		return {
 			inset,
 			duration: RESERVE_SPRING.duration * scale,
@@ -517,28 +642,43 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 
 	const refresh = () => {
 		if (motion) return 0;
+
 		const target = focusedTarget();
+
 		if (target.kind !== "shell") return 0;
+
 		const from = current;
 		const next = effective(keyboard);
+
 		if (next === from) return 0;
+
 		cancelQueued();
 		commit(target, next);
+
 		const spring = reserveSpring(next);
+
 		animate(target, from, spring);
+
 		return spring.duration;
 	};
 
 	const settleRelease = (duration: number) => {
 		const done = onReleased;
+
 		onReleased = undefined;
+
 		if (releasedTimer) clearTimeout(releasedTimer);
+
 		releasedTimer = undefined;
+
 		if (!done) return;
+
 		if (duration <= 0) {
 			done();
+
 			return;
 		}
+
 		releasedTimer = setTimeout(() => {
 			releasedTimer = undefined;
 			done();
@@ -550,9 +690,13 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		stacked = 0;
 		releasing = false;
 		releaseAt = undefined;
+
 		if (releaseTimer) clearTimeout(releaseTimer);
+
 		releaseTimer = undefined;
+
 		if (settleTimer) clearTimeout(settleTimer);
+
 		settleTimer = undefined;
 	};
 
@@ -569,8 +713,10 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 
 	const settleSoon = () => {
 		if (settleTimer) clearTimeout(settleTimer);
+
 		settleTimer = setTimeout(() => {
 			settleTimer = undefined;
+
 			if (releasing) releaseNow();
 		}, KEYBOARD_SETTLE_MS);
 	};
@@ -580,42 +726,58 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		released: () => void,
 	): KeyboardReservation => {
 		const previous = onReleased;
+
 		onReleased = undefined;
+
 		if (releaseTimer) clearTimeout(releaseTimer);
 		if (releasedTimer) clearTimeout(releasedTimer);
+
 		releaseTimer = undefined;
 		releasedTimer = undefined;
+
 		if (previous && previous !== released) previous();
+
 		floor = Math.max(0, nextFloor);
 		stacked = 0;
 		releasing = false;
 		releaseAt = undefined;
 		onReleased = released;
 		refresh();
-		const owns = () => onReleased === released;
+
+		const owns = () => {
+			return onReleased === released;
+		};
+
 		return {
 			setStacked: (height) => {
 				if (!owns() || releasing) return;
+
 				stacked = Math.max(0, height);
 				refresh();
 			},
 			release: (options) => {
 				if (!owns() || releasing) return;
+
 				if (options?.untilKeyboard) {
 					releasing = true;
 					stacked = 0;
+
 					releaseTimer = setTimeout(() => {
 						releaseTimer = undefined;
+
 						if (releasing) releaseNow();
 					}, RESERVE_RELEASE_MS);
+
 					return;
 				}
+
 				releaseNow();
 			},
 		};
 	};
 
 	const controller: ReserveController = { reserve };
+
 	reserveController = controller;
 
 	window.addEventListener(KEYBOARD_INSET_EVENT, onInset);
@@ -629,14 +791,19 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		document.removeEventListener("focusin", onFocus);
 		endMotion();
 		viewport?.removeEventListener("resize", onViewport);
+
 		if (frame) cancelAnimationFrame(frame);
+
 		cancelAnimations();
+
 		if (reserveController === controller) reserveController = undefined;
 		if (releaseTimer) clearTimeout(releaseTimer);
 		if (releasedTimer) clearTimeout(releasedTimer);
 		if (settleTimer) clearTimeout(settleTimer);
 		if (rememberTimer) clearTimeout(rememberTimer);
+
 		const released = onReleased;
+
 		onReleased = undefined;
 		released?.();
 		lifted?.element.style.removeProperty(KEYBOARD_LIFT_VAR);

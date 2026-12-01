@@ -8,6 +8,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const options = [
@@ -21,6 +22,7 @@ const onChange = fn();
 export const Basic: Story = {
 	render: () => {
 		const [value, setValue] = createSignal("trending");
+
 		return (
 			<div class="flex w-80 flex-col gap-4 bg-popover p-4">
 				<SegmentedControl
@@ -51,14 +53,18 @@ export const Basic: Story = {
 		const canvas = within(canvasElement);
 		const group = canvas.getByRole("radiogroup", { name: "GIF tabs" });
 		const favorites = within(group).getByRole("radio", { name: "Favorites" });
+
 		await userEvent.click(favorites);
 		await expect(onChange).toHaveBeenCalledWith("favorites");
 		await expect(favorites).toBeChecked();
+
 		const indicator = group.querySelector<HTMLElement>("[role=presentation]");
 		const item = favorites.parentElement;
+
 		await waitFor(() =>
 			expect(indicator?.style.width).toBe(`${item?.offsetWidth}px`),
 		);
+
 		await userEvent.keyboard("{ArrowRight}");
 		await expect(onChange).toHaveBeenLastCalledWith("categories");
 	},
@@ -96,15 +102,19 @@ export const FitsLabels: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const auto = canvas.getByRole("radiogroup", { name: "Filter threads" });
+
 		for (const label of auto.querySelectorAll<HTMLElement>("label span")) {
 			await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
 		}
+
 		const full = canvas.getByRole("radiogroup", {
 			name: "GIF tabs full width",
 		});
+
 		const widths = Array.from(full.querySelectorAll<HTMLElement>("label")).map(
 			(label) => Math.round(label.getBoundingClientRect().width),
 		);
+
 		await expect(new Set(widths).size).toBe(1);
 		await expect(full.getBoundingClientRect().width).toBeCloseTo(320, 0);
 	},

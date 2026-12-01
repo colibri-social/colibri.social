@@ -23,16 +23,18 @@ import type { Platform } from "../../../screen/platform";
 
 const log = createLogger("badges");
 
-const badgeOf = (identifier: string, size: "xs" | "sm" = "sm") => (
-	<UserBadge
-		definition={
-			FALLBACK_BADGE_DEFINITIONS.find(
-				(entry) => entry.identifier === identifier,
-			) ?? TEAM_BADGE_DEFINITION
-		}
-		size={size}
-	/>
-);
+const badgeOf = (identifier: string, size: "xs" | "sm" = "sm") => {
+	return (
+		<UserBadge
+			definition={
+				FALLBACK_BADGE_DEFINITIONS.find(
+					(entry) => entry.identifier === identifier,
+				) ?? TEAM_BADGE_DEFINITION
+			}
+			size={size}
+		/>
+	);
+};
 
 const CHECKOUT = "https://opencollective.com/colibri-social";
 
@@ -71,34 +73,47 @@ export default function SupportPage(_props: { platform: Platform }) {
 	const data = useData();
 	const badges = useBadges();
 	const [working, setWorking] = createSignal(false);
+
 	const [account, { refetch, mutate }] = createResource(
 		() => ({ did: data.viewer.did, version: supporterLinkVersion() }),
 		({ did }) => fetchSupporterAccount(did).catch(() => null),
 	);
+
 	const link = (): SupporterLink => {
 		if (account.loading && account() === undefined) return { state: "loading" };
+
 		const current = account();
+
 		if (!current) return { state: "none" };
+
 		return {
 			state: "connected",
 			account: current.account,
 			verifiedAt: formatVerifiedAt(current.verifiedAt),
 		};
 	};
+
 	const connect = async () => {
 		const transport = data.source.supporterLink;
+
 		if (!transport) {
 			toast.info(LINKING_UNAVAILABLE);
+
 			return;
 		}
+
 		setWorking(true);
+
 		const id = toast.loading("Opening Open Collective...");
+
 		try {
 			const url = await transport.start();
+
 			if (isNativeShell()) {
 				toast.success("Finish up in your browser, then come back here.", {
 					id,
 				});
+
 				openExternalUrl(url);
 			} else {
 				toast.dismiss(id);
@@ -108,23 +123,32 @@ export default function SupportPage(_props: { platform: Platform }) {
 			log.error("starting the Open Collective link failed", {
 				code: classifyThrown(error).code,
 			});
+
 			toast.error("Couldn't open Open Collective. Try again.", { id });
 		} finally {
 			setWorking(false);
 		}
 	};
+
 	const disconnect = async () => {
 		const transport = data.source.supporterLink;
+
 		if (!transport) {
 			toast.info(LINKING_UNAVAILABLE);
+
 			return;
 		}
+
 		setWorking(true);
+
 		const id = toast.loading("Disconnecting...");
+
 		try {
 			const result = await transport.unlink();
+
 			badges.invalidate(data.viewer.did);
 			mutate(null);
+
 			toast.success(
 				result.negatedLabelVals.length > 0
 					? "Disconnected. Your supporter badge is gone."
@@ -135,15 +159,18 @@ export default function SupportPage(_props: { platform: Platform }) {
 			log.error("unlinking the Open Collective account failed", {
 				code: classifyThrown(error).code,
 			});
+
 			toast.error("Couldn't disconnect. Try again.", { id });
 		} finally {
 			setWorking(false);
 		}
 	};
+
 	const refresh = () => {
 		badges.invalidate(data.viewer.did);
 		void refetch();
 	};
+
 	return (
 		<SupportColibriSettings
 			link={link()}

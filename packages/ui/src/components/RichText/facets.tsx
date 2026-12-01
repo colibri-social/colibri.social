@@ -62,7 +62,10 @@ const CHIP_SPACE_ICON_CLASS =
 
 export const Spoiler = (props: ParentProps) => {
 	const [revealed, setRevealed] = createSignal(false);
-	const reveal = () => setRevealed(true);
+
+	const reveal = () => {
+		return setRevealed(true);
+	};
 
 	return (
 		<Show
@@ -83,6 +86,7 @@ export const Spoiler = (props: ParentProps) => {
 					}}
 					onKeyDown={(event) => {
 						if (event.key !== "Enter" && event.key !== " ") return;
+
 						event.preventDefault();
 						reveal();
 					}}
@@ -106,9 +110,11 @@ export const Spoiler = (props: ParentProps) => {
 
 const LiveTimestamp = (props: { datetime: string; style: TimestampStyle }) => {
 	const now = useNow();
+
 	const label = createMemo(() =>
 		formatTimestamp(props.datetime, props.style, new Date(now())),
 	);
+
 	return <>{label()}</>;
 };
 
@@ -117,9 +123,13 @@ export const Timestamp = (props: {
 	style?: unknown;
 	fallback: string;
 }) => {
-	const valid = () => !Number.isNaN(new Date(props.datetime).getTime());
-	const style = (): TimestampStyle =>
-		isTimestampStyle(props.style) ? props.style : "relative";
+	const valid = () => {
+		return !Number.isNaN(new Date(props.datetime).getTime());
+	};
+
+	const style = (): TimestampStyle => {
+		return isTimestampStyle(props.style) ? props.style : "relative";
+	};
 
 	return (
 		<Show when={valid()} fallback={props.fallback}>
@@ -149,6 +159,7 @@ export const CodeBlock = (props: {
 }) => {
 	const [copied, setCopied] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(timer));
 
 	const [highlighted] = createResource(
@@ -164,7 +175,9 @@ export const CodeBlock = (props: {
 
 	const copy = async () => {
 		const ok = await copyText(props.code);
+
 		if (!ok) return;
+
 		setCopied(true);
 		clearTimeout(timer);
 		timer = setTimeout(() => setCopied(false), COPIED_MS);
@@ -214,14 +227,15 @@ export const CodeBlock = (props: {
 	);
 };
 
-const spaceInitials = (name: string) =>
-	name
+const spaceInitials = (name: string) => {
+	return name
 		.split(/\s+/)
 		.filter(Boolean)
 		.slice(0, 2)
 		.map((word) => Array.from(word)[0] ?? "")
 		.join("")
 		.toUpperCase();
+};
 
 export const ChannelChip = (props: {
 	channel: string;
@@ -236,44 +250,54 @@ export const ChannelChip = (props: {
 			? props.ctx.channelIn?.(props.space, props.channel)
 			: props.ctx.channel?.(props.channel),
 	);
+
 	const facetType = () => {
 		if (props.message) return "message";
+
 		return props.thread ? "thread" : "channel";
 	};
-	const targetHref = () => props.message?.href ?? props.thread?.href;
+
+	const targetHref = () => {
+		return props.message?.href ?? props.thread?.href;
+	};
+
 	const threadName = () => {
 		const target = props.thread;
+
 		if (!target) return undefined;
+
 		return (
 			props.ctx.threadName?.(props.channel, target.thread, props.space) ??
 			"Thread"
 		);
 	};
 
-	const locked = () => (
-		<button
-			type="button"
-			data-facet-type={facetType()}
-			data-chip=""
-			data-locked=""
-			data-channel={props.channel}
-			data-thread={props.thread?.thread}
-			data-message={props.message?.rkey}
-			data-space={props.space}
-			class={cx(
-				LOCKED_CLASS,
-				"inline border-0 font-[inherit] text-[length:inherit] leading-[1.3125]",
-			)}
-			onClick={() => props.ctx.onLockedChannel?.(props.channel)}
-		>
-			<LockKeyholeMinimalisticIcon
-				size="1em"
-				class={CHIP_GLYPH_CLASS}
-				aria-hidden="true"
-			/>
-			No access
-		</button>
-	);
+	const locked = () => {
+		return (
+			<button
+				type="button"
+				data-facet-type={facetType()}
+				data-chip=""
+				data-locked=""
+				data-channel={props.channel}
+				data-thread={props.thread?.thread}
+				data-message={props.message?.rkey}
+				data-space={props.space}
+				class={cx(
+					LOCKED_CLASS,
+					"inline border-0 font-[inherit] text-[length:inherit] leading-[1.3125]",
+				)}
+				onClick={() => props.ctx.onLockedChannel?.(props.channel)}
+			>
+				<LockKeyholeMinimalisticIcon
+					size="1em"
+					class={CHIP_GLYPH_CLASS}
+					aria-hidden="true"
+				/>
+				No access
+			</button>
+		);
+	};
 
 	return (
 		<Switch fallback={locked()}>
@@ -294,6 +318,7 @@ export const ChannelChip = (props: {
 			<Match
 				when={(() => {
 					const value = resolved();
+
 					return value?.state === "ready" ? value : undefined;
 				})()}
 			>
@@ -311,11 +336,15 @@ export const ChannelChip = (props: {
 							class={CHANNEL_CLASS}
 							onClick={(event) => {
 								const href = targetHref();
+
 								if (href) {
 									props.ctx.onNavigate?.(href, event);
+
 									return;
 								}
+
 								if (!ready().href) event.preventDefault();
+
 								props.ctx.onChannelOpen?.(props.channel, event);
 							}}
 						>
@@ -405,21 +434,23 @@ export const ChannelChip = (props: {
 const PackChip = (props: {
 	target: PackLinkTarget;
 	ctx: RichTextResolvers;
-}) => (
-	<a
-		data-facet-type="pack"
-		data-chip=""
-		data-pack={`${props.target.did}/${props.target.rkey}`}
-		data-loading={props.target.name ? undefined : ""}
-		href={props.target.href}
-		draggable={false}
-		class={CHANNEL_CLASS}
-		onClick={(event) => props.ctx.onNavigate?.(props.target.href, event)}
-	>
-		<SmileCircleIcon size="1em" class={CHIP_GLYPH_CLASS} aria-hidden="true" />
-		{props.target.name || PACK_CHIP_FALLBACK_LABEL}
-	</a>
-);
+}) => {
+	return (
+		<a
+			data-facet-type="pack"
+			data-chip=""
+			data-pack={`${props.target.did}/${props.target.rkey}`}
+			data-loading={props.target.name ? undefined : ""}
+			href={props.target.href}
+			draggable={false}
+			class={CHANNEL_CLASS}
+			onClick={(event) => props.ctx.onNavigate?.(props.target.href, event)}
+		>
+			<SmileCircleIcon size="1em" class={CHIP_GLYPH_CLASS} aria-hidden="true" />
+			{props.target.name || PACK_CHIP_FALLBACK_LABEL}
+		</a>
+	);
+};
 
 export const LinkFacet = (props: {
 	uri: string;
@@ -427,29 +458,48 @@ export const LinkFacet = (props: {
 	ctx: RichTextResolvers;
 	children: JSX.Element;
 }) => {
-	const disguised = () => isDisguisedLink(props.label, props.uri);
-	const safe = () =>
-		isSafeLinkUri(props.uri) && (!disguised() || !!props.ctx.onExternalLink);
+	const disguised = () => {
+		return isDisguisedLink(props.label, props.uri);
+	};
+
+	const safe = () => {
+		return (
+			isSafeLinkUri(props.uri) && (!disguised() || !!props.ctx.onExternalLink)
+		);
+	};
+
 	const target = createMemo(() =>
 		safe() && !disguised() ? props.ctx.linkTarget?.(props.uri) : undefined,
 	);
+
 	const href = () => {
 		const value = target();
+
 		if (value?.kind === "external") return value.href;
+
 		return props.ctx.rewriteUrl?.(props.uri) ?? props.uri;
 	};
+
 	const label = () => {
 		const value = target();
+
 		return value?.kind === "external" ? props.uri : href();
 	};
-	const bare = () => props.label.trim() === props.uri;
+
+	const bare = () => {
+		return props.label.trim() === props.uri;
+	};
+
 	const open = (event: MouseEvent) => {
 		const confirm = props.ctx.onExternalLink;
+
 		if (confirm) {
 			event.preventDefault();
 			confirm(href(), { label: props.label, disguised: disguised() });
+
 			return;
 		}
+
 		props.ctx.onLinkOpen?.(href(), event);
 	};
 
@@ -483,6 +533,7 @@ export const LinkFacet = (props: {
 			<Match
 				when={(() => {
 					const value = target();
+
 					return value?.kind === "channel" ? value : undefined;
 				})()}
 			>
@@ -498,6 +549,7 @@ export const LinkFacet = (props: {
 			<Match
 				when={(() => {
 					const value = target();
+
 					return value?.kind === "thread" ? value : undefined;
 				})()}
 			>
@@ -517,6 +569,7 @@ export const LinkFacet = (props: {
 			<Match
 				when={(() => {
 					const value = target();
+
 					return value?.kind === "message" ? value : undefined;
 				})()}
 			>
@@ -528,6 +581,7 @@ export const LinkFacet = (props: {
 						space={message().foreign ? message().space : undefined}
 						thread={(() => {
 							const thread = message().thread;
+
 							return thread ? { thread, href: message().href } : undefined;
 						})()}
 						message={{ rkey: message().rkey, href: message().href }}
@@ -537,6 +591,7 @@ export const LinkFacet = (props: {
 			<Match
 				when={(() => {
 					const value = target();
+
 					return value?.kind === "pack" ? value : undefined;
 				})()}
 			>
@@ -545,6 +600,7 @@ export const LinkFacet = (props: {
 			<Match
 				when={(() => {
 					const value = target();
+
 					return value?.kind === "internal" ? value : undefined;
 				})()}
 			>
@@ -609,6 +665,7 @@ export const MentionFacet = (props: {
 						{props.text}
 					</MentionChip>
 				);
+
 				return props.ctx.wrapMention
 					? props.ctx.wrapMention(resolved, chip)
 					: chip;
@@ -654,6 +711,7 @@ export const RoleFacet = (props: {
 						{props.text}
 					</MentionChip>
 				);
+
 				return props.ctx.wrapRole ? props.ctx.wrapRole(resolved, chip) : chip;
 			}}
 		</Show>
@@ -667,8 +725,10 @@ export const BridgedMentionFacet = (props: {
 	text: string;
 	ctx: RichTextResolvers;
 }) => {
-	const resolves = () =>
-		!!props.ctx.bridgedMember && props.remoteId !== undefined;
+	const resolves = () => {
+		return !!props.ctx.bridgedMember && props.remoteId !== undefined;
+	};
+
 	const name = createMemo(() =>
 		resolves()
 			? props.ctx.bridgedMember?.({
@@ -678,9 +738,12 @@ export const BridgedMentionFacet = (props: {
 				})?.name
 			: props.text,
 	);
+
 	const label = () => {
 		const value = name();
+
 		if (!value || !resolves()) return value;
+
 		return value.startsWith("@") ? value : `@${value}`;
 	};
 

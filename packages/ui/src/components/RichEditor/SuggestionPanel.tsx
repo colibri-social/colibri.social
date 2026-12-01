@@ -22,8 +22,9 @@ import {
 import type { SuggestionItem, SuggestionTrigger } from "./suggestions";
 import type { MemberSuggestion } from "./types";
 
-export const suggestionOptionId = (listId: string, index: number) =>
-	`${listId}-option-${index}`;
+export const suggestionOptionId = (listId: string, index: number) => {
+	return `${listId}-option-${index}`;
+};
 
 const SECTION_LABEL: Record<SuggestionItem["kind"], string> = {
 	member: "Members",
@@ -68,163 +69,165 @@ const memberIdentityOf = (
 	};
 };
 
-const SuggestionRow = (props: { item: SuggestionItem }): JSX.Element => (
-	<Switch>
-		<Match when={props.item.kind === "member" && props.item.member}>
-			{(member) => (
-				<>
-					<Avatar
-						size="sm"
-						name={member().name}
-						seed={member().did}
-						src={member().avatarSrc}
-						color={member().color}
-						presence={member().presence}
-					/>
-					<MemberNameLine
-						size="sm"
-						class="flex-1 text-foreground"
-						member={memberIdentityOf(member)}
-					/>
-					<Show when={member().handle}>
-						<span class="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground">
-							{member().handle}
+const SuggestionRow = (props: { item: SuggestionItem }): JSX.Element => {
+	return (
+		<Switch>
+			<Match when={props.item.kind === "member" && props.item.member}>
+				{(member) => (
+					<>
+						<Avatar
+							size="sm"
+							name={member().name}
+							seed={member().did}
+							src={member().avatarSrc}
+							color={member().color}
+							presence={member().presence}
+						/>
+						<MemberNameLine
+							size="sm"
+							class="flex-1 text-foreground"
+							member={memberIdentityOf(member)}
+						/>
+						<Show when={member().handle}>
+							<span class="max-w-[45%] shrink-0 truncate text-sm text-muted-foreground">
+								{member().handle}
+							</span>
+						</Show>
+					</>
+				)}
+			</Match>
+			<Match when={props.item.kind === "bridged" && props.item.person}>
+				{(person) => (
+					<>
+						<Avatar
+							size="sm"
+							name={person().name}
+							seed={`${person().platform}:${person().remoteId}`}
+							src={person().avatarSrc}
+						/>
+						<span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+							{person().name}
 						</span>
-					</Show>
-				</>
-			)}
-		</Match>
-		<Match when={props.item.kind === "bridged" && props.item.person}>
-			{(person) => (
-				<>
-					<Avatar
-						size="sm"
-						name={person().name}
-						seed={`${person().platform}:${person().remoteId}`}
-						src={person().avatarSrc}
-					/>
-					<span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-						{person().name}
-					</span>
-					<span class="shrink-0 text-sm text-muted-foreground">
-						on {person().platformName ?? person().platform}
-					</span>
-				</>
-			)}
-		</Match>
-		<Match when={props.item.kind === "role" && props.item.role}>
-			{(role) => (
-				<>
-					<span class="flex size-6 shrink-0 items-center justify-center">
+						<span class="shrink-0 text-sm text-muted-foreground">
+							on {person().platformName ?? person().platform}
+						</span>
+					</>
+				)}
+			</Match>
+			<Match when={props.item.kind === "role" && props.item.role}>
+				{(role) => (
+					<>
+						<span class="flex size-6 shrink-0 items-center justify-center">
+							<span
+								aria-hidden="true"
+								class="size-3 rounded-full"
+								style={{ "background-color": role().color ?? "currentColor" }}
+							/>
+						</span>
+						<span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+							@{role().name}
+						</span>
+					</>
+				)}
+			</Match>
+			<Match when={props.item.kind === "channel" && props.item.channel}>
+				{(channel) => (
+					<>
 						<span
 							aria-hidden="true"
-							class="size-3 rounded-full"
-							style={{ "background-color": role().color ?? "currentColor" }}
+							class="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
+						>
+							<Switch fallback={<ChatSquareDotsIcon />}>
+								<Match when={channel().kind === "voice"}>
+									<VolumeLoudIcon />
+								</Match>
+								<Match when={channel().kind === "thread"}>
+									<ThreadIcon />
+								</Match>
+							</Switch>
+						</span>
+						<span class="flex min-w-0 flex-1 items-center gap-1 text-sm">
+							<Show when={channel().parentName ?? channel().categoryLabel}>
+								{(category) => (
+									<>
+										<span class="truncate text-muted-foreground">
+											{category()}
+										</span>
+										<AltArrowRightIcon
+											aria-hidden="true"
+											class="size-3.5 shrink-0 text-muted-foreground"
+										/>
+									</>
+								)}
+							</Show>
+							<span class="truncate font-medium text-foreground">
+								{channel().name}
+							</span>
+						</span>
+					</>
+				)}
+			</Match>
+			<Match when={props.item.kind === "customEmoji" && props.item.emoji}>
+				{(emoji) => (
+					<>
+						<img
+							aria-hidden="true"
+							alt=""
+							src={emoji().src}
+							draggable={false}
+							data-custom-emoji-suggestion={emoji().name}
+							class="size-6 shrink-0 object-contain"
 						/>
-					</span>
-					<span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-						@{role().name}
-					</span>
-				</>
-			)}
-		</Match>
-		<Match when={props.item.kind === "channel" && props.item.channel}>
-			{(channel) => (
-				<>
-					<span
-						aria-hidden="true"
-						class="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
-					>
-						<Switch fallback={<ChatSquareDotsIcon />}>
-							<Match when={channel().kind === "voice"}>
-								<VolumeLoudIcon />
-							</Match>
-							<Match when={channel().kind === "thread"}>
-								<ThreadIcon />
-							</Match>
-						</Switch>
-					</span>
-					<span class="flex min-w-0 flex-1 items-center gap-1 text-sm">
-						<Show when={channel().parentName ?? channel().categoryLabel}>
-							{(category) => (
-								<>
-									<span class="truncate text-muted-foreground">
-										{category()}
-									</span>
-									<AltArrowRightIcon
-										aria-hidden="true"
-										class="size-3.5 shrink-0 text-muted-foreground"
-									/>
-								</>
+						<span class="min-w-0 flex-1 truncate text-sm text-foreground">
+							:{emoji().name}:
+						</span>
+						<Show when={emoji().source}>
+							{(source) => (
+								<span class="max-w-[40%] shrink-0 truncate text-sm text-muted-foreground">
+									{source()}
+								</span>
 							)}
 						</Show>
-						<span class="truncate font-medium text-foreground">
-							{channel().name}
-						</span>
-					</span>
-				</>
-			)}
-		</Match>
-		<Match when={props.item.kind === "customEmoji" && props.item.emoji}>
-			{(emoji) => (
-				<>
-					<img
-						aria-hidden="true"
-						alt=""
-						src={emoji().src}
-						draggable={false}
-						data-custom-emoji-suggestion={emoji().name}
-						class="size-6 shrink-0 object-contain"
-					/>
-					<span class="min-w-0 flex-1 truncate text-sm text-foreground">
-						:{emoji().name}:
-					</span>
-					<Show when={emoji().source}>
-						{(source) => (
-							<span class="max-w-[40%] shrink-0 truncate text-sm text-muted-foreground">
-								{source()}
-							</span>
-						)}
-					</Show>
-				</>
-			)}
-		</Match>
-		<Match
-			when={
-				props.item.kind === "emoji" &&
-				(props.item as Extract<SuggestionItem, { kind: "emoji" }>)
-			}
-		>
-			{(emoji) => (
-				<>
-					<span
-						aria-hidden="true"
-						class="flex size-6 shrink-0 items-center justify-center text-xl leading-none"
-					>
-						{emoji().emoji}
-					</span>
-					<span class="min-w-0 flex-1 truncate text-sm text-foreground">
-						:{emoji().name}:
-					</span>
-				</>
-			)}
-		</Match>
-		<Match when={props.item.kind === "time"}>
-			<span
-				aria-hidden="true"
-				class="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
+					</>
+				)}
+			</Match>
+			<Match
+				when={
+					props.item.kind === "emoji" &&
+					(props.item as Extract<SuggestionItem, { kind: "emoji" }>)
+				}
 			>
-				<ClockCircleIcon />
-			</span>
-			<span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-				Time
-			</span>
-			<span class="shrink-0 text-sm text-muted-foreground">
-				Insert a timestamp
-			</span>
-		</Match>
-	</Switch>
-);
+				{(emoji) => (
+					<>
+						<span
+							aria-hidden="true"
+							class="flex size-6 shrink-0 items-center justify-center text-xl leading-none"
+						>
+							{emoji().emoji}
+						</span>
+						<span class="min-w-0 flex-1 truncate text-sm text-foreground">
+							:{emoji().name}:
+						</span>
+					</>
+				)}
+			</Match>
+			<Match when={props.item.kind === "time"}>
+				<span
+					aria-hidden="true"
+					class="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
+				>
+					<ClockCircleIcon />
+				</span>
+				<span class="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+					Time
+				</span>
+				<span class="shrink-0 text-sm text-muted-foreground">
+					Insert a timestamp
+				</span>
+			</Match>
+		</Switch>
+	);
+};
 
 export type SuggestionListProps = {
 	id: string;
@@ -246,8 +249,11 @@ export const SuggestionList = (props: SuggestionListProps) => {
 		}),
 	);
 
-	const startsSection = (index: number) =>
-		index === 0 || props.items[index - 1].kind !== props.items[index].kind;
+	const startsSection = (index: number) => {
+		return (
+			index === 0 || props.items[index - 1].kind !== props.items[index].kind
+		);
+	};
 
 	return (
 		<Show

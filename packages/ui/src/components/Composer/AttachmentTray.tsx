@@ -37,18 +37,22 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export const formatFileSize = (bytes: number) => {
 	if (bytes < 1024) return `${bytes} B`;
+
 	const units = ["KB", "MB", "GB"];
 	let value = bytes / 1024;
 	let unit = 0;
+
 	while (value >= 1024 && unit < units.length - 1) {
 		value /= 1024;
 		unit += 1;
 	}
+
 	return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 };
 
 const extensionOf = (name: string) => {
 	const dot = name.lastIndexOf(".");
+
 	return dot > 0 && dot < name.length - 1
 		? name.slice(dot + 1, dot + 5).toUpperCase()
 		: undefined;
@@ -115,7 +119,11 @@ export const UploadProgress = (props: UploadProgressProps) => {
 export const AttachmentTray = (props: AttachmentTrayProps) => {
 	const [editingId, setEditingId] = createSignal<string>();
 	const [altOpen, setAltOpen] = createSignal(false);
-	const editing = () => props.items.find((item) => item.id === editingId());
+
+	const editing = () => {
+		return props.items.find((item) => item.id === editingId());
+	};
+
 	return (
 		<Show when={props.items.length > 0}>
 			<div
@@ -294,6 +302,7 @@ export const AttachmentTray = (props: AttachmentTrayProps) => {
 					value={editing()?.alt}
 					onSave={(alt) => {
 						const id = editingId();
+
 						if (id) props.onAltChange?.(id, alt);
 					}}
 				/>

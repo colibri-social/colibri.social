@@ -101,16 +101,24 @@ export const IconButton = (props: IconButtonProps) => {
 			"onBlur",
 		],
 	);
+
 	const haptics = useHaptics();
 	const icon = createSlot(() => local.icon);
-	const inactive = () => !!(local.disabled || local.loading);
-	const whenActive =
-		<E extends Event>(
-			read: () => JSX.EventHandlerUnion<HTMLButtonElement, E> | undefined,
-		) =>
-		(event: E & { currentTarget: HTMLButtonElement; target: Element }) => {
+
+	const inactive = () => {
+		return !!(local.disabled || local.loading);
+	};
+
+	const whenActive = <E extends Event>(
+		read: () => JSX.EventHandlerUnion<HTMLButtonElement, E> | undefined,
+	) => {
+		return (
+			event: E & { currentTarget: HTMLButtonElement; target: Element },
+		) => {
 			if (!inactive()) callHandler(read(), event);
 		};
+	};
+
 	const { pressed, pressProps } = createPress({
 		disabled: inactive,
 		handlers: {
@@ -133,8 +141,9 @@ export const IconButton = (props: IconButtonProps) => {
 		},
 	});
 
-	const expanded = () =>
-		rest["aria-expanded"] === true || rest["aria-expanded"] === "true";
+	const expanded = () => {
+		return rest["aria-expanded"] === true || rest["aria-expanded"] === "true";
+	};
 
 	return (
 		<Tooltip
@@ -156,8 +165,10 @@ export const IconButton = (props: IconButtonProps) => {
 					if (inactive()) {
 						event.preventDefault();
 						event.stopPropagation();
+
 						return;
 					}
+
 					callHandler(local.onClick, event);
 				}}
 				aria-disabled={inactive() ? "true" : undefined}

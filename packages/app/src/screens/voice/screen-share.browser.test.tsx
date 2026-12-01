@@ -57,19 +57,23 @@ afterEach(() => {
 	changeScreenShareSettings({ framerate: 30 });
 });
 
-const audioApp = (id: string, name: string, router: boolean) => ({
-	id,
-	name,
-	processId: null,
-	iconName: null,
-	binary: null,
-	preselected: false,
-	router,
-});
+const audioApp = (id: string, name: string, router: boolean) => {
+	return {
+		id,
+		name,
+		processId: null,
+		iconName: null,
+		binary: null,
+		preselected: false,
+		router,
+	};
+};
 
 it("starts the native capture for the source picked in the picker", async () => {
 	const root = document.createElement("div");
+
 	document.body.append(root);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -78,21 +82,28 @@ it("starts the native capture for the source picked in the picker", async () => 
 		),
 		root,
 	);
+
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	await toggleScreenShare();
+
 	const tile = page.elementLocator(
 		await vi.waitFor(() => {
 			const found = document.querySelector<HTMLElement>(
 				'[data-screen-source="screen-1"]',
 			);
+
 			expect(found).not.toBeNull();
+
 			return found as HTMLElement;
 		}),
 	);
+
 	await userEvent.click(tile);
+
 	await userEvent.click(
 		page.getByRole("button", { name: "Share", exact: true }),
 	);
+
 	await vi.waitFor(() =>
 		expect(capture.start).toHaveBeenCalledWith(
 			"screen-1",
@@ -105,8 +116,11 @@ it("starts the native capture for the source picked in the picker", async () => 
 
 it("offers the frame rate for the native capture", async () => {
 	changeScreenShareSettings({ framerate: 15 });
+
 	const root = document.createElement("div");
+
 	document.body.append(root);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -115,11 +129,14 @@ it("offers the frame rate for the native capture", async () => {
 		),
 		root,
 	);
+
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	await toggleScreenShare();
+
 	await expect
 		.element(page.getByRole("button", { name: /Frame rate/ }))
 		.toBeInTheDocument();
+
 	expect(screenShareSettings().framerate).toBe(15);
 });
 
@@ -128,8 +145,11 @@ it("leaves a sound router out of a whole screen share", async () => {
 		audioApp("process-7", "Spotify", false),
 		audioApp("process-9", "Voicemeeter", true),
 	]);
+
 	const root = document.createElement("div");
+
 	document.body.append(root);
+
 	dispose = render(
 		() => (
 			<Providers>
@@ -138,28 +158,37 @@ it("leaves a sound router out of a whole screen share", async () => {
 		),
 		root,
 	);
+
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	await toggleScreenShare();
+
 	const tile = page.elementLocator(
 		await vi.waitFor(() => {
 			const found = document.querySelector<HTMLElement>(
 				'[data-screen-source="screen-1"]',
 			);
+
 			expect(found).not.toBeNull();
+
 			return found as HTMLElement;
 		}),
 	);
+
 	changeScreenShareSettings({ shareAudio: true });
 	await userEvent.click(tile);
+
 	await expect
 		.element(page.getByRole("checkbox", { name: "Voicemeeter" }))
 		.not.toBeChecked();
+
 	await expect
 		.element(page.getByRole("checkbox", { name: "Spotify" }))
 		.toBeChecked();
+
 	await userEvent.click(
 		page.getByRole("button", { name: "Share", exact: true }),
 	);
+
 	await vi.waitFor(() =>
 		expect(capture.start).toHaveBeenCalledWith(
 			"screen-1",

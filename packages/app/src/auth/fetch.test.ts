@@ -110,9 +110,11 @@ describe("createOAuthFetch upload requests", () => {
 	it("forwards an abort from the request signal", async () => {
 		const upload = registerUpload(() => {});
 		const controller = new AbortController();
+
 		const request = new Request(uploadRequest(upload.id), {
 			signal: controller.signal,
 		});
+
 		const pending = createOAuthFetch(vi.fn())(request);
 		const xhr = await vi.waitFor(() => lastXhr());
 
@@ -128,11 +130,13 @@ describe("createOAuthFetch upload requests", () => {
 describe("createOAuthFetch token detection", () => {
 	it("never reads a non-form request body", async () => {
 		const base = vi.fn<typeof fetch>(async () => new Response("{}"));
+
 		const request = new Request(UPLOAD_URL, {
 			method: "POST",
 			headers: { "content-type": "video/mp4" },
 			body: new Blob(["video"]),
 		});
+
 		const clone = vi.spyOn(request, "clone");
 
 		await createOAuthFetch(base)(request);
@@ -142,11 +146,13 @@ describe("createOAuthFetch token detection", () => {
 
 	it("still reads form bodies to detect token requests", async () => {
 		const base = vi.fn<typeof fetch>(async () => new Response("{}"));
+
 		const request = new Request("https://auth.test/oauth/token", {
 			method: "POST",
 			headers: { "content-type": "application/x-www-form-urlencoded" },
 			body: "grant_type=refresh_token",
 		});
+
 		const clone = vi.spyOn(request, "clone");
 
 		await createOAuthFetch(base)(request);

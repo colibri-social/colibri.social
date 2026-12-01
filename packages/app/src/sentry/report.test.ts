@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let captured = 0;
+
 const captureException = vi.fn((_err: unknown) => {
 	captured += 1;
+
 	return `event-${captured}`;
 });
 
@@ -17,9 +19,11 @@ vi.mock("@sentry/solid", () => {
 		setLevel: () => scope,
 		setFingerprint: (value: Array<string>) => {
 			fingerprints.push(value);
+
 			return scope;
 		},
 	};
+
 	return {
 		captureException: (err: unknown) => captureException(err),
 		captureMessage: () => "",
@@ -43,7 +47,9 @@ beforeEach(() => {
 
 afterEach(() => vi.useRealTimers());
 
-const crash = () => new ColibriError({ code: "Unexpected", method: "boom" });
+const crash = () => {
+	return new ColibriError({ code: "Unexpected", method: "boom" });
+};
 
 describe("reportError", () => {
 	it("returns an event id for a first occurrence", () => {
@@ -70,6 +76,7 @@ describe("reportError", () => {
 		reportError(crash());
 
 		vi.setSystemTime(new Date("2026-01-01T00:01:01Z"));
+
 		const later = reportError(crash());
 
 		expect(captureException).toHaveBeenCalledTimes(2);
@@ -78,6 +85,7 @@ describe("reportError", () => {
 
 	it("treats a different failure as its own issue", () => {
 		reportError(crash());
+
 		const other = reportError(new ColibriError({ code: "Forbidden" }));
 
 		expect(captureException).toHaveBeenCalledTimes(2);
@@ -136,6 +144,7 @@ describe("reportError", () => {
 		reportError(new ColibriError({ code: "Timeout" }));
 		reportError(new ColibriError({ code: "Timeout" }));
 		reportError(new ColibriError({ code: "Timeout" }));
+
 		const later = reportError(new ColibriError({ code: "Timeout" }));
 
 		expect(later.eventId).toBe("event-1");
@@ -156,11 +165,13 @@ describe("reportError", () => {
 
 	it("collapses transport failures across methods into one issue", () => {
 		const methods = ["a.b.c", "d.e.f", "g.h.i", "j.k.l"];
+
 		for (const method of methods) {
 			reportError(new ColibriError({ code: "Timeout", method }), {
 				stage: "xrpc",
 			});
 		}
+
 		for (const method of methods) {
 			reportError(new ColibriError({ code: "NetworkFailed", method }));
 		}
@@ -218,6 +229,7 @@ describe("reportError", () => {
 			new ColibriError({ code: "NotFound", status: 404, method: "a.b" }),
 			{ stage: "xrpc" },
 		);
+
 		reportError(
 			new ColibriError({ code: "NotFound", status: 404, method: "c.d" }),
 			{ stage: "xrpc" },
@@ -250,13 +262,14 @@ describe("reportError", () => {
 	});
 
 	it("gives two sessions with different ids the same grouping key", () => {
-		const of = (id: string) =>
-			new ColibriError({
+		const of = (id: string) => {
+			return new ColibriError({
 				code: "AuthRequired",
 				status: 401,
 				method: "social.colibri.actor.getData",
 				serverMessage: `Unknown authorization session "${id}"`,
 			});
+		};
 
 		reportError(of("aaa"), { stage: "xrpc" });
 		resetReportSuppression();

@@ -7,11 +7,18 @@ const [editingPack, setEditingPack] = createSignal<string>();
 export { editingPack, setEditingPack };
 
 export const ownEmoji = (data: DataStore): EmojiCatalogOwner => {
-	const catalog = () => data.emoji.own();
-	const view = () => catalog().value();
+	const catalog = () => {
+		return data.emoji.own();
+	};
+
+	const view = () => {
+		return catalog().value();
+	};
+
 	const takenNames = createMemo(
 		() => new Set((view()?.emojis ?? []).map((emoji) => emoji.name)),
 	);
+
 	return {
 		owner: () => data.viewer.did,
 		data,

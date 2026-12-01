@@ -25,10 +25,13 @@ it("lists blocked people with their profile and unblocks them", async () => {
 	await expect
 		.element(page.getByText("Noor Haddad", { exact: true }))
 		.toBeVisible();
+
 	await expect.element(page.getByText("@noor.haddad.me")).toBeVisible();
+
 	await expect
 		.element(page.getByText(UNKNOWN, { exact: true }).last())
 		.toBeVisible();
+
 	expect(document.body.textContent).toMatch(/Blocked (now|\d+ \w+ ago)/);
 
 	await userEvent.click(
@@ -40,6 +43,7 @@ it("lists blocked people with their profile and unblocks them", async () => {
 	await expect
 		.element(page.getByText("Noor Haddad", { exact: true }))
 		.not.toBeInTheDocument();
+
 	expect(store.preferences.isBlocked(didFor("noor"))).toBe(false);
 	expect(store.preferences.isBlocked(UNKNOWN)).toBe(true);
 });

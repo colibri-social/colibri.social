@@ -14,14 +14,17 @@ const KEYBOARD = 300;
 
 const until = async (check: () => boolean, timeout = 4000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
 
-const frame = () =>
-	new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const frame = () => {
+	return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+};
 
 const settle = async () => {
 	for (let index = 0; index < 4; index++) await frame();
@@ -40,8 +43,11 @@ afterEach(() => {
 
 const mount = async (rows: number) => {
 	const host = document.createElement("div");
+
 	document.body.append(host);
+
 	let shell: HTMLDivElement | undefined;
+
 	dispose = render(
 		() => (
 			<div
@@ -67,6 +73,7 @@ const mount = async (rows: number) => {
 		),
 		host,
 	);
+
 	teardown = installKeyboardInset({ shell: () => shell });
 	await until(() => !!input());
 	await new Promise((resolve) => setTimeout(resolve, 700));
@@ -74,56 +81,79 @@ const mount = async (rows: number) => {
 	await settle();
 };
 
-const input = () =>
-	document.querySelector<HTMLInputElement>("[data-corvu-drawer-content] input");
+const input = () => {
+	return document.querySelector<HTMLInputElement>(
+		"[data-corvu-drawer-content] input",
+	);
+};
 
-const drawer = () =>
-	document.querySelector<HTMLElement>(
+const drawer = () => {
+	return document.querySelector<HTMLElement>(
 		"[data-corvu-drawer-content]",
 	) as HTMLElement;
+};
 
-const shell = () =>
-	document.querySelector<HTMLElement>("[data-mobile-shell]") as HTMLElement;
+const shell = () => {
+	return document.querySelector<HTMLElement>(
+		"[data-mobile-shell]",
+	) as HTMLElement;
+};
 
-const follower = () =>
-	document.querySelector<HTMLElement>("[data-keyboard-follow]") as HTMLElement;
+const follower = () => {
+	return document.querySelector<HTMLElement>(
+		"[data-keyboard-follow]",
+	) as HTMLElement;
+};
 
-const progress = (detail: Record<string, unknown>) =>
-	window.dispatchEvent(new CustomEvent(KEYBOARD_PROGRESS_EVENT, { detail }));
+const progress = (detail: Record<string, unknown>) => {
+	return window.dispatchEvent(
+		new CustomEvent(KEYBOARD_PROGRESS_EVENT, { detail }),
+	);
+};
 
-const commit = (inset: number) =>
-	window.dispatchEvent(
+const commit = (inset: number) => {
+	return window.dispatchEvent(
 		new CustomEvent("colibri-keyboard-inset", { detail: inset }),
 	);
+};
 
-const steps = (from: number, to: number) =>
-	Array.from(
+const steps = (from: number, to: number) => {
+	return Array.from(
 		{ length: 10 },
 		(_, index) => from + ((to - from) * (index + 1)) / 10,
 	);
+};
 
-const overlayTop = () =>
-	Number.parseFloat(
-		getComputedStyle(document.documentElement).getPropertyValue(
-			"--overlay-top",
-		),
-	) || 0;
+const overlayTop = () => {
+	return (
+		Number.parseFloat(
+			getComputedStyle(document.documentElement).getPropertyValue(
+				"--overlay-top",
+			),
+		) || 0
+	);
+};
 
-const appGeometry = () => ({
-	shell: shell().getBoundingClientRect().height,
-	follower: follower().getBoundingClientRect().top,
-	transform: follower().style.transform,
-});
+const appGeometry = () => {
+	return {
+		shell: shell().getBoundingClientRect().height,
+		follower: follower().getBoundingClientRect().top,
+		transform: follower().style.transform,
+	};
+};
 
 const animate = async (from: number, to: number) => {
 	const before = appGeometry();
+
 	progress({ phase: "start", from, to });
 	await frame();
+
 	for (const inset of steps(from, to)) {
 		progress({ phase: "progress", inset });
 		await frame();
 		expect(appGeometry()).toEqual(before);
 	}
+
 	commit(to);
 	await settle();
 	expect(appGeometry()).toEqual(before);
@@ -131,11 +161,15 @@ const animate = async (from: number, to: number) => {
 
 const expectAboveKeyboard = (inset: number) => {
 	const box = drawer().getBoundingClientRect();
+
 	expect(
 		Math.abs(box.bottom - (window.innerHeight - inset)),
 	).toBeLessThanOrEqual(1);
+
 	expect(box.top).toBeGreaterThanOrEqual(overlayTop() - 1);
+
 	const field = (input() as HTMLInputElement).getBoundingClientRect();
+
 	expect(field.top).toBeGreaterThanOrEqual(box.top);
 	expect(field.bottom).toBeLessThanOrEqual(window.innerHeight - inset + 1);
 };
@@ -145,9 +179,11 @@ it("lifts a short drawer above the keyboard and keeps the app still", async () =
 	await animate(0, KEYBOARD);
 	expectAboveKeyboard(KEYBOARD);
 	expect(drawer().style.translate).toBe("");
+
 	expect(document.documentElement.style.getPropertyValue(SHELL_INSET_VAR)).toBe(
 		"",
 	);
+
 	await animate(KEYBOARD, 0);
 	expectAboveKeyboard(0);
 	expect(drawer().style.getPropertyValue("--keyboard-lift")).toBe("");
@@ -155,15 +191,19 @@ it("lifts a short drawer above the keyboard and keeps the app still", async () =
 
 it("moves the drawer with compositor transforms during the animation", async () => {
 	await mount(2);
+
 	const rest = drawer().getBoundingClientRect().bottom;
+
 	progress({ phase: "start", from: 0, to: KEYBOARD });
 	await frame();
 	progress({ phase: "progress", inset: 120 });
 	await frame();
 	expect(drawer().style.translate).toBe("0px -120px");
+
 	expect(Math.round(drawer().getBoundingClientRect().bottom)).toBe(
 		Math.round(rest - 120),
 	);
+
 	commit(KEYBOARD);
 	await settle();
 	expect(drawer().style.translate).toBe("");
@@ -174,7 +214,9 @@ it("shrinks a tall drawer to fit above the keyboard with the input visible", asy
 	await animate(0, KEYBOARD);
 	expectAboveKeyboard(KEYBOARD);
 	await new Promise((resolve) => setTimeout(resolve, 200));
+
 	const field = (input() as HTMLInputElement).getBoundingClientRect();
+
 	expect(field.bottom).toBeLessThanOrEqual(window.innerHeight - KEYBOARD + 1);
 	expect(field.top).toBeGreaterThanOrEqual(overlayTop());
 });
@@ -191,7 +233,9 @@ it("resets the app when the keyboard closes inside a drawer it opened for", asyn
 	await mount(2);
 	input()?.blur();
 	await settle();
+
 	const fullHeight = shell().getBoundingClientRect().height;
+
 	progress({ phase: "start", from: 0, to: KEYBOARD });
 	await frame();
 	commit(KEYBOARD);
@@ -209,7 +253,9 @@ it("resets the app when the keyboard closes inside a drawer it opened for", asyn
 
 const mountGate = async () => {
 	const host = document.createElement("div");
+
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<GateShell platform="mobile">
@@ -230,67 +276,98 @@ const mountGate = async () => {
 		),
 		host,
 	);
+
 	await until(() => !!gateInput());
 	gateInput()?.focus({ preventScroll: true });
 	await settle();
 };
 
-const gate = () =>
-	document.querySelector<HTMLElement>("[data-gate-shell]") as HTMLElement;
+const gate = () => {
+	return document.querySelector<HTMLElement>(
+		"[data-gate-shell]",
+	) as HTMLElement;
+};
 
-const gateInput = () =>
-	document.querySelector<HTMLInputElement>("[data-gate-shell] input");
+const gateInput = () => {
+	return document.querySelector<HTMLInputElement>("[data-gate-shell] input");
+};
 
 it("keeps the sign-in input above an Android keyboard before the app shell exists", async () => {
 	await mountGate();
+
 	const fullHeight = gate().getBoundingClientRect().height;
+
 	expect(Math.round(fullHeight)).toBe(window.innerHeight);
+
 	const covered = (gateInput() as HTMLInputElement).getBoundingClientRect();
+
 	expect(covered.bottom).toBeGreaterThan(window.innerHeight - KEYBOARD);
-	const actionTop = () =>
-		(
+
+	const actionTop = () => {
+		return (
 			document.querySelector("[data-gate-continue]") as HTMLElement
 		).getBoundingClientRect().top;
+	};
+
 	const resting = actionTop();
+
 	progress({ phase: "start", from: 0, to: KEYBOARD });
 	await frame();
+
 	const tops: number[] = [];
+
 	for (const inset of steps(0, KEYBOARD)) {
 		progress({ phase: "progress", inset });
 		await frame();
 		tops.push(actionTop());
 	}
+
 	expect(tops[0]).toBeLessThan(resting);
-	for (let index = 1; index < tops.length; index++)
+
+	for (let index = 1; index < tops.length; index++) {
 		expect(tops[index]).toBeLessThanOrEqual((tops[index - 1] ?? 0) + 0.5);
+	}
+
 	const beforeCommit = actionTop();
+
 	commit(KEYBOARD);
 	await settle();
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	expect(Math.abs(actionTop() - beforeCommit)).toBeLessThanOrEqual(1);
 	expect(gate().getBoundingClientRect().height).toBe(fullHeight - KEYBOARD);
+
 	const field = (gateInput() as HTMLInputElement).getBoundingClientRect();
+
 	expect(field.top).toBeGreaterThanOrEqual(0);
+
 	const action = document
 		.querySelector("[data-gate-continue]")
 		?.getBoundingClientRect();
+
 	expect(action?.bottom).toBeLessThanOrEqual(
 		window.innerHeight - KEYBOARD - 15,
 	);
+
 	const lifted = actionTop();
+
 	progress({ phase: "start", from: KEYBOARD, to: 0 });
 	await frame();
 	expect(Math.abs(actionTop() - lifted)).toBeLessThanOrEqual(1);
+
 	const closing: number[] = [];
+
 	for (const inset of steps(KEYBOARD, 0)) {
 		progress({ phase: "progress", inset });
 		await frame();
 		closing.push(actionTop());
 	}
-	for (let index = 1; index < closing.length; index++)
+
+	for (let index = 1; index < closing.length; index++) {
 		expect(closing[index]).toBeGreaterThanOrEqual(
 			(closing[index - 1] ?? 0) - 0.5,
 		);
+	}
+
 	commit(0);
 	await settle();
 	expect(gate().getBoundingClientRect().height).toBe(fullHeight);
@@ -301,11 +378,14 @@ it("removes the keyboard inset when the gate unmounts", async () => {
 	await mountGate();
 	commit(KEYBOARD);
 	await settle();
+
 	expect(document.documentElement.style.getPropertyValue(SHELL_INSET_VAR)).toBe(
 		`${KEYBOARD}px`,
 	);
+
 	dispose?.();
 	dispose = undefined;
+
 	expect(document.documentElement.style.getPropertyValue(SHELL_INSET_VAR)).toBe(
 		"",
 	);

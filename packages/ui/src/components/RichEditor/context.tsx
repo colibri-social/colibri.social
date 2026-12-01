@@ -6,10 +6,14 @@ const RichEditorContext = createContext<RichEditorSources>({});
 export const RichEditorProvider = (props: {
 	sources: RichEditorSources;
 	children: JSX.Element;
-}) => (
-	<RichEditorContext.Provider value={props.sources}>
-		{props.children}
-	</RichEditorContext.Provider>
-);
+}) => {
+	return (
+		<RichEditorContext.Provider value={props.sources}>
+			{props.children}
+		</RichEditorContext.Provider>
+	);
+};
 
-export const useRichEditorSources = () => useContext(RichEditorContext);
+export const useRichEditorSources = () => {
+	return useContext(RichEditorContext);
+};

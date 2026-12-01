@@ -67,7 +67,9 @@ export type InviteTableProps = {
 const createNow = (fixed: () => Date | undefined): Accessor<Date> => {
 	const [tick, setTick] = createSignal(new Date());
 	const timer = setInterval(() => setTick(new Date()), 60_000);
+
 	onCleanup(() => clearInterval(timer));
+
 	return () => fixed() ?? tick();
 };
 
@@ -77,23 +79,30 @@ const createInviteTable = (props: InviteTableProps) => {
 	const now = createNow(() => props.now);
 	const [copiedCode, setCopiedCode] = createSignal<string>();
 	const [announcement, setAnnouncement] = createSignal("");
+
 	const [pendingDelete, setPendingDelete] = createSignal<{
 		invite: InviteSummary;
 		index: number;
 	}>();
+
 	const [deleting, setDeleting] = createSignal(false);
 	const [deleteError, setDeleteError] = createSignal<string>();
 	const [creating, setCreating] = createSignal(false);
 	const [createOpen, setCreateOpen] = createSignal(false);
 	const [createError, setCreateError] = createSignal<string>();
+
 	const [settings, setSettings] = createSignal<InviteSettingsValue>(
 		DEFAULT_INVITE_SETTINGS,
 	);
+
 	let root: HTMLElement | undefined;
+
 	let closing:
 		| { invite: InviteSummary; index: number; deleted: boolean }
 		| undefined;
+
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(timer));
 
 	const announce = (message: string) => {
@@ -101,13 +110,17 @@ const createInviteTable = (props: InviteTableProps) => {
 		queueMicrotask(() => setAnnouncement(message));
 	};
 
-	const stateOf = (invite: InviteSummary) => inviteState(invite, now());
+	const stateOf = (invite: InviteSummary) => {
+		return inviteState(invite, now());
+	};
 
 	const copy = async (invite: InviteSummary, anchor?: HTMLElement) => {
 		if (!(await copyText(invite.url, anchor))) {
 			announce("The invite link couldn't be copied");
+
 			return;
 		}
+
 		clearTimeout(timer);
 		setCopiedCode(invite.code);
 		timer = setTimeout(() => setCopiedCode(undefined), COPIED_MS);
@@ -118,8 +131,10 @@ const createInviteTable = (props: InviteTableProps) => {
 	const share = async (invite: InviteSummary, anchor?: HTMLElement) => {
 		if (props.onShare) {
 			props.onShare(invite);
+
 			return;
 		}
+
 		const result = await shareOrCopy(
 			{
 				title: props.spaceName ? `Join ${props.spaceName} on Colibri` : "",
@@ -127,16 +142,20 @@ const createInviteTable = (props: InviteTableProps) => {
 			},
 			anchor,
 		);
+
 		if (result === "copied") announce("Invite link copied");
 		if (result === "failed") announce("The invite link couldn't be shared");
 	};
 
-	const indexOf = (invite: InviteSummary) =>
-		props.invites.findIndex((entry) => entry.code === invite.code);
+	const indexOf = (invite: InviteSummary) => {
+		return props.invites.findIndex((entry) => entry.code === invite.code);
+	};
 
 	const closeDelete = (deleted: boolean) => {
 		const pending = pendingDelete();
+
 		if (pending) closing = { ...pending, deleted };
+
 		setPendingDelete(undefined);
 	};
 
@@ -148,9 +167,12 @@ const createInviteTable = (props: InviteTableProps) => {
 
 	const confirmDelete = async () => {
 		const pending = pendingDelete();
+
 		if (!pending || deleting() || !props.onDelete) return;
+
 		setDeleting(true);
 		setDeleteError(undefined);
+
 		try {
 			await props.onDelete(pending.invite);
 			closeDelete(true);
@@ -164,8 +186,10 @@ const createInviteTable = (props: InviteTableProps) => {
 
 	const create = async () => {
 		if (creating() || !props.onCreate) return;
+
 		setCreating(true);
 		setCreateError(undefined);
+
 		try {
 			await props.onCreate(inviteRequestFrom(settings()));
 			setCreateOpen(false);
@@ -182,6 +206,7 @@ const createInviteTable = (props: InviteTableProps) => {
 		anchor: () => HTMLElement | undefined,
 	): DropdownMenuEntry[] => {
 		const active = stateOf(invite) === "active";
+
 		return inviteMenuEntries({
 			onCopyLink: active ? () => void copy(invite, anchor()) : undefined,
 			onShare: active ? () => void share(invite, anchor()) : undefined,
@@ -189,29 +214,40 @@ const createInviteTable = (props: InviteTableProps) => {
 		});
 	};
 
-	const hasActions = (invite: InviteSummary) =>
-		stateOf(invite) === "active" || !!props.onDelete;
+	const hasActions = (invite: InviteSummary) => {
+		return stateOf(invite) === "active" || !!props.onDelete;
+	};
 
 	const focusAfterDelete = (event: Event) => {
 		const closed = closing;
+
 		closing = undefined;
+
 		if (!root || !closed) return;
+
 		if (!closed.deleted) {
 			const menu = root.querySelector<HTMLElement>(
 				`[data-invite-menu="${CSS.escape(closed.invite.code)}"]`,
 			);
+
 			if (!menu) return;
+
 			event.preventDefault();
 			menu.focus();
+
 			return;
 		}
+
 		const rows = [...root.querySelectorAll<HTMLElement>("[data-table-row]")];
 		const row = rows[Math.min(Math.max(closed.index, 0), rows.length - 1)];
+
 		const target =
 			row?.querySelector<HTMLElement>("[data-invite-focus]") ??
 			row?.querySelector<HTMLElement>("[data-invite-menu]") ??
 			root.querySelector<HTMLElement>("[data-invite-create]");
+
 		if (!target) return;
+
 		event.preventDefault();
 		target.focus();
 	};
@@ -254,32 +290,40 @@ const createInviteTable = (props: InviteTableProps) => {
 	};
 };
 
-const CopyGlyph = (props: { copied: boolean }) => (
-	<span class="inline-grid place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1">
-		<CopyIcon
-			aria-hidden="true"
-			class={cx(
-				"transition-[opacity,scale,filter] duration-[calc(200ms*var(--motion-scale))] ease-(--ease-out-quick) motion-reduce:transition-none reduced-motion:transition-none",
-				props.copied && "scale-25 opacity-0 blur-[4px]",
-			)}
-		/>
-		<CheckIcon
-			aria-hidden="true"
-			class={cx(
-				"transition-[opacity,scale,filter] duration-[calc(200ms*var(--motion-scale))] ease-(--ease-out-quick) motion-reduce:transition-none reduced-motion:transition-none",
-				!props.copied && "scale-25 opacity-0 blur-[4px]",
-			)}
-		/>
-	</span>
-);
+const CopyGlyph = (props: { copied: boolean }) => {
+	return (
+		<span class="inline-grid place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1">
+			<CopyIcon
+				aria-hidden="true"
+				class={cx(
+					"transition-[opacity,scale,filter] duration-[calc(200ms*var(--motion-scale))] ease-(--ease-out-quick) motion-reduce:transition-none reduced-motion:transition-none",
+					props.copied && "scale-25 opacity-0 blur-[4px]",
+				)}
+			/>
+			<CheckIcon
+				aria-hidden="true"
+				class={cx(
+					"transition-[opacity,scale,filter] duration-[calc(200ms*var(--motion-scale))] ease-(--ease-out-quick) motion-reduce:transition-none reduced-motion:transition-none",
+					!props.copied && "scale-25 opacity-0 blur-[4px]",
+				)}
+			/>
+		</span>
+	);
+};
 
 const CopyInviteButton = (props: {
 	controller: InviteTableController;
 	invite: InviteSummary;
 	class?: string;
 }) => {
-	const copied = () => props.controller.copiedCode() === props.invite.code;
-	const active = () => props.controller.stateOf(props.invite) === "active";
+	const copied = () => {
+		return props.controller.copiedCode() === props.invite.code;
+	};
+
+	const active = () => {
+		return props.controller.stateOf(props.invite) === "active";
+	};
+
 	return (
 		<Show when={active()}>
 			<IconButton
@@ -308,6 +352,7 @@ const InviteMenuButton = (props: {
 	class?: string;
 }) => {
 	let anchor: HTMLElement | undefined;
+
 	return (
 		<Show when={props.controller.hasActions(props.invite)}>
 			<DropdownMenu
@@ -337,7 +382,10 @@ const ExpiryText = (props: {
 	class?: string;
 	prefix?: boolean;
 }) => {
-	const label = () => inviteExpiryLabel(props.invite, props.now, props.prefix);
+	const label = () => {
+		return inviteExpiryLabel(props.invite, props.now, props.prefix);
+	};
+
 	return (
 		<Show
 			when={props.invite.expiresAt}
@@ -359,66 +407,76 @@ const ExpiryText = (props: {
 	);
 };
 
-const UsesText = (props: { invite: InviteSummary; class?: string }) => (
-	<span class={cx("tabular-nums", props.class)}>
-		<span class="sr-only">{describeInviteUses(props.invite)}</span>
-		<span aria-hidden="true">{formatInviteUses(props.invite)}</span>
-	</span>
-);
+const UsesText = (props: { invite: InviteSummary; class?: string }) => {
+	return (
+		<span class={cx("tabular-nums", props.class)}>
+			<span class="sr-only">{describeInviteUses(props.invite)}</span>
+			<span aria-hidden="true">{formatInviteUses(props.invite)}</span>
+		</span>
+	);
+};
 
-const UsesMeter = (props: { invite: InviteSummary; class?: string }) => (
-	<Show when={props.invite.maxUses !== undefined}>
-		<span
-			aria-hidden="true"
-			data-uses-meter=""
-			class={cx(
-				"relative block h-1 overflow-hidden rounded-full bg-secondary-highlight",
-				props.class,
-			)}
-		>
+const UsesMeter = (props: { invite: InviteSummary; class?: string }) => {
+	return (
+		<Show when={props.invite.maxUses !== undefined}>
 			<span
-				class="absolute inset-y-0 left-0 rounded-full bg-primary-fill"
-				style={{ width: `${inviteUsesRatio(props.invite) * 100}%` }}
-			/>
-		</span>
-	</Show>
-);
-
-const ErrorNote = (props: { children: JSX.Element }) => (
-	<div
-		role="alert"
-		class="flex items-start gap-2 rounded-control bg-destructive/10 px-3 py-2 text-sm text-destructive"
-	>
-		<DangerCircleIcon class="mt-px size-4 shrink-0" aria-hidden="true" />
-		<span class="min-w-0 flex-1 text-pretty">{props.children}</span>
-	</div>
-);
-
-const EmptyState = (props: { controller: InviteTableController }) => (
-	<div
-		data-invite-empty=""
-		class="flex flex-col items-center gap-2 rounded-control border border-dashed border-control-border px-4 py-8 text-center"
-	>
-		<span class="flex size-10 items-center justify-center rounded-full bg-secondary text-muted-foreground [&>svg]:size-5">
-			<LinkIcon aria-hidden="true" />
-		</span>
-		<p class="m-0 text-sm font-semibold text-foreground">No invite links yet</p>
-		<p class="m-0 max-w-80 text-sm leading-prose text-pretty text-muted-foreground">
-			Create a link to invite people to this Space. You choose how long it works
-			and how often it can be used.
-		</p>
-		<Show when={props.controller.props.onCreate}>
-			<Button
-				class="mt-2"
-				icon={<AddCircleIcon />}
-				data-invite-create=""
-				onClick={() => props.controller.setCreateOpen(true)}
+				aria-hidden="true"
+				data-uses-meter=""
+				class={cx(
+					"relative block h-1 overflow-hidden rounded-full bg-secondary-highlight",
+					props.class,
+				)}
 			>
-				Create invite link
-			</Button>
+				<span
+					class="absolute inset-y-0 left-0 rounded-full bg-primary-fill"
+					style={{ width: `${inviteUsesRatio(props.invite) * 100}%` }}
+				/>
+			</span>
 		</Show>
-	</div>
-);
+	);
+};
+
+const ErrorNote = (props: { children: JSX.Element }) => {
+	return (
+		<div
+			role="alert"
+			class="flex items-start gap-2 rounded-control bg-destructive/10 px-3 py-2 text-sm text-destructive"
+		>
+			<DangerCircleIcon class="mt-px size-4 shrink-0" aria-hidden="true" />
+			<span class="min-w-0 flex-1 text-pretty">{props.children}</span>
+		</div>
+	);
+};
+
+const EmptyState = (props: { controller: InviteTableController }) => {
+	return (
+		<div
+			data-invite-empty=""
+			class="flex flex-col items-center gap-2 rounded-control border border-dashed border-control-border px-4 py-8 text-center"
+		>
+			<span class="flex size-10 items-center justify-center rounded-full bg-secondary text-muted-foreground [&>svg]:size-5">
+				<LinkIcon aria-hidden="true" />
+			</span>
+			<p class="m-0 text-sm font-semibold text-foreground">
+				No invite links yet
+			</p>
+			<p class="m-0 max-w-80 text-sm leading-prose text-pretty text-muted-foreground">
+				Create a link to invite people to this Space. You choose how long it
+				works and how often it can be used.
+			</p>
+			<Show when={props.controller.props.onCreate}>
+				<Button
+					class="mt-2"
+					icon={<AddCircleIcon />}
+					data-invite-create=""
+					onClick={() => props.controller.setCreateOpen(true)}
+				>
+					Create invite link
+				</Button>
+			</Show>
+		</div>
+	);
+};
 
 const InviteTableFrame = (props: {
 	controller: InviteTableController;
@@ -426,7 +484,11 @@ const InviteTableFrame = (props: {
 	class?: string;
 }) => {
 	const c = props.controller;
-	const empty = () => !c.props.loading && c.props.invites.length === 0;
+
+	const empty = () => {
+		return !c.props.loading && c.props.invites.length === 0;
+	};
+
 	const pending = createExitHold(
 		() => c.pendingDelete(),
 		() => !!c.pendingDelete(),
@@ -545,6 +607,7 @@ const InviteTableFrame = (props: {
 
 export const InviteTable = (props: InviteTableProps) => {
 	const c = createInviteTable(props);
+
 	const columns: TableColumn<InviteSummary>[] = [
 		{
 			id: "code",

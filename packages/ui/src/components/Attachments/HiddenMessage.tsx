@@ -21,15 +21,21 @@ export type HiddenMessageProps = {
 	class?: string;
 };
 
-const ReasonIcon = (props: { reason: HiddenReason }) => (
-	<Show when={props.reason === "blocked"} fallback={<ShieldWarningIcon />}>
-		<UserBlockIcon />
-	</Show>
-);
+const ReasonIcon = (props: { reason: HiddenReason }) => {
+	return (
+		<Show when={props.reason === "blocked"} fallback={<ShieldWarningIcon />}>
+			<UserBlockIcon />
+		</Show>
+	);
+};
 
 export const HiddenMessage = (props: HiddenMessageProps) => {
 	const [internal, setInternal] = createSignal(props.defaultShown ?? false);
-	const shown = () => props.shown ?? internal();
+
+	const shown = () => {
+		return props.shown ?? internal();
+	};
+
 	const setShown = (next: boolean) => {
 		setInternal(next);
 		props.onShownChange?.(next);

@@ -30,6 +30,7 @@ const meta = {
 } satisfies Meta<typeof Drawer>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 type DrawerAction = { icon: JSX.Element; label: string };
@@ -50,24 +51,26 @@ const manageActions: DrawerAction[] = [
 const CHANNEL_AT_URI =
 	"at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/social.colibri.beta.channel/3lawesome";
 
-const ActionGroup = (props: { actions: DrawerAction[] }) => (
-	<div class="flex flex-col overflow-hidden rounded-control-lg bg-secondary">
-		<For each={props.actions}>
-			{(action, index) => (
-				<>
-					{index() > 0 && <div class="h-px bg-border" />}
-					<button
-						type="button"
-						class="flex h-10 items-center gap-2 px-3 text-left text-sm font-semibold active:bg-secondary-highlight [&>svg]:size-6"
-					>
-						{action.icon}
-						{action.label}
-					</button>
-				</>
-			)}
-		</For>
-	</div>
-);
+const ActionGroup = (props: { actions: DrawerAction[] }) => {
+	return (
+		<div class="flex flex-col overflow-hidden rounded-control-lg bg-secondary">
+			<For each={props.actions}>
+				{(action, index) => (
+					<>
+						{index() > 0 && <div class="h-px bg-border" />}
+						<button
+							type="button"
+							class="flex h-10 items-center gap-2 px-3 text-left text-sm font-semibold active:bg-secondary-highlight [&>svg]:size-6"
+						>
+							{action.icon}
+							{action.label}
+						</button>
+					</>
+				)}
+			</For>
+		</div>
+	);
+};
 
 export const ContextMenu: Story = {
 	render: () => (
@@ -91,8 +94,11 @@ export const ContextMenu: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Open channel menu" }),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await expect(within(dialog).getByText("Awesome Channel")).toBeVisible();
+
 		await expect(
 			within(dialog)
 				.getAllByRole("button")
@@ -108,16 +114,21 @@ export const ContextMenu: Story = {
 			"Edit channel",
 			"Delete channel",
 		]);
+
 		await expect(
 			within(dialog).getByRole("button", { name: "Copy AT-URI" }),
 		).toBeVisible();
+
 		await expect(
 			within(dialog).getByRole("link", { name: "Show on PDSls" }),
 		).toHaveAttribute("href", `https://pdsls.dev/${CHANNEL_AT_URI}`);
+
 		await waitFor(() =>
 			expect(dialog).toContainElement(document.activeElement as HTMLElement),
 		);
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(
 			() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 			{ timeout: 2000 },
@@ -158,6 +169,7 @@ export const InitiallyOpen: Story = {
 
 const QuickCloseDemo = () => {
 	const [open, setOpen] = createSignal(false);
+
 	return (
 		<>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -174,15 +186,17 @@ const QuickCloseDemo = () => {
 	);
 };
 
-const closeDuringOpening =
-	(delay: number): Story["play"] =>
-	async ({ canvasElement }) => {
+const closeDuringOpening = (delay: number): Story["play"] => {
+	return async ({ canvasElement }) => {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Open quick close" }),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await new Promise((resolve) => setTimeout(resolve, delay));
 		within(dialog).getByRole("button", { name: "Close now" }).click();
+
 		await waitFor(
 			() =>
 				expect(
@@ -191,6 +205,7 @@ const closeDuringOpening =
 			{ timeout: 4000 },
 		);
 	};
+};
 
 export const CloseDuringOpening: Story = {
 	render: () => <QuickCloseDemo />,
@@ -203,10 +218,13 @@ export const ClosesWithoutTransitionEnd: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Open quick close" }),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await new Promise((resolve) => setTimeout(resolve, 900));
 		dialog.style.transitionProperty = "none";
 		within(dialog).getByRole("button", { name: "Close now" }).click();
+
 		await waitFor(
 			() =>
 				expect(
@@ -229,6 +247,7 @@ export const CloseMidTransition: Story = {
 
 const GrowingSheet = () => {
 	const [expanded, setExpanded] = createSignal(false);
+
 	return (
 		<Drawer>
 			<DrawerTrigger as={Button} variant="secondary">
@@ -259,34 +278,47 @@ export const AnimatesHeight: Story = {
 	render: () => <GrowingSheet />,
 	play: async ({ canvasElement }) => {
 		const opening = recordHeightTransitions();
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Open growing sheet" }),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await new Promise((resolve) => setTimeout(resolve, 700));
 		opening.stop();
 		await expect(opening.count()).toBe(0);
+
 		await waitFor(
 			() => expect(dialog).not.toHaveAttribute("data-transitioning"),
 			{ timeout: 3000 },
 		);
+
 		const before = dialog.offsetHeight;
+
 		await withSlowMotion(async () => {
 			const sampling = sampleHeights(dialog, 700);
+
 			await userEvent.click(
 				within(dialog).getByRole("button", { name: "Show more" }),
 			);
+
 			const samples = await sampling;
+
 			await waitFor(() => expect(dialog.style.height).toBe(""), {
 				timeout: 4000,
 			});
+
 			const after = dialog.offsetHeight;
+
 			await expect(after).toBeGreaterThan(before + 150);
 			await expect(hasIntermediate(samples, before, after)).toBe(true);
 		});
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Show less" }),
 		);
+
 		await waitFor(
 			() => {
 				expect(dialog.style.height).toBe("");
@@ -327,28 +359,41 @@ export const HeaderInsets: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const inset = async (name: string, probe: string) => {
 			await userEvent.click(canvas.getByRole("button", { name }));
+
 			const dialog = await screen.findByRole("dialog", { name });
+
 			await waitFor(() => expect(dialog).toBeVisible());
+
 			const box = dialog.getBoundingClientRect();
+
 			const inner = (
 				dialog.querySelector(`[data-probe="${probe}"]`) as HTMLElement
 			).getBoundingClientRect();
+
 			const result = {
 				left: Math.round(inner.left - box.left),
 				top: Math.round(inner.top - box.top),
 			};
+
 			await userEvent.keyboard("{Escape}");
+
 			await waitFor(() =>
 				expect(screen.queryByRole("dialog", { name })).toBeNull(),
 			);
+
 			return result;
 		};
+
 		const padded = await inset("Padded header", "padded");
+
 		await expect(padded.left).toBe(16);
 		await expect(padded.top).toBeGreaterThanOrEqual(24);
+
 		const bleed = await inset("Bleed header", "bleed");
+
 		await expect(bleed.left).toBe(0);
 	},
 };
@@ -356,6 +401,7 @@ export const HeaderInsets: Story = {
 const HandoffDemo = () => {
 	const [first, setFirst] = createSignal(false);
 	const [second, setSecond] = createSignal(false);
+
 	return (
 		<div class="p-4">
 			<Button variant="secondary" onClick={() => setFirst(true)}>
@@ -386,18 +432,25 @@ export const HandoffToAnotherDrawer: Story = {
 	render: () => <HandoffDemo />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
+
 		const first = await screen.findByRole("dialog", { name: "First drawer" });
+
 		await waitFor(() => expect(first).toBeVisible());
 		await new Promise((resolve) => setTimeout(resolve, 300));
+
 		await userEvent.click(
 			within(first).getByRole("button", { name: "Open second" }),
 		);
+
 		await screen.findByRole("dialog", { name: "Second drawer" });
 		await new Promise((resolve) => setTimeout(resolve, 1200));
+
 		await expect(
 			screen.getByRole("dialog", { name: "Second drawer" }),
 		).toBeVisible();
+
 		await expect(
 			screen.queryByRole("dialog", { name: "First drawer" }),
 		).toBeNull();
@@ -407,6 +460,7 @@ export const HandoffToAnotherDrawer: Story = {
 const UnsavedDrawer = () => {
 	const [open, setOpen] = createSignal(false);
 	const [nickname, setNickname] = createSignal("");
+
 	return (
 		<>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -433,14 +487,17 @@ const UnsavedDrawer = () => {
 	);
 };
 
-const drawerContent = () =>
-	document.querySelector<HTMLElement>("[data-corvu-drawer-content]");
+const drawerContent = () => {
+	return document.querySelector<HTMLElement>("[data-corvu-drawer-content]");
+};
 
-const discardDialog = () =>
-	screen.queryByRole("dialog", { name: "Discard changes?" });
+const discardDialog = () => {
+	return screen.queryByRole("dialog", { name: "Discard changes?" });
+};
 
 const SwappingDrawer = () => {
 	const [renaming, setRenaming] = createSignal(false);
+
 	return (
 		<Drawer initialFocus="content">
 			<DrawerTrigger as={Button} variant="secondary">
@@ -462,8 +519,9 @@ const SwappingDrawer = () => {
 	);
 };
 
-const nextFrame = () =>
-	new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const nextFrame = () => {
+	return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+};
 
 export const ViewSwapKeepsMovedFocus: Story = {
 	render: () => <SwappingDrawer />,
@@ -471,20 +529,28 @@ export const ViewSwapKeepsMovedFocus: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Open options" }),
 		);
+
 		const dialog = await screen.findByRole("dialog", { name: "Emoji options" });
+
 		await waitFor(() => expect(document.activeElement).toBe(dialog), {
 			timeout: 3000,
 		});
+
 		const rename = within(dialog).getByRole("button", { name: "Rename" });
+
 		rename.focus();
 		rename.click();
 		await expect(document.activeElement).toBe(document.body);
 		await nextFrame();
 		await nextFrame();
 		await nextFrame();
+
 		const field = within(dialog).getByRole("textbox", { name: "New name" });
+
 		field.focus();
+
 		for (let frame = 0; frame < 4; frame++) await nextFrame();
+
 		await expect(document.activeElement).toBe(field);
 	},
 };
@@ -495,20 +561,29 @@ export const RepromptsDuringPromptClose: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Edit nickname" }),
 		);
+
 		const field = await screen.findByRole("textbox", { name: "Nickname" });
+
 		await userEvent.type(field, "Wren");
 		await userEvent.keyboard("{Escape}");
+
 		const first = await findSettledDrawer("Discard changes?");
+
 		await userEvent.click(
 			within(first).getByRole("button", { name: "Cancel" }),
 		);
+
 		await expect(first).toHaveAttribute("data-closing");
 		await userEvent.keyboard("{Escape}");
+
 		const second = await findSettledDrawer("Discard changes?");
+
 		await userEvent.click(
 			within(second).getByRole("button", { name: "Discard changes" }),
 		);
+
 		await waitFor(() => expect(drawerContent()).toBeNull(), { timeout: 3000 });
+
 		await waitFor(() =>
 			expect(document.body.style.pointerEvents).not.toBe("none"),
 		);
@@ -521,54 +596,74 @@ export const GuardsUnsavedChanges: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Edit nickname" }),
 		);
+
 		const field = await screen.findByRole("textbox", { name: "Nickname" });
+
 		await userEvent.type(field, "Wren");
 		await userEvent.keyboard("{Escape}");
+
 		const prompt = await screen.findByRole("dialog", {
 			name: "Discard changes?",
 		});
+
 		await expect(prompt).toHaveTextContent("Your nickname won't be saved.");
 		await expectNoLayoutIssues(prompt);
 		await expect(drawerContent()).not.toBeNull();
+
 		await userEvent.click(
 			within(prompt).getByRole("button", { name: "Cancel" }),
 		);
+
 		await waitFor(() => expect(discardDialog()).toBeNull());
 		await expect(field).toHaveValue("Wren");
 
 		const content = drawerContent() as HTMLElement;
+
 		await waitFor(
 			async () => {
 				const before = content.getBoundingClientRect().top;
+
 				await new Promise((resolve) => setTimeout(resolve, 120));
 				expect(content.getBoundingClientRect().top).toBe(before);
 			},
 			{ timeout: 3000 },
 		);
+
 		const box = content.getBoundingClientRect();
-		const at = (y: number) => ({
-			bubbles: true,
-			pointerId: 7,
-			pointerType: "mouse",
-			isPrimary: true,
-			clientX: box.left + box.width / 2,
-			clientY: y,
-		});
+
+		const at = (y: number) => {
+			return {
+				bubbles: true,
+				pointerId: 7,
+				pointerType: "mouse",
+				isPrimary: true,
+				clientX: box.left + box.width / 2,
+				clientY: y,
+			};
+		};
+
 		content.dispatchEvent(new PointerEvent("pointerdown", at(box.top + 8)));
+
 		for (let step = 1; step <= 10; step += 1) {
 			await new Promise((resolve) => requestAnimationFrame(resolve));
+
 			content.dispatchEvent(
 				new PointerEvent("pointermove", at(box.top + 8 + step * 60)),
 			);
 		}
+
 		content.dispatchEvent(new PointerEvent("pointerup", at(box.top + 608)));
+
 		const dragPrompt = await screen.findByRole("dialog", {
 			name: "Discard changes?",
 		});
+
 		await userEvent.click(
 			within(dragPrompt).getByRole("button", { name: "Cancel" }),
 		);
+
 		await waitFor(() => expect(discardDialog()).toBeNull());
+
 		await waitFor(
 			() =>
 				expect(
@@ -581,13 +676,17 @@ export const GuardsUnsavedChanges: Story = {
 		);
 
 		await userEvent.keyboard("{Escape}");
+
 		const last = await screen.findByRole("dialog", {
 			name: "Discard changes?",
 		});
+
 		await userEvent.click(
 			within(last).getByRole("button", { name: "Discard changes" }),
 		);
+
 		await waitFor(() => expect(drawerContent()).toBeNull(), { timeout: 4000 });
+
 		await waitFor(() =>
 			expect(document.body.style.pointerEvents).not.toBe("none"),
 		);
@@ -596,30 +695,39 @@ export const GuardsUnsavedChanges: Story = {
 
 const KEYBOARD = 300;
 
-const liftedDrawer = () =>
-	document.querySelector<HTMLElement>(
+const liftedDrawer = () => {
+	return document.querySelector<HTMLElement>(
 		"[data-corvu-drawer-content][data-keyboard-lift]",
 	) as HTMLElement;
+};
 
 const expectFitsAboveKeyboard = async () => {
 	const content = liftedDrawer();
+
 	const overlayTop =
 		Number.parseFloat(
 			getComputedStyle(document.documentElement).getPropertyValue(
 				"--overlay-top",
 			),
 		) || 0;
+
 	await waitFor(() => {
 		const box = content.getBoundingClientRect();
+
 		expect(
 			Math.abs(box.bottom - (window.innerHeight - KEYBOARD)),
 		).toBeLessThanOrEqual(1);
+
 		expect(box.top).toBeGreaterThanOrEqual(overlayTop - 1);
 	});
+
 	const field = content.querySelector("input") as HTMLInputElement;
+
 	field.scrollIntoView({ block: "nearest" });
+
 	await waitFor(() => {
 		const box = field.getBoundingClientRect();
+
 		expect(box.bottom).toBeLessThanOrEqual(window.innerHeight - KEYBOARD + 1);
 		expect(box.top).toBeGreaterThanOrEqual(content.getBoundingClientRect().top);
 	});
@@ -627,20 +735,27 @@ const expectFitsAboveKeyboard = async () => {
 
 const keyboardLiftPlay: Story["play"] = async () => {
 	await waitFor(() => expect(liftedDrawer()).toBeTruthy());
+
 	const content = liftedDrawer();
+
 	await new Promise((resolve) => setTimeout(resolve, 700));
+
 	const rest = content.getBoundingClientRect().bottom;
+
 	content.style.translate = "0 -120px";
+
 	await waitFor(() =>
 		expect(Math.round(content.getBoundingClientRect().bottom)).toBe(
 			Math.round(rest - 120),
 		),
 	);
+
 	content.style.translate = "";
 	content.style.setProperty("--keyboard-lift", `${KEYBOARD}px`);
 	await expectFitsAboveKeyboard();
 	await expectNoLayoutIssues(content);
 	content.style.removeProperty("--keyboard-lift");
+
 	await waitFor(() =>
 		expect(Math.round(content.getBoundingClientRect().bottom)).toBe(
 			Math.round(rest),
@@ -685,12 +800,14 @@ const touchTap = (element: HTMLElement) => {
 			isPrimary: true,
 		}),
 	);
+
 	element.click();
 };
 
 const ComposerWithSheet = (props: { keepKeyboard?: boolean }) => {
 	const [open, setOpen] = createSignal(false);
 	const [search, setSearch] = createSignal<HTMLInputElement>();
+
 	return (
 		<div class="flex flex-col gap-3 p-4">
 			<TextField label="Message" placeholder="Message #general" />
@@ -718,6 +835,7 @@ const ComposerWithSheet = (props: { keepKeyboard?: boolean }) => {
 
 const trackComposerBlur = (field: HTMLElement) => {
 	const record: { blurredTo?: EventTarget | null } = {};
+
 	field.addEventListener(
 		"focusout",
 		(event) => {
@@ -725,6 +843,7 @@ const trackComposerBlur = (field: HTMLElement) => {
 		},
 		{ once: true },
 	);
+
 	return record;
 };
 
@@ -733,17 +852,24 @@ export const DismissesKeyboard: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const field = canvas.getByRole("textbox", { name: "Message" });
+
 		field.focus();
 		await expect(document.activeElement).toBe(field);
+
 		const blur = trackComposerBlur(field);
+
 		touchTap(canvas.getByRole("button", { name: "Open sheet" }));
 		await expect(document.activeElement).not.toBe(field);
 		await expect(blur.blurredTo).toBeNull();
+
 		const drawer = await findSettledDrawer("Pick an emoji");
+
 		await expectNoLayoutIssues(drawer);
+
 		const search = within(drawer).getByRole("textbox", {
 			name: "Search emoji",
 		});
+
 		search.focus();
 		await expect(document.activeElement).toBe(search);
 	},
@@ -754,18 +880,26 @@ export const KeepsKeyboard: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const field = canvas.getByRole("textbox", { name: "Message" });
+
 		field.focus();
+
 		const blur = trackComposerBlur(field);
+
 		touchTap(canvas.getByRole("button", { name: "Open sheet" }));
 		await expect(document.activeElement).toBe(field);
+
 		const drawer = await findSettledDrawer("Pick an emoji");
+
 		await expectNoLayoutIssues(drawer);
+
 		const search = within(drawer).getByRole("textbox", {
 			name: "Search emoji",
 		});
+
 		await waitFor(() => expect(document.activeElement).toBe(search), {
 			timeout: 3000,
 		});
+
 		await expect(blur.blurredTo).toBe(search);
 	},
 };

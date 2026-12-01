@@ -20,20 +20,24 @@ afterEach(() => {
 	clearAccountSearchCache();
 });
 
-const location = (host: string, port = "") => ({
-	hostname: host.split(":")[0] ?? host,
-	host,
-	port,
-});
+const location = (host: string, port = "") => {
+	return {
+		hostname: host.split(":")[0] ?? host,
+		host,
+		port,
+	};
+};
 
 describe("appview", () => {
 	it("derives the service reference and hosts", () => {
 		expect(appViewServiceRef("https://api.colibri.social")).toBe(
 			"did:web:api.colibri.social#colibri_appview",
 		);
+
 		expect(appViewHost("ws", "https://api.colibri.social")).toBe(
 			"wss://api.colibri.social",
 		);
+
 		expect(appViewHost("ws", "http://127.0.0.1:3000")).toBe(
 			"ws://127.0.0.1:3000",
 		);
@@ -49,6 +53,7 @@ describe("client id", () => {
 				appView: "https://api.colibri.social",
 			}),
 		).toBe(`${NATIVE_CLIENT_ORIGIN}/oauth-client-metadata-native.json`);
+
 		expect(
 			makeClientId({
 				native: true,
@@ -68,10 +73,13 @@ describe("client id", () => {
 				appView: "https://api.colibri.social",
 			}),
 		);
+
 		expect(id.origin).toBe("http://localhost");
+
 		expect(id.searchParams.get("redirect_uri")).toBe(
 			"http://127.0.0.1:5173/app/login",
 		);
+
 		expect(id.searchParams.get("scope")).toContain(
 			"aud=did:web:api.colibri.social#colibri_appview",
 		);
@@ -93,15 +101,18 @@ describe("callback params", () => {
 		expect(
 			callbackParamsFrom({ hash: "#state=s&code=c", search: "" })?.get("code"),
 		).toBe("c");
+
 		expect(
 			callbackParamsFrom({
 				hash: "",
 				search: "?state=s&error=access_denied",
 			})?.get("error"),
 		).toBe("access_denied");
+
 		expect(
 			callbackParamsFrom({ hash: "#members", search: "" }),
 		).toBeUndefined();
+
 		expect(callbackParamsFrom({ hash: "", search: "?code=c" })).toBeUndefined();
 	});
 
@@ -111,9 +122,11 @@ describe("callback params", () => {
 				"social.colibri:/oauth/callback?state=s&code=c",
 			)?.get("state"),
 		).toBe("s");
+
 		expect(
 			nativeCallbackParams("social.colibri:/app/invite/abc"),
 		).toBeUndefined();
+
 		expect(nativeCallbackParams("not a url")).toBeUndefined();
 	});
 });
@@ -127,12 +140,16 @@ describe("handle resolution", () => {
 			if (input.includes("com.atproto.identity.resolveHandle")) {
 				return routes.appView?.() ?? new Response("", { status: 500 });
 			}
+
 			if (input.includes("/.well-known/atproto-did")) {
 				return routes.wellKnown?.() ?? new Response("", { status: 404 });
 			}
+
 			return new Response("", { status: 404 });
 		});
+
 		vi.stubGlobal("fetch", fetchMock);
+
 		return fetchMock;
 	};
 
@@ -141,6 +158,7 @@ describe("handle resolution", () => {
 			appView: () => Response.json({ did: "did:plc:appview" }),
 			wellKnown: () => new Response("did:plc:wellknown"),
 		});
+
 		expect(await resolveHandleToDid("@Alice.Example ")).toBe("did:plc:appview");
 	});
 
@@ -150,10 +168,13 @@ describe("handle resolution", () => {
 				Response.json({ error: "InvalidRequest" }, { status: 400 }),
 			wellKnown: () => new Response("did:plc:ewvi7nxzyoun6zhxrhs64oiz\n"),
 		});
+
 		expect(await handleResolver.resolve("alice.example", {})).toBe(
 			"did:plc:ewvi7nxzyoun6zhxrhs64oiz",
 		);
+
 		const urls = fetchMock.mock.calls.map(([url]) => url);
+
 		expect(urls).toContain("https://alice.example/.well-known/atproto-did");
 	});
 
@@ -162,6 +183,7 @@ describe("handle resolution", () => {
 			appView: () =>
 				Response.json({ error: "InvalidRequest" }, { status: 400 }),
 		});
+
 		await expect(resolveHandleToDid("nobody.example")).rejects.toMatchObject({
 			code: "HandleNotFound",
 		});
@@ -169,6 +191,7 @@ describe("handle resolution", () => {
 
 	it("passes a DID through untouched", async () => {
 		const fetchMock = stub({});
+
 		expect(await resolveHandleToDid("did:plc:abc")).toBe("did:plc:abc");
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
@@ -182,6 +205,7 @@ describe("handle resolution", () => {
 				}),
 			),
 		);
+
 		expect(await searchAccounts("a")).toEqual([
 			{
 				did: "did:plc:a",
@@ -190,13 +214,16 @@ describe("handle resolution", () => {
 				avatar: undefined,
 			},
 		]);
+
 		clearAccountSearchCache();
+
 		vi.stubGlobal(
 			"fetch",
 			vi.fn(async () => {
 				throw new TypeError("offline");
 			}),
 		);
+
 		expect(await searchAccounts("a")).toEqual([]);
 		expect(await searchAccounts("  ")).toEqual([]);
 	});
@@ -205,14 +232,18 @@ describe("handle resolution", () => {
 describe("oauth fetch", () => {
 	it("retries a failed read once, then reports the host as unreachable", async () => {
 		vi.useFakeTimers();
+
 		const base = vi.fn(async () => {
 			throw new TypeError("Failed to fetch");
 		});
+
 		const pending = createOAuthFetch(base)("https://pds.example/.well-known/x");
+
 		const result = expect(pending).rejects.toMatchObject({
 			code: "Unreachable",
 			context: { host: "pds.example" },
 		});
+
 		await vi.runAllTimersAsync();
 		await result;
 		expect(base).toHaveBeenCalledTimes(2);
@@ -222,29 +253,35 @@ describe("oauth fetch", () => {
 		const base = vi.fn(async () => {
 			throw new TypeError("Failed to fetch");
 		});
+
 		await expect(
 			createOAuthFetch(base)("https://pds.example/oauth/token", {
 				method: "POST",
 				body: "x",
 			}),
 		).rejects.toMatchObject({ code: "Unreachable" });
+
 		expect(base).toHaveBeenCalledTimes(1);
 	});
 
-	const slowBase = () =>
-		vi.fn(
+	const slowBase = () => {
+		return vi.fn(
 			(_input: Parameters<typeof fetch>[0], init?: RequestInit) =>
 				new Promise<Response>((resolve, reject) => {
 					init?.signal?.addEventListener("abort", () =>
 						reject(init.signal?.reason),
 					);
+
 					setTimeout(() => resolve(new Response("{}")), 90_000);
 				}),
 		);
+	};
 
 	it("lets a token request run past the write timeout", async () => {
 		vi.useFakeTimers();
+
 		const base = slowBase();
+
 		const pending = createOAuthFetch(base)(
 			new Request("https://pds.example/oauth/token", {
 				method: "POST",
@@ -252,20 +289,25 @@ describe("oauth fetch", () => {
 				body: "grant_type=refresh_token&refresh_token=r",
 			}),
 		);
+
 		await vi.advanceTimersByTimeAsync(90_000);
 		expect((await pending).ok).toBe(true);
 	});
 
 	it("still times out a slow write that isn't a token request", async () => {
 		vi.useFakeTimers();
+
 		const base = slowBase();
+
 		const pending = createOAuthFetch(base)("https://pds.example/xrpc/x", {
 			method: "POST",
 			body: "{}",
 		});
+
 		const result = expect(pending).rejects.toMatchObject({
 			code: "Unreachable",
 		});
+
 		await vi.advanceTimersByTimeAsync(60_000);
 		await result;
 	});
@@ -278,12 +320,14 @@ describe("client metadata", () => {
 			location: location("colibri.social"),
 			appView: "https://api.colibri.social",
 		});
+
 		expect(metadata).toMatchObject({
 			client_id: "https://colibri.social/oauth-client-metadata.json",
 			redirect_uris: ["https://colibri.social/app/login"],
 			application_type: "web",
 			dpop_bound_access_tokens: true,
 		});
+
 		expect(metadata?.scope?.split(" ")).toContain("atproto");
 	});
 
@@ -293,9 +337,11 @@ describe("client metadata", () => {
 			location: location("tauri.localhost"),
 			appView: "https://api.colibri.social",
 		});
+
 		expect(metadata?.client_id).toBe(
 			`${NATIVE_CLIENT_ORIGIN}/oauth-client-metadata-native.json`,
 		);
+
 		expect(metadata?.redirect_uris).toEqual(["social.colibri:/oauth/callback"]);
 		expect(metadata?.application_type).toBe("native");
 	});

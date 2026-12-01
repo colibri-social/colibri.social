@@ -73,21 +73,26 @@ type SpringChannel = {
 	running: boolean;
 };
 
-const createChannel = (): SpringChannel => ({
-	value: 0,
-	velocity: 0,
-	target: 0,
-	config: morphSpring,
-	running: false,
-});
+const createChannel = (): SpringChannel => {
+	return {
+		value: 0,
+		velocity: 0,
+		target: 0,
+		config: morphSpring,
+		running: false,
+	};
+};
 
 const stepChannel = (channel: SpringChannel, dt: number) => {
 	const mass = channel.config.mass ?? 1;
+
 	const force =
 		-channel.config.stiffness * (channel.value - channel.target) -
 		channel.config.damping * channel.velocity;
+
 	channel.velocity += (force / mass) * dt;
 	channel.value += channel.velocity * dt;
+
 	if (
 		Math.abs(channel.value - channel.target) < REST_DISTANCE &&
 		Math.abs(channel.velocity) < REST_VELOCITY
@@ -107,28 +112,38 @@ const retarget = (
 ) => {
 	if (!channel.running) channel.velocity = 0;
 	if (velocity !== undefined) channel.velocity = velocity;
+
 	channel.value = from;
 	channel.target = to;
 	channel.config = config;
 	channel.running = from !== to || channel.velocity !== 0;
 };
 
-const projectMomentum = (velocity: number) =>
-	((velocity / 1000) * DECELERATION) / (1 - DECELERATION);
+const projectMomentum = (velocity: number) => {
+	return ((velocity / 1000) * DECELERATION) / (1 - DECELERATION);
+};
 
-const rubberBand = (overshoot: number, dimension: number) =>
-	(overshoot * dimension * RUBBER_BAND) /
-	(dimension + RUBBER_BAND * Math.abs(overshoot));
+const rubberBand = (overshoot: number, dimension: number) => {
+	return (
+		(overshoot * dimension * RUBBER_BAND) /
+		(dimension + RUBBER_BAND * Math.abs(overshoot))
+	);
+};
 
 type VelocitySample = { y: number; t: number };
 
 const releaseVelocity = (samples: VelocitySample[]) => {
 	const first = samples[0];
 	const last = samples.at(-1);
+
 	if (!first || !last) return 0;
+
 	const span = last.t - first.t;
+
 	if (span < MIN_VELOCITY_SPAN_MS) return 0;
+
 	const velocity = ((last.y - first.y) / span) * 1000;
+
 	return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, velocity));
 };
 
@@ -147,6 +162,7 @@ type DragGesture = {
 const shownParticipants = (participants: VoiceParticipant[], max: number) => {
 	const speaking = participants.filter((participant) => participant.speaking);
 	const quiet = participants.filter((participant) => !participant.speaking);
+
 	return [...speaking, ...quiet].slice(0, max);
 };
 
@@ -154,38 +170,49 @@ const AvatarStack = (props: {
 	participants: VoiceParticipant[];
 	max: number;
 	size: "xs" | "base";
-}) => (
-	<span data-call-pill-avatars="" class="flex shrink-0 items-center">
-		<KeyedFor
-			each={shownParticipants(props.participants, props.max)}
-			by={(participant) => participant.id}
-		>
-			{(participant, index) => (
-				<SpeakingAvatar
-					name={participant().name}
-					seed={participant().id}
-					src={participant().avatarSrc}
-					speaking={participant().speaking}
-					size={props.size}
-					class={cx(
-						index() > 0 && (props.size === "xs" ? "-ml-1.5" : "-ml-2.5"),
-					)}
-				/>
-			)}
-		</KeyedFor>
-	</span>
-);
+}) => {
+	return (
+		<span data-call-pill-avatars="" class="flex shrink-0 items-center">
+			<KeyedFor
+				each={shownParticipants(props.participants, props.max)}
+				by={(participant) => participant.id}
+			>
+				{(participant, index) => (
+					<SpeakingAvatar
+						name={participant().name}
+						seed={participant().id}
+						src={participant().avatarSrc}
+						speaking={participant().speaking}
+						size={props.size}
+						class={cx(
+							index() > 0 && (props.size === "xs" ? "-ml-1.5" : "-ml-2.5"),
+						)}
+					/>
+				)}
+			</KeyedFor>
+		</span>
+	);
+};
 
 export const CallPill = (props: CallPillProps) => {
 	const [localExpanded, setLocalExpanded] = createSignal(
 		props.defaultExpanded ?? false,
 	);
-	const expanded = () => props.expanded ?? localExpanded();
+
+	const expanded = () => {
+		return props.expanded ?? localExpanded();
+	};
+
 	const [shownExpanded, setShownExpanded] = createSignal(expanded());
+
 	const [localPosition, setLocalPosition] = createSignal<CallPillPosition>(
 		props.defaultPosition ?? "top",
 	);
-	const position = () => props.position ?? localPosition();
+
+	const position = () => {
+		return props.position ?? localPosition();
+	};
+
 	const [shownPosition, setShownPosition] = createSignal(position());
 	const [animating, setAnimating] = createSignal(false);
 	const [dragging, setDragging] = createSignal(false);
@@ -195,6 +222,7 @@ export const CallPill = (props: CallPillProps) => {
 
 	onMount(() => {
 		const timer = window.setInterval(() => setNow(Date.now()), 1000);
+
 		onCleanup(() => window.clearInterval(timer));
 	});
 
@@ -203,18 +231,23 @@ export const CallPill = (props: CallPillProps) => {
 			props.startedAt instanceof Date
 				? props.startedAt.getTime()
 				: props.startedAt;
+
 		return formatClock((now() - start) / 1000);
 	});
 
-	const speakingCount = () =>
-		props.participants.filter((participant) => participant.speaking).length;
+	const speakingCount = () => {
+		return props.participants.filter((participant) => participant.speaking)
+			.length;
+	};
 
 	const summary = () => {
 		const speakers = props.participants.filter(
 			(participant) => participant.speaking,
 		);
+
 		if (speakers.length === 1) return `${speakers[0]?.name} is speaking`;
 		if (speakers.length > 1) return `${speakers.length} people are speaking`;
+
 		return `${props.participants.length} in call`;
 	};
 
@@ -227,8 +260,10 @@ export const CallPill = (props: CallPillProps) => {
 
 	const paint = () => {
 		if (!pill) return;
+
 		pill.style.transform =
 			offsetY.value === 0 ? "" : `translate3d(0, ${offsetY.value}px, 0)`;
+
 		pill.style.width = sizeLocked ? `${width.value}px` : "";
 		pill.style.height = sizeLocked ? `${height.value}px` : "";
 	};
@@ -239,10 +274,13 @@ export const CallPill = (props: CallPillProps) => {
 			channel.velocity = 0;
 			channel.running = false;
 		}
+
 		offsetY.value = 0;
 		offsetY.target = 0;
 		sizeLocked = false;
+
 		if (frame) cancelAnimationFrame(frame);
+
 		frame = 0;
 		lastFrame = 0;
 		paint();
@@ -254,25 +292,34 @@ export const CallPill = (props: CallPillProps) => {
 
 		if (scale === 0) {
 			settleAll();
+
 			return;
 		}
 
 		const elapsedMs =
 			lastFrame === 0 ? STEP_MS : Math.min(time - lastFrame, MAX_FRAME_MS);
+
 		lastFrame = time;
+
 		const steps = Math.max(1, Math.round(elapsedMs / scale / STEP_MS));
 		const dt = STEP_MS / 1000;
+
 		for (let index = 0; index < steps; index++) {
 			for (const channel of [offsetY, width, height]) {
 				if (channel.running) stepChannel(channel, dt);
 			}
 		}
+
 		if (!width.running && !height.running) sizeLocked = false;
+
 		paint();
+
 		if (offsetY.running || width.running || height.running) {
 			frame = requestAnimationFrame(tick);
+
 			return;
 		}
+
 		frame = 0;
 		lastFrame = 0;
 		setAnimating(false);
@@ -281,9 +328,12 @@ export const CallPill = (props: CallPillProps) => {
 	const run = () => {
 		if (!offsetY.running && !width.running && !height.running) {
 			settleAll();
+
 			return;
 		}
+
 		setAnimating(true);
+
 		if (!frame) {
 			lastFrame = 0;
 			frame = requestAnimationFrame(tick);
@@ -301,17 +351,24 @@ export const CallPill = (props: CallPillProps) => {
 		if (!pill || prefersReducedMotion()) {
 			change();
 			settleAll();
+
 			return;
 		}
+
 		const live = pill.getBoundingClientRect();
+
 		change();
 		pill.style.transform = "";
 		pill.style.width = "";
 		pill.style.height = "";
+
 		const target = pill.getBoundingClientRect();
+
 		pill.style.width = `${live.width}px`;
 		pill.style.height = `${live.height}px`;
+
 		const anchored = pill.getBoundingClientRect();
+
 		retarget(
 			offsetY,
 			live.top - anchored.top,
@@ -319,6 +376,7 @@ export const CallPill = (props: CallPillProps) => {
 			options.config ?? morphSpring,
 			options.velocity,
 		);
+
 		retarget(width, live.width, target.width, morphSpring);
 		retarget(height, live.height, target.height, morphSpring);
 		sizeLocked = width.running || height.running;
@@ -337,6 +395,7 @@ export const CallPill = (props: CallPillProps) => {
 	const expand = () => {
 		if (!shownExpanded()) setExpanded(true);
 	};
+
 	const collapse = () => {
 		if (shownExpanded()) setExpanded(false);
 	};
@@ -348,22 +407,25 @@ export const CallPill = (props: CallPillProps) => {
 					setLocalPosition(next);
 					props.onPositionChange?.(next);
 				}
+
 				setShownPosition(position());
 			},
 			velocity === undefined ? {} : { velocity, config: snapSpring },
 		);
 	};
 
-	const otherSide = (): CallPillPosition =>
-		shownPosition() === "top" ? "bottom" : "top";
+	const otherSide = (): CallPillPosition => {
+		return shownPosition() === "top" ? "bottom" : "top";
+	};
 
 	createEffect(
 		on(
 			expanded,
 			() => {
 				queueMicrotask(() => {
-					if (expanded() !== shownExpanded())
+					if (expanded() !== shownExpanded()) {
 						transition(() => setShownExpanded(expanded()));
+					}
 				});
 			},
 			{ defer: true },
@@ -375,8 +437,9 @@ export const CallPill = (props: CallPillProps) => {
 			position,
 			() => {
 				queueMicrotask(() => {
-					if (position() !== shownPosition() && !dragging())
+					if (position() !== shownPosition() && !dragging()) {
 						transition(() => setShownPosition(position()));
+					}
 				});
 			},
 			{ defer: true },
@@ -387,13 +450,17 @@ export const CallPill = (props: CallPillProps) => {
 		const onPointerDown = (event: PointerEvent) => {
 			if (!shownExpanded() || !pill) return;
 			if (event.target instanceof Node && pill.contains(event.target)) return;
+
 			collapse();
 		};
+
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.key === "Escape" && shownExpanded()) collapse();
 		};
+
 		document.addEventListener("pointerdown", onPointerDown, true);
 		document.addEventListener("keydown", onKeyDown);
+
 		onCleanup(() => {
 			document.removeEventListener("pointerdown", onPointerDown, true);
 			document.removeEventListener("keydown", onKeyDown);
@@ -405,21 +472,27 @@ export const CallPill = (props: CallPillProps) => {
 
 	const beginMove = (event: PointerEvent, active: DragGesture, dy: number) => {
 		if (!pill || !layer) return;
+
 		const rect = pill.getBoundingClientRect();
 		const bounds = layer.getBoundingClientRect();
 		const style = getComputedStyle(layer);
 		const naturalTop = rect.top - offsetY.value;
+
 		offsetY.running = false;
 		active.mode = "move";
 		active.baseOffset = offsetY.value - dy;
+
 		active.minOffset =
 			bounds.top + Number.parseFloat(style.paddingTop) - naturalTop;
+
 		active.maxOffset =
 			bounds.bottom -
 			Number.parseFloat(style.paddingBottom) -
 			(naturalTop + rect.height);
+
 		active.span = Math.max(1, bounds.height);
 		setDragging(true);
+
 		try {
 			pill.setPointerCapture(event.pointerId);
 		} catch {}
@@ -428,10 +501,13 @@ export const CallPill = (props: CallPillProps) => {
 	const trackMove = (active: DragGesture, dy: number) => {
 		const raw = active.baseOffset + dy;
 		let next = raw;
-		if (raw < active.minOffset)
+
+		if (raw < active.minOffset) {
 			next = active.minOffset + rubberBand(raw - active.minOffset, active.span);
-		else if (raw > active.maxOffset)
+		} else if (raw > active.maxOffset) {
 			next = active.maxOffset + rubberBand(raw - active.maxOffset, active.span);
+		}
+
 		offsetY.value = next;
 		offsetY.target = next;
 		offsetY.velocity = 0;
@@ -440,7 +516,9 @@ export const CallPill = (props: CallPillProps) => {
 
 	const onDragStart = (event: PointerEvent) => {
 		if (event.pointerType === "mouse" && event.button !== 0) return;
+
 		swallowClick = false;
+
 		gesture = {
 			id: event.pointerId,
 			startX: event.clientX,
@@ -456,63 +534,86 @@ export const CallPill = (props: CallPillProps) => {
 
 	const onDragMove = (event: PointerEvent) => {
 		const active = gesture;
+
 		if (!active || active.id !== event.pointerId) return;
+
 		const dx = event.clientX - active.startX;
 		const dy = event.clientY - active.startY;
+
 		active.samples.push({ y: event.clientY, t: event.timeStamp });
+
 		while (
 			active.samples.length > 2 &&
 			event.timeStamp - (active.samples[0]?.t ?? 0) > VELOCITY_WINDOW_MS
-		)
+		) {
 			active.samples.shift();
+		}
+
 		if (active.mode === "pending") {
 			if (Math.abs(dy) < DRAG_SLOP) {
 				if (Math.abs(dx) > DRAG_SLOP) gesture = undefined;
+
 				return;
 			}
+
 			if (Math.abs(dx) > Math.abs(dy)) {
 				gesture = undefined;
+
 				return;
 			}
+
 			const towardEdge = shownPosition() === "top" ? dy < 0 : dy > 0;
+
 			if (shownExpanded() && towardEdge && event.pointerType !== "mouse") {
 				active.mode = "collapse";
 			} else {
 				beginMove(event, active, dy);
 			}
 		}
+
 		if (active.mode === "collapse") {
 			if (Math.abs(dy) > COLLAPSE_SWIPE) {
 				gesture = undefined;
 				swallowClick = true;
 				collapse();
 			}
+
 			return;
 		}
+
 		trackMove(active, dy);
 	};
 
 	const onDragEnd = (event: PointerEvent, cancelled: boolean) => {
 		const active = gesture;
+
 		if (!active || active.id !== event.pointerId) return;
+
 		gesture = undefined;
+
 		if (active.mode !== "move") return;
+
 		swallowClick = true;
 		setDragging(false);
+
 		if (!pill || !layer || cancelled) {
 			moveTo(shownPosition(), 0);
+
 			return;
 		}
+
 		const velocity = releaseVelocity(active.samples);
 		const rect = pill.getBoundingClientRect();
 		const bounds = layer.getBoundingClientRect();
 		const projected = rect.top + rect.height / 2 + projectMomentum(velocity);
 		const midpoint = bounds.top + bounds.height / 2;
+
 		moveTo(projected > midpoint ? "bottom" : "top", velocity);
 	};
 
 	const onClickCapture = (event: MouseEvent) => {
 		if (!swallowClick) return;
+
 		swallowClick = false;
 		event.preventDefault();
 		event.stopPropagation();

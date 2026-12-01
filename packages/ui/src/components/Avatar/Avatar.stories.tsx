@@ -36,6 +36,7 @@ const meta = {
 } satisfies Meta<typeof Avatar>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
@@ -99,6 +100,7 @@ export const Sizes: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const base = canvasElement.querySelector<HTMLElement>('[data-size="base"]');
+
 		await expect(base?.getBoundingClientRect().width).toBe(32);
 		await expect(base?.getBoundingClientRect().height).toBe(32);
 	},
@@ -131,21 +133,26 @@ export const SpaceIcon: Story = {
 
 const LARGE_PNG = (() => {
 	const canvas = document.createElement("canvas");
+
 	canvas.width = 256;
 	canvas.height = 256;
+
 	const context = canvas.getContext("2d");
+
 	if (context) {
 		context.fillStyle = "#9c66ff";
 		context.fillRect(0, 0, 256, 256);
 		context.fillStyle = "#4ade80";
 		context.fillRect(0, 0, 128, 128);
 	}
+
 	return canvas.toDataURL("image/png");
 })();
 
 const geometryOf = (element: Element) => {
 	const rect = element.getBoundingClientRect();
 	const style = getComputedStyle(element);
+
 	return {
 		x: rect.x,
 		y: rect.y,
@@ -175,14 +182,18 @@ export const StillAvatarNeverSwaps: Story = {
 		const image = await waitFor(
 			() => {
 				const found = canvasElement.querySelector<HTMLImageElement>("img");
+
 				expect(found?.naturalWidth).toBeGreaterThan(0);
 				expect(found?.dataset.animatedImage).toBeUndefined();
+
 				return found as HTMLImageElement;
 			},
 			{ timeout: 3000 },
 		);
+
 		const resting = geometryOf(image);
 		const row = canvasElement.querySelector("[data-row]") as HTMLElement;
+
 		await userEvent.hover(row);
 		await expect(canvasElement.querySelector("canvas")).toBeNull();
 		await expect(geometryOf(image)).toEqual(resting);
@@ -197,6 +208,7 @@ export const StaysLoadedWhenOwnerUpdates: Story = {
 			name: "Lou Escher",
 			avatar: LARGE_PNG,
 		});
+
 		return (
 			<div class="flex items-center gap-3">
 				<Avatar name={author().name} size="md" src={author().avatar} />
@@ -210,16 +222,21 @@ export const StaysLoadedWhenOwnerUpdates: Story = {
 		);
 	},
 	play: async ({ canvasElement }) => {
-		const layer = () =>
-			canvasElement.querySelector<HTMLElement>("[data-avatar-image]");
+		const layer = () => {
+			return canvasElement.querySelector<HTMLElement>("[data-avatar-image]");
+		};
+
 		await waitFor(
 			() => expect(layer()?.classList.contains("opacity-0")).toBe(false),
 			{ timeout: 3000 },
 		);
+
 		const image = canvasElement.querySelector("img");
+
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Refresh author" }),
 		);
+
 		await expect(layer()?.classList.contains("opacity-0")).toBe(false);
 		await expect(canvasElement.querySelector("img")).toBe(image);
 	},
@@ -233,6 +250,7 @@ export const BrokenImageFallsBack: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(await canvas.findByText("FU")).toBeInTheDocument();
 	},
 };
@@ -245,18 +263,23 @@ export const BrokenImageShowsDefaultAvatar: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const expected = defaultAvatarFor("did:plc:fallbackuser");
+
 		const illustration = await new Promise<HTMLImageElement>((resolve) => {
 			const check = () => {
 				const found = canvasElement.querySelector<HTMLImageElement>(
 					"[data-default-avatar]",
 				);
+
 				if (found) resolve(found);
 				else requestAnimationFrame(check);
 			};
+
 			check();
 		});
+
 		await expect(illustration).toHaveAttribute("data-default-avatar", expected);
 		await expect(illustration).toHaveAttribute("aria-hidden", "true");
+
 		await expect(within(canvasElement).getByText("Fallback User")).toHaveClass(
 			"sr-only",
 		);
@@ -285,13 +308,17 @@ export const DefaultAvatarAssignment: Story = {
 		const illustrations = Array.from(
 			canvasElement.querySelectorAll("[data-default-avatar]"),
 		).map((node) => node.getAttribute("data-default-avatar"));
+
 		await expect(illustrations).toEqual(
 			SEEDS.map((seed) => defaultAvatarFor(seed)),
 		);
+
 		await expect(
 			within(canvasElement).getByText("SW", { selector: "span" }),
 		).toBeInTheDocument();
+
 		await expect(defaultAvatarFor(SEEDS[0])).toBe(defaultAvatarFor(SEEDS[0]));
+
 		await expect(defaultAvatarFor(SEEDS[0], ["feather-quill"])).toBe(
 			"feather-quill",
 		);
@@ -335,6 +362,7 @@ export const DefaultAvatars: Story = {
 		const ids = Array.from(
 			canvasElement.querySelectorAll("[data-default-avatar-option]"),
 		).map((node) => node.getAttribute("data-default-avatar-option"));
+
 		await expect(ids).toEqual([
 			"feather-quill",
 			"feather-iridescent",
@@ -342,8 +370,11 @@ export const DefaultAvatars: Story = {
 			"feather-fan",
 			"feather-falling",
 		]);
+
 		const images = Array.from(canvasElement.querySelectorAll("img"));
+
 		await Promise.all(images.map((image) => image.decode()));
+
 		for (const image of images) {
 			await expect(image.naturalWidth).toBeGreaterThan(0);
 		}

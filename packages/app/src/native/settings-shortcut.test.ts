@@ -9,9 +9,11 @@ import {
 const fakeListen = () => {
 	const handlers = new Map<string, () => void>();
 	const stop = vi.fn();
+
 	return {
 		listen: async (event: string, handler: () => void) => {
 			handlers.set(event, handler);
+
 			return stop;
 		},
 		fire: (event: string) => handlers.get(event)?.(),
@@ -23,10 +25,12 @@ describe("settings shortcut", () => {
 	it("opens settings when the menu item fires", async () => {
 		const fake = fakeListen();
 		const pushed: Layer[] = [];
+
 		const stop = listenForSettingsShortcut(
 			{ push: (layer) => pushed.push(layer) },
 			fake.listen,
 		);
+
 		await Promise.resolve();
 		fake.fire(OPEN_SETTINGS_EVENT);
 		expect(pushed).toEqual([{ kind: "settings" }]);
@@ -36,16 +40,19 @@ describe("settings shortcut", () => {
 
 	it("leaves settings alone when they are already open", () => {
 		const pushed: Layer[] = [];
+
 		openSettings({
 			push: (layer) => pushed.push(layer),
 			top: () => ({ kind: "settings", page: "profile" }),
 		});
+
 		expect(pushed).toEqual([]);
 	});
 
 	it("stops a listener that registers after disposal", async () => {
 		const fake = fakeListen();
 		const stop = listenForSettingsShortcut({ push: () => {} }, fake.listen);
+
 		stop();
 		await Promise.resolve();
 		await Promise.resolve();
@@ -54,6 +61,7 @@ describe("settings shortcut", () => {
 
 	it("does nothing outside the native shell", () => {
 		const stop = listenForSettingsShortcut({ push: () => {} });
+
 		expect(stop).toBeTypeOf("function");
 		stop();
 	});

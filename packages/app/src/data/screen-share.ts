@@ -80,7 +80,10 @@ export const fitScreenSize = (
 	const target = RESOLUTION_SHORT_SIDES[resolution];
 	const shortSide = Math.min(source.width, source.height);
 	const scale = target === undefined ? 1 : Math.min(1, target / shortSide);
-	const even = (value: number) => Math.max(2, Math.round(value * scale) & ~1);
+
+	const even = (value: number) => {
+		return Math.max(2, Math.round(value * scale) & ~1);
+	};
 
 	return { width: even(source.width), height: even(source.height) };
 };
@@ -95,6 +98,7 @@ export const screenSourceSize = (
 	const capabilities = track.getCapabilities?.() ?? {};
 	const settings = track.getSettings?.() ?? {};
 	const width = positive(capabilities.width?.max) ?? positive(settings.width);
+
 	const height =
 		positive(capabilities.height?.max) ?? positive(settings.height);
 
@@ -107,7 +111,9 @@ export const isScreenShareOptions = (
 	value: unknown,
 ): value is ScreenShareOptions => {
 	if (typeof value !== "object" || value === null) return false;
+
 	const options = value as Record<string, unknown>;
+
 	return (
 		SCREEN_SHARE_RESOLUTIONS.includes(
 			options.resolution as ScreenShareResolution,
@@ -119,18 +125,21 @@ export const isScreenShareOptions = (
 	);
 };
 
-export const screenMaxBitrate = (quality: ScreenShareQuality): number =>
-	MAX_BITRATES[quality.resolution][quality.framerate];
+export const screenMaxBitrate = (quality: ScreenShareQuality): number => {
+	return MAX_BITRATES[quality.resolution][quality.framerate];
+};
 
-export const screenContentHint = (quality: ScreenShareQuality): string =>
-	quality.framerate <= DETAIL_FRAMERATE_CEILING ? "detail" : "motion";
+export const screenContentHint = (quality: ScreenShareQuality): string => {
+	return quality.framerate <= DETAIL_FRAMERATE_CEILING ? "detail" : "motion";
+};
 
 export const screenDegradationPreference = (
 	quality: ScreenShareQuality,
-): RTCDegradationPreference =>
-	quality.framerate <= DETAIL_FRAMERATE_CEILING
+): RTCDegradationPreference => {
+	return quality.framerate <= DETAIL_FRAMERATE_CEILING
 		? "maintain-resolution"
 		: "maintain-framerate";
+};
 
 export const screenVideoConstraints = (
 	quality: ScreenShareQuality,
@@ -161,6 +170,7 @@ export const screenEncodings = (
 ): RTCRtpEncodingParameters[] => {
 	const maxBitrate = screenMaxBitrate(quality);
 	const layers = scalabilityMode ? { scalabilityMode } : {};
+
 	const full: RTCRtpEncodingParameters = {
 		maxBitrate,
 		maxFramerate: quality.framerate,
@@ -186,7 +196,9 @@ export const screenEncodingTarget = (
 ): { width: number; height: number; framerate: number; bitrate: number } => {
 	const height =
 		settings.height ?? RESOLUTION_SHORT_SIDES[quality.resolution] ?? 1080;
+
 	const width = settings.width ?? Math.round((height * 16) / 9);
+
 	return {
 		width,
 		height,
@@ -197,9 +209,11 @@ export const screenEncodingTarget = (
 
 export const screenCodecOptions = (
 	quality: ScreenShareQuality,
-): { videoGoogleStartBitrate: number } => ({
-	videoGoogleStartBitrate: Math.round(screenMaxBitrate(quality) / 2000),
-});
+): { videoGoogleStartBitrate: number } => {
+	return {
+		videoGoogleStartBitrate: Math.round(screenMaxBitrate(quality) / 2000),
+	};
+};
 
 const displayMediaConstraints = (
 	quality: ScreenShareQuality,
@@ -212,34 +226,44 @@ const displayMediaConstraints = (
 
 export const displayMediaRequest = (
 	options: ScreenShareOptions,
-): DisplayMediaRequest => ({
-	video: displayMediaConstraints(options),
-	audio: options.shareAudio ? DISPLAY_AUDIO_CONSTRAINTS : false,
-	systemAudio: options.shareAudio ? "include" : "exclude",
-	selfBrowserSurface: "exclude",
-	surfaceSwitching: "include",
-});
+): DisplayMediaRequest => {
+	return {
+		video: displayMediaConstraints(options),
+		audio: options.shareAudio ? DISPLAY_AUDIO_CONSTRAINTS : false,
+		systemAudio: options.shareAudio ? "include" : "exclude",
+		selfBrowserSurface: "exclude",
+		surfaceSwitching: "include",
+	};
+};
 
 export const isLinuxApp = (
 	userAgent: string | undefined,
 	nativeShell: boolean,
-): boolean =>
-	nativeShell &&
-	!!userAgent &&
-	/\bLinux\b/.test(userAgent) &&
-	!/Android/.test(userAgent);
+): boolean => {
+	return (
+		nativeShell &&
+		!!userAgent &&
+		/\bLinux\b/.test(userAgent) &&
+		!/Android/.test(userAgent)
+	);
+};
 
-export const supportsDisplayMedia = (): boolean =>
-	typeof navigator !== "undefined" &&
-	typeof navigator.mediaDevices?.getDisplayMedia === "function";
+export const supportsDisplayMedia = (): boolean => {
+	return (
+		typeof navigator !== "undefined" &&
+		typeof navigator.mediaDevices?.getDisplayMedia === "function"
+	);
+};
 
-const currentUserAgent = (): string | undefined =>
-	typeof navigator === "undefined" ? undefined : navigator.userAgent;
+const currentUserAgent = (): string | undefined => {
+	return typeof navigator === "undefined" ? undefined : navigator.userAgent;
+};
 
 export const supportsDisplayAudio = (
 	userAgent: string | undefined = currentUserAgent(),
 ): boolean => {
 	if (!userAgent || /\bFirefox\b/i.test(userAgent)) return false;
+
 	return /\b(?:Chrome|Chromium|Edg|OPR)\b/i.test(userAgent);
 };
 
@@ -248,21 +272,24 @@ export type DisplaySurfaceHint = "monitor" | "window";
 export const displayVideoRequest = (
 	quality: ScreenShareQuality,
 	surface?: DisplaySurfaceHint,
-): DisplayMediaRequest => ({
-	video: {
-		...displayMediaConstraints(quality),
-		...(surface ? { displaySurface: surface } : {}),
-	},
-	audio: false,
-	systemAudio: "exclude",
-	selfBrowserSurface: "exclude",
-	surfaceSwitching: "exclude",
-});
+): DisplayMediaRequest => {
+	return {
+		video: {
+			...displayMediaConstraints(quality),
+			...(surface ? { displaySurface: surface } : {}),
+		},
+		audio: false,
+		systemAudio: "exclude",
+		selfBrowserSurface: "exclude",
+		surfaceSwitching: "exclude",
+	};
+};
 
 export const captureSurfaceKind = (
 	displaySurface: string | undefined,
 	requested?: DisplaySurfaceHint,
 ): "display" | "window" => {
 	if (displaySurface === "window") return "window";
+
 	return (requested ?? displaySurface) === "monitor" ? "display" : "window";
 };

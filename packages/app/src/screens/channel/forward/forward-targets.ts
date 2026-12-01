@@ -44,30 +44,36 @@ export type ForwardSpaceInput = {
 	threads?: (channel: ChannelView) => ForwardThreadList | undefined;
 };
 
-const isForwardable = (channel: ChannelView) =>
-	!isVoiceChannel(channel) &&
-	channel.viewer.canRead !== false &&
-	channel.viewer.canPost !== false;
+const isForwardable = (channel: ChannelView) => {
+	return (
+		!isVoiceChannel(channel) &&
+		channel.viewer.canRead !== false &&
+		channel.viewer.canPost !== false
+	);
+};
 
-const isForwardableThread = (thread: ThreadView) =>
-	!thread.closedAt && !!thread.viewer.canPost;
+const isForwardableThread = (thread: ThreadView) => {
+	return !thread.closedAt && !!thread.viewer.canPost;
+};
 
-const byActivity = (a: ThreadView, b: ThreadView) =>
-	a.lastActivityAt === b.lastActivityAt
+const byActivity = (a: ThreadView, b: ThreadView) => {
+	return a.lastActivityAt === b.lastActivityAt
 		? a.name.localeCompare(b.name)
 		: a.lastActivityAt < b.lastActivityAt
 			? 1
 			: -1;
+};
 
 export const forwardGroups = (
 	spaces: readonly ForwardSpaceInput[],
 	current?: SpaceRef,
-): ForwardGroup[] =>
-	spaces
+): ForwardGroup[] => {
+	return spaces
 		.map(({ space, channels, categories, threads }) => {
 			const categoryName = new Map(
 				(categories ?? []).map((category) => [category.rkey, category.name]),
 			);
+
 			return {
 				space,
 				channels: channels.filter(isForwardable).map((channel) => {
@@ -81,7 +87,9 @@ export const forwardGroups = (
 							: undefined,
 						current: channel.space === current,
 					};
+
 					const list = threads?.(channel);
+
 					return {
 						target,
 						threads: (list?.value ?? [])
@@ -103,18 +111,25 @@ export const forwardGroups = (
 			};
 		})
 		.filter((group) => group.channels.length > 0);
+};
 
-const fold = (value: string) =>
-	value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+const fold = (value: string) => {
+	return value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+};
 
-const needleOf = (query: string) => fold(query.trim().replace(/^#/, ""));
+const needleOf = (query: string) => {
+	return fold(query.trim().replace(/^#/, ""));
+};
 
 const matchesForwardFilter = (target: ForwardTarget, query: string) => {
 	const needle = needleOf(query);
+
 	if (!needle) return true;
+
 	const names = target.thread
 		? [target.thread.name]
 		: [target.channel.name, target.category ?? "", target.space.name];
+
 	return names.some((value) => fold(value).includes(needle));
 };
 
@@ -123,15 +138,19 @@ export const filterForwardGroups = (
 	query: string,
 ): ForwardGroup[] => {
 	if (!needleOf(query)) return groups.slice();
+
 	return groups
 		.map((group) => ({
 			space: group.space,
 			channels: group.channels.flatMap((entry) => {
 				const named = matchesForwardFilter(entry.target, query);
+
 				const hits = entry.threads.filter((thread) =>
 					matchesForwardFilter(thread, query),
 				);
+
 				if (!named && hits.length === 0) return [];
+
 				return [
 					{
 						...entry,
@@ -144,16 +163,19 @@ export const filterForwardGroups = (
 		.filter((group) => group.channels.length > 0);
 };
 
-export const forwardTargetName = (target: ForwardTarget) =>
-	target.thread ? target.thread.name : `#${target.channel.name}`;
+export const forwardTargetName = (target: ForwardTarget) => {
+	return target.thread ? target.thread.name : `#${target.channel.name}`;
+};
 
 export const forwardDestinationNoun = (
 	targets: readonly ForwardTarget[],
 	count = targets.length,
 ) => {
 	const threads = targets.filter((target) => target.thread).length;
+
 	const kind =
 		threads === 0 ? "channel" : threads === targets.length ? "thread" : "place";
+
 	return `${count} ${count === 1 ? kind : `${kind}s`}`;
 };
 
@@ -167,8 +189,11 @@ export const forwardChannelList = (
 	limit = 3,
 ) => {
 	const names = targets.map(forwardTargetName);
+
 	if (names.length <= limit) return channelListFormat.format(names);
+
 	const rest = names.length - (limit - 1);
+
 	return channelListFormat.format([
 		...names.slice(0, limit - 1),
 		`${rest} more`,

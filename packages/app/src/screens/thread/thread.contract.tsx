@@ -42,13 +42,16 @@ type ThreadModel = {
 
 const SplitThreadHeader = (props: { m: ThreadModel }) => {
 	const m = props.m;
-	const current = () =>
-		m.stack
+
+	const current = () => {
+		return m.stack
 			.mounted()
 			.find(
 				(layer): layer is ThreadLayer =>
 					layer.kind === "thread" && layer.presentation !== "full",
 			);
+	};
+
 	return (
 		<ChannelHeader
 			platform="desktop"
@@ -86,27 +89,38 @@ const FullThreadHeader = (props: { m: ThreadModel }) => {
 	const m = props.m;
 	const data = useData();
 	const shell = useOptionalDesktopShell();
-	const parentRef = () => m.parent()?.space;
-	const threadIndex = () =>
-		m.stack
+
+	const parentRef = () => {
+		return m.parent()?.space;
+	};
+
+	const threadIndex = () => {
+		return m.stack
 			.mounted()
 			.findLastIndex(
 				(layer) => layer.kind === "thread" && layer.presentation === "full",
 			);
+	};
+
 	const threadsOpen = () => {
 		const overlay = shell?.stack.route().overlay;
+
 		return (
 			!!overlay &&
 			overlay.space === m.options.space &&
 			overlay.channel === m.options.channel
 		);
 	};
+
 	const backToChannel = () => {
 		const index = threadIndex();
+
 		if (index >= 0) m.stack.popTo(index);
 	};
+
 	const openThreads = () => {
 		if (threadsOpen()) return;
+
 		m.stack.push({
 			kind: "threads",
 			space: m.options.space,
@@ -114,21 +128,37 @@ const FullThreadHeader = (props: { m: ThreadModel }) => {
 			channelType: m.parent()?.type,
 		});
 	};
-	const threadsUnread = () =>
-		channelThreadsUnread(data, data.spaceByKey(m.options.space), parentRef());
-	const threadRef = () => m.thread()?.space;
+
+	const threadsUnread = () => {
+		return channelThreadsUnread(
+			data,
+			data.spaceByKey(m.options.space),
+			parentRef(),
+		);
+	};
+
+	const threadRef = () => {
+		return m.thread()?.space;
+	};
+
 	const muted = () => {
 		const ref = threadRef();
+
 		return ref ? data.isMuted(ref) : false;
 	};
+
 	const setMuted = (next: boolean) => {
 		const ref = threadRef();
+
 		if (ref) data.setMuted(ref, next);
 	};
+
 	const icon = () => {
 		const parent = m.parent();
+
 		return parent && isVoiceChannel(parent) ? <VolumeSmallIcon /> : undefined;
 	};
+
 	return (
 		<ChannelHeader
 			platform="desktop"
@@ -159,20 +189,26 @@ export const thread = defineContract({
 		const data = useData();
 		const stack = useStack();
 		const community = createMemo(() => data.spaceByKey(args.space));
+
 		const parent = createMemo(() => {
 			const current = community();
+
 			return current
 				? data.space(current).channelBySlug(args.channel)
 				: undefined;
 		});
+
 		const view = createMemo(() => {
 			const ref = parent()?.space;
+
 			if (!ref) return undefined;
+
 			return data
 				.channel(ref)
 				.threads.value()
 				?.find((entry) => skeyOf(entry.space) === args.thread);
 		});
+
 		const conversation = createConversation({
 			space: args.space,
 			channel: args.channel,
@@ -184,12 +220,15 @@ export const thread = defineContract({
 					(layer) => layer.kind === "thread" && layer.thread === args.thread,
 				),
 		});
+
 		const loadFailure = createMemo(() => {
 			const current = community();
 			const space = current ? data.space(current) : undefined;
+
 			const channelsError = space?.channels.value()
 				? undefined
 				: space?.channels.error();
+
 			if (space && channelsError) {
 				return {
 					error: channelsError,
@@ -197,49 +236,71 @@ export const thread = defineContract({
 						Promise.all([space.channels.retry(), space.categories.retry()]),
 				};
 			}
+
 			const ref = parent()?.space;
+
 			if (!ref) return undefined;
+
 			const threads = data.channel(ref).threads;
 			const threadsError = threads.value() ? undefined : threads.error();
+
 			if (threadsError) return { error: threadsError, retry: threads.retry };
+
 			const feed = conversation.feed();
 			const feedError = feed?.loadError();
+
 			if (feed && feedError) return { error: feedError, retry: feed.reload };
+
 			return undefined;
 		});
+
 		const threadUnavailable = createMemo<
 			ReturnType<typeof conversation.unavailable>
 		>(() => {
 			if (loadFailure()) return undefined;
+
 			const base = conversation.unavailable();
+
 			if (base) return base;
+
 			const ref = parent()?.space;
+
 			if (!ref) return undefined;
+
 			const threads = data.channel(ref).threads;
+
 			if (threads.loading()) return undefined;
+
 			return view() ? undefined : "thread";
 		});
+
 		const menu = createThreadMenu({
 			space: args.space,
 			channel: args.channel,
 			channelType: parent()?.type,
 			onDeleted: (deleted) => {
 				const top = stack.top();
+
 				if (top?.kind === "thread" && top.thread === skeyOf(deleted.space)) {
 					stack.pop();
 				}
 			},
 		});
+
 		const backLabel = () => {
 			const layers = stack.mounted();
+
 			const index = layers.findIndex(
 				(layer) => layer.kind === "thread" && layer.thread === args.thread,
 			);
+
 			const below = index > 0 ? layers[index - 1] : undefined;
+
 			return below && below.kind !== "thread"
 				? `Back to #${parent()?.name ?? args.channel}`
 				: "Back to channels";
 		};
+
 		return {
 			...conversation,
 			args,

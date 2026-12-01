@@ -7,9 +7,11 @@ if (typeof globalThis.WorkerGlobalScope === "undefined") {
 const FRAME_SIZE = 480;
 const RENDER_QUANTUM = 128;
 const RING_SIZE = 1920;
+
 const READ_OFFSET =
 	(Math.floor(FRAME_SIZE / RENDER_QUANTUM) + 1) * RENDER_QUANTUM +
 	RENDER_QUANTUM;
+
 const PCM_SCALE = 32767;
 
 const FRAME_BOUNDARIES = new Set([128, 512, 1024, 1536]);
@@ -25,6 +27,7 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 		super();
 
 		const processorOptions = options?.processorOptions ?? {};
+
 		this.suppression = processorOptions.suppression !== false;
 		this.gate = processorOptions.gate === true;
 
@@ -45,23 +48,30 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 
 		this.port.onmessage = (event) => {
 			const data = event.data;
+
 			if (data?.type === "config") {
-				if (typeof data.suppression === "boolean")
+				if (typeof data.suppression === "boolean") {
 					this.suppression = data.suppression;
+				}
+
 				if (typeof data.gate === "boolean") this.gate = data.gate;
+
 				return;
 			}
+
 			if (data?.type === "destroy") this.destroy();
 		};
 
 		Rnnoise.load()
 			.then((rnnoise) => {
 				if (this.destroyed) return;
+
 				if (rnnoise.frameSize !== FRAME_SIZE) {
 					throw new Error(
 						`rnnoise frame size must be ${FRAME_SIZE}, was ${rnnoise.frameSize}`,
 					);
 				}
+
 				this.state = rnnoise.createDenoiseState();
 				this.ready = true;
 				this.port.postMessage({ type: "ready" });
@@ -84,16 +94,21 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 	reportSpeaking(vad) {
 		if (vad > VAD_OPEN) {
 			this.holdSamples = this.holdLength;
+
 			if (this.speaking) return;
+
 			this.speaking = true;
 			this.port.postMessage({ type: "speaking", value: true });
+
 			return;
 		}
 
 		if (!this.speaking || vad >= VAD_CLOSE) return;
 
 		this.holdSamples -= FRAME_SIZE;
+
 		if (this.holdSamples > 0) return;
+
 		this.speaking = false;
 		this.port.postMessage({ type: "speaking", value: false });
 	}
@@ -101,22 +116,30 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 	denoiseFrame(frame) {
 		if (!this.suppression) {
 			const scratch = this.scratch;
+
 			for (let i = 0; i < FRAME_SIZE; i += 1) scratch[i] = frame[i] * PCM_SCALE;
+
 			this.reportSpeaking(this.state.processFrame(scratch));
+
 			return;
 		}
 
 		for (let i = 0; i < FRAME_SIZE; i += 1) frame[i] *= PCM_SCALE;
+
 		const vad = this.state.processFrame(frame);
+
 		for (let i = 0; i < FRAME_SIZE; i += 1) frame[i] /= PCM_SCALE;
+
 		this.reportSpeaking(vad);
 	}
 
 	applyGate(block) {
 		const open = !this.gate || this.speaking;
+
 		if (open && this.gain === 1) return;
 
 		const step = open ? this.attackStep : -this.releaseStep;
+
 		for (let i = 0; i < block.length; i += 1) {
 			this.gain = Math.min(1, Math.max(0, this.gain + step));
 			block[i] *= this.gain;
@@ -124,12 +147,14 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 	}
 
 	fanOut(output) {
-		for (let channel = 1; channel < output.length; channel += 1)
+		for (let channel = 1; channel < output.length; channel += 1) {
 			output[channel].set(output[0]);
+		}
 	}
 
 	process(inputs, outputs) {
 		const output = outputs[0];
+
 		if (!output || output.length === 0) return true;
 
 		const first = output[0];
@@ -138,22 +163,27 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 		if (!this.ready || !source || source.length !== RENDER_QUANTUM) {
 			if (source && source.length === first.length) first.set(source);
 			else first.fill(0);
+
 			this.fanOut(output);
+
 			return true;
 		}
 
 		const ring = this.ring;
+
 		ring.set(source, this.write);
 		this.write = (this.write + RENDER_QUANTUM) % RING_SIZE;
 
 		if (FRAME_BOUNDARIES.has(this.write)) {
 			this.frameStart = (this.frameStart + FRAME_SIZE) % RING_SIZE;
+
 			this.denoiseFrame(
 				ring.subarray(this.frameStart, this.frameStart + FRAME_SIZE),
 			);
 		}
 
 		const read = (this.write + RING_SIZE - READ_OFFSET) % RING_SIZE;
+
 		first.set(ring.subarray(read, read + RENDER_QUANTUM));
 		this.applyGate(first);
 		this.fanOut(output);

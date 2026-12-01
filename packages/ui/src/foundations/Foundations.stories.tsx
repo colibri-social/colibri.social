@@ -7,6 +7,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const colors = [
@@ -75,18 +76,24 @@ const SpringCurve = (props: {
 	name: string;
 	config: { stiffness: number; damping: number };
 }) => {
-	const samples = () => simulateSpring(props.config);
+	const samples = () => {
+		return simulateSpring(props.config);
+	};
+
 	const path = () => {
 		const values = samples();
 		const max = Math.max(1.2, ...values);
+
 		return values
 			.map((value, index) => {
 				const x = (index / (values.length - 1)) * 200;
 				const y = 80 - (value / max) * 70;
+
 				return `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
 			})
 			.join(" ");
 	};
+
 	const [playing, setPlaying] = createSignal(false);
 
 	return (

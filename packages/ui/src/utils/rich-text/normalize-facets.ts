@@ -13,6 +13,7 @@ export const stableStringify = (value: unknown): string => {
 
 	const obj = value as Record<string, unknown>;
 	const keys = Object.keys(obj).sort();
+
 	return `{${keys
 		.map((key) => `${JSON.stringify(key)}:${stableStringify(obj[key])}`)
 		.join(",")}}`;
@@ -39,6 +40,7 @@ export const buildFeatureKey = (feature: Feature): string => {
 		case "social.colibri.beta.richtext.facet#list": {
 			const ordered = "ordered" in feature ? feature.ordered : "";
 			const indent = "indent" in feature ? (feature.indent ?? 0) : 0;
+
 			return `${feature.$type}:${ordered}:${indent}`;
 		}
 		case "social.colibri.beta.richtext.facet#bold":
@@ -57,8 +59,9 @@ export const buildFeatureKey = (feature: Feature): string => {
 
 const QUOTE_TYPE = "social.colibri.beta.richtext.facet#quote";
 
-const hasQuote = (facet: ColibriRichTextFacet): boolean =>
-	facet.features.some((f) => f.$type === QUOTE_TYPE);
+const hasQuote = (facet: ColibriRichTextFacet): boolean => {
+	return facet.features.some((f) => f.$type === QUOTE_TYPE);
+};
 
 export const normalizeFacets = (
 	facets: Array<ColibriRichTextFacet>,
@@ -90,12 +93,15 @@ export const normalizeFacets = (
 				firstFacet: facet,
 				featureKeys: new Set(),
 			};
+
 			grouped.set(key, entry);
 		}
 
 		for (const feature of facet.features) {
 			const featureKey = buildFeatureKey(feature);
+
 			if (entry.featureKeys.has(featureKey)) continue;
+
 			entry.featureKeys.add(featureKey);
 			entry.features.push(feature);
 		}
@@ -115,6 +121,7 @@ export const normalizeFacets = (
 			if (a.index.byteStart !== b.index.byteStart) {
 				return a.index.byteStart - b.index.byteStart;
 			}
+
 			return a.index.byteEnd - b.index.byteEnd;
 		});
 };

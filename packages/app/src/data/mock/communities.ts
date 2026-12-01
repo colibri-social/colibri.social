@@ -136,9 +136,11 @@ const randomDid = (salt: number) => {
 	const random = createRandom(salt);
 	const alphabet = "abcdefghijklmnopqrstuvwxyz234567";
 	let out = "";
+
 	for (let index = 0; index < 24; index++) {
 		out += alphabet[random.int(0, alphabet.length - 1)];
 	}
+
 	return asDid(`did:plc:${out}`);
 };
 
@@ -150,31 +152,35 @@ const emptySeed = (input: {
 	description: string;
 	owner: string;
 	requiresApproval: boolean;
-}): SpaceSeed => ({
-	key: input.key,
-	did: input.did,
-	handle: input.handle,
-	name: input.name,
-	description: input.description,
-	picture: "",
-	banner: "",
-	requiresApproval: input.requiresApproval,
-	overrideUserNameColors: false,
-	owner: input.owner,
-	members: [VIEWER_KEY],
-	roles: [],
-	memberRoles: {},
-	categories: [],
-	channels: [],
-	createdDaysAgo: 0,
-});
+}): SpaceSeed => {
+	return {
+		key: input.key,
+		did: input.did,
+		handle: input.handle,
+		name: input.name,
+		description: input.description,
+		picture: "",
+		banner: "",
+		requiresApproval: input.requiresApproval,
+		overrideUserNameColors: false,
+		owner: input.owner,
+		members: [VIEWER_KEY],
+		roles: [],
+		memberRoles: {},
+		categories: [],
+		channels: [],
+		createdDaysAgo: 0,
+	};
+};
 
-const channelRecord = (spaceKey: string, view: ChannelView): ChannelRecord => ({
-	view,
-	spaceKey,
-	messages: [],
-	build: () => [],
-});
+const channelRecord = (spaceKey: string, view: ChannelView): ChannelRecord => {
+	return {
+		view,
+		spaceKey,
+		messages: [],
+		build: () => [],
+	};
+};
 
 const channelView = (
 	did: Did,
@@ -183,16 +189,18 @@ const channelView = (
 	name: string,
 	category: string,
 	permissions: string[],
-): ChannelView => ({
-	space: spaceRef(did, kind, skey),
-	type:
-		kind === "voice"
-			? "social.colibri.beta.channel.voice"
-			: "social.colibri.beta.channel.text",
-	name,
-	category,
-	viewer: { canRead: true, canPost: true, permissions },
-});
+): ChannelView => {
+	return {
+		space: spaceRef(did, kind, skey),
+		type:
+			kind === "voice"
+				? "social.colibri.beta.channel.voice"
+				: "social.colibri.beta.channel.text",
+		name,
+		category,
+		viewer: { canRead: true, canPost: true, permissions },
+	};
+};
 
 export const createCommunityRecord = (
 	world: World,
@@ -209,6 +217,7 @@ export const createCommunityRecord = (
 	const key = `created-${clock}`;
 	const textCategory = tidFor(now, world.nextClock());
 	const voiceCategory = tidFor(now, world.nextClock());
+
 	const owner: RoleView = {
 		rkey: "owner",
 		name: "Owner",
@@ -217,11 +226,13 @@ export const createCommunityRecord = (
 		memberCount: 1,
 		protected: true,
 	};
+
 	const member: MemberView = {
 		actor: world.people.profile(VIEWER_KEY),
 		roles: ["owner"],
 		joinedAt: asDatetime(now),
 	};
+
 	const view: CommunityView = {
 		did,
 		handle: asHandle(`${did.slice(-10)}.colibri.social`),
@@ -238,7 +249,9 @@ export const createCommunityRecord = (
 			permissions: OWNER_PERMISSIONS,
 		},
 	};
+
 	if (input.description) view.description = input.description;
+
 	return {
 		seed: emptySeed({
 			key,
@@ -302,7 +315,9 @@ const discoverableView = (
 		memberCount: seed.memberCount,
 		viewer,
 	};
+
 	if (seed.banner) view.banner = bannerUrl(seed.banner);
+
 	return view;
 };
 
@@ -314,14 +329,17 @@ export const discoverableRecord = (
 	const did = asDid(seed.did);
 	const category = tidFor(now - DAY, world.nextClock());
 	const random = createRandom(seed.did.length * 131);
+
 	const others = world.people.all
 		.slice(1, 60)
 		.filter((person) => person.key !== VIEWER_KEY && random.chance(0.4))
 		.map((person) => person.key);
+
 	const memberKeys = [
 		seed.ownerKey,
 		...others.filter((key) => key !== seed.ownerKey),
 	];
+
 	const roles: RoleView[] = [
 		{
 			rkey: "owner",
@@ -333,17 +351,20 @@ export const discoverableRecord = (
 		},
 		defaultMemberRole(memberKeys.length),
 	];
+
 	const members: MemberView[] = memberKeys.map((key) => ({
 		actor: world.people.profile(key),
 		roles: key === seed.ownerKey ? ["owner"] : [],
 		joinedAt: asDatetime(now - random.int(2, 300) * DAY),
 	}));
+
 	const view = discoverableView(seed, {
 		isMember: false,
 		isOwner: false,
 		roles: [],
 		permissions: MEMBER_PERMISSIONS,
 	});
+
 	return {
 		seed: {
 			...emptySeed({

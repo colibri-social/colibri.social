@@ -6,8 +6,13 @@ const VIEWER = "did:plc:viewer";
 const PEER = "did:plc:peer";
 const QUIET = "did:plc:quiet";
 
-const person = (id: string): VoiceParticipant => ({ id, name: id });
-const stream = (label: string) => ({ id: label }) as unknown as MediaStream;
+const person = (id: string): VoiceParticipant => {
+	return { id, name: id };
+};
+
+const stream = (label: string) => {
+	return { id: label } as unknown as MediaStream;
+};
 
 const participants = [person(VIEWER), person(PEER), person(QUIET)];
 const everyone = { showNonVideoParticipants: true, showOwnCamera: true };
@@ -29,9 +34,11 @@ describe("callTiles", () => {
 			viewer: VIEWER,
 			view: everyone,
 		});
+
 		expect(tiles.find((tile) => tile.id === PEER)?.stream).toEqual(
 			stream("peer"),
 		);
+
 		expect(tiles.find((tile) => tile.id === VIEWER)?.mirror).toBe(true);
 		expect(tiles.find((tile) => tile.id === PEER)?.mirror).toBeUndefined();
 	});
@@ -43,12 +50,14 @@ describe("callTiles", () => {
 			viewer: VIEWER,
 			view: everyone,
 		});
+
 		expect(tiles[0]).toMatchObject({
 			id: PEER,
 			kind: "screen",
 			key: `s:${PEER}`,
 			speaking: false,
 		});
+
 		expect(tiles).toHaveLength(4);
 	});
 
@@ -110,11 +119,13 @@ describe("callTiles", () => {
 			viewer: VIEWER,
 			view: { showNonVideoParticipants: true, showOwnCamera: false },
 		});
+
 		expect(tiles.find((tile) => tile.id === VIEWER)?.stream).toBeUndefined();
 	});
 
 	it("hides people without video only while someone has video", () => {
 		const view = { showNonVideoParticipants: false, showOwnCamera: true };
+
 		expect(
 			callTiles({
 				participants,
@@ -123,6 +134,7 @@ describe("callTiles", () => {
 				view,
 			}).map((tile) => tile.id),
 		).toEqual([PEER]);
+
 		expect(
 			callTiles({ participants, videos: [], viewer: VIEWER, view }),
 		).toHaveLength(3);
@@ -130,14 +142,17 @@ describe("callTiles", () => {
 });
 
 describe("floatingSubject", () => {
-	const keyOf = (tile: { kind?: string; id: string }) =>
-		`${tile.kind === "screen" ? "s" : "p"}:${tile.id}`;
+	const keyOf = (tile: { kind?: string; id: string }) => {
+		return `${tile.kind === "screen" ? "s" : "p"}:${tile.id}`;
+	};
+
 	const screenTile = {
 		...person(PEER),
 		kind: "screen" as const,
 		key: `s:${PEER}`,
 		stream: stream("screen"),
 	};
+
 	const speaking = { ...person(QUIET), speaking: true };
 
 	it("stays on a screen share while people talk", () => {
@@ -153,6 +168,7 @@ describe("floatingSubject", () => {
 
 	it("follows the focused tile, then the speaker, then the viewer", () => {
 		const tiles = [screenTile, person(VIEWER), speaking];
+
 		expect(
 			floatingSubject(tiles, {
 				focusedKey: `p:${QUIET}`,
@@ -161,6 +177,7 @@ describe("floatingSubject", () => {
 				keyOf,
 			}),
 		).toBe(speaking);
+
 		expect(
 			floatingSubject([person(VIEWER), speaking], {
 				focusedKey: null,
@@ -169,6 +186,7 @@ describe("floatingSubject", () => {
 				keyOf,
 			}),
 		).toBe(speaking);
+
 		expect(
 			floatingSubject([person(PEER), person(VIEWER)], {
 				focusedKey: null,

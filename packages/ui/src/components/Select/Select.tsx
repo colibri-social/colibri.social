@@ -52,46 +52,52 @@ const labelClass = "text-sm font-medium text-muted-foreground";
 const descriptionClass = "text-xs text-muted-foreground";
 const errorClass = "text-xs font-medium text-destructive";
 
-const OptionIcon = (props: { icon?: () => JSX.Element }) => (
-	<Show when={props.icon}>
-		{(icon) => (
-			<span
-				aria-hidden="true"
-				class="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
-			>
-				{icon()()}
-			</span>
-		)}
-	</Show>
-);
+const OptionIcon = (props: { icon?: () => JSX.Element }) => {
+	return (
+		<Show when={props.icon}>
+			{(icon) => (
+				<span
+					aria-hidden="true"
+					class="flex size-5 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-5"
+				>
+					{icon()()}
+				</span>
+			)}
+		</Show>
+	);
+};
 
 const TriggerValue = (props: {
 	option?: SelectOption;
 	placeholder?: string;
-}) => (
-	<Show
-		when={props.option}
-		fallback={
-			<span class="min-w-0 flex-1 truncate text-muted-foreground">
-				{props.placeholder}
-			</span>
-		}
-	>
-		{(option) => (
-			<>
-				<OptionIcon icon={option().icon} />
-				<span class="min-w-0 flex-1 truncate">{option().label}</span>
-			</>
-		)}
-	</Show>
-);
+}) => {
+	return (
+		<Show
+			when={props.option}
+			fallback={
+				<span class="min-w-0 flex-1 truncate text-muted-foreground">
+					{props.placeholder}
+				</span>
+			}
+		>
+			{(option) => (
+				<>
+					<OptionIcon icon={option().icon} />
+					<span class="min-w-0 flex-1 truncate">{option().label}</span>
+				</>
+			)}
+		</Show>
+	);
+};
 
-const Chevron = () => (
-	<AltArrowDownIcon
-		aria-hidden="true"
-		class="size-4 shrink-0 text-muted-foreground transition-transform duration-[calc(200ms*var(--motion-scale))] ease-(--ease-out-quick) group-aria-expanded/trigger:rotate-180 group-data-expanded/trigger:rotate-180"
-	/>
-);
+const Chevron = () => {
+	return (
+		<AltArrowDownIcon
+			aria-hidden="true"
+			class="size-4 shrink-0 text-muted-foreground transition-transform duration-[calc(200ms*var(--motion-scale))] ease-(--ease-out-quick) group-aria-expanded/trigger:rotate-180 group-data-expanded/trigger:rotate-180"
+		/>
+	);
+};
 
 const DesktopSelect = (
 	props: SelectProps & {
@@ -101,12 +107,18 @@ const DesktopSelect = (
 ) => {
 	const overflowPadding = usePopperOverflowPadding();
 	const [open, setOpen] = createSignal(false);
+
 	trackOpenOverlay(open, () => setOpen(false));
+
 	const label = createSlot(() => props.label);
 	const description = createSlot(() => props.description);
 	const error = createSlot(() => props.error);
-	const selected = () =>
-		props.options.find((option) => option.value === props.current()) ?? null;
+
+	const selected = () => {
+		return (
+			props.options.find((option) => option.value === props.current()) ?? null
+		);
+	};
 
 	return (
 		<KobalteSelect<SelectOption>
@@ -215,25 +227,37 @@ const MobileSelect = (
 	const label = createSlot(() => props.label);
 	const description = createSlot(() => props.description);
 	const error = createSlot(() => props.error);
-	const selected = () =>
-		props.options.find((option) => option.value === props.current());
-	const close = () => setTimeout(() => setOpen(false), 120 * motionScale());
+
+	const selected = () => {
+		return props.options.find((option) => option.value === props.current());
+	};
+
+	const close = () => {
+		return setTimeout(() => setOpen(false), 120 * motionScale());
+	};
+
 	const reselect = (event: MouseEvent) => {
 		const target = event.target;
 		const current = props.current();
+
 		if (!props.reselect || current === undefined) return;
 		if (!(target instanceof HTMLInputElement)) return;
 		if (target.type !== "radio" || target.value !== current) return;
+
 		props.commit(current);
 		close();
 	};
-	const describedBy = () =>
-		[
-			error.has() ? errorId : undefined,
-			description.has() && !error.has() ? descriptionId : undefined,
-		]
-			.filter(Boolean)
-			.join(" ") || undefined;
+
+	const describedBy = () => {
+		return (
+			[
+				error.has() ? errorId : undefined,
+				description.has() && !error.has() ? descriptionId : undefined,
+			]
+				.filter(Boolean)
+				.join(" ") || undefined
+		);
+	};
 
 	return (
 		<div class={cx("flex w-full flex-col gap-2", props.class)}>
@@ -316,12 +340,18 @@ const MobileSelect = (
 
 export const Select = (props: SelectProps) => {
 	const [internal, setInternal] = createSignal(props.defaultValue);
-	const current = () => (props.value !== undefined ? props.value : internal());
+
+	const current = () => {
+		return props.value !== undefined ? props.value : internal();
+	};
+
 	const commit = (value: string) => {
 		if (value === current() && !props.reselect) return;
+
 		setInternal(value);
 		props.onChange?.(value);
 	};
+
 	return (
 		<Show
 			when={props.platform === "mobile"}

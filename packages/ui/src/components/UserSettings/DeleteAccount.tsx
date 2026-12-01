@@ -53,120 +53,144 @@ const Notice = (props: {
 	tone: keyof typeof notice;
 	title: JSX.Element;
 	children?: JSX.Element;
-}) => (
-	<div
-		role={props.tone === "error" ? "alert" : undefined}
-		data-delete-account-notice={props.tone}
-		class={cx(
-			"flex items-start gap-2 rounded-control px-3 py-2.5 text-sm",
-			notice[props.tone],
-		)}
-	>
-		<span class="mt-px flex size-4 shrink-0 [&>svg]:size-4" aria-hidden="true">
-			<Switch fallback={<InfoCircleIcon />}>
-				<Match when={props.tone === "error"}>
-					<DangerCircleIcon />
-				</Match>
-				<Match when={props.tone === "success"}>
-					<CheckCircleIcon class="text-success" />
-				</Match>
-			</Switch>
-		</span>
-		<div class="flex min-w-0 flex-1 flex-col gap-1">
-			<span class="font-semibold">{props.title}</span>
-			<Show when={props.children}>
-				<div class="flex flex-col gap-1 text-pretty text-muted-foreground">
-					{props.children}
-				</div>
-			</Show>
+}) => {
+	return (
+		<div
+			role={props.tone === "error" ? "alert" : undefined}
+			data-delete-account-notice={props.tone}
+			class={cx(
+				"flex items-start gap-2 rounded-control px-3 py-2.5 text-sm",
+				notice[props.tone],
+			)}
+		>
+			<span
+				class="mt-px flex size-4 shrink-0 [&>svg]:size-4"
+				aria-hidden="true"
+			>
+				<Switch fallback={<InfoCircleIcon />}>
+					<Match when={props.tone === "error"}>
+						<DangerCircleIcon />
+					</Match>
+					<Match when={props.tone === "success"}>
+						<CheckCircleIcon class="text-success" />
+					</Match>
+				</Switch>
+			</span>
+			<div class="flex min-w-0 flex-1 flex-col gap-1">
+				<span class="font-semibold">{props.title}</span>
+				<Show when={props.children}>
+					<div class="flex flex-col gap-1 text-pretty text-muted-foreground">
+						{props.children}
+					</div>
+				</Show>
+			</div>
 		</div>
-	</div>
-);
+	);
+};
 
 const HostNotice = (props: {
 	host?: DeleteAccountHost;
 	onOpenLink?: (href: string) => void;
-}) => (
-	<Notice tone="info" title="Your Atmosphere account stays">
-		<Show
-			when={props.host}
-			fallback={<span>This only removes your Colibri data.</span>}
-		>
-			{(host) => (
-				<span>
-					This only removes your Colibri data. Your handle and everything
-					outside Colibri live on {host().name}, which Colibri doesn't run.
-					<Show when={host().deletionHref}>
-						{(href) => (
-							<>
-								{" "}
-								To delete that account too, go to{" "}
-								<a
-									href={href()}
-									target="_blank"
-									rel="noreferrer"
-									class="font-semibold text-foreground underline focus-ring rounded-control-xs"
-									onClick={(event) => {
-										if (!props.onOpenLink) return;
-										event.preventDefault();
-										props.onOpenLink(href());
-									}}
-								>
-									{host().deletionLabel ?? "your account settings"}
-								</a>
-								.
-							</>
-						)}
-					</Show>
-					<Show when={!host().deletionHref && host().contactEmail}>
-						{(email) => (
-							<>
-								{" "}
-								To delete that account too, contact the people who run it at{" "}
-								<a
-									href={`mailto:${email()}`}
-									class="font-semibold text-foreground underline focus-ring rounded-control-xs"
-									onClick={(event) => {
-										if (!props.onOpenLink) return;
-										event.preventDefault();
-										props.onOpenLink(`mailto:${email()}`);
-									}}
-								>
-									{email()}
-								</a>
-								.
-							</>
-						)}
-					</Show>
-				</span>
-			)}
-		</Show>
-	</Notice>
-);
+}) => {
+	return (
+		<Notice tone="info" title="Your Atmosphere account stays">
+			<Show
+				when={props.host}
+				fallback={<span>This only removes your Colibri data.</span>}
+			>
+				{(host) => (
+					<span>
+						This only removes your Colibri data. Your handle and everything
+						outside Colibri live on {host().name}, which Colibri doesn't run.
+						<Show when={host().deletionHref}>
+							{(href) => (
+								<>
+									{" "}
+									To delete that account too, go to{" "}
+									<a
+										href={href()}
+										target="_blank"
+										rel="noreferrer"
+										class="font-semibold text-foreground underline focus-ring rounded-control-xs"
+										onClick={(event) => {
+											if (!props.onOpenLink) return;
+
+											event.preventDefault();
+											props.onOpenLink(href());
+										}}
+									>
+										{host().deletionLabel ?? "your account settings"}
+									</a>
+									.
+								</>
+							)}
+						</Show>
+						<Show when={!host().deletionHref && host().contactEmail}>
+							{(email) => (
+								<>
+									{" "}
+									To delete that account too, contact the people who run it at{" "}
+									<a
+										href={`mailto:${email()}`}
+										class="font-semibold text-foreground underline focus-ring rounded-control-xs"
+										onClick={(event) => {
+											if (!props.onOpenLink) return;
+
+											event.preventDefault();
+											props.onOpenLink(`mailto:${email()}`);
+										}}
+									>
+										{email()}
+									</a>
+									.
+								</>
+							)}
+						</Show>
+					</span>
+				)}
+			</Show>
+		</Notice>
+	);
+};
 
 const progressText = (progress?: DeleteAccountProgress) => {
 	if (!progress) return "Getting ready.";
 	if (progress.step === "push") return "Turning off notifications.";
 	if (progress.step === "server") return "Clearing your data from Colibri.";
+
 	return `Deleting your messages and settings (${Math.min(progress.done + 1, progress.total)} of ${progress.total}).`;
 };
 
-const plainHandle = (handle: string) =>
-	handle.replace(/^at:\/\//, "").replace(/^@/, "");
+const plainHandle = (handle: string) => {
+	return handle.replace(/^at:\/\//, "").replace(/^@/, "");
+};
 
 export const DeleteAccount = (props: DeleteAccountProps) => {
 	const [confirmation, setConfirmation] = createSignal("");
-	const expected = () => plainHandle(props.handle).toLowerCase();
-	const confirmed = () =>
-		plainHandle(confirmation().trim()).toLowerCase() === expected();
-	const spaces = () =>
-		props.state.stage === "blocked" ? props.state.spaces : [];
-	const failure = () =>
-		props.state.stage === "review" ? props.state.failure : undefined;
-	const progress = () =>
-		props.state.stage === "working" ? props.state.progress : undefined;
-	const incomplete = () =>
-		props.state.stage === "done" && props.state.incomplete === true;
+
+	const expected = () => {
+		return plainHandle(props.handle).toLowerCase();
+	};
+
+	const confirmed = () => {
+		return plainHandle(confirmation().trim()).toLowerCase() === expected();
+	};
+
+	const spaces = () => {
+		return props.state.stage === "blocked" ? props.state.spaces : [];
+	};
+
+	const failure = () => {
+		return props.state.stage === "review" ? props.state.failure : undefined;
+	};
+
+	const progress = () => {
+		return props.state.stage === "working" ? props.state.progress : undefined;
+	};
+
+	const incomplete = () => {
+		return props.state.stage === "done" && props.state.incomplete === true;
+	};
 
 	return (
 		<div

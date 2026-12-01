@@ -34,6 +34,7 @@ export const BASELINE_PERMISSIONS: readonly string[] = [
 ];
 
 const TEXT_POSTING: readonly ChannelPermission[] = ["message.send"];
+
 const VOICE_POSTING: readonly ChannelPermission[] = [
 	"message.send",
 	"voice.chat",
@@ -51,6 +52,7 @@ const answerOf = (
 ): Answer => {
 	if (override?.deny?.includes(permission)) return "deny";
 	if (override?.allow?.includes(permission)) return "allow";
+
 	return undefined;
 };
 
@@ -59,6 +61,7 @@ const heldRoles = (holder: PermissionHolder, roles: SpaceRoles) => {
 		.filter((role) => role.default || holder.roles.includes(role.rkey))
 		.sort((left, right) => {
 			if (!!left.default !== !!right.default) return left.default ? 1 : -1;
+
 			return right.position - left.position;
 		});
 };
@@ -70,12 +73,14 @@ const scopeAnswer = (
 	permission: string,
 ): Answer => {
 	const overrides = scope?.permissionOverrides ?? [];
+
 	if (overrides.length === 0) return undefined;
 
 	const personal = answerOf(
 		overrides.find((override) => override.member === holder.did),
 		permission,
 	);
+
 	if (personal) return personal;
 
 	for (const role of held) {
@@ -83,6 +88,7 @@ const scopeAnswer = (
 			overrides.find((override) => override.role === role.rkey),
 			permission,
 		);
+
 		if (answer) return answer;
 	}
 
@@ -115,6 +121,7 @@ export const holderCan = (
 	base?: BasePermission,
 ): boolean => {
 	const held = heldRoles(holder, roles);
+
 	if (isPrivileged(holder, held)) return true;
 
 	const holds = base ?? ((key: string) => holdsBase(held, roles, key));
@@ -149,6 +156,7 @@ const defaultViewAnswer = (
 	roles: SpaceRoles,
 ): Answer => {
 	const fallback = roles.find((role) => role.default);
+
 	if (!fallback) return undefined;
 
 	return answerOf(
@@ -192,6 +200,7 @@ export const viewerCan = (
 	permission: ChannelPermission,
 ) => {
 	if (community?.viewer.isOwner) return true;
+
 	if (channel?.viewer.permissions) {
 		return channel.viewer.permissions.includes(permission);
 	}
@@ -212,6 +221,7 @@ export const viewerCanReact = (
 	const known =
 		listsReact(community?.viewer.permissions) ||
 		channels.some((entry) => listsReact(entry.viewer.permissions));
+
 	if (!known) return fallback;
 	if (!viewerCan(community, channel, "message.react")) return false;
 	if (channel?.type !== VOICE_CHANNEL) return true;

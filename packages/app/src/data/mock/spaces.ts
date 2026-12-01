@@ -87,9 +87,13 @@ const MOD_PERMISSIONS = [
 	"invitation.create",
 ];
 
-const named = (keys: string) => keys.split(" ");
-const gen = (from: number, to: number) =>
-	Array.from({ length: to - from }, (_, index) => `gen${from + index}`);
+const named = (keys: string) => {
+	return keys.split(" ");
+};
+
+const gen = (from: number, to: number) => {
+	return Array.from({ length: to - from }, (_, index) => `gen${from + index}`);
+};
 
 const namedKeys = NAMED_PEOPLE.map((person) => person.key);
 
@@ -103,6 +107,7 @@ const hqMembers = [
 const owlsNamed = namedKeys.filter(
 	(key) => !["trailbot", "maxb", "juneb", "relay"].includes(key),
 );
+
 const owlsMembers = [...owlsNamed, ...gen(0, 500 - owlsNamed.length)];
 
 const trailMembers = [
@@ -114,13 +119,16 @@ const trailMembers = [
 
 const assign = (roles: Record<string, string[]>): Record<string, string[]> => {
 	const out: Record<string, string[]> = {};
+
 	for (const [role, people] of Object.entries(roles)) {
 		for (const person of people) {
 			const list = out[person] ?? [];
+
 			list.push(role);
 			out[person] = list;
 		}
 	}
+
 	return out;
 };
 

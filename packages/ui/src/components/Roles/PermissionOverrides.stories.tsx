@@ -24,6 +24,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const DESKTOP = { viewport: { defaultViewport: "responsive" } };
@@ -58,21 +59,23 @@ const everyone: PermissionOverrideTarget = {
 	isDefault: true,
 };
 
-const roleTarget = (role: AudienceRole): PermissionOverrideTarget => ({
-	kind: "role",
-	id: role.id,
-	role,
-});
+const roleTarget = (role: AudienceRole): PermissionOverrideTarget => {
+	return {
+		kind: "role",
+		id: role.id,
+		role,
+	};
+};
 
-const memberTarget = (
-	member: MemberIdentityData,
-): PermissionOverrideTarget => ({
-	kind: "member",
-	id: member.id,
-	name: member.name,
-	handle: member.handle,
-	avatarSrc: member.avatarSrc,
-});
+const memberTarget = (member: MemberIdentityData): PermissionOverrideTarget => {
+	return {
+		kind: "member",
+		id: member.id,
+		name: member.name,
+		handle: member.handle,
+		avatarSrc: member.avatarSrc,
+	};
+};
 
 const initialEntries: PermissionOverrideEntry[] = [
 	{
@@ -105,27 +108,31 @@ const sorted = (entries: readonly PermissionOverrideEntry[]) => {
 	return sortPermissionOverrideEntries(entries, positionOf);
 };
 
-const Surface = (props: { children: JSX.Element }) => (
-	<div class="flex min-h-dvh flex-col gap-4 bg-popover p-4 text-foreground">
-		{props.children}
-	</div>
-);
+const Surface = (props: { children: JSX.Element }) => {
+	return (
+		<div class="flex min-h-dvh flex-col gap-4 bg-popover p-4 text-foreground">
+			{props.children}
+		</div>
+	);
+};
 
-const PageHeader = (props: { title: string; onBack?: () => void }) => (
-	<div class="flex h-10 items-center gap-2">
-		<Show when={props.onBack}>
-			<button
-				type="button"
-				aria-label="Back"
-				onClick={() => props.onBack?.()}
-				class="flex size-10 cursor-pointer items-center justify-center rounded-control-sm hover:bg-secondary [&>svg]:size-6"
-			>
-				<ArrowLeftIcon />
-			</button>
-		</Show>
-		<h1 class="m-0 min-w-0 truncate text-lg font-semibold">{props.title}</h1>
-	</div>
-);
+const PageHeader = (props: { title: string; onBack?: () => void }) => {
+	return (
+		<div class="flex h-10 items-center gap-2">
+			<Show when={props.onBack}>
+				<button
+					type="button"
+					aria-label="Back"
+					onClick={() => props.onBack?.()}
+					class="flex size-10 cursor-pointer items-center justify-center rounded-control-sm hover:bg-secondary [&>svg]:size-6"
+				>
+					<ArrowLeftIcon />
+				</button>
+			</Show>
+			<h1 class="m-0 min-w-0 truncate text-lg font-semibold">{props.title}</h1>
+		</div>
+	);
+};
 
 type Page =
 	| { kind: "targets" }
@@ -171,11 +178,13 @@ const FlowHarness = (props: {
 
 	const editing = () => {
 		const current = page();
+
 		return current.kind === "editor" ? entryOf(current.id) : undefined;
 	};
 
-	const used = (id: string) =>
-		entries().some((entry) => entry.target.id === id);
+	const used = (id: string) => {
+		return entries().some((entry) => entry.target.id === id);
+	};
 
 	return (
 		<Surface>
@@ -207,10 +216,12 @@ const FlowHarness = (props: {
 						canSelectMember={(id) => !used(id)}
 						onRolesChange={(ids) => {
 							const role = roles.find((entry) => entry.id === ids[0]);
+
 							if (role) add(roleTarget(role));
 						}}
 						onMembersChange={(ids) => {
 							const member = members.find((entry) => entry.id === ids[0]);
+
 							if (member) add(memberTarget(member));
 						}}
 					/>
@@ -272,6 +283,7 @@ const rowOf = (canvas: HTMLElement, key: string) => {
 	const row = canvas.querySelector<HTMLElement>(
 		`[data-permission-override-row="${key}"]`,
 	);
+
 	if (!row) throw new Error(`no row for ${key}`);
 
 	return row;
@@ -295,6 +307,7 @@ const targetRow = (canvas: HTMLElement, id: string) => {
 	const row = canvas.querySelector<HTMLElement>(
 		`[data-override-target="${id}"]`,
 	);
+
 	if (!row) throw new Error(`no target row for ${id}`);
 
 	return row;
@@ -315,6 +328,7 @@ export const ChannelOverrides: Story = {
 			"artists",
 			"did:plc:juno",
 		]);
+
 		await expect(within(canvasElement).getByText("2 allowed")).toBeVisible();
 		await expectNoLayoutIssues(canvasElement);
 	},
@@ -332,9 +346,11 @@ export const EditDefaultRole: Story = {
 		const canvas = within(canvasElement);
 
 		await userEvent.click(targetRow(canvasElement, "everyone"));
+
 		await waitFor(() =>
 			expect(stateOf(canvasElement, "message.send")).toBe("deny"),
 		);
+
 		await expect(canvas.queryByText("Remove override")).toBeNull();
 		await choose(canvasElement, "channel.view", "Deny");
 		await expect(stateOf(canvasElement, "channel.view")).toBe("deny");
@@ -342,6 +358,7 @@ export const EditDefaultRole: Story = {
 		await expect(stateOf(canvasElement, "message.send")).toBe("inherit");
 		await expectNoLayoutIssues(canvasElement);
 		await userEvent.click(canvas.getByLabelText("Back"));
+
 		await expect(
 			canvasElement.querySelector(
 				'[data-override-target="everyone"] [data-override-summary]',
@@ -356,12 +373,15 @@ export const AddAndRemoveMember: Story = {
 		const canvas = within(canvasElement);
 
 		await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+
 		await userEvent.click(
 			await canvas.findByRole("checkbox", { name: /Kai Moreno/ }),
 		);
+
 		await waitFor(() =>
 			expect(stateOf(canvasElement, "message.send")).toBe("inherit"),
 		);
+
 		await choose(canvasElement, "message.send", "Allow");
 		await expect(stateOf(canvasElement, "message.send")).toBe("allow");
 		await userEvent.click(canvas.getByLabelText("Back"));
@@ -392,6 +412,7 @@ const iconOffsets = (canvas: HTMLElement) => {
 		...canvas.querySelectorAll<HTMLElement>("[data-override-state] svg"),
 	].map((icon) => {
 		const slot = icon.closest("label");
+
 		if (!slot) throw new Error("icon outside its segment");
 
 		const own = icon.getBoundingClientRect();
@@ -467,9 +488,11 @@ export const LockedPermissions: Story = {
 		await expect(
 			within(rowOf(canvasElement, "message.send")).getByLabelText("Deny"),
 		).toBeEnabled();
+
 		await expect(
 			locked.getByText(/You can't change a permission you don't have/),
 		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

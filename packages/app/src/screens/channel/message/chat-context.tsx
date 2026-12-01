@@ -156,16 +156,20 @@ const ChatContext = createContext<ChatContextValue>();
 
 export const ChatContextProvider = (
 	props: ParentProps<{ value: ChatContextValue }>,
-) => (
-	<ChatContext.Provider value={props.value}>
-		{props.children}
-		{props.value.overlays?.()}
-	</ChatContext.Provider>
-);
+) => {
+	return (
+		<ChatContext.Provider value={props.value}>
+			{props.children}
+			{props.value.overlays?.()}
+		</ChatContext.Provider>
+	);
+};
 
 export const useChat = () => {
 	const value = useContext(ChatContext);
+
 	if (!value) throw new Error("useChat needs a ChatContextProvider");
+
 	return value;
 };
 
@@ -175,6 +179,7 @@ const sharesName = (chat: ChatContextValue, channel: ChannelView) => {
 			return true;
 		}
 	}
+
 	return false;
 };
 
@@ -183,20 +188,24 @@ export const createChatRichTextResolvers = (
 	statusEmoji?: StatusEmojiLookup,
 	pack?: LinkTargetContext["pack"],
 ): RichTextResolvers => {
-	const desktopMenu = () =>
-		chat.platform?.() === "desktop" ? chat.memberContextMenu : undefined;
+	const desktopMenu = () => {
+		return chat.platform?.() === "desktop" ? chat.memberContextMenu : undefined;
+	};
+
 	return {
 		get platform() {
 			return chat.platform?.() ?? "mobile";
 		},
 		member: (did) => {
 			const member = chat.members().get(did);
+
 			return member
 				? { did, name: displayNameOf(member.actor, member) }
 				: undefined;
 		},
 		wrapMention: (member, chip) => {
 			const menu = desktopMenu();
+
 			const button = (
 				<ChipButton
 					label={`Open ${member.name ?? "member"}'s profile`}
@@ -206,13 +215,16 @@ export const createChatRichTextResolvers = (
 					{chip}
 				</ChipButton>
 			);
+
 			return menu ? menu(member.did, button, "inline") : button;
 		},
 		wrapRole: (role, chip) => {
 			const view = chat.roles().get(role.rkey);
+
 			if (!view) return chip;
-			const members = () =>
-				[...chat.members().values()]
+
+			const members = () => {
+				return [...chat.members().values()]
 					.filter((member) => member.roles.includes(role.rkey))
 					.map((member) =>
 						toListMember(member, {
@@ -221,6 +233,8 @@ export const createChatRichTextResolvers = (
 							emoji: statusEmoji,
 						}),
 					);
+			};
+
 			return (
 				<RoleMention
 					platform={chat.platform?.() ?? "mobile"}
@@ -242,12 +256,15 @@ export const createChatRichTextResolvers = (
 		},
 		role: (rkey) => {
 			const role = chat.roles().get(rkey);
+
 			return role ? { rkey, name: role.name, color: role.color } : undefined;
 		},
 		channel: (skey): RichTextChannel | undefined => {
 			const channel = chat.channels().get(skey);
+
 			if (!channel) return undefined;
 			if (!channel.viewer.canRead) return { state: "locked" };
+
 			return {
 				state: "ready",
 				name: channel.name,
@@ -260,6 +277,7 @@ export const createChatRichTextResolvers = (
 		threadName: (channel, thread) => chat.threadNameIn?.(channel, thread),
 		onChannelOpen: (skey, event) => {
 			if (!chat.onOpenChannel) return;
+
 			event.preventDefault();
 			chat.onOpenChannel(skey);
 		},
@@ -273,13 +291,17 @@ export const createChatRichTextResolvers = (
 			}),
 		onNavigate: (href, event) => {
 			event.preventDefault();
+
 			if (openAppLink(href)) return;
+
 			chat.onExternalLink?.(href, { label: href, disguised: false });
 		},
 		bridgePlatformName,
 		bridgedMember: ({ registration, remoteId }) => {
 			if (!registration || !remoteId) return undefined;
+
 			const name = chat.bridgedName?.(registration, remoteId);
+
 			return name ? { did: `${registration} ${remoteId}`, name } : undefined;
 		},
 		highlight: highlightCode,
@@ -293,35 +315,47 @@ export const createChatRichTextResolvers = (
 export const ChatRichTextProvider = (props: ParentProps) => {
 	const chat = useChat();
 	const data = useData();
+
 	const packSummary: LinkTargetContext["pack"] = (target) => {
 		const did = target.did as Did;
+
 		const shared = sharedPackIn(data.emoji.catalog(did).value(), {
 			did,
 			rkey: target.rkey,
 		});
+
 		return shared ? { name: shared.pack.name } : undefined;
 	};
+
 	const resolvers = createChatRichTextResolvers(chat, data.emoji, packSummary);
+
 	resolvers.channelIn = (space, skey): RichTextChannel => {
 		const community = data.communities
 			.value()
 			?.find((entry) => entry.did === space);
+
 		if (!community) return { state: "locked" };
+
 		const spaceData = data.space(community);
 		const channel = spaceData.channelBySlug(skey);
+
 		if (!channel) {
 			return spaceData.channels.value() === undefined
 				? { state: "loading" }
 				: { state: "locked" };
 		}
+
 		if (!channel.viewer.canRead) return { state: "locked" };
+
 		return {
 			state: "ready",
 			name: channel.name,
 			space: { name: community.name, iconSrc: community.picture },
 		};
 	};
+
 	resolvers.rewriteUrl = blueskyUrlRewriter(data.preferences);
+
 	return (
 		<NameColorProvider
 			overrideUserColors={chat.community().overrideUserNameColors ?? false}

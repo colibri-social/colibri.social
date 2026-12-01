@@ -35,6 +35,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const USER_COLORS = ["#ffffff", "#ffd857", "#4ade80", "#76c4e5", "#11111b"];
@@ -46,6 +47,7 @@ const themeLabel: Record<Theme, string> = {
 
 const readTokens = (element: Element): ThemeTokens => {
 	const style = getComputedStyle(element);
+
 	return Object.fromEntries(
 		COLOR_TOKENS.map((name) => [
 			name,
@@ -54,19 +56,27 @@ const readTokens = (element: Element): ThemeTokens => {
 	);
 };
 
-const formatRatio = (ratio: number) => `${ratio.toFixed(2)}:1`;
+const formatRatio = (ratio: number) => {
+	return `${ratio.toFixed(2)}:1`;
+};
 
 const PairRow = (props: {
 	pair: ContrastPair;
 	tokens: ThemeTokens | undefined;
 }) => {
-	const ratio = () =>
-		props.tokens ? pairRatio(props.tokens, props.pair) : undefined;
-	const passes = () => (ratio() ?? 0) >= props.pair.minimum;
-	const sampleBackground = () =>
-		props.pair.tint === undefined
+	const ratio = () => {
+		return props.tokens ? pairRatio(props.tokens, props.pair) : undefined;
+	};
+
+	const passes = () => {
+		return (ratio() ?? 0) >= props.pair.minimum;
+	};
+
+	const sampleBackground = () => {
+		return props.pair.tint === undefined
 			? `var(--${props.pair.background})`
 			: `linear-gradient(color-mix(in srgb, var(--${props.pair.foreground}) ${props.pair.tint * 100}%, transparent), color-mix(in srgb, var(--${props.pair.foreground}) ${props.pair.tint * 100}%, transparent)), var(--${props.pair.background})`;
+	};
 
 	return (
 		<li
@@ -111,8 +121,10 @@ const ParityRow = (props: {
 	pair: ParityPair;
 	tokens: ThemeTokens | undefined;
 }) => {
-	const ratio = () =>
-		props.tokens ? pairRatio(props.tokens, props.pair) : undefined;
+	const ratio = () => {
+		return props.tokens ? pairRatio(props.tokens, props.pair) : undefined;
+	};
+
 	return (
 		<li data-parity={props.pair.id} class="flex items-center gap-3 py-1.5">
 			<span
@@ -243,13 +255,16 @@ export const SideBySide: Story = {
 			const panel = canvasElement.querySelector<HTMLElement>(
 				`[data-theme-panel="${theme}"]`,
 			);
+
 			if (!panel) throw new Error(`${theme} panel missing`);
+
 			return panel;
 		};
 
 		await step("every color token resolves in both themes", async () => {
 			for (const theme of THEMES) {
 				const tokens = readTokens(panelFor(theme));
+
 				for (const name of COLOR_TOKENS) {
 					await expect(
 						parseColor(tokens[name]),
@@ -262,11 +277,15 @@ export const SideBySide: Story = {
 		await step("each panel carries its own theme", async () => {
 			const dark = parseColor(readTokens(panelFor("dark")).background);
 			const light = parseColor(readTokens(panelFor("light")).background);
+
 			if (!dark || !light) throw new Error("background did not resolve");
+
 			await expect(relativeLuminance(dark)).toBeLessThan(0.05);
 			await expect(relativeLuminance(light)).toBeGreaterThan(0.8);
+
 			for (const theme of THEMES) {
 				const panel = panelFor(theme);
+
 				await expect(getComputedStyle(panel).colorScheme).toBe(theme);
 			}
 		});
@@ -276,9 +295,13 @@ export const SideBySide: Story = {
 				const panel = panelFor(theme);
 				const tokens = readTokens(panel);
 				const painted = parseColor(getComputedStyle(panel).backgroundColor);
+
 				await expect(painted).toEqual(parseColor(tokens.background));
+
 				const muted = panel.querySelector("h3");
+
 				if (!muted) throw new Error("heading missing");
+
 				await expect(parseColor(getComputedStyle(muted).color)).toEqual(
 					parseColor(tokens["muted-foreground"]),
 				);
@@ -288,6 +311,7 @@ export const SideBySide: Story = {
 		await step("contrast pairs meet their minimum in the browser", async () => {
 			for (const theme of THEMES) {
 				const tokens = readTokens(panelFor(theme));
+
 				for (const pair of CONTRAST_PAIRS) {
 					await expect(
 						pairRatio(tokens, pair),
@@ -300,6 +324,7 @@ export const SideBySide: Story = {
 		await step("light elevation steps match dark", async () => {
 			const dark = readTokens(panelFor("dark"));
 			const light = readTokens(panelFor("light"));
+
 			for (const pair of PARITY_PAIRS) {
 				await expect(pairRatio(light, pair), pair.id).toBeGreaterThanOrEqual(
 					pairRatio(dark, pair) * PARITY_TOLERANCE,
@@ -311,11 +336,13 @@ export const SideBySide: Story = {
 			for (const theme of THEMES) {
 				const panel = panelFor(theme);
 				const tokens = readTokens(panel);
+
 				for (const row of panel.querySelectorAll(
 					"[data-name-color] > span:first-child",
 				)) {
 					const color = getComputedStyle(row).color;
 					const withName = { ...tokens, "name-color": color };
+
 					for (const surface of SURFACES) {
 						await expect(
 							pairRatio(withName, {
@@ -337,47 +364,55 @@ const previewImage =
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#c4a7ff"/></svg>',
 	);
 
-const ComponentPanel = (props: { theme: Theme }) => (
-	<section
-		data-theme={props.theme}
-		data-fix-panel={props.theme}
-		aria-label={themeLabel[props.theme]}
-		class="flex min-w-0 flex-col gap-4 rounded-surface bg-background p-4 text-foreground"
-	>
-		<SegmentedControl
-			aria-label="Sort order"
-			defaultValue="new"
-			options={[
-				{ value: "new", label: "Newest" },
-				{ value: "old", label: "Oldest" },
-			]}
-		/>
-		<AttachmentTray
-			items={[
-				{
-					id: "upload",
-					name: "sketch.png",
-					size: 48_000,
-					previewSrc: previewImage,
-					progress: 0.4,
-				},
-			]}
-		/>
-		<div data-user-panel="" class={userPanelSurface}>
-			<p class="m-0 p-3 text-sm">User panel surface</p>
-		</div>
-	</section>
-);
+const ComponentPanel = (props: { theme: Theme }) => {
+	return (
+		<section
+			data-theme={props.theme}
+			data-fix-panel={props.theme}
+			aria-label={themeLabel[props.theme]}
+			class="flex min-w-0 flex-col gap-4 rounded-surface bg-background p-4 text-foreground"
+		>
+			<SegmentedControl
+				aria-label="Sort order"
+				defaultValue="new"
+				options={[
+					{ value: "new", label: "Newest" },
+					{ value: "old", label: "Oldest" },
+				]}
+			/>
+			<AttachmentTray
+				items={[
+					{
+						id: "upload",
+						name: "sketch.png",
+						size: 48_000,
+						previewSrc: previewImage,
+						progress: 0.4,
+					},
+				]}
+			/>
+			<div data-user-panel="" class={userPanelSurface}>
+				<p class="m-0 p-3 text-sm">User panel surface</p>
+			</div>
+		</section>
+	);
+};
 
 const rasterize = (value: string): Rgba | undefined => {
 	const canvas = document.createElement("canvas");
+
 	canvas.width = 1;
 	canvas.height = 1;
+
 	const context = canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!context) return undefined;
+
 	context.fillStyle = value;
 	context.fillRect(0, 0, 1, 1);
+
 	const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+
 	return [red, green, blue, alpha / 255];
 };
 
@@ -388,17 +423,22 @@ const shadowColor = (element: Element) => {
 		getComputedStyle(element).boxShadow.matchAll(/rgba?\([^)]*\)/g),
 		(match) => parseColor(match[0]),
 	);
+
 	return colors.find((color) => color !== undefined && color[3] > 0);
 };
 
 const paintedBackground = (element: Element): ReturnType<typeof parseColor> => {
 	let color = parseColor(getComputedStyle(element).backgroundColor);
 	let parent = element.parentElement;
+
 	while (color && color[3] < 1 && parent) {
 		const below = parseColor(getComputedStyle(parent).backgroundColor);
+
 		if (below && below[3] > 0) color = composite(color, below);
+
 		parent = parent.parentElement;
 	}
+
 	return color;
 };
 
@@ -413,7 +453,9 @@ export const LightComponentFixes: Story = {
 			const panel = canvasElement.querySelector<HTMLElement>(
 				`[data-fix-panel="${theme}"]`,
 			);
+
 			if (!panel) throw new Error(`${theme} panel missing`);
+
 			return panel;
 		};
 
@@ -422,10 +464,14 @@ export const LightComponentFixes: Story = {
 				const panel = panelFor(theme);
 				const track = panel.querySelector("[data-segmented-control]");
 				const thumb = track?.querySelector(SEGMENT_THUMB);
+
 				if (!track || !thumb) throw new Error("segmented control missing");
+
 				const trackColor = paintedBackground(track);
 				const thumbColor = paintedBackground(thumb);
+
 				if (!trackColor || !thumbColor) throw new Error("no fill");
+
 				await expect(
 					relativeLuminance(thumbColor),
 					`${theme} thumb is lighter than its track`,
@@ -437,19 +483,26 @@ export const LightComponentFixes: Story = {
 			for (const theme of THEMES) {
 				const panel = panelFor(theme);
 				const expected = parseColor(readTokens(panel)["shadow-color"]);
+
 				const thumb = panel.querySelector(
 					`[data-segmented-control] ${SEGMENT_THUMB}`,
 				);
+
 				if (!thumb) throw new Error("thumb missing");
+
 				await expect(shadowColor(thumb)).toEqual(expected);
 			}
+
 			const darkPanel = shadowColor(
 				panelFor("dark").querySelector("[data-user-panel]") as Element,
 			);
+
 			const lightPanel = shadowColor(
 				panelFor("light").querySelector("[data-user-panel]") as Element,
 			);
+
 			if (!darkPanel || !lightPanel) throw new Error("no user panel shadow");
+
 			await expect(lightPanel[3]).toBeLessThan(darkPanel[3]);
 		});
 
@@ -459,19 +512,25 @@ export const LightComponentFixes: Story = {
 				const progress = panel.querySelector('[role="progressbar"]');
 				const track = panel.querySelector("[data-upload-track]");
 				const arc = panel.querySelector("[data-upload-arc]");
+
 				if (!progress || !track || !arc) throw new Error("ring missing");
+
 				const scrim = rasterize(getComputedStyle(progress).backgroundColor);
 				const image = parseColor("#c4a7ff");
 				const trackStroke = rasterize(getComputedStyle(track).stroke);
 				const arcStroke = rasterize(getComputedStyle(arc).stroke);
+
 				if (!scrim || !image || !trackStroke || !arcStroke) {
 					throw new Error("ring colors did not resolve");
 				}
+
 				const behind = composite(scrim, image);
+
 				await expect(
 					contrastBetween(composite(arcStroke, behind), behind),
 					`${theme} arc`,
 				).toBeGreaterThanOrEqual(3);
+
 				await expect(
 					contrastBetween(composite(trackStroke, behind), behind),
 					`${theme} track`,

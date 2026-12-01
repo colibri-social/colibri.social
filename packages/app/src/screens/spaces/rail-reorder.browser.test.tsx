@@ -24,10 +24,13 @@ const mount = async () => {
 	setLatency(0);
 	await page.viewport(1440, 900);
 	history.replaceState(null, "", `/app/c/${HQ}/${TEXT}/general`);
+
 	const store = createDataStore(createMockSource({ live: false }));
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -38,30 +41,37 @@ const mount = async () => {
 		),
 		host,
 	);
+
 	return store;
 };
 
-const railOrder = () =>
-	Array.from(
+const railOrder = () => {
+	return Array.from(
 		document.querySelectorAll<HTMLElement>("[data-space-rail] [data-rail-id]"),
 	).map((element) => element.dataset.railId ?? "");
+};
 
-const railButton = (did: string) =>
-	document.querySelector<HTMLElement>(
+const railButton = (did: string) => {
+	return document.querySelector<HTMLElement>(
 		`[data-rail-id="${did}"] [data-rail-focusable]`,
 	) as HTMLElement;
+};
 
 it("moves a Space with Alt and an arrow key and saves the order to synced preferences", async () => {
 	const store = await mount();
+
 	await expect.poll(() => railOrder().length).toBeGreaterThan(1);
+
 	const before = railOrder();
 	const [first, second] = before;
+
 	if (!first || !second) throw new Error("the mock world needs two Spaces");
 
 	railButton(first).focus();
 	await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
 	const expected = [second, first, ...before.slice(2)];
+
 	await expect.poll(railOrder).toEqual(expected);
 	expect(store.preferences.communityOrder()).toEqual(expected);
 	await expect.poll(() => document.activeElement).toBe(railButton(first));
@@ -71,16 +81,22 @@ it("moves a Space with Alt and an arrow key and saves the order to synced prefer
 
 it("puts the Spaces back and explains it when the new order can't be saved", async () => {
 	const store = await mount();
+
 	await expect.poll(() => railOrder().length).toBeGreaterThan(1);
+
 	const before = railOrder();
 	const [first] = before;
+
 	if (!first) throw new Error("the mock world needs a Space");
+
 	const preferences = store.preferences;
+
 	preferences.setCommunityOrder = async (order: readonly Did[]) => {
 		preferences.adopt({
 			...preferences.preferences(),
 			communityOrder: [...order],
 		});
+
 		return false;
 	};
 
@@ -90,8 +106,10 @@ it("puts the Spaces back and explains it when the new order can't be saved", asy
 	await expect
 		.poll(() => document.body.textContent ?? "")
 		.toContain(SPACE_ORDER_NOT_SAVED.title);
+
 	await expect.poll(railOrder).toEqual(before);
 	expect(preferences.communityOrder()).toEqual(before);
+
 	await expect
 		.poll(
 			() =>

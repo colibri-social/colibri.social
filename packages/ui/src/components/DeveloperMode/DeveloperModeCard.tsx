@@ -23,10 +23,13 @@ export type DeveloperModeCardProps = {
 };
 
 export const DeveloperModeCard = (props: DeveloperModeCardProps) => {
-	const explorerHref = () =>
-		props.explorerHref ?? recordExplorerHref(props.copyValue);
+	const explorerHref = () => {
+		return props.explorerHref ?? recordExplorerHref(props.copyValue);
+	};
+
 	const [copied, setCopied] = createSignal(false);
 	let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(resetTimer));
 
 	const markCopied = () => {
@@ -39,8 +42,10 @@ export const DeveloperModeCard = (props: DeveloperModeCardProps) => {
 		if (
 			props.copyValue !== undefined &&
 			!(await copyText(props.copyValue, anchor))
-		)
+		) {
 			return;
+		}
+
 		props.onCopy?.();
 		markCopied();
 	};

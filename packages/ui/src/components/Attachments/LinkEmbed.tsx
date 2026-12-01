@@ -71,8 +71,11 @@ export const resolveLinkImageStyle = (
 ): LinkEmbedImageStyle | undefined => {
 	if (!image) return undefined;
 	if (style) return style;
-	if (image.width && image.height && image.width / image.height < 1.4)
+
+	if (image.width && image.height && image.width / image.height < 1.4) {
 		return "thumbnail";
+	}
+
 	return "large";
 };
 
@@ -84,71 +87,82 @@ const frameClass = linkEmbedFrameClass;
 export const embedLinkClass =
 	"max-w-full self-start rounded-control-xs no-underline decoration-1 underline-offset-2 outline-none select-text [-webkit-user-drag:none] hover:underline focus-ring";
 
-export const EmbedAccentBar = (props: { color?: string }) => (
-	<span
-		aria-hidden="true"
-		class="absolute inset-y-0 left-0 w-1"
-		style={{ background: props.color ?? "var(--primary)" }}
-	/>
-);
+export const EmbedAccentBar = (props: { color?: string }) => {
+	return (
+		<span
+			aria-hidden="true"
+			class="absolute inset-y-0 left-0 w-1"
+			style={{ background: props.color ?? "var(--primary)" }}
+		/>
+	);
+};
 
-export const ProviderIcon = (props: { src?: string }) => (
-	<Show when={props.src}>
-		{(src) => (
-			<img
-				src={src()}
-				alt=""
-				aria-hidden="true"
-				draggable={false}
-				loading="lazy"
-				class="size-4 shrink-0 rounded-[3px] object-contain"
-			/>
-		)}
-	</Show>
-);
-
-const EmbedAuthorLine = (props: { author: LinkEmbedAuthor }) => (
-	<span class="flex min-w-0 items-center gap-1.5 pt-0.5">
-		<Show when={props.author.avatarSrc}>
-			<Avatar
-				name={props.author.name}
-				src={props.author.avatarSrc}
-				size="xs"
-				class="shrink-0"
-			/>
-		</Show>
-		<Show
-			when={props.author.url}
-			fallback={
-				<span class="truncate text-sm font-semibold">{props.author.name}</span>
-			}
-		>
-			{(href) => (
-				<a
-					href={href()}
-					target="_blank"
-					rel="noreferrer"
+export const ProviderIcon = (props: { src?: string }) => {
+	return (
+		<Show when={props.src}>
+			{(src) => (
+				<img
+					src={src()}
+					alt=""
+					aria-hidden="true"
 					draggable={false}
-					class={cx("truncate text-sm font-semibold", embedLinkClass)}
-				>
-					{props.author.name}
-				</a>
+					loading="lazy"
+					class="size-4 shrink-0 rounded-[3px] object-contain"
+				/>
 			)}
 		</Show>
-	</span>
-);
+	);
+};
+
+const EmbedAuthorLine = (props: { author: LinkEmbedAuthor }) => {
+	return (
+		<span class="flex min-w-0 items-center gap-1.5 pt-0.5">
+			<Show when={props.author.avatarSrc}>
+				<Avatar
+					name={props.author.name}
+					src={props.author.avatarSrc}
+					size="xs"
+					class="shrink-0"
+				/>
+			</Show>
+			<Show
+				when={props.author.url}
+				fallback={
+					<span class="truncate text-sm font-semibold">
+						{props.author.name}
+					</span>
+				}
+			>
+				{(href) => (
+					<a
+						href={href()}
+						target="_blank"
+						rel="noreferrer"
+						draggable={false}
+						class={cx("truncate text-sm font-semibold", embedLinkClass)}
+					>
+						{props.author.name}
+					</a>
+				)}
+			</Show>
+		</span>
+	);
+};
 
 const EMBED_IMAGE_RETRIES = 2;
 const EMBED_IMAGE_BACKOFF_MS = 400;
 
-const retriable = (src: string) =>
-	!!src && !src.startsWith("data:") && !src.startsWith("blob:");
+const retriable = (src: string) => {
+	return !!src && !src.startsWith("data:") && !src.startsWith("blob:");
+};
 
 const embedImageRetrySrc = (src: string, attempt: number) => {
 	if (attempt === 0 || !retriable(src)) return src;
+
 	const hash = src.indexOf("#");
 	const base = hash === -1 ? src : src.slice(0, hash);
 	const fragment = hash === -1 ? "" : src.slice(hash);
+
 	return `${base}${base.includes("?") ? "&" : "?"}colibri-retry=${attempt}${fragment}`;
 };
 
@@ -156,7 +170,9 @@ const createEmbedImageRetry = (src: () => string) => {
 	const [attempt, setAttempt] = createSignal(0);
 	const [broken, setBroken] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(timer));
+
 	createEffect(
 		on(
 			src,
@@ -168,18 +184,24 @@ const createEmbedImageRetry = (src: () => string) => {
 			{ defer: true },
 		),
 	);
+
 	const fail = () => {
 		const current = attempt();
+
 		if (!retriable(src()) || current >= EMBED_IMAGE_RETRIES) {
 			setBroken(true);
+
 			return;
 		}
+
 		clearTimeout(timer);
+
 		timer = setTimeout(
 			() => setAttempt(current + 1),
 			EMBED_IMAGE_BACKOFF_MS * (current + 1),
 		);
 	};
+
 	return {
 		src: () => embedImageRetrySrc(src(), attempt()),
 		broken,
@@ -193,38 +215,55 @@ export const LINK_EMBED_MIN_WIDTH = 240;
 export const LINK_EMBED_IMAGE_MAX_HEIGHT = 320;
 const LINK_EMBED_CHROME_WIDTH = 30;
 
-const knownRatio = (image: LinkEmbedImage) =>
-	image.width && image.height && image.width > 0 && image.height > 0
+const knownRatio = (image: LinkEmbedImage) => {
+	return image.width && image.height && image.width > 0 && image.height > 0
 		? image.width / image.height
 		: undefined;
+};
 
 const EmbedImagePlaceholder = (props: {
 	class: string;
 	style?: JSX.CSSProperties;
-}) => (
-	<span
-		data-embed-image-broken=""
-		aria-hidden="true"
-		style={props.style}
-		class={cx(
-			"flex shrink-0 items-center justify-center bg-muted text-muted-foreground [&>svg]:size-6",
-			props.class,
-		)}
-	>
-		<GalleryIcon />
-	</span>
-);
+}) => {
+	return (
+		<span
+			data-embed-image-broken=""
+			aria-hidden="true"
+			style={props.style}
+			class={cx(
+				"flex shrink-0 items-center justify-center bg-muted text-muted-foreground [&>svg]:size-6",
+				props.class,
+			)}
+		>
+			<GalleryIcon />
+		</span>
+	);
+};
 
 export const LinkEmbed = (props: LinkEmbedProps) => {
-	const style = () => resolveLinkImageStyle(image(), props.imageStyle);
-	const label = () =>
-		props.provider?.name ??
-		props.siteName ??
-		props.domain ??
-		domainOf(props.url);
-	const media = () => props.media ?? [];
-	const image = () => (media().length > 0 ? undefined : props.image);
+	const style = () => {
+		return resolveLinkImageStyle(image(), props.imageStyle);
+	};
+
+	const label = () => {
+		return (
+			props.provider?.name ??
+			props.siteName ??
+			props.domain ??
+			domainOf(props.url)
+		);
+	};
+
+	const media = () => {
+		return props.media ?? [];
+	};
+
+	const image = () => {
+		return media().length > 0 ? undefined : props.image;
+	};
+
 	const [naturalRatio, setNaturalRatio] = createSignal<number>();
+
 	createEffect(
 		on(
 			() => image()?.src,
@@ -232,20 +271,28 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 			{ defer: true },
 		),
 	);
+
 	const largeRatio = () => {
 		const current = image();
+
 		if (!current || style() !== "large") return undefined;
+
 		return knownRatio(current) ?? naturalRatio();
 	};
+
 	const embedStyle = (): JSX.CSSProperties | undefined => {
 		const ratio = largeRatio();
+
 		if (!ratio) return undefined;
+
 		const fitted =
 			LINK_EMBED_IMAGE_MAX_HEIGHT * ratio + LINK_EMBED_CHROME_WIDTH;
+
 		const width = Math.min(
 			LINK_EMBED_MAX_WIDTH,
 			Math.max(LINK_EMBED_MIN_WIDTH, Math.round(fitted)),
 		);
+
 		return width < LINK_EMBED_MAX_WIDTH
 			? { "max-width": `${width}px` }
 			: undefined;
@@ -258,10 +305,13 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 		fitFrame?: boolean;
 	}) => {
 		const retry = createEmbedImageRetry(() => imageProps.image.src);
-		const fitClass = () =>
-			imageProps.fit === "contain" ? "object-contain" : "object-cover";
-		const frameStyle = (): JSX.CSSProperties | undefined =>
-			imageProps.fitFrame
+
+		const fitClass = () => {
+			return imageProps.fit === "contain" ? "object-contain" : "object-cover";
+		};
+
+		const frameStyle = (): JSX.CSSProperties | undefined => {
+			return imageProps.fitFrame
 				? {
 						"aspect-ratio": String(
 							knownRatio(imageProps.image) ??
@@ -270,13 +320,20 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 						),
 					}
 				: undefined;
+		};
+
 		const measure = (event: Event) => {
 			if (!imageProps.fitFrame) return;
+
 			const element = event.currentTarget;
+
 			if (!(element instanceof HTMLImageElement)) return;
-			if (element.naturalWidth > 0 && element.naturalHeight > 0)
+
+			if (element.naturalWidth > 0 && element.naturalHeight > 0) {
 				setNaturalRatio(element.naturalWidth / element.naturalHeight);
+			}
 		};
+
 		return (
 			<Show
 				when={!retry.broken()}
@@ -456,23 +513,25 @@ export type LinkEmbedSkeletonProps = {
 	class?: string;
 };
 
-export const LinkEmbedSkeleton = (props: LinkEmbedSkeletonProps) => (
-	<div aria-hidden="true" class={cx(frameClass, props.class)}>
-		<EmbedAccentBar color="var(--muted)" />
-		<span class="flex gap-3">
-			<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-				<SkeletonText size="xs" width="30%" />
-				<SkeletonText size="sm" width="75%" />
-				<Show when={(props.descriptionLines ?? 2) > 0}>
-					<SkeletonText size="sm" prose lines={props.descriptionLines ?? 2} />
+export const LinkEmbedSkeleton = (props: LinkEmbedSkeletonProps) => {
+	return (
+		<div aria-hidden="true" class={cx(frameClass, props.class)}>
+			<EmbedAccentBar color="var(--muted)" />
+			<span class="flex gap-3">
+				<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+					<SkeletonText size="xs" width="30%" />
+					<SkeletonText size="sm" width="75%" />
+					<Show when={(props.descriptionLines ?? 2) > 0}>
+						<SkeletonText size="sm" prose lines={props.descriptionLines ?? 2} />
+					</Show>
+				</span>
+				<Show when={props.imageStyle === "thumbnail"}>
+					<Skeleton width={72} height={72} class="shrink-0 rounded-[2px]" />
 				</Show>
 			</span>
-			<Show when={props.imageStyle === "thumbnail"}>
-				<Skeleton width={72} height={72} class="shrink-0 rounded-[2px]" />
+			<Show when={props.imageStyle === "large"}>
+				<Skeleton class="aspect-[1.91] w-full rounded-[2px]" />
 			</Show>
-		</span>
-		<Show when={props.imageStyle === "large"}>
-			<Skeleton class="aspect-[1.91] w-full rounded-[2px]" />
-		</Show>
-	</div>
-);
+		</div>
+	);
+};

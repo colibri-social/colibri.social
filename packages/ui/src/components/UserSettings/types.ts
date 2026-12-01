@@ -28,8 +28,9 @@ export const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
 
 export const isNotificationLevel = (
 	value: string,
-): value is NotificationLevel =>
-	(NOTIFICATION_LEVELS as readonly string[]).includes(value);
+): value is NotificationLevel => {
+	return (NOTIFICATION_LEVELS as readonly string[]).includes(value);
+};
 
 export type ThemePreference = "system" | "dark" | "light";
 

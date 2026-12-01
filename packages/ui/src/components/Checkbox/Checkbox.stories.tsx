@@ -13,6 +13,7 @@ const meta = {
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
@@ -59,13 +60,16 @@ export const Toggles: Story = {
 	play: async ({ canvasElement, args }) => {
 		const checkbox = within(canvasElement).getByRole("checkbox");
 		const check = canvasElement.querySelector("svg path") as SVGPathElement;
+
 		await expect(getComputedStyle(check).strokeDashoffset).toBe("16px");
 		await userEvent.click(checkbox);
 		await expect(checkbox).toBeChecked();
 		await expect(args.onChange).toHaveBeenLastCalledWith(true);
+
 		await waitFor(() =>
 			expect(getComputedStyle(check).strokeDashoffset).toBe("0px"),
 		);
+
 		await userEvent.keyboard(" ");
 		await expect(checkbox).not.toBeChecked();
 	},

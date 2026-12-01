@@ -31,54 +31,84 @@ export type AdminModalFrameProps = {
 
 export const AdminModalFrame = (props: AdminModalFrameProps) => {
 	const stack = useStack();
+
 	const [headers, setHeaders] = createSignal<Record<string, NavHeaderProps>>(
 		{},
 	);
+
 	const [developers, setDevelopers] = createSignal<
 		Record<string, DeveloperTarget | undefined>
 	>({});
+
 	const sidebar = children(() => props.sidebar);
-	const hasSidebar = () =>
-		sidebar
+
+	const hasSidebar = () => {
+		return sidebar
 			.toArray()
 			.some((node) => node !== undefined && node !== null && node !== false);
-	const keys = () => props.pages.map((layer) => layerPath(layer));
-	const layerOf = (key: string) =>
-		props.pages.find((layer) => layerPath(layer) === key);
-	const topKey = () => keys().at(-1);
+	};
+
+	const keys = () => {
+		return props.pages.map((layer) => layerPath(layer));
+	};
+
+	const layerOf = (key: string) => {
+		return props.pages.find((layer) => layerPath(layer) === key);
+	};
+
+	const topKey = () => {
+		return keys().at(-1);
+	};
+
 	const top = () => {
 		const key = topKey();
+
 		return key ? headers()[key] : undefined;
 	};
+
 	const titleOf = (layer: AdminLayer) => {
 		const published = headers()[layerPath(layer)]?.title;
+
 		return typeof published === "string" && published
 			? published
 			: props.label(layer);
 	};
-	const trail = (): ModalTrailItem[] =>
-		props.pages.slice(0, -1).map((layer, index) => ({
+
+	const trail = (): ModalTrailItem[] => {
+		return props.pages.slice(0, -1).map((layer, index) => ({
 			label: titleOf(layer),
 			onSelect: () => stack.popTo(props.baseDepth + index + 1),
 		}));
+	};
+
 	const title = () => {
 		const layer = props.pages.at(-1);
+
 		return layer ? titleOf(layer) : props.fallbackTitle;
 	};
+
 	const developer = () => {
 		for (const key of [...keys()].reverse()) {
 			const target = developers()[key];
+
 			if (target) return target;
 		}
+
 		return props.developer;
 	};
+
 	const back = () => {
 		const header = top();
+
 		if (header?.onNavigate) header.onNavigate();
 		else stack.pop();
 	};
-	const showBack = () =>
-		props.pages.length > 1 || (!!props.rootBack && top()?.kind === "back");
+
+	const showBack = () => {
+		return (
+			props.pages.length > 1 || (!!props.rootBack && top()?.kind === "back")
+		);
+	};
 
 	return (
 		<LargeModalContent

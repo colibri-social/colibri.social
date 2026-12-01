@@ -43,48 +43,52 @@ export type ToolbarActionProps = {
 	tone?: "default" | "destructive";
 };
 
-export const ToolbarAction = (props: ToolbarActionProps) => (
-	<Tooltip>
-		<TooltipTrigger
-			as="button"
-			type="button"
-			data-toolbar-action={props.action}
-			aria-label={props.label}
-			onClick={(event: MouseEvent) => props.onClick?.(event)}
-			class={cx(
-				toolbarActionClass,
-				props.tone === "destructive" && destructiveActionClass,
-			)}
-		>
-			<span aria-hidden="true" class={toolbarGlyphClass}>
-				{props.icon}
-			</span>
-		</TooltipTrigger>
-		<TooltipContent>{props.label}</TooltipContent>
-	</Tooltip>
-);
+export const ToolbarAction = (props: ToolbarActionProps) => {
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				as="button"
+				type="button"
+				data-toolbar-action={props.action}
+				aria-label={props.label}
+				onClick={(event: MouseEvent) => props.onClick?.(event)}
+				class={cx(
+					toolbarActionClass,
+					props.tone === "destructive" && destructiveActionClass,
+				)}
+			>
+				<span aria-hidden="true" class={toolbarGlyphClass}>
+					{props.icon}
+				</span>
+			</TooltipTrigger>
+			<TooltipContent>{props.label}</TooltipContent>
+		</Tooltip>
+	);
+};
 
 const MoreActionsTrigger = (
 	props: JSX.ButtonHTMLAttributes<HTMLButtonElement>,
-) => (
-	<Tooltip
-		disabled={
-			props["aria-expanded"] === true || props["aria-expanded"] === "true"
-		}
-	>
-		<TooltipTrigger
-			as="button"
-			{...props}
-			type="button"
-			aria-label="More actions"
-		/>
-		<TooltipContent>More actions</TooltipContent>
-	</Tooltip>
-);
+) => {
+	return (
+		<Tooltip
+			disabled={
+				props["aria-expanded"] === true || props["aria-expanded"] === "true"
+			}
+		>
+			<TooltipTrigger
+				as="button"
+				{...props}
+				type="button"
+				aria-label="More actions"
+			/>
+			<TooltipContent>More actions</TooltipContent>
+		</Tooltip>
+	);
+};
 
-const defaultRenderEmoji: RenderEmoji = (emoji) => (
-	<span class="text-base leading-none">{emoji}</span>
-);
+const defaultRenderEmoji: RenderEmoji = (emoji) => {
+	return <span class="text-base leading-none">{emoji}</span>;
+};
 
 export type MessageToolbarProps = {
 	own?: boolean;
@@ -108,13 +112,19 @@ export type MessageToolbarProps = {
 };
 
 export const MessageToolbar = (props: MessageToolbarProps) => {
-	const recent = () => (props.recentReactions ?? []).slice(0, 3);
+	const recent = () => {
+		return (props.recentReactions ?? []).slice(0, 3);
+	};
+
 	const shiftHeld = useShiftHeld();
 	const typing = useTypingSincePointer();
-	const extras = () =>
-		props.own
+
+	const extras = () => {
+		return props.own
 			? [props.onReply, props.onOpenThread, props.onCopyText]
 			: [props.onOpenThread, props.onCopyText, props.onSelect];
+	};
+
 	const danger = () => {
 		if (props.onDelete) {
 			return {
@@ -124,6 +134,7 @@ export const MessageToolbar = (props: MessageToolbarProps) => {
 				run: props.onDelete,
 			};
 		}
+
 		if (!props.own && props.onHide) {
 			return {
 				action: "hide",
@@ -132,11 +143,21 @@ export const MessageToolbar = (props: MessageToolbarProps) => {
 				run: props.onHide,
 			};
 		}
+
 		return undefined;
 	};
-	const hasExtras = () => extras().some(Boolean) || !!danger();
-	const revealed = () => shiftHeld() && !typing() && hasExtras();
-	const dangerReplacesMenu = () => revealed() && !!danger();
+
+	const hasExtras = () => {
+		return extras().some(Boolean) || !!danger();
+	};
+
+	const revealed = () => {
+		return shiftHeld() && !typing() && hasExtras();
+	};
+
+	const dangerReplacesMenu = () => {
+		return revealed() && !!danger();
+	};
 
 	return (
 		<div

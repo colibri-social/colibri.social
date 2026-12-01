@@ -16,10 +16,13 @@ const VIEWER = "did:plc:viewer";
 const KEY = preferencesSnapshotKey(VIEWER);
 const SPACE = "did:plc:space" as Did;
 const OTHER = "did:plc:other" as Did;
+
 const CHANNEL =
 	`at://${SPACE}/space/social.colibri.beta.channel.text/general` as SpaceRef;
+
 const THREAD =
 	`at://${SPACE}/space/social.colibri.beta.channel.thread/t1` as SpaceRef;
+
 const GIF: GifView = {
 	id: "gif-1",
 	url: "https://gif.test/1.gif",
@@ -31,22 +34,27 @@ const GIF: GifView = {
 const deferred = <T>() => {
 	let resolve!: (value: T) => void;
 	let reject!: (error: unknown) => void;
+
 	const promise = new Promise<T>((done, fail) => {
 		resolve = done;
 		reject = fail;
 	});
+
 	return { promise, resolve, reject };
 };
 
-const prefs = (overrides: Partial<Preferences> = {}): Preferences => ({
-	...DEFAULT_PREFERENCES,
-	...overrides,
-});
+const prefs = (overrides: Partial<Preferences> = {}): Preferences => {
+	return {
+		...DEFAULT_PREFERENCES,
+		...overrides,
+	};
+};
 
 const storage = new Map<string, string>();
 
 beforeEach(() => {
 	storage.clear();
+
 	vi.stubGlobal("localStorage", {
 		getItem: (key: string) => storage.get(key) ?? null,
 		setItem: (key: string, value: string) => storage.set(key, value),
@@ -58,14 +66,15 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-const create = (backend: PreferenceBackend, onScopesRejected?: () => void) =>
-	createPreferenceStore({
+const create = (backend: PreferenceBackend, onScopesRejected?: () => void) => {
+	return createPreferenceStore({
 		backend,
 		controls: DEFAULT_REMOTE_CONTROLS,
 		snapshotKey: KEY,
 		onScopesRejected,
 		composerWriteDelay: 20,
 	});
+};
 
 describe("createPreferenceStore", () => {
 	it("boots from the snapshot before the AppView answers", async () => {
@@ -78,11 +87,13 @@ describe("createPreferenceStore", () => {
 				}),
 			}),
 		);
+
 		const load = deferred<Preferences>();
 		const memory = createMemoryPreferenceBackend();
 		const store = create({ ...memory.backend, load: () => load.promise });
 
 		const refreshing = store.refresh();
+
 		expect(store.notificationLevel()).toBe("nothing");
 		expect(store.controls().developerMode).toBe(true);
 		expect(store.controls().swipeLeftAction).toBe("members");
@@ -90,6 +101,7 @@ describe("createPreferenceStore", () => {
 		load.resolve(prefs({ notificationLevel: "mentionsAndReplies" }));
 		await refreshing;
 		expect(store.notificationLevel()).toBe("mentionsAndReplies");
+
 		expect(JSON.parse(storage.get(KEY) ?? "{}").preferences).toMatchObject({
 			notificationLevel: "mentionsAndReplies",
 		});
@@ -97,18 +109,22 @@ describe("createPreferenceStore", () => {
 
 	it("ignores a snapshot it cannot read", () => {
 		storage.set(KEY, "{not json");
+
 		const store = create(createMemoryPreferenceBackend().backend);
+
 		expect(store.preferences()).toEqual(DEFAULT_PREFERENCES);
 	});
 
 	it("keeps controls across a reload", () => {
 		const backend = createMemoryPreferenceBackend().backend;
+
 		create(backend).setControls({ swipeLeftAction: "reply" });
 		expect(create(backend).controls().swipeLeftAction).toBe("reply");
 	});
 
 	it("applies preferences from another session", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
+
 		store.adopt(prefs({ communityOrder: [OTHER, SPACE], shareActivity: true }));
 		expect(store.communityOrder()).toEqual([OTHER, SPACE]);
 		expect(store.shareActivity()).toBe(true);
@@ -117,6 +133,7 @@ describe("createPreferenceStore", () => {
 	it("skips echoes while a write is in flight and takes the last output", async () => {
 		const memory = createMemoryPreferenceBackend();
 		const put = deferred<Preferences>();
+
 		const store = create({
 			...memory.backend,
 			putSettings: () => put.promise,
@@ -136,10 +153,12 @@ describe("createPreferenceStore", () => {
 
 	it("writes the whole settings record and pushes only the change", async () => {
 		const putSettings = vi.fn(async () => prefs());
+
 		const store = create({
 			...createMemoryPreferenceBackend().backend,
 			putSettings,
 		});
+
 		store.adopt(prefs({ communityOrder: [SPACE] }));
 
 		await store.setGifFavorite(GIF, true);
@@ -157,10 +176,12 @@ describe("createPreferenceStore", () => {
 
 	it("matches a GIF favorite by its URL", async () => {
 		const putSettings = vi.fn(async () => prefs());
+
 		const store = create({
 			...createMemoryPreferenceBackend().backend,
 			putSettings,
 		});
+
 		store.adopt(prefs({ gifFavorites: [GIF] }));
 
 		await store.setGifFavorite({ ...GIF, id: GIF.url }, false);
@@ -172,6 +193,7 @@ describe("createPreferenceStore", () => {
 
 	it("reloads the server state after a failed write", async () => {
 		const memory = createMemoryPreferenceBackend({ shareActivity: false });
+
 		const store = create({
 			...memory.backend,
 			putSettings: async () => {
@@ -185,6 +207,7 @@ describe("createPreferenceStore", () => {
 
 	it("asks for access again when a write is refused for scopes", async () => {
 		const onScopesRejected = vi.fn();
+
 		const store = create(
 			{
 				...createMemoryPreferenceBackend().backend,
@@ -208,27 +231,33 @@ describe("createPreferenceStore", () => {
 				},
 			],
 		});
+
 		const putMutes = vi.spyOn(memory.backend, "putMutes");
 		const createMute = vi.spyOn(memory.backend, "createMute");
 		const deleteMute = vi.spyOn(memory.backend, "deleteMute");
 		const store = create(memory.backend);
+
 		await store.refresh();
 
 		await store.setMuted({ kind: "channel", channel: CHANNEL }, true);
 		expect(store.isMuted({ kind: "channel", channel: CHANNEL })).toBe(true);
 		expect(createMute).toHaveBeenCalledOnce();
+
 		expect(putMutes.mock.lastCall?.[0].map((mute) => mute.subject)).toEqual([
 			{ kind: "actor", did: OTHER },
 			{ kind: "channel", channel: CHANNEL },
 		]);
+
 		const rkey = createMute.mock.lastCall?.[0];
 
 		await store.setMuted({ kind: "channel", channel: CHANNEL }, false);
 		expect(store.isMuted({ kind: "channel", channel: CHANNEL })).toBe(false);
 		expect(deleteMute).toHaveBeenCalledWith(rkey);
+
 		expect(memory.records().map((record) => record.key)).toEqual([
 			`actor:${OTHER}`,
 		]);
+
 		expect(memory.state().mutes.map((mute) => mute.subject)).toEqual([
 			{ kind: "actor", did: OTHER },
 		]);
@@ -240,6 +269,7 @@ describe("createPreferenceStore", () => {
 
 	it("keeps channel and thread mutes apart", async () => {
 		const store = create(createMemoryPreferenceBackend().backend);
+
 		await store.setMuted({ kind: "thread", thread: THREAD }, true);
 		expect(store.isMuted({ kind: "thread", thread: THREAD })).toBe(true);
 		expect(store.isMuted({ kind: "channel", channel: THREAD })).toBe(false);
@@ -249,6 +279,7 @@ describe("createPreferenceStore", () => {
 		const memory = createMemoryPreferenceBackend();
 		const store = create(memory.backend);
 		const subject = { kind: "channel", channel: CHANNEL } as const;
+
 		void store.setMuted(subject, true);
 		void store.setMuted(subject, false);
 		await store.setMuted(subject, true);
@@ -260,13 +291,16 @@ describe("createPreferenceStore", () => {
 	it("takes mutes from another session while a settings write is in flight", () => {
 		const memory = createMemoryPreferenceBackend();
 		const put = deferred<Preferences>();
+
 		const store = create({
 			...memory.backend,
 			putSettings: () => put.promise,
 		});
+
 		const subject = { kind: "actor", did: SPACE } as const;
 
 		void store.setNotificationLevel("nothing");
+
 		store.adopt(
 			prefs({
 				notificationLevel: "all",
@@ -281,10 +315,12 @@ describe("createPreferenceStore", () => {
 	it("keeps a local mute while its own write is in flight", () => {
 		const memory = createMemoryPreferenceBackend();
 		const put = deferred<Preferences>();
+
 		const store = create({
 			...memory.backend,
 			putMutes: () => put.promise,
 		});
+
 		const subject = { kind: "actor", did: SPACE } as const;
 
 		void store.setMuted(subject, true);
@@ -295,12 +331,14 @@ describe("createPreferenceStore", () => {
 
 	it("reports loaded once the first refresh settles", async () => {
 		const load = deferred<Preferences>();
+
 		const store = create({
 			...createMemoryPreferenceBackend().backend,
 			load: () => load.promise,
 		});
 
 		const refreshing = store.refresh();
+
 		expect(store.loaded()).toBe(false);
 
 		load.reject(new Error("offline"));
@@ -317,11 +355,13 @@ describe("left threads", () => {
 
 		const before = Date.now();
 		const saving = store.setLeft(THREAD, true);
+
 		expect(store.leftAt(THREAD)).toBeGreaterThanOrEqual(before);
 		expect(store.leftAt(CHANNEL)).toBeUndefined();
 		await saving;
 
 		expect(putLeftThreads).toHaveBeenCalledOnce();
+
 		expect(memory.state().leftThreads.map((entry) => entry.thread)).toEqual([
 			THREAD,
 		]);
@@ -356,6 +396,7 @@ describe("left threads", () => {
 
 	it("reads left threads from the wire and drops malformed entries", () => {
 		const leftAt = "2026-10-20T10:00:00.000Z";
+
 		const malformed = {
 			leftThreads: [
 				{ thread: THREAD, leftAt },
@@ -363,20 +404,23 @@ describe("left threads", () => {
 				{ leftAt },
 			],
 		};
+
 		const decoded = fromWire(malformed as Parameters<typeof fromWire>[0]);
+
 		expect(decoded.leftThreads).toEqual([{ thread: THREAD, leftAt }]);
 		expect(fromWire({}).leftThreads).toEqual([]);
 	});
 });
 
 describe("blocks", () => {
-	const createAs = (backend: PreferenceBackend) =>
-		createPreferenceStore({
+	const createAs = (backend: PreferenceBackend) => {
+		return createPreferenceStore({
 			backend,
 			controls: DEFAULT_REMOTE_CONTROLS,
 			self: VIEWER as Did,
 			snapshotKey: KEY,
 		});
+	};
 
 	it("round trips a block through a record and the full list", async () => {
 		const memory = createMemoryPreferenceBackend({
@@ -384,27 +428,33 @@ describe("blocks", () => {
 				{ subject: SPACE, createdAt: "2026-10-01T00:00:00.000Z" as never },
 			],
 		});
+
 		const putBlocks = vi.spyOn(memory.backend, "putBlocks");
 		const createBlock = vi.spyOn(memory.backend, "createBlock");
 		const deleteBlock = vi.spyOn(memory.backend, "deleteBlock");
 		const store = createAs(memory.backend);
+
 		await store.refresh();
 
 		const saving = store.setBlocked(OTHER, true);
+
 		expect(store.isBlocked(OTHER)).toBe(true);
 		await saving;
 
 		expect(createBlock).toHaveBeenCalledOnce();
+
 		expect(putBlocks.mock.lastCall?.[0].map((block) => block.subject)).toEqual([
 			SPACE,
 			OTHER,
 		]);
+
 		const rkey = createBlock.mock.lastCall?.[0];
 
 		await store.setBlocked(OTHER, false);
 
 		expect(store.isBlocked(OTHER)).toBe(false);
 		expect(deleteBlock).toHaveBeenCalledWith(rkey);
+
 		expect(memory.blockRecords().map((record) => record.subject)).toEqual([
 			SPACE,
 		]);
@@ -455,6 +505,7 @@ describe("blocks", () => {
 
 	it("reads blocks from the wire and drops malformed or repeated entries", () => {
 		const createdAt = "2026-10-20T10:00:00.000Z";
+
 		const decoded = fromWire({
 			blocks: [
 				{ subject: OTHER, createdAt },
@@ -469,6 +520,7 @@ describe("blocks", () => {
 			{ subject: OTHER, createdAt },
 			{ subject: SPACE, createdAt: new Date(0).toISOString() },
 		]);
+
 		expect(fromWire({}).blocks).toEqual([]);
 	});
 });
@@ -478,6 +530,7 @@ describe("client preferences", () => {
 		const memory = createMemoryPreferenceBackend();
 		const putSettings = vi.spyOn(memory.backend, "putSettings");
 		const store = create(memory.backend);
+
 		expect(store.client()).toMatchObject({
 			theme: "system",
 			warnOnExternalLinks: true,
@@ -490,16 +543,19 @@ describe("client preferences", () => {
 			swipeLeftAction: "reply",
 			confirmVoiceJoin: true,
 		});
+
 		await store.setClient({ voiceView: { showOwnCamera: false } });
 
 		expect(memory.state().client).toEqual({
 			controls: { swipeLeftAction: "reply" },
 			voiceView: { confirmJoin: true, showOwnCamera: false },
 		});
+
 		expect(store.controls()).toMatchObject({
 			swipeLeftAction: "reply",
 			confirmVoiceJoin: true,
 		});
+
 		expect(putSettings.mock.lastCall?.[1]).toEqual({
 			client: memory.state().client,
 		});
@@ -508,6 +564,7 @@ describe("client preferences", () => {
 	it("keeps the chosen record explorer", async () => {
 		const memory = createMemoryPreferenceBackend();
 		const store = create(memory.backend);
+
 		await store.setClient({ recordExplorer: "atprotoAt" });
 		expect(store.client().recordExplorer).toBe("atprotoAt");
 		expect(memory.state().client).toEqual({ recordExplorer: "atprotoAt" });
@@ -515,6 +572,7 @@ describe("client preferences", () => {
 
 	it("falls back for values this client does not know", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
+
 		store.adopt(
 			prefs({
 				client: {
@@ -525,6 +583,7 @@ describe("client preferences", () => {
 				},
 			}),
 		);
+
 		expect(store.client().theme).toBe("system");
 		expect(store.client().blueskyClient).toBe("bluesky");
 		expect(store.client().recordExplorer).toBe("pdsls");
@@ -534,6 +593,7 @@ describe("client preferences", () => {
 	it("opens the inbox as a popover unless the synced record says modal", async () => {
 		const memory = createMemoryPreferenceBackend();
 		const store = create(memory.backend);
+
 		expect(store.client().inboxPresentation).toBe("popover");
 
 		await store.setClient({ inboxPresentation: "modal" });
@@ -547,6 +607,7 @@ describe("client preferences", () => {
 	it("keeps GIFs playing unless the synced record sets a loop limit", async () => {
 		const memory = createMemoryPreferenceBackend();
 		const store = create(memory.backend);
+
 		expect(store.client().gifLoopLimit).toBeUndefined();
 
 		await store.setClient({ gifLoopLimit: 3 });
@@ -559,6 +620,7 @@ describe("client preferences", () => {
 
 	it("plays the ping at half volume and other sounds at full volume by default", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
+
 		expect(store.client().soundVolumes).toEqual({
 			ping: 50,
 			presence: 100,
@@ -573,6 +635,7 @@ describe("client preferences", () => {
 
 		await store.setClient({ soundVolumes: { mic: 35 } });
 		await store.setClient({ soundVolumes: { ping: 80 } });
+
 		expect(store.client().soundVolumes).toEqual({
 			ping: 80,
 			presence: 100,
@@ -587,9 +650,11 @@ describe("client preferences", () => {
 
 	it("seeds call sound groups from the old single volume, never the ping", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
+
 		store.adopt(
 			prefs({ client: { soundVolume: 30, soundVolumes: { mic: 70 } } }),
 		);
+
 		expect(store.client().soundVolumes).toEqual({
 			ping: 50,
 			presence: 30,
@@ -635,6 +700,7 @@ describe("composer state", () => {
 
 		await store.settled();
 		expect(putSettings).toHaveBeenCalledOnce();
+
 		expect(memory.state().composer).toMatchObject({
 			emojiUsage: { "🦜": { count: 2 } },
 			skinTone: 3,
@@ -646,6 +712,7 @@ describe("composer state", () => {
 		const memory = createMemoryPreferenceBackend();
 		const putSettings = vi.spyOn(memory.backend, "putSettings");
 		const store = create(memory.backend);
+
 		store.recordEmoji("🦜");
 		await vi.waitFor(() => expect(putSettings).toHaveBeenCalledOnce());
 	});
@@ -655,6 +722,7 @@ describe("composer state", () => {
 		const store = create(memory.backend);
 
 		store.recordEmoji("🦜");
+
 		store.adopt(
 			prefs({
 				composer: {
@@ -663,12 +731,14 @@ describe("composer state", () => {
 				},
 			}),
 		);
+
 		expect(Object.keys(store.composer().emojiUsage).sort()).toEqual([
 			"🔥",
 			"🦜",
 		]);
 
 		await store.settled();
+
 		expect(memory.state().composer.emojiUsage).toMatchObject({
 			"🔥": { count: 4, lastUsed: 1_000 },
 			"🦜": { count: 1 },
@@ -685,15 +755,18 @@ describe("composer state", () => {
 				},
 			},
 		});
+
 		const store = create(memory.backend);
 
 		store.recordEmoji("🦜");
 		await store.settled();
 		expect(memory.state().composer.emojiUsage["🦜"]?.count).toBe(7);
+
 		expect(memory.state().composer.emojiUsage["🎉"]).toEqual({
 			count: 2,
 			lastUsed: 3_000,
 		});
+
 		expect(store.composer().emojiUsage["🎉"]?.count).toBe(2);
 	});
 
@@ -708,6 +781,7 @@ describe("composer state", () => {
 				},
 			}),
 		);
+
 		store.adopt(
 			prefs({
 				composer: {
@@ -717,7 +791,9 @@ describe("composer state", () => {
 				},
 			}),
 		);
+
 		expect(store.composer().skinTone).toBe(2);
+
 		expect(store.composer().emojiUsage["🦜"]).toEqual({
 			count: 3,
 			lastUsed: 5_000,
@@ -727,9 +803,11 @@ describe("composer state", () => {
 	it("keeps recent GIFs unique and newest first", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
 		const other = { ...GIF, id: "gif-2" };
+
 		store.recordGif(GIF);
 		store.recordGif(other);
 		store.recordGif(GIF);
+
 		expect(store.composer().recentGifs.map((gif) => gif.id)).toEqual([
 			"gif-1",
 			"gif-2",
@@ -749,6 +827,7 @@ describe("Space notification levels", () => {
 
 		await store.setSpaceLevel(SPACE, undefined);
 		expect(store.spaceLevel(SPACE)).toBeUndefined();
+
 		expect(putSpaceLevel.mock.calls).toEqual([
 			[SPACE, "nothing"],
 			[SPACE, undefined],
@@ -762,6 +841,7 @@ describe("Space notification levels", () => {
 				throw new ColibriError({ code: "Unexpected" });
 			},
 		});
+
 		expect(await store.setSpaceLevel(SPACE, "nothing")).toBe(false);
 		expect(store.spaceLevel(SPACE)).toBeUndefined();
 	});
@@ -785,6 +865,7 @@ describe("hidden messages", () => {
 		await store.setSpaceModeration(SPACE, undefined);
 		expect(store.spaceModeration(SPACE)).toBeUndefined();
 		expect(store.hidesModerated(SPACE)).toBe(true);
+
 		expect(putSpaceModeration.mock.calls).toEqual([
 			[SPACE, false],
 			[SPACE, undefined],
@@ -799,6 +880,7 @@ describe("hidden messages", () => {
 				{ community: OTHER, hideModeratedMessages: "yes" as never },
 			],
 		});
+
 		expect(decoded.client.hideModeratedMessages).toBe(true);
 		expect(decoded.spaceModeration).toEqual({ [SPACE]: false });
 	});
@@ -810,19 +892,28 @@ describe("hidden messages", () => {
 				throw new ColibriError({ code: "Unexpected" });
 			},
 		});
+
 		expect(await store.setSpaceModeration(SPACE, true)).toBe(false);
 		expect(store.spaceModeration(SPACE)).toBeUndefined();
 	});
 });
 
 describe("orderCommunities", () => {
-	const did = (name: string) => `did:plc:${name}` as Did;
-	const view = (name: string) => ({ did: did(name) }) as CommunityView;
-	const dids = (list: CommunityView[] | undefined) =>
-		list?.map((entry) => entry.did);
+	const did = (name: string) => {
+		return `did:plc:${name}` as Did;
+	};
+
+	const view = (name: string) => {
+		return { did: did(name) } as CommunityView;
+	};
+
+	const dids = (list: CommunityView[] | undefined) => {
+		return list?.map((entry) => entry.did);
+	};
 
 	it("puts Spaces missing from the order first, newest first, then the ordered ones", () => {
 		const list = [view("a"), view("b"), view("c"), view("d")];
+
 		expect(
 			dids(orderCommunities(list, [did("c"), did("zz"), did("a")])),
 		).toEqual([did("d"), did("b"), did("c"), did("a")]);
@@ -831,6 +922,7 @@ describe("orderCommunities", () => {
 	it("puts a Space appended after a refresh at the top of an ordered rail", () => {
 		const order = [did("b"), did("a")];
 		const list = [view("a"), view("b"), view("new")];
+
 		expect(dids(orderCommunities(list, order))).toEqual([
 			did("new"),
 			did("b"),
@@ -840,12 +932,14 @@ describe("orderCommunities", () => {
 
 	it("shows the newest Space first without an order", () => {
 		const list = [view("a"), view("b")];
+
 		expect(dids(orderCommunities(list, []))).toEqual([did("b"), did("a")]);
 	});
 
 	it("leaves the order and the input list untouched", () => {
 		const order = [did("a")];
 		const list = [view("a"), view("b")];
+
 		orderCommunities(list, order);
 		expect(order).toEqual([did("a")]);
 		expect(dids(list)).toEqual([did("a"), did("b")]);

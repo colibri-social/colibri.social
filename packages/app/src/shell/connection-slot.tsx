@@ -4,6 +4,7 @@ import { ConnectionStatus } from "./connection";
 
 export const ConnectionSlot = (props: { platform: "mobile" | "desktop" }) => {
 	const live = useLiveStatus();
+
 	return (
 		<Show when={live}>
 			{(source) => (

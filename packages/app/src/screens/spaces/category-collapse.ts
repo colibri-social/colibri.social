@@ -1,7 +1,8 @@
 import { createSignal } from "solid-js";
 
-export const categoryCollapseKey = (space: string, category: string) =>
-	`colibri:category-collapsed:${space}:${category}`;
+export const categoryCollapseKey = (space: string, category: string) => {
+	return `colibri:category-collapsed:${space}:${category}`;
+};
 
 const readCollapsed = (key: string) => {
 	try {
@@ -20,14 +21,17 @@ const writeCollapsed = (key: string, collapsed: boolean) => {
 
 export const createCategoryCollapse = () => {
 	const [state, setState] = createSignal<Readonly<Record<string, boolean>>>({});
+
 	return {
 		collapsed: (space: string, category: string) => {
 			const key = categoryCollapseKey(space, category);
 			const known = state()[key];
+
 			return known ?? readCollapsed(key);
 		},
 		setCollapsed: (space: string, category: string, collapsed: boolean) => {
 			const key = categoryCollapseKey(space, category);
+
 			setState((current) => ({ ...current, [key]: collapsed }));
 			writeCollapsed(key, collapsed);
 		},

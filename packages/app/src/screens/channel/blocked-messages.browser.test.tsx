@@ -30,11 +30,14 @@ const findArticle = async (text: string) => {
 	const scroller = main().querySelector<HTMLElement>(
 		"[data-message-list-scroller]",
 	) as HTMLElement;
+
 	const started = performance.now();
 
 	while (!articleWithText(main(), text)) {
-		if (performance.now() - started > 8000)
+		if (performance.now() - started > 8000) {
 			throw new Error(`No message with ${text}`);
+		}
+
 		scroller.scrollTop = Math.max(0, scroller.scrollTop - 600);
 		await wait(80);
 	}
@@ -60,9 +63,11 @@ const buttonIn = (root: HTMLElement, name: string) => {
 it("collapses a blocked author's messages until the viewer shows them", async () => {
 	const { source } = await mount(GENERAL_PATH, { blocks: [blockOf(NOOR)] });
 	const hq = source.world.spaces.find((entry) => entry.seed.key === "hq");
+
 	const general = hq?.channels.find(
 		(entry) => skeyOf(entry.view.space) === "general",
 	);
+
 	const question = general
 		? source.world
 				.messagesOf(general)
@@ -73,8 +78,14 @@ it("collapses a blocked author's messages until the viewer shows them", async ()
 
 	const answer = await findArticle(ANSWER);
 	const answerKey = answer.getAttribute("data-message-key") as string;
-	const parent = () => byKey(question.rkey) as HTMLElement;
-	const reply = () => byKey(answerKey) as HTMLElement;
+
+	const parent = () => {
+		return byKey(question.rkey) as HTMLElement;
+	};
+
+	const reply = () => {
+		return byKey(answerKey) as HTMLElement;
+	};
 
 	await until(() => !!parent());
 
@@ -90,6 +101,7 @@ it("collapses a blocked author's messages until the viewer shows them", async ()
 	const masked = reply().querySelector<HTMLElement>(
 		'[data-reply-masked="blocked"]',
 	);
+
 	const jump = masked?.closest("button") ?? masked;
 
 	parent().scrollIntoView({ block: "end" });
@@ -101,9 +113,11 @@ it("collapses a blocked author's messages until the viewer shows them", async ()
 	await until(() => !parent().hasAttribute("data-anonymous"));
 
 	expect(parent().textContent).toContain(QUESTION);
+
 	expect(parent().querySelector("[data-author-name]")?.textContent).toContain(
 		NOOR_NAME,
 	);
+
 	await until(() => !reply().querySelector('[data-reply-masked="blocked"]'));
 	expect(reply().textContent).toContain(NOOR_NAME);
 
@@ -139,6 +153,7 @@ it("leaves blocked people out of typing and mention suggestions but keeps them i
 	const community = store.communities
 		.value()
 		?.find((entry) => entry.did === HQ);
+
 	const dev = community
 		? store.space(community).channelBySlug("dev")
 		: undefined;
@@ -146,6 +161,7 @@ it("leaves blocked people out of typing and mention suggestions but keeps them i
 	if (!dev) throw new Error("dev missing");
 
 	const channel = dev.space as SpaceRef;
+
 	const typing = () => {
 		return main().querySelector("[data-composer-typing]") as HTMLElement;
 	};

@@ -51,6 +51,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const kekEmoji = `data:image/svg+xml,${encodeURIComponent(
@@ -68,12 +69,14 @@ const lou: VoiceParticipant = {
 	avatarSrc: storyImages.violetIcon(),
 	speaking: true,
 };
+
 const lis: VoiceParticipant = {
 	id: "lis",
 	name: "Lis",
 	avatarSrc: storyImages.tealIcon(),
 	muted: true,
 };
+
 const tim: VoiceParticipant = {
 	id: "tim",
 	name: "Tim",
@@ -83,7 +86,11 @@ const tim: VoiceParticipant = {
 
 const Channels = (props: { platform?: "mobile" | "desktop" }) => {
 	const [active, setActive] = createSignal("general");
-	const select = (id: string) => () => setActive(id);
+
+	const select = (id: string) => {
+		return () => setActive(id);
+	};
+
 	return (
 		<>
 			<ChannelCategory name="Hangout">
@@ -157,6 +164,7 @@ const Channels = (props: { platform?: "mobile" | "desktop" }) => {
 const SpacesTab = () => {
 	const [space, setSpace] = createSignal("flock");
 	const [tab, setTab] = createSignal("spaces");
+
 	const spaces = [
 		{
 			id: "flock",
@@ -177,6 +185,7 @@ const SpacesTab = () => {
 		},
 		{ id: "dev", name: "AT Protocol devs" },
 	];
+
 	return (
 		<div class="flex h-dvh overflow-hidden bg-background pt-safe">
 			<SpaceRail
@@ -244,11 +253,13 @@ export const MobileSpacesTab: Story = {
 	render: () => <SpacesTab />,
 };
 
-const Panel = (props: { children: JSX.Element; class?: string }) => (
-	<div class={`min-h-dvh bg-card py-2 ${props.class ?? ""}`}>
-		{props.children}
-	</div>
-);
+const Panel = (props: { children: JSX.Element; class?: string }) => {
+	return (
+		<div class={`min-h-dvh bg-card py-2 ${props.class ?? ""}`}>
+			{props.children}
+		</div>
+	);
+};
 
 export const RowStates: Story = {
 	render: () => (
@@ -258,47 +269,64 @@ export const RowStates: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const rows = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-channel-row]"),
 		);
-		const byName = (name: string) =>
-			rows.find((row) =>
+
+		const byName = (name: string) => {
+			return rows.find((row) =>
 				row.querySelector("[data-channel-name]")?.textContent?.includes(name),
 			) as HTMLElement;
-		const nameOf = (row: HTMLElement) =>
-			row.querySelector("[data-channel-name]") as HTMLElement;
+		};
+
+		const nameOf = (row: HTMLElement) => {
+			return row.querySelector("[data-channel-name]") as HTMLElement;
+		};
 
 		const read = byName("Read channel");
 		const unread = byName("General");
+
 		await expect(read).toHaveAttribute("data-state", "read");
 		await expect(unread).toHaveAttribute("data-state", "unread");
+
 		await expect(nameOf(read)).toHaveClass(
 			"text-muted-foreground",
 			"font-medium",
 		);
+
 		await expect(nameOf(unread)).toHaveClass(
 			"text-foreground",
 			"font-semibold",
 		);
+
 		await expect(unread.querySelector("[data-channel-mentions]")).toBeNull();
+
 		const emoji = unread.querySelector(
 			"[data-channel-preview-emoji]",
 		) as HTMLImageElement;
+
 		await expect(emoji).toHaveAttribute("alt", ":kek:");
+
 		const previewLine = unread.querySelector(
 			"[data-channel-preview]",
 		) as HTMLElement;
+
 		await expect(previewLine).toHaveTextContent("Lou: It'll be fine");
+
 		const emojiBox = emoji.getBoundingClientRect();
 		const lineBox = previewLine.getBoundingClientRect();
+
 		await expect(emojiBox.height).toBe(16);
 		await expect(emojiBox.top).toBeGreaterThanOrEqual(lineBox.top - 1);
 		await expect(emojiBox.bottom).toBeLessThanOrEqual(lineBox.bottom + 1);
 
 		const mentioned = byName("Photos");
+
 		await expect(
 			mentioned.querySelector("[data-channel-mentions]"),
 		).toHaveTextContent("2");
+
 		await expect(
 			canvas.getByRole("button", { name: /Photos.*2 mentions/ }),
 		).toBeInTheDocument();
@@ -306,27 +334,37 @@ export const RowStates: Story = {
 		const speaking = canvasElement.querySelector(
 			"[data-voice-participant][data-speaking]",
 		) as HTMLElement;
+
 		await expect(speaking).toHaveTextContent("Lou");
+
 		const ring = speaking.querySelector("[data-speaking-ring]") as HTMLElement;
 		const ringStyle = getComputedStyle(ring);
+
 		await expect(ringStyle.outlineColor).toBe("rgb(142, 81, 255)");
+
 		await expect(Number.parseFloat(ringStyle.outlineWidth)).toBeLessThanOrEqual(
 			1.5,
 		);
+
 		await expect(Number.parseFloat(ringStyle.outlineOffset)).toBe(1);
+
 		const ringExtent =
 			Number.parseFloat(ringStyle.outlineWidth) +
 			Number.parseFloat(ringStyle.outlineOffset);
+
 		const speakingRow = speaking.closest("[data-voice-row]") as HTMLElement;
 		const rowButton = speakingRow.querySelector("button") as HTMLElement;
 		const ringBox = ring.getBoundingClientRect();
+
 		const barRight =
 			(
 				speakingRow.querySelector("[data-voice-participants]") as HTMLElement
 			).getBoundingClientRect().left + 2;
+
 		await expect(
 			ringBox.top - ringExtent - rowButton.getBoundingClientRect().bottom,
 		).toBeGreaterThanOrEqual(4);
+
 		await expect(ringBox.left - ringExtent - barRight).toBeGreaterThanOrEqual(
 			4,
 		);
@@ -334,21 +372,29 @@ export const RowStates: Story = {
 		const joined = canvasElement.querySelector(
 			"[data-voice-row][data-joined]",
 		) as HTMLElement;
+
 		const joinedButton = joined.querySelector("button") as HTMLElement;
+
 		await expect(joinedButton.style.backgroundImage).toContain(
 			"linear-gradient",
 		);
+
 		await expect(getComputedStyle(joinedButton).borderLeftColor).toBe(
 			"rgb(142, 81, 255)",
 		);
+
 		const empty = canvasElement.querySelector(
 			'[data-voice-row][data-state="empty"]',
 		) as HTMLElement;
+
 		await expect(empty.querySelector("[data-voice-participants]")).toBeNull();
+
 		const textRadius = getComputedStyle(
 			read.querySelector("a, button") as HTMLElement,
 		).borderTopLeftRadius;
+
 		await expect(Number.parseFloat(textRadius)).toBeGreaterThan(0);
+
 		for (const row of [
 			empty,
 			canvasElement.querySelector(
@@ -358,30 +404,40 @@ export const RowStates: Story = {
 			const style = getComputedStyle(
 				row.querySelector("button") as HTMLElement,
 			);
+
 			await expect(style.borderTopLeftRadius).toBe(textRadius);
 			await expect(style.borderBottomLeftRadius).toBe(textRadius);
 			await expect(style.borderTopRightRadius).toBe(textRadius);
 		}
+
 		const joinedStyle = getComputedStyle(joinedButton);
+
 		await expect(joinedStyle.borderTopLeftRadius).toBe("0px");
 		await expect(joinedStyle.borderTopRightRadius).toBe(textRadius);
 
 		const locks = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-channel-private]"),
 		);
+
 		await expect(locks.length).toBe(2);
+
 		for (const lock of locks) {
 			const icon = lock.closest("[data-channel-icon]") as HTMLElement;
+
 			await expect(icon).not.toBeNull();
+
 			const row = icon.closest(
 				"[data-channel-row], [data-voice-row]",
 			) as HTMLElement;
+
 			const name = row.querySelector("[data-channel-name]") as HTMLElement;
 			const lockBox = lock.getBoundingClientRect();
 			const iconBox = icon.getBoundingClientRect();
+
 			await expect(lockBox.right).toBeLessThan(
 				name.getBoundingClientRect().left,
 			);
+
 			await expect(lockBox.left).toBeGreaterThan(iconBox.left);
 			await expect(lockBox.top).toBeGreaterThan(iconBox.top);
 		}
@@ -401,6 +457,7 @@ export const BlockedPreview: Story = {
 		const line = canvasElement.querySelector(
 			"[data-channel-preview]",
 		) as HTMLElement;
+
 		await expect(line).toHaveTextContent("Message from someone you blocked");
 		await expect(within(canvasElement).queryByText(/Kris/)).toBeNull();
 		await expect(within(canvasElement).queryByText(/Anyone around/)).toBeNull();
@@ -423,12 +480,16 @@ export const CategoryCollapse: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onToggle.mockClear();
+
 		const canvas = within(canvasElement);
 		const toggle = canvas.getByRole("button", { name: "Hangout" });
 		const row = canvas.getByRole("button", { name: /^General/ });
+
 		await expect(toggle).toHaveAttribute("aria-expanded", "true");
 		await expect(row).toBeVisible();
+
 		const turn = toggle.querySelector("[data-turn]") as SVGGElement;
+
 		await expect(turn.style.transform).toBe("rotate(90deg)");
 
 		await userEvent.click(toggle);
@@ -436,6 +497,7 @@ export const CategoryCollapse: Story = {
 		await expect(toggle).toHaveAttribute("aria-expanded", "false");
 		await expect(turn.style.transform).toBe("rotate(0deg)");
 		await waitFor(() => expect(row).not.toBeVisible(), { timeout: 2000 });
+
 		await expect(toggle.closest("[data-category]")).toHaveAttribute(
 			"data-collapsed",
 		);
@@ -537,29 +599,45 @@ export const DesktopSidebar: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const active = canvas.getByRole("button", { name: /^General/ });
+
 		await expect(active).toHaveAttribute("aria-current", "page");
+
 		await expect(
 			canvas.getByRole("button", { name: "Settings for General" }),
 		).toBeInTheDocument();
+
 		await expect(
 			canvas.getByRole("button", { name: "Create channel in Hangout" }),
 		).toBeInTheDocument();
-		const topInset = (inner: Element, outer: Element) =>
-			inner.getBoundingClientRect().top - outer.getBoundingClientRect().top;
-		const rightInset = (inner: Element, outer: Element) =>
-			outer.getBoundingClientRect().right - inner.getBoundingClientRect().right;
+
+		const topInset = (inner: Element, outer: Element) => {
+			return (
+				inner.getBoundingClientRect().top - outer.getBoundingClientRect().top
+			);
+		};
+
+		const rightInset = (inner: Element, outer: Element) => {
+			return (
+				outer.getBoundingClientRect().right -
+				inner.getBoundingClientRect().right
+			);
+		};
+
 		for (const row of Array.from(
 			canvasElement.querySelectorAll<HTMLElement>(
 				"[data-channel-row], [data-voice-row]",
 			),
 		)) {
 			const gear = row.querySelector("[data-channel-settings]") as HTMLElement;
+
 			const target = row.querySelector(
 				":scope > a, :scope > button",
 			) as HTMLElement;
+
 			await expect(Math.abs(rightInset(gear, target) - 4)).toBeLessThanOrEqual(
 				0.5,
 			);
+
 			await expect(
 				Math.abs(topInset(gear, target) - rightInset(gear, target)),
 			).toBeLessThanOrEqual(0.5);
@@ -600,35 +678,47 @@ export const DesktopHeaderMenu: Story = {
 	play: async ({ canvasElement }) => {
 		onInvite.mockClear();
 		onLeave.mockClear();
+
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.queryByRole("button", { name: /Invite people/ }),
 		).toBeNull();
+
 		const trigger = canvasElement.querySelector(
 			"[data-space-name-button]",
 		) as HTMLElement;
+
 		const row = canvasElement.querySelector(
 			"[data-space-header-row]",
 		) as HTMLElement;
+
 		const box = trigger.getBoundingClientRect();
 		const rowBox = row.getBoundingClientRect();
+
 		await expect(Math.round(box.height)).toBe(28);
 		await expect(Math.round(rowBox.height)).toBe(44);
 		await expect(Math.round(box.left - rowBox.left)).toBe(8);
 		await expect(box.width).toBeLessThanOrEqual(rowBox.width - 16);
+
 		const chevron = trigger.querySelector(
 			"[data-space-chevron]",
 		) as HTMLElement;
+
 		await expect(getComputedStyle(chevron).rotate).toMatch(/^(none|0deg)$/);
 		await userEvent.click(trigger);
+
 		const menu = await screen.findByRole("menu", undefined, { timeout: 3000 });
+
 		await waitFor(
 			() => expect(getComputedStyle(chevron).rotate).toBe("180deg"),
 			{ timeout: 3000 },
 		);
+
 		const labels = within(menu)
 			.getAllByRole("menuitem")
 			.map((item) => item.textContent?.trim());
+
 		await expect(labels).toEqual([
 			"Invite people",
 			"Manage Space",
@@ -640,23 +730,32 @@ export const DesktopHeaderMenu: Story = {
 			"Developer mode",
 			"Leave Space",
 		]);
+
 		await userEvent.click(
 			within(menu).getByRole("menuitem", { name: "Invite people" }),
 		);
+
 		await expect(onInvite).toHaveBeenCalledTimes(1);
+
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), {
 			timeout: 3000,
 		});
+
 		await userEvent.click(trigger);
+
 		const again = await screen.findByRole("menu", undefined, { timeout: 3000 });
+
 		await userEvent.click(
 			within(again).getByRole("menuitemcheckbox", { name: "Mute Space" }),
 		);
+
 		await expect(onMutedChange).toHaveBeenCalledWith(true);
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(
 			() => {
 				expect(screen.queryByRole("menu")).toBeNull();
+
 				expect(
 					document.querySelector('body > div[aria-hidden="true"]'),
 				).toBeNull();
@@ -668,25 +767,27 @@ export const DesktopHeaderMenu: Story = {
 
 type ReorderChannel = { id: string; name: string };
 
-const reorderSpace = () => ({
-	uncategorized: [] as ReorderChannel[],
-	categories: [
-		{
-			id: "hangout",
-			name: "Hangout",
-			channels: [
-				{ id: "general", name: "General" },
-				{ id: "photos", name: "Photos" },
-				{ id: "files", name: "File sharing" },
-			],
-		},
-		{
-			id: "voice",
-			name: "Voice",
-			channels: [{ id: "lounge", name: "Lounge" }],
-		},
-	] as ChannelListCategory<ReorderChannel>[],
-});
+const reorderSpace = () => {
+	return {
+		uncategorized: [] as ReorderChannel[],
+		categories: [
+			{
+				id: "hangout",
+				name: "Hangout",
+				channels: [
+					{ id: "general", name: "General" },
+					{ id: "photos", name: "Photos" },
+					{ id: "files", name: "File sharing" },
+				],
+			},
+			{
+				id: "voice",
+				name: "Voice",
+				channels: [{ id: "lounge", name: "Lounge" }],
+			},
+		] as ChannelListCategory<ReorderChannel>[],
+	};
+};
 
 const HeaderReorder = (props: {
 	platform: "mobile" | "desktop";
@@ -696,21 +797,27 @@ const HeaderReorder = (props: {
 	const [reordering, setReordering] = createSignal(false);
 	const [muted, setMuted] = createSignal(false);
 	const desktopPlatform = props.platform === "desktop";
-	const applyLayout = (layout: ChannelLayout) =>
-		setSpace((current) => {
+
+	const applyLayout = (layout: ChannelLayout) => {
+		return setSpace((current) => {
 			const all = new Map(
 				current.categories.flatMap((category) =>
 					category.channels.map((entry) => [entry.id, entry] as const),
 				),
 			);
+
 			const byId = new Map(
 				current.categories.map((category) => [category.id, category]),
 			);
-			const pick = (ids: readonly string[]) =>
-				ids.flatMap((id) => {
+
+			const pick = (ids: readonly string[]) => {
+				return ids.flatMap((id) => {
 					const entry = all.get(id);
+
 					return entry ? [entry] : [];
 				});
+			};
+
 			return {
 				uncategorized: pick(layout.uncategorized),
 				categories: layout.categories.map((category) => ({
@@ -719,6 +826,8 @@ const HeaderReorder = (props: {
 				})),
 			};
 		});
+	};
+
 	return (
 		<div
 			class={
@@ -767,13 +876,14 @@ const HeaderReorder = (props: {
 	);
 };
 
-const channelOrder = (root: HTMLElement, categoryId: string) =>
-	Array.from(
+const channelOrder = (root: HTMLElement, categoryId: string) => {
+	return Array.from(
 		root.querySelectorAll<HTMLElement>(
 			`[data-list-category="${categoryId}"] [data-list-node="channel"]`,
 		),
 		(node) => node.dataset.channelId,
 	);
+};
 
 const openSpaceMenu = async (root: HTMLElement) => {
 	await userEvent.click(
@@ -786,24 +896,34 @@ export const DesktopHeaderReorder: Story = {
 	render: () => <HeaderReorder platform="desktop" manage />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await expect(
 			canvas.queryByRole("button", { name: "Reorder General" }),
 		).toBeNull();
+
 		await openSpaceMenu(canvasElement);
+
 		const menu = await screen.findByRole("menu", undefined, { timeout: 3000 });
+
 		await userEvent.click(
 			within(menu).getByRole("menuitem", { name: "Reorder channels" }),
 		);
+
 		const handle = await canvas.findByRole("button", {
 			name: "Reorder General",
 		});
+
 		await expect(handle).toBeVisible();
+
 		await expect(
 			canvas.getByRole("button", { name: "Move General up" }),
 		).toBeVisible();
+
 		const down = canvas.getByRole("button", { name: "Move General down" });
+
 		await expect(down).toBeVisible();
 		await userEvent.click(down);
+
 		await waitFor(() =>
 			expect(channelOrder(canvasElement, "hangout")).toEqual([
 				"photos",
@@ -811,12 +931,15 @@ export const DesktopHeaderReorder: Story = {
 				"files",
 			]),
 		);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Done" }));
+
 		await waitFor(() =>
 			expect(
 				canvas.queryByRole("button", { name: "Reorder General" }),
 			).toBeNull(),
 		);
+
 		await expect(canvasElement.querySelector("[data-reorder-bar]")).toBeNull();
 	},
 };
@@ -825,16 +948,22 @@ export const MobileHeaderReorder: Story = {
 	render: () => <HeaderReorder platform="mobile" manage />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await openSpaceMenu(canvasElement);
+
 		const drawer = await screen.findByRole("dialog", undefined, {
 			timeout: 3000,
 		});
+
 		const mute = within(drawer).getByRole("switch", { name: "Mute Space" });
 		const muteRow = mute.closest("[data-list-toggle-row]");
+
 		if (!muteRow) throw new Error("Missing Mute Space row");
+
 		await expect(
 			muteRow.querySelector("[data-toggle-row-icon] svg"),
 		).toBeInstanceOf(SVGElement);
+
 		await expect(mute).toHaveAttribute("aria-checked", "false");
 		await userEvent.click(mute);
 		await waitFor(() => expect(mute).toHaveAttribute("aria-checked", "true"));
@@ -843,24 +972,32 @@ export const MobileHeaderReorder: Story = {
 		await waitFor(() => expect(mute).toHaveAttribute("aria-checked", "false"));
 		await expect(mute).not.toBeChecked();
 		await expect(mute.isConnected).toBe(true);
+
 		await userEvent.click(
 			within(drawer).getByRole("button", { name: "Reorder channels" }),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
 			timeout: 3000,
 		});
+
 		const handle = await canvas.findByRole("button", {
 			name: "Reorder Photos",
 		});
+
 		await expect(getComputedStyle(handle).touchAction).toBe("none");
+
 		await expect(
 			canvas.getByRole("button", { name: "Move Photos up" }),
 		).toBeInTheDocument();
+
 		const row = canvasElement.querySelector(
 			'[data-channel-id="photos"] [data-channel-row]',
 		) as HTMLElement;
+
 		await expect(row.closest("[inert]")).not.toBeNull();
 		await userEvent.click(canvas.getByRole("button", { name: "Done" }));
+
 		await waitFor(() =>
 			expect(
 				canvas.queryByRole("button", { name: "Reorder Photos" }),
@@ -874,14 +1011,19 @@ export const HeaderMenuWithoutManage: Story = {
 	render: () => <HeaderReorder platform="desktop" manage={false} />,
 	play: async ({ canvasElement }) => {
 		await openSpaceMenu(canvasElement);
+
 		const menu = await screen.findByRole("menu", undefined, { timeout: 3000 });
+
 		await expect(
 			within(menu).getByRole("menuitem", { name: "Mark as read" }),
 		).toBeInTheDocument();
+
 		await expect(
 			within(menu).queryByRole("menuitem", { name: "Reorder channels" }),
 		).toBeNull();
+
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), {
 			timeout: 3000,
 		});
@@ -941,7 +1083,9 @@ export const CompactList: Story = {
 				'[data-channel-row][data-density="compact"]',
 			),
 		);
+
 		await expect(rows.length).toBe(4);
+
 		for (const row of rows) {
 			await expect(row.querySelector("[data-channel-preview]")).toBeNull();
 			await expect(row.getBoundingClientRect().height).toBe(40);
@@ -952,6 +1096,7 @@ export const CompactList: Story = {
 const SpaceDrawerDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [muted, setMuted] = createSignal(false);
+
 	return (
 		<div class="min-h-dvh bg-background">
 			<ChannelListHeader
@@ -1024,25 +1169,34 @@ export const SpaceDrawer: Story = {
 				name: "Colibri Social Flock, Space options",
 			}),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		await waitFor(() =>
 			expect(
 				within(dialog).getByRole("button", { name: "Invite" }),
 			).toBeVisible(),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		await expectNoLayoutIssues(dialog);
+
 		const labels = Array.from(
 			dialog.querySelectorAll<HTMLElement>("button, [role=switch], label"),
 		).map((element) => element.textContent?.trim());
+
 		await expect(labels.indexOf("Create channel")).toBeLessThan(
 			labels.indexOf("Create category"),
 		);
+
 		for (const row of ["Mark as read", "Create channel", "Reorder channels"]) {
 			const button = within(dialog).getByRole("button", { name: row });
+
 			await expect(button.querySelector("svg")).not.toBeNull();
 		}
+
 		await expect(within(dialog).getByText("Mute Space")).toBeInTheDocument();
+
 		await expect(
 			within(dialog).getByRole("button", { name: "Leave Space" }),
 		).toBeInTheDocument();
@@ -1052,6 +1206,7 @@ export const SpaceDrawer: Story = {
 const MemberSpaceDrawerDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [muted, setMuted] = createSignal(false);
+
 	return (
 		<div class="min-h-dvh bg-background p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -1081,16 +1236,22 @@ export const SpaceDrawerForMembers: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Hold Space" }),
 		);
+
 		const dialog = await screen.findByRole("dialog");
+
 		const row = await within(dialog).findByRole("button", {
 			name: "Notification settings",
 		});
+
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		await expectNoLayoutIssues(dialog);
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "Notifications" }),
 		).toBeNull();
+
 		const group = row.parentElement;
+
 		await expect(
 			group?.contains(
 				within(dialog).getByRole("button", { name: "Mark as read" }),
@@ -1104,6 +1265,7 @@ const removeChannel = fn();
 const ChannelDrawerDemo = (props: { name: string; deletable?: boolean }) => {
 	const [open, setOpen] = createSignal(false);
 	const [muted, setMuted] = createSignal(false);
+
 	return (
 		<div class="min-h-dvh bg-background p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -1137,17 +1299,22 @@ const openChannelDrawer = async (canvasElement: HTMLElement, name: string) => {
 	await waitFor(() =>
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 	);
+
 	await waitFor(() =>
 		expect(getComputedStyle(document.body).pointerEvents).not.toBe("none"),
 	);
+
 	await userEvent.click(
 		within(canvasElement).getByRole("button", { name: "Hold general" }),
 	);
+
 	const dialog = await screen.findByRole("dialog", {
 		name: `${name} options`,
 	});
+
 	await waitFor(() => expect(dialog).toBeVisible());
 	await new Promise((resolve) => setTimeout(resolve, 400));
+
 	return dialog;
 };
 
@@ -1156,21 +1323,26 @@ export const ChannelDrawer: Story = {
 	render: () => <ChannelDrawerDemo name="general" />,
 	play: async ({ canvasElement }) => {
 		const dialog = await openChannelDrawer(canvasElement, "general");
+
 		await expectNoLayoutIssues(dialog);
+
 		const header = dialog.querySelector(
 			"[data-channel-drawer-header]",
 		) as HTMLElement;
+
 		await expect(
 			Math.round(
 				header.getBoundingClientRect().left -
 					dialog.getBoundingClientRect().left,
 			),
 		).toBe(16);
+
 		const groups = Array.from(dialog.querySelectorAll("section")).map((group) =>
 			Array.from(group.querySelectorAll("button")).map((button) =>
 				button.textContent?.trim(),
 			),
 		);
+
 		await expect(groups.slice(0, 2)).toEqual([
 			[
 				"Mark as read",
@@ -1181,24 +1353,31 @@ export const ChannelDrawer: Story = {
 			],
 			["Duplicate", "Edit channel"],
 		]);
+
 		for (const row of groups.slice(0, 2).flat()) {
 			const button = within(dialog).getByRole("button", { name: row });
+
 			await expect(button.querySelector("svg")).not.toBeNull();
 			await expect(button.querySelectorAll("svg").length).toBe(1);
 		}
+
 		await expect(
 			within(dialog).getByRole("link", { name: "Show on PDSls" }),
 		).toHaveAttribute(
 			"href",
 			"https://pdsls.dev/at://did:plc:colibrisocialflock/space/social.colibri.beta.channel.text/general",
 		);
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "Delete channel" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Mute channel" }),
 		);
+
 		const reopened = await openChannelDrawer(canvasElement, "general");
+
 		await expect(
 			within(reopened).getByRole("button", { name: "Unmute channel" }),
 		).toBeInTheDocument();
@@ -1210,18 +1389,25 @@ export const ChannelDrawerWithDelete: Story = {
 	render: () => <ChannelDrawerDemo name="general" deletable />,
 	play: async ({ canvasElement }) => {
 		removeChannel.mockClear();
+
 		const dialog = await openChannelDrawer(canvasElement, "general");
+
 		await expectNoLayoutIssues(dialog);
+
 		const groups = Array.from(dialog.querySelectorAll("section")).map((group) =>
 			Array.from(group.querySelectorAll("button")).map((button) =>
 				button.textContent?.trim(),
 			),
 		);
+
 		await expect(groups[2]).toEqual(["Delete channel"]);
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Delete channel" }),
 		);
+
 		await expect(removeChannel).toHaveBeenCalledOnce();
+
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
@@ -1238,7 +1424,9 @@ export const ChannelDrawerLongName: Story = {
 			canvasElement,
 			"super-duper-long-channel-name-that-is-probably-too-long-for-the-app",
 		);
+
 		await expectNoLayoutIssues(dialog);
+
 		await expect(
 			within(dialog).getByRole("link", { name: "Show on PDSls" }),
 		).toBeVisible();
@@ -1251,6 +1439,7 @@ const openChat = fn();
 const VoiceChannelDrawerDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [inCall, setInCall] = createSignal(false);
+
 	return (
 		<div class="min-h-dvh bg-background p-4">
 			<Button variant="secondary" onClick={() => setOpen(true)}>
@@ -1287,35 +1476,47 @@ export const VoiceChannelDrawer: Story = {
 	play: async ({ canvasElement }) => {
 		joinVoice.mockClear();
 		openChat.mockClear();
+
 		const dialog = await openChannelDrawer(canvasElement, "lounge");
+
 		await expectNoLayoutIssues(dialog);
+
 		const groups = Array.from(dialog.querySelectorAll("section")).map((group) =>
 			Array.from(group.querySelectorAll("button")).map((button) =>
 				button.textContent?.trim(),
 			),
 		);
+
 		await expect(groups.slice(0, 3)).toEqual([
 			["Join voice", "Open chat"],
 			["Copy channel link"],
 			["Duplicate", "Edit channel"],
 		]);
+
 		await expect(
 			within(dialog).queryByRole("button", { name: "Mark as read" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Join voice" }),
 		);
+
 		await expect(joinVoice).toHaveBeenCalledTimes(1);
+
 		const reopened = await openChannelDrawer(canvasElement, "lounge");
+
 		await expect(
 			within(reopened).getByRole("button", { name: "Open call" }),
 		).toBeInTheDocument();
+
 		await expect(
 			within(reopened).queryByRole("button", { name: "Join voice" }),
 		).toBeNull();
+
 		await userEvent.click(
 			within(reopened).getByRole("button", { name: "Open chat" }),
 		);
+
 		await expect(openChat).toHaveBeenCalledTimes(1);
 	},
 };
@@ -1332,159 +1533,201 @@ export const MobileActiveRow: Story = {
 		const [active, idle] = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-channel-row] > *"),
 		);
+
 		if (!active || !idle) throw new Error("Missing rows");
+
 		await expect(getComputedStyle(active).backgroundColor).toBe(
 			"rgb(38, 38, 38)",
 		);
+
 		await expect(getComputedStyle(idle).backgroundColor).toBe(
 			"rgba(0, 0, 0, 0)",
 		);
+
 		const name = idle.querySelector("[data-channel-name]") as HTMLElement;
+
 		await expect(getComputedStyle(name).color).toBe("rgb(161, 161, 161)");
 	},
 };
 
 const openThread = fn();
 
-const NestedThreads = (props: { platform: "mobile" | "desktop" }) => (
-	<ChannelCategory name="Hangout">
-		<div class="flex min-w-0 flex-col gap-0.5">
-			<ChannelRow
-				name="general"
-				platform={props.platform}
-				unread
-				preview={{ author: "Lou", text: "Who is coming on Saturday?" }}
-			/>
-			<ChannelThreads>
-				<ChannelThreadRow
-					name="Saturday route planning and the ferry timetable for the islands"
+const NestedThreads = (props: { platform: "mobile" | "desktop" }) => {
+	return (
+		<ChannelCategory name="Hangout">
+			<div class="flex min-w-0 flex-col gap-0.5">
+				<ChannelRow
+					name="general"
 					platform={props.platform}
 					unread
-					onClick={openThread}
+					preview={{ author: "Lou", text: "Who is coming on Saturday?" }}
 				/>
-				<ChannelThreadRow
-					name="Kingfisher sightings"
-					platform={props.platform}
-					mentions={2}
-				/>
-				<ChannelThreadRow
-					name="Quiet thread"
-					platform={props.platform}
-					muted
-					private
-				/>
-				<ChannelThreadRow name="Open thread" platform={props.platform} active />
-			</ChannelThreads>
-		</div>
-		<ChannelRow name="photos" platform={props.platform} />
-	</ChannelCategory>
-);
+				<ChannelThreads>
+					<ChannelThreadRow
+						name="Saturday route planning and the ferry timetable for the islands"
+						platform={props.platform}
+						unread
+						onClick={openThread}
+					/>
+					<ChannelThreadRow
+						name="Kingfisher sightings"
+						platform={props.platform}
+						mentions={2}
+					/>
+					<ChannelThreadRow
+						name="Quiet thread"
+						platform={props.platform}
+						muted
+						private
+					/>
+					<ChannelThreadRow
+						name="Open thread"
+						platform={props.platform}
+						active
+					/>
+				</ChannelThreads>
+			</div>
+			<ChannelRow name="photos" platform={props.platform} />
+		</ChannelCategory>
+	);
+};
 
 const checkNestedThreads = async (canvasElement: HTMLElement) => {
 	openThread.mockClear();
+
 	const rows = Array.from(
 		canvasElement.querySelectorAll<HTMLElement>("[data-channel-thread]"),
 	);
+
 	await expect(rows.map((row) => row.dataset.state)).toEqual([
 		"unread",
 		"mentions",
 		"read",
 		"read",
 	]);
+
 	await expect(
 		rows.map((row) => !!row.querySelector(":scope > [data-unread-pill]")),
 	).toEqual([true, false, false, false]);
+
 	const pill = rows[0]?.querySelector(
 		":scope > [data-unread-pill]",
 	) as HTMLElement;
+
 	const pillBox = pill.getBoundingClientRect();
+
 	const firstButton = rows[0]?.querySelector(
 		":scope > a, :scope > button",
 	) as HTMLElement;
+
 	const buttonBox = firstButton.getBoundingClientRect();
+
 	await expect(pillBox.right).toBeLessThanOrEqual(buttonBox.left + 0.5);
+
 	await expect(
 		Math.abs(
 			pillBox.top + pillBox.height / 2 - (buttonBox.top + buttonBox.height / 2),
 		),
 	).toBeLessThanOrEqual(0.5);
+
 	const threadLine = canvasElement.querySelector(
 		"[data-channel-threads]",
 	) as HTMLElement;
+
 	await expect(pillBox.left).toBeGreaterThanOrEqual(
 		threadLine.getBoundingClientRect().left + 0.5,
 	);
+
 	await expect(getComputedStyle(pill).backgroundColor).toBe(
 		"rgb(255, 255, 255)",
 	);
+
 	await expect(
 		rows[1]?.querySelector("[data-thread-mentions]"),
 	).toHaveTextContent("2");
+
 	await expect(rows[2]).toHaveAttribute("data-muted");
+
 	const channel = canvasElement.querySelector(
 		"[data-channel-row] [data-channel-name]",
 	) as HTMLElement;
+
 	const firstName = rows[0]?.querySelector("[data-thread-name]") as HTMLElement;
+
 	await expect(firstName.getBoundingClientRect().left).toBeGreaterThan(
 		channel.getBoundingClientRect().left,
 	);
+
 	for (const row of rows) {
 		const box = row.getBoundingClientRect();
+
 		await expect(box.right).toBeLessThanOrEqual(
 			(canvasElement.firstElementChild as HTMLElement).getBoundingClientRect()
 				.right + 0.5,
 		);
 	}
+
 	await expect(firstName.scrollWidth).toBeGreaterThan(firstName.clientWidth);
+
 	await userEvent.click(
 		within(canvasElement).getByRole("button", {
 			name: /^Saturday route planning/,
 		}),
 	);
+
 	await expect(openThread).toHaveBeenCalledOnce();
+
 	await expect(
 		within(canvasElement).getByRole("button", {
 			name: /Kingfisher sightings.*2 mentions/,
 		}),
 	).toBeInTheDocument();
+
 	await expect(
 		within(canvasElement).getByRole("button", { name: /^Open thread/ }),
 	).toHaveAttribute("aria-current", "page");
+
 	await expect(
 		canvasElement.querySelectorAll('[aria-current="page"]'),
 	).toHaveLength(1);
+
 	await expect(
 		canvasElement.querySelector("[data-channel-row]"),
 	).not.toHaveAttribute("data-active");
 };
 
-const UnreadPillRows = (props: { platform: "mobile" | "desktop" }) => (
-	<ChannelCategory name="Hangout">
-		<ChannelRow
-			name="general"
-			platform={props.platform}
-			unread
-			preview={{ author: "Lou", text: "Who is coming on Saturday?" }}
-		/>
-		<ChannelRow name="photos" platform={props.platform} unread mentions={3} />
-		<ChannelRow name="quiet" platform={props.platform} unread muted />
-		<ChannelRow name="design" platform={props.platform} unread active />
-		<ChannelRow name="random" platform={props.platform} />
-		<ChannelRow
-			name="compact"
-			platform={props.platform}
-			density="compact"
-			unread
-		/>
-	</ChannelCategory>
-);
+const UnreadPillRows = (props: { platform: "mobile" | "desktop" }) => {
+	return (
+		<ChannelCategory name="Hangout">
+			<ChannelRow
+				name="general"
+				platform={props.platform}
+				unread
+				preview={{ author: "Lou", text: "Who is coming on Saturday?" }}
+			/>
+			<ChannelRow name="photos" platform={props.platform} unread mentions={3} />
+			<ChannelRow name="quiet" platform={props.platform} unread muted />
+			<ChannelRow name="design" platform={props.platform} unread active />
+			<ChannelRow name="random" platform={props.platform} />
+			<ChannelRow
+				name="compact"
+				platform={props.platform}
+				density="compact"
+				unread
+			/>
+		</ChannelCategory>
+	);
+};
 
 const checkUnreadPills = async (canvasElement: HTMLElement) => {
 	const rows = Array.from(
 		canvasElement.querySelectorAll<HTMLElement>("[data-channel-row]"),
 	);
-	const pillOf = (row: HTMLElement) =>
-		row.querySelector<HTMLElement>(":scope > [data-unread-pill]");
+
+	const pillOf = (row: HTMLElement) => {
+		return row.querySelector<HTMLElement>(":scope > [data-unread-pill]");
+	};
+
 	await expect(rows.map((row) => !!pillOf(row))).toEqual([
 		true,
 		false,
@@ -1493,44 +1736,59 @@ const checkUnreadPills = async (canvasElement: HTMLElement) => {
 		false,
 		true,
 	]);
+
 	const section = canvasElement.querySelector("[data-category]") as HTMLElement;
 	const sectionLeft = section.getBoundingClientRect().left;
+
 	for (const index of [0, 3, 5]) {
 		const row = rows[index] as HTMLElement;
 		const pill = pillOf(row) as HTMLElement;
 		const pillBox = pill.getBoundingClientRect();
+
 		const button = row.querySelector(
 			":scope > a, :scope > button",
 		) as HTMLElement;
+
 		const name = row.querySelector("[data-channel-name]") as HTMLElement;
 		const nameBox = name.getBoundingClientRect();
+
 		await expect(Math.round(pillBox.width)).toBe(4);
 		await expect(Math.round(pillBox.height)).toBe(8);
 		await expect(Math.abs(pillBox.left - sectionLeft)).toBeLessThanOrEqual(0.5);
+
 		await expect(pillBox.right).toBeLessThanOrEqual(
 			button.getBoundingClientRect().left + 0.5,
 		);
+
 		await expect(
 			Math.abs(
 				pillBox.top + pillBox.height / 2 - (nameBox.top + nameBox.height / 2),
 			),
 		).toBeLessThanOrEqual(0.5);
+
 		await expect(getComputedStyle(pill).backgroundColor).toBe(
 			"rgb(255, 255, 255)",
 		);
 	}
+
 	const general = rows[0] as HTMLElement;
+
 	const generalButton = general.querySelector(
 		":scope > a, :scope > button",
 	) as HTMLElement;
+
 	await userEvent.hover(generalButton);
+
 	const hovered = (pillOf(general) as HTMLElement).getBoundingClientRect();
+
 	await expect(hovered.right).toBeLessThanOrEqual(
 		generalButton.getBoundingClientRect().left + 0.5,
 	);
+
 	await expect(getComputedStyle(pillOf(general) as HTMLElement).opacity).toBe(
 		"1",
 	);
+
 	await userEvent.unhover(generalButton);
 	await expectNoLayoutIssues(section);
 };
@@ -1566,10 +1824,13 @@ export const NestedThreadsMobile: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await checkNestedThreads(canvasElement);
+
 		const row = canvasElement.querySelector(
 			"[data-channel-thread] > :is(a, button)",
 		) as HTMLElement;
+
 		await expect(Math.round(row.getBoundingClientRect().height)).toBe(40);
+
 		await expectNoLayoutIssues(
 			canvasElement.querySelector("[data-category]") as HTMLElement,
 		);
@@ -1585,10 +1846,13 @@ export const NestedThreadsDesktop: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await checkNestedThreads(canvasElement);
+
 		const row = canvasElement.querySelector(
 			"[data-channel-thread] > :is(a, button)",
 		) as HTMLElement;
+
 		await expect(Math.round(row.getBoundingClientRect().height)).toBe(32);
+
 		await expectNoLayoutIssues(
 			canvasElement.querySelector("[data-category]") as HTMLElement,
 		);
@@ -1601,11 +1865,15 @@ export const VoiceParticipants: Story = {
 	render: () => {
 		const [speaking, setSpeaking] = createSignal(false);
 		const [joined, setJoined] = createSignal(false);
-		const people = (): VoiceParticipant[] => [
-			{ ...lis, speaking: speaking() },
-			{ ...tim },
-			{ id: "did:plc:loading", name: "did:plc:loading", pending: true },
-		];
+
+		const people = (): VoiceParticipant[] => {
+			return [
+				{ ...lis, speaking: speaking() },
+				{ ...tim },
+				{ id: "did:plc:loading", name: "did:plc:loading", pending: true },
+			];
+		};
+
 		return (
 			<Panel class="flex flex-col gap-2 px-2">
 				<Button variant="secondary" onClick={() => setSpeaking((on) => !on)}>
@@ -1627,30 +1895,44 @@ export const VoiceParticipants: Story = {
 		const canvas = within(canvasElement);
 		const list = canvas.getByRole("list", { name: "In Birdwatch call" });
 		const pending = list.querySelector("[data-pending]");
+
 		await expect(
 			pending?.querySelector("[data-voice-participant-skeleton]"),
 		).not.toBeNull();
+
 		await expect(list.textContent).not.toContain("did:plc:loading");
-		const image = () =>
-			list.querySelector<HTMLImageElement>(
+
+		const image = () => {
+			return list.querySelector<HTMLImageElement>(
 				"[data-voice-participant]:first-child img",
 			);
+		};
+
 		const before = image();
+
 		await expect(before).not.toBeNull();
-		const first = () =>
-			list.querySelector("[data-voice-participant]:first-child");
+
+		const first = () => {
+			return list.querySelector("[data-voice-participant]:first-child");
+		};
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Toggle speaking" }),
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		await expect(first()).not.toHaveAttribute("data-speaking");
+
 		await expect(
 			list.querySelector("[data-speaking-ring][class*='outline-primary']"),
 		).toBeNull();
+
 		await expect(list.textContent).not.toContain("speaking");
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Toggle joined" }),
 		);
+
 		await waitFor(() => expect(first()).toHaveAttribute("data-speaking"));
 		await expect(image()).toBe(before);
 		await userEvent.click(within(list).getByRole("button", { name: /Lis/ }));
@@ -1681,28 +1963,37 @@ export const StreamingParticipants: Story = {
 		const list = within(canvasElement).getByRole("list", {
 			name: "In Birdwatch call",
 		});
+
 		const rows = [
 			...list.querySelectorAll<HTMLElement>("[data-voice-participant]"),
 		];
+
 		await expect(
 			rows[0]?.querySelector("[data-voice-streaming]"),
 		).not.toBeNull();
+
 		await expect(rows[2]?.querySelector("[data-voice-streaming]")).toBeNull();
+
 		await expect(
 			within(list).getByRole("button", { name: /^Lou.*, live$/ }),
 		).toBeVisible();
+
 		const muted = within(rows[1] as HTMLElement).getByRole("img", {
 			name: "Muted",
 		});
+
 		const indicator = rows[1]?.querySelector(
 			"[data-voice-streaming]",
 		) as HTMLElement;
+
 		await expect(indicator.getBoundingClientRect().right).toBeLessThanOrEqual(
 			muted.getBoundingClientRect().left,
 		);
+
 		const heights = rows.map((row) =>
 			Math.round(row.getBoundingClientRect().height),
 		);
+
 		await expect(new Set(heights).size).toBe(1);
 		await expectNoLayoutIssues(list);
 	},
@@ -1777,9 +2068,11 @@ export const Skeletons: Story = {
 			const box = canvasElement.querySelector(
 				`[data-pair="${pair}"]`,
 			) as HTMLElement;
+
 			const [skeleton, real] = Array.from(box.children) as HTMLElement[];
 			const a = (skeleton as HTMLElement).getBoundingClientRect();
 			const b = (real as HTMLElement).getBoundingClientRect();
+
 			await expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(1);
 			await expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
 		}
@@ -1791,6 +2084,7 @@ export const CategoryRightClick: Story = {
 	parameters: desktop,
 	render: () => {
 		const [muted, setMuted] = createSignal(false);
+
 		return (
 			<div class="h-dvh w-72 overflow-y-auto border-0 border-r border-solid border-border bg-card text-foreground">
 				<ChannelList
@@ -1823,7 +2117,9 @@ export const CategoryRightClick: Story = {
 		const header = canvasElement.querySelector(
 			'[data-list-category="hangout"] [data-category-header]',
 		) as HTMLElement;
+
 		const rect = header.getBoundingClientRect();
+
 		header.dispatchEvent(
 			new MouseEvent("contextmenu", {
 				bubbles: true,
@@ -1833,20 +2129,27 @@ export const CategoryRightClick: Story = {
 				clientY: rect.top + 8,
 			}),
 		);
+
 		const menu = await screen.findByRole("menu", { name: "Hangout options" });
 		const mute = within(menu).getByRole("menuitemcheckbox", { name: /Mute/ });
+
 		await userEvent.click(mute);
 		await waitFor(() => expect(mute).toHaveAttribute("aria-checked", "true"));
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
 		const row = within(canvasElement).getByText("General");
+
 		row.dispatchEvent(
 			new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
 		);
+
 		await expect(screen.queryByRole("menu")).toBeNull();
+
 		await userEvent.click(
 			within(header).getByRole("button", { name: "Hangout" }),
 		);
+
 		await waitFor(() =>
 			expect(
 				canvasElement
@@ -1898,29 +2201,42 @@ export const HeaderChips: Story = {
 			const root = canvasElement.querySelector(
 				`[data-header-frame="${frame}"]`,
 			) as HTMLElement;
+
 			const row = root.querySelector("[data-space-chips]") as HTMLElement;
 			const [members, owner] = Array.from(row.children) as HTMLElement[];
+
 			if (!members || !owner) throw new Error("chips missing");
+
 			return { root, row, members, owner };
 		};
+
 		for (const frame of ["long", "mobile"]) {
 			const { root, row, members, owner } = chipsIn(frame);
+
 			await expect(members.textContent?.trim()).toBe("1,240 members");
 			await expect(owner.textContent?.trim()).toBe(`Owner @${LONG_OWNER}`);
+
 			const first = members.getBoundingClientRect();
 			const second = owner.getBoundingClientRect();
+
 			await expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+
 			await expect(Math.round(second.top - first.bottom)).toBe(
 				Math.round(Number.parseFloat(getComputedStyle(row).rowGap)),
 			);
+
 			await expect(second.left).toBe(first.left);
+
 			await expect(second.right).toBeLessThanOrEqual(
 				row.getBoundingClientRect().right + 0.5,
 			);
+
 			const label = owner.querySelector(".truncate") as HTMLElement;
+
 			await expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
 			await expect(owner).not.toHaveAttribute("title");
 			await userEvent.hover(label);
+
 			await waitFor(
 				() =>
 					expect(screen.getByRole("tooltip")).toHaveTextContent(
@@ -1928,17 +2244,24 @@ export const HeaderChips: Story = {
 					),
 				{ timeout: 2000 },
 			);
+
 			await userEvent.unhover(label);
+
 			await waitFor(() =>
 				expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
 			);
+
 			await expectNoLayoutIssues(root);
 		}
+
 		const { root, members, owner } = chipsIn("short");
+
 		await expect(owner.textContent?.trim()).toBe("Owner @lou.gg");
+
 		await expect(Math.round(owner.getBoundingClientRect().top)).toBe(
 			Math.round(members.getBoundingClientRect().top),
 		);
+
 		await expect(owner.textContent).not.toContain("By");
 		await expectNoLayoutIssues(root);
 	},
@@ -1947,28 +2270,39 @@ export const HeaderChips: Story = {
 const hoverBackground = (element: Element) => {
 	for (const sheet of Array.from(document.styleSheets)) {
 		let rules: CSSRuleList;
+
 		try {
 			rules = sheet.cssRules;
 		} catch {
 			continue;
 		}
+
 		const queue = Array.from(rules);
+
 		while (queue.length > 0) {
 			const rule = queue.shift();
+
 			if (rule && "cssRules" in rule && !(rule instanceof CSSStyleRule)) {
 				queue.push(...Array.from((rule as CSSGroupingRule).cssRules));
+
 				continue;
 			}
+
 			if (!(rule instanceof CSSStyleRule)) continue;
 			if (!rule.selectorText.includes(":hover")) continue;
+
 			const background = rule.style.backgroundColor;
+
 			if (!background) continue;
+
 			const selector = rule.selectorText.replaceAll(":hover", "");
+
 			try {
 				if (element.matches(selector)) return background;
 			} catch {}
 		}
 	}
+
 	return undefined;
 };
 
@@ -2008,27 +2342,36 @@ export const DesktopBannerHeader: Story = {
 			const root = canvasElement.querySelector(
 				`[data-hero-frame="${frame.id}"]`,
 			) as HTMLElement;
+
 			const banner = root.querySelector("[data-banner]") as HTMLElement | null;
 			const row = root.querySelector("[data-space-header-row]") as HTMLElement;
 			const name = root.querySelector("[data-space-name]") as HTMLElement;
 			const chevron = root.querySelector("[data-space-chevron]") as HTMLElement;
+
 			const trigger = root.querySelector(
 				"[data-space-name-button]",
 			) as HTMLElement;
+
 			const withBanner = "bannerSrc" in frame && !!frame.bannerSrc;
 			const rootTop = root.getBoundingClientRect().top;
+
 			await expect(row.getBoundingClientRect().top).toBe(rootTop);
 			await expect(getComputedStyle(row).backdropFilter).toMatch(/^(none|)$/);
+
 			await expect(getComputedStyle(trigger).backdropFilter).toMatch(
 				/^(none|)$/,
 			);
+
 			if (withBanner) {
 				if (!banner) throw new Error(`missing banner in ${frame.id}`);
+
 				await expect(banner.getBoundingClientRect().top).toBe(rootTop);
 				await expect(row.dataset.overlay).toBe("");
+
 				await expect(getComputedStyle(row).backgroundColor).toBe(
 					"rgba(0, 0, 0, 0)",
 				);
+
 				await expect(getComputedStyle(name).textShadow).not.toBe("none");
 				await expect(getComputedStyle(chevron).filter).toContain("drop-shadow");
 				await expect(getComputedStyle(banner).borderTopLeftRadius).toBe("0px");
@@ -2036,22 +2379,30 @@ export const DesktopBannerHeader: Story = {
 				await expect(root.querySelector("[data-banner-flush]")).not.toBeNull();
 			} else {
 				await expect(banner).toBeNull();
+
 				await expect(
 					root.querySelector("[data-banner-placeholder]"),
 				).toBeNull();
+
 				await expect(row.dataset.overlay).toBeUndefined();
+
 				await expect(getComputedStyle(row).backgroundColor).not.toBe(
 					"rgba(0, 0, 0, 0)",
 				);
+
 				await expect(getComputedStyle(name).textShadow).toBe("none");
 				await expect(root.querySelector("[data-banner-flush]")).toBeNull();
 			}
+
 			await expect(hoverBackground(trigger)).toBeTruthy();
+
 			const box = trigger.getBoundingClientRect();
+
 			const hit = document.elementFromPoint(
 				box.left + box.width / 2,
 				box.top + box.height / 2,
 			);
+
 			await expect(!!hit && trigger.contains(hit)).toBe(true);
 			await expectNoLayoutIssues(root);
 		}
@@ -2097,37 +2448,50 @@ export const DesktopBannerHeaderScroll: Story = {
 		</div>
 	),
 	play: async ({ canvasElement }) => {
-		const frame = (variant: string) =>
-			canvasElement.querySelector(
+		const frame = (variant: string) => {
+			return canvasElement.querySelector(
 				`[data-scroll-frame="${variant}"]`,
 			) as HTMLElement;
-		const rowOf = (root: HTMLElement) =>
-			root.querySelector("[data-space-header-row]") as HTMLElement;
-		const settle = () =>
-			new Promise((resolve) =>
+		};
+
+		const rowOf = (root: HTMLElement) => {
+			return root.querySelector("[data-space-header-row]") as HTMLElement;
+		};
+
+		const settle = () => {
+			return new Promise((resolve) =>
 				requestAnimationFrame(() => requestAnimationFrame(resolve)),
 			);
+		};
 
 		const withBanner = frame("banner");
 		const row = rowOf(withBanner);
+
 		await expect(row.querySelector("[data-space-invite]")).toBeNull();
 		await expect(row.dataset.overlay).toBe("");
 		await expect(row.dataset.scrolled).toBeUndefined();
+
 		const name = row.querySelector("[data-space-name-button]") as HTMLElement;
 		const center = name.getBoundingClientRect();
+
 		const top = document.elementFromPoint(
 			center.left + center.width / 2,
 			center.top + center.height / 2,
 		);
+
 		await expect(!!top && name.contains(top)).toBe(true);
 
 		withBanner.scrollTop = 40;
 		await settle();
+
 		await expect(row.getBoundingClientRect().top).toBe(
 			withBanner.getBoundingClientRect().top,
 		);
+
 		await expect(row.dataset.overlay).toBe("");
+
 		const hero = withBanner.querySelector("[data-space-hero]") as HTMLElement;
+
 		await expect(hero.getBoundingClientRect().top).toBeLessThan(
 			row.getBoundingClientRect().top,
 		);
@@ -2136,17 +2500,21 @@ export const DesktopBannerHeaderScroll: Story = {
 		await settle();
 		await waitFor(() => expect(row.dataset.scrolled).toBe(""));
 		await expect(row.dataset.overlay).toBeUndefined();
+
 		await expect(row.getBoundingClientRect().top).toBe(
 			withBanner.getBoundingClientRect().top,
 		);
+
 		await waitFor(() =>
 			expect(getComputedStyle(row).boxShadow).toContain("inset"),
 		);
+
 		await waitFor(() =>
 			expect(getComputedStyle(row).backgroundColor).not.toBe(
 				"rgba(0, 0, 0, 0)",
 			),
 		);
+
 		await expect(getComputedStyle(row).backdropFilter).toMatch(/^(none|)$/);
 
 		withBanner.scrollTop = 0;
@@ -2156,14 +2524,17 @@ export const DesktopBannerHeaderScroll: Story = {
 
 		const plain = frame("none");
 		const plainRow = rowOf(plain);
+
 		await expect(plain.querySelector("[data-banner]")).toBeNull();
 		await expect(plainRow.dataset.scrolled).toBeUndefined();
 		plain.scrollTop = 120;
 		await settle();
 		await waitFor(() => expect(plainRow.dataset.scrolled).toBe(""));
+
 		await expect(plainRow.getBoundingClientRect().top).toBe(
 			plain.getBoundingClientRect().top,
 		);
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -2210,25 +2581,36 @@ export const DesktopRowWidths: Story = {
 		const slots = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-channel-slot]"),
 		);
+
 		await expect(slots).toHaveLength(6);
+
 		const width = slots[0]?.getBoundingClientRect().width ?? 0;
+
 		await expect(width).toBeGreaterThan(200);
+
 		for (const slot of slots) {
 			const row = slot.querySelector("[data-channel-row]") as HTMLElement;
+
 			await expect(slot.getBoundingClientRect().width).toBe(width);
 			await expect(row.getBoundingClientRect().width).toBe(width);
+
 			const preview = row.querySelector(
 				"[data-channel-preview]",
 			) as HTMLElement;
+
 			await expect(preview.getBoundingClientRect().right).toBeLessThanOrEqual(
 				row.getBoundingClientRect().right,
 			);
+
 			await expect(getComputedStyle(preview).textOverflow).toBe("ellipsis");
 		}
+
 		const long = Array.from(
 			canvasElement.querySelectorAll<HTMLElement>("[data-channel-preview]"),
 		).find((preview) => preview.textContent?.includes("far longer"));
+
 		if (!long) throw new Error("long preview missing");
+
 		await expect(long.scrollWidth).toBeGreaterThan(long.clientWidth);
 		await expectNoLayoutIssues(canvasElement);
 	},
@@ -2255,24 +2637,32 @@ export const DesktopVoiceRowActions: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		const chat = canvas.getByRole("button", {
 			name: "Open chat for a-very-long-voice-channel-name-that-keeps-going",
 		});
+
 		const settings = canvas.getByRole("button", {
 			name: "Settings for a-very-long-voice-channel-name-that-keeps-going",
 		});
+
 		await expect(getComputedStyle(chat).opacity).toBe("0");
 		await expect(getComputedStyle(settings).opacity).toBe("0");
+
 		const chatBox = chat.getBoundingClientRect();
 		const settingsBox = settings.getBoundingClientRect();
+
 		await expect(Math.round(chatBox.top)).toBe(Math.round(settingsBox.top));
 		await expect(chatBox.right).toBeLessThanOrEqual(settingsBox.left);
+
 		const name = canvasElement.querySelector(
 			"[data-channel-name]",
 		) as HTMLElement;
+
 		await expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
 			chatBox.left,
 		);
+
 		await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
 		chat.focus();
 		await expect(getComputedStyle(chat).opacity).toBe("1");
@@ -2301,13 +2691,17 @@ export const PendingPreviewEmoji: Story = {
 		const skeleton = canvasElement.querySelector<HTMLElement>(
 			"[data-channel-preview-emoji]",
 		);
+
 		await expect(skeleton).toHaveAttribute("data-custom-emoji-pending");
 		await expect(skeleton).toHaveAttribute("data-skeleton");
 		await expect(skeleton?.tagName).toBe("SPAN");
 		await expect(skeleton?.getBoundingClientRect().height).toBe(16);
+
 		const fit = inlineBoxAgainstCaps(skeleton as HTMLElement);
+
 		await expect(Math.abs(fit.centerOffset)).toBeLessThanOrEqual(1);
 		await expect(fit.heightRatio).toBeLessThanOrEqual(1.5);
+
 		await expect(
 			canvasElement.querySelector("[data-channel-preview] img"),
 		).toBeNull();
@@ -2377,35 +2771,50 @@ export const HeaderPendingRequests: Story = {
 		</div>
 	),
 	play: async ({ canvasElement }) => {
-		const frame = (id: string) =>
-			canvasElement.querySelector(`[data-header-frame="${id}"]`) as HTMLElement;
-		const trigger = (id: string) =>
-			frame(id).querySelector("[data-space-name-button]") as HTMLElement;
+		const frame = (id: string) => {
+			return canvasElement.querySelector(
+				`[data-header-frame="${id}"]`,
+			) as HTMLElement;
+		};
+
+		const trigger = (id: string) => {
+			return frame(id).querySelector("[data-space-name-button]") as HTMLElement;
+		};
+
 		for (const id of ["desktop", "mobile"]) {
 			const button = trigger(id);
 			const name = button.querySelector("[data-space-name]") as HTMLElement;
 			const badge = button.querySelector("[data-pending-badge]") as HTMLElement;
+
 			const chevron = button.querySelector(
 				"[data-space-chevron]",
 			) as HTMLElement;
+
 			await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+
 			await expect(badge.getBoundingClientRect().left).toBeGreaterThanOrEqual(
 				name.getBoundingClientRect().right,
 			);
+
 			await expect(chevron.getBoundingClientRect().left).toBeGreaterThanOrEqual(
 				badge.getBoundingClientRect().right,
 			);
+
 			await expectNoLayoutIssues(frame(id));
 		}
+
 		await expect(trigger("desktop")).toHaveAccessibleName(
 			"A Space with a rather long name that truncates, Space options, 3 pending requests",
 		);
+
 		await expect(trigger("mobile")).toHaveAccessibleName(
 			"A Space with a rather long name that truncates on phones, Space options, 1 pending request",
 		);
+
 		await expect(
 			trigger("attention").querySelector("[data-pending-badge]"),
 		).toHaveAttribute("data-count", "9+");
+
 		await expect(
 			getComputedStyle(
 				trigger("attention").querySelector(
@@ -2414,24 +2823,32 @@ export const HeaderPendingRequests: Story = {
 				"::before",
 			).content,
 		).toBe('"9+"');
+
 		await expect(trigger("attention")).toHaveAccessibleName(
 			"Colibri Social Flock, Space options, needs your attention, 24 pending requests",
 		);
+
 		await expect(
 			trigger("none").querySelector("[data-pending-badge]"),
 		).toBeNull();
+
 		await expect(trigger("none")).toHaveAccessibleName(
 			"Colibri Social Flock, Space options",
 		);
+
 		await userEvent.click(trigger("desktop"));
+
 		const menu = await screen.findByRole("menu", undefined, { timeout: 3000 });
+
 		await expect(
 			within(menu).getByRole("menuitem", {
 				name: /^Manage Space ?, 3 pending requests$/,
 			}),
 		).toBeInTheDocument();
+
 		await expectNoLayoutIssues(menu);
 		await userEvent.keyboard("{Escape}");
+
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull(), {
 			timeout: 3000,
 		});
@@ -2443,6 +2860,7 @@ export const SpaceDrawerPendingRequests: Story = {
 	render: () => {
 		const [tiles, setTiles] = createSignal(false);
 		const [lone, setLone] = createSignal(false);
+
 		return (
 			<div class="flex min-h-dvh flex-col items-start gap-2 bg-background p-4">
 				<Button variant="secondary" onClick={() => setTiles(true)}>
@@ -2474,31 +2892,43 @@ export const SpaceDrawerPendingRequests: Story = {
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
 		await userEvent.click(canvas.getByRole("button", { name: "Open tiles" }));
+
 		const dialog = await screen.findByRole("dialog");
+
 		const settings = await within(dialog).findByRole("button", {
 			name: /^Settings ?, 3 pending requests$/,
 		});
+
 		const invite = within(dialog).getByRole("button", { name: "Invite" });
+
 		await expect(invite.querySelector("[data-pending-badge]")).toBeNull();
+
 		const settingsLabel = settings.querySelector(".truncate") as HTMLElement;
 		const inviteLabel = invite.querySelector(".truncate") as HTMLElement;
+
 		await expect(settingsLabel.getBoundingClientRect().top).toBe(
 			inviteLabel.getBoundingClientRect().top,
 		);
+
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		await expectNoLayoutIssues(dialog);
 		await userEvent.keyboard("{Escape}");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 		await userEvent.click(canvas.getByRole("button", { name: "Open rows" }));
+
 		const rows = await screen.findByRole("dialog");
+
 		const manage = await within(rows).findByRole("button", {
 			name: /^Manage Space ?, 12 pending requests$/,
 		});
+
 		await expect(
 			manage.querySelector("[data-pending-badge]"),
 		).toHaveTextContent("9+");
+
 		await new Promise((resolve) => setTimeout(resolve, 400));
 		await expectNoLayoutIssues(rows);
 		await userEvent.keyboard("{Escape}");
@@ -2512,45 +2942,49 @@ const ava: VoiceParticipant = {
 	avatarSrc: storyImages.tealIcon(),
 	speaking: true,
 };
+
 const kris: VoiceParticipant = {
 	id: "kris",
 	name: "Kris",
 	avatarSrc: storyImages.violetIcon(),
 };
 
-const HiddenVoiceSpace = (props: { inHiddenCall: boolean }) => (
-	<Panel>
-		<ChannelCategory name="Hangout">
-			<ChannelRow
-				name="General"
-				active
-				preview={{ author: "Lis", text: "Hey there!" }}
-			/>
-			<ChannelRow
-				name="Photos"
-				attachment="image"
-				preview={{ author: "Tim", text: "Kingfisher on the canal" }}
-			/>
-		</ChannelCategory>
-		<ChannelCategory name="Voice">
-			<VoiceChannelRow name="Lounge" participants={[lis]} />
-			<Show when={props.inHiddenCall}>
-				<VoiceChannelRow
-					name="Mod office"
-					private
-					joined
-					participants={[ava, kris]}
+const HiddenVoiceSpace = (props: { inHiddenCall: boolean }) => {
+	return (
+		<Panel>
+			<ChannelCategory name="Hangout">
+				<ChannelRow
+					name="General"
+					active
+					preview={{ author: "Lis", text: "Hey there!" }}
 				/>
-			</Show>
-			<VoiceChannelRow name="Birdwatch call" />
-		</ChannelCategory>
-	</Panel>
-);
+				<ChannelRow
+					name="Photos"
+					attachment="image"
+					preview={{ author: "Tim", text: "Kingfisher on the canal" }}
+				/>
+			</ChannelCategory>
+			<ChannelCategory name="Voice">
+				<VoiceChannelRow name="Lounge" participants={[lis]} />
+				<Show when={props.inHiddenCall}>
+					<VoiceChannelRow
+						name="Mod office"
+						private
+						joined
+						participants={[ava, kris]}
+					/>
+				</Show>
+				<VoiceChannelRow name="Birdwatch call" />
+			</ChannelCategory>
+		</Panel>
+	);
+};
 
 const voiceRowNames = (canvasElement: HTMLElement) => {
 	const category = within(canvasElement).getByRole("region", {
 		name: "Voice",
 	});
+
 	return Array.from(
 		category.querySelectorAll("[data-voice-row] [data-channel-name]"),
 		(name) => name.textContent,
@@ -2566,20 +3000,28 @@ export const MovedIntoHiddenVoiceChannel: Story = {
 			"Mod office",
 			"Birdwatch call",
 		]);
+
 		const joined = canvasElement.querySelectorAll(
 			"[data-voice-row][data-joined]",
 		);
+
 		await expect(joined.length).toBe(1);
+
 		const row = joined[0] as HTMLElement;
+
 		await expect(row.querySelector("[data-channel-private]")).not.toBeNull();
+
 		const list = within(canvasElement).getByRole("list", {
 			name: "In Mod office",
 		});
+
 		await expect(list).toHaveTextContent("Ava");
 		await expect(list).toHaveTextContent("Kris");
+
 		const speaking = canvasElement.querySelectorAll(
 			"[data-voice-participant][data-speaking]",
 		);
+
 		await expect(speaking.length).toBe(1);
 		await expect(row.contains(speaking[0] as Node)).toBe(true);
 		await expectNoLayoutIssues(canvasElement);
@@ -2594,13 +3036,17 @@ export const AfterLeavingHiddenVoiceChannel: Story = {
 			"Lounge",
 			"Birdwatch call",
 		]);
+
 		await expect(canvasElement).not.toHaveTextContent("Mod office");
+
 		await expect(
 			canvasElement.querySelector("[data-voice-row][data-joined]"),
 		).toBeNull();
+
 		await expect(
 			canvasElement.querySelector("[data-voice-participant][data-speaking]"),
 		).toBeNull();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

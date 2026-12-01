@@ -25,18 +25,25 @@ export type Placement = "main" | "pane";
 
 export const PlacementContext = createContext<Placement>("main");
 
-export const usePlacement = () => useContext(PlacementContext);
+export const usePlacement = () => {
+	return useContext(PlacementContext);
+};
 
-export const useOptionalDesktopShell = () => useContext(DesktopShellContext);
+export const useOptionalDesktopShell = () => {
+	return useContext(DesktopShellContext);
+};
 
 export const useDesktopShell = () => {
 	const shell = useContext(DesktopShellContext);
+
 	if (!shell) throw new Error("useDesktopShell needs the desktop shell");
+
 	return shell;
 };
 
 export const Outlet = (props: { name: OutletName; children: JSX.Element }) => {
 	const mount = useDesktopShell().outlet(props.name);
+
 	return (
 		<Show when={mount()}>
 			{(node) => (

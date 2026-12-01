@@ -23,6 +23,7 @@ const VIEWER = "did:plc:viewer" as Did;
 
 const emoji = (owner: Did, name: string): EmojiView => {
 	const id = `at://${owner}/blue.moji.collection.item/${name}`;
+
 	return {
 		id,
 		ref: { provider: "blue.moji", uri: id, owner },
@@ -33,14 +34,17 @@ const emoji = (owner: Did, name: string): EmojiView => {
 	};
 };
 
-const catalogOf = (community: Did, emojis: EmojiView[]): EmojiCatalogView => ({
-	community,
-	emojis,
-	packs: [],
-});
+const catalogOf = (community: Did, emojis: EmojiView[]): EmojiCatalogView => {
+	return {
+		community,
+		emojis,
+		packs: [],
+	};
+};
 
 const packFollow = (rkey: string, emojis: EmojiView[]): EmojiFollowView => {
 	const subject = `at://${ARTIST}/blue.moji.packs.pack/${rkey}`;
+
 	return {
 		uri: `at://${VIEWER}/social.colibri.beta.emoji.follow/${rkey}`,
 		rkey,
@@ -68,21 +72,26 @@ const singleFollow = (
 		kind: "user",
 		handle: "ari.test",
 	},
-): EmojiFollowView => ({
-	uri: `at://${VIEWER}/social.colibri.beta.emoji.follow/${rkey}`,
-	rkey,
-	subject: target.id,
-	kind: "emoji",
-	state: "available",
-	owner,
-	emojis: [target],
-	createdAt: "2026-10-12T11:00:00.000Z" as Datetime,
-});
+): EmojiFollowView => {
+	return {
+		uri: `at://${VIEWER}/social.colibri.beta.emoji.follow/${rkey}`,
+		rkey,
+		subject: target.id,
+		kind: "emoji",
+		state: "available",
+		owner,
+		emojis: [target],
+		createdAt: "2026-10-12T11:00:00.000Z" as Datetime,
+	};
+};
 
-const community = (did: Did, name: string, customEmoji?: string) =>
-	({ did, name, customEmoji }) as unknown as CommunityView;
+const community = (did: Did, name: string, customEmoji?: string) => {
+	return { did, name, customEmoji } as unknown as CommunityView;
+};
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = () => {
+	return new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 const setup = (
 	library: EmojiLibraryView,
@@ -90,12 +99,14 @@ const setup = (
 	extra: Record<string, EmojiCatalogView> = {},
 ) => {
 	const listeners = new Set<(event: LiveEvent) => void>();
+
 	const catalogs: Record<string, EmojiCatalogView> = {
 		[SPACE]: catalogOf(SPACE, [emoji(SPACE, "kek"), emoji(SPACE, "shipit")]),
 		[OTHER]: catalogOf(OTHER, [emoji(OTHER, "kek")]),
 		[VIEWER]: library.own,
 		...extra,
 	};
+
 	const source = {
 		listEmoji: vi.fn(async (did: Did) => catalogs[did] ?? catalogOf(did, [])),
 		getEmojiLibrary: vi.fn(async () => library),
@@ -105,9 +116,11 @@ const setup = (
 		unfollowEmoji: vi.fn(async () => {}),
 		subscribe: (listener: (event: LiveEvent) => void) => {
 			listeners.add(listener);
+
 			return () => listeners.delete(listener);
 		},
 	} as unknown as DataSource;
+
 	const store = createRoot(() =>
 		createEmojiStore(
 			source,
@@ -115,9 +128,11 @@ const setup = (
 			() => [community(SPACE, "Colibri HQ", policy), community(OTHER, "Owls")],
 		),
 	);
+
 	const emit = (event: LiveEvent) => {
 		for (const listener of listeners) listener(event);
 	};
+
 	return { store, source, emit };
 };
 
@@ -130,6 +145,7 @@ const warmUp = async (store: ReturnType<typeof setup>["store"]) => {
 describe("picker packs", () => {
 	it("groups a Space catalog under its name", () => {
 		const space = catalogOf(SPACE, [emoji(SPACE, "shipit")]);
+
 		expect(pickerPacks(space, "Colibri HQ")[0]?.name).toBe("Colibri HQ");
 	});
 });
@@ -137,6 +153,7 @@ describe("picker packs", () => {
 describe("emoji scope", () => {
 	const cat = emoji(ARTIST, "cat");
 	const owl = emoji(ARTIST, "owl");
+
 	const library: EmojiLibraryView = {
 		own: catalogOf(VIEWER, [emoji(VIEWER, "mine")]),
 		follows: [packFollow("3pack", [cat]), singleFollow("3single", owl)],
@@ -144,7 +161,9 @@ describe("emoji scope", () => {
 
 	it("orders the Space, your emoji, followed packs, followed emoji, then other Spaces", async () => {
 		const { store } = setup(library);
+
 		await warmUp(store);
+
 		expect(store.scope(SPACE).map((entry) => entry.label)).toEqual([
 			"Colibri HQ",
 			OWN_EMOJI_LABEL,
@@ -152,7 +171,9 @@ describe("emoji scope", () => {
 			"@ari.test",
 			"Owls",
 		]);
+
 		const packs = store.packs(SPACE);
+
 		expect(packs.find((pack) => pack.name === "Cats")?.author).toBe("Ari");
 	});
 
@@ -170,14 +191,19 @@ describe("emoji scope", () => {
 				},
 			],
 		};
+
 		const { store } = setup(library, undefined, { [ARTIST]: artistCatalog });
+
 		await warmUp(store);
 		await warmUp(store);
+
 		const section = store
 			.packs(SPACE)
 			.find((pack) => pack.name === "Pack by Lou");
+
 		expect(section?.author).toBe("@ari.test");
 		expect(section?.emojis.map((entry) => entry.name)).toEqual(["owl"]);
+
 		expect(store.packs(SPACE).map((pack) => pack.name)).not.toContain(
 			"@ari.test",
 		);
@@ -188,6 +214,7 @@ describe("emoji scope", () => {
 		const owlsKek = emoji(OTHER, "kek");
 		const spaceOwner = { did: SPACE, kind: "community" as const };
 		const otherOwner = { did: OTHER, kind: "community" as const };
+
 		const { store } = setup({
 			own: catalogOf(VIEWER, []),
 			follows: [
@@ -195,9 +222,13 @@ describe("emoji scope", () => {
 				singleFollow("3kek", owlsKek, otherOwner),
 			],
 		});
+
 		await warmUp(store);
+
 		const inSpace = store.packs(SPACE);
+
 		expect(inSpace.map((pack) => pack.name)).toEqual(["Colibri HQ", "Owls"]);
+
 		expect(
 			inSpace
 				.find((pack) => pack.name === "Owls")
@@ -207,6 +238,7 @@ describe("emoji scope", () => {
 		store.scope(undefined);
 		await flush();
 		await flush();
+
 		expect(store.packs(undefined).map((pack) => pack.name)).toEqual([
 			"Colibri HQ",
 			"Owls",
@@ -217,6 +249,7 @@ describe("emoji scope", () => {
 		const zeta = emoji(VIEWER, "zeta");
 		const alpha = emoji(VIEWER, "Alpha");
 		const loose = emoji(VIEWER, "loose");
+
 		const { store } = setup({
 			own: {
 				community: VIEWER,
@@ -233,13 +266,17 @@ describe("emoji scope", () => {
 			},
 			follows: [],
 		});
+
 		await warmUp(store);
+
 		const packs = store.packs(SPACE);
+
 		expect(
 			packs
 				.find((pack) => pack.name === OWN_EMOJI_LABEL)
 				?.emojis.map((entry) => entry.name),
 		).toEqual(["loose"]);
+
 		expect(
 			packs
 				.find((pack) => pack.name === "Atmologos")
@@ -249,13 +286,17 @@ describe("emoji scope", () => {
 
 	it("turns a usage uri into a reaction shortcode only when the name is unambiguous", async () => {
 		const { store } = setup(library);
+
 		await warmUp(store);
+
 		expect(store.reactionShortcode(SPACE, emoji(SPACE, "shipit").id)).toBe(
 			":shipit:",
 		);
+
 		expect(
 			store.reactionShortcode(SPACE, emoji(OTHER, "kek").id),
 		).toBeUndefined();
+
 		expect(
 			store.reactionShortcode(undefined, emoji(SPACE, "shipit").id),
 		).toBeUndefined();
@@ -263,10 +304,13 @@ describe("emoji scope", () => {
 
 	it("drops usage uris the Space policy disallows", async () => {
 		const { store } = setup(library, "local");
+
 		await warmUp(store);
+
 		expect(
 			store.reactionShortcode(SPACE, emoji(VIEWER, "mine").id),
 		).toBeUndefined();
+
 		expect(store.reactionShortcode(SPACE, emoji(SPACE, "kek").id)).toBe(
 			":kek:",
 		);
@@ -274,7 +318,9 @@ describe("emoji scope", () => {
 
 	it("keeps local policy to the Space's own emoji", async () => {
 		const { store } = setup(library, "local");
+
 		await warmUp(store);
+
 		expect(store.scope(SPACE).map((entry) => entry.label)).toEqual([
 			"Colibri HQ",
 		]);
@@ -282,12 +328,16 @@ describe("emoji scope", () => {
 
 	it("shows every emoji with a duplicate name and resolves typing to the first", async () => {
 		const { store } = setup(library);
+
 		await warmUp(store);
+
 		const results = store.search(SPACE, "kek", 10);
+
 		expect(results.map((entry) => entry.source)).toEqual([
 			"Colibri HQ",
 			"Owls",
 		]);
+
 		expect(store.find(SPACE, "kek")?.id).toBe(emoji(SPACE, "kek").id);
 	});
 });
@@ -295,10 +345,12 @@ describe("emoji scope", () => {
 describe("emoji follows", () => {
 	it("pushes follows and unfollows and applies library events", async () => {
 		const owl = emoji(ARTIST, "owl");
+
 		const { store, source, emit } = setup({
 			own: catalogOf(VIEWER, []),
 			follows: [],
 		});
+
 		await warmUp(store);
 		await store.follow(owl.id);
 		expect(source.followEmoji).toHaveBeenCalledWith({ subject: owl.id });
@@ -309,6 +361,7 @@ describe("emoji follows", () => {
 		expect(store.followOf(owl.id)).toBeUndefined();
 
 		const cat = emoji(ARTIST, "cat");
+
 		emit({
 			$type: "emojiLibraryEvent",
 			library: {
@@ -316,7 +369,9 @@ describe("emoji follows", () => {
 				follows: [packFollow("3pack", [cat])],
 			},
 		});
+
 		expect(store.packFollowOf(cat.id)?.rkey).toBe("3pack");
+
 		expect(
 			store
 				.own()
@@ -335,15 +390,19 @@ describe("emoji image refresh", () => {
 			own: catalogOf(VIEWER, []),
 			follows: [],
 		});
+
 		await warmUp(store);
+
 		const listEmoji = vi.mocked(source.listEmoji);
 		const before = listEmoji.mock.calls.length;
+
 		listEmoji.mockResolvedValueOnce(catalogOf(SPACE, [refreshed]));
 
 		const [first, second] = await Promise.all([
 			store.refreshImage(kek.id, kek.image),
 			store.refreshImage(kek.id, kek.image),
 		]);
+
 		expect([first, second]).toEqual([true, true]);
 		expect(listEmoji.mock.calls.length - before).toBe(1);
 		expect(listEmoji).toHaveBeenLastCalledWith(SPACE);
@@ -358,13 +417,20 @@ describe("emoji image refresh", () => {
 			own: catalogOf(VIEWER, []),
 			follows: [],
 		});
+
 		await warmUp(store);
+
 		const listEmoji = vi.mocked(source.listEmoji);
+
 		listEmoji.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
 		const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+
 		try {
 			await expect(store.refreshImage(kek.id, kek.image)).resolves.toBe(false);
+
 			const before = listEmoji.mock.calls.length;
+
 			now.mockReturnValue(1_000 + EMOJI_WAKE_SPACING_MS);
 			await expect(store.refreshImage(kek.id, kek.image)).resolves.toBe(true);
 			expect(listEmoji.mock.calls.length - before).toBe(1);
@@ -378,8 +444,11 @@ describe("emoji image refresh", () => {
 			own: catalogOf(VIEWER, []),
 			follows: [],
 		});
+
 		await warmUp(store);
+
 		const listEmoji = vi.mocked(source.listEmoji);
+
 		listEmoji.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 
 		await expect(store.refreshImage(kek.id, kek.image)).resolves.toBe(false);
@@ -394,6 +463,7 @@ describe("emoji availability", () => {
 
 	it("marks an emoji unavailable once its catalog loads without it", async () => {
 		const { store } = setup({ own: catalogOf(VIEWER, []), follows: [] });
+
 		expect(store.availability(SPACE, ghost.id)).toBe("loading");
 		await warmUp(store);
 		expect(store.availability(SPACE, ghost.id)).toBe("unavailable");
@@ -404,6 +474,7 @@ describe("emoji availability", () => {
 			{ own: catalogOf(VIEWER, []), follows: [] },
 			"none",
 		);
+
 		expect(store.availability(SPACE, kek.id)).toBe("unavailable");
 		expect(store.availabilityByName(SPACE)).toBe("unavailable");
 	});
@@ -413,6 +484,7 @@ describe("emoji availability", () => {
 			own: catalogOf(VIEWER, []),
 			follows: [],
 		});
+
 		await warmUp(store);
 		vi.mocked(source.listEmoji).mockResolvedValueOnce(catalogOf(SPACE, []));
 		await expect(store.refreshImage(kek.id, kek.image)).resolves.toBe(false);
@@ -422,17 +494,22 @@ describe("emoji availability", () => {
 
 	it("retries a failed catalog after a delay and recovers", async () => {
 		vi.useFakeTimers();
+
 		try {
 			const { store, source } = setup({
 				own: catalogOf(VIEWER, []),
 				follows: [],
 			});
+
 			const listEmoji = vi.mocked(source.listEmoji);
+
 			listEmoji.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 			store.catalog(SPACE);
 			await vi.advanceTimersByTimeAsync(0);
 			expect(store.catalog(SPACE).error()).toBeDefined();
+
 			const before = listEmoji.mock.calls.length;
+
 			expect(store.availability(SPACE, kek.id)).toBe("loading");
 			expect(store.availabilityByName(SPACE)).toBe("loading");
 			await vi.advanceTimersByTimeAsync(EMOJI_RETRY_DELAYS_MS[0] ?? 0);
@@ -445,12 +522,15 @@ describe("emoji availability", () => {
 
 	it("shows unavailable after a second failure and keeps retrying with backoff", async () => {
 		vi.useFakeTimers();
+
 		try {
 			const { store, source } = setup({
 				own: catalogOf(VIEWER, []),
 				follows: [],
 			});
+
 			const listEmoji = vi.mocked(source.listEmoji);
+
 			listEmoji.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 			listEmoji.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 			store.catalog(SPACE);
@@ -459,7 +539,9 @@ describe("emoji availability", () => {
 			await vi.advanceTimersByTimeAsync(EMOJI_RETRY_DELAYS_MS[0] ?? 0);
 			expect(store.availability(SPACE, kek.id)).toBe("unavailable");
 			expect(store.availability(SPACE, ghost.id)).toBe("unavailable");
+
 			const before = listEmoji.mock.calls.length;
+
 			await vi.advanceTimersByTimeAsync((EMOJI_RETRY_DELAYS_MS[1] ?? 0) - 1);
 			expect(listEmoji.mock.calls.length).toBe(before);
 			await vi.advanceTimersByTimeAsync(1);
@@ -472,17 +554,23 @@ describe("emoji availability", () => {
 
 	it("retries a failed catalog right away when the network comes back", async () => {
 		const target = new EventTarget();
+
 		vi.stubGlobal("window", target);
+
 		try {
 			const { store, source } = setup({
 				own: catalogOf(VIEWER, []),
 				follows: [],
 			});
+
 			const listEmoji = vi.mocked(source.listEmoji);
+
 			listEmoji.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 			store.catalog(SPACE);
 			await flush();
+
 			const before = listEmoji.mock.calls.length;
+
 			target.dispatchEvent(new Event("online"));
 			await flush();
 			expect(listEmoji.mock.calls.length - before).toBe(1);

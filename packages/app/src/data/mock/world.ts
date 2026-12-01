@@ -169,27 +169,38 @@ export type SpaceRecord = {
 const reactionsFor = (
 	entry: ScriptEntry,
 	didOf: (key: string) => Did,
-): ReactionView[] =>
-	(entry.react ?? []).map(([emoji, ...people]) => {
+): ReactionView[] => {
+	return (entry.react ?? []).map(([emoji, ...people]) => {
 		const reactors = people.map(didOf);
+
 		const view: ReactionView = {
 			emoji,
 			count: reactors.length + (entry.extraReactions?.[emoji] ?? 0),
 			reactors,
 		};
+
 		if (people.includes(VIEWER_KEY)) view.viewerReacted = true;
+
 		return view;
 	});
+};
 
-const textOf = (value: string | RichTextValue): RichTextValue =>
-	typeof value === "string" ? { text: value } : value;
+const textOf = (value: string | RichTextValue): RichTextValue => {
+	return typeof value === "string" ? { text: value } : value;
+};
 
 export const createWorld = (now: number) => {
 	const people = createPeople(500, now);
-	const didOf = (key: string) => people.didOf(key);
+
+	const didOf = (key: string) => {
+		return people.didOf(key);
+	};
+
 	let clock = 0;
+
 	const nextClock = () => {
 		clock += 1;
+
 		return clock;
 	};
 
@@ -208,16 +219,20 @@ export const createWorld = (now: number) => {
 		const random = createRandom(0xf111e5 + key.length);
 		const entries: ScriptEntry[] = [];
 		let previous = "";
+
 		for (let index = 0; index < count; index++) {
 			const by =
 				random.chance(0.35) && previous ? previous : random.pick(authors);
+
 			entries.push({
 				by,
 				text: random.pick(FILLER),
 				gap: by === previous ? random.int(0, 3) : random.int(4, 240),
 			});
+
 			previous = by;
 		}
+
 		return entries;
 	};
 
@@ -233,11 +248,14 @@ export const createWorld = (now: number) => {
 		let time = now - (endAgoMinutes + total) * MINUTE;
 		const byId = new Map<string, MessageView>();
 		const views: MessageView[] = [];
+
 		for (const entry of entries) {
 			time += (entry.gap ?? 5) * MINUTE;
+
 			const author = people.profile(entry.by);
 			const rkey = tidFor(time, nextClock());
 			const rich = textOf(entry.text);
+
 			const view: MessageView = {
 				uri: messageUri(author.did, rkey),
 				rkey,
@@ -249,7 +267,9 @@ export const createWorld = (now: number) => {
 				reactions: reactionsFor(entry, didOf),
 				labels: [],
 			};
+
 			if (rich.facets) view.facets = rich.facets;
+
 			if (entry.hidden) {
 				view.labels = [
 					{
@@ -259,31 +279,42 @@ export const createWorld = (now: number) => {
 					} as MessageView["labels"][number],
 				];
 			}
+
 			if (entry.edited) view.updatedAt = asDatetime(time + 3 * MINUTE);
 			if (entry.embeds) view.embeds = entry.embeds;
 			if (entry.suppress) view.suppressedEmbeds = entry.suppress as never;
+
 			if (entry.reply) {
 				const target = byId.get(entry.reply);
+
 				if (target) {
 					const { parent: _parent, ...rest } = target;
+
 					view.parent = { ...rest, $type: MESSAGE_VIEW } as never;
 				}
 			}
+
 			if (entry.replyDeleted) {
 				const ghostKey = tidFor(time - 20 * MINUTE, nextClock());
+
 				const ghost: DeletedMessageView = {
 					uri: messageUri(didOf("felix"), ghostKey),
 					rkey: ghostKey,
 					channel,
 				};
+
 				view.parent = { ...ghost, $type: DELETED_VIEW } as never;
 			}
+
 			if (entry.forward) {
 				const source = entry.forward;
+
 				const sourceRef =
 					channelRefs.get(`${source.space}:${source.channel}`) ?? channel;
+
 				const sourceRich = textOf(source.text);
 				const sourceTime = time - source.minutesBefore * MINUTE;
+
 				view.forward = {
 					source: {
 						space: sourceRef,
@@ -296,73 +327,94 @@ export const createWorld = (now: number) => {
 					text: sourceRich.text,
 					attachments: source.files ?? [],
 				};
+
 				if (sourceRich.facets) view.forward.facets = sourceRich.facets;
 			}
+
 			if (entry.id) {
 				byId.set(entry.id, view);
 				anchors.set(`${skeyOf(channel)}:${entry.id}`, view);
 			}
+
 			views.push(view);
 		}
+
 		return views;
 	};
 
-	const archiveBuilder = (channel: SpaceRef, authors: string[]) => () => {
-		const random = createRandom(0xa2c417e);
-		const views: MessageView[] = [];
-		const start = now - 700 * DAY;
-		const span = 693 * DAY;
-		let previousAuthor = "";
-		let time = start;
-		const step = span / ARCHIVE_SIZE;
-		for (let index = 0; index < ARCHIVE_SIZE; index++) {
-			const sameAuthor = previousAuthor && random.chance(0.3);
-			time += sameAuthor
-				? random.int(5, 90) * 1000
-				: step * (0.4 + random.next() * 1.2);
-			const by = sameAuthor ? previousAuthor : random.pick(authors);
-			previousAuthor = by;
-			const author = people.profile(by);
-			const rkey = tidFor(time, nextClock());
-			const view: MessageView = {
-				uri: messageUri(author.did, rkey),
-				rkey,
-				channel,
-				author,
-				text: `${random.pick(archiveLines)}`,
-				createdAt: asDatetime(time),
-				attachments: [],
-				reactions: [],
-				labels: [],
-			};
-			if (random.chance(0.03)) {
-				view.attachments = [
-					photo(
-						`archive-${index}`,
-						random.pick([800, 1200, 900]),
-						random.pick([800, 900, 1200]),
-					),
-				];
+	const archiveBuilder = (channel: SpaceRef, authors: string[]) => {
+		return () => {
+			const random = createRandom(0xa2c417e);
+			const views: MessageView[] = [];
+			const start = now - 700 * DAY;
+			const span = 693 * DAY;
+			let previousAuthor = "";
+			let time = start;
+			const step = span / ARCHIVE_SIZE;
+
+			for (let index = 0; index < ARCHIVE_SIZE; index++) {
+				const sameAuthor = previousAuthor && random.chance(0.3);
+
+				time += sameAuthor
+					? random.int(5, 90) * 1000
+					: step * (0.4 + random.next() * 1.2);
+
+				const by = sameAuthor ? previousAuthor : random.pick(authors);
+
+				previousAuthor = by;
+
+				const author = people.profile(by);
+				const rkey = tidFor(time, nextClock());
+
+				const view: MessageView = {
+					uri: messageUri(author.did, rkey),
+					rkey,
+					channel,
+					author,
+					text: `${random.pick(archiveLines)}`,
+					createdAt: asDatetime(time),
+					attachments: [],
+					reactions: [],
+					labels: [],
+				};
+
+				if (random.chance(0.03)) {
+					view.attachments = [
+						photo(
+							`archive-${index}`,
+							random.pick([800, 1200, 900]),
+							random.pick([800, 900, 1200]),
+						),
+					];
+				}
+
+				if (random.chance(0.05)) {
+					const emoji = random.pick(["🦉", "😂", "❤️", "🔥", "👏"]);
+					const reactor = didOf(random.pick(authors));
+
+					view.reactions = [
+						{ emoji, count: random.int(1, 9), reactors: [reactor] },
+					];
+				}
+
+				if (random.chance(0.04) && views.length > 10) {
+					const target = views[views.length - random.int(2, 10)] as MessageView;
+					const { parent: _parent, ...rest } = target;
+
+					view.parent = { ...rest, $type: MESSAGE_VIEW } as never;
+				}
+
+				if (random.chance(0.01)) view.updatedAt = asDatetime(time + 60_000);
+
+				views.push(view);
 			}
-			if (random.chance(0.05)) {
-				const emoji = random.pick(["🦉", "😂", "❤️", "🔥", "👏"]);
-				const reactor = didOf(random.pick(authors));
-				view.reactions = [
-					{ emoji, count: random.int(1, 9), reactors: [reactor] },
-				];
-			}
-			if (random.chance(0.04) && views.length > 10) {
-				const target = views[views.length - random.int(2, 10)] as MessageView;
-				const { parent: _parent, ...rest } = target;
-				view.parent = { ...rest, $type: MESSAGE_VIEW } as never;
-			}
-			if (random.chance(0.01)) view.updatedAt = asDatetime(time + 60_000);
-			views.push(view);
-		}
-		return views;
+
+			return views;
+		};
 	};
 
 	const channelRefs = new Map<string, SpaceRef>();
+
 	for (const seed of SPACES) {
 		for (const channel of seed.channels) {
 			channelRefs.set(
@@ -370,6 +422,7 @@ export const createWorld = (now: number) => {
 				spaceRef(asDid(seed.did), channel.kind, channel.skey),
 			);
 		}
+
 		channelRefs.set(
 			`${seed.key}:hidden`,
 			spaceRef(asDid(seed.did), "text", "stewards"),
@@ -378,15 +431,19 @@ export const createWorld = (now: number) => {
 
 	const spaces: SpaceRecord[] = SPACES.map((seed) => {
 		const did = asDid(seed.did);
+
 		const positions = new Map(
 			seed.roles.map((role, index) => [role.rkey, seed.roles.length - index]),
 		);
+
 		const roleCounts = new Map<string, number>();
+
 		for (const member of seed.members) {
 			for (const role of seed.memberRoles[member] ?? []) {
 				roleCounts.set(role, (roleCounts.get(role) ?? 0) + 1);
 			}
 		}
+
 		const roles: RoleView[] = seed.roles.map((role) => {
 			const view: RoleView = {
 				rkey: role.rkey,
@@ -395,27 +452,36 @@ export const createWorld = (now: number) => {
 				position: positions.get(role.rkey) ?? 0,
 				memberCount: roleCounts.get(role.rkey) ?? 0,
 			};
+
 			if (role.color) view.color = role.color;
 			if (role.hoisted) view.hoisted = true;
 			if (role.mentionable) view.mentionable = true;
 			if (role.protected) view.protected = true;
+
 			if (role.icon) {
 				view.badge = { $type: ICON_BADGE, ...role.icon } as never;
 			}
+
 			if (role.image) {
 				view.badge = {
 					$type: IMAGE_BADGE,
 					image: asUri(`https://picsum.photos/seed/${role.image}/64`),
 				} as never;
 			}
+
 			return view;
 		});
+
 		roles.push(defaultMemberRole(seed.members.length));
-		const sortRoles = (keys: string[]) =>
-			[...keys].sort(
+
+		const sortRoles = (keys: string[]) => {
+			return [...keys].sort(
 				(a, b) => (positions.get(b) ?? 0) - (positions.get(a) ?? 0),
 			);
+		};
+
 		const joinRandom = createRandom(seed.did.length * 977);
+
 		const members: MemberView[] = seed.members.map((key) => {
 			const view: MemberView = {
 				actor: people.profile(key),
@@ -424,12 +490,18 @@ export const createWorld = (now: number) => {
 					now - joinRandom.int(1, seed.createdDaysAgo) * DAY,
 				),
 			};
-			if (key === "will" && seed.key === "hq")
+
+			if (key === "will" && seed.key === "hq") {
 				view.nickname = "Will (podcast guy)";
+			}
+
 			if (key === "lou" && seed.key === "owls") view.nickname = "Lou";
+
 			return view;
 		});
+
 		const viewerRoles = sortRoles(seed.memberRoles[VIEWER_KEY] ?? []);
+
 		const viewerPermissions = [
 			...new Set([
 				...MEMBER_VOICE_PERMISSIONS,
@@ -438,7 +510,9 @@ export const createWorld = (now: number) => {
 					.flatMap((role) => role.permissions),
 			]),
 		];
+
 		const isOwner = seed.owner === VIEWER_KEY;
+
 		const view: CommunityView = {
 			did,
 			handle: asHandle(seed.handle),
@@ -459,10 +533,12 @@ export const createWorld = (now: number) => {
 				permissions: viewerPermissions,
 			},
 		};
+
 		const channels: ChannelRecord[] = seed.channels.map((channel) => {
 			const ref = channelRefs.get(`${seed.key}:${channel.skey}`) as SpaceRef;
 			const readOnly = seed.key === "owls" && channel.skey === "prompts";
 			const joinLocked = seed.key === "owls" && channel.skey === "quiet-studio";
+
 			const channelView: ChannelView = {
 				space: ref,
 				type:
@@ -478,15 +554,20 @@ export const createWorld = (now: number) => {
 					),
 				},
 			};
+
 			if (channel.description) channelView.description = channel.description;
 			if (channel.category) channelView.category = channel.category;
+
 			if (channel.private) {
 				channelView.permissionOverrides = privateOverrides(
 					postingPermissions(channelView),
 				);
 			}
+
 			if (joinLocked) channelView.permissionOverrides = joinLockedOverrides;
+
 			const key = `${seed.key}:${channel.skey}`;
+
 			const build =
 				channel.kind === "voice"
 					? () => []
@@ -494,10 +575,12 @@ export const createWorld = (now: number) => {
 						? archiveBuilder(ref, seed.members.slice(0, 160))
 						: () => {
 								const script = scripts[seed.key]?.[channel.skey] ?? [];
+
 								const filler =
 									key === "hq:general" || key === "hq:typing"
 										? fillerFor(key, 120, seed.members.slice(1, 40))
 										: [];
+
 								return materialize(
 									ref,
 									[...filler, ...script],
@@ -505,6 +588,7 @@ export const createWorld = (now: number) => {
 									channelRefs,
 								);
 							};
+
 			return {
 				view: channelView,
 				spaceKey: seed.key,
@@ -513,6 +597,7 @@ export const createWorld = (now: number) => {
 				...(channel.hidden ? { hidden: true } : {}),
 			};
 		});
+
 		return {
 			seed,
 			did,
@@ -528,8 +613,10 @@ export const createWorld = (now: number) => {
 	const messagesOf = (record: ChannelRecord) => {
 		if (!record.messages) {
 			record.messages = record.build();
+
 			const unread =
 				UNREAD_PLAN[`${record.spaceKey}:${skeyOf(record.view.space)}`];
+
 			if (unread && record.messages.length > unread) {
 				record.readCursor =
 					record.messages[record.messages.length - unread - 1]?.rkey;
@@ -537,6 +624,7 @@ export const createWorld = (now: number) => {
 				record.readCursor = record.messages[record.messages.length - 1]?.rkey;
 			}
 		}
+
 		return record.messages;
 	};
 
@@ -553,33 +641,45 @@ export const createWorld = (now: number) => {
 
 	for (const thread of threadSeeds(context)) {
 		const space = spaces.find((entry) => entry.seed.key === thread.space);
+
 		const channel = space?.channels.find(
 			(entry) => skeyOf(entry.view.space) === thread.channel,
 		);
+
 		const anchor = anchors.get(`${thread.channel}:${thread.anchor}`);
+
 		if (!space || !channel || !anchor) continue;
+
 		const threadRef =
 			`at:space/${space.did}/social.colibri.beta.channel.thread/${thread.tkey}` as SpaceRef;
+
 		const anchorTime = Date.parse(anchor.createdAt);
+
 		const total = thread.entries.reduce(
 			(sum, entry) => sum + (entry.gap ?? 5),
 			0,
 		);
+
 		const endAgo = Math.max(1, Math.round((now - anchorTime) / MINUTE) - total);
+
 		const messages = materialize(
 			threadRef,
 			thread.entries,
 			Math.min(endAgo, 30),
 			new Map(),
 		);
+
 		const last = messages[messages.length - 1];
+
 		const participants = [
 			...new Set([
 				anchor.author.did,
 				...messages.map((message) => message.author.did),
 			]),
 		];
+
 		const { parent: _parent, ...anchorRest } = anchor;
+
 		space.threads.push({
 			messages,
 			view: {
@@ -624,16 +724,23 @@ export const createWorld = (now: number) => {
 		const category = space.categories.find(
 			(entry) => entry.rkey === view.category,
 		);
+
 		const holder = {
 			did: didOf(VIEWER_KEY),
 			roles: space.view.viewer.roles ?? [],
 			owner: !!space.view.viewer.isOwner,
 		};
+
 		const seeded = view.viewer.permissions ?? [];
-		const base = (key: string) =>
-			BASELINE_PERMISSIONS.includes(key) || seeded.includes(key);
-		const can = (key: string) =>
-			holderCan(holder, space.roles, key, view, category, base);
+
+		const base = (key: string) => {
+			return BASELINE_PERMISSIONS.includes(key) || seeded.includes(key);
+		};
+
+		const can = (key: string) => {
+			return holderCan(holder, space.roles, key, view, category, base);
+		};
+
 		const resolved: ChannelView = {
 			...view,
 			viewer: {
@@ -657,14 +764,16 @@ export const createWorld = (now: number) => {
 		return resolved;
 	};
 
-	const listed = (space: SpaceRecord) =>
-		space.channels.filter((channel) => !channel.hidden);
+	const listed = (space: SpaceRecord) => {
+		return space.channels.filter((channel) => !channel.hidden);
+	};
 
-	const channelsOf = (space: SpaceRecord): ChannelView[] =>
-		listed(space).map((channel) => channelViewIn(space, channel.view));
+	const channelsOf = (space: SpaceRecord): ChannelView[] => {
+		return listed(space).map((channel) => channelViewIn(space, channel.view));
+	};
 
-	const categoriesOf = (space: SpaceRecord): CategoryView[] =>
-		space.categories.map((category) => {
+	const categoriesOf = (space: SpaceRecord): CategoryView[] => {
+		return space.categories.map((category) => {
 			const view: CategoryView = {
 				rkey: category.rkey,
 				name: category.name,
@@ -672,12 +781,16 @@ export const createWorld = (now: number) => {
 					.filter((channel) => channel.view.category === category.rkey)
 					.map((channel) => channelViewIn(space, channel.view)),
 			};
+
 			if (category.permissionOverrides) {
 				view.permissionOverrides = category.permissionOverrides;
 			}
+
 			if (isPrivateCategory(category, space.roles)) view.private = true;
+
 			return view;
 		});
+	};
 
 	return {
 		people,

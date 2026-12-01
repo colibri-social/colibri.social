@@ -40,23 +40,39 @@ export const JoinSpaceAction = (props: JoinSpaceActionProps) => {
 	const [announcement, setAnnouncement] = createSignal("");
 	let container: HTMLDivElement | undefined;
 	let keepFocus = false;
-	const note = () => joinNote(props.space);
-	const describedBy = () => (note() ? noteId : undefined);
-	const block = () => props.layout === "stacked";
+
+	const note = () => {
+		return joinNote(props.space);
+	};
+
+	const describedBy = () => {
+		return note() ? noteId : undefined;
+	};
+
+	const block = () => {
+		return props.layout === "stacked";
+	};
 
 	createEffect(
 		on(
 			() => props.space.viewer,
 			(viewer) => {
-				if (viewer === "member")
+				if (viewer === "member") {
 					setAnnouncement(`You joined ${props.space.name}`);
-				if (viewer === "pending")
+				}
+
+				if (viewer === "pending") {
 					setAnnouncement(`Request to join ${props.space.name} sent`);
+				}
+
 				if (!keepFocus || !container) return;
+
 				keepFocus = false;
+
 				const target =
 					container.querySelector<HTMLElement>("button:not(:disabled)") ??
 					container;
+
 				target.focus({ preventScroll: true });
 			},
 			{ defer: true },
@@ -65,6 +81,7 @@ export const JoinSpaceAction = (props: JoinSpaceActionProps) => {
 
 	const act = () => {
 		if (props.busy) return;
+
 		keepFocus = props.space.viewer !== "member";
 		dispatchJoinAction(props.space, props);
 	};
@@ -155,6 +172,7 @@ export type SpacePreviewProps = DiscoveryActions & {
 export const SpacePreview = (props: SpacePreviewProps) => {
 	const nameId = createUniqueId();
 	let section: HTMLElement | undefined;
+
 	onMount(() =>
 		requestAnimationFrame(() => section?.focus({ preventScroll: false })),
 	);
@@ -172,7 +190,9 @@ export const SpacePreview = (props: SpacePreviewProps) => {
 			onKeyDown={(event) => {
 				const back =
 					event.key === "Escape" || (event.altKey && event.key === "ArrowLeft");
+
 				if (!back) return;
+
 				event.preventDefault();
 				event.stopPropagation();
 				props.onBack();
@@ -260,29 +280,31 @@ export type SpacePreviewHeaderProps = DiscoveryActions & {
 	extra?: JSX.Element;
 };
 
-export const SpacePreviewHeader = (props: SpacePreviewHeaderProps) => (
-	<SpaceProfileHeader
-		name={props.space.name}
-		nameId={props.nameId}
-		iconSrc={props.space.iconSrc}
-		bannerSrc={props.space.bannerSrc}
-		bannerColor={props.space.bannerColor}
-		memberCount={props.space.memberCount}
-		memberLabel={memberSummary(props.space)}
-		ownerHandle={props.space.ownerHandle}
-		description={props.space.description}
-		actions={
-			<div class="flex flex-col gap-4">
-				<JoinSpaceAction
-					space={props.space}
-					busy={props.busy}
-					layout="stacked"
-					onJoin={props.onJoin}
-					onRequestJoin={props.onRequestJoin}
-					onOpenSpace={props.onOpenSpace}
-				/>
-				{props.extra}
-			</div>
-		}
-	/>
-);
+export const SpacePreviewHeader = (props: SpacePreviewHeaderProps) => {
+	return (
+		<SpaceProfileHeader
+			name={props.space.name}
+			nameId={props.nameId}
+			iconSrc={props.space.iconSrc}
+			bannerSrc={props.space.bannerSrc}
+			bannerColor={props.space.bannerColor}
+			memberCount={props.space.memberCount}
+			memberLabel={memberSummary(props.space)}
+			ownerHandle={props.space.ownerHandle}
+			description={props.space.description}
+			actions={
+				<div class="flex flex-col gap-4">
+					<JoinSpaceAction
+						space={props.space}
+						busy={props.busy}
+						layout="stacked"
+						onJoin={props.onJoin}
+						onRequestJoin={props.onRequestJoin}
+						onOpenSpace={props.onOpenSpace}
+					/>
+					{props.extra}
+				</div>
+			}
+		/>
+	);
+};

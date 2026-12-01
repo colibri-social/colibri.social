@@ -25,19 +25,24 @@ export const shareOrCopy = async (
 	) {
 		try {
 			await navigator.share(data);
+
 			return "shared";
 		} catch (error) {
-			if (error instanceof DOMException && error.name === "AbortError")
+			if (error instanceof DOMException && error.name === "AbortError") {
 				return "cancelled";
+			}
 		}
 	}
+
 	return (await copyText(data.url, anchor)) ? "copied" : "failed";
 };
 
 const createCopiedFlag = () => {
 	const [copied, setCopied] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	onCleanup(() => clearTimeout(timer));
+
 	return {
 		copied,
 		mark: () => {
@@ -63,6 +68,7 @@ export const CopyField = (props: CopyFieldProps) => {
 
 	const copy = async (anchor: HTMLElement) => {
 		if (!(await copyText(props.value, anchor))) return;
+
 		flag.mark();
 		props.onCopy?.(props.value);
 	};
@@ -76,7 +82,10 @@ export const CopyField = (props: CopyFieldProps) => {
 				aria-label={props["aria-label"] ?? (props.label ? undefined : "Link")}
 				class="select-text"
 				ref={(input) => {
-					const selectAll = () => input.select();
+					const selectAll = () => {
+						return input.select();
+					};
+
 					input.addEventListener("focus", selectAll);
 					input.addEventListener("click", selectAll);
 				}}
@@ -117,9 +126,11 @@ export const InviteLinkPanel = (props: InviteLinkPanelProps) => {
 
 	const share = async (anchor: HTMLElement) => {
 		const data = { title: props.title, text: props.shareText, url: props.url };
+
 		const result = props.onShare
 			? await props.onShare(data)
 			: await shareOrCopy(data, anchor);
+
 		if (result === "copied") {
 			flag.mark();
 			props.onCopy?.(props.url);

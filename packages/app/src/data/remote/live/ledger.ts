@@ -13,16 +13,19 @@ export type SubscriptionDelta = {
 	channels: Array<string>;
 };
 
-export const isEmptyDelta = (delta: SubscriptionDelta): boolean =>
-	delta.communities.length === 0 && delta.channels.length === 0;
+export const isEmptyDelta = (delta: SubscriptionDelta): boolean => {
+	return delta.communities.length === 0 && delta.channels.length === 0;
+};
 
 export const mergeDelta = (
 	into: SubscriptionDelta | null,
 	next: SubscriptionDelta,
-): SubscriptionDelta => ({
-	communities: [...(into?.communities ?? []), ...next.communities],
-	channels: [...(into?.channels ?? []), ...next.channels],
-});
+): SubscriptionDelta => {
+	return {
+		communities: [...(into?.communities ?? []), ...next.communities],
+		channels: [...(into?.channels ?? []), ...next.channels],
+	};
+};
 
 export type SubscriptionLedger = {
 	retain: (target: SubscriptionTarget) => SubscriptionDelta;
@@ -36,11 +39,15 @@ const retainKeys = (
 	keys: ReadonlyArray<string> | undefined,
 ): Array<string> => {
 	const fresh: Array<string> = [];
+
 	for (const key of keys ?? []) {
 		const previous = counts.get(key) ?? 0;
+
 		counts.set(key, previous + 1);
+
 		if (previous === 0) fresh.push(key);
 	}
+
 	return fresh;
 };
 
@@ -49,16 +56,22 @@ const releaseKeys = (
 	keys: ReadonlyArray<string> | undefined,
 ): Array<string> => {
 	const dropped: Array<string> = [];
+
 	for (const key of keys ?? []) {
 		const previous = counts.get(key) ?? 0;
+
 		if (previous === 0) continue;
+
 		if (previous === 1) {
 			counts.delete(key);
 			dropped.push(key);
+
 			continue;
 		}
+
 		counts.set(key, previous - 1);
 	}
+
 	return dropped;
 };
 

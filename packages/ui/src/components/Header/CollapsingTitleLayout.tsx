@@ -25,7 +25,9 @@ export type CollapsingTitleLayoutProps = {
 	onCollapsedChange?: (collapsed: boolean) => void;
 };
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+const clamp01 = (value: number) => {
+	return Math.min(1, Math.max(0, value));
+};
 
 export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 	const [local, rest] = splitProps(props, [
@@ -37,6 +39,7 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 		"safeTop",
 		"onCollapsedChange",
 	]);
+
 	const actions = createSlot(() => local.actions);
 	const [collapsed, setCollapsed] = createSignal(false);
 	let root: HTMLDivElement | undefined;
@@ -46,39 +49,51 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 
 	const update = () => {
 		frame = 0;
+
 		if (!root || !scroller) return;
+
 		const progress = clamp01(scroller.scrollTop / BAR_HEIGHT);
+
 		const fade = prefersReducedMotion()
 			? progress >= 1
 				? 1
 				: 0
 			: clamp01((progress - FADE_START) / (1 - FADE_START));
+
 		root.style.setProperty("--collapse-progress", String(progress));
 		root.style.setProperty("--collapse-fade", String(fade));
+
 		const next = progress >= 1;
+
 		if (next === collapsed()) return;
+
 		setCollapsed(next);
 		local.onCollapsedChange?.(next);
 	};
 
 	const schedule = () => {
 		if (frame) return;
+
 		frame = requestAnimationFrame(update);
 	};
 
 	onMount(() => {
 		update();
 		scroller?.addEventListener("scroll", schedule, { passive: true });
+
 		const observer = new ResizeObserver(([entry]) => {
 			root?.style.setProperty(
 				"--collapse-actions-width",
 				`${entry.borderBoxSize[0]?.inlineSize ?? 0}px`,
 			);
 		});
+
 		if (actionsBox) observer.observe(actionsBox);
+
 		onCleanup(() => {
 			scroller?.removeEventListener("scroll", schedule);
 			observer.disconnect();
+
 			if (frame) cancelAnimationFrame(frame);
 		});
 	});

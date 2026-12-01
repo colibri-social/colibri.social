@@ -8,8 +8,11 @@ export const lastViewedChannel = (
 	channels: readonly ChannelView[],
 ) => {
 	const slug = data.lastChannel(spaceKey(community));
+
 	if (!slug) return undefined;
+
 	const target = channels.find((channel) => channelSlug(channel) === slug);
+
 	return target && !isVoiceChannel(target) ? target : undefined;
 };
 

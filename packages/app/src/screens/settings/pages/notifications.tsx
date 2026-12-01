@@ -13,8 +13,10 @@ export default function NotificationsPage() {
 	const data = useData();
 	const device = deviceNotifications();
 	const [notifier, setNotifier] = createSignal<OsNotifier>();
+
 	void osNotifier().then(setNotifier);
 	onCleanup(device.watch());
+
 	const [drafts, setDrafts] = createSignal<Partial<SoundVolumes>>({});
 
 	const volumeOf = (group: SoundGroup) => {
@@ -46,8 +48,10 @@ export default function NotificationsPage() {
 
 	const supported = () => {
 		const kind = notifier()?.kind;
+
 		return !!kind && kind !== "none";
 	};
+
 	return (
 		<NotificationSettings
 			level={data.preferences.notificationLevel()}

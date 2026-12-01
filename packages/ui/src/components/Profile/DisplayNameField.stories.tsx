@@ -8,11 +8,13 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const Editor = (props: { platform?: "desktop" | "mobile" }) => {
 	const [name, setName] = createSignal("Lou");
 	const [color, setColor] = createSignal("#22d3ee");
+
 	return (
 		<div class="flex w-[370px] flex-col gap-4 p-4 text-foreground">
 			<DisplayNameField
@@ -32,8 +34,12 @@ export const NameColor: Story = {
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		const input = canvas.getByRole("textbox", { name: "Display name" });
-		const output = () =>
-			canvasElement.querySelector("[data-profile-output]")?.textContent ?? "";
+
+		const output = () => {
+			return (
+				canvasElement.querySelector("[data-profile-output]")?.textContent ?? ""
+			);
+		};
 
 		await step("The name previews in its color", async () => {
 			await expect(getComputedStyle(input).color).toBe("rgb(34, 211, 238)");
@@ -42,9 +48,12 @@ export const NameColor: Story = {
 		await step("The swatch sits next to the input", async () => {
 			const swatch = canvas.getByRole("button", { name: /^Name color/ });
 			const swatchBox = swatch.getBoundingClientRect();
+
 			await expect(Math.round(swatchBox.width)).toBe(40);
 			await expect(Math.round(swatchBox.height)).toBe(40);
+
 			const field = input.closest(".group\\/field") as HTMLElement;
+
 			await expect(
 				Math.round(swatchBox.left - field.getBoundingClientRect().right),
 			).toBe(16);
@@ -54,10 +63,13 @@ export const NameColor: Story = {
 			await userEvent.click(
 				canvas.getByRole("button", { name: /^Name color/ }),
 			);
+
 			const dialog = await screen.findByRole("dialog", { name: "Name color" });
+
 			await userEvent.click(
 				within(dialog).getByRole("button", { name: "#f59e0b" }),
 			);
+
 			await waitFor(() => expect(output()).toBe("Lou #f59e0b"));
 			await expect(getComputedStyle(input).color).toBe("rgb(245, 158, 11)");
 			await userEvent.keyboard("{Escape}");
@@ -73,6 +85,7 @@ export const NameColorMobile: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: /^Name color/ }),
 		);
+
 		await expect(
 			await screen.findByRole("dialog", { name: "Name color" }),
 		).toBeVisible();

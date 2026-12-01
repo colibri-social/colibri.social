@@ -12,7 +12,10 @@ export const createMenuTrigger = (
 	element: HTMLElement,
 	options: MenuTriggerOptions,
 ) => {
-	const isEnabled = () => !options.enabled || options.enabled();
+	const isEnabled = () => {
+		return !options.enabled || options.enabled();
+	};
+
 	let lastPointerType: string | undefined;
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -28,6 +31,7 @@ export const createMenuTrigger = (
 		if (!isEnabled()) return;
 		if (lastPointerType && lastPointerType !== "mouse") return;
 		if (options.shouldStart && !options.shouldStart(event)) return;
+
 		event.preventDefault();
 		event.stopPropagation();
 		openMenu(event);
@@ -43,12 +47,14 @@ export const createMenuTrigger = (
 		capture: true,
 		passive: true,
 	});
+
 	element.addEventListener("contextmenu", onContextMenu);
 
 	onCleanup(() => {
 		element.removeEventListener("pointerdown", onPointerDown, {
 			capture: true,
 		});
+
 		element.removeEventListener("contextmenu", onContextMenu);
 	});
 };

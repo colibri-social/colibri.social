@@ -60,83 +60,98 @@ export const legacySpaceTitle = (variant: LegacySpaceVariant, name: string) => {
 	if (variant === "moving") return `Moving ${name}`;
 	if (variant === "failed") return "The move stopped partway";
 	if (variant === "blocked") return `${name} can't move to Spaces`;
+
 	return `Move ${name} to Spaces`;
 };
 
-const plural = (count: number, one: string, many: string) =>
-	`${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string) => {
+	return `${count} ${count === 1 ? one : many}`;
+};
 
 const blockedCopy = (reason: string | undefined): string => {
 	if (reason === "noAdmin") {
 		return "Nobody who can move this community is still in it, so it can't move to Spaces.";
 	}
+
 	return "Colibri can't reach this community right now. Try again in a little while.";
 };
 
-const stepIndex = (step: string | undefined) =>
-	LEGACY_MIGRATION_STEPS.findIndex((entry) => entry.id === step);
+const stepIndex = (step: string | undefined) => {
+	return LEGACY_MIGRATION_STEPS.findIndex((entry) => entry.id === step);
+};
 
 const Heading = (props: {
 	name: string;
 	iconSrc?: string;
 	title?: string;
 	description: JSX.Element;
-}) => (
-	<div class="flex flex-col items-center gap-3 text-center">
-		<SpaceIcon
-			name={props.name}
-			src={props.iconSrc}
-			size={64}
-			class="size-16 rounded-control opacity-60"
-		/>
-		<Show when={props.title}>
-			<h2
-				data-legacy-title=""
-				class="m-0 font-semibold text-foreground text-lg"
-			>
-				{props.title}
-			</h2>
-		</Show>
-		<p class="m-0 max-w-sm text-pretty text-muted-foreground text-sm">
-			{props.description}
-		</p>
-	</div>
-);
+}) => {
+	return (
+		<div class="flex flex-col items-center gap-3 text-center">
+			<SpaceIcon
+				name={props.name}
+				src={props.iconSrc}
+				size={64}
+				class="size-16 rounded-control opacity-60"
+			/>
+			<Show when={props.title}>
+				<h2
+					data-legacy-title=""
+					class="m-0 font-semibold text-foreground text-lg"
+				>
+					{props.title}
+				</h2>
+			</Show>
+			<p class="m-0 max-w-sm text-pretty text-muted-foreground text-sm">
+				{props.description}
+			</p>
+		</div>
+	);
+};
 
 const ReviewList = (props: {
 	title: string;
 	items: string[];
 	moves: boolean;
-}) => (
-	<div class="flex w-full flex-col gap-2">
-		<h3 class="m-0 font-medium text-foreground text-sm">{props.title}</h3>
-		<ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-			<For each={props.items}>
-				{(item) => (
-					<li class="flex items-start gap-2 text-muted-foreground text-sm">
-						<span
-							aria-hidden="true"
-							class={cx(
-								"mt-px flex shrink-0 [&>svg]:size-4",
-								props.moves ? "text-primary" : "text-muted-foreground",
-							)}
-						>
-							<Show when={props.moves} fallback={<CloseCircleIcon />}>
-								<CheckCircleIcon />
-							</Show>
-						</span>
-						<span>{item}</span>
-					</li>
-				)}
-			</For>
-		</ul>
-	</div>
-);
+}) => {
+	return (
+		<div class="flex w-full flex-col gap-2">
+			<h3 class="m-0 font-medium text-foreground text-sm">{props.title}</h3>
+			<ul class="m-0 flex list-none flex-col gap-1.5 p-0">
+				<For each={props.items}>
+					{(item) => (
+						<li class="flex items-start gap-2 text-muted-foreground text-sm">
+							<span
+								aria-hidden="true"
+								class={cx(
+									"mt-px flex shrink-0 [&>svg]:size-4",
+									props.moves ? "text-primary" : "text-muted-foreground",
+								)}
+							>
+								<Show when={props.moves} fallback={<CloseCircleIcon />}>
+									<CheckCircleIcon />
+								</Show>
+							</span>
+							<span>{item}</span>
+						</li>
+					)}
+				</For>
+			</ul>
+		</div>
+	);
+};
 
 const StepList = (props: { progress?: LegacySpaceProgress }) => {
-	const current = () => stepIndex(props.progress?.step);
+	const current = () => {
+		return stepIndex(props.progress?.step);
+	};
+
 	const total = LEGACY_MIGRATION_STEPS.length;
-	const done = () => Math.min(props.progress?.completed ?? 0, total);
+
+	const done = () => {
+		return Math.min(props.progress?.completed ?? 0, total);
+	};
+
 	return (
 		<div class="flex w-full flex-col gap-3">
 			<div
@@ -156,12 +171,14 @@ const StepList = (props: { progress?: LegacySpaceProgress }) => {
 			<ol class="m-0 flex list-none flex-col gap-1.5 p-0">
 				<For each={LEGACY_MIGRATION_STEPS}>
 					{(step, index) => {
-						const state = () =>
-							index() < current()
+						const state = () => {
+							return index() < current()
 								? "done"
 								: index() === current()
 									? "active"
 									: "pending";
+						};
+
 						return (
 							<li
 								data-legacy-step={state()}
@@ -199,17 +216,39 @@ const StepList = (props: { progress?: LegacySpaceProgress }) => {
 	);
 };
 
+const RemoveButton = (props: { busy?: boolean; onDismiss?: () => void }) => {
+	return (
+		<Show when={props.onDismiss}>
+			<Button
+				block
+				variant="destructive-subtle"
+				disabled={props.busy}
+				onClick={() => props.onDismiss?.()}
+			>
+				Remove from sidebar
+			</Button>
+		</Show>
+	);
+};
+
 export const LegacySpace = (props: LegacySpaceProps) => {
-	const title = () =>
-		props.showTitle === false
+	const title = () => {
+		return props.showTitle === false
 			? undefined
 			: legacySpaceTitle(props.variant, props.name);
+	};
+
 	const counts = () => {
 		const parts: string[] = [];
-		if (props.channelCount !== undefined)
+
+		if (props.channelCount !== undefined) {
 			parts.push(plural(props.channelCount, "channel", "channels"));
-		if (props.memberCount !== undefined)
+		}
+
+		if (props.memberCount !== undefined) {
 			parts.push(plural(props.memberCount, "member", "members"));
+		}
+
 		return parts;
 	};
 
@@ -247,11 +286,19 @@ export const LegacySpace = (props: LegacySpaceProps) => {
 							</>
 						}
 					/>
-					<Show when={props.onClose}>
-						<Button block variant="secondary" onClick={() => props.onClose?.()}>
-							Close
-						</Button>
-					</Show>
+					<div class="flex w-full flex-col gap-2">
+						<Show when={props.onClose}>
+							<Button
+								block
+								variant="secondary"
+								disabled={props.busy}
+								onClick={() => props.onClose?.()}
+							>
+								Close
+							</Button>
+						</Show>
+						<RemoveButton busy={props.busy} onDismiss={props.onDismiss} />
+					</div>
 				</Match>
 				<Match when={props.variant === "migratable"}>
 					<Heading
@@ -273,6 +320,7 @@ export const LegacySpace = (props: LegacySpaceProps) => {
 								Not now
 							</Button>
 						</Show>
+						<RemoveButton busy={props.busy} onDismiss={props.onDismiss} />
 					</div>
 				</Match>
 				<Match when={props.variant === "review"}>
@@ -363,6 +411,7 @@ export const LegacySpace = (props: LegacySpaceProps) => {
 								Close
 							</Button>
 						</Show>
+						<RemoveButton busy={props.busy} onDismiss={props.onDismiss} />
 					</div>
 				</Match>
 				<Match when={props.variant === "blocked"}>

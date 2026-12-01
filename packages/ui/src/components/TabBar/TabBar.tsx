@@ -32,7 +32,9 @@ const TabBarContext = createContext<TabBarContextValue>();
 
 const useTabBar = () => {
 	const context = useContext(TabBarContext);
+
 	if (!context) throw new Error("TabBarItem must be used inside a TabBar");
+
 	return context;
 };
 
@@ -58,13 +60,17 @@ export const TabBar = (props: TabBarProps) => {
 		"children",
 		"class",
 	]);
+
 	const haptics = useHaptics();
 	const [uncontrolled, setUncontrolled] = createSignal(local.defaultValue);
-	const value = () =>
-		local.value !== undefined ? local.value : uncontrolled();
+
+	const value = () => {
+		return local.value !== undefined ? local.value : uncontrolled();
+	};
 
 	const select = (next: string) => {
 		if (next === value()) return;
+
 		haptics.selection();
 		setUncontrolled(next);
 		local.onChange?.(next);
@@ -122,20 +128,30 @@ export const TabBarItem = (props: TabBarItemProps) => {
 		"onClick",
 		"ref",
 	]);
+
 	const tabBar = useTabBar();
 	const icon = createSlot(() => local.icon);
-	const active = () => tabBar.value() === local.value;
+
+	const active = () => {
+		return tabBar.value() === local.value;
+	};
+
 	const ripple = createRipple({ disabled: () => rest.disabled });
+
 	const ref = (element: HTMLButtonElement) => {
 		ripple(element);
+
 		const forwarded = local.ref;
+
 		if (typeof forwarded === "function") forwarded(element);
 	};
 
 	const onClick: JSX.EventHandler<HTMLButtonElement, MouseEvent> = (event) => {
 		const handler = local.onClick;
+
 		if (typeof handler === "function") handler(event);
 		else if (handler) handler[0](handler[1], event);
+
 		if (!event.defaultPrevented) tabBar.select(local.value);
 	};
 

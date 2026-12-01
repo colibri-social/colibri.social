@@ -9,6 +9,7 @@ const STRIP_PALETTE = [
 	[255, 140, 0],
 	[40, 120, 255],
 ];
+
 const DOT_RADIUS = 7;
 
 const stripPixel = (globalX: number, y: number, frame: number) => {
@@ -45,6 +46,7 @@ export const stripPartGif = (part: number) => {
 			transparentIndex: 0,
 		});
 	});
+
 	encoder.finish();
 
 	return encoder.bytes();

@@ -13,12 +13,15 @@ const KIND_LABELS: Record<ActivityKind, (source: string) => string> = {
 	streaming: (source) => `Streaming on ${source}`,
 };
 
-const isKnownKind = (kind: string): kind is ActivityKind => kind in KIND_LABELS;
+const isKnownKind = (kind: string): kind is ActivityKind => {
+	return kind in KIND_LABELS;
+};
 
-export const activityLabel = (activity: Activity) =>
-	isKnownKind(activity.kind)
+export const activityLabel = (activity: Activity) => {
+	return isKnownKind(activity.kind)
 		? KIND_LABELS[activity.kind](activity.source)
 		: activity.source;
+};
 
 export const activityIsLive = (
 	activity: Activity | undefined,
@@ -26,7 +29,9 @@ export const activityIsLive = (
 ) => {
 	if (!activity) return false;
 	if (activity.endsAt === undefined) return true;
+
 	const endsAt = Date.parse(activity.endsAt);
+
 	return Number.isNaN(endsAt) || endsAt > now;
 };
 
@@ -38,12 +43,16 @@ export const nextActivityEnd = (
 	now = Date.now(),
 ): number | undefined => {
 	let next: number | undefined;
+
 	for (const activity of presence?.activities ?? []) {
 		if (activity.endsAt === undefined) continue;
+
 		const endsAt = Date.parse(activity.endsAt);
+
 		if (Number.isNaN(endsAt) || endsAt <= now) continue;
 		if (next === undefined || endsAt < next) next = endsAt;
 	}
+
 	return next;
 };
 
@@ -53,11 +62,15 @@ export const createActivityClock = (
 	const [tick, setTick] = createSignal(0);
 	let wakeAt: number | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
 	const wakeBy = (at: number) => {
 		const now = clock.now();
+
 		if (wakeAt !== undefined && wakeAt > now && wakeAt <= at) return;
 		if (timer !== undefined) clearTimeout(timer);
+
 		wakeAt = at;
+
 		timer = setTimeout(
 			() => {
 				timer = undefined;
@@ -67,11 +80,15 @@ export const createActivityClock = (
 			Math.min(Math.max(0, at - now) + EXPIRY_SLACK_MS, MAX_TIMER_MS),
 		);
 	};
+
 	return (presence: Presence | undefined) => {
 		tick();
+
 		const now = clock.now();
 		const next = nextActivityEnd(presence, now);
+
 		if (next !== undefined) wakeBy(next);
+
 		return now;
 	};
 };
@@ -80,20 +97,23 @@ const activityNow = createActivityClock();
 
 const startedAt = (activity: Activity) => {
 	const value = activity.startedAt ? Date.parse(activity.startedAt) : 0;
+
 	return Number.isNaN(value) ? 0 : value;
 };
 
 export const liveActivitiesOf = (
 	presence: Presence | undefined,
 	now = activityNow(presence),
-): Activity[] =>
-	(presence?.activities ?? [])
+): Activity[] => {
+	return (presence?.activities ?? [])
 		.filter((activity) => activityIsLive(activity, now))
 		.sort((a, b) => startedAt(b) - startedAt(a));
+};
 
 export const activitySummary = (activity: Activity) => {
 	if (!activity.subtitle) return activity.title;
 	if (activity.kind === "listening") return activity.subtitle;
+
 	return `${activity.title} · ${activity.subtitle}`;
 };
 
@@ -109,17 +129,22 @@ const toNowPlaying = (
 		source: activity.source,
 		title: activity.title,
 	};
+
 	if (activity.subtitle) card.artist = activity.subtitle;
 	if (activity.detail) card.album = activity.detail;
 	if (activity.imageUri) card.artSrc = activity.imageUri;
+
 	const link = activity.linkUri;
+
 	if (link && onOpen) {
 		card.href = link;
+
 		card.onOpen = (event) => {
 			event.preventDefault();
 			onOpen(link, activity.title);
 		};
 	}
+
 	return card;
 };
 
@@ -129,6 +154,7 @@ export const nowPlayingOf = (
 	now = activityNow(presence),
 ) => {
 	const live = liveActivitiesOf(presence, now);
+
 	return live.length > 0
 		? live.map((activity) => toNowPlaying(activity, onOpen))
 		: undefined;
@@ -146,7 +172,9 @@ export const memberActivityOf = (
 ): MemberActivityLine | undefined => {
 	const live = liveActivitiesOf(presence, now);
 	const [current] = live;
+
 	if (!current) return undefined;
+
 	return {
 		kind: current.kind,
 		summary: activitySummary(current),

@@ -26,29 +26,41 @@ export type RoleDraft = {
 	form?: UnsavedForm;
 };
 
-const roleDraftKey = (space: string, id: string) =>
-	adminDraftKey("role", space, id);
+const roleDraftKey = (space: string, id: string) => {
+	return adminDraftKey("role", space, id);
+};
 
-export const provideRoleDraft = (space: string, id: string, draft: RoleDraft) =>
-	provideAdminDraft(roleDraftKey(space, id), draft);
+export const provideRoleDraft = (
+	space: string,
+	id: string,
+	draft: RoleDraft,
+) => {
+	return provideAdminDraft(roleDraftKey(space, id), draft);
+};
 
 export const openRolePage = (
 	stack: Navigator,
 	space: string,
 	id: string,
 	page: "role-permissions" | "role-members",
-) => stack.push({ kind: "admin", space, page, id });
+) => {
+	return stack.push({ kind: "admin", space, page, id });
+};
 
 const useRoleDraft = (args: AdminArgs) => {
 	const stack = useStack();
 	const id = args.id ?? "";
+
 	const draft = createMemo(() =>
 		adminDraft<RoleDraft>(roleDraftKey(args.space, id)),
 	);
+
 	onMount(() => {
 		if (draft()) return;
+
 		stack.replaceTop({ kind: "admin", space: args.space, page: "role", id });
 	});
+
 	return { draft, back: () => stack.pop() };
 };
 

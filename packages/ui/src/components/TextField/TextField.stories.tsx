@@ -18,6 +18,7 @@ const meta = {
 } satisfies Meta<typeof TextField>;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
@@ -82,6 +83,7 @@ export const Typing: Story = {
 	args: { label: "Channel name", placeholder: "Awesome Channel" },
 	play: async ({ canvasElement, args }) => {
 		const input = within(canvasElement).getByLabelText("Channel name");
+
 		await userEvent.type(input, "general");
 		await expect(input).toHaveValue("general");
 		await expect(args.onChange).toHaveBeenLastCalledWith("general");
@@ -117,6 +119,7 @@ export const Search: StoryObj<typeof SearchField> = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		const input = canvas.getByRole("searchbox");
+
 		await expect(input).toHaveAttribute("autocomplete", "off");
 		await userEvent.type(input, "birds");
 		await expect(input).toHaveValue("birds");

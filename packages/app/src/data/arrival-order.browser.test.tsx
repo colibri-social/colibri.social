@@ -121,10 +121,12 @@ describe("arrival order", () => {
 
 		expect(rkeysOf(feed.messages()).slice(-2)).toEqual([mine, older]);
 		await until(() => !!windows.get(ref));
+
 		expect(rkeysOf(windows.get(ref)?.messages ?? []).slice(-2)).toEqual([
 			older,
 			mine,
 		]);
+
 		store.dispose();
 	});
 

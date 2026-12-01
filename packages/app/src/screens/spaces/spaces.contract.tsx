@@ -41,6 +41,7 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { UsersGroupRoundedIcon } from "@solar-icons/solid/bold/users-group-rounded";
 import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import {
+	type Accessor,
 	batch,
 	createEffect,
 	createMemo,
@@ -49,6 +50,7 @@ import {
 	type JSX,
 	onCleanup,
 	Show,
+	untrack,
 } from "solid-js";
 import { displayNameOf } from "../../data/adapters/authors";
 import { summaryAuthor } from "../../data/adapters/display-name";
@@ -93,6 +95,7 @@ import { createInviteDrawer } from "../admin/invites/invite-drawer";
 import { createLeaveSpace } from "../admin/overview/leave-space";
 import { pendingJoinRequests, SPACE_PERMISSIONS } from "../admin/space-admin";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
+import { LegacyRailItem } from "../legacy-space/legacy-rail-item";
 import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
 import { createThreadMenu } from "../threads/thread-menu";
@@ -109,23 +112,51 @@ export type SpacesArgs = { slug?: string };
 
 const log = createLogger("spaces");
 
-const comingSoon = (label: string) => () =>
-	toast.info(`${label} arrives in a later round`);
+const comingSoon = (label: string) => {
+	return () => toast.info(`${label} arrives in a later round`);
+};
 
 const SETTINGS_PERMISSIONS = Object.values(SPACE_PERMISSIONS);
 
-const spaceDeveloperCard = (did: string): DeveloperModeCardProps => ({
-	copyLabel: "Copy DID",
-	copyValue: did,
-	explorerHref: recordExplorerHref(did),
-});
+const spaceDeveloperCard = (did: string): DeveloperModeCardProps => {
+	return {
+		copyLabel: "Copy DID",
+		copyValue: did,
+		explorerHref: recordExplorerHref(did),
+	};
+};
 
-const attentionNotice = (attention: SpaceAttention | undefined) =>
-	attention
+const keyedByDid = <T extends { did: string }>(
+	list: Accessor<readonly T[]>,
+) => {
+	const index = createMemo(
+		() => new Map(list().map((entry) => [entry.did, entry])),
+	);
+
+	const dids = () => {
+		return list().map((entry) => entry.did);
+	};
+
+	const view = (did: string): Accessor<T> => {
+		let last = untrack(index).get(did) as T;
+
+		return () => {
+			last = index().get(did) ?? last;
+
+			return last;
+		};
+	};
+
+	return { dids, view };
+};
+
+const attentionNotice = (attention: SpaceAttention | undefined) => {
+	return attention
 		? (close: () => void) => (
 				<SpaceAttentionNotice attention={attention} onAction={close} />
 			)
 		: undefined;
+};
 
 export const hasNoSpaces = (data: DataStore) => {
 	return (
@@ -143,19 +174,29 @@ export const spaces = defineContract({
 		const stack = useStack();
 		const platform = usePlatform();
 		const desktopShell = useOptionalDesktopShell();
-		const communities = () => data.communities.value() ?? [];
+
+		const communities = () => {
+			return data.communities.value() ?? [];
+		};
+
 		const community = createMemo<CommunityView | undefined>(() => {
 			const list = communities();
+
 			if (args.slug) return data.spaceByKey(args.slug);
+
 			return lastViewedSpace(data, list) ?? list[0];
 		});
-		const missing = () =>
-			!!args.slug && !data.communities.loading() && !community();
+
+		const missing = () => {
+			return !!args.slug && !data.communities.loading() && !community();
+		};
+
 		const unavailableSpace = createMemo(() =>
 			args.slug
 				? data.unavailableSpaces().find((entry) => entry.did === args.slug)
 				: undefined,
 		);
+
 		createEffect(() => {
 			if (args.slug) return;
 
@@ -163,81 +204,116 @@ export const spaces = defineContract({
 
 			if (current) stack.setRoot({ tab: "spaces", space: spaceKey(current) });
 		});
+
 		const space = createMemo<SpaceData | undefined>(() => {
 			const current = community();
+
 			return current ? data.space(current) : undefined;
 		});
+
 		const viewedThread = createMemo<ThreadLayer | undefined>((previous) => {
 			if (platform() === "desktop") {
 				const pane = stack.mounted().find((layer) => layer.kind === "thread");
+
 				return pane?.kind === "thread" ? pane : undefined;
 			}
+
 			const top = stack.top();
+
 			if (!isChannelLayer(top)) return previous;
+
 			return top.kind === "thread" ? top : undefined;
 		}, undefined);
+
 		const viewedThreadHere = () => {
 			const current = community();
 			const viewed = viewedThread();
+
 			return current && viewed?.space === spaceKey(current)
 				? viewed
 				: undefined;
 		};
+
 		const activeChannel = () => {
 			const current = community();
+
 			if (!current || viewedThreadHere()) return undefined;
+
 			if (platform() === "desktop") {
 				const chat = stack.mounted().find((layer) => layer.kind === "chat");
+
 				return chat?.kind === "chat" && chat.space === spaceKey(current)
 					? chat.channel
 					: undefined;
 			}
+
 			return data.lastChannel(spaceKey(current));
 		};
+
 		const [pendingSpace, setPendingSpace] = createSignal<Did>();
 		let cancelPendingSwitch: (() => void) | undefined;
+
 		const cancelSwitch = () => {
 			cancelPendingSwitch?.();
 			cancelPendingSwitch = undefined;
 		};
+
 		onCleanup(cancelSwitch);
+
 		const selectSpace = (target: Pick<CommunityView, "did">) => {
 			cancelSwitch();
 			setPendingSpace(target.did);
+
 			cancelPendingSwitch = afterSpaceRailMotion(() => {
 				cancelPendingSwitch = undefined;
+
 				batch(() => {
 					stack.setRoot({ tab: "spaces", space: spaceKey(target) });
 					setPendingSpace(undefined);
 				});
 			});
 		};
-		const railSpace = () => pendingSpace() ?? community()?.did;
+
+		const railSpace = () => {
+			return pendingSpace() ?? community()?.did;
+		};
+
 		const reorderSpaces = async (ids: string[]) => {
 			const store = data.preferences;
 			const previous = communities().map((entry) => entry.did);
 			const order = ids as Did[];
+
 			if (await store.setCommunityOrder(order)) return;
+
 			const current = store.preferences();
+
 			const unchanged =
 				current.communityOrder.length === order.length &&
 				current.communityOrder.every((did, index) => did === order[index]);
+
 			if (unchanged) store.adopt({ ...current, communityOrder: previous });
+
 			toast.error(SPACE_ORDER_NOT_SAVED.title, {
 				description: SPACE_ORDER_NOT_SAVED.description,
 			});
+
 			throw new ColibriError({
 				code: "Unexpected",
 				message: "the Space order wasn't saved",
 			});
 		};
+
 		const openChannel = (channel: ChannelView) => {
 			const current = community();
+
 			if (!current) return;
+
 			if (isVoiceChannel(channel) && platform() !== "desktop") {
 				openVoicePrompt({ space: spaceKey(current), channel: channel.space });
+
 				return;
 			}
+
 			if (isVoiceChannel(channel)) {
 				clickVoiceChannel({
 					space: spaceKey(current),
@@ -245,8 +321,10 @@ export const spaces = defineContract({
 					stack,
 					confirmJoin: data.controls().confirmVoiceJoin,
 				});
+
 				return;
 			}
+
 			stack.push({
 				kind: "chat",
 				channelType: isVoiceChannel(channel) ? VOICE_CHANNEL : channel.type,
@@ -254,48 +332,72 @@ export const spaces = defineContract({
 				channel: channelSlug(channel),
 			});
 		};
+
 		const profileSheet = useProfileSheet();
-		const participants = (channel: ChannelView): VoiceParticipant[] =>
-			voice.participants(channel.space);
+
+		const participants = (channel: ChannelView): VoiceParticipant[] => {
+			return voice.participants(channel.space);
+		};
+
 		const memberMenu = useMemberMenu();
+
 		const participantMenu = (did: string, row: JSX.Element) => {
 			const current = community();
+
 			return current
 				? memberMenu.contextMenu(did, spaceKey(current), row, "contents")
 				: row;
 		};
+
 		const openParticipantMenu = (did: string) => {
 			const current = community();
+
 			if (current) memberMenu.open(did, spaceKey(current));
 		};
+
 		const canMoveParticipant = (did: string) => {
 			const current = community();
+
 			return (
 				!!current &&
 				did !== data.viewer.did &&
 				canModerateVoiceMember(data, { did, space: spaceKey(current) })
 			);
 		};
-		const acceptsParticipants = (channel: ChannelView) =>
-			isVoiceChannel(channel) && channel.viewer.canRead;
-		const moveParticipant = (did: string, from: ChannelView, to: ChannelView) =>
-			void moderateVoice(
+
+		const acceptsParticipants = (channel: ChannelView) => {
+			return isVoiceChannel(channel) && channel.viewer.canRead;
+		};
+
+		const moveParticipant = (
+			did: string,
+			from: ChannelView,
+			to: ChannelView,
+		) => {
+			return void moderateVoice(
 				data,
 				{ channel: from.space, subject: did },
 				{ moveTo: to.space as SpaceRef },
 			);
+		};
+
 		const openParticipant = (did: string) => {
 			const current = community();
+
 			profileSheet.open(did, current ? spaceKey(current) : undefined);
 		};
+
 		const ownerHandle = () => {
 			const current = space();
 			const ownerRole = current?.roles.value()?.find((role) => role.protected);
+
 			if (!current || !ownerRole) return undefined;
+
 			return current.members
 				.value()
 				?.find((member) => member.roles.includes(ownerRole.rkey))?.actor.handle;
 		};
+
 		const authorName = (
 			summary: Pick<ChannelSummary, "author" | "authorProfile">,
 		) => {
@@ -308,11 +410,16 @@ export const spaces = defineContract({
 				space()?.memberByDid(summary.author),
 			).name;
 		};
-		const joinedVoice = (channel: ChannelView) =>
-			voice.current()?.channel === channel.space;
+
+		const joinedVoice = (channel: ChannelView) => {
+			return voice.current()?.channel === channel.space;
+		};
+
 		const collapse = createCategoryCollapse();
+
 		const categories = createMemo((): ChannelListCategory<ChannelView>[] => {
 			const did = community()?.did ?? "";
+
 			return (space()?.categories.value() ?? []).map((category) => ({
 				id: category.rkey,
 				name: category.name,
@@ -320,66 +427,99 @@ export const spaces = defineContract({
 				collapsed: collapse.collapsed(did, category.rkey),
 			}));
 		});
+
 		const setCategoryCollapsed = (rkey: string, collapsed: boolean) => {
 			const current = community();
+
 			if (current) collapse.setCollapsed(current.did, rkey, collapsed);
 		};
+
 		const uncategorized = createMemo(() =>
 			(space()?.channels.value() ?? []).filter((channel) => !channel.category),
 		);
+
 		const prefs = spaceNotificationPrefs(data);
-		const spaceMuted = (target?: CommunityView) =>
-			!!target && prefs.isMuted(target.did);
+
+		const spaceMuted = (target?: CommunityView) => {
+			return !!target && prefs.isMuted(target.did);
+		};
+
 		const [notificationTarget, setNotificationTarget] =
 			createSignal<CommunityView>();
+
 		const [notificationOpen, setNotificationOpen] = createSignal(false);
+
 		const openNotificationSettings = (target: CommunityView) => {
 			setNotificationTarget(target);
 			void whenOverlaysClosed().then(() => setNotificationOpen(true));
 		};
+
 		const activeThread = (channel: ChannelView) => {
 			const viewed = viewedThreadHere();
+
 			return viewed?.channel === channelSlug(channel)
 				? viewed.thread
 				: undefined;
 		};
+
 		const isActiveThread = (channel: ChannelView, thread: SpaceRef) => {
 			const viewed = viewedThreadHere();
+
 			return (
 				viewed?.channel === channelSlug(channel) &&
 				viewed.thread === skeyOf(thread)
 			);
 		};
-		const sidebarThreads = (channel: ChannelView) =>
-			sidebarThreadsFor(data, space(), channel.space, activeThread(channel));
+
+		const sidebarThreads = (channel: ChannelView) => {
+			return sidebarThreadsFor(
+				data,
+				space(),
+				channel.space,
+				activeThread(channel),
+			);
+		};
+
 		const [reorderMode, setReorderMode] = createSignal(false);
+
 		const persistReorder = async (did: Did, change: ChannelReorder) => {
 			if (change.type === "category") {
 				await data.categories.reorder(
 					did,
 					change.layout.categories.map((category) => category.id),
 				);
+
 				return;
 			}
+
 			const target = change.to.categoryId;
-			if (target === null)
+
+			if (target === null) {
 				throw new ColibriError({
 					code: "InvalidRequest",
 					message: "channels can't move outside a category",
 				});
-			if (change.from.categoryId !== target)
+			}
+
+			if (change.from.categoryId !== target) {
 				await data.channels.update({
 					channel: change.id as SpaceRef,
 					category: target,
 				});
+			}
+
 			const order =
 				change.layout.categories.find((category) => category.id === target)
 					?.channels ?? [];
+
 			await data.channels.reorder(did, target, order.map(skeyOf));
 		};
+
 		const saveReorder = async (change: ChannelReorder) => {
 			const current = community();
+
 			if (!current) return;
+
 			try {
 				await persistReorder(current.did, change);
 			} catch (thrown) {
@@ -389,48 +529,71 @@ export const spaces = defineContract({
 							? "community.reorderCategories"
 							: "channel.reorder",
 				});
+
 				log.warn("saving the channel order failed", { code: error.code });
+
 				const copy =
 					error.code === "Forbidden"
 						? copyForCode("Forbidden")
 						: CHANNEL_ORDER_NOT_SAVED;
+
 				toast.error(copy.title, { description: copy.description });
+
 				throw error;
 			}
 		};
+
 		const [held, setHeld] = createSignal<ChannelView>();
 		const [drawerOpen, setDrawerOpen] = createSignal(false);
+
 		const canIn = (target: CommunityView | undefined, permission: string) => {
 			const viewer = target?.viewer;
+
 			return !!viewer?.isOwner || !!viewer?.permissions?.includes(permission);
 		};
-		const can = (permission: string) => canIn(community(), permission);
+
+		const can = (permission: string) => {
+			return canIn(community(), permission);
+		};
+
 		const [heldSpace, setHeldSpace] = createSignal<CommunityView>();
 		const [spaceDrawerOpen, setSpaceDrawerOpen] = createSignal(false);
+
 		const holdSpace = (target: CommunityView) => {
 			setHeldSpace(target);
 			setSpaceDrawerOpen(true);
 		};
+
 		const holdChannel = (channel: ChannelView) => {
 			setHeld(channel);
 			setDrawerOpen(true);
 		};
+
 		const voiceCallFor = (channel: ChannelView) => {
 			const current = community();
+
 			return current
 				? { space: spaceKey(current), channel: channel.space }
 				: undefined;
 		};
+
 		const joinVoice = (channel: ChannelView) => {
 			if (!canJoinVoice(channel)) return;
+
 			const call = voiceCallFor(channel);
+
 			if (call) voice.join(call);
 		};
-		const canOpenVoiceChat = (channel: ChannelView) =>
-			voiceChatAvailable(data, community(), channel);
+
+		const canOpenVoiceChat = (channel: ChannelView) => {
+			return voiceChatAvailable(data, community(), channel);
+		};
+
 		const openVoiceChat = (channel: ChannelView) => {
 			const current = community();
+
 			if (!current || !canOpenVoiceChat(channel)) return;
+
 			void whenOverlaysClosed().then(() =>
 				stack.push({
 					kind: "chat",
@@ -440,34 +603,46 @@ export const spaces = defineContract({
 				}),
 			);
 		};
+
 		const openVoiceChatPane = (channel: ChannelView) => {
 			const current = community();
+
 			if (!current || !canOpenVoiceChat(channel)) return;
+
 			stack.push({
 				kind: "chat",
 				channelType: VOICE_CHANNEL,
 				space: spaceKey(current),
 				channel: channelSlug(channel),
 			});
+
 			desktopShell?.setVoiceChatOpen(true);
 		};
+
 		const startThread = (channel: ChannelView) => {
 			const current = community();
+
 			if (!current) return;
+
 			const target = {
 				space: spaceKey(current),
 				channel: channelSlug(channel),
 				channelType: channel.type,
 			};
+
 			stack.push({ kind: "chat", ...target });
 			stack.push({ kind: "threadDraft", ...target });
 		};
+
 		const markChannelRead = (channel: ChannelView) => {
 			const feed = data.channel(channel.space);
 			const loaded = feed.ready();
+
 			feed.markRead();
 			feed.clearUnreadMarker();
+
 			if (!loaded) void data.source.markRead(channel.space).catch(() => {});
+
 			const ids = data.notifications
 				.items()
 				.filter(
@@ -475,101 +650,139 @@ export const spaces = defineContract({
 						!entry.seenAt && !entry.thread && entry.channel === channel.space,
 				)
 				.map((entry) => entry.id);
+
 			if (ids.length) void data.notifications.markRead(ids).catch(() => {});
 		};
+
 		const showThreads = (channel: ChannelView) => {
 			const current = community();
+
 			if (!current) return;
+
 			const target = {
 				space: spaceKey(current),
 				channel: channelSlug(channel),
 				channelType: channel.type,
 			};
+
 			stack.push({ kind: "chat", ...target });
 			stack.push({ kind: "threads", ...target });
 		};
-		const duplicateChannel = (channel: ChannelView) =>
-			void data.channels.duplicate(channel).then(
+
+		const duplicateChannel = (channel: ChannelView) => {
+			return void data.channels.duplicate(channel).then(
 				(created) => toast.success(`Created #${created.name}`),
 				() => toast.error("Couldn't duplicate the channel"),
 			);
+		};
+
 		const openAdmin = (
 			target: CommunityView,
 			page: "channel" | "category",
 			id: string,
-		) =>
-			void whenOverlaysClosed().then(() =>
+		) => {
+			return void whenOverlaysClosed().then(() =>
 				stack.push({ kind: "admin", space: spaceKey(target), page, id }),
 			);
+		};
+
 		const editChannel = (channel: ChannelView) => {
 			const current = community();
+
 			if (current) openAdmin(current, "channel", channelSlug(channel));
 		};
+
 		const [heldCategory, setHeldCategory] = createSignal<CategoryView>();
 		const [categoryDrawerOpen, setCategoryDrawerOpen] = createSignal(false);
+
 		const holdCategory = (rkey: string) => {
 			const category = space()
 				?.categories.value()
 				?.find((entry) => entry.rkey === rkey);
+
 			if (!category) return;
+
 			setHeldCategory(category);
 			setCategoryDrawerOpen(true);
 		};
+
 		const createChannelIn = (rkey?: string) => {
 			const current = community();
+
 			if (current) openAdmin(current, "channel", newEntryId(rkey));
 		};
+
 		const editCategory = (rkey: string) => {
 			const current = community();
+
 			if (current) openAdmin(current, "category", rkey);
 		};
+
 		const markCategoryRead = (category: CategoryView) => {
 			for (const channel of category.channels) {
 				if (!isVoiceChannel(channel)) markChannelRead(channel);
 			}
 		};
+
 		const copyChannelLink = (channel: ChannelView) => {
 			const current = community();
+
 			if (!current) return;
+
 			const url = `${clientOrigin()}${channelPath({
 				space: spaceKey(current),
 				channel: channelSlug(channel),
 				channelType: channel.type,
 			})}`;
+
 			void copyText(url).then(() => toast.success("Channel link copied"));
 		};
-		const setSpaceMuted = (did: string, muted: boolean) =>
-			prefs.setMuted(did, muted);
+
+		const setSpaceMuted = (did: string, muted: boolean) => {
+			return prefs.setMuted(did, muted);
+		};
+
 		const deleteDialogs = createDeleteDialogs({
 			onChannelDeleted: (view) => {
 				const chat = stack.mounted().find((layer) => layer.kind === "chat");
+
 				if (chat?.kind === "chat" && chat.channel === channelSlug(view)) {
 					stack.popTo(0);
 				}
 			},
 		});
-		const deleteChannel = (channel: ChannelView) =>
-			deleteDialogs.requestChannel(channel);
+
+		const deleteChannel = (channel: ChannelView) => {
+			return deleteDialogs.requestChannel(channel);
+		};
+
 		const deleteCategory = (rkey: string) => {
 			const current = community();
+
 			const category = space()
 				?.categories.value()
 				?.find((entry) => entry.rkey === rkey);
-			if (current && category)
+
+			if (current && category) {
 				deleteDialogs.requestCategory(current.did, category);
+			}
 		};
+
 		const openThread = (
 			channel: ChannelView,
 			thread: ThreadView,
 			presentation?: "full",
 		) => {
 			const current = community();
+
 			if (!current) return;
+
 			const target = {
 				space: spaceKey(current),
 				channel: channelSlug(channel),
 				channelType: channel.type,
 			};
+
 			stack.push({
 				kind: "thread",
 				...target,
@@ -577,11 +790,15 @@ export const spaces = defineContract({
 				...(presentation ? { presentation } : {}),
 			});
 		};
+
 		const leaveSpace = createLeaveSpace();
 		const inviteDrawer = createInviteDrawer();
+
 		const spaceMenu = (target: CommunityView): SpaceMenuActions => {
-			const allowed = (permission: string, action: () => void) =>
-				canIn(target, permission) ? action : undefined;
+			const allowed = (permission: string, action: () => void) => {
+				return canIn(target, permission) ? action : undefined;
+			};
+
 			return {
 				get developerMode() {
 					return data.controls().developerMode;
@@ -595,6 +812,7 @@ export const spaces = defineContract({
 				onMutedChange: (muted) => setSpaceMuted(target.did, muted),
 				onReorderChannels: allowed("channel.update", () => {
 					if (community()?.did !== target.did) selectSpace(target);
+
 					setReorderMode(true);
 				}),
 				onInvite: allowed("invitation.create", () => {
@@ -627,6 +845,7 @@ export const spaces = defineContract({
 					: () => leaveSpace.open(target),
 			};
 		};
+
 		return {
 			data,
 			platform,
@@ -762,34 +981,49 @@ export const spaces = defineContract({
 			/>
 		)),
 		RailItems: slot((m, props: { platform?: ChannelPlatform }) => {
-			const desktop = () => props.platform === "desktop";
+			const desktop = () => {
+				return props.platform === "desktop";
+			};
+
+			const communities = keyedByDid(m.communities);
+			const unavailable = keyedByDid(m.data.unavailableSpaces);
+
 			return (
 				<>
-					<For each={m.communities()}>
-						{(community) => {
-							const totals = () =>
-								mutedTotals(
-									m.data.space(community).totals(),
-									m.spaceMuted(community),
+					<For each={communities.dids()}>
+						{(did) => {
+							const community = communities.view(did);
+
+							const totals = () => {
+								return mutedTotals(
+									m.data.space(community()).totals(),
+									m.spaceMuted(community()),
 								);
-							const item = () => (
-								<SpaceRailItem
-									id={community.did}
-									name={community.name}
-									iconSrc={community.picture}
-									active={m.railSpace() === community.did}
-									unread={totals().hasUnread}
-									mentions={totals().mentions || undefined}
-									attention={!!m.hostAttention(community)}
-									onSelect={() => m.selectSpace(community)}
-									onMenu={handlerWhen(!desktop(), () => m.holdSpace(community))}
-								/>
-							);
+							};
+
+							const item = () => {
+								return (
+									<SpaceRailItem
+										id={did}
+										name={community().name}
+										iconSrc={community().picture}
+										active={m.railSpace() === did}
+										unread={totals().hasUnread}
+										mentions={totals().mentions || undefined}
+										attention={!!m.hostAttention(community())}
+										onSelect={() => m.selectSpace(community())}
+										onMenu={handlerWhen(!desktop(), () =>
+											m.holdSpace(community()),
+										)}
+									/>
+								);
+							};
+
 							return (
 								<Show when={desktop()} fallback={item()}>
 									<SpaceContextMenu
-										{...m.spaceMenu(community)}
-										name={community.name}
+										{...m.spaceMenu(community())}
+										name={community().name}
 										class="contents"
 									>
 										{item()}
@@ -798,23 +1032,26 @@ export const spaces = defineContract({
 							);
 						}}
 					</For>
-					<For each={m.data.unavailableSpaces()}>
-						{(space) => (
-							<SpaceRailItem
-								name={space.name ?? "This Space"}
-								iconSrc={space.picture}
-								unavailable
-								active={m.railSpace() === space.did}
-								onSelect={() => m.selectSpace(space)}
-							/>
-						)}
+					<For each={unavailable.dids()}>
+						{(did) => {
+							const space = unavailable.view(did);
+
+							return (
+								<SpaceRailItem
+									name={space().name ?? "This Space"}
+									iconSrc={space().picture}
+									unavailable
+									active={m.railSpace() === did}
+									onSelect={() => m.selectSpace(space())}
+								/>
+							);
+						}}
 					</For>
 					<For each={m.legacyCommunities()}>
 						{(legacy) => (
-							<SpaceRailItem
-								name={legacy.name}
-								iconSrc={legacy.picture}
-								locked={legacy.state === "migrating" ? "moving" : "waiting"}
+							<LegacyRailItem
+								legacy={legacy}
+								desktop={desktop()}
 								onSelect={() => m.openLegacy(legacy.did)}
 							/>
 						)}
@@ -871,59 +1108,80 @@ export const spaces = defineContract({
 			</Show>
 		)),
 		Channels: slot((m, props: { platform?: ChannelPlatform }) => {
-			const desktop = () => props.platform === "desktop";
-			const platform = () => props.platform ?? "mobile";
-			const density = () =>
-				m.data.controls().showMessagePreviews ? "default" : "compact";
-			const developer = (ref: string) => ({
-				developerMode: m.data.controls().developerMode,
-				onCopyAtUri: () =>
-					void copyText(ref).then(() => toast.success("AT-URI copied")),
-				onShowInExplorer: () => openInRecordExplorer(ref),
-			});
-			const voiceRow = (channel: ChannelView) => (
-				<VoiceChannelRow
-					name={channel.name}
-					platform={platform()}
-					density={density()}
-					private={channel.private}
-					joined={m.joinedVoice(channel)}
-					active={desktop() && m.activeChannel() === channelSlug(channel)}
-					participants={m.participants(channel)}
-					onOpenParticipant={m.openParticipant}
-					participantMenu={
-						desktop()
-							? (participant, row) => m.participantMenu(participant.id, row)
-							: undefined
-					}
-					onParticipantMenu={
-						desktop() ? undefined : (id) => m.openParticipantMenu(id)
-					}
-					canMoveParticipant={m.canMoveParticipant}
-					onClick={() => m.openChannel(channel)}
-					onOpenChat={
-						desktop() && channel.viewer.canRead && m.canOpenVoiceChat(channel)
-							? () => m.openVoiceChatPane(channel)
-							: undefined
-					}
-					onOpenSettings={
-						desktop() && m.can("channel.update")
-							? () => m.editChannel(channel)
-							: undefined
-					}
-				/>
-			);
+			const desktop = () => {
+				return props.platform === "desktop";
+			};
+
+			const platform = () => {
+				return props.platform ?? "mobile";
+			};
+
+			const density = () => {
+				return m.data.controls().showMessagePreviews ? "default" : "compact";
+			};
+
+			const developer = (ref: string) => {
+				return {
+					developerMode: m.data.controls().developerMode,
+					onCopyAtUri: () =>
+						void copyText(ref).then(() => toast.success("AT-URI copied")),
+					onShowInExplorer: () => openInRecordExplorer(ref),
+				};
+			};
+
+			const voiceRow = (channel: ChannelView) => {
+				return (
+					<VoiceChannelRow
+						name={channel.name}
+						platform={platform()}
+						density={density()}
+						private={channel.private}
+						joined={m.joinedVoice(channel)}
+						active={desktop() && m.activeChannel() === channelSlug(channel)}
+						participants={m.participants(channel)}
+						onOpenParticipant={m.openParticipant}
+						participantMenu={
+							desktop()
+								? (participant, row) => m.participantMenu(participant.id, row)
+								: undefined
+						}
+						onParticipantMenu={
+							desktop() ? undefined : (id) => m.openParticipantMenu(id)
+						}
+						canMoveParticipant={m.canMoveParticipant}
+						onClick={() => m.openChannel(channel)}
+						onOpenChat={
+							desktop() && channel.viewer.canRead && m.canOpenVoiceChat(channel)
+								? () => m.openVoiceChatPane(channel)
+								: undefined
+						}
+						onOpenSettings={
+							desktop() && m.can("channel.update")
+								? () => m.editChannel(channel)
+								: undefined
+						}
+					/>
+				);
+			};
+
 			const textRow = (channel: ChannelView) => {
 				const slug = channelSlug(channel);
-				const unread = () =>
-					m.spaceMuted(m.community()) ? undefined : m.space()?.unread(slug);
-				const summary = () =>
-					m.data.controls().showMessagePreviews
+
+				const unread = () => {
+					return m.spaceMuted(m.community())
+						? undefined
+						: m.space()?.unread(slug);
+				};
+
+				const summary = () => {
+					return m.data.controls().showMessagePreviews
 						? m.data.lastMessage(channel.space)
 						: undefined;
+				};
 
 				const blockedSummary = () => {
 					const current = summary();
+
 					return !!current && m.data.preferences.isBlocked(current.author);
 				};
 
@@ -967,8 +1225,9 @@ export const spaces = defineContract({
 					/>
 				);
 			};
-			const desktopChannel = (channel: ChannelView): JSX.Element =>
-				isVoiceChannel(channel) ? (
+
+			const desktopChannel = (channel: ChannelView): JSX.Element => {
+				return isVoiceChannel(channel) ? (
 					<VoiceChannelContextMenu
 						name={channel.name}
 						connected={m.joinedVoice(channel)}
@@ -1032,15 +1291,23 @@ export const spaces = defineContract({
 						{textRow(channel)}
 					</ChannelContextMenu>
 				);
+			};
+
 			const threadRows = (channel: ChannelView) => {
 				const current = m.community();
+
 				if (!current) return undefined;
+
 				const menu = createThreadMenu({
 					space: spaceKey(current),
 					channel: channelSlug(channel),
 					channelType: channel.type,
 				});
-				const states = () => m.sidebarThreads(channel);
+
+				const states = () => {
+					return m.sidebarThreads(channel);
+				};
+
 				const refs = createMemo(
 					() => states().map((state) => state.thread.space),
 					undefined,
@@ -1049,8 +1316,11 @@ export const spaces = defineContract({
 							a.length === b.length && a.every((ref, at) => ref === b[at]),
 					},
 				);
-				const stateOf = (ref: SpaceRef) =>
-					states().find((state) => state.thread.space === ref);
+
+				const stateOf = (ref: SpaceRef) => {
+					return states().find((state) => state.thread.space === ref);
+				};
+
 				return (
 					<Show when={refs().length > 0}>
 						<ChannelThreads>
@@ -1058,35 +1328,40 @@ export const spaces = defineContract({
 								{(ref) => (
 									<Show when={stateOf(ref)}>
 										{(state) => {
-											const row = () => (
-												<ChannelThreadRow
-													name={state().thread.name}
-													platform={platform()}
-													private={state().thread.private}
-													active={m.isActiveThread(channel, ref)}
-													unread={
-														!m.spaceMuted(m.community()) && state().unread
-													}
-													mentions={
-														m.spaceMuted(m.community())
-															? undefined
-															: state().mentions || undefined
-													}
-													muted={m.data.isMuted(ref)}
-													onClick={(event) =>
-														m.openThread(
-															channel,
-															state().thread,
-															desktop() && !event.shiftKey ? "full" : undefined,
-														)
-													}
-													onLongPress={
-														desktop()
-															? undefined
-															: () => menu.open(state().thread)
-													}
-												/>
-											);
+											const row = () => {
+												return (
+													<ChannelThreadRow
+														name={state().thread.name}
+														platform={platform()}
+														private={state().thread.private}
+														active={m.isActiveThread(channel, ref)}
+														unread={
+															!m.spaceMuted(m.community()) && state().unread
+														}
+														mentions={
+															m.spaceMuted(m.community())
+																? undefined
+																: state().mentions || undefined
+														}
+														muted={m.data.isMuted(ref)}
+														onClick={(event) =>
+															m.openThread(
+																channel,
+																state().thread,
+																desktop() && !event.shiftKey
+																	? "full"
+																	: undefined,
+															)
+														}
+														onLongPress={
+															desktop()
+																? undefined
+																: () => menu.open(state().thread)
+														}
+													/>
+												);
+											};
+
 											return (
 												<Show when={desktop()} fallback={row()}>
 													<menu.ContextMenu thread={state().thread}>
@@ -1103,16 +1378,20 @@ export const spaces = defineContract({
 					</Show>
 				);
 			};
+
 			const withThreads = (
 				channel: ChannelView,
 				row: JSX.Element,
 				state: ChannelListItemState,
-			) => (
-				<div data-channel-entry="" class="flex min-w-0 flex-col gap-0.5">
-					{row}
-					<Show when={!state.reorderMode()}>{threadRows(channel)}</Show>
-				</div>
-			);
+			) => {
+				return (
+					<div data-channel-entry="" class="flex min-w-0 flex-col gap-0.5">
+						{row}
+						<Show when={!state.reorderMode()}>{threadRows(channel)}</Show>
+					</div>
+				);
+			};
+
 			const renderChannel = (
 				channel: ChannelView,
 				state: ChannelListItemState,
@@ -1120,27 +1399,37 @@ export const spaces = defineContract({
 				if (isVoiceChannel(channel)) {
 					return desktop() ? desktopChannel(channel) : voiceRow(channel);
 				}
+
 				return withThreads(
 					channel,
 					desktop() ? desktopChannel(channel) : textRow(channel),
 					state,
 				);
 			};
-			const categoryOf = (rkey: string) =>
-				m
+
+			const categoryOf = (rkey: string) => {
+				return m
 					.space()
 					?.categories.value()
 					?.find((entry) => entry.rkey === rkey);
-			const categoryUri = (rkey: string) =>
-				`at://${m.community()?.did}/social.colibri.beta.category/${rkey}`;
+			};
+
+			const categoryUri = (rkey: string) => {
+				return `at://${m.community()?.did}/social.colibri.beta.category/${rkey}`;
+			};
+
 			const categoryMenu = (rkey: string, header: JSX.Element) => {
-				const category = () => categoryOf(rkey);
+				const category = () => {
+					return categoryOf(rkey);
+				};
+
 				return (
 					<CategoryContextMenu
 						name={category()?.name ?? ""}
 						disabled={!category()}
 						onMarkAsRead={() => {
 							const current = category();
+
 							if (current) m.markCategoryRead(current);
 						}}
 						muted={
@@ -1173,14 +1462,19 @@ export const spaces = defineContract({
 					</CategoryContextMenu>
 				);
 			};
-			const listError = () =>
-				m.space()?.channels.error() ?? m.space()?.categories.error();
+
+			const listError = () => {
+				return m.space()?.channels.error() ?? m.space()?.categories.error();
+			};
+
 			const retryList = () => {
 				const current = m.space();
+
 				if (!current) return;
 				if (current.channels.error()) current.channels.retry();
 				if (current.categories.error()) current.categories.retry();
 			};
+
 			return (
 				<>
 					<Show when={listError()}>

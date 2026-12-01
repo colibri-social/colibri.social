@@ -17,16 +17,21 @@ export const WhatsNewHost = (props: {
 	notes?: readonly ReleaseNoteSummary[];
 }) => {
 	const platform = usePlatform();
+
 	const newest = (props.notes ??
 		releaseNotesFor(APP_RELEASE_NOTES, currentReleasePlatform()))[0];
+
 	const [pending, setPending] = createSignal(!!pendingReleaseNote(newest));
+
 	const joining = () => {
 		return props.stack.top()?.kind === "join";
 	};
+
 	const turn = queueBlockingDialog(() => pending() && !joining());
 
 	const dismiss = () => {
 		if (!newest || !pending()) return;
+
 		markReleaseNoteSeen(newest.version);
 		setPending(false);
 	};

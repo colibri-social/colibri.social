@@ -96,17 +96,19 @@ export const UserPanel = (props: UserPanelProps) => {
 	);
 };
 
-export const UserPanelSkeleton = (props: { class?: string }) => (
-	<div aria-hidden="true" class={cx(userPanelSurface, props.class)}>
-		<div class="flex h-[54px] items-center gap-2 p-[7px]">
-			<span class="flex h-10 min-w-0 flex-1 items-center gap-2 px-1">
-				<AvatarSkeleton size="base" />
-				<span class="flex min-w-0 flex-1 flex-col">
-					<SkeletonText size="base" leading={20} width="50%" />
-					<SkeletonText size="xs" leading={16} width="75%" />
+export const UserPanelSkeleton = (props: { class?: string }) => {
+	return (
+		<div aria-hidden="true" class={cx(userPanelSurface, props.class)}>
+			<div class="flex h-[54px] items-center gap-2 p-[7px]">
+				<span class="flex h-10 min-w-0 flex-1 items-center gap-2 px-1">
+					<AvatarSkeleton size="base" />
+					<span class="flex min-w-0 flex-1 flex-col">
+						<SkeletonText size="base" leading={20} width="50%" />
+						<SkeletonText size="xs" leading={16} width="75%" />
+					</span>
 				</span>
-			</span>
-			<span class="size-8 shrink-0" />
+				<span class="size-8 shrink-0" />
+			</div>
 		</div>
-	</div>
-);
+	);
+};

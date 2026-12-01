@@ -24,6 +24,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const icons: { label: string; icon: () => JSX.Element }[] = [
@@ -67,6 +68,7 @@ export const Gallery: Story = {
 export const EyeHidden: Story = {
 	render: () => {
 		const [hidden, setHidden] = createSignal(false);
+
 		return (
 			<IconButton
 				size="xl"
@@ -82,6 +84,7 @@ export const EyeHidden: Story = {
 export const LockToggle: Story = {
 	render: () => {
 		const [locked, setLocked] = createSignal(true);
+
 		return (
 			<IconButton
 				size="xl"
@@ -97,6 +100,7 @@ export const LockToggle: Story = {
 export const ProfileNod: Story = {
 	render: () => {
 		let handle: AnimatedIconHandle | undefined;
+
 		return (
 			<IconButton
 				size="xl"
@@ -116,12 +120,17 @@ export const ProfileNod: Story = {
 		const icon = canvasElement.querySelector<SVGSVGElement>(
 			'[data-animated-icon="profile"]',
 		);
+
 		const head = icon?.querySelector('[data-part="head"]');
+
 		canvasElement.querySelector("button")?.click();
+
 		await waitFor(() =>
 			expect(icon?.hasAttribute("data-attention")).toBe(true),
 		);
+
 		await expect(head?.getAnimations().length).toBeGreaterThan(0);
+
 		await waitFor(
 			() => expect(icon?.hasAttribute("data-attention")).toBe(false),
 			{ timeout: 3000 },

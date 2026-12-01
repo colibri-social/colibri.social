@@ -10,21 +10,27 @@ export const CrashReport = (props: { eventId: string | undefined }) => {
 
 	createEffect(() => {
 		const eventId = props.eventId;
+
 		setDelivered(false);
 		setSent(false);
+
 		if (eventId === undefined) return;
+
 		onCleanup(onReportDelivered(eventId, () => setDelivered(true)));
 	});
 
 	const account = (): ErrorReportAccount | undefined => {
 		const current = reportingAccount();
+
 		if (!current.did) return undefined;
 		if (current.optedIn) return "included";
+
 		return sent() ? "sent" : "offer";
 	};
 
 	const send = (reference: string) => {
 		const did = reportingAccount().did;
+
 		if (did && attachAccountToReport(reference, did)) setSent(true);
 	};
 

@@ -27,6 +27,7 @@ type EmojiOptions = Omit<
 	EmojiPickerProps,
 	"platform" | "onPick" | "autofocus" | "searchRef"
 >;
+
 type GifOptions = Omit<GifPickerProps, "platform" | "onPick" | "autofocus">;
 
 export const MEDIA_PANEL_SEARCH_STRIP = 176;
@@ -49,7 +50,10 @@ export type MediaPickerPanelProps = {
 export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 	let panel: HTMLElement | undefined;
 	const [searching, setSearching] = createSignal(false);
-	const height = () => Math.round(props.height);
+
+	const height = () => {
+		return Math.round(props.height);
+	};
 
 	createEffect(
 		on(searching, (active) => props.onSearchingChange?.(active), {
@@ -59,8 +63,10 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 
 	const onDocumentFocus = (event: FocusEvent) => {
 		const target = event.target;
+
 		if (!props.open || !isEditableElement(target)) return;
 		if (panel?.contains(target)) return;
+
 		props.onOutsideFocus?.();
 	};
 
@@ -82,12 +88,16 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 				}}
 				onFocusOut={(event) => {
 					if (!isEditableElement(event.target)) return;
+
 					const next = event.relatedTarget;
+
 					if (isEditableElement(next) && panel?.contains(next)) return;
+
 					setSearching(false);
 				}}
 				onKeyDown={(event) => {
 					if (event.key !== "Escape" || event.defaultPrevented) return;
+
 					event.preventDefault();
 					props.onClose?.();
 				}}
@@ -157,10 +167,13 @@ const DEFAULT_PANEL_HEIGHT = 320;
 
 export const MediaPickers = (props: MediaPickersProps) => {
 	let lastTab: MediaPickerKind = "emoji";
+
 	const tab = () => {
 		if (props.open) lastTab = props.open;
+
 		return lastTab;
 	};
+
 	return (
 		<Show
 			when={(props.platform ?? "desktop") === "desktop"}

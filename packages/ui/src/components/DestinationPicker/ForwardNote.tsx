@@ -49,7 +49,10 @@ export type ForwardNoteProps = {
 export const ForwardNote = (props: ForwardNoteProps): JSX.Element => {
 	let editor: RichEditorHandle | undefined;
 	const [length, setLength] = createSignal(0);
-	const desktop = () => props.platform === "desktop";
+
+	const desktop = () => {
+		return props.platform === "desktop";
+	};
 
 	return (
 		<div class={cx("flex min-w-0 flex-1 flex-col gap-1.5", props.class)}>

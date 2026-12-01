@@ -57,20 +57,27 @@ const postGraphql = async <T>(
 			body: JSON.stringify({ query }),
 			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
 		});
+
 		if (!res.ok) {
 			console.warn(`[funding] ${source} responded with HTTP ${res.status}`);
+
 			return null;
 		}
+
 		const json = (await res.json()) as T & GraphqlErrors;
+
 		if (json.errors?.length) {
 			const reasons = json.errors
 				.map((e) => e.type ?? e.message ?? "unknown")
 				.join(", ");
+
 			console.warn(`[funding] ${source} returned errors: ${reasons}`);
 		}
+
 		return json;
 	} catch (err) {
 		console.warn(`[funding] ${source} request failed`, err);
+
 		return null;
 	}
 };
@@ -85,8 +92,11 @@ const fetchOpenCollective = async (): Promise<Source | null> => {
 			}
 		}`,
 	);
+
 	const nodes = json?.data?.orders?.nodes;
+
 	if (!nodes) return null;
+
 	return {
 		monthlyCents: nodes.reduce((sum, n) => sum + n.amount.valueInCents, 0),
 		contributors: nodes.length,
@@ -96,8 +106,10 @@ const fetchOpenCollective = async (): Promise<Source | null> => {
 const fetchGithubSponsors = async (): Promise<Source | null> => {
 	if (!GITHUB_SPONSORS_TOKEN) {
 		console.warn("[funding] GITHUB_SPONSORS_TOKEN is not set");
+
 		return null;
 	}
+
 	const json = await postGraphql<GithubSponsorsResponse>(
 		"GitHub Sponsors",
 		"https://api.github.com/graphql",
@@ -110,9 +122,13 @@ const fetchGithubSponsors = async (): Promise<Source | null> => {
 		}`,
 		{ authorization: `Bearer ${GITHUB_SPONSORS_TOKEN}` },
 	);
+
 	const nodes = json?.data?.organization?.sponsorshipsAsMaintainer?.nodes;
+
 	if (!nodes) return null;
+
 	const monthly = nodes.filter((n) => n.tier && !n.tier.isOneTime);
+
 	return {
 		monthlyCents: monthly.reduce(
 			(sum, n) => sum + (n.tier?.monthlyPriceInCents ?? 0),
@@ -131,6 +147,7 @@ export const getFunding = async (): Promise<Funding | null> => {
 		fetchOpenCollective(),
 		fetchGithubSponsors(),
 	]);
+
 	const sources = results.filter((s): s is Source => s !== null);
 
 	const funding =
@@ -144,11 +161,13 @@ export const getFunding = async (): Promise<Funding | null> => {
 
 	if (funding) {
 		const complete = sources.length === results.length;
+
 		cached = {
 			funding,
 			fetchedAt: Date.now(),
 			ttl: complete ? CACHE_TTL_MS : PARTIAL_CACHE_TTL_MS,
 		};
 	}
+
 	return funding;
 };

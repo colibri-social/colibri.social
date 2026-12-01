@@ -59,7 +59,9 @@ const MemberMenuContext = createContext<MemberMenuApi>({
 	dropdown: (_did, _space, trigger) => trigger,
 });
 
-export const useMemberMenu = () => useContext(MemberMenuContext);
+export const useMemberMenu = () => {
+	return useContext(MemberMenuContext);
+};
 
 type Moderation = "kick" | "ban";
 
@@ -83,14 +85,20 @@ export const MemberMenuProvider = (props: ParentProps) => {
 		current: Target | undefined = target(),
 	): MemberState | undefined => {
 		if (!current) return undefined;
+
 		const community = data.spaceByKey(current.space);
+
 		if (!community) return undefined;
+
 		const space = data.space(community);
 		const member = space.memberByDid(current.did);
+
 		if (!member) return undefined;
+
 		const roles = [...(space.roles.value() ?? [])].sort(
 			(a, b) => b.position - a.position,
 		);
+
 		const permissions = memberPermissions({
 			viewerDid: data.viewer.did,
 			viewerIsOwner: !!community.viewer?.isOwner,
@@ -101,25 +109,31 @@ export const MemberMenuProvider = (props: ParentProps) => {
 			roles,
 			requiresApproval: !!community.requiresApprovalToJoin,
 		});
+
 		return { space, member, roles, permissions };
 	};
 
 	let latest: MemberState | undefined;
+
 	const state = createMemo((): MemberState | undefined => {
 		const next = resolve();
 		const current = target();
+
 		if (next) latest = next;
 		else if (latest?.member.actor.did !== current?.did) latest = undefined;
+
 		return latest;
 	});
 
 	const name = () => {
 		const current = state();
+
 		return current ? displayNameOf(current.member.actor, current.member) : "";
 	};
 
 	const menuRoles = (current = state()): MemberMenuRole[] => {
 		if (!current) return [];
+
 		return current.roles.filter(isAssignableRole).map((role) => ({
 			id: role.rkey,
 			name: role.name,
@@ -131,8 +145,11 @@ export const MemberMenuProvider = (props: ParentProps) => {
 
 	const changeRole = (id: string, assigned: boolean, current = state()) => {
 		if (!current) return;
+
 		const roles = current.member.roles.filter((rkey) => rkey !== id);
+
 		if (assigned) roles.push(id);
+
 		current.space
 			.setMemberRoles(current.member.actor.did, roles)
 			.catch(() => toast.error("Couldn't update roles"));
@@ -141,8 +158,11 @@ export const MemberMenuProvider = (props: ParentProps) => {
 	const confirmModeration = async () => {
 		const current = state();
 		const kind = moderation();
+
 		if (!current || !kind) return;
+
 		const label = name();
+
 		try {
 			await current.space[kind](current.member.actor.did);
 			setConfirming(false);
@@ -150,6 +170,7 @@ export const MemberMenuProvider = (props: ParentProps) => {
 			toast.success(kind === "kick" ? `Kicked ${label}` : `Banned ${label}`);
 		} catch (error) {
 			toast.error(kind === "kick" ? "Couldn't kick" : "Couldn't ban");
+
 			throw error;
 		}
 	};
@@ -163,14 +184,18 @@ export const MemberMenuProvider = (props: ParentProps) => {
 		target: Target,
 	): MemberMenuActions & { name: string; disabled: boolean } => {
 		const current = createMemo(() => resolve(target));
+
 		const label = () => {
 			const value = current();
+
 			return value ? displayNameOf(value.member.actor, value.member) : "";
 		};
+
 		const moderate = (kind: Moderation) => {
 			setTarget(target);
 			askModeration(kind);
 		};
+
 		return withVoiceMenu(data, target, {
 			get name() {
 				return label();
@@ -221,11 +246,13 @@ export const MemberMenuProvider = (props: ParentProps) => {
 		target: Target;
 		class?: string;
 		children: JSX.Element;
-	}) => (
-		<MemberContextMenu {...desktopActions(props.target)} class={props.class}>
-			{props.children}
-		</MemberContextMenu>
-	);
+	}) => {
+		return (
+			<MemberContextMenu {...desktopActions(props.target)} class={props.class}>
+				{props.children}
+			</MemberContextMenu>
+		);
+	};
 
 	const DesktopDropdown = (props: {
 		target: Target;
@@ -233,6 +260,7 @@ export const MemberMenuProvider = (props: ParentProps) => {
 		children: JSX.Element;
 	}) => {
 		const actions = desktopActions(props.target);
+
 		return (
 			<MemberDropdownMenu
 				{...actions}
@@ -284,6 +312,7 @@ export const MemberMenuProvider = (props: ParentProps) => {
 							}
 							onViewProfile={() => {
 								const value = target();
+
 								if (value) profileSheet.open(value.did, value.space);
 							}}
 							roles={menuRoles()}

@@ -22,8 +22,10 @@ afterEach(() => {
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();
+
 	while (!check()) {
 		if (performance.now() - started > timeout) throw new Error("Timed out");
+
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	}
 };
@@ -34,10 +36,13 @@ const mount = async (path: string) => {
 	await page.viewport(402, 874);
 	await until(() => !matchMedia("(min-width: 768px)").matches);
 	history.replaceState(null, "", path);
+
 	const store = createDataStore(createMockSource({ live: false }));
 	const host = document.createElement("div");
+
 	host.style.cssText = "position:fixed;inset:0";
 	document.body.append(host);
+
 	dispose = render(
 		() => (
 			<DataContext.Provider value={store}>
@@ -48,33 +53,42 @@ const mount = async (path: string) => {
 		),
 		host,
 	);
+
 	return store;
 };
 
-const joinButton = () =>
-	Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
-		(button) => button.textContent?.trim() === "Join this Space",
-	);
+const joinButton = () => {
+	return Array.from(
+		document.querySelectorAll<HTMLButtonElement>("button"),
+	).find((button) => button.textContent?.trim() === "Join this Space");
+};
 
-const muteSwitch = () =>
-	Array.from(
+const muteSwitch = () => {
+	return Array.from(
 		document.querySelectorAll<HTMLElement>("[data-list-toggle-row]"),
 	).find((row) => row.textContent?.includes("Mute this Space"));
+};
 
 it("mutes the Space on join when the toggle is on", async () => {
 	const store = await mount("/app/invite/pixel-garden");
+
 	await until(() => !!joinButton() && !!muteSwitch());
+
 	const prefs = spaceNotificationPrefs(store);
+
 	expect(prefs.isMuted(PIXEL)).toBe(false);
+
 	(
 		muteSwitch()?.querySelector('input[type="checkbox"]') as HTMLInputElement
 	).click();
+
 	joinButton()?.click();
 	await until(() => prefs.isMuted(PIXEL));
 });
 
 it("leaves the Space unmuted when the toggle stays off", async () => {
 	const store = await mount("/app/invite/pixel-garden");
+
 	await until(() => !!joinButton() && !!muteSwitch());
 	joinButton()?.click();
 	await until(() => !joinButton() || !muteSwitch());

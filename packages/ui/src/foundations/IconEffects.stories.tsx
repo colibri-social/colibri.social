@@ -19,6 +19,7 @@ const meta = {
 } satisfies Meta;
 
 export default meta;
+
 type Story = StoryObj<typeof meta>;
 
 const examples: { effect: IconEffect; icon: JSX.Element; label: string }[] = [
@@ -100,6 +101,7 @@ export const OriginFix: Story = {
 export const SingleClass: Story = {
 	render: () => {
 		const gear = iconEffect({ effect: "spin", origin: "12.5px 12px" });
+
 		return (
 			<div class="flex items-center gap-4" data-icon-host="">
 				<span class={gear.class} style={gear.style}>
@@ -114,12 +116,15 @@ export const SingleClass: Story = {
 	play: async ({ canvasElement }) => {
 		const host = canvasElement.querySelector("[data-icon-host]") as HTMLElement;
 		const target = canvasElement.querySelector(".icon-fx") as HTMLElement;
+
 		await userEvent.hover(host);
 		await expect(target).toHaveAttribute("data-icon-fx-play");
+
 		await waitFor(
 			() => expect(target).not.toHaveAttribute("data-icon-fx-play"),
 			{ timeout: 2000 },
 		);
+
 		await expect(within(canvasElement).getByText(/plain span/)).toBeVisible();
 	},
 };
