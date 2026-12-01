@@ -118,6 +118,7 @@ const NOTIFIED_REFETCH_DELAY_MS = 1_000;
 const NOTIFIED_REFETCH_LIMIT = 5;
 const CATCH_UP_SPACING_MS = 1_000;
 const TYPING_MS = 6000;
+const VOICE_EVENT_GRACE_MS = 15_000;
 const OWN_REACTION_ECHO_MS = 15_000;
 const INVALIDATION_DELAY_MS = 50;
 const SPACE_SETUP_WAIT_MS = 20_000;
@@ -1003,6 +1004,16 @@ export const createDataStore = (
 
 		const presence = presences.state;
 		const seededPresence = new Set(Object.keys(snapshot?.presence ?? {}));
+		const voiceTouchedAt = new Map<string, number>();
+
+		const withVoice = (
+			current: Presence,
+			voice: VoiceState | undefined,
+		): Presence => {
+			const { voice: _previous, ...rest } = current;
+
+			return voice ? { ...rest, voice } : rest;
+		};
 
 		persist(() => {
 			const known: Record<string, Presence> = {};
@@ -1412,6 +1423,7 @@ export const createDataStore = (
 			const members = createLazyLoad(
 				async () => {
 					const all: MemberView[] = [];
+					const startedAt = clock();
 					let cursor: string | undefined;
 
 					do {
@@ -1430,13 +1442,18 @@ export const createDataStore = (
 							const current = member.actor.presence;
 							const stale = seededPresence.delete(did);
 
-							if (stale && !current) presences.remove(did);
+							if (stale && !current) {
+								presences.remove(did);
+								voiceTouchedAt.delete(did);
+							}
 
 							return current && (stale || !untrack(() => presence[did]))
 								? [[did, current] as const]
 								: [];
 						}),
 					);
+
+					reconcileVoice(community.did, all, startedAt);
 
 					return all;
 				},
@@ -4567,13 +4584,26 @@ export const createDataStore = (
 					typingListeners.get(event.channel)?.(event.did);
 
 					return;
-				case "presenceEvent":
+				case "presenceEvent": {
 					seededPresence.delete(event.did);
-					presences.put(event.did, event.presence);
 
-					if (!event.presence.voice) setSpeaking(event.did, false);
+					const current = untrack(() => presence[event.did]);
+					const touched = voiceTouchedAt.get(event.did);
+
+					const recent =
+						touched !== undefined && clock() - touched < VOICE_EVENT_GRACE_MS;
+
+					const next =
+						current && recent
+							? withVoice(event.presence, current.voice)
+							: event.presence;
+
+					presences.put(event.did, next);
+
+					if (!next.voice) setSpeaking(event.did, false);
 
 					return;
+				}
 				case "voiceActivityEvent":
 					setSpeaking(event.did, event.speaking);
 
@@ -4602,6 +4632,8 @@ export const createDataStore = (
 			channel: SpaceRef,
 			voice: VoiceState | undefined,
 		) => {
+			voiceTouchedAt.set(did, clock());
+
 			presences.update(did, (current) => {
 				if (voice) return { onlineState: "online", ...current, voice };
 				if (current?.voice?.channel !== channel) return current;
@@ -4609,6 +4641,34 @@ export const createDataStore = (
 				const { voice: _left, ...rest } = current;
 
 				return rest;
+			});
+		};
+
+		const reconcileVoice = (
+			community: Did,
+			members: readonly MemberView[],
+			startedAt: number,
+		) => {
+			const inCommunity = (voice: VoiceState | undefined) => {
+				return !!voice && communityOfRef(voice.channel) === community;
+			};
+
+			batch(() => {
+				for (const member of members) {
+					const did = member.actor.did;
+					const current = untrack(() => presence[did]);
+					const fetched = member.actor.presence?.voice;
+					const touched = voiceTouchedAt.get(did);
+
+					if (!current || did === viewer.did) continue;
+					if (touched !== undefined && touched >= startedAt) continue;
+					if (!inCommunity(fetched) && !inCommunity(current.voice)) continue;
+					if (current.voice?.channel === fetched?.channel) continue;
+
+					presences.put(did, withVoice(current, fetched));
+
+					if (!fetched) setSpeaking(did, false);
+				}
 			});
 		};
 

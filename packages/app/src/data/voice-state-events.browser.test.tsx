@@ -2,7 +2,7 @@ import { createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
 import { createDataStore } from "./store";
-import type { Did, SpaceRef } from "./types";
+import type { Did, Presence, SpaceRef } from "./types";
 
 const LOUNGE =
 	"at://did:plc:colibrihqspace2a4b6c8d/space/social.colibri.beta.channel.voice/lounge" as SpaceRef;
@@ -12,13 +12,67 @@ const STANDUP =
 
 const CALLER = "did:plc:voicecallervoicecaller00" as Did;
 
+const ELSEWHERE =
+	"at://did:plc:elsewherespace00000000/space/social.colibri.beta.channel.voice/den" as SpaceRef;
+
+const until = async (check: () => boolean, timeout = 4000) => {
+	const started = performance.now();
+
+	while (!check()) {
+		if (performance.now() - started > timeout) throw new Error("timed out");
+
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	}
+};
+
 const setup = () => {
 	setLatency(0);
 
+	const clock = { now: 0 };
 	const source = createMockSource({ live: false });
-	const store = createRoot(() => createDataStore(source));
 
-	return { source, store };
+	const store = createRoot(() =>
+		createDataStore(source, { now: () => clock.now }),
+	);
+
+	return { source, store, clock };
+};
+
+const withHq = async () => {
+	const context = setup();
+	const { source, store } = context;
+
+	await until(() => !!store.communities.value());
+
+	const hq = store.communities
+		.value()
+		?.find((entry) => entry.did === "did:plc:colibrihqspace2a4b6c8d");
+
+	if (!hq) throw new Error("hq missing");
+
+	const space = store.space(hq);
+
+	await until(() => !!space.members.value());
+
+	const viewer = store.viewer.did;
+
+	const member = space.members
+		.value()
+		?.find((entry) => entry.actor.did !== viewer)?.actor.did;
+
+	if (!member) throw new Error("no member");
+
+	await until(() => !!store.presenceOf(member));
+
+	const setRemote = (presence: Presence) => {
+		source.world.people.setPresence(member, presence);
+	};
+
+	const members = space.members as typeof space.members & {
+		refresh: () => Promise<void>;
+	};
+
+	return { ...context, member, setRemote, refresh: members.refresh };
 };
 
 describe("voice state live events", () => {
@@ -87,5 +141,119 @@ describe("voice state live events", () => {
 
 		source.emit({ $type: "voiceStateEvent", did: CALLER, channel: LOUNGE });
 		expect(store.inVoice(STANDUP)).toContain(CALLER);
+	});
+
+	it("keeps a join when a presence event without voice follows it", () => {
+		const { source, store, clock } = setup();
+
+		clock.now = 1_000;
+
+		source.emit({
+			$type: "voiceStateEvent",
+			did: CALLER,
+			channel: LOUNGE,
+			voice: { channel: LOUNGE },
+		});
+
+		clock.now = 1_200;
+
+		source.emit({
+			$type: "presenceEvent",
+			did: CALLER,
+			presence: { onlineState: "away" },
+		});
+
+		expect(store.inVoice(LOUNGE)).toContain(CALLER);
+		expect(store.presenceOf(CALLER)?.onlineState).toBe("away");
+	});
+
+	it("lets a later presence event clear a voice state", () => {
+		const { source, store, clock } = setup();
+
+		source.emit({
+			$type: "voiceStateEvent",
+			did: CALLER,
+			channel: LOUNGE,
+			voice: { channel: LOUNGE },
+		});
+
+		clock.now = 60_000;
+
+		source.emit({
+			$type: "presenceEvent",
+			did: CALLER,
+			presence: { onlineState: "online" },
+		});
+
+		expect(store.inVoice(LOUNGE)).not.toContain(CALLER);
+	});
+
+	it("adds a participant the live stream missed on member refresh", async () => {
+		const { store, refresh, member, setRemote, clock } = await withHq();
+
+		clock.now = 10_000;
+		setRemote({ onlineState: "online", voice: { channel: LOUNGE } });
+		await refresh();
+
+		await until(() => store.inVoice(LOUNGE).includes(member));
+	});
+
+	it("removes a stale participant on member refresh", async () => {
+		const { source, store, refresh, member, setRemote, clock } = await withHq();
+
+		clock.now = 1_000;
+
+		source.emit({
+			$type: "voiceStateEvent",
+			did: member,
+			channel: LOUNGE,
+			voice: { channel: LOUNGE },
+		});
+
+		clock.now = 10_000;
+		setRemote({ onlineState: "online" });
+		await refresh();
+
+		await until(() => !store.inVoice(LOUNGE).includes(member));
+	});
+
+	it("keeps a voice event that lands while the refresh is in flight", async () => {
+		const { source, store, refresh, member, setRemote, clock } = await withHq();
+
+		clock.now = 10_000;
+		setRemote({ onlineState: "online", voice: { channel: LOUNGE } });
+
+		const refreshed = refresh();
+
+		source.emit({
+			$type: "voiceStateEvent",
+			did: member,
+			channel: STANDUP,
+			voice: { channel: STANDUP },
+		});
+
+		await refreshed;
+
+		expect(store.inVoice(STANDUP)).toContain(member);
+		expect(store.inVoice(LOUNGE)).not.toContain(member);
+	});
+
+	it("leaves a call in another Space alone on member refresh", async () => {
+		const { source, store, refresh, member, setRemote, clock } = await withHq();
+
+		clock.now = 1_000;
+
+		source.emit({
+			$type: "voiceStateEvent",
+			did: member,
+			channel: ELSEWHERE,
+			voice: { channel: ELSEWHERE },
+		});
+
+		clock.now = 10_000;
+		setRemote({ onlineState: "online" });
+		await refresh();
+
+		expect(store.inVoice(ELSEWHERE)).toContain(member);
 	});
 });
