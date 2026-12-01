@@ -210,8 +210,8 @@ export const CodeBlock = (props: {
 			</button>
 			<pre
 				class={cx(
-					"m-0 overflow-x-auto px-3 pr-11 pb-2 font-mono text-sm leading-5 whitespace-pre-wrap [overflow-wrap:anywhere]",
-					props.lang ? "pt-1" : "pt-2",
+					"m-0 overflow-x-auto px-3 pr-11 font-mono text-sm leading-5 whitespace-pre-wrap [overflow-wrap:anywhere]",
+					props.lang ? "pt-1 pb-2" : "py-2.5",
 				)}
 			>
 				<Suspense fallback={<code class="font-mono">{props.code}</code>}>
