@@ -16,6 +16,7 @@ export type AppViewErrorCode =
 	| "Forbidden"
 	| "GifsNotConfigured"
 	| "HandOverUnavailable"
+	| "HostIsSignedInAccount"
 	| "HostSignInUnavailable"
 	| "IdentityMismatch"
 	| "ImageTooLarge"
@@ -142,6 +143,7 @@ const APPVIEW_CODES = new Set<string>([
 	"Forbidden",
 	"GifsNotConfigured",
 	"HandOverUnavailable",
+	"HostIsSignedInAccount",
 	"HostSignInUnavailable",
 	"IdentityMismatch",
 	"ImageTooLarge",

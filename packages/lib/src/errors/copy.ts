@@ -73,6 +73,10 @@ const CATALOG: ErrorCopyCatalog = {
 		title: "Colibri can't hand over this account.",
 		description: "It may already live on another server. Check Hosting.",
 	},
+	HostIsSignedInAccount: {
+		title: "That's the account you're signed in with.",
+		description: "Use an account made for just this Space, or a brand account.",
+	},
 	HostSignInUnavailable: {
 		title: "Signing in as another account isn't available here.",
 		description: "Let Colibri host the Space instead.",

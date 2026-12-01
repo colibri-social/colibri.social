@@ -320,6 +320,40 @@ describe("create a Space", () => {
 		}
 	});
 
+	it("refuses the signed-in account as the Space's account", async () => {
+		const opened: string[] = [];
+		const open = window.open;
+
+		window.open = ((url?: string | URL) => {
+			opened.push(String(url));
+
+			return null;
+		}) as typeof window.open;
+
+		try {
+			const { root, store } = await mount("/app/new");
+
+			await until(() => !!screen(root));
+
+			const view = screen(root) as HTMLElement;
+
+			typeInto(fieldLabelled(view, "Space name"), "Night Owls");
+			await useOwnAccount(view, `@${store.viewer.handle.toUpperCase()}`);
+			buttonNamed(view, "Sign in and create")?.click();
+
+			await until(() =>
+				(view.textContent ?? "").includes(
+					"That's the account you're signed in with",
+				),
+			);
+
+			expect(opened).toEqual([]);
+			expect(location.pathname).toBe("/app/new");
+		} finally {
+			window.open = open;
+		}
+	});
+
 	it("closes back to the Space list", async () => {
 		const { root } = await mount("/app");
 

@@ -88,7 +88,7 @@ export const HostingPicker = (props: HostingPickerProps) => {
 					onChange={(value) => props.onAccountChange?.(value)}
 					error={props.accountError}
 					disabled={props.disabled}
-					description="You'll sign in as this account next. Use an account made just for this Space."
+					description="You'll sign in as this account next. Use an account made for just this Space, or a brand account."
 				/>
 			</Show>
 		</div>

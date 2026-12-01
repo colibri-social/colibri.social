@@ -50,7 +50,7 @@ const stepDetail = (props: HostSetupProps, id: string, active: boolean) => {
 		return `Making sure ${props.server ?? "your server"} can host Spaces`;
 	}
 
-	return "General, Off-topic and an Owner role for you";
+	return "Creating initial channels";
 };
 
 const Account = (props: { children: JSX.Element }) => {

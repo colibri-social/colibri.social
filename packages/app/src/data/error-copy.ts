@@ -92,6 +92,10 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 		title: "Colibri can't hand over this account",
 		description: "It may have moved already. Check Hosting in Space settings.",
 	},
+	HostIsSignedInAccount: {
+		title: "That's the account you're signed in with",
+		description: "Use an account made for just this Space, or a brand account.",
+	},
 	HostSignInUnavailable: {
 		title: "Using your own account isn't available here",
 		description: "Let Colibri host the Space instead.",

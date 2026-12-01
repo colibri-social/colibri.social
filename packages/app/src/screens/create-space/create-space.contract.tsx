@@ -69,6 +69,9 @@ export const CREATE_SPACE_COPY = {
 
 const log = createLogger("create-space");
 
+const SIGNED_IN_ACCOUNT_ERROR =
+	"That's the account you're signed in with. Use an account made for just this Space, or a brand account.";
+
 const readyCopy = (name: string) => {
 	return `${name} is ready`;
 };
@@ -107,6 +110,15 @@ export const createSpace = defineContract({
 
 		const trimmedAccount = () => {
 			return account().trim().replace(/^@/, "");
+		};
+
+		const isSignedInAccount = () => {
+			const entered = trimmedAccount().toLowerCase();
+
+			return (
+				entered === data.viewer.did ||
+				entered === data.viewer.handle.toLowerCase()
+			);
 		};
 
 		const nameError = () => {
@@ -280,6 +292,12 @@ export const createSpace = defineContract({
 				return;
 			}
 
+			if (isSignedInAccount()) {
+				setAccountError(SIGNED_IN_ACCOUNT_ERROR);
+
+				return;
+			}
+
 			setAccountError(undefined);
 			setCreating(true);
 
@@ -319,11 +337,17 @@ export const createSpace = defineContract({
 			} catch (error) {
 				if (controller.signal.aborted) return;
 
-				log.warn("create on own account failed", {
-					code: classifyThrown(error, { method: "community.adopt" }).code,
-				});
+				const { code } = classifyThrown(error, { method: "community.adopt" });
 
+				log.warn("create on own account failed", { code });
 				tab.close();
+
+				if (code === "HostIsSignedInAccount") {
+					backToForm();
+					setAccountError(SIGNED_IN_ACCOUNT_ERROR);
+
+					return;
+				}
 
 				if (error instanceof HostSignInError) {
 					setSetupStep(undefined);
