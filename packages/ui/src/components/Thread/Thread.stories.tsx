@@ -341,7 +341,7 @@ export const LastMessagePreview: Story = {
 			canvasElement.querySelectorAll<HTMLElement>("[data-thread]"),
 		);
 
-		const [emoji, image, file] = rows;
+		const [emoji, image, video, gif, file] = rows;
 
 		const emojiImage = emoji?.querySelector<HTMLImageElement>(
 			"[data-thread-last-emoji]",
@@ -360,6 +360,14 @@ export const LastMessagePreview: Story = {
 		await expect(
 			image?.querySelector("[data-thread-last-attachment]"),
 		).toHaveAttribute("aria-label", "Image attachment");
+
+		await expect(
+			video?.querySelector("[data-thread-last-attachment]"),
+		).toHaveAttribute("aria-label", "Video attachment");
+
+		await expect(
+			gif?.querySelector("[data-thread-last-attachment]"),
+		).toHaveAttribute("aria-label", "GIF attachment");
 
 		await expect(
 			file?.querySelector("[data-thread-last-attachment]"),
