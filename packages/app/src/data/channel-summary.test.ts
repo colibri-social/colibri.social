@@ -45,6 +45,15 @@ const linkFacet = (
 	};
 };
 
+const spoilerFacet = (byteStart: number, byteEnd: number): Facet => {
+	return {
+		index: { byteStart, byteEnd },
+		features: [
+			{ $type: "social.colibri.beta.richtext.facet#spoiler" },
+		] as Facet["features"],
+	};
+};
+
 const toBluesky = blueskyUrlRewriter({
 	client: () => ({ blueskyClient: "bluesky", customBlueskyClientBase: "" }),
 } as unknown as Pick<PreferenceStore, "client">);
@@ -348,5 +357,35 @@ describe("channel summary", () => {
 		};
 
 		expect(summaryParts(summary, emojiFor)).toEqual([MU_LINK]);
+	});
+
+	it("hides spoilered text and the emoji inside it", () => {
+		const text = "the end: :kek: dies";
+		const start = text.indexOf(":kek:");
+
+		const summary = {
+			text,
+			facets: [
+				emojiFacet(start, start + 5),
+				spoilerFacet(start, byteLength(text)),
+			],
+		};
+
+		expect(summaryParts(summary, emojiFor)).toEqual([
+			"the end: ",
+			{ spoiler: ":kek: dies" },
+		]);
+	});
+
+	it("merges overlapping spoilers into one part", () => {
+		const summary = {
+			text: "a secret plot",
+			facets: [spoilerFacet(2, 8), spoilerFacet(4, 13)],
+		};
+
+		expect(summaryParts(summary, emojiFor)).toEqual([
+			"a ",
+			{ spoiler: "secret plot" },
+		]);
 	});
 });

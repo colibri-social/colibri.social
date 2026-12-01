@@ -33,6 +33,7 @@ import {
 	MentionFacet,
 	RoleFacet,
 	Spoiler,
+	type SpoilerReveal,
 	Timestamp,
 } from "./facets";
 
@@ -436,6 +437,7 @@ const wrapMark = (
 	segment: string,
 	inner: JSX.Element,
 	ctx: RichTextResolvers,
+	spoiler?: SpoilerReveal,
 ): JSX.Element => {
 	switch (kindOf(feature)) {
 		case "bold":
@@ -472,7 +474,7 @@ const wrapMark = (
 				</code>
 			);
 		case "spoiler":
-			return <Spoiler>{inner}</Spoiler>;
+			return <Spoiler state={spoiler}>{inner}</Spoiler>;
 		case "link": {
 			const uri = stringField(feature, "uri");
 
@@ -546,6 +548,7 @@ const renderInlineRange = (
 	rangeEnd: number,
 	facets: Array<ColibriRichTextFacet>,
 	ctx: RichTextResolvers,
+	spoilers: Map<string, SpoilerReveal>,
 ): Array<JSX.Element> => {
 	const boundaries = new Set<number>([rangeStart, rangeEnd]);
 
@@ -561,6 +564,29 @@ const renderInlineRange = (
 
 	const sorted = [...boundaries].sort((a, b) => a - b);
 	const result: Array<JSX.Element> = [];
+
+	const spoilerFor = (start: number, end: number) => {
+		const facet = facets.find(
+			(candidate) =>
+				candidate.index.byteStart <= start &&
+				candidate.index.byteEnd >= end &&
+				candidate.features.some((feature) => kindOf(feature) === "spoiler"),
+		);
+
+		if (!facet) return undefined;
+
+		const key = `${facet.index.byteStart}:${facet.index.byteEnd}`;
+		const existing = spoilers.get(key);
+
+		if (existing) return existing;
+
+		const [revealed, setRevealed] = createSignal(false);
+		const state = { revealed, reveal: () => setRevealed(true) };
+
+		spoilers.set(key, state);
+
+		return state;
+	};
 
 	for (let index = 0; index < sorted.length - 1; index++) {
 		const start = sorted[index];
@@ -591,8 +617,16 @@ const renderInlineRange = (
 			features.find((feature) => kindOf(feature) === kind),
 		).find(Boolean);
 
+		const spoiler = features.find((feature) => kindOf(feature) === "spoiler");
+
 		if (anchor) {
-			result.push(renderAnchor(anchor, segment, ctx));
+			const chip = renderAnchor(anchor, segment, ctx);
+
+			result.push(
+				spoiler
+					? wrapMark(spoiler, segment, chip, ctx, spoilerFor(start, end))
+					: chip,
+			);
 
 			continue;
 		}
@@ -615,8 +649,10 @@ const renderInlineRange = (
 			(a, b) => wrapRank(kindOf(a)) - wrapRank(kindOf(b)),
 		);
 
+		const state = spoiler ? spoilerFor(start, end) : undefined;
+
 		for (const feature of ordered) {
-			element = wrapMark(feature, segment, element, ctx);
+			element = wrapMark(feature, segment, element, ctx, state);
 		}
 
 		result.push(element);
@@ -936,9 +972,10 @@ export const renderRichText = (
 
 	const bytes = encoder.encode(normalized.text);
 	const facets = normalizeFacets(sanitizeFacets(bytes, normalized.facets));
+	const spoilers = new Map<string, SpoilerReveal>();
 
 	const inline = (start: number, end: number) => {
-		return renderInlineRange(bytes, start, end, facets, ctx);
+		return renderInlineRange(bytes, start, end, facets, ctx, spoilers);
 	};
 
 	const blockFacets = facets

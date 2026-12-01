@@ -20,6 +20,8 @@ import type {
 	ChannelAttachment,
 	ChannelPreviewEmoji,
 } from "../Channels/ChannelRow";
+import type { PreviewSpoilerPart } from "../RichText/context";
+import { PreviewSpoiler } from "../RichText/facets";
 import { CustomEmojiGlyph, customEmojiSkeleton } from "../RichText/render";
 import { TableText } from "../Table/TableText";
 
@@ -63,7 +65,7 @@ const PersonName = (props: { person?: ThreadPerson; muted?: boolean }) => {
 
 export type ThreadLastMessage = ThreadPerson & {
 	text: string;
-	parts?: (string | ChannelPreviewEmoji)[];
+	parts?: (string | ChannelPreviewEmoji | PreviewSpoilerPart)[];
 	attachment?: ChannelAttachment;
 	blocked?: boolean;
 };
@@ -363,6 +365,8 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 												{(part) =>
 													typeof part === "string" ? (
 														part
+													) : "spoiler" in part ? (
+														<PreviewSpoiler text={part.spoiler} />
 													) : part.pending ? (
 														customEmojiSkeleton(
 															part.name ? `:${part.name}:` : "Custom emoji",

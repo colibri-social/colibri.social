@@ -22,6 +22,8 @@ import { createRipple } from "../../utils/ripple";
 import { HIDDEN_REASON_TEXT } from "../Attachments/HiddenMessage";
 import { Avatar } from "../Avatar/Avatar";
 import { Badge, CountBadge } from "../Badge/Badge";
+import type { PreviewSpoilerPart } from "../RichText/context";
+import { PreviewSpoiler } from "../RichText/facets";
 import { CustomEmojiGlyph, customEmojiSkeleton } from "../RichText/render";
 import { SkeletonCircle, SkeletonText } from "../Skeleton/Skeleton";
 import type { VoiceParticipant } from "../Voice/shared";
@@ -38,7 +40,7 @@ export type ChannelPreviewEmoji = {
 export type ChannelPreview = {
 	author: string;
 	text: string;
-	parts?: (string | ChannelPreviewEmoji)[];
+	parts?: (string | ChannelPreviewEmoji | PreviewSpoilerPart)[];
 	blocked?: boolean;
 };
 
@@ -331,6 +333,8 @@ export const ChannelRow = (props: ChannelRowProps) => {
 												{(part) =>
 													typeof part === "string" ? (
 														part
+													) : "spoiler" in part ? (
+														<PreviewSpoiler text={part.spoiler} />
 													) : part.pending ? (
 														customEmojiSkeleton(
 															part.name ? `:${part.name}:` : "Custom emoji",

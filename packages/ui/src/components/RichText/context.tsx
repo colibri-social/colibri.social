@@ -11,6 +11,8 @@ export type TextWithFacets = {
 	facets?: Array<ColibriRichTextFacet>;
 };
 
+export type PreviewSpoilerPart = { spoiler: string };
+
 export type RichTextPlatform = "mobile" | "desktop";
 
 export type RichTextMember = {

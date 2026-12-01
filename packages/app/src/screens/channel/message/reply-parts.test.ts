@@ -77,4 +77,19 @@ describe("replyParts", () => {
 	it("returns no parts for empty text", () => {
 		expect(replyParts("  \n ", [], { byName })).toEqual([]);
 	});
+
+	it("keeps spoilered text as a spoiler part when truncating", () => {
+		const text = `hi ${"a".repeat(20)}`;
+
+		const spoiler = {
+			index: { byteStart: 3, byteEnd: text.length },
+			features: [{ $type: "social.colibri.beta.richtext.facet#spoiler" }],
+		} as Facet;
+
+		expect(replyParts(text, [spoiler], {}, 10)).toEqual([
+			"hi ",
+			{ spoiler: "aaaaaaa" },
+			"...",
+		]);
+	});
 });

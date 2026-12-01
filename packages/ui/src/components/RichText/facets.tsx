@@ -6,6 +6,7 @@ import { CopyIcon } from "@solar-icons/solid/bold/copy";
 import { LockKeyholeMinimalisticIcon } from "@solar-icons/solid/bold/lock-keyhole-minimalistic";
 import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import {
+	type Accessor,
 	createMemo,
 	createResource,
 	createSignal,
@@ -60,11 +61,22 @@ const CHIP_GLYPH_CLASS =
 const CHIP_SPACE_ICON_CLASS =
 	"mx-px inline-block size-[1em] overflow-hidden rounded-[3px] align-[-0.15625em]";
 
-export const Spoiler = (props: ParentProps) => {
-	const [revealed, setRevealed] = createSignal(false);
+export type SpoilerReveal = {
+	revealed: Accessor<boolean>;
+	reveal: () => void;
+};
+
+export const Spoiler = (props: ParentProps<{ state?: SpoilerReveal }>) => {
+	const [localRevealed, setLocalRevealed] = createSignal(false);
+
+	const revealed = () => {
+		return props.state ? props.state.revealed() : localRevealed();
+	};
 
 	const reveal = () => {
-		return setRevealed(true);
+		if (props.state) return props.state.reveal();
+
+		setLocalRevealed(true);
 	};
 
 	return (
@@ -105,6 +117,19 @@ export const Spoiler = (props: ParentProps) => {
 				{props.children}
 			</span>
 		</Show>
+	);
+};
+
+export const PreviewSpoiler = (props: { text: string }) => {
+	return (
+		<span
+			data-preview-spoiler=""
+			role="img"
+			aria-label="Spoiler"
+			class="rounded-[2px] bg-muted text-transparent select-none [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+		>
+			<span aria-hidden="true">{props.text}</span>
+		</span>
 	);
 };
 

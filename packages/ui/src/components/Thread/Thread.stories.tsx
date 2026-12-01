@@ -619,3 +619,29 @@ export const EqualTileInsets: Story = {
 		}
 	},
 };
+
+export const LastMessageSpoiler: Story = {
+	render: () => (
+		<ThreadsPage>
+			<ThreadRow
+				name="Launch party"
+				messageCount={12}
+				age="3m"
+				lastMessage={{
+					...lou,
+					text: "the cake is a lie",
+					parts: ["the cake is ", { spoiler: "a lie" }],
+				}}
+				onOpen={onOpen}
+			/>
+		</ThreadsPage>
+	),
+	play: async ({ canvasElement }) => {
+		const spoiler = canvasElement.querySelector<HTMLElement>(
+			"[data-thread] [data-preview-spoiler]",
+		);
+
+		await expect(spoiler).toHaveAttribute("aria-label", "Spoiler");
+		await expect(spoiler).toHaveClass("text-transparent");
+	},
+};

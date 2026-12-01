@@ -3280,3 +3280,32 @@ export const BridgedAuthorsGroupSeparately: Story = {
 		).toBeNull();
 	},
 };
+
+export const ReplySpoiler: Story = {
+	parameters: mobile,
+	render: () => (
+		<div class="flex min-h-dvh flex-col bg-background py-2 text-foreground">
+			<MessageRow
+				author={{ name: "Lou" }}
+				timestamp={at(9, 36)}
+				now={NOW}
+				locale="en-GB"
+				reply={{
+					author: { name: "Username" },
+					parts: ["The ending: ", { spoiler: "the bird dies" }],
+					onClick: () => {},
+				}}
+			>
+				Why would you spoil that
+			</MessageRow>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const spoiler = canvasElement.querySelector<HTMLElement>(
+			"[data-message-reply] [data-reply-text] [data-preview-spoiler]",
+		);
+
+		await expect(spoiler).toHaveAttribute("aria-label", "Spoiler");
+		await expect(spoiler).toHaveClass("text-transparent");
+	},
+};

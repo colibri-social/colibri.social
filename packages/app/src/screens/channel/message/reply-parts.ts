@@ -1,10 +1,14 @@
 import { collapseWhitespace } from "../../../data/adapters/facets";
-import { summaryParts } from "../../../data/channel-summary";
+import {
+	isSpoilerPart,
+	type SummaryPart,
+	summaryParts,
+} from "../../../data/channel-summary";
 import type { Facet } from "../../../data/types";
 
 export type ReplyPartEmoji = { name: string; src: string; alt?: string };
 
-export type ReplyPart = string | ReplyPartEmoji;
+export type ReplyPart = SummaryPart<ReplyPartEmoji>;
 
 export type ReplyEmojiResolvers = {
 	byFeature?: (
@@ -40,12 +44,28 @@ const shortcodeParts = (
 	return parts;
 };
 
+const partLength = (part: ReplyPart) => {
+	if (typeof part === "string") return Array.from(part).length;
+	if (isSpoilerPart(part)) return Array.from(part.spoiler).length;
+
+	return 1;
+};
+
 const truncateParts = (parts: ReplyPart[], max: number): ReplyPart[] => {
 	const kept: ReplyPart[] = [];
 	let remaining = max;
 
 	for (const part of parts) {
 		if (remaining <= 0) break;
+
+		if (isSpoilerPart(part)) {
+			const chars = Array.from(part.spoiler);
+
+			kept.push({ spoiler: chars.slice(0, remaining).join("") });
+			remaining -= chars.length;
+
+			continue;
+		}
 
 		if (typeof part !== "string") {
 			kept.push(part);
@@ -70,13 +90,7 @@ const truncateParts = (parts: ReplyPart[], max: number): ReplyPart[] => {
 };
 
 const hasOverflow = (parts: ReplyPart[], max: number) => {
-	return (
-		parts.reduce(
-			(total, part) =>
-				total + (typeof part === "string" ? Array.from(part).length : 1),
-			0,
-		) > max
-	);
+	return parts.reduce((total, part) => total + partLength(part), 0) > max;
 };
 
 export const replyParts = (

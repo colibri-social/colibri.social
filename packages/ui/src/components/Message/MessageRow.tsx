@@ -33,6 +33,8 @@ import { Avatar } from "../Avatar/Avatar";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { DestructiveRow, ListGroup } from "../List/List";
 import { mediaCoversPage } from "../Media/media-cover";
+import type { PreviewSpoilerPart } from "../RichText/context";
+import { PreviewSpoiler } from "../RichText/facets";
 import { OwnerBadge } from "../Roles/OwnerBadge";
 import { RoleBadge, type RoleIdentity } from "../Roles/RoleBadge";
 import { chatLayoutVars } from "./layout";
@@ -62,7 +64,7 @@ export type MessageReplyEmoji = { name: string; src: string; alt?: string };
 export type MessageReply = {
 	author?: MessageAuthor;
 	text?: JSX.Element;
-	parts?: (string | MessageReplyEmoji)[];
+	parts?: (string | MessageReplyEmoji | PreviewSpoilerPart)[];
 	unavailable?: boolean;
 	blocked?: boolean;
 	onClick?: () => void;
@@ -307,6 +309,8 @@ const ReplyLine = (props: { reply: MessageReply }) => {
 									{(part) =>
 										typeof part === "string" ? (
 											part
+										) : "spoiler" in part ? (
+											<PreviewSpoiler text={part.spoiler} />
 										) : (
 											<img
 												data-reply-emoji=""

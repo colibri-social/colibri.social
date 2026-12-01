@@ -3103,3 +3103,28 @@ export const AfterLeavingHiddenVoiceChannel: Story = {
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
+
+export const PreviewSpoiler: Story = {
+	render: () => (
+		<Panel>
+			<ChannelRow
+				name="General"
+				unread
+				preview={{
+					author: "Lou",
+					text: "The ending: the bird dies",
+					parts: ["The ending: ", { spoiler: "the bird dies" }],
+				}}
+			/>
+		</Panel>
+	),
+	play: async ({ canvasElement }) => {
+		const spoiler = canvasElement.querySelector<HTMLElement>(
+			"[data-preview-spoiler]",
+		);
+
+		await expect(spoiler).toHaveAttribute("aria-label", "Spoiler");
+		await expect(spoiler).toHaveClass("text-transparent");
+		await expect(spoiler?.closest("[data-channel-preview]")).not.toBeNull();
+	},
+};

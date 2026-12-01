@@ -1040,6 +1040,49 @@ export const SpoilerReveal: Story = {
 	},
 };
 
+const SPOILER_MENTION = build([
+	"Guess who: ",
+	{
+		block: [f.spoiler],
+		parts: ["it was ", mark("@Lou", f.mention("did:plc:lou")), " all along"],
+	},
+	".",
+]);
+
+export const SpoilerOverMention: Story = {
+	render: () => <Frame value={SPOILER_MENTION} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const hidden = "[data-revealed='false']";
+
+		const spoilers = canvas.getAllByRole("button", {
+			name: "Spoiler, press to reveal",
+		});
+
+		await expect(spoilers.length).toBe(3);
+
+		await expect(
+			canvasElement.querySelector(`${hidden} [data-did='did:plc:lou']`),
+		).not.toBeNull();
+
+		await expect(
+			canvas.queryByRole("button", { name: "Open Lou's profile" }),
+		).toBeNull();
+
+		await userEvent.click(spoilers[2]);
+
+		await expect(canvasElement.querySelectorAll(hidden).length).toBe(0);
+
+		await expect(
+			canvasElement.querySelectorAll("[data-revealed='true']").length,
+		).toBe(3);
+
+		await expect(
+			canvas.getByRole("button", { name: "Open Lou's profile" }),
+		).toBeInTheDocument();
+	},
+};
+
 export const JumboEmoji: Story = {
 	render: () => (
 		<>

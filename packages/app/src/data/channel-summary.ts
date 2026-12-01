@@ -1,6 +1,11 @@
 import type { social } from "@colibri-social/lexicons";
+import type { PreviewSpoilerPart } from "@colibri-social/ui";
 import { isGifSiteUrl } from "./adapters/attachments";
-import { collapseWhitespace, linkUriOf } from "./adapters/facets";
+import {
+	collapseWhitespace,
+	isSpoilerFeature,
+	linkUriOf,
+} from "./adapters/facets";
 import type { Did, Facet, MessageView, ProfileView, SpaceRef } from "./types";
 
 export type ChannelSummary = {
@@ -183,7 +188,16 @@ export const newerSummary = (
 	);
 };
 
-export type SummaryPart<Emoji> = string | Emoji;
+export type SummaryPart<Emoji> = string | Emoji | PreviewSpoilerPart;
+
+export const isSpoilerPart = (part: unknown): part is PreviewSpoilerPart => {
+	return (
+		typeof part === "object" &&
+		part !== null &&
+		"spoiler" in part &&
+		typeof part.spoiler === "string"
+	);
+};
 
 const bareLinkRewrite = (
 	facet: Facet,
@@ -218,6 +232,21 @@ export const summaryParts = <Emoji>(
 		(a, b) => a.index.byteStart - b.index.byteStart,
 	);
 
+	const isSpoiler = (facet: Facet) => {
+		return facet.features.some(isSpoilerFeature);
+	};
+
+	const spoilers = sorted.filter(isSpoiler);
+
+	const insideSpoiler = (facet: Facet) => {
+		return spoilers.some(
+			(spoiler) =>
+				spoiler !== facet &&
+				spoiler.index.byteStart < facet.index.byteEnd &&
+				facet.index.byteStart < spoiler.index.byteEnd,
+		);
+	};
+
 	const flush = () => {
 		if (text) parts.push(text);
 
@@ -225,7 +254,31 @@ export const summaryParts = <Emoji>(
 	};
 
 	for (const facet of sorted) {
+		if (isSpoiler(facet)) {
+			const start = Math.max(cursor, facet.index.byteStart);
+
+			if (facet.index.byteEnd <= start) continue;
+			if (start > cursor) text += decoder.decode(bytes.subarray(cursor, start));
+
+			flush();
+
+			const hidden = decoder.decode(bytes.subarray(start, facet.index.byteEnd));
+
+			const previous = parts.at(-1);
+
+			if (start === cursor && isSpoilerPart(previous)) {
+				previous.spoiler += hidden;
+			} else {
+				parts.push({ spoiler: hidden });
+			}
+
+			cursor = facet.index.byteEnd;
+
+			continue;
+		}
+
 		if (facet.index.byteStart < cursor) continue;
+		if (insideSpoiler(facet)) continue;
 
 		const emoji = facet.features
 			.map((feature) => emojiFor(feature))

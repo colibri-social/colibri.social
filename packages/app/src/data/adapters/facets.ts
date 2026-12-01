@@ -196,6 +196,10 @@ export const mentionsRole = (
 const LINK_FEATURE = "social.colibri.beta.richtext.facet#link";
 const SPOILER_FEATURE = "social.colibri.beta.richtext.facet#spoiler";
 
+export const isSpoilerFeature = (feature: Facet["features"][number]) => {
+	return feature.$type === "social.colibri.beta.richtext.facet#spoiler";
+};
+
 export const linkUriOf = (feature: Facet["features"][number]) => {
 	return feature.$type === LINK_FEATURE &&
 		"uri" in feature &&
