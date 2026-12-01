@@ -3,9 +3,12 @@ dist/
 *.tsbuildinfo
 # generated types
 .astro/
+result
+.envrc
 
 # dependencies
 node_modules/
+.direnv/
 
 # logs
 npm-debug.log*

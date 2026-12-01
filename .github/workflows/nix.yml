@@ -1,0 +1,75 @@
+name: Nix
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: nix-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix flake check
+
+  check-hashes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: check for changed lock file
+        id: changed
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          if git diff --quiet FETCH_HEAD -- pnpm-lock.yaml nix/ flake.lock; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: cachix/install-nix-action@v32
+        if: steps.changed.outputs.skip != 'true'
+      - name: update hashes
+        if: steps.changed.outputs.skip != 'true'
+        run: nix run --inputs-from . nixpkgs#nix-update -- --version=skip --flake default
+      - name: check pnpm hash
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          git diff --quiet -- nix/ && exit 0
+
+          echo 'The pnpm dependencies changed, so the hash in nix/package.nix is out of date.'
+          echo 'Run this from the repo root and commit the result:'
+          echo
+          echo "git apply <<'NIX_HASHES_PATCH'"
+          git diff -- nix/
+          echo 'NIX_HASHES_PATCH'
+          exit 1
+
+  build:
+    needs: check-hashes
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+          - system: aarch64-darwin
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - uses: cachix/cachix-action@v17
+        with:
+          name: colibri-social
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: >
+          nix build -L
+          .#packages.${{ matrix.system }}.default
+          .#devShells.${{ matrix.system }}.default
+
