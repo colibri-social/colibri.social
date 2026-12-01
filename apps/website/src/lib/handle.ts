@@ -5,7 +5,7 @@ type DidDocument = { alsoKnownAs?: string[] };
 
 const cache = new Map<string, { handle: string | null; fetchedAt: number }>();
 
-const documentUrl = (did: string): string | null => {
+export const documentUrl = (did: string): string | null => {
 	if (did.startsWith("did:plc:")) {
 		return `https://plc.directory/${encodeURIComponent(did)}`;
 	}

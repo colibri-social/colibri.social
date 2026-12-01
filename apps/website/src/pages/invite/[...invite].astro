@@ -5,6 +5,7 @@ import PublicLayout from "@/layouts/PublicLayout.astro";
 import {
 	getInvitationPreview,
 	invitePath,
+	nativeInvitePath,
 	parseInvite,
 } from "@/lib/invitation";
 
@@ -12,7 +13,11 @@ const target = parseInvite(Astro.params.invite);
 
 if (!target) return Astro.redirect("/");
 
-const preview = await getInvitationPreview(target);
+const [preview, nativePath] = await Promise.all([
+	getInvitationPreview(target),
+	nativeInvitePath(target),
+]);
+
 const path = invitePath(target);
 const webUrl = `/app/invite/${path}`;
 
@@ -37,6 +42,7 @@ import { ogImageFor } from "@/lib/og/url";
 			id="invite-card"
 			data-code={target.code}
 			data-path={path}
+			data-native-path={nativePath}
 			data-inactive={preview && !preview.active ? "" : undefined}
 		>
 			{
@@ -277,7 +283,8 @@ import { ogImageFor } from "@/lib/og/url";
 	const path = card?.dataset.path ?? encodeURIComponent(code);
 	const scheme = window.location.hostname.split(".").reverse().join(".");
 	const webUrl = `/app/invite/${path}`;
-	const nativeUrl = `${scheme}:/invite/${path}`;
+	const nativePath = card?.dataset.nativePath ?? path;
+	const nativeUrl = `${scheme}:/invite/${nativePath}`;
 
 	const openNative = document.querySelector<HTMLAnchorElement>("#open-native");
 	if (openNative) openNative.href = nativeUrl;
