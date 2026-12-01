@@ -788,6 +788,52 @@ export const PasteLinkOverSelection: Story = {
 	},
 };
 
+export const PasteLinkAfterSelectAllOnEmpty: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+		const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? "Meta" : "Control";
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(`{${mod}>}a{/${mod}}`);
+
+		await expect(window.getSelection()?.isCollapsed).toBe(true);
+
+		pasteInto(editor, { "text/plain": "https://colibri.social/docs" });
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(
+				"https://colibri.social/docs",
+			),
+		);
+	},
+};
+
+export const PasteLinkOverLink: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+		const next = "https://colibri.social/docs";
+
+		await userEvent.click(editor);
+
+		for (const previous of [
+			"https://old.example",
+			"[docs](https://old.example)",
+		]) {
+			pasteInto(editor, { "text/plain": previous });
+			await selectAll(editor);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			pasteInto(editor, { "text/plain": next });
+
+			await waitFor(() => expect(currentValue(canvasElement).text).toBe(next));
+
+			await selectAll(editor);
+			await new Promise((resolve) => setTimeout(resolve, 50));
+		}
+	},
+};
+
 const onPasteFiles = fn();
 
 const pastedFile = () => {

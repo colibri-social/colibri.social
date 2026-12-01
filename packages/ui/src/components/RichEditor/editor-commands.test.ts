@@ -11,6 +11,7 @@ import {
 	activeFormats,
 	applyFormatToggle,
 	type FormatKind,
+	markdownLinkWrap,
 } from "./editor-commands";
 
 const schema = new Schema({
@@ -160,5 +161,47 @@ describe("applyFormatToggle with a text selection", () => {
 		const state = selectText("hello", 2, 2);
 
 		expect(applyFormatToggle(state.tr, "bold")).toBe(false);
+	});
+});
+
+describe("markdownLinkWrap", () => {
+	const url = "https://colibri.social/docs";
+
+	const wrapped = (state: EditorState) => {
+		const tr = markdownLinkWrap(state, url);
+
+		return tr ? sourceOf(state.apply(tr)) : null;
+	};
+
+	it("wraps a selected word", () => {
+		expect(wrapped(selectText("read the docs", 9, 13))).toBe(
+			`read the [docs](${url})`,
+		);
+	});
+
+	it("wraps the only line under select all", () => {
+		expect(wrapped(selectAll("docs"))).toBe(`[docs](${url})`);
+	});
+
+	it("skips select all on an empty input", () => {
+		expect(wrapped(selectAll(""))).toBeNull();
+	});
+
+	it("skips a whitespace selection", () => {
+		expect(wrapped(selectText("a   b", 1, 4))).toBeNull();
+	});
+
+	it("skips a selection across lines", () => {
+		expect(wrapped(selectAll("one\ntwo"))).toBeNull();
+	});
+
+	it("skips a selected URL", () => {
+		expect(wrapped(selectText("https://old.example", 0, 19))).toBeNull();
+	});
+
+	it("skips a selected markdown link", () => {
+		const source = "[docs](https://old.example)";
+
+		expect(wrapped(selectText(source, 0, source.length))).toBeNull();
 	});
 });

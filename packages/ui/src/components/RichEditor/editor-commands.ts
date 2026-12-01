@@ -8,13 +8,17 @@ import type { Fragment, Node as ProseMirrorNode } from "prosemirror-model";
 import {
 	type EditorState,
 	Plugin,
+	Selection,
 	TextSelection,
 	type Transaction,
 } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { TIPTAP_EMOJIS } from "../../utils/emoji-data";
 import { codeContextAt } from "../../utils/rich-text/code-context";
-import { MARKDOWN_LINK_POLICY } from "../../utils/rich-text/link-safety";
+import {
+	isWebUrl,
+	MARKDOWN_LINK_POLICY,
+} from "../../utils/rich-text/link-safety";
 import { codeContextAtPos, cursorLine, projectDoc } from "./block-projection";
 import { buildClipboardHtml } from "./clipboard-facets";
 import { customEmojiAttrs } from "./custom-emoji";
@@ -733,21 +737,48 @@ export const writeSelectionToClipboard = (
 	return true;
 };
 
-export const wrapSelectionAsMarkdownLink = (view: EditorView, url: string) => {
-	const { from, to } = view.state.selection;
+const MARKDOWN_LINK_RE = /^\[[^\]]*\]\([^)\s]+\)$/;
 
-	if (from === to) return false;
+const isLinkText = (text: string) => {
+	return isWebUrl(text) || MARKDOWN_LINK_RE.test(text);
+};
 
-	const label = view.state.doc.textBetween(from, to, "\n", "\n");
+export const markdownLinkWrap = (state: EditorState, url: string) => {
+	const { doc, selection } = state;
 
-	if (!MARKDOWN_LINK_POLICY.allowLink(label, url)) return false;
+	if (selection.empty) return null;
+
+	const start = Selection.findFrom(selection.$from, 1, true);
+	const end = Selection.findFrom(selection.$to, -1, true);
+
+	if (!start || !end) return null;
+
+	const { $from } = start;
+	const { $to } = end;
+
+	if ($from.parent !== $to.parent || $from.pos >= $to.pos) return null;
+
+	const label = doc.textBetween($from.pos, $to.pos, "\n", "\n");
+	const trimmed = label.trim();
+
+	if (!trimmed || isLinkText(trimmed)) return null;
+	if (!MARKDOWN_LINK_POLICY.allowLink(label, url)) return null;
 
 	const suffix = `](${url})`;
-	const tr = view.state.tr;
+	const tr = state.tr;
 
-	tr.insertText(suffix, to, to);
-	tr.insertText("[", from, from);
-	tr.setSelection(TextSelection.create(tr.doc, to + 1 + suffix.length));
+	tr.insertText(suffix, $to.pos, $to.pos);
+	tr.insertText("[", $from.pos, $from.pos);
+	tr.setSelection(TextSelection.create(tr.doc, $to.pos + 1 + suffix.length));
+
+	return tr;
+};
+
+export const wrapSelectionAsMarkdownLink = (view: EditorView, url: string) => {
+	const tr = markdownLinkWrap(view.state, url);
+
+	if (!tr) return false;
+
 	view.dispatch(tr);
 	view.focus();
 

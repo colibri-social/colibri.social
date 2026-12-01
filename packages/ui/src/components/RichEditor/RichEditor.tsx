@@ -692,6 +692,7 @@ export const RichEditor = (props: RichEditorProps) => {
 
 								return true;
 							},
+							"Mod-a": () => this.editor.isEmpty,
 							ArrowUp: () => {
 								if (!this.editor.isEmpty || !props.onEditLast) return false;
 
