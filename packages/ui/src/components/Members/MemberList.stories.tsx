@@ -1,4 +1,5 @@
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, onCleanup, onMount } from "solid-js";
+import { render } from "solid-js/web";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
@@ -149,6 +150,48 @@ export const ManyMembersDesktop: Story = {
 		await expect(nameOf(visibleRows(scroller).at(-1) as HTMLElement)).toBe(
 			offline?.members.at(-1)?.name,
 		);
+	},
+};
+
+export const MountsBeforeAttach: Story = {
+	render: () => {
+		let host: HTMLDivElement | undefined;
+
+		onMount(() => {
+			const scroller = document.createElement("div");
+
+			scroller.dataset.scroller = "";
+
+			scroller.className =
+				"h-[800px] w-72 overflow-y-auto bg-card text-foreground";
+
+			const dispose = render(
+				() => (
+					<MemberList
+						groups={groupMembers(MANY, [moderatorRole])}
+						onOpen={onOpen}
+					/>
+				),
+				scroller,
+			);
+
+			void frames(3).then(() => host?.append(scroller));
+			onCleanup(dispose);
+		});
+
+		return <div ref={host} data-host="" />;
+	},
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector("[data-member-list-item]"),
+			).not.toBeNull(),
+		);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await scrollTo(scroller, scroller.scrollHeight / 2);
+		await expect(visibleRows(scroller).length).toBeGreaterThan(10);
 	},
 };
 

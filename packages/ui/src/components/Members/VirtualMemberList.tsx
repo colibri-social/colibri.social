@@ -3,10 +3,12 @@ import {
 	createEffect,
 	createMemo,
 	createSignal,
+	getOwner,
 	type JSX,
 	Match,
 	onCleanup,
 	onMount,
+	runWithOwner,
 	Switch,
 	untrack,
 } from "solid-js";
@@ -171,11 +173,30 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 		if (Math.abs(value - untrack(startMargin)) > 0.5) setStartMargin(value);
 	};
 
-	onMount(() => {
+	const owner = getOwner();
+	let attachFrame: number | undefined;
+
+	const resolveTarget = () => {
+		attachFrame = undefined;
+
 		if (!root) return;
 
-		holds.attach(root);
-		setTarget({ element: findScrollParent(root) ?? null });
+		if (!root.isConnected) {
+			attachFrame = requestAnimationFrame(resolveTarget);
+
+			return;
+		}
+
+		const element = root;
+
+		runWithOwner(owner, () => holds.attach(element));
+		setTarget({ element: findScrollParent(element) ?? null });
+	};
+
+	onMount(resolveTarget);
+
+	onCleanup(() => {
+		if (attachFrame !== undefined) cancelAnimationFrame(attachFrame);
 	});
 
 	createEffect(() => {
