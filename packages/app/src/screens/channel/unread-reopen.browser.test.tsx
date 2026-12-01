@@ -137,7 +137,9 @@ describe("unread marker", () => {
 
 		expect(marker).toBeTruthy();
 
-		const fresh = Array.from(root.querySelectorAll<HTMLElement>("*")).find(
+		const fresh = Array.from(
+			root.querySelectorAll<HTMLElement>("[data-message-content] *"),
+		).find(
 			(element) =>
 				element.childElementCount === 0 && element.textContent === arrived.text,
 		);
@@ -189,7 +191,9 @@ describe("unread marker", () => {
 
 		const marker = divider(root);
 
-		const fresh = Array.from(root.querySelectorAll<HTMLElement>("*")).find(
+		const fresh = Array.from(
+			root.querySelectorAll<HTMLElement>("[data-message-content] *"),
+		).find(
 			(element) =>
 				element.childElementCount === 0 && element.textContent === arrived.text,
 		);

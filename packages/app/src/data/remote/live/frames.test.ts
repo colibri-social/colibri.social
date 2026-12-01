@@ -766,6 +766,7 @@ describe("toLiveEvents", () => {
 					notificationLevel: "nothing",
 					communityOrder: [COMMUNITY],
 					shareActivity: true,
+					listeningSource: "all",
 					gifFavorites: [gif],
 					mutes: [
 						{
