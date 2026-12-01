@@ -256,7 +256,9 @@ pub fn run() {
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
                 if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.unminimize();
+                    if window.is_minimized().unwrap_or(false) {
+                        let _ = window.unminimize();
+                    }
                     let _ = window.set_focus();
                 }
 

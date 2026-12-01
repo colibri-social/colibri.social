@@ -139,7 +139,9 @@ fn app_icon_path<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
 fn emit_activation<R: Runtime>(app: &AppHandle<R>, activation: Activation) {
     remember_activation(activation.clone());
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
+        if window.is_minimized().unwrap_or(false) {
+            let _ = window.unminimize();
+        }
         let _ = window.set_focus();
         let _ = window.emit(ACTIVATION_EVENT, activation);
     }
