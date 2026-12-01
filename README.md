@@ -1,6 +1,6 @@
 # Colibri
 
-![Let your community spread its wings](https://colibri.social/og.png)
+![Let your community spread its wings](https://colibri.social/og.png?v=1)
 
 Colibri is an open source chat app built on the [AT Protocol](https://atproto.com). People create Spaces, manage members and roles, and talk in text and voice channels, and their messages live in their own repositories. This repository holds the client, its component library, the native shell and the website behind [colibri.social](https://colibri.social). The AppView lives in [colibri-social/api](https://github.com/colibri-social/api).
 
