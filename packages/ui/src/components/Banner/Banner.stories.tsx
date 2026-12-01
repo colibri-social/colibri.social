@@ -1,4 +1,5 @@
-import { expect, waitFor, within } from "storybook/test";
+import { createSignal } from "solid-js";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { Banner } from "./Banner";
 import { storyImages } from "./story-images";
@@ -50,6 +51,80 @@ export const Image: Story = {
 		});
 
 		await waitFor(() => expect(image).toHaveClass("opacity-100"));
+	},
+};
+
+const signedImage = (fill: string, signature: number) => {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"><rect width="300" height="100" fill="${fill}"/></svg>`;
+
+	return `data:image/svg+xml,${encodeURIComponent(svg)}${encodeURIComponent("<!--")}?exp=${signature}&sig=${signature}${encodeURIComponent("-->")}`;
+};
+
+const ResignedBanner = () => {
+	const [signature, setSignature] = createSignal(1);
+	const [fill, setFill] = createSignal("#8e51ff");
+
+	return (
+		<>
+			<div class="w-64">
+				<Banner
+					ratio="space"
+					src={signedImage(fill(), signature())}
+					tintFrom={signedImage("#0f766e", signature())}
+					alt="Signed banner"
+				/>
+			</div>
+			<button type="button" onClick={() => setSignature((value) => value + 1)}>
+				Re-sign
+			</button>
+			<button type="button" onClick={() => setFill("#c2410c")}>
+				Replace
+			</button>
+		</>
+	);
+};
+
+export const ResignedSourceKeepsImage: Story = {
+	render: () => <ResignedBanner />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const banner = () => {
+			return canvasElement.querySelector<HTMLElement>("[data-banner]");
+		};
+
+		const image = () => {
+			return canvasElement.querySelector<HTMLImageElement>("[data-banner] img");
+		};
+
+		const layer = () => {
+			return canvasElement.querySelector("[data-banner-layer]");
+		};
+
+		await waitFor(() => expect(image()).toHaveClass("opacity-100"));
+		await waitFor(() => expect(layer()).not.toBeNull());
+
+		const first = image();
+		const firstLayer = layer();
+
+		await userEvent.click(canvas.getByRole("button", { name: "Re-sign" }));
+
+		await expect(image()).toBe(first);
+		await expect(image()).toHaveClass("opacity-100");
+		await expect(layer()).toBe(firstLayer);
+		await expect(banner()).toHaveAttribute("data-fill", "image");
+
+		await userEvent.click(canvas.getByRole("button", { name: "Replace" }));
+
+		await waitFor(() => expect(image()).not.toBe(first));
+		await waitFor(() => expect(image()).toHaveClass("opacity-100"));
+		await expect(image()?.getAttribute("src")).toContain("c2410c");
+
+		const box = banner()?.getBoundingClientRect();
+		const drawn = image()?.getBoundingClientRect();
+
+		await expect(drawn?.width).toBeCloseTo(box?.width ?? 0, 0);
+		await expect(drawn?.height).toBeCloseTo(box?.height ?? 0, 0);
 	},
 };
 

@@ -1,5 +1,6 @@
 import {
 	createEffect,
+	createMemo,
 	createSignal,
 	For,
 	type JSX,
@@ -11,6 +12,7 @@ import { cx } from "../../utils/cx";
 import { getImageTint, tintGradient } from "../../utils/image-tint";
 import { createSlot } from "../../utils/slot";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
+import { sameMediaSource } from "../Media/VideoSource";
 
 export const hasSpaceBanner = (space: {
 	bannerSrc?: string;
@@ -45,6 +47,15 @@ const fadeClass =
 
 export const Banner = (props: BannerProps) => {
 	const children = createSlot(() => props.children);
+
+	const src = createMemo(() => props.src, undefined, {
+		equals: sameMediaSource,
+	});
+
+	const tintSource = createMemo(() => props.tintFrom, undefined, {
+		equals: sameMediaSource,
+	});
+
 	const [tint, setTint] = createSignal<string>();
 
 	const [imageState, setImageState] = createSignal<
@@ -55,32 +66,24 @@ export const Banner = (props: BannerProps) => {
 	let nextLayerId = 0;
 
 	createEffect(
-		on(
-			() => props.tintFrom,
-			(url) => {
-				setTint(undefined);
+		on(tintSource, (url) => {
+			setTint(undefined);
 
-				if (!url) return;
+			if (!url) return;
 
-				let active = true;
+			let active = true;
 
-				onCleanup(() => {
-					active = false;
-				});
+			onCleanup(() => {
+				active = false;
+			});
 
-				void getImageTint(url).then((value) => {
-					if (active) setTint(value);
-				});
-			},
-		),
+			void getImageTint(url).then((value) => {
+				if (active) setTint(value);
+			});
+		}),
 	);
 
-	createEffect(
-		on(
-			() => props.src,
-			() => setImageState("loading"),
-		),
-	);
+	createEffect(on(src, () => setImageState("loading")));
 
 	const background = () => {
 		if (props.color) return props.color;
@@ -111,8 +114,12 @@ export const Banner = (props: BannerProps) => {
 		setLayers((current) => current.filter((layer) => layer.id >= id));
 	};
 
+	const shownSrc = () => {
+		return imageState() === "failed" ? undefined : src();
+	};
+
 	const fill = (): BannerFill => {
-		if (props.src && imageState() !== "failed") return "image";
+		if (src() && imageState() !== "failed") return "image";
 		if (props.color) return "color";
 		if (tint()) return "tint";
 
@@ -140,12 +147,10 @@ export const Banner = (props: BannerProps) => {
 					/>
 				)}
 			</For>
-			<Show
-				when={props.src && imageState() !== "failed" ? props.src : undefined}
-			>
-				{(src) => (
+			<Show when={shownSrc()} keyed>
+				{(current) => (
 					<AnimatedImage
-						src={src()}
+						src={current}
 						alt={props.alt ?? ""}
 						decoding="async"
 						draggable={false}
