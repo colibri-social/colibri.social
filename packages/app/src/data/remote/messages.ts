@@ -2,6 +2,7 @@ import {
 	buildMessageRecord,
 	buildReactionRecord,
 	ColibriError,
+	classifyThrown,
 	colibri,
 	createLogger,
 	nextTid,
@@ -34,6 +35,23 @@ import type { BlobRef, Records } from "./records";
 import type { Transport } from "./transport";
 
 const log = createLogger("remote/messages");
+
+const latestOrNone = async (
+	fetchLatest: () => Promise<string | undefined>,
+): Promise<string | undefined> => {
+	try {
+		return await fetchLatest();
+	} catch (thrown) {
+		const method = "channel.listMessages";
+
+		log.warn("read cursor lookup failed", {
+			method,
+			code: classifyThrown(thrown, { method }).code,
+		});
+
+		return undefined;
+	}
+};
 
 const recordRefOf = (
 	value: unknown,
@@ -726,7 +744,8 @@ export const createMessageWrites = (deps: {
 
 			if (!community || !skey) return;
 
-			const cursor = through ?? index.latest(channel) ?? (await fetchLatest());
+			const cursor =
+				through ?? index.latest(channel) ?? (await latestOrNone(fetchLatest));
 
 			if (!cursor) return;
 

@@ -1169,6 +1169,20 @@ describe("createRemoteSource", () => {
 		expect(record.record.cursors).toHaveLength(2);
 	});
 
+	it("leaves a channel unread when its newest message cannot be looked up", async () => {
+		const { fake, source } = await readSetup();
+
+		fake.on(
+			colibri.channel.listMessages.main.nsid,
+			xrpcError(502, "UpstreamFailure"),
+		);
+
+		await expect(source.markRead(CHANNEL)).resolves.toBeUndefined();
+		await source.flushReadCursors();
+
+		expect(fake.callsTo(colibri.channel.putReadCursors.main.nsid)).toEqual([]);
+	});
+
 	it("pushes a cursor another session moved instead of the older local one", async () => {
 		const { fake, live, source } = await readSetup();
 
