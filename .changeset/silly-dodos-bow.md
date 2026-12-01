@@ -3,4 +3,4 @@
 "@colibri-social/ui": patch
 ---
 
-Channel and thread previews show "Sent a video" with a camera icon for video attachments.
+Channel and thread previews show "Sent a video" with a camera icon for videos, and a GIF icon for GIFs.

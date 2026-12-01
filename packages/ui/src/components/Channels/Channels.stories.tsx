@@ -132,6 +132,14 @@ const Channels = (props: { platform?: "mobile" | "desktop" }) => {
 					preview={{ author: "Robin", text: "Sent a video" }}
 				/>
 				<ChannelRow
+					name="Reactions"
+					platform={props.platform}
+					active={active() === "reactions"}
+					onClick={select("reactions")}
+					attachment="gif"
+					preview={{ author: "Kris", text: "Sent a GIF" }}
+				/>
+				<ChannelRow
 					name="File sharing"
 					platform={props.platform}
 					active={active() === "files"}

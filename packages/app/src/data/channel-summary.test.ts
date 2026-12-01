@@ -132,6 +132,27 @@ describe("channel summary", () => {
 		).toMatchObject({ text: "look", attachment: "image" });
 	});
 
+	it("describes GIF uploads", () => {
+		const gif = { url: "https://x/a.gif", mimeType: "image/gif" };
+
+		expect(
+			summarizeMessage(message({ text: "", attachments: [gif, gif] as never })),
+		).toMatchObject({ text: "Sent 2 GIFs", attachment: "gif" });
+
+		const served = summarizeChannel({
+			channel: "at:space/did:plc:hq/social.colibri.beta.channel.text/c1",
+			rkey: "r1",
+			author: "did:plc:a",
+			text: "",
+			attachmentKind: "gif",
+			attachmentCount: 1,
+			forward: false,
+			createdAt: "2026-10-12T10:00:00.000Z",
+		} as Parameters<typeof summarizeChannel>[0]);
+
+		expect(served).toMatchObject({ text: "Sent a GIF", attachment: "gif" });
+	});
+
 	it("describes video-only messages", () => {
 		const video = { url: "https://x/a.mp4", mimeType: "video/mp4" };
 
@@ -311,7 +332,7 @@ describe("channel summary", () => {
 			rkey: "r1",
 			author: "did:plc:a",
 			text: "Sent a GIF",
-			attachment: "image",
+			attachment: "gif",
 			createdAt: "2026-10-12T10:00:00.000Z",
 		});
 	});
@@ -327,7 +348,7 @@ describe("channel summary", () => {
 			"did:plc:me",
 		);
 
-		expect(summary).toMatchObject({ text: "Sent a GIF", attachment: "image" });
+		expect(summary).toMatchObject({ text: "Sent a GIF", attachment: "gif" });
 		expect(summary.facets).toBeUndefined();
 	});
 
@@ -342,7 +363,7 @@ describe("channel summary", () => {
 			createdAt: "2026-10-12T10:00:00.000Z",
 		} as Parameters<typeof summarizeChannel>[0]);
 
-		expect(summary).toMatchObject({ text: "Sent a GIF", attachment: "image" });
+		expect(summary).toMatchObject({ text: "Sent a GIF", attachment: "gif" });
 		expect(summary.facets).toBeUndefined();
 		expect(summaryParts(summary, emojiFor)).toEqual(["Sent a GIF"]);
 	});

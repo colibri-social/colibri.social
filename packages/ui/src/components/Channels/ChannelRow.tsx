@@ -11,6 +11,7 @@ import { VolumeLoudIcon } from "@solar-icons/solid/bold/volume-loud";
 import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import { For, type JSX, Match, Show, Switch, untrack } from "solid-js";
 import { Dynamic } from "solid-js/web";
+import { GifGlyph } from "../../icons/animated/brand";
 import {
 	HeadphonesSlashIcon,
 	MicrophoneSlashIcon,
@@ -45,7 +46,7 @@ export type ChannelPreview = {
 	blocked?: boolean;
 };
 
-export type ChannelAttachment = "image" | "video" | "file";
+export type ChannelAttachment = "image" | "gif" | "video" | "file";
 
 export type ChannelRowDensity = "default" | "compact";
 
@@ -163,6 +164,7 @@ const RowActionButton = (props: {
 
 export const ATTACHMENT_LABEL: Record<ChannelAttachment, string> = {
 	image: "Image attachment",
+	gif: "GIF attachment",
 	video: "Video attachment",
 	file: "File attachment",
 };
@@ -172,6 +174,9 @@ export const AttachmentKindIcon = (props: { kind: ChannelAttachment }) => {
 		<Switch fallback={<FileIcon />}>
 			<Match when={props.kind === "image"}>
 				<GalleryMinimalisticIcon />
+			</Match>
+			<Match when={props.kind === "gif"}>
+				<GifGlyph />
 			</Match>
 			<Match when={props.kind === "video"}>
 				<VideocameraIcon />

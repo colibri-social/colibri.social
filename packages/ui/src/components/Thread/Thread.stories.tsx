@@ -320,6 +320,13 @@ export const LastMessagePreview: Story = {
 				lastMessage={{ ...robin, text: "Sent a video", attachment: "video" }}
 				onOpen={onOpen}
 			/>
+			<ThreadRow
+				name="Launch day"
+				messageCount={12}
+				age="5h"
+				lastMessage={{ ...kris, text: "Sent a GIF", attachment: "gif" }}
+				onOpen={onOpen}
+			/>
 			<ThreadCard
 				name="Release notes"
 				messageCount={2}

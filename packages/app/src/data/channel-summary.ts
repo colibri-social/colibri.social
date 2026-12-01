@@ -8,7 +8,7 @@ import {
 } from "./adapters/facets";
 import type { Did, Facet, MessageView, ProfileView, SpaceRef } from "./types";
 
-type AttachmentKind = "image" | "video" | "file";
+type AttachmentKind = "image" | "gif" | "video" | "file";
 
 export type ChannelSummary = {
 	channel: SpaceRef;
@@ -25,6 +25,7 @@ const attachmentKind = (
 	mimeType: string | undefined,
 ): AttachmentKind | undefined => {
 	if (mimeType === undefined) return undefined;
+	if (mimeType === "image/gif") return "gif";
 	if (mimeType.startsWith("image/")) return "image";
 	if (mimeType.startsWith("video/")) return "video";
 
@@ -34,7 +35,10 @@ const attachmentKind = (
 const servedAttachmentKind = (
 	kind: string | undefined,
 ): AttachmentKind | undefined => {
-	return kind === "image" || kind === "video" || kind === "file"
+	return kind === "image" ||
+		kind === "gif" ||
+		kind === "video" ||
+		kind === "file"
 		? kind
 		: undefined;
 };
@@ -43,6 +47,8 @@ const fallbackText = (kind: AttachmentKind | undefined, count: number) => {
 	if (kind === "image") {
 		return count > 1 ? `Sent ${count} images` : "Sent an image";
 	}
+
+	if (kind === "gif") return count > 1 ? `Sent ${count} GIFs` : "Sent a GIF";
 
 	if (kind === "video") {
 		return count > 1 ? `Sent ${count} videos` : "Sent a video";
@@ -98,7 +104,7 @@ const summaryOf = (fields: SummaryFields): ChannelSummary => {
 			author: fields.author as Did,
 			...authorProfile,
 			text: "Sent a GIF",
-			attachment: "image",
+			attachment: "gif",
 			createdAt: fields.createdAt,
 		};
 	}
