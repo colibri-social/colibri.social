@@ -2543,6 +2543,21 @@ export const createDataStore = (
 			if (ids.length) void notifications.markRead(ids).catch(() => {});
 		};
 
+		const refreshedForNotification = new Set<string>();
+
+		source.subscribe((event) => {
+			if (event.$type !== "notificationEvent") return;
+
+			const community = event.notification.community;
+			const listed = untrack(loadedCommunities.value);
+
+			if (!listed || refreshedForNotification.has(community)) return;
+			if (listed.some((entry) => entry.did === community)) return;
+
+			refreshedForNotification.add(community);
+			void communities.refresh();
+		});
+
 		source.subscribe((event) => {
 			if (event.$type === "memberJoinEvent") {
 				if (event.member.actor.did === viewer.did) {

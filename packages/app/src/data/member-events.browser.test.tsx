@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isVoiceChannel } from "./ids";
 import { createMockSource, setLatency } from "./mock/source";
-import type { DataSource } from "./source";
+import type { DataSource, LiveEvent } from "./source";
 import { createDataStore } from "./store";
 import type { Did, MemberView } from "./types";
 
@@ -171,6 +171,35 @@ describe("member live events", () => {
 		});
 
 		await until(() => listed() > before);
+	});
+
+	it("refreshes the Space list once for a notification from an unlisted Space", async () => {
+		const { source, listed } = await setup();
+		const before = listed();
+		const moved = "did:plc:movedspace" as Did;
+
+		const notify = (id: string, community: Did) => {
+			source.emit({
+				$type: "notificationEvent",
+				notification: {
+					id,
+					kind: "message",
+					author: { did: "did:plc:someone", handle: "someone.test" },
+					channel: `at:space/${community}/channel/general`,
+					community,
+					indexedAt: new Date().toISOString(),
+				},
+			} as unknown as LiveEvent);
+		};
+
+		notify("first", moved);
+		notify("second", moved);
+		notify("third", HQ);
+
+		await until(() => listed() > before);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		expect(listed()).toBe(before + 1);
 	});
 
 	it("drops the Space when the viewer leaves elsewhere", async () => {
