@@ -1753,7 +1753,6 @@ export const createMockSource = (
 		uploadBlob: (file, options) => whenOnline(() => mockUpload(file, options)),
 		uploadLimit: () => MAX_ATTACHMENT_BYTES,
 		loadProfileSetup: () => withLatency(() => ({ complete: true as const })),
-		defaultCommunity: () => withLatency(() => undefined),
 		putProfile: (input) =>
 			withLatency(() => {
 				const did = world.viewerDid;

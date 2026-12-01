@@ -332,7 +332,7 @@ The AppView reads its configuration from environment variables, parsed in `apps/
 | `CORS_ORIGINS` | unset | Browser origins allowed to call `/xrpc`, comma-separated, or `*` for any. Unset, development allows `http://localhost:4321` and `http://127.0.0.1:4321`, and production allows none. |
 | `SERVICE_AUTH_MAX_LIFETIME_SECONDS` | `300` | Rejects service auth tokens that expire further in the future than this |
 | `APPVIEW_FLAVOR` | `vanilla` | The flavor `describeServer` reports for this build |
-| `DEFAULT_COMMUNITY_DID` | unset | The DID of a Space that `describeServer` reports as `defaultCommunity`. Clients join it after a user creates their profile for the first time. |
+| `DEFAULT_COMMUNITY_DID` | unset | The DID of a Space that every user joins on their first signed-in request to the AppView. A user who leaves stays out. `describeServer` reports it as `defaultCommunity`. |
 
 ### Federation
 

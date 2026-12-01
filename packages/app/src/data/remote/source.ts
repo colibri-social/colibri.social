@@ -1113,18 +1113,6 @@ export const createRemoteSource = async (
 
 			return { complete: false, colibri: colibriSeed, bluesky: blueskySeed };
 		},
-		defaultCommunity: async () => {
-			const described = await transport.query(
-				colibri.server.describeServer.main,
-			);
-
-			const community = (described as { defaultCommunity?: unknown })
-				.defaultCommunity;
-
-			return typeof community === "string" && community.startsWith("did:")
-				? (community as Did)
-				: undefined;
-		},
 		setStatus: async (input) => {
 			const result = await transport.procedure(colibri.actor.setStatus.main, {
 				body: input,

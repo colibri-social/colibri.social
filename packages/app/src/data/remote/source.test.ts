@@ -1823,17 +1823,6 @@ describe("createRemoteSource", () => {
 		});
 	});
 
-	it("reads the default community from the AppView", async () => {
-		const { source } = await setup((fake) =>
-			fake.on(
-				colibri.server.describeServer.main.nsid,
-				json({ did: "did:web:appview.test", defaultCommunity: COMMUNITY }),
-			),
-		);
-
-		await expect(source.defaultCommunity()).resolves.toBe(COMMUNITY);
-	});
-
 	it("sets status through the AppView and keeps voice on the viewer", async () => {
 		const presence = { onlineState: "online", status: { text: "hi" } };
 

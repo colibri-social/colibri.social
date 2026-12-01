@@ -1,4 +1,4 @@
-import { classifyThrown, createLogger } from "@colibri-social/lib";
+import { classifyThrown } from "@colibri-social/lib";
 import {
 	createEffect,
 	createResource,
@@ -20,31 +20,11 @@ import { StartupError } from "../../shell/launch/StartupError";
 import { setOnboardingActive } from "./onboarding-state";
 import { ProfileOnboarding } from "./ProfileOnboarding";
 
-const log = createLogger("profile-gate");
-
 export const profileCompleteKey = (did: string) => {
 	return `colibri:profile-complete:${did}`;
 };
 
 type Incomplete = Extract<ProfileSetup, { complete: false }>;
-
-const joinDefaultCommunity = async (store: DataStore) => {
-	try {
-		const community = await store.source.defaultCommunity();
-
-		if (!community) return;
-
-		await store.access.join(community);
-	} catch (thrown) {
-		const error = classifyThrown(thrown, {
-			method: "social.colibri.beta.community.join",
-		});
-
-		if (error.code === "AlreadyMember") return;
-
-		log.warn("could not join the default community", { code: error.code });
-	}
-};
 
 export const ProfileGate = (props: {
 	store: DataStore;
@@ -81,7 +61,6 @@ export const ProfileGate = (props: {
 	const finish = () => {
 		writeStored(key, "1");
 		setDone(true);
-		void joinDefaultCommunity(props.store);
 	};
 
 	return (

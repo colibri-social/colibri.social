@@ -619,7 +619,6 @@ export type DataSource = AccessSource &
 		uploadLimit: () => number;
 		putProfile: (input: ProfileRecordInput) => Promise<ProfileView>;
 		loadProfileSetup: () => Promise<ProfileSetup>;
-		defaultCommunity: () => Promise<Did | undefined>;
 		setStatus: (input: StatusInput) => Promise<Presence>;
 		setVoice: (voice: VoiceState | undefined) => Promise<Presence>;
 		moderateVoice: (input: VoiceModerationInput) => Promise<void>;
