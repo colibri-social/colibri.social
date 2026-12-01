@@ -36,6 +36,7 @@ use windows::Win32::System::WinRT::Direct3D11::{
 };
 
 use super::audio;
+use super::border;
 use super::encoder::Encoder;
 use crate::native_error::NativeError;
 use crate::screen_capture::{CaptureQuality, FrameSender};
@@ -557,7 +558,7 @@ pub fn start(
     })?;
 
     let _ = session.SetIsCursorCaptureEnabled(true);
-    let _ = session.SetIsBorderRequired(false);
+    border::disable(&session);
 
     let pipeline = Arc::new(Pipeline {
         device,

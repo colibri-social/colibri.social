@@ -9,6 +9,7 @@ use super::{AudioApp, CaptureQuality, CaptureSource, FrameSender, SourceId, Sour
 use crate::native_error::NativeError;
 
 mod audio;
+mod border;
 mod capture;
 mod encoder;
 mod enumerate;
