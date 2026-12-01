@@ -16,6 +16,8 @@ const DEEP_LINK_SCHEMES: [&str; 2] = ["social.colibri", "social.colibri.spaces"]
 const ACTIVATE: &str = "activate";
 const MAIN_WINDOW: &str = "main";
 const PIPEWIRE_CAPTURER: &str = "WebRTCPipeWireCapturer";
+const APPARMOR_USERNS_SYSCTL: &str = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
+const USERNS_CLONE_SYSCTL: &str = "/proc/sys/kernel/unprivileged_userns_clone";
 
 static APP: OnceLock<AppHandle<AppRuntime>> = OnceLock::new();
 static PENDING: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -73,7 +75,10 @@ pub fn bootstrap() -> Launch {
             "capture-thumb".into(),
         ],
         deep_link_schemes: DEEP_LINK_SCHEMES.map(String::from).to_vec(),
-        command_line_args: chromium_switches(wayland_session(|name| std::env::var_os(name))),
+        command_line_args: chromium_switches(
+            wayland_session(|name| std::env::var_os(name)),
+            sandbox_unavailable(),
+        ),
         ..Default::default()
     });
 
@@ -211,7 +216,29 @@ fn wayland_session(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> bool {
         || var("XDG_SESSION_TYPE").is_some_and(|value| value.eq_ignore_ascii_case("wayland"))
 }
 
-fn chromium_switches(wayland_session: bool) -> Vec<(String, Option<String>)> {
+fn sandbox_unavailable() -> bool {
+    let appimage = std::env::var_os("APPDIR").is_some_and(|dir| !dir.is_empty());
+
+    if !appimage || !userns_restricted(|path| std::fs::read_to_string(path).ok()) {
+        return false;
+    }
+
+    if !std::env::args().any(|arg| arg.starts_with("--type=")) {
+        eprintln!(
+            "unprivileged user namespaces are restricted, starting without the Chromium sandbox. Install the .deb package to keep it."
+        );
+    }
+
+    true
+}
+
+fn userns_restricted(read: impl Fn(&str) -> Option<String>) -> bool {
+    let reads = |path: &str, value: &str| read(path).is_some_and(|content| content.trim() == value);
+
+    reads(APPARMOR_USERNS_SYSCTL, "1") || reads(USERNS_CLONE_SYSCTL, "0")
+}
+
+fn chromium_switches(wayland_session: bool, no_sandbox: bool) -> Vec<(String, Option<String>)> {
     let mut switches = vec![
         ("--no-first-run".to_owned(), None),
         ("disable-pinch".to_owned(), None),
@@ -229,6 +256,9 @@ fn chromium_switches(wayland_session: bool) -> Vec<(String, Option<String>)> {
             "enable-features".to_owned(),
             Some(PIPEWIRE_CAPTURER.to_owned()),
         ));
+    }
+    if no_sandbox {
+        switches.push(("--no-sandbox".to_owned(), None));
     }
     if let Ok(port) = std::env::var("COLIBRI_DEVTOOLS") {
         let port = port
@@ -382,13 +412,51 @@ mod tests {
     #[test]
     fn wayland_sessions_enable_the_pipewire_capturer() {
         assert_eq!(
-            enabled_features(&chromium_switches(true)),
+            enabled_features(&chromium_switches(true, false)),
             [PIPEWIRE_CAPTURER]
         );
     }
 
     #[test]
     fn x11_sessions_leave_enable_features_alone() {
-        assert!(enabled_features(&chromium_switches(false)).is_empty());
+        assert!(enabled_features(&chromium_switches(false, false)).is_empty());
+    }
+
+    fn sysctls(
+        pairs: &'static [(&'static str, &'static str)],
+    ) -> impl Fn(&str) -> Option<String> {
+        move |path| {
+            pairs
+                .iter()
+                .find(|(key, _)| *key == path)
+                .map(|(_, value)| format!("{value}\n"))
+        }
+    }
+
+    #[test]
+    fn the_ubuntu_apparmor_knob_restricts_user_namespaces() {
+        assert!(userns_restricted(sysctls(&[(APPARMOR_USERNS_SYSCTL, "1")])));
+        assert!(!userns_restricted(sysctls(&[(APPARMOR_USERNS_SYSCTL, "0")])));
+    }
+
+    #[test]
+    fn the_debian_clone_knob_restricts_user_namespaces() {
+        assert!(userns_restricted(sysctls(&[(USERNS_CLONE_SYSCTL, "0")])));
+        assert!(!userns_restricted(sysctls(&[(USERNS_CLONE_SYSCTL, "1")])));
+    }
+
+    #[test]
+    fn missing_knobs_leave_user_namespaces_unrestricted() {
+        assert!(!userns_restricted(sysctls(&[])));
+    }
+
+    #[test]
+    fn the_sandbox_switch_only_appears_when_requested() {
+        let has_switch = |switches: Vec<(String, Option<String>)>| {
+            switches.iter().any(|(name, _)| name == "--no-sandbox")
+        };
+
+        assert!(has_switch(chromium_switches(false, true)));
+        assert!(!has_switch(chromium_switches(false, false)));
     }
 }

@@ -32,8 +32,11 @@
 					"/usr/lib/colibri-social/resources.pak": "target/release/resources.pak",
 					"/usr/lib/colibri-social/chrome_100_percent.pak": "target/release/chrome_100_percent.pak",
 					"/usr/lib/colibri-social/chrome_200_percent.pak": "target/release/chrome_200_percent.pak",
-					"/usr/lib/colibri-social/locales": "target/release/locales"
-				}
+					"/usr/lib/colibri-social/locales": "target/release/locales",
+					"/usr/share/colibri-social/apparmor-profile": "linux/apparmor-profile"
+				},
+				"postInstallScript": "linux/deb-postinst.sh",
+				"postRemoveScript": "linux/deb-postrm.sh"
 			},
 			"rpm": {
 				"compression": {
