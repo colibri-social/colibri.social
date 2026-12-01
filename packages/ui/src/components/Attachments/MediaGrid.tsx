@@ -2,7 +2,10 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { EyeIcon } from "@solar-icons/solid/bold/eye";
 import { PauseIcon } from "@solar-icons/solid/bold/pause";
 import { PlayIcon } from "@solar-icons/solid/bold/play";
+import { StarIcon } from "@solar-icons/solid/bold/star";
+import { StarIcon as StarOutlineIcon } from "@solar-icons/solid/linear/star";
 import {
+	createContext,
 	createEffect,
 	createMemo,
 	createSignal,
@@ -11,6 +14,7 @@ import {
 	on,
 	onCleanup,
 	Show,
+	useContext,
 } from "solid-js";
 import { AnimatedDownloadIcon } from "../../icons/animated/navigation";
 import { cx } from "../../utils/cx";
@@ -23,6 +27,7 @@ import {
 } from "../../utils/playback";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { UploadProgress } from "../Composer/AttachmentTray";
+import type { Gif } from "../GifPicker/GifPicker";
 import { Video } from "../Media/Video";
 import { VideoPlayer } from "../Media/VideoPlayer";
 import { sameMediaSource, VideoSource } from "../Media/VideoSource";
@@ -45,6 +50,25 @@ export type MediaItem = {
 	previewSrc?: string;
 	downloadHref?: string;
 	progress?: number;
+	gif?: Gif;
+};
+
+export type GifSave = {
+	saved: (gif: Gif) => boolean;
+	onToggle: (gif: Gif, save: boolean) => void;
+};
+
+const GifSaveContext = createContext<GifSave>();
+
+export const GifSaveProvider = (props: {
+	value: GifSave;
+	children: JSX.Element;
+}) => {
+	return (
+		<GifSaveContext.Provider value={props.value}>
+			{props.children}
+		</GifSaveContext.Provider>
+	);
 };
 
 export const MEDIA_GRID_MAX_TILES = 10;
@@ -327,14 +351,20 @@ const LoopingVideo = (props: {
 	);
 };
 
-const downloadButtonClass =
-	"absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-control-sm bg-black/60 text-white opacity-0 outline-none backdrop-blur-sm group-hover/tile:opacity-100 hover:bg-black/75 focus-visible:opacity-100 focus-ring [&>svg]:size-4";
+const tileActionClass =
+	"flex size-7 items-center justify-center rounded-control-sm bg-black/60 text-white outline-none backdrop-blur-sm hover:bg-black/75 focus-visible:opacity-100 focus-ring [&>svg]:size-4";
+
+const downloadButtonClass = cx(
+	tileActionClass,
+	"opacity-0 group-hover/tile:opacity-100",
+);
 
 const isVideoMime = (mimeType: string | undefined) => {
 	return !!mimeType?.startsWith("video/");
 };
 
 export const MediaTile = (props: MediaTileProps) => {
+	const gifSave = useContext(GifSaveContext);
 	const [revealed, setRevealed] = createSignal(false);
 	const [loaded, setLoaded] = createSignal(false);
 	const [started, setStarted] = createSignal(false);
@@ -499,6 +529,41 @@ export const MediaTile = (props: MediaTileProps) => {
 			tileFit() === "contain" ? "object-contain" : "object-cover",
 			loaded() ? "opacity-100" : "opacity-0",
 			hidden() && "scale-110 blur-xl",
+		);
+	};
+
+	const savable = () => {
+		return (
+			!!gifSave &&
+			!!props.item.gif &&
+			!props.loading &&
+			working() &&
+			!hidden() &&
+			!props.overflow
+		);
+	};
+
+	const gifSaved = () => {
+		const gif = props.item.gif;
+
+		return !!gif && !!gifSave?.saved(gif);
+	};
+
+	const toggleGif = (event: MouseEvent) => {
+		const gif = props.item.gif;
+
+		event.stopPropagation();
+
+		if (gif) gifSave?.onToggle(gif, !gifSaved());
+	};
+
+	const downloadable = () => {
+		return (
+			!props.loading &&
+			working() &&
+			!!(props.onDownload || props.item.downloadHref) &&
+			!hidden() &&
+			!props.overflow
 		);
 	};
 
@@ -717,43 +782,59 @@ export const MediaTile = (props: MediaTileProps) => {
 					</Show>
 				</button>
 			</Show>
-			<Show
-				when={
-					!props.loading &&
-					working() &&
-					(props.onDownload || props.item.downloadHref) &&
-					!hidden() &&
-					!props.overflow
-				}
-			>
-				<Show
-					when={props.onDownload}
-					fallback={
-						<a
-							href={props.item.downloadHref}
-							download={props.item.name ?? ""}
-							aria-label={downloadLabel()}
-							data-icon-host=""
-							data-media-download=""
-							class={downloadButtonClass}
-						>
-							<AnimatedDownloadIcon />
-						</a>
-					}
-				>
-					{(download) => (
+			<Show when={savable() || downloadable()}>
+				<div class="absolute top-1.5 right-1.5 flex gap-1">
+					<Show when={savable()}>
 						<button
 							type="button"
-							aria-label={downloadLabel()}
-							data-icon-host=""
-							data-media-download=""
-							class={cx(downloadButtonClass, "cursor-pointer border-0")}
-							onClick={() => download()(props.index)}
+							aria-label={gifSaved() ? "Remove saved GIF" : "Save GIF"}
+							aria-pressed={gifSaved()}
+							data-gif-save=""
+							class={cx(
+								tileActionClass,
+								"cursor-pointer border-0",
+								gifSaved()
+									? "opacity-100"
+									: "opacity-0 group-hover/tile:opacity-100 pointer-coarse:opacity-70",
+							)}
+							onClick={toggleGif}
 						>
-							<AnimatedDownloadIcon />
+							<Show when={gifSaved()} fallback={<StarOutlineIcon />}>
+								<StarIcon class="text-warning" />
+							</Show>
 						</button>
-					)}
-				</Show>
+					</Show>
+					<Show when={downloadable()}>
+						<Show
+							when={props.onDownload}
+							fallback={
+								<a
+									href={props.item.downloadHref}
+									download={props.item.name ?? ""}
+									aria-label={downloadLabel()}
+									data-icon-host=""
+									data-media-download=""
+									class={downloadButtonClass}
+								>
+									<AnimatedDownloadIcon />
+								</a>
+							}
+						>
+							{(download) => (
+								<button
+									type="button"
+									aria-label={downloadLabel()}
+									data-icon-host=""
+									data-media-download=""
+									class={cx(downloadButtonClass, "cursor-pointer border-0")}
+									onClick={() => download()(props.index)}
+								>
+									<AnimatedDownloadIcon />
+								</button>
+							)}
+						</Show>
+					</Show>
+				</div>
 			</Show>
 		</div>
 	);

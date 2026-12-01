@@ -77,6 +77,7 @@ export const splitAttachments = (
 				mimeType: attachment.mimeType,
 				downloadHref: mediaUrl(attachment.url),
 				progress: uploading,
+				...(kind === "gif" ? { gif: gifOfAttachment(attachment) } : {}),
 				...spoiler,
 			});
 
@@ -170,6 +171,17 @@ export const embedHost = (uri: string) => {
 	}
 };
 
+const gifOfAttachment = (attachment: AttachmentView): GifView => {
+	return {
+		id: attachment.url,
+		url: attachment.url,
+		previewUrl: attachment.url,
+		width: attachment.width ?? 0,
+		height: attachment.height ?? 0,
+		title: attachment.name?.replace(/\.gif$/i, ""),
+	};
+};
+
 export const gifOfAttachments = (
 	attachments: readonly AttachmentView[] | undefined,
 ): GifView | undefined => {
@@ -183,14 +195,7 @@ export const gifOfAttachments = (
 		return undefined;
 	}
 
-	return {
-		id: attachment.url,
-		url: attachment.url,
-		previewUrl: attachment.url,
-		width: attachment.width ?? 0,
-		height: attachment.height ?? 0,
-		title: attachment.name?.replace(/\.gif$/i, ""),
-	};
+	return gifOfAttachment(attachment);
 };
 
 const GIF_HOSTS = ["tenor.com", "giphy.com", "klipy.com"];
@@ -224,7 +229,7 @@ const directImageOf = (embed: LinkEmbed) => {
 	return only?.mimeType?.toLowerCase().startsWith("image/") ? only : undefined;
 };
 
-export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
+const inlineMediaBase = (embed: LinkEmbed): MediaItem | undefined => {
 	const url = parseUrl(embed.uri);
 
 	if (!url) return undefined;
@@ -300,7 +305,7 @@ const videoGifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
 };
 
 export const gifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
-	const media = inlineMediaOf(embed);
+	const media = inlineMediaBase(embed);
 
 	if (media?.kind !== "gif") return videoGifOfEmbed(embed);
 
@@ -312,6 +317,16 @@ export const gifOfEmbed = (embed: LinkEmbed): GifView | undefined => {
 		height: media.height ?? 0,
 		title: embed.title,
 	};
+};
+
+export const inlineMediaOf = (embed: LinkEmbed): MediaItem | undefined => {
+	const media = inlineMediaBase(embed);
+
+	if (media?.kind !== "gif") return media;
+
+	const gif = gifOfEmbed(embed);
+
+	return gif ? { ...media, gif } : media;
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -328,7 +343,26 @@ const IMAGE_STYLES: Record<string, LinkEmbedImageStyle> = {
 	player: "large",
 };
 
-const embedMediaItem = (media: EmbedMedia): MediaItem | undefined => {
+const gifOfEmbedMedia = (media: EmbedMedia, owner?: string): GifView => {
+	const url = (owner ?? media.url) as GifView["url"];
+	const videoUrl = media.url as GifView["url"];
+
+	return {
+		id: url,
+		url,
+		previewUrl: (media.previewUrl ?? media.url) as GifView["url"],
+		videoUrl,
+		mimeType: media.mimeType ?? "video/mp4",
+		width: media.width ?? 0,
+		height: media.height ?? 0,
+		title: media.alt,
+	};
+};
+
+const embedMediaItem = (
+	media: EmbedMedia,
+	owner?: string,
+): MediaItem | undefined => {
 	const sized = {
 		width: media.width,
 		height: media.height,
@@ -346,15 +380,22 @@ const embedMediaItem = (media: EmbedMedia): MediaItem | undefined => {
 			mimeType: media.mimeType ?? "video/mp4",
 			poster: media.previewUrl,
 			...sized,
+			...(media.kind === "gifv" ? { gif: gifOfEmbedMedia(media, owner) } : {}),
 		};
 	}
 
 	return undefined;
 };
 
-const mediaItems = (media: readonly EmbedMedia[] | undefined): MediaItem[] => {
-	return (media ?? [])
-		.map(embedMediaItem)
+const mediaItems = (
+	media: readonly EmbedMedia[] | undefined,
+	owner?: string,
+): MediaItem[] => {
+	const list = media ?? [];
+	const single = list.length === 1 ? owner : undefined;
+
+	return list
+		.map((item) => embedMediaItem(item, single))
 		.filter((item): item is MediaItem => item !== undefined);
 };
 
@@ -383,7 +424,7 @@ const playerMedia = (embed: LinkEmbed): MediaItem[] => {
 };
 
 export const linkEmbedMedia = (embed: LinkEmbed): MediaItem[] => {
-	const gallery = mediaItems(embed.media);
+	const gallery = mediaItems(embed.media, embed.uri);
 
 	return gallery.length > 0 ? gallery : playerMedia(embed);
 };
@@ -480,13 +521,13 @@ export const toSocialPostProps = (
 		sensitive: post.sensitive,
 		contentWarning: post.contentWarning,
 		stats: post.stats,
-		media: mediaItems(embed.media),
+		media: mediaItems(embed.media, embed.uri),
 		quote: quote
 			? {
 					url: quote.uri,
 					author: postAuthor(quote.author),
 					body: richBlocks(quote.body),
-					media: mediaItems(quote.media),
+					media: mediaItems(quote.media, quote.uri),
 					time: quote.publishedAt
 						? formatAge(quote.publishedAt, options.now)
 						: undefined,

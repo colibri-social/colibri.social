@@ -761,6 +761,20 @@ describe("gif attachments", () => {
 		});
 	});
 
+	it("gives every GIF in an album its own identity", () => {
+		const { media } = splitAttachments([
+			{ url: "https://media.test/a.gif", mimeType: "image/gif" },
+			{ url: "https://media.test/b.png", mimeType: "image/png" },
+			{ url: "https://media.test/c.gif", mimeType: "image/gif" },
+		] as AttachmentView[]);
+
+		expect(media.map((item) => item.gif?.url)).toEqual([
+			"https://media.test/a.gif",
+			undefined,
+			"https://media.test/c.gif",
+		]);
+	});
+
 	it("skips other media and albums", () => {
 		const gif = {
 			url: "https://media.test/a.gif",
@@ -823,6 +837,17 @@ describe("gif embeds", () => {
 			height: 270,
 			title: "someone on X",
 		});
+	});
+
+	it("saves a lone video GIF in a link preview under the link", () => {
+		const [media] =
+			toLinkEmbedProps({
+				uri: "https://x.com/someone/status/1",
+				media: [{ kind: "gifv", url: "https://appview.test/video/cat.mp4" }],
+			} as LinkEmbed).media ?? [];
+
+		expect(media?.gif?.url).toBe("https://x.com/someone/status/1");
+		expect(media?.gif?.videoUrl).toBe("https://appview.test/video/cat.mp4");
 	});
 
 	it("skips embeds with several or non-GIF videos", () => {
@@ -890,7 +915,26 @@ describe("inline media embeds", () => {
 			width: 438,
 			height: 498,
 			alt: "Touhou Fumo GIF",
+			gif: {
+				id: "https://tenor.com/view/touhou-fumo-plushie-plush-hello-gif-21004226",
+				url: "https://tenor.com/view/touhou-fumo-plushie-plush-hello-gif-21004226",
+				previewUrl: proxied,
+				width: 438,
+				height: 498,
+				title: "Touhou Fumo GIF",
+			},
 		});
+	});
+
+	it("leaves still images without a GIF to save", () => {
+		expect(
+			inlineMediaOf(
+				embed({
+					uri: "https://media.test/cat.png",
+					image: { url: "https://media.test/cat.png" },
+				}),
+			)?.gif,
+		).toBeUndefined();
 	});
 
 	it("shows direct image and video links as media", () => {
@@ -1701,6 +1745,15 @@ describe("rich link embeds", () => {
 				mimeType: "video/mp4",
 				width: 4,
 				height: 3,
+				gif: {
+					id: "https://appview.test/g.mp4",
+					url: "https://appview.test/g.mp4",
+					previewUrl: "https://appview.test/g.mp4",
+					videoUrl: "https://appview.test/g.mp4",
+					mimeType: "video/mp4",
+					width: 4,
+					height: 3,
+				},
 			},
 		]);
 

@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectFocusRingVisible } from "../../foundations/focus-ring-test";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import { paintImage } from "../Banner/story-images";
+import type { Gif } from "../GifPicker/GifPicker";
 import { createStoryClip, type StoryClip } from "../Media/story-clip";
 import { MessageRow } from "../Message/MessageRow";
 import {
@@ -21,6 +22,7 @@ import { ForwardedMessage } from "./ForwardedMessage";
 import { HiddenMessage } from "./HiddenMessage";
 import { LinkEmbed, LinkEmbedSkeleton } from "./LinkEmbed";
 import {
+	GifSaveProvider,
 	MediaGrid,
 	MediaGridSkeleton,
 	type MediaItem,
@@ -1577,6 +1579,83 @@ export const LinkEmbedImageOpens: Story = {
 		await expect(
 			canvas.getByRole("link", { name: /Protocol overview/ }),
 		).toHaveAttribute("href", "https://atproto.com/guides/overview");
+	},
+};
+
+const storyGif = (url: string): Gif => {
+	return { id: url, url, previewUrl: url, width: 480, height: 270 };
+};
+
+export const GifSaving: Story = {
+	render: () => {
+		const [saved, setSaved] = createSignal<string[]>([]);
+		const [opened, setOpened] = createSignal(0);
+		const cat = storyGif("https://tenor.com/view/cat-gif-1");
+		const dog = storyGif("https://tenor.com/view/dog-gif-2");
+
+		return (
+			<GifSaveProvider
+				value={{
+					saved: (gif) => saved().includes(gif.url),
+					onToggle: (gif, save) =>
+						setSaved((list) =>
+							save ? [...list, gif.url] : list.filter((url) => url !== gif.url),
+						),
+				}}
+			>
+				<Screen desktop>
+					<Message
+						text="Pick one"
+						attachments={
+							<MediaGrid
+								items={[
+									fixtureImage(0, 480, 270, { kind: "gif", gif: cat }),
+									fixtureImage(1, 480, 270),
+									fixtureImage(2, 480, 270, {
+										kind: "gif",
+										gif: dog,
+										spoiler: true,
+									}),
+								]}
+								onOpen={() => setOpened((count) => count + 1)}
+							/>
+						}
+					/>
+					<span data-opened={opened()} />
+				</Screen>
+			</GifSaveProvider>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const tiles = canvasElement.querySelectorAll("[data-media-tile]");
+
+		await expect(tiles).toHaveLength(3);
+		await expect(tiles[1]?.querySelector("[data-gif-save]")).toBeNull();
+		await expect(tiles[2]?.querySelector("[data-gif-save]")).toBeNull();
+
+		const star = within(tiles[0] as HTMLElement).getByRole("button", {
+			name: "Save GIF",
+		});
+
+		await expect(star).toHaveAttribute("aria-pressed", "false");
+		await userEvent.click(star);
+
+		await expect(
+			canvas.getByRole("button", { name: "Remove saved GIF" }),
+		).toHaveAttribute("aria-pressed", "true");
+
+		await expect(
+			canvasElement.querySelector("[data-opened]")?.getAttribute("data-opened"),
+		).toBe("0");
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Remove saved GIF" }),
+		);
+
+		await expect(
+			within(tiles[0] as HTMLElement).getByRole("button", { name: "Save GIF" }),
+		).toHaveAttribute("aria-pressed", "false");
 	},
 };
 

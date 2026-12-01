@@ -2,6 +2,8 @@ import {
 	ChipButton,
 	type CustomEmoji,
 	type EmojiPack,
+	type GifSave,
+	GifSaveProvider,
 	NameColorProvider,
 	type RichEditorSources,
 	type RichText,
@@ -157,9 +159,23 @@ const ChatContext = createContext<ChatContextValue>();
 export const ChatContextProvider = (
 	props: ParentProps<{ value: ChatContextValue }>,
 ) => {
+	const { gifSaved, onToggleGif } = props.value;
+
+	const gifSave: GifSave | undefined =
+		gifSaved && onToggleGif
+			? {
+					saved: (gif) => gifSaved(gif as GifView),
+					onToggle: (gif, save) => onToggleGif(gif as GifView, save),
+				}
+			: undefined;
+
 	return (
 		<ChatContext.Provider value={props.value}>
-			{props.children}
+			{gifSave ? (
+				<GifSaveProvider value={gifSave}>{props.children}</GifSaveProvider>
+			) : (
+				props.children
+			)}
 			{props.value.overlays?.()}
 		</ChatContext.Provider>
 	);
