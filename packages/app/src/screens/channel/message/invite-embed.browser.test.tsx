@@ -234,6 +234,19 @@ it("shows Open Space when the viewer is already in the Space", async () => {
 	);
 });
 
+it("follows the live member count of a Space the viewer is in", async () => {
+	const { root, setCommunities } = mount(
+		{ resolveInvitation: async () => preview() },
+		() => (
+			<InviteEmbed url="https://colibri.social/invite/count-1" code="count-1" />
+		),
+	);
+
+	await until(() => !!root.textContent?.includes("12 members"));
+	setCommunities([community({ memberCount: 13 })]);
+	await until(() => !!root.textContent?.includes("13 members"));
+});
+
 it("renders invite links in message attachments", async () => {
 	const { root } = mount({ resolveInvitation: async () => preview() }, () => (
 		<MessageAttachments

@@ -149,13 +149,14 @@ export const InviteEmbed = (props: {
 		return current?.kind === "ready" ? current.preview : undefined;
 	};
 
+	const joined = (community: CommunityView) => {
+		return data.communities
+			.value()
+			?.find((entry) => entry.did === community.did);
+	};
+
 	const isMember = (community: CommunityView) => {
-		return (
-			community.viewer.isMember ||
-			(data.communities.value() ?? []).some(
-				(entry) => entry.did === community.did,
-			)
-		);
+		return community.viewer.isMember || !!joined(community);
 	};
 
 	const viewer = (): DiscoveryViewerState => {
@@ -196,7 +197,7 @@ export const InviteEmbed = (props: {
 			iconSrc: community.picture,
 			bannerSrc: community.banner,
 			description: community.description,
-			memberCount: community.memberCount ?? 0,
+			memberCount: (joined(community) ?? community).memberCount ?? 0,
 			joinMode: community.requiresApprovalToJoin ? "approval" : "open",
 			viewer: viewer(),
 		};
