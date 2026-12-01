@@ -13,6 +13,7 @@ export type SpaceProfileHeaderProps = {
 	memberCount: number;
 	memberLabel?: string;
 	ownerHandle?: string;
+	onOwnerClick?: (anchor: HTMLElement) => void;
 	description?: string;
 	actions?: JSX.Element;
 	children?: JSX.Element;
@@ -23,6 +24,14 @@ export type SpaceProfileHeaderProps = {
 export const SpaceProfileHeader = (props: SpaceProfileHeaderProps) => {
 	const actions = createSlot(() => props.actions);
 	const children = createSlot(() => props.children);
+
+	const ownerClick = () => {
+		const open = props.onOwnerClick;
+
+		if (!open) return undefined;
+
+		return (event: MouseEvent) => open(event.currentTarget as HTMLElement);
+	};
 
 	return (
 		<div
@@ -62,7 +71,9 @@ export const SpaceProfileHeader = (props: SpaceProfileHeaderProps) => {
 							label={props.memberLabel}
 						/>
 						<Show when={props.ownerHandle}>
-							{(handle) => <OwnerChip handle={handle()} />}
+							{(handle) => (
+								<OwnerChip handle={handle()} onClick={ownerClick()} />
+							)}
 						</Show>
 					</div>
 					<Show when={props.description}>

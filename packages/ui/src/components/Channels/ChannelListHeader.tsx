@@ -36,6 +36,7 @@ export type ChannelListHeaderProps = {
 	memberCount: number;
 	memberLabel?: string;
 	ownerHandle?: string;
+	onOwnerClick?: (anchor: HTMLElement) => void;
 	onOpenSpace?: () => void;
 	openLabel?: string;
 	menu?: SpaceMenuActions;
@@ -367,12 +368,22 @@ export const ChannelListHeader = (props: ChannelListHeaderProps) => {
 		return props.platform === "desktop";
 	};
 
+	const ownerClick = () => {
+		const open = props.onOwnerClick;
+
+		if (!open) return undefined;
+
+		return (event: MouseEvent) => open(event.currentTarget as HTMLElement);
+	};
+
 	const chips = () => {
 		return (
 			<div data-space-chips="" class="flex min-w-0 flex-wrap gap-1">
 				<MemberCountChip count={props.memberCount} label={props.memberLabel} />
 				<Show when={props.ownerHandle}>
-					{(handle) => <OwnerChip handle={handle()} short />}
+					{(handle) => (
+						<OwnerChip handle={handle()} short onClick={ownerClick()} />
+					)}
 				</Show>
 			</div>
 		);
@@ -441,6 +452,9 @@ export const ChannelListHeader = (props: ChannelListHeaderProps) => {
 							},
 							get ownerHandle() {
 								return props.ownerHandle;
+							},
+							get onOwnerClick() {
+								return props.onOwnerClick;
 							},
 							get description() {
 								return props.description;

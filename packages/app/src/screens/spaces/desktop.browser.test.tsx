@@ -457,6 +457,44 @@ it("shows the member count and owner chips in the desktop header", async () => {
 	}
 });
 
+it("opens the owner's profile from the owner chip", async () => {
+	const store = await mount(`/app/c/${HQ}/${TEXT}/general`);
+	const community = store.spaceByKey(HQ);
+
+	if (!community) throw new Error("no HQ");
+
+	const space = store.space(community);
+
+	await expect
+		.poll(() => space.members.value()?.length ?? 0)
+		.toBeGreaterThan(0);
+
+	const ownerRole = space.roles.value()?.find((role) => role.protected);
+
+	const owner = space.members
+		.value()
+		?.find((member) => member.roles.includes(ownerRole?.rkey ?? ""));
+
+	if (!owner) throw new Error("no owner");
+
+	await expect
+		.poll(() => document.querySelector("[data-owner-chip-button]"))
+		.not.toBeNull();
+
+	await userEvent.click(
+		document.querySelector("[data-owner-chip-button]") as HTMLElement,
+	);
+
+	await expect
+		.poll(
+			() =>
+				document
+					.querySelector("[data-profile-popover] [data-profile-handle]")
+					?.textContent?.trim() ?? "",
+		)
+		.toBe(`@${owner.actor.handle}`);
+});
+
 it("opens the voice chat in the right pane from the voice channel menu", async () => {
 	await mount(`/app/c/${HQ}/${TEXT}/general`);
 	await expect.poll(() => channelButton("Lounge")).toBeTruthy();

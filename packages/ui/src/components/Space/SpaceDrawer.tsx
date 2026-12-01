@@ -29,6 +29,7 @@ export type SpaceDrawerProps = SpaceContextMenuActions & {
 	memberCount: number;
 	memberLabel?: string;
 	ownerHandle?: string;
+	onOwnerClick?: (anchor: HTMLElement) => void;
 	description?: string;
 	developer?: DeveloperModeCardProps;
 	notice?: (close: () => void) => JSX.Element;
@@ -39,6 +40,17 @@ export const SpaceDrawer = (props: SpaceDrawerProps) => {
 		return () => {
 			props.onOpenChange(false);
 			action?.();
+		};
+	};
+
+	const ownerClick = () => {
+		const open = props.onOwnerClick;
+
+		if (!open) return undefined;
+
+		return (anchor: HTMLElement) => {
+			props.onOpenChange(false);
+			open(anchor);
 		};
 	};
 
@@ -92,6 +104,7 @@ export const SpaceDrawer = (props: SpaceDrawerProps) => {
 						memberCount={props.memberCount}
 						memberLabel={props.memberLabel}
 						ownerHandle={props.ownerHandle}
+						onOwnerClick={ownerClick()}
 						description={props.description}
 					/>
 				}

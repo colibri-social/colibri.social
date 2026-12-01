@@ -44,6 +44,7 @@ import {
 	VoiceChannelRowSkeleton,
 } from "./ChannelSkeletons";
 import type { ChannelLayout } from "./channel-layout";
+import { createOwnerProfile } from "./owner-profile-fixture";
 
 const meta = {
 	title: "Navigation/Channel list",
@@ -1096,6 +1097,7 @@ export const CompactList: Story = {
 const SpaceDrawerDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [muted, setMuted] = createSignal(false);
+	const owner = createOwnerProfile();
 
 	return (
 		<div class="min-h-dvh bg-background">
@@ -1104,6 +1106,7 @@ const SpaceDrawerDemo = () => {
 				iconSrc={storyImages.violetIcon()}
 				memberCount={99}
 				ownerHandle="lou.gg"
+				onOwnerClick={owner.open}
 				description="A cozy corner for people who build things on the AT Protocol."
 				developer={{
 					copyLabel: "Copy DID",
@@ -1138,6 +1141,7 @@ const SpaceDrawerDemo = () => {
 				iconSrc={storyImages.violetIcon()}
 				memberCount={99}
 				ownerHandle="lou.gg"
+				onOwnerClick={owner.open}
 				description="A cozy corner for people who build things on the AT Protocol."
 				onInvite={() => {}}
 				onOpenNotificationSettings={() => {}}
@@ -1156,6 +1160,7 @@ const SpaceDrawerDemo = () => {
 					explorerHref: "https://pdsls.dev/at://did:plc:colibrisocialflock",
 				}}
 			/>
+			{owner.view()}
 		</div>
 	);
 };
@@ -2160,12 +2165,49 @@ export const CategoryRightClick: Story = {
 	},
 };
 
+const OwnerChipDemo = () => {
+	const owner = createOwnerProfile();
+
+	return (
+		<div class="w-72 bg-card text-foreground">
+			<ChannelListHeader
+				platform="desktop"
+				name="Colibri Social Flock"
+				iconSrc={storyImages.violetIcon()}
+				memberCount={99}
+				ownerHandle="lou.gg"
+				onOwnerClick={owner.open}
+			/>
+			{owner.view()}
+		</div>
+	);
+};
+
+export const OwnerChipOpensProfile: Story = {
+	name: "Owner chip opens the owner's profile",
+	parameters: desktop,
+	render: () => <OwnerChipDemo />,
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Owner @lou.gg" }),
+		);
+
+		const dialog = await screen.findByRole("dialog");
+
+		await waitFor(
+			() => expect(within(dialog).getByText("@lou.gg")).toBeVisible(),
+			{ timeout: 3000 },
+		);
+	},
+};
+
 const LONG_OWNER = "bartholomew.the.heron.watcher.bsky.social";
 
-export const HeaderChips: Story = {
-	name: "Header member and owner chips",
-	parameters: desktop,
-	render: () => (
+const HeaderChipsDemo = () => {
+	const lou = createOwnerProfile();
+	const heron = createOwnerProfile(LONG_OWNER);
+
+	return (
 		<div class="flex gap-6 bg-background text-foreground">
 			<div data-header-frame="long" class="w-72 bg-card">
 				<ChannelListHeader
@@ -2174,6 +2216,7 @@ export const HeaderChips: Story = {
 					iconSrc={storyImages.violetIcon()}
 					memberCount={1240}
 					ownerHandle={LONG_OWNER}
+					onOwnerClick={heron.open}
 				/>
 			</div>
 			<div data-header-frame="short" class="w-72 bg-card">
@@ -2183,6 +2226,7 @@ export const HeaderChips: Story = {
 					iconSrc={storyImages.violetIcon()}
 					memberCount={99}
 					ownerHandle="lou.gg"
+					onOwnerClick={lou.open}
 				/>
 			</div>
 			<div data-header-frame="mobile" class="w-[338px] bg-card">
@@ -2192,10 +2236,19 @@ export const HeaderChips: Story = {
 					iconSrc={storyImages.violetIcon()}
 					memberCount={1240}
 					ownerHandle={LONG_OWNER}
+					onOwnerClick={heron.open}
 				/>
 			</div>
+			{lou.view()}
+			{heron.view()}
 		</div>
-	),
+	);
+};
+
+export const HeaderChips: Story = {
+	name: "Header member and owner chips",
+	parameters: desktop,
+	render: () => <HeaderChipsDemo />,
 	play: async ({ canvasElement }) => {
 		const chipsIn = (frame: string) => {
 			const root = canvasElement.querySelector(

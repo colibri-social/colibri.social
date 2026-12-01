@@ -387,15 +387,27 @@ export const spaces = defineContract({
 			profileSheet.open(did, current ? spaceKey(current) : undefined);
 		};
 
-		const ownerHandle = () => {
-			const current = space();
+		const ownerOf = (target: CommunityView | undefined) => {
+			const current = target ? data.space(target) : undefined;
 			const ownerRole = current?.roles.value()?.find((role) => role.protected);
 
 			if (!current || !ownerRole) return undefined;
 
 			return current.members
 				.value()
-				?.find((member) => member.roles.includes(ownerRole.rkey))?.actor.handle;
+				?.find((member) => member.roles.includes(ownerRole.rkey))?.actor;
+		};
+
+		const ownerHandle = (target = community()) => {
+			return ownerOf(target)?.handle;
+		};
+
+		const openOwner = (target: CommunityView, anchor: HTMLElement) => {
+			const owner = ownerOf(target);
+
+			if (!owner) return;
+
+			profileSheet.open(owner.did, spaceKey(target), { element: anchor });
 		};
 
 		const authorName = (
@@ -851,6 +863,7 @@ export const spaces = defineContract({
 			platform,
 			authorName,
 			ownerHandle,
+			openOwner,
 			missing,
 			unavailableSpace,
 			empty: () => hasNoSpaces(data),
@@ -1071,6 +1084,8 @@ export const spaces = defineContract({
 								{...m.spaceMenu(community())}
 								open={m.spaceDrawerOpen()}
 								onOpenChange={m.setSpaceDrawerOpen}
+								ownerHandle={m.ownerHandle(community())}
+								onOwnerClick={(anchor) => m.openOwner(community(), anchor)}
 								name={community().name}
 								iconSrc={community().picture}
 								bannerSrc={community().banner}
@@ -1090,6 +1105,7 @@ export const spaces = defineContract({
 					<ChannelListHeader
 						platform={props.platform ?? "mobile"}
 						ownerHandle={m.ownerHandle()}
+						onOwnerClick={(anchor) => m.openOwner(community(), anchor)}
 						name={community().name}
 						iconSrc={community().picture}
 						bannerSrc={community().banner}
