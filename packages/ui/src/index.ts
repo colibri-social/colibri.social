@@ -43,6 +43,7 @@ export * from "./components/ContextMenu/CategoryMenu";
 export * from "./components/ContextMenu/ChannelMenu";
 export * from "./components/ContextMenu/InboxMenu";
 export * from "./components/ContextMenu/InviteMenu";
+export * from "./components/ContextMenu/LegacyMenu";
 export * from "./components/ContextMenu/MemberMenu";
 export * from "./components/ContextMenu/Menu";
 export * from "./components/ContextMenu/MessageMenu";

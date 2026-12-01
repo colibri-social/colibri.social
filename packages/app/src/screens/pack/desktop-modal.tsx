@@ -3,7 +3,7 @@ import PackScreen from "./pack.screen";
 
 export default function PackModal(props: ModalAreaProps) {
 	const target = () => {
-		const layer = props.layers[0];
+		const layer = props.layers.at(-1);
 
 		return layer?.kind === "pack"
 			? { did: layer.did, rkey: layer.rkey }

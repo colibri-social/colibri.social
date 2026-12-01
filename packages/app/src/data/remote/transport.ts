@@ -40,8 +40,20 @@ export type CallInit = {
 const RETRY_ATTEMPTS = 3;
 const RETRY_BASE_MS = 400;
 
+export const RETRY_AFTER_CAP_MS = 2_000;
+
 const sleep = (ms: number) => {
 	return new Promise<void>((resolve) => setTimeout(resolve, ms));
+};
+
+const retryDelay = (failure: ColibriError, attempt: number) => {
+	const backoff = RETRY_BASE_MS * 2 ** (attempt - 1);
+
+	return Math.max(backoff, failure.retryAfterMs ?? 0);
+};
+
+const waitsTooLong = (failure: ColibriError) => {
+	return (failure.retryAfterMs ?? 0) > RETRY_AFTER_CAP_MS;
 };
 
 export const encodeParams = (params: Params | undefined) => {
@@ -138,10 +150,9 @@ export const createTransport = (input: {
 				}
 
 				if (!failure.retryable || isOffline() || init.signal?.aborted) break;
+				if (waitsTooLong(failure)) break;
 
-				if (attempt < attempts) {
-					await sleep(RETRY_BASE_MS * 2 ** (attempt - 1));
-				}
+				if (attempt < attempts) await sleep(retryDelay(failure, attempt));
 			}
 		} finally {
 			upload?.release();

@@ -93,6 +93,7 @@ import { createInviteDrawer } from "../admin/invites/invite-drawer";
 import { createLeaveSpace } from "../admin/overview/leave-space";
 import { pendingJoinRequests, SPACE_PERMISSIONS } from "../admin/space-admin";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
+import { LegacyRailItem } from "../legacy-space/legacy-rail-item";
 import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
 import { createThreadMenu } from "../threads/thread-menu";
@@ -1013,10 +1014,9 @@ export const spaces = defineContract({
 					</For>
 					<For each={m.legacyCommunities()}>
 						{(legacy) => (
-							<SpaceRailItem
-								name={legacy.name}
-								iconSrc={legacy.picture}
-								locked={legacy.state === "migrating" ? "moving" : "waiting"}
+							<LegacyRailItem
+								legacy={legacy}
+								desktop={desktop()}
 								onSelect={() => m.openLegacy(legacy.did)}
 							/>
 						)}

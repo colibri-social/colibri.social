@@ -216,6 +216,21 @@ const StepList = (props: { progress?: LegacySpaceProgress }) => {
 	);
 };
 
+const RemoveButton = (props: { busy?: boolean; onDismiss?: () => void }) => {
+	return (
+		<Show when={props.onDismiss}>
+			<Button
+				block
+				variant="destructive-subtle"
+				disabled={props.busy}
+				onClick={() => props.onDismiss?.()}
+			>
+				Remove from sidebar
+			</Button>
+		</Show>
+	);
+};
+
 export const LegacySpace = (props: LegacySpaceProps) => {
 	const title = () => {
 		return props.showTitle === false
@@ -271,11 +286,19 @@ export const LegacySpace = (props: LegacySpaceProps) => {
 							</>
 						}
 					/>
-					<Show when={props.onClose}>
-						<Button block variant="secondary" onClick={() => props.onClose?.()}>
-							Close
-						</Button>
-					</Show>
+					<div class="flex w-full flex-col gap-2">
+						<Show when={props.onClose}>
+							<Button
+								block
+								variant="secondary"
+								disabled={props.busy}
+								onClick={() => props.onClose?.()}
+							>
+								Close
+							</Button>
+						</Show>
+						<RemoveButton busy={props.busy} onDismiss={props.onDismiss} />
+					</div>
 				</Match>
 				<Match when={props.variant === "migratable"}>
 					<Heading
@@ -297,6 +320,7 @@ export const LegacySpace = (props: LegacySpaceProps) => {
 								Not now
 							</Button>
 						</Show>
+						<RemoveButton busy={props.busy} onDismiss={props.onDismiss} />
 					</div>
 				</Match>
 				<Match when={props.variant === "review"}>
@@ -387,6 +411,7 @@ export const LegacySpace = (props: LegacySpaceProps) => {
 								Close
 							</Button>
 						</Show>
+						<RemoveButton busy={props.busy} onDismiss={props.onDismiss} />
 					</div>
 				</Match>
 				<Match when={props.variant === "blocked"}>

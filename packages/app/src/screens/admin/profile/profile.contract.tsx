@@ -273,16 +273,16 @@ export const spaceProfile = defineContract({
 			picture,
 			banner,
 			pickPicture: (file: File) => {
-				picture.set(file);
 				setPictureFile(file);
+				picture.set(file);
 			},
 			removePicture: () => {
 				picture.clear();
 				setPictureFile(null);
 			},
 			pickBanner: (file: File) => {
-				banner.set(file);
 				setBannerFile(file);
+				banner.set(file);
 			},
 			removeBanner: () => {
 				banner.clear();

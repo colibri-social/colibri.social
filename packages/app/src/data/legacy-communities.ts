@@ -22,6 +22,15 @@ export const isLegacyMigrating = (community: LegacyCommunityView) => {
 	return community.state === "migrating";
 };
 
+export const visibleLegacyCommunities = (
+	list: readonly LegacyCommunityView[],
+	dismissed: readonly string[],
+) => {
+	const hidden = new Set(dismissed);
+
+	return list.filter((entry) => !hidden.has(entry.did));
+};
+
 export const createLegacyCommunities = (input: {
 	source: DataSource;
 	onMigrated: (community: Did) => Promise<void>;
@@ -143,11 +152,7 @@ export const createLegacyCommunities = (input: {
 		};
 
 		const visible = createMemo(() => {
-			const hidden = new Set(dismissed());
-
-			return (list() ?? []).filter(
-				(entry) => !(isLegacyBlocked(entry) && hidden.has(entry.did)),
-			);
+			return visibleLegacyCommunities(list() ?? [], dismissed());
 		});
 
 		const byDid = (did: string) => {

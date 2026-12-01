@@ -1,10 +1,16 @@
-import { classifyThrown, createLogger } from "@colibri-social/lib";
+import {
+	ColibriError,
+	classifyThrown,
+	createLogger,
+} from "@colibri-social/lib";
 import type { EmojiPackCardOwner, EmojiPackCardPack } from "@colibri-social/ui";
 import {
 	type Accessor,
+	batch,
 	createEffect,
 	createMemo,
 	createSignal,
+	on,
 	onCleanup,
 	untrack,
 } from "solid-js";
@@ -16,6 +22,10 @@ import { type PackTarget, type SharedPack, sharedPackIn } from "./shared-pack";
 const log = createLogger("pack-preview");
 
 const FALLBACK_OWNER_NAME = "Someone on Colibri";
+
+const OWNER_METHOD = "actor.getProfile";
+
+export const PACK_OWNER_TIMEOUT_MS = 8_000;
 
 export type PackPreviewState = "loading" | "failed" | "missing" | "ready";
 
@@ -49,6 +59,21 @@ const ownerFromProfile = (profile: ProfileView): EmojiPackCardOwner => {
 	};
 };
 
+const fallbackOwner = (did: Did): EmojiPackCardOwner => {
+	return { did, name: FALLBACK_OWNER_NAME, handle: "" };
+};
+
+const withinTimeout = (request: Promise<EmojiPackCardOwner>) => {
+	return new Promise<EmojiPackCardOwner>((resolve, reject) => {
+		const timer = setTimeout(
+			() => reject(new ColibriError({ code: "Timeout", method: OWNER_METHOD })),
+			PACK_OWNER_TIMEOUT_MS,
+		);
+
+		request.then(resolve, reject).finally(() => clearTimeout(timer));
+	});
+};
+
 const fetchOwner = async (
 	data: DataStore,
 	did: Did,
@@ -67,10 +92,10 @@ const fetchOwner = async (
 			};
 		} catch {
 			log.warn("loading a pack owner failed", {
-				code: classifyThrown(error, { method: "actor.getProfile" }).code,
+				code: classifyThrown(error, { method: OWNER_METHOD }).code,
 			});
 
-			return { did, name: FALLBACK_OWNER_NAME, handle: "" };
+			return fallbackOwner(did);
 		}
 	}
 };
@@ -87,12 +112,29 @@ const loadOwner = (data: DataStore, did: Did) => {
 
 	if (cached) return cached;
 
-	const request = fetchOwner(data, did).then((owner) => {
-		if (owner.handle) settledFor(data).set(did, owner);
-		else owners.get(data)?.delete(did);
+	const forget = () => {
+		if (owners.get(data)?.get(did) === request) owners.get(data)?.delete(did);
+	};
 
-		return owner;
-	});
+	const request: Promise<EmojiPackCardOwner> = withinTimeout(
+		fetchOwner(data, did),
+	).then(
+		(owner) => {
+			if (owner.handle) settledFor(data).set(did, owner);
+			else forget();
+
+			return owner;
+		},
+		(error: unknown) => {
+			forget();
+
+			log.warn("loading a pack owner failed", {
+				code: classifyThrown(error, { method: OWNER_METHOD }).code,
+			});
+
+			return fallbackOwner(did);
+		},
+	);
 
 	cache.set(did, request);
 
@@ -161,6 +203,10 @@ export const knownOwner = (
 		: undefined;
 };
 
+const samePack = (a: PackTarget | undefined, b: PackTarget) => {
+	return !!a && a.did === b.did && a.rkey === b.rkey;
+};
+
 const packFollows = (data: DataStore) => {
 	return {
 		isFollowed: (shared: SharedPack) => !!data.emoji.followOf(shared.pack.id),
@@ -186,6 +232,41 @@ export const usePackPreview = (target: Accessor<PackTarget | undefined>) => {
 
 		return current ? sharedPackIn(catalog()?.value(), current) : undefined;
 	});
+
+	const [confirmedMissing, setConfirmedMissing] = createSignal<PackTarget>();
+
+	const unconfirmedMiss = () => {
+		const current = target();
+		const entry = catalog();
+
+		return (
+			!!current &&
+			!!entry &&
+			!shared() &&
+			!entry.loading() &&
+			!entry.error() &&
+			!samePack(confirmedMissing(), current)
+		);
+	};
+
+	createEffect(
+		on(target, (current) => {
+			if (!current) return;
+
+			const openedAt = Date.now();
+
+			createEffect(() => {
+				if (!unconfirmedMiss()) return;
+
+				untrack(() => {
+					batch(() => {
+						data.emoji.revalidateCatalog(current.did, openedAt);
+						setConfirmedMissing(current);
+					});
+				});
+			});
+		}),
+	);
 
 	const fetchedOwner = createFetchedOwner(data, () => {
 		const current = target();
@@ -256,6 +337,7 @@ export const usePackPreview = (target: Accessor<PackTarget | undefined>) => {
 		if (shared()) return pack() ? "ready" : "loading";
 		if (entry?.loading()) return "loading";
 		if (entry?.error()) return "failed";
+		if (unconfirmedMiss()) return "loading";
 
 		return "missing";
 	};

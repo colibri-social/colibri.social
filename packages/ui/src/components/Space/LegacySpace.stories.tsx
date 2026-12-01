@@ -57,6 +57,14 @@ export const WaitingForOwner: Story = {
 		).toBeVisible();
 
 		await expect(canvas.getByText("@finch.bsky.social")).toBeVisible();
+
+		onDismiss.mockClear();
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Remove from sidebar" }),
+		);
+
+		await expect(onDismiss).toHaveBeenCalledTimes(1);
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -98,11 +106,20 @@ export const AdminReviewsAndMoves: Story = {
 
 		await expectNoLayoutIssues(canvasElement);
 
+		await expect(
+			canvas.getByRole("button", { name: "Remove from sidebar" }),
+		).toBeVisible();
+
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Review the move" }),
 		);
 
 		await expect(canvas.getByText("Moves over")).toBeVisible();
+
+		await expect(
+			canvas.queryByRole("button", { name: "Remove from sidebar" }),
+		).not.toBeInTheDocument();
+
 		await expect(canvas.getByText("Stays behind")).toBeVisible();
 
 		await expect(
@@ -164,6 +181,11 @@ export const Moving: Story = {
 		]);
 
 		await expect(steps.at(-1)).toBe("pending");
+
+		await expect(
+			canvas.queryByRole("button", { name: "Remove from sidebar" }),
+		).not.toBeInTheDocument();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };
@@ -186,6 +208,11 @@ export const Failed: Story = {
 
 		await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
 		await expect(onRetry).toHaveBeenCalledTimes(1);
+
+		await expect(
+			canvas.getByRole("button", { name: "Remove from sidebar" }),
+		).toBeVisible();
+
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

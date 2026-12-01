@@ -5,9 +5,19 @@ import {
 	UPLOAD_ID_HEADER,
 } from "../../auth/upload-progress";
 import { createFakeSession, json, xrpcError } from "./fake-session";
-import { createTransport, encodeParams } from "./transport";
+import { createTransport, encodeParams, RETRY_AFTER_CAP_MS } from "./transport";
 
 const APPVIEW = "did:web:api.colibri.social";
+
+const rateLimited = (retryAfter: string) => {
+	return new Response(JSON.stringify({ error: "RateLimitExceeded" }), {
+		status: 429,
+		headers: {
+			"content-type": "application/json",
+			"retry-after": retryAfter,
+		},
+	});
+};
 
 const setup = () => {
 	const fake = createFakeSession();
@@ -302,5 +312,62 @@ describe("space URI forms", () => {
 
 		expect(list?.params.get("space")).toBe(SPACE);
 		expect(create?.body).toEqual({ space: SPACE });
+	});
+
+	it("surfaces a rate limit with a long Retry-After without retrying", async () => {
+		const { fake, transport } = setup();
+		const seconds = RETRY_AFTER_CAP_MS / 1000 + 28;
+
+		fake.on(
+			colibri.actor.listCommunities.main.nsid,
+			rateLimited(String(seconds)),
+			json({ communities: [] }),
+		);
+
+		const failure = await transport
+			.query(colibri.actor.listCommunities.main)
+			.then(
+				() => undefined,
+				(error: unknown) => error as ColibriError,
+			);
+
+		expect(failure?.code).toBe("RateLimited");
+		expect(failure?.retryAfterMs).toBe(seconds * 1000);
+
+		expect(fake.callsTo(colibri.actor.listCommunities.main.nsid)).toHaveLength(
+			1,
+		);
+	});
+
+	it("waits out a short Retry-After before retrying", async () => {
+		vi.useFakeTimers();
+
+		try {
+			const { fake, transport } = setup();
+
+			fake.on(
+				colibri.actor.listCommunities.main.nsid,
+				rateLimited("1"),
+				json({ communities: [] }),
+			);
+
+			const result = transport.query(colibri.actor.listCommunities.main);
+
+			await vi.advanceTimersByTimeAsync(999);
+
+			expect(
+				fake.callsTo(colibri.actor.listCommunities.main.nsid),
+			).toHaveLength(1);
+
+			await vi.advanceTimersByTimeAsync(1);
+
+			await expect(result).resolves.toEqual({ communities: [] });
+
+			expect(
+				fake.callsTo(colibri.actor.listCommunities.main.nsid),
+			).toHaveLength(2);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

@@ -214,16 +214,16 @@ export const editProfile = defineContract({
 			avatar,
 			banner,
 			pickAvatar: (file: File) => {
-				avatar.set(file);
 				setAvatarFile(file);
+				avatar.set(file);
 			},
 			removeAvatar: () => {
 				avatar.clear();
 				setAvatarFile(null);
 			},
 			pickBanner: (file: File) => {
-				banner.set(file);
 				setBannerFile(file);
+				banner.set(file);
 			},
 			removeBanner: () => {
 				banner.clear();

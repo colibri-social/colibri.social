@@ -197,4 +197,62 @@ describe("legacy communities", () => {
 
 		await until(() => !location.pathname.startsWith("/app/legacy"));
 	});
+
+	for (const [name, index, copy] of [
+		["Finch Club", 1, "Finch Club isn't on Spaces yet"],
+		["Owl Roost", 0, "Move Owl Roost to Spaces"],
+	] as const) {
+		it(`removes ${name} from the rail from its screen`, async () => {
+			const { root, store } = await mount("/app");
+
+			await until(() => !!railItem(root, name));
+
+			(railItem(root, name)?.querySelector("button") as HTMLElement).click();
+
+			await until(() => !!screen(root));
+
+			const view = screen(root) as HTMLElement;
+
+			expect(view.textContent).toContain(copy);
+			buttonNamed(view, "Remove from sidebar")?.click();
+			await until(() => !railItem(root, name));
+
+			expect(store.preferences.client().dismissedLegacyCommunities).toContain(
+				SAMPLE_LEGACY_COMMUNITIES[index]?.did,
+			);
+
+			await until(() => !location.pathname.startsWith("/app/legacy"));
+			expect(railItem(root, "Wren Corner")).toBeTruthy();
+		});
+	}
+
+	it("removes a community from the rail through its menu", async () => {
+		const { root, store } = await mount("/app");
+
+		await until(() => !!railItem(root, "Finch Club"));
+
+		const button = railItem(root, "Finch Club")?.querySelector(
+			"button",
+		) as HTMLElement;
+
+		button.dispatchEvent(
+			new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+		);
+
+		const drawer = () => {
+			return document.querySelector<HTMLElement>(
+				'[role="dialog"][aria-label="Finch Club, community options"]',
+			);
+		};
+
+		await until(() => !!drawer());
+		buttonNamed(drawer() as HTMLElement, "Remove from sidebar")?.click();
+		await until(() => !railItem(root, "Finch Club"));
+
+		expect(store.preferences.client().dismissedLegacyCommunities).toContain(
+			SAMPLE_LEGACY_COMMUNITIES[1]?.did,
+		);
+
+		expect(location.pathname.startsWith("/app/legacy")).toBe(false);
+	});
 });

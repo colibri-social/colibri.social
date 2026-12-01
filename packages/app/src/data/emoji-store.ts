@@ -142,6 +142,8 @@ export const EMOJI_WAKE_SPACING_MS = 5_000;
 
 export const EMOJI_MISS_RETRIES = 3;
 
+export const CATALOG_REVISIT_GAP_MS = 1_500;
+
 type RetryEntry = {
 	attempt: number;
 	timer?: ReturnType<typeof setTimeout>;
@@ -451,21 +453,79 @@ export const createEmojiStore = (
 		};
 	};
 
+	const catalogFailedAt = new Map<Did, number>();
+	const catalogLoadedAt = new Map<Did, number>();
+
+	const catalogSettled = (community: Did) => {
+		const retry = retrying(community, "emoji.getCatalog");
+
+		return (failed: boolean, refresh: () => Promise<void>) => {
+			if (failed) {
+				catalogFailedAt.set(community, Date.now());
+			} else {
+				catalogLoadedAt.set(community, Date.now());
+				catalogFailedAt.delete(community);
+			}
+
+			retry(failed, refresh);
+		};
+	};
+
+	const revisitWait = (failure: ColibriError) => {
+		return Math.max(CATALOG_REVISIT_GAP_MS, failure.retryAfterMs ?? 0);
+	};
+
+	const revisitFailedCatalog = (community: Did, load: EmojiCatalog) => {
+		const failedAt = catalogFailedAt.get(community);
+		const failure = untrack(load.error);
+
+		if (failedAt === undefined || !failure || untrack(load.loading)) return;
+
+		const classified = classifyThrown(failure, {
+			method: "emoji.getCatalog",
+		});
+
+		if (!classified.retryable) return;
+		if (Date.now() - failedAt < revisitWait(classified)) return;
+
+		catalogFailedAt.delete(community);
+
+		queueMicrotask(() => {
+			if (!untrack(load.loading)) void load.refresh();
+		});
+	};
+
 	const catalog = (community: Did) => {
 		const existing = catalogs.get(community);
 
-		if (existing) return existing;
+		if (existing) {
+			revisitFailedCatalog(community, existing);
+
+			return existing;
+		}
 
 		const created = createLoad(
 			() => source.listEmoji(community),
 			cache.seed?.catalogs?.[community],
-			{ onChange: offer, onSettle: retrying(community, "emoji.getCatalog") },
+			{ onChange: offer, onSettle: catalogSettled(community) },
 		);
 
 		catalogs.set(community, created);
 		markCatalogAdded();
 
 		return created;
+	};
+
+	const revalidateCatalog = (community: Did, since: number) => {
+		const load = catalog(community);
+		const loadedAt = catalogLoadedAt.get(community);
+
+		if (untrack(load.loading) || untrack(load.error)) return false;
+		if (loadedAt !== undefined && loadedAt >= since) return false;
+
+		void load.refresh();
+
+		return true;
 	};
 
 	const syncOwnCatalog = () => {
@@ -1190,6 +1250,7 @@ export const createEmojiStore = (
 
 	return {
 		catalog,
+		revalidateCatalog,
 		own,
 		library,
 		follows,

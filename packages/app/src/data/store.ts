@@ -2532,6 +2532,8 @@ export const createDataStore = (
 
 				const joined = event.member.actor;
 
+				invalidate(event.community, "community");
+
 				if (joined.presence && !untrack(() => presence[joined.did])) {
 					seededPresence.delete(joined.did);
 					presences.put(joined.did, joined.presence);
@@ -2554,6 +2556,8 @@ export const createDataStore = (
 
 					return;
 				}
+
+				invalidate(event.community, "community");
 
 				memberLoads
 					.get(event.community)
@@ -2591,15 +2595,27 @@ export const createDataStore = (
 
 		const communityActions = {
 			update: (input: UpdateCommunityInput) => source.updateCommunity(input),
-			setImage: (
+			setImage: async (
 				community: Did,
 				kind: CommunityImageKind,
 				file: File | null,
 				onProgress?: (fraction: number) => void,
-			) =>
-				file
-					? source.putCommunityImage({ community, kind, file, onProgress })
-					: source.deleteCommunityImage({ community, kind }),
+			) => {
+				const view = file
+					? await source.putCommunityImage({
+							community,
+							kind,
+							file,
+							onProgress,
+						})
+					: await source.deleteCommunityImage({ community, kind });
+
+				communities.update((list) =>
+					list.map((entry) => (entry.did === community ? view : entry)),
+				);
+
+				return view;
+			},
 			remove: async (community: Did) => {
 				await source.deleteCommunity({ community });
 				dropCommunity(community);

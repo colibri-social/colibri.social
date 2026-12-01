@@ -152,7 +152,13 @@ export const createDesktopStack = (
 	};
 
 	const push = (layer: Layer) => {
-		return apply([...layers(), layer]);
+		const list = layers();
+
+		if (layer.kind === "pack" && list.at(-1)?.kind === "pack") {
+			return apply([...list.slice(0, -1), layer]);
+		}
+
+		return apply([...list, layer]);
 	};
 
 	const replaceTop = (layer: Layer) => {

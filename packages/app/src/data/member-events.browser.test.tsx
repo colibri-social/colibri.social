@@ -77,6 +77,35 @@ describe("member live events", () => {
 		).toBe(false);
 	});
 
+	it("refreshes the member count when another member joins or leaves", async () => {
+		const { source, store } = await setup();
+		const did = "did:plc:counted" as Did;
+		const getCommunity = source.getCommunity;
+		let count = 41;
+
+		source.getCommunity = async (community) => {
+			const view = await getCommunity(community);
+
+			return { ...view, memberCount: count };
+		};
+
+		const memberCount = () => {
+			return store.spaceByKey(HQ)?.memberCount;
+		};
+
+		source.emit({
+			$type: "memberJoinEvent",
+			community: HQ,
+			member: newcomer(did),
+		});
+
+		await until(() => memberCount() === 41);
+
+		count = 40;
+		source.emit({ $type: "memberLeaveEvent", community: HQ, subject: did });
+		await until(() => memberCount() === 40);
+	});
+
 	it("replaces a member's profile, roles and nickname on update", async () => {
 		const { source, space } = await setup();
 		const current = space.members.value()?.[0];

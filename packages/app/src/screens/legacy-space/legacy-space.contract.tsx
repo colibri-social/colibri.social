@@ -17,6 +17,7 @@ import { useData } from "../../data/store";
 import type { CommunityView, Did, LegacyCommunityView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useStack } from "../../shell/stack";
+import { removeLegacyFromSidebar } from "./remove-from-sidebar";
 
 const log = createLogger("legacy-space");
 
@@ -67,6 +68,7 @@ export const legacySpace = defineContract({
 		const [reviewing, setReviewing] = createSignal(false);
 		const [busy, setBusy] = createSignal(false);
 		const [lastSeen, setLastSeen] = createSignal<LegacyCommunityView>();
+		const [removing, setRemoving] = createSignal<LegacyCommunityView>();
 
 		const live = () => {
 			return data.legacy.byDid(args.did);
@@ -76,6 +78,10 @@ export const legacySpace = defineContract({
 			const current = live();
 
 			if (current) return current;
+
+			const removed = removing();
+
+			if (removed) return removed;
 
 			const previous = lastSeen();
 
@@ -156,14 +162,14 @@ export const legacySpace = defineContract({
 
 			setBusy(true);
 
-			const saved = await data.legacy.dismiss(current.did as Did);
+			setRemoving(current);
+
+			const saved = await removeLegacyFromSidebar(data, current.did as Did);
 
 			setBusy(false);
 
 			if (!saved) {
-				toast.error("Colibri couldn't remove it", {
-					description: "Give it another try in a moment.",
-				});
+				setRemoving(undefined);
 
 				return;
 			}
