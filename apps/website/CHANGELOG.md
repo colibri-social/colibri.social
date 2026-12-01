@@ -1,5 +1,13 @@
 # @colibri-social/website
 
+## 0.4.1
+
+### Patch Changes
+
+- Updated dependencies [cc44188]
+- Updated dependencies [a17369e]
+  - @colibri-social/app@0.1.1
+
 ## 0.4.0
 
 ### Minor Changes
