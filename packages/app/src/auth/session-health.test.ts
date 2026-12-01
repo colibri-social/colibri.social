@@ -58,6 +58,31 @@ describe("session health", () => {
 		expect(health.dead()).toBe(false);
 	});
 
+	it("does not count a space method rejecting the token", async () => {
+		const { health, refresh } = setup();
+
+		const rejected = () => {
+			return new Response("", {
+				status: 401,
+				headers: {
+					"www-authenticate": 'DPoP error="space_token_rejected"',
+				},
+			});
+		};
+
+		for (let index = 0; index < 4; index++) {
+			await health.observe(
+				"/xrpc/com.atproto.space.putRecord",
+				Promise.resolve(rejected()),
+			);
+
+			await settle();
+		}
+
+		expect(refresh).not.toHaveBeenCalled();
+		expect(health.dead()).toBe(false);
+	});
+
 	it("signs out when rejections continue after a successful refresh", async () => {
 		const { health } = setup();
 

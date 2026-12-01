@@ -87,7 +87,7 @@ export const fixtureMembers = (): Member[] => {
 		},
 		{
 			id: "pim",
-			name: "Pim",
+			name: "Pim 🌙",
 			avatarColor: "#525252",
 			presence: "offline",
 			status: "Back on Monday",

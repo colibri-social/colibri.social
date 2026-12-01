@@ -253,6 +253,10 @@ const CATALOG: ErrorCopyCatalog = {
 		title: "Your session expired.",
 		description: "Sign in again to pick up where you left off.",
 	},
+	SpaceAuthRejected: {
+		title: "Your account server turned that down.",
+		description: "Try again in a moment.",
+	},
 	ScopesMissing: {
 		title: "Colibri needs more permissions.",
 		description: "Grant the missing permissions to continue.",

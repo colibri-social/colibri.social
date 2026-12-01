@@ -224,6 +224,10 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 
 	InvalidToken: SIGN_IN_AGAIN,
 	ExpiredToken: SIGN_IN_AGAIN,
+	SpaceAuthRejected: {
+		title: "Your account provider turned that down",
+		description: "Try again in a moment.",
+	},
 	ScopesMissing: {
 		title: "Colibri needs a quick approval",
 		description: "Sign in once more and allow access so everything works.",

@@ -14,6 +14,10 @@ const RETRY_BASE_DELAY_MS = 750;
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const TOKEN_GRANT = /(^|&)grant_type=/;
 const FORM_CONTENT_TYPE = "application/x-www-form-urlencoded";
+const SPACE_XRPC = "/xrpc/com.atproto.space.";
+const INVALID_TOKEN_CHALLENGE = 'error="invalid_token"';
+
+export const SPACE_TOKEN_REJECTED = "space_token_rejected";
 
 type FetchInput = Parameters<typeof fetch>[0];
 
@@ -91,6 +95,35 @@ const isTokenRequest = async (
 	const body = await formBodyOf(input, init);
 
 	return body !== undefined && TOKEN_GRANT.test(body);
+};
+
+const shieldSpaceRejection = (
+	input: FetchInput,
+	response: Response,
+): Response => {
+	if (response.status !== 401 || !urlOf(input).includes(SPACE_XRPC)) {
+		return response;
+	}
+
+	const challenge = response.headers.get("www-authenticate");
+
+	if (!challenge?.includes(INVALID_TOKEN_CHALLENGE)) return response;
+
+	const headers = new Headers(response.headers);
+
+	headers.set(
+		"www-authenticate",
+		challenge.replace(
+			INVALID_TOKEN_CHALLENGE,
+			`error="${SPACE_TOKEN_REJECTED}"`,
+		),
+	);
+
+	return new Response(response.body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers,
+	});
 };
 
 const isConnectivityError = (err: unknown): boolean => {
@@ -196,7 +229,13 @@ export const createOAuthFetch = (
 			const onProgress = progressCallbackFor(uploadId);
 
 			if (onProgress) {
-				return sendTracked(request, onProgress, signalOf(rawInput, rawInit));
+				const tracked = await sendTracked(
+					request,
+					onProgress,
+					signalOf(rawInput, rawInit),
+				);
+
+				return shieldSpaceRejection(request, tracked);
 			}
 
 			input = request;
@@ -235,7 +274,12 @@ export const createOAuthFetch = (
 			else external?.addEventListener("abort", forward, { once: true });
 
 			try {
-				return await base(input, { ...init, signal: controller.signal });
+				const response = await base(input, {
+					...init,
+					signal: controller.signal,
+				});
+
+				return shieldSpaceRejection(input, response);
 			} catch (err) {
 				lastError = timedOut
 					? new DOMException("Request timed out", "TimeoutError")

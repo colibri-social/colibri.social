@@ -153,10 +153,8 @@ export const MemberRow = (props: MemberRowProps) => {
 						data-member-name=""
 						class={cx(
 							"truncate text-base leading-5 font-semibold",
-							nameColor()
-								? nameColorClass
-								: local.offline && "text-muted-foreground",
-							nameColor() && local.offline && "opacity-70",
+							nameColor() && nameColorClass,
+							local.offline && (nameColor() ? "opacity-70" : "opacity-60"),
 						)}
 						style={nameColorStyle(nameColor())}
 					>

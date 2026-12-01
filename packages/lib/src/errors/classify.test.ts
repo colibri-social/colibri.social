@@ -106,6 +106,26 @@ describe("classifyResponse", () => {
 		expect(err.context.unknownCode).toBeUndefined();
 	});
 
+	it("classifies a rejected token on a space method apart from the session", () => {
+		const body = JSON.stringify({ error: "InvalidToken", message: "bad" });
+
+		const space = classifyResponse({
+			status: 401,
+			body,
+			method: "com.atproto.space.putRecord",
+		});
+
+		const other = classifyResponse({
+			status: 401,
+			body,
+			method: "app.bsky.actor.getProfile",
+		});
+
+		expect(space.code).toBe("SpaceAuthRejected");
+		expect(space.needsReauth).toBe(false);
+		expect(other.code).toBe("InvalidToken");
+	});
+
 	it("keeps a missing service for other methods a bad request", () => {
 		const err = classifyResponse({
 			status: 400,

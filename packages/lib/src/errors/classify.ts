@@ -350,11 +350,19 @@ const isSpaceMethodUnserved = (input: ClassifyEnvelopeInput): boolean => {
 	);
 };
 
+const isSpaceTokenRejected = (input: ClassifyEnvelopeInput): boolean => {
+	return (
+		input.code === "InvalidToken" &&
+		input.method?.startsWith("com.atproto.space.") === true
+	);
+};
+
 const specialEnvelopeCode = (
 	input: ClassifyEnvelopeInput,
 ): ColibriErrorCode | undefined => {
 	if (isProxyUnresolved(input)) return "Unreachable";
 	if (isSpaceMethodUnserved(input)) return "SpacesUnsupported";
+	if (isSpaceTokenRejected(input)) return "SpaceAuthRejected";
 
 	return undefined;
 };

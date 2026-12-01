@@ -624,8 +624,8 @@ export const OfflineKeepsRoleColor: Story = {
 		);
 
 		await expect(row("Ola")).toHaveAttribute("data-offline");
-		await expect(nameElement("Ola")).toHaveClass("text-muted-foreground");
-		await expect(nameElement("Lis")).not.toHaveClass("text-muted-foreground");
+		await expect(getComputedStyle(nameElement("Ola")).opacity).toBe("0.6");
+		await expect(getComputedStyle(nameElement("Lis")).opacity).toBe("0.7");
 	},
 };
 

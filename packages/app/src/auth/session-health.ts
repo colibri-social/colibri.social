@@ -9,6 +9,7 @@ import {
 } from "@colibri-social/lib";
 import { type Accessor, createSignal } from "solid-js";
 import { reportError } from "../sentry/report";
+import { SPACE_TOKEN_REJECTED } from "./fetch";
 
 const log = createLogger("session");
 
@@ -29,7 +30,11 @@ export const endsSession = (code: ColibriErrorCode): boolean => {
 	return HARD_CODES.has(code) || REFRESH_REFUSED_CODES.has(code);
 };
 
-const DPOP_PROOF_CODES = new Set(["invalid_dpop_proof", "use_dpop_nonce"]);
+const NOT_SESSION_CODES = new Set([
+	"invalid_dpop_proof",
+	"use_dpop_nonce",
+	SPACE_TOKEN_REJECTED,
+]);
 
 export type SessionHealth = {
 	dead: Accessor<boolean>;
@@ -244,7 +249,7 @@ export const createSessionHealth = (
 					else if (res.status === 401 && !url.includes(MINT_LXM)) {
 						const code = await dpopCode(res);
 
-						if (!code || !DPOP_PROOF_CODES.has(code)) {
+						if (!code || !NOT_SESSION_CODES.has(code)) {
 							noteAuthFailure("AuthRequired", startedIn);
 						}
 					}

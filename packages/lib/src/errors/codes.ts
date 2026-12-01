@@ -66,6 +66,7 @@ export type SessionErrorCode =
 	| "InvalidToken"
 	| "ExpiredToken"
 	| "ScopesMissing"
+	| "SpaceAuthRejected"
 	| "StorageStalled"
 	| "HandleNotFound"
 	| "OAuthDenied"
@@ -200,6 +201,7 @@ const DOMAIN_BY_CODE: Partial<Record<ColibriErrorCode, ErrorDomain>> = {
 	InvalidToken: "session",
 	ExpiredToken: "session",
 	ScopesMissing: "session",
+	SpaceAuthRejected: "session",
 	StorageStalled: "session",
 	HandleNotFound: "session",
 	OAuthDenied: "session",

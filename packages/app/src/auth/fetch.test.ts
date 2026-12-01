@@ -1,7 +1,7 @@
 import { ColibriError } from "@colibri-social/lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeXhr, lastXhr } from "./fake-xhr";
-import { createOAuthFetch } from "./fetch";
+import { createOAuthFetch, SPACE_TOKEN_REJECTED } from "./fetch";
 import { registerUpload, UPLOAD_ID_HEADER } from "./upload-progress";
 
 const UPLOAD_URL = "https://pds.test/xrpc/com.atproto.repo.uploadBlob";
@@ -158,5 +158,46 @@ describe("createOAuthFetch token detection", () => {
 		await createOAuthFetch(base)(request);
 
 		expect(clone).toHaveBeenCalled();
+	});
+});
+
+describe("createOAuthFetch token rejections", () => {
+	const rejected = () => {
+		return new Response('{"error":"InvalidToken"}', {
+			status: 401,
+			headers: {
+				"www-authenticate": 'DPoP algs="ES256", error="invalid_token"',
+			},
+		});
+	};
+
+	it("renames the invalid_token challenge on space methods", async () => {
+		const base = vi.fn<typeof fetch>(async () => rejected());
+
+		const response = await createOAuthFetch(base)(
+			"https://pds.test/xrpc/com.atproto.space.putRecord",
+			{ method: "POST", body: "{}" },
+		);
+
+		expect(response.status).toBe(401);
+
+		expect(response.headers.get("www-authenticate")).toBe(
+			`DPoP algs="ES256", error="${SPACE_TOKEN_REJECTED}"`,
+		);
+
+		expect(await response.text()).toBe('{"error":"InvalidToken"}');
+	});
+
+	it("leaves the challenge alone on other methods", async () => {
+		const base = vi.fn<typeof fetch>(async () => rejected());
+
+		const response = await createOAuthFetch(base)(
+			"https://pds.test/xrpc/com.atproto.repo.putRecord",
+			{ method: "POST", body: "{}" },
+		);
+
+		expect(response.headers.get("www-authenticate")).toContain(
+			'error="invalid_token"',
+		);
 	});
 });
