@@ -4,7 +4,7 @@ import LeafletDocument from "@colibri-social/standard-renderer/astro/LeafletDocu
 import PageHeader from "@/components/public/prose/PageHeader.astro";
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import { blobUrl } from "@/lib/blog/blob";
-import { documentUri, postUrl } from "@/lib/blog/config";
+import { BLOG_FEED_URL, documentUri, postUrl } from "@/lib/blog/config";
 import { getPost, listPosts } from "@/lib/blog/posts";
 
 const { rkey } = Astro.params;
@@ -47,6 +47,12 @@ import { ogImageFor } from "@/lib/og/url";
 >
 	<Fragment slot="head">
 		<link rel="site.standard.document" href={documentUri(post.rkey)} />
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title="Colibri Blog"
+			href={BLOG_FEED_URL}
+		/>
 		<meta property="article:published_time" content={doc.publishedAt} />
 		{doc.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
 	</Fragment>
@@ -173,7 +179,8 @@ import { ogImageFor } from "@/lib/og/url";
 	.post-prose {
 		max-width: 65ch;
 		margin-inline: auto;
-		width: 65ch;
+		width: 100%;
+		overflow-wrap: break-word;
 	}
 
 	.post-prose :global(.prose) {

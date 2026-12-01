@@ -21,6 +21,7 @@
 	},
 	"dependencies": {
 		"@astrojs/node": "11.1.14",
+		"@astrojs/rss": "4.0.19",
 		"@astrojs/solid-js": "7.1.6",
 		"@astrojs/starlight": "0.43.1",
 		"@astrojs/starlight-tailwind": "^5.0.0",

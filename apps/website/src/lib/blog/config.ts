@@ -16,3 +16,5 @@ export const postUrl = (rkey: string) => {
 export const documentUri = (rkey: string) => {
 	return `at://${BLOG_DID}/${DOCUMENT_COLLECTION}/${rkey}`;
 };
+
+export const BLOG_FEED_URL = `${BLOG_BASE_URL}/rss.xml`;

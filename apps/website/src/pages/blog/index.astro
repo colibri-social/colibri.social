@@ -2,7 +2,7 @@
 import PostCard from "@/components/public/blog/PostCard.astro";
 import PageHeader from "@/components/public/prose/PageHeader.astro";
 import PublicLayout from "@/layouts/PublicLayout.astro";
-import { BLOG_BASE_URL } from "@/lib/blog/config";
+import { BLOG_BASE_URL, BLOG_FEED_URL } from "@/lib/blog/config";
 import { listPosts } from "@/lib/blog/posts";
 
 const posts = await listPosts();
@@ -17,6 +17,15 @@ import { ogImageFor } from "@/lib/og/url";
 	canonical={BLOG_BASE_URL}
 	starry
 >
+	<Fragment slot="head">
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title="Colibri Blog"
+			href={BLOG_FEED_URL}
+		/>
+	</Fragment>
+
 	<PageHeader
 		title="Blog"
 		lead="News and updates about Colibri, the open source chat platform for communities big and small."
