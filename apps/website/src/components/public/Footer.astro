@@ -3,9 +3,7 @@ import MilkyWayCard from "@/assets/landing/milkyway-card.webp";
 import BlueskyLogo from "@/components/icons/bluesky-logo.svg";
 import GithubLogo from "@/components/icons/github-logo.svg";
 import Tangled from "@/components/icons/tangled.svg";
-import HomeLink from "./HomeLink.astro";
-
-const columns = [
+import HomeLink from "./HomeLink.astro"const columns = [
 	{
 		title: "App",
 		links: [
@@ -16,7 +14,10 @@ const columns = [
 	{
 		title: "Resources",
 		links: [
-			{ text: "Official Space", href: "#" },
+			{
+				text: "Official Space",
+				href: "https://colibri.social/invite/UVznceijdC",
+			},
 			{ text: "Blog", href: "/blog" },
 			{ text: "Documentation", href: "/docs" },
 			{ text: "Support", href: "/support" },
@@ -32,6 +33,7 @@ const columns = [
 			{ text: "Imprint", href: "/imprint" },
 		],
 	},
+];
 ];
 ---
 
