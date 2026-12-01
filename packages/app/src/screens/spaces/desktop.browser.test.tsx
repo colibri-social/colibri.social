@@ -415,6 +415,44 @@ it("shows live last-message previews that follow the setting", async () => {
 	store.setControls({ showMessagePreviews: true });
 });
 
+it("isolates bidi text in channel previews", async () => {
+	const store = await mount(`/app/c/${HQ}/${TEXT}/general`);
+
+	await expect.poll(() => previewOf("design")).toMatch(/: \S/);
+
+	const community = store.spaceByKey(HQ);
+
+	if (!community) throw new Error("no HQ");
+
+	const design = store.space(community).channelBySlug("design");
+
+	if (!design) throw new Error("no design");
+
+	await store.channel(design.space).send({ text: "\u202Eשלום" });
+	await expect.poll(() => previewOf("design")).toContain("שלום");
+
+	const preview = rowOf("design")?.querySelector("[data-channel-preview]");
+	const author = preview?.querySelector("[data-channel-preview-author]");
+	const text = preview?.querySelector("[data-channel-preview-text]");
+
+	if (!(author instanceof HTMLElement) || !(text instanceof HTMLElement)) {
+		throw new Error("no preview parts");
+	}
+
+	for (const part of [author, text]) {
+		expect(part.dir).toBe("auto");
+		expect(getComputedStyle(part).unicodeBidi).toBe("isolate");
+	}
+
+	expect(author.getBoundingClientRect().left).toBeLessThan(
+		text.getBoundingClientRect().left,
+	);
+
+	const sent = store.lastMessage(design.space);
+
+	if (sent) await store.channel(design.space).remove(sent.rkey);
+});
+
 it("shows the member count and owner chips in the desktop header", async () => {
 	const store = await mount(`/app/c/${HQ}/${TEXT}/general`);
 	const community = store.spaceByKey(HQ);

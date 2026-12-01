@@ -259,6 +259,7 @@ export const ChannelRow = (props: ChannelRowProps) => {
 					</ChannelIcon>
 					<span
 						data-channel-name=""
+						dir="auto"
 						class={cx(
 							"min-w-0 flex-1 truncate text-base leading-5",
 							lit()
@@ -305,8 +306,10 @@ export const ChannelRow = (props: ChannelRowProps) => {
 									fallback={HIDDEN_REASON_TEXT.blocked}
 								>
 									<span
+										data-channel-preview-author=""
+										dir="auto"
 										class={cx(
-											"font-medium",
+											"font-medium [unicode-bidi:isolate]",
 											lit() ? "text-foreground" : "text-muted-foreground",
 										)}
 									>
@@ -314,33 +317,39 @@ export const ChannelRow = (props: ChannelRowProps) => {
 									</span>
 									{": "}
 								</Show>
-								<Show
-									when={!preview().blocked && preview().parts}
-									fallback={preview().blocked ? undefined : preview().text}
+								<span
+									data-channel-preview-text=""
+									dir="auto"
+									class="[unicode-bidi:isolate]"
 								>
-									{(parts) => (
-										<For each={parts()}>
-											{(part) =>
-												typeof part === "string" ? (
-													part
-												) : part.pending ? (
-													customEmojiSkeleton(
-														part.name ? `:${part.name}:` : "Custom emoji",
-														"size-4 rounded-[6px] bg-clip-content p-0.5 align-[-0.1875rem]",
-														{ "data-channel-preview-emoji": "" },
+									<Show
+										when={!preview().blocked && preview().parts}
+										fallback={preview().blocked ? undefined : preview().text}
+									>
+										{(parts) => (
+											<For each={parts()}>
+												{(part) =>
+													typeof part === "string" ? (
+														part
+													) : part.pending ? (
+														customEmojiSkeleton(
+															part.name ? `:${part.name}:` : "Custom emoji",
+															"size-4 rounded-[6px] bg-clip-content p-0.5 align-[-0.1875rem]",
+															{ "data-channel-preview-emoji": "" },
+														)
+													) : (
+														<CustomEmojiGlyph
+															data-channel-preview-emoji=""
+															emoji={part}
+															title={`:${part.name}:`}
+															class="size-4 align-[-0.1875rem] object-contain"
+														/>
 													)
-												) : (
-													<CustomEmojiGlyph
-														data-channel-preview-emoji=""
-														emoji={part}
-														title={`:${part.name}:`}
-														class="size-4 align-[-0.1875rem] object-contain"
-													/>
-												)
-											}
-										</For>
-									)}
-								</Show>
+												}
+											</For>
+										)}
+									</Show>
+								</span>
 							</span>
 							<Show when={props.attachment}>
 								{(kind) => (

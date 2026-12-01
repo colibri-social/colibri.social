@@ -45,8 +45,9 @@ const PersonName = (props: { person?: ThreadPerson; muted?: boolean }) => {
 	return (
 		<span
 			data-author-name=""
+			dir="auto"
 			class={cx(
-				"shrink-0 font-semibold",
+				"shrink-0 font-semibold [unicode-bidi:isolate]",
 				props.muted
 					? "text-muted-foreground"
 					: colored()
@@ -269,6 +270,7 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 				<span class="flex w-full min-w-0 items-center gap-2">
 					<TableText
 						data-thread-name=""
+						dir="auto"
 						class={cx(
 							size().name,
 							read()
@@ -349,6 +351,7 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 								<PersonName person={message()} muted={read()} />
 								<span
 									data-thread-last-text=""
+									dir="auto"
 									class={cx(
 										"min-w-0 flex-1 truncate",
 										read() ? "text-muted-foreground" : "text-foreground",

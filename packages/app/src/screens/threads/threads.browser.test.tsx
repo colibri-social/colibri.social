@@ -229,6 +229,13 @@ describe("thread list", () => {
 		expect(last()?.querySelector("[data-author-name]")?.textContent).not.toBe(
 			"Someone",
 		);
+
+		const name = last()?.querySelector<HTMLElement>("[data-author-name]");
+		const text = last()?.querySelector<HTMLElement>("[data-thread-last-text]");
+
+		expect(name?.dir).toBe("auto");
+		expect(text?.dir).toBe("auto");
+		expect(name && getComputedStyle(name).unicodeBidi).toBe("isolate");
 	});
 
 	it("renames a thread in place from a hold on its row", async () => {
