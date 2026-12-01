@@ -157,6 +157,8 @@ export const createDesktopStack = (
 	const push = (layer: Layer) => {
 		const list = layers();
 
+		if (sameLayer(list.at(-1), layer)) return;
+
 		if (layer.kind === "pack" && list.at(-1)?.kind === "pack") {
 			return apply([...list.slice(0, -1), layer]);
 		}

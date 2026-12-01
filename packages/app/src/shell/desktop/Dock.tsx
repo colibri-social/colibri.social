@@ -18,6 +18,7 @@ import { uiPresence } from "../../data/adapters/presence";
 import { uiStatus } from "../../data/adapters/status";
 import { useData } from "../../data/store";
 import { voice } from "../../data/voice";
+import { openSettings } from "../../native/settings-shortcut";
 import { createBioRenderer } from "../../screens/profile/bio-links";
 import { ownProfileData } from "../../screens/profile/own-profile";
 import { useStack } from "../stack";
@@ -95,7 +96,7 @@ export const Dock = () => {
 								</Suspense>
 							</Show>
 						}
-						onOpenSettings={() => stack.push({ kind: "settings" })}
+						onOpenSettings={() => openSettings(stack)}
 					/>
 				)}
 			/>
