@@ -444,11 +444,38 @@ export const handleListContinuation = (editor: Editor) => {
 		return true;
 	}
 
+	if (listLine(line.slice(index - lineStart))) {
+		editor.chain().focus().splitBlock().run();
+
+		return true;
+	}
+
 	const nextMarker = ordered
 		? `${indent}${Number.parseInt(ordered[2], 10) + 1}. `
 		: `${indent}${line.trimStart()[0]} `;
 
 	editor.chain().focus().splitBlock().insertContent(nextMarker).run();
+
+	return true;
+};
+
+export const dropEmptyListMarker = (editor: Editor, pastedText: string) => {
+	const context = markerContext(editor);
+
+	if (!context) return false;
+
+	const { positions, index, lineStart, line } = context;
+
+	const current = listLine(line);
+
+	if (!current || line.slice(current.markerLength).trim() !== "") return false;
+	if (index !== lineStart + line.length) return false;
+	if (!listLine(pastedText.split("\n")[0] ?? "")) return false;
+
+	const from = positions[lineStart + current.indent.length];
+	const to = positions[lineStart + line.length];
+
+	editor.chain().deleteRange({ from, to }).setTextSelection(from).run();
 
 	return true;
 };

@@ -759,6 +759,82 @@ export const PasteMultiline: Story = {
 	},
 };
 
+const lines = (editor: HTMLElement) => {
+	return [...editor.querySelectorAll("p")].map((line) => line.textContent);
+};
+
+export const PasteListLineOnEmptyItem: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("- foo{Shift>}{Enter}{/Shift}");
+		await waitFor(() => expect(lines(editor)).toEqual(["- foo", "- "]));
+		pasteInto(editor, { "text/plain": "- Test" });
+		await waitFor(() => expect(lines(editor)).toEqual(["- foo", "- Test"]));
+	},
+};
+
+export const PasteOrderedLineOnEmptyItem: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("1. foo{Shift>}{Enter}{/Shift}");
+		await waitFor(() => expect(lines(editor)).toEqual(["1. foo", "2. "]));
+		pasteInto(editor, { "text/plain": "1. Test\n1. More" });
+
+		await waitFor(() =>
+			expect(lines(editor)).toEqual(["1. foo", "2. Test", "3. More"]),
+		);
+	},
+};
+
+export const PasteListLineWithLeadingNewline: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("- foo");
+		pasteInto(editor, { "text/plain": "\n- Test" });
+		await waitFor(() => expect(lines(editor)).toEqual(["- foo", "- Test"]));
+	},
+};
+
+export const EnterBeforeListMarker: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("- foo- Test");
+
+		const line = editor.querySelector("p");
+		const walker = document.createTreeWalker(line ?? editor, 4);
+
+		let remaining = "- foo".length;
+
+		while (walker.nextNode()) {
+			const node = walker.currentNode;
+			const length = node.textContent?.length ?? 0;
+
+			if (remaining <= length) {
+				window.getSelection()?.collapse(node, remaining);
+
+				break;
+			}
+
+			remaining -= length;
+		}
+
+		await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+		await waitFor(() => expect(lines(editor)).toEqual(["- foo", "- Test"]));
+	},
+};
+
 export const PasteLinkOverSelection: Story = {
 	render: () => <Harness platform="desktop" initialValue="read the docs" />,
 	play: async ({ canvasElement }) => {

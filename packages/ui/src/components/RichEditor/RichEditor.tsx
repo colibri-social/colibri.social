@@ -47,6 +47,7 @@ import { useRichEditorSources } from "./context";
 import { customEmojiAttrs } from "./custom-emoji";
 import {
 	activeFormats,
+	dropEmptyListMarker,
 	emojiForShortcode,
 	extractFiles,
 	type FormatKind,
@@ -873,6 +874,8 @@ export const RichEditor = (props: RichEditorProps) => {
 					if (codeContextAtPos(view.state.doc, view.state.selection.from)) {
 						return false;
 					}
+
+					dropEmptyListMarker(current, pastedText);
 
 					const payload = plain
 						? null
