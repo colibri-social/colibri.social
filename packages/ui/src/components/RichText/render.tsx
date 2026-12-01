@@ -741,6 +741,8 @@ const HEADING_CLASS: Record<number, string> = {
 	3: "my-1 block text-base font-bold",
 };
 
+const GAP_BYTES = new Set([0x0a, 0x20, 0x09, 0x0d]);
+
 const renderBlockRange = (
 	bytes: Uint8Array,
 	rangeStart: number,
@@ -762,10 +764,20 @@ const renderBlockRange = (
 	const emitInline = (start: number, end: number, beforeBlock = false) => {
 		let from = start;
 		let to = end;
+		let breaks = 0;
+
+		while (beforeBlock && to > start && GAP_BYTES.has(bytes[to - 1])) {
+			if (bytes[to - 1] === 0x0a) breaks++;
+
+			to--;
+		}
 
 		if (lastWasBlock && from < to && bytes[from] === 0x0a) from++;
-		if (beforeBlock && to > from && bytes[to - 1] === 0x0a) to--;
 		if (from < to) result.push(...inline(from, to));
+
+		for (let blank = 1; blank < breaks; blank++) {
+			result.push(<br data-blank-line="" />);
+		}
 	};
 
 	for (let index = 0; index < blockFacets.length; ) {

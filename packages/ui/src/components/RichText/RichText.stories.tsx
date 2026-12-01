@@ -919,6 +919,46 @@ export const Blocks: Story = {
 
 		await expect(style?.fontSize).toBe("14px");
 		await expect(style?.lineHeight).toBe("24px");
+
+		await expect(
+			canvasElement.querySelectorAll("[data-blank-line]").length,
+		).toBe(0);
+	},
+};
+
+const BLANK_LINES = build([
+	{ block: [f.heading(2)], parts: ["Test"] },
+	"\n",
+	{ block: [f.list()], parts: ["List item 1"] },
+	"\n",
+	{ block: [f.list()], parts: ["List item 2"] },
+	"\n\n",
+	{ block: [f.heading(2)], parts: ["Test 2"] },
+	"\n",
+	{ block: [f.list()], parts: ["Test more"] },
+	"\nA paragraph\n\n",
+	{ block: [f.heading(3)], parts: ["After a paragraph"] },
+	"\nOne\n\n\n\nTwo\n\n\n",
+	{ block: [f.list()], parts: ["After three blank lines"] },
+]);
+
+export const BlankLines: Story = {
+	render: () => <Frame value={BLANK_LINES} />,
+	play: async ({ canvasElement }) => {
+		const root = canvasElement.querySelector("[data-rich-text]");
+		const blanks = root?.querySelectorAll("[data-blank-line]") ?? [];
+
+		await expect(blanks.length).toBe(4);
+		await expect(blanks[0]?.previousElementSibling?.tagName).toBe("UL");
+		await expect(blanks[0]?.nextElementSibling).toHaveTextContent("Test 2");
+		await expect(blanks[1]?.nextElementSibling?.tagName).toBe("H3");
+		await expect(blanks[3]?.nextElementSibling?.tagName).toBe("UL");
+		await expect(root?.textContent).toContain("One\n\n\n\nTwo");
+
+		const blank = blanks[0] as HTMLElement | undefined;
+		const height = blank?.getBoundingClientRect().height ?? 0;
+
+		await expect(height).toBeGreaterThan(0);
 	},
 };
 

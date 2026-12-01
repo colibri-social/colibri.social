@@ -622,6 +622,10 @@ export const createDataStore = (
 		const communities: MutableLoad<CommunityView[]> = {
 			...loadedCommunities,
 			value: orderedCommunities,
+			update: (change) =>
+				loadedCommunities.update((current) =>
+					keepUnchanged(current, change(current)),
+				),
 		};
 
 		const knownCommunities = new Map<string, CommunityView>(

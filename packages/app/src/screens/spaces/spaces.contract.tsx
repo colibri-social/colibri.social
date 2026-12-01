@@ -41,6 +41,7 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { UsersGroupRoundedIcon } from "@solar-icons/solid/bold/users-group-rounded";
 import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import {
+	type Accessor,
 	batch,
 	createEffect,
 	createMemo,
@@ -49,6 +50,7 @@ import {
 	type JSX,
 	onCleanup,
 	Show,
+	untrack,
 } from "solid-js";
 import { displayNameOf } from "../../data/adapters/authors";
 import { summaryAuthor } from "../../data/adapters/display-name";
@@ -122,6 +124,30 @@ const spaceDeveloperCard = (did: string): DeveloperModeCardProps => {
 		copyValue: did,
 		explorerHref: recordExplorerHref(did),
 	};
+};
+
+const keyedByDid = <T extends { did: string }>(
+	list: Accessor<readonly T[]>,
+) => {
+	const index = createMemo(
+		() => new Map(list().map((entry) => [entry.did, entry])),
+	);
+
+	const dids = () => {
+		return list().map((entry) => entry.did);
+	};
+
+	const view = (did: string): Accessor<T> => {
+		let last = untrack(index).get(did) as T;
+
+		return () => {
+			last = index().get(did) ?? last;
+
+			return last;
+		};
+	};
+
+	return { dids, view };
 };
 
 const attentionNotice = (attention: SpaceAttention | undefined) => {
@@ -959,30 +985,35 @@ export const spaces = defineContract({
 				return props.platform === "desktop";
 			};
 
+			const communities = keyedByDid(m.communities);
+			const unavailable = keyedByDid(m.data.unavailableSpaces);
+
 			return (
 				<>
-					<For each={m.communities()}>
-						{(community) => {
+					<For each={communities.dids()}>
+						{(did) => {
+							const community = communities.view(did);
+
 							const totals = () => {
 								return mutedTotals(
-									m.data.space(community).totals(),
-									m.spaceMuted(community),
+									m.data.space(community()).totals(),
+									m.spaceMuted(community()),
 								);
 							};
 
 							const item = () => {
 								return (
 									<SpaceRailItem
-										id={community.did}
-										name={community.name}
-										iconSrc={community.picture}
-										active={m.railSpace() === community.did}
+										id={did}
+										name={community().name}
+										iconSrc={community().picture}
+										active={m.railSpace() === did}
 										unread={totals().hasUnread}
 										mentions={totals().mentions || undefined}
-										attention={!!m.hostAttention(community)}
-										onSelect={() => m.selectSpace(community)}
+										attention={!!m.hostAttention(community())}
+										onSelect={() => m.selectSpace(community())}
 										onMenu={handlerWhen(!desktop(), () =>
-											m.holdSpace(community),
+											m.holdSpace(community()),
 										)}
 									/>
 								);
@@ -991,8 +1022,8 @@ export const spaces = defineContract({
 							return (
 								<Show when={desktop()} fallback={item()}>
 									<SpaceContextMenu
-										{...m.spaceMenu(community)}
-										name={community.name}
+										{...m.spaceMenu(community())}
+										name={community().name}
 										class="contents"
 									>
 										{item()}
@@ -1001,16 +1032,20 @@ export const spaces = defineContract({
 							);
 						}}
 					</For>
-					<For each={m.data.unavailableSpaces()}>
-						{(space) => (
-							<SpaceRailItem
-								name={space.name ?? "This Space"}
-								iconSrc={space.picture}
-								unavailable
-								active={m.railSpace() === space.did}
-								onSelect={() => m.selectSpace(space)}
-							/>
-						)}
+					<For each={unavailable.dids()}>
+						{(did) => {
+							const space = unavailable.view(did);
+
+							return (
+								<SpaceRailItem
+									name={space().name ?? "This Space"}
+									iconSrc={space().picture}
+									unavailable
+									active={m.railSpace() === did}
+									onSelect={() => m.selectSpace(space())}
+								/>
+							);
+						}}
 					</For>
 					<For each={m.legacyCommunities()}>
 						{(legacy) => (

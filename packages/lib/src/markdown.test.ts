@@ -465,8 +465,12 @@ describe("normalizeWhitespace", () => {
 		expect(normalized("a   \nb\t\t\nc")).toBe("a\nb\nc");
 	});
 
-	it("caps a run of blank lines at one", () => {
-		expect(normalized("a\n\n\n\n\nb")).toBe("a\n\nb");
+	it("keeps a run of blank lines", () => {
+		expect(normalized("a\n\n\n\n\nb")).toBe("a\n\n\n\n\nb");
+	});
+
+	it("empties whitespace-only lines inside a run", () => {
+		expect(normalized("a\n  \n\t\nb")).toBe("a\n\n\nb");
 	});
 
 	it("keeps a single blank line", () => {

@@ -928,9 +928,7 @@ export const normalizeWhitespace = <
 		if (blankRunStart === -1) blankRunStart = i;
 		if (isProtected(line.start, line.end + 1)) continue;
 
-		const underHeading = headingLines.has(blankRunStart - 1);
-
-		if (underHeading || i > blankRunStart) {
+		if (headingLines.has(blankRunStart - 1)) {
 			ranges.push([line.start, Math.min(line.end + 1, text.length)]);
 		} else if (line.end > line.start) {
 			ranges.push([line.start, line.end]);
