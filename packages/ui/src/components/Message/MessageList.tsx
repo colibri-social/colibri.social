@@ -758,6 +758,9 @@ export const MessageList = <T extends GroupableMessage>(
 		releaseHold();
 
 		if (props.hasNewer) {
+			if (autoScroll) finishAutoScroll(true);
+
+			handle?.scrollTo(Number.MAX_SAFE_INTEGER);
 			pinOnArrival = true;
 			props.onJumpToLatest?.();
 

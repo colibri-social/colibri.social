@@ -2149,3 +2149,47 @@ export const JumpCardMobileSmall: Story = {
 	render: () => <JumpCardScenario platform="mobile" />,
 	play: playJumpCard("mobile"),
 };
+
+export const JumpToPresentDuringHistoryJump: Story = {
+	render: () => <JumpCardScenario platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+		const receive = canvas.getByRole("button", { name: "Receive message" });
+
+		await userEvent.click(receive);
+		await userEvent.click(receive);
+
+		await waitFor(
+			() => {
+				const last = canvasElement.querySelector("[data-message-key='live2']");
+
+				expect(last).not.toBeNull();
+				expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+			},
+			{ timeout: 3000 },
+		);
+
+		await userEvent.click(canvas.getByRole("button", { name: "Open history" }));
+		jumpCardButton(canvasElement).click();
+
+		await waitFor(
+			() => {
+				const last = canvasElement.querySelector(
+					"[data-message-key='live2']",
+				) as HTMLElement;
+
+				expect(last).not.toBeNull();
+				expect(inView(last, scroller)).toBe(true);
+				expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+			},
+			{ timeout: 3000 },
+		);
+
+		await sleep(1000);
+		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+	},
+};
