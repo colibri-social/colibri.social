@@ -65,6 +65,7 @@ describe("message links", () => {
 			kind: "channel",
 			channel: "general",
 			space: OTHER,
+			href,
 		});
 	});
 
@@ -128,6 +129,7 @@ describe("message links", () => {
 			kind: "channel",
 			channel: "general",
 			space: OTHER,
+			href: `${clientOrigin()}/app/c/${OTHER}/${TEXT}/general`,
 		});
 	});
 });

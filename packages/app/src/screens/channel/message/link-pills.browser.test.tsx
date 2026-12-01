@@ -102,3 +102,69 @@ it("renders links into other Spaces as pills and locks the ones it can't open", 
 	expect(unjoined?.hasAttribute("data-locked")).toBe(true);
 	expect(unjoined?.textContent).toBe("No access");
 });
+
+it("opens a channel in another Space from its pill", async () => {
+	const { store, source } = await mount();
+	const other = store.communities.value()?.find((entry) => entry.did !== HQ);
+
+	if (!other) throw new Error("needs a second joined space");
+
+	const otherSpace = store.space(other);
+
+	await until(() => otherSpace.channels.value() !== undefined);
+
+	const target = otherSpace.channels
+		.value()
+		?.find((entry) => entry.viewer.canRead && entry.type === TEXT);
+
+	if (!target) throw new Error("needs a readable text channel");
+
+	const slug = channelSlug(target);
+	const link = `${location.origin}/app/c/${other.did}/${TEXT}/${slug}`;
+	const text = `Hop ${link}`;
+	const hq = store.communities.value()?.find((entry) => entry.did === HQ);
+
+	if (!hq) throw new Error("hq missing");
+
+	const dev = store.space(hq).channelBySlug("dev");
+
+	if (!dev) throw new Error("dev missing");
+
+	const feed = store.channel(dev.space);
+
+	const author = feed
+		.messages()
+		.find((entry) => entry.author.did !== store.viewer.did)?.author.did;
+
+	if (!author) throw new Error("no other author");
+
+	source.simulateMessage({
+		author,
+		channel: feed.channel,
+		text,
+		facets: [linkFacet(text, link)],
+	});
+
+	await until(
+		() =>
+			!!articleWithText(main(), "Hop")?.querySelector(
+				"[data-facet-type='channel'][data-space]:not([data-loading])",
+			),
+	);
+
+	const pill = articleWithText(main(), "Hop")?.querySelector<HTMLElement>(
+		"[data-facet-type='channel'][data-space]",
+	);
+
+	expect(pill?.getAttribute("data-space")).toBe(other.did);
+	expect(pill?.hasAttribute("data-locked")).toBe(false);
+	expect(pill?.getAttribute("href")).toBe(link);
+
+	pill?.click();
+
+	await until(() =>
+		location.pathname.endsWith(`/c/${other.did}/${TEXT}/${slug}`),
+	);
+
+	expect(location.pathname).toContain(other.did);
+});

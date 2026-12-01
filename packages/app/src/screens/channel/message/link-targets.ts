@@ -239,7 +239,12 @@ const recordTarget = (
 	if (!channelChip && !foreign) return { kind: "internal", href };
 
 	return foreign
-		? { kind: "channel", channel: record.channel, space: record.space }
+		? {
+				kind: "channel",
+				channel: record.channel,
+				space: record.space,
+				href,
+			}
 		: { kind: "channel", channel: record.channel };
 };
 

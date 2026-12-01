@@ -242,6 +242,7 @@ export const ChannelChip = (props: {
 	text: string;
 	ctx: RichTextResolvers;
 	space?: string;
+	href?: string;
 	thread?: { thread: string; href: string };
 	message?: { rkey: string; href: string };
 }) => {
@@ -258,7 +259,7 @@ export const ChannelChip = (props: {
 	};
 
 	const targetHref = () => {
-		return props.message?.href ?? props.thread?.href;
+		return props.message?.href ?? props.thread?.href ?? props.href;
 	};
 
 	const threadName = () => {
@@ -344,6 +345,7 @@ export const ChannelChip = (props: {
 								}
 
 								if (!ready().href) event.preventDefault();
+								if (props.space) return;
 
 								props.ctx.onChannelOpen?.(props.channel, event);
 							}}
@@ -543,6 +545,7 @@ export const LinkFacet = (props: {
 						text={props.label}
 						ctx={props.ctx}
 						space={channel().space}
+						href={channel().href}
 					/>
 				)}
 			</Match>

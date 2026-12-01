@@ -36,7 +36,12 @@ export type RichTextChannel =
 	| { state: "locked" };
 
 export type RichTextLinkTarget =
-	| { kind: "channel"; channel: string; space?: string }
+	| {
+			kind: "channel";
+			channel: string;
+			space?: string;
+			href?: string;
+	  }
 	| {
 			kind: "thread";
 			channel: string;
