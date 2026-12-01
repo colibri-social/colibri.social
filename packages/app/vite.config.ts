@@ -79,6 +79,7 @@ const sentryStub = disableSentry
 		]
 	: [];
 
+const outDir = process.env.COLIBRI_APP_OUT_DIR || "dist";
 const appVersion = process.env.VITE_APP_VERSION;
 const uploadSentryRelease = process.env.SENTRY_RELEASE_UPLOAD === "1";
 
@@ -106,7 +107,7 @@ const sentryUpload =
 					},
 					sourcemaps: {
 						disable: uploadSentryRelease ? undefined : "disable-upload",
-						filesToDeleteAfterUpload: ["./dist/**/*.map"],
+						filesToDeleteAfterUpload: [join(outDir, "**/*.map")],
 					},
 				}),
 			]
@@ -123,5 +124,10 @@ export default defineConfig({
 	envPrefix: ["VITE_", "PUBLIC_VAPID_KEY"],
 	resolve: { dedupe: ["solid-js"], alias: sentryStub },
 	server: { port: 5173, strictPort: true, host: true },
-	build: { target: "es2022", sourcemap: sentryUpload.length > 0 },
+	build: {
+		target: "es2022",
+		sourcemap: sentryUpload.length > 0,
+		outDir,
+		emptyOutDir: true,
+	},
 });

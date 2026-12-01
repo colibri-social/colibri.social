@@ -9,12 +9,8 @@ if (!script) {
 	process.exit(1);
 }
 
-const tauriConfig = join(
-	dirname(fileURLToPath(import.meta.url)),
-	"..",
-	"src-tauri",
-	"tauri.conf.json",
-);
+const wrapperDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const tauriConfig = join(wrapperDir, "src-tauri", "tauri.conf.json");
 const { version } = JSON.parse(readFileSync(tauriConfig, "utf8"));
 
 const child = spawn(
@@ -23,7 +19,11 @@ const child = spawn(
 	{
 		stdio: "inherit",
 		shell: process.platform === "win32",
-		env: { ...process.env, VITE_APP_VERSION: version },
+		env: {
+			...process.env,
+			VITE_APP_VERSION: version,
+			COLIBRI_APP_OUT_DIR: join(wrapperDir, "dist"),
+		},
 	},
 );
 child.on("exit", (code, signal) => {

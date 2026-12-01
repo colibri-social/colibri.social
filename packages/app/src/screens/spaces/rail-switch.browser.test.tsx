@@ -532,13 +532,15 @@ it("creates a message's context menu only on its first right-click", async () =>
 	await userEvent.keyboard("{Escape}");
 	await expect.poll(() => document.querySelector("[role='menu']")).toBeNull();
 
+	const reopenBox = article.getBoundingClientRect();
+
 	article.dispatchEvent(
 		new MouseEvent("contextmenu", {
 			bubbles: true,
 			cancelable: true,
 			button: 2,
-			clientX: box.left + 60,
-			clientY: box.top + 12,
+			clientX: reopenBox.left + 60,
+			clientY: reopenBox.top + 12,
 		}),
 	);
 

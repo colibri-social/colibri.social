@@ -12,7 +12,7 @@ Run the app from this package. Tauri starts the frontend for you.
 ## Scripts
 
 - `dev` / `start`: serve `@colibri-social/app` with Vite (invoked automatically by `tauri dev`)
-- `build` / `build:android`: build `@colibri-social/app` into `packages/app/dist` (invoked automatically by `tauri build`)
+- `build` / `build:android`: build `@colibri-social/app` into `packages/wrapper/dist` (invoked automatically by `tauri build`)
 - `serve`: preview the built frontend
 - `tauri`: the Tauri CLI, wrapped by `scripts/tauri.mjs`. Use e.g. `pnpm tauri dev`, `pnpm tauri build`
 
