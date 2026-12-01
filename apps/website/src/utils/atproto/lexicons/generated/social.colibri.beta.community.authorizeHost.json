@@ -96,6 +96,10 @@
 					"description": "This AppView has no host sign-in configured."
 				},
 				{
+					"name": "HostIsSignedInAccount",
+					"description": "The account to adopt is the requesting user's own account."
+				},
+				{
 					"name": "UpstreamFailure",
 					"description": "A PDS or third-party call the AppView depends on failed."
 				}

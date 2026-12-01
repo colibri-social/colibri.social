@@ -328,9 +328,7 @@ export const encodeLeftThread = (entry: LeftThread) => {
 	};
 };
 
-export const fromWire = (
-	wire: Partial<PreferencesWire> & { listeningSource?: string },
-): Preferences => {
+export const fromWire = (wire: Partial<PreferencesWire>): Preferences => {
 	return {
 		notificationLevel: asLevel(wire.notificationLevel),
 		communityOrder: [...(wire.communityOrder ?? [])] as Did[],

@@ -1,0 +1,166 @@
+{
+	"lexicon": 1,
+	"id": "social.colibri.beta.permissionHost",
+	"defs": {
+		"main": {
+			"type": "permission-set",
+			"title": "Host a Colibri Space",
+			"detail": "Create this account's Colibri Space and keep its channels, roles, members and moderation up to date.",
+			"permissions": [
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.community.profile",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.community"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				},
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.community.configuration",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.category",
+						"social.colibri.beta.community.settings",
+						"social.colibri.beta.bridge.registration"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				},
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.community.members",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.role",
+						"social.colibri.beta.member"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				},
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.community.moderation",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.moderation",
+						"social.colibri.beta.label"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				},
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.channel.text",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.channel",
+						"social.colibri.beta.message",
+						"social.colibri.beta.reaction",
+						"social.colibri.beta.label"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				},
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.channel.voice",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.channel",
+						"social.colibri.beta.message",
+						"social.colibri.beta.reaction",
+						"social.colibri.beta.label"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				},
+				{
+					"type": "permission",
+					"resource": "space",
+					"spaceType": "social.colibri.beta.channel.thread",
+					"authority": "self",
+					"collection": [
+						"social.colibri.beta.thread",
+						"social.colibri.beta.message",
+						"social.colibri.beta.reaction",
+						"social.colibri.beta.label"
+					],
+					"action": [
+						"read",
+						"create",
+						"update",
+						"delete"
+					],
+					"manage": [
+						"create",
+						"update",
+						"delete"
+					]
+				}
+			]
+		}
+	}
+}

@@ -287,6 +287,16 @@
 					"type": "boolean",
 					"description": "Whether the AppView may read what the user is listening to and show it to others."
 				},
+				"listeningSource": {
+					"type": "string",
+					"description": "Which listening activities others see. all shows every live one. A source shows only one, preferring that source.",
+					"knownValues": [
+						"all",
+						"teal.fm",
+						"rocksky.app",
+						"atradio.fm"
+					]
+				},
 				"spaceNotifications": {
 					"type": "array",
 					"items": {

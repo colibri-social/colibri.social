@@ -122,7 +122,7 @@
 							"format": "did",
 							"description": "A legacy community DID."
 						},
-						"description": "Legacy communities that cannot move onto spaces and that the user removed from their sidebar."
+						"description": "Legacy communities the user removed from their sidebar."
 					}
 				}
 			}

@@ -4,14 +4,13 @@
 	"defs": {
 		"main": {
 			"type": "procedure",
-			"description": "Sets the channel order within one category.",
+			"description": "Sets the channel order within one category, or of the channels outside any category.",
 			"input": {
 				"encoding": "application/json",
 				"schema": {
 					"type": "object",
 					"required": [
 						"community",
-						"category",
 						"channels"
 					],
 					"properties": {
@@ -23,11 +22,11 @@
 						"category": {
 							"type": "string",
 							"format": "record-key",
-							"description": "The category to reorder."
+							"description": "The category to reorder. Absent reorders the channels outside any category."
 						},
 						"channels": {
 							"type": "array",
-							"description": "The complete new order for the category's channels, by channel space key.",
+							"description": "The complete new order for the category's channels, or for the channels outside any category, by channel space key.",
 							"items": {
 								"type": "string",
 								"format": "record-key",
@@ -63,7 +62,7 @@
 				},
 				{
 					"name": "InvalidRequest",
-					"description": "The given channels do not match the category's current set of channels."
+					"description": "The given channels do not match the current set of channels in the category, or outside any category."
 				},
 				{
 					"name": "CredentialsUnavailable",

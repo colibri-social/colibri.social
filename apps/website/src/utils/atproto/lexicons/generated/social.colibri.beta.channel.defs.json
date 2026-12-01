@@ -169,6 +169,14 @@
 						"description": "A copied file."
 					},
 					"description": "The copied files, served from the forwarding author's own repo."
+				},
+				"embeds": {
+					"type": "array",
+					"items": {
+						"type": "ref",
+						"ref": "social.colibri.beta.embed.defs#linkEmbed"
+					},
+					"description": "Resolved link previews for the links in the copied body."
 				}
 			}
 		},
@@ -374,9 +382,11 @@
 					"type": "string",
 					"knownValues": [
 						"image",
+						"gif",
+						"video",
 						"file"
 					],
-					"description": "What the first attachment is, when the message has any. Images and videos are image, everything else is file."
+					"description": "What the first attachment is, when the message has any. GIF images are gif, other images are image, videos are video, everything else is file."
 				},
 				"attachmentCount": {
 					"type": "integer",

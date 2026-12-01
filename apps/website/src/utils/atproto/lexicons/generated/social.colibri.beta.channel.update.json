@@ -34,6 +34,10 @@
 							"format": "record-key",
 							"description": "The category to move the channel to. Absent leaves the current value unchanged."
 						},
+						"removeCategory": {
+							"type": "boolean",
+							"description": "Moves the channel out of its category, to the end of the channels outside any category. Can't be combined with category."
+						},
 						"linkEmbeds": {
 							"type": "boolean",
 							"description": "Whether link previews are shown here. Absent leaves the current value unchanged."

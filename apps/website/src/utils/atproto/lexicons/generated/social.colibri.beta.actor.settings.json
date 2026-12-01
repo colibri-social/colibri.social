@@ -41,6 +41,17 @@
 						"type": "boolean",
 						"default": false,
 						"description": "Whether the AppView may read the user's listening records from the services they publish to and show what they are playing to others."
+					},
+					"listeningSource": {
+						"type": "string",
+						"knownValues": [
+							"all",
+							"teal.fm",
+							"rocksky.app",
+							"atradio.fm"
+						],
+						"default": "all",
+						"description": "Which listening activities others see. all shows every live one. A source shows only one: that source's activity when it is live, otherwise the newest live one."
 					}
 				}
 			}
