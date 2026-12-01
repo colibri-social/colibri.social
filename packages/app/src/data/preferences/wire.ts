@@ -9,6 +9,8 @@ import {
 	DEFAULT_PREFERENCES,
 	type EmojiUse,
 	type LeftThread,
+	LISTENING_SOURCES,
+	type ListeningSource,
 	type Mute,
 	type MuteSubject,
 	type MuteWire,
@@ -87,6 +89,12 @@ export const MAX_RECENT_GIFS = 24;
 
 const isLevel = (value: unknown): value is NotificationLevel => {
 	return (NOTIFICATION_LEVELS as readonly unknown[]).includes(value);
+};
+
+const asListeningSource = (value: unknown): ListeningSource => {
+	return (LISTENING_SOURCES as readonly unknown[]).includes(value)
+		? (value as ListeningSource)
+		: DEFAULT_PREFERENCES.listeningSource;
 };
 
 const asLevel = (value: string | undefined): NotificationLevel => {
@@ -320,11 +328,14 @@ export const encodeLeftThread = (entry: LeftThread) => {
 	};
 };
 
-export const fromWire = (wire: Partial<PreferencesWire>): Preferences => {
+export const fromWire = (
+	wire: Partial<PreferencesWire> & { listeningSource?: string },
+): Preferences => {
 	return {
 		notificationLevel: asLevel(wire.notificationLevel),
 		communityOrder: [...(wire.communityOrder ?? [])] as Did[],
 		shareActivity: wire.shareActivity ?? DEFAULT_PREFERENCES.shareActivity,
+		listeningSource: asListeningSource(wire.listeningSource),
 		gifFavorites: [...(wire.gifFavorites ?? [])] as GifView[],
 		mutes: (wire.mutes ?? []).flatMap((entry) => {
 			const mute = decodeMute(entry);

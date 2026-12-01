@@ -898,6 +898,30 @@ describe("hidden messages", () => {
 	});
 });
 
+describe("listening source", () => {
+	it("shows every listening app until one is picked", async () => {
+		const memory = createMemoryPreferenceBackend();
+		const store = create(memory.backend);
+
+		expect(store.listeningSource()).toBe("all");
+		await store.setListeningSource("atradio.fm");
+		expect(store.listeningSource()).toBe("atradio.fm");
+		expect(memory.state().listeningSource).toBe("atradio.fm");
+	});
+
+	it("reads a known app from the wire and ignores anything else", () => {
+		expect(fromWire({ listeningSource: "teal.fm" }).listeningSource).toBe(
+			"teal.fm",
+		);
+
+		expect(fromWire({ listeningSource: "spotify.com" }).listeningSource).toBe(
+			"all",
+		);
+
+		expect(fromWire({}).listeningSource).toBe("all");
+	});
+});
+
 describe("orderCommunities", () => {
 	const did = (name: string) => {
 		return `did:plc:${name}` as Did;

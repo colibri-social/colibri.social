@@ -14,6 +14,7 @@ import {
 } from "./NotificationSettings";
 import type {
 	BlueskyClientChoice,
+	ListeningSource,
 	NotificationLevel,
 	ThemePreference,
 	TouchGestures,
@@ -623,6 +624,7 @@ const ChatStory = (props: {
 
 	const [domain, setDomain] = createSignal("");
 	const [share, setShare] = createSignal(true);
+	const [listening, setListening] = createSignal<ListeningSource>("all");
 	const [gifLoops, setGifLoops] = createSignal<number>();
 
 	const [gestures, setGestures] = createSignal<TouchGestures>({
@@ -653,8 +655,11 @@ const ChatStory = (props: {
 				onPickReactionEmoji={fn()}
 				shareActivity={share()}
 				onShareActivityChange={setShare}
+				listeningSource={listening()}
+				onListeningSourceChange={setListening}
 			/>
 			<output data-testid="client">{client()}</output>
+			<output data-testid="listening">{listening()}</output>
 			<output data-testid="domain">{domain()}</output>
 			<output data-testid="gif-loops">{gifLoops() ?? "unlimited"}</output>
 		</Page>
@@ -690,9 +695,15 @@ export const Chat: Story = {
 				name: /Share what I'm doing/,
 			});
 
+			const listening = canvas.getByRole("button", {
+				name: /Listening apps to show/,
+			});
+
 			await expect(share).toBeChecked();
+			await expect(listening).toBeEnabled();
 			await userEvent.click(share);
 			await expect(share).not.toBeChecked();
+			await expect(listening).toBeDisabled();
 		});
 
 		await expectNoLayoutIssues(pageRoot(canvasElement));
@@ -754,6 +765,30 @@ export const ChatPickClient: Story = {
 		await expect(
 			canvas.getByRole("textbox", { name: "Address of the app" }),
 		).toBeVisible();
+	},
+};
+
+export const ChatListeningSource: Story = {
+	parameters: { viewport: { defaultViewport: "desktop" } },
+	render: () => <ChatStory platform="desktop" gestures={false} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: /Listening apps to show/ }),
+		);
+
+		const listbox = await screen.findByRole("listbox");
+
+		await userEvent.click(
+			within(listbox).getByRole("option", { name: /atradio/ }),
+		);
+
+		await waitFor(() =>
+			expect(canvas.getByTestId("listening")).toHaveTextContent("atradio.fm"),
+		);
+
+		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };
 

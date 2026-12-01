@@ -17,6 +17,15 @@ export const NOTIFICATION_LEVELS = [
 
 export type NotificationLevel = (typeof NOTIFICATION_LEVELS)[number];
 
+export const LISTENING_SOURCES = [
+	"all",
+	"teal.fm",
+	"rocksky.app",
+	"atradio.fm",
+] as const;
+
+export type ListeningSource = (typeof LISTENING_SOURCES)[number];
+
 export const THEMES = ["system", "dark", "light"] as const;
 
 export type Theme = (typeof THEMES)[number];
@@ -89,6 +98,7 @@ export type Preferences = {
 	notificationLevel: NotificationLevel;
 	communityOrder: Did[];
 	shareActivity: boolean;
+	listeningSource: ListeningSource;
 	gifFavorites: GifView[];
 	mutes: Mute[];
 	blocks: Block[];
@@ -103,6 +113,7 @@ export const SETTINGS_FIELDS = [
 	"notificationLevel",
 	"communityOrder",
 	"shareActivity",
+	"listeningSource",
 	"gifFavorites",
 ] as const;
 
@@ -151,6 +162,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	notificationLevel: "all",
 	communityOrder: [],
 	shareActivity: false,
+	listeningSource: "all",
 	gifFavorites: [],
 	mutes: [],
 	blocks: [],

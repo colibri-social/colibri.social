@@ -375,7 +375,7 @@ export const spaceProfile = defineContract({
 				<div class="flex items-end justify-between gap-3 px-4">
 					<ProfileImagePicker
 						maxBytes={PROFILE_AVATAR_MAX_BYTES}
-						crop="avatar"
+						crop="spaceIcon"
 						platform={usePlatform()()}
 						onFile={m.pickPicture}
 						onError={m.setImageError}

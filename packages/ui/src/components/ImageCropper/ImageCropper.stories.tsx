@@ -251,6 +251,23 @@ export const Avatar: Story = {
 	},
 };
 
+export const SpaceIcon: Story = {
+	render: () => <Harness shape="spaceIcon" />,
+	play: async () => {
+		await stage();
+
+		const dialog = screen.getByRole("dialog", { name: /Crop icon/ });
+
+		await expectNoLayoutIssues(dialog);
+
+		const { frame } = parts();
+		const box = frame.getBoundingClientRect();
+
+		await expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+		await expect(getComputedStyle(frame).borderTopLeftRadius).toBe("20%");
+	},
+};
+
 export const Emoji: Story = {
 	render: () => <Harness shape="emoji" />,
 	play: async () => {

@@ -83,6 +83,10 @@ export default function ChatPage(props: { platform: Platform }) {
 				onShareActivityChange={(share) =>
 					void data.preferences.setShareActivity(share)
 				}
+				listeningSource={data.preferences.listeningSource()}
+				onListeningSourceChange={(source) =>
+					void data.preferences.setListeningSource(source)
+				}
 				platform={props.platform}
 			/>
 			<Show when={moderatesAnySpace()}>

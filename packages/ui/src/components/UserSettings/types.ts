@@ -1,6 +1,9 @@
 import type { DoubleTapAction } from "../MessageActions/MessageGestures";
+import type { ActivityProvider } from "../Profile/provider-marks";
 
 export type NotificationLevel = "all" | "mentionsAndReplies" | "nothing";
+
+export type ListeningSource = "all" | ActivityProvider;
 
 export const NOTIFICATION_LEVEL_COPY: Record<
 	NotificationLevel,

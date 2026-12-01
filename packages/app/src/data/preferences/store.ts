@@ -16,6 +16,7 @@ import {
 	type ComposerState,
 	DEFAULT_PREFERENCES,
 	type LeftThread,
+	type ListeningSource,
 	type Mute,
 	type MuteSubject,
 	type NotificationLevel,
@@ -503,6 +504,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		notificationLevel: () => preferences().notificationLevel,
 		communityOrder: () => preferences().communityOrder,
 		shareActivity: () => preferences().shareActivity,
+		listeningSource: () => preferences().listeningSource,
 		gifFavorites: () => preferences().gifFavorites,
 		spaceLevel: (community: string): NotificationLevel | undefined =>
 			preferences().spaceLevels[community],
@@ -515,6 +517,8 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 			update({ communityOrder: [...order] }, "the Space order"),
 		setShareActivity: (share: boolean) =>
 			update({ shareActivity: share }, "activity sharing"),
+		setListeningSource: (source: ListeningSource) =>
+			update({ listeningSource: source }, "the listening app"),
 		setGifFavorite: (gif: GifView, favorite: boolean) => {
 			const current = preferences().gifFavorites;
 			const known = current.some((entry) => entry.url === gif.url);

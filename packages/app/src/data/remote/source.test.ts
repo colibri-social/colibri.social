@@ -2056,6 +2056,7 @@ describe("createRemoteSource", () => {
 				notificationLevel: "all",
 				communityOrder: [],
 				shareActivity: false,
+				listeningSource: "all",
 				mutes: [],
 				blocks: [],
 				leftThreads: [],

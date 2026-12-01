@@ -13,13 +13,18 @@ import {
 	ToggleRow,
 } from "../List/List";
 import type { DoubleTapAction } from "../MessageActions/MessageGestures";
+import { PROVIDER_MARKS } from "../Profile/provider-marks";
 import {
 	Select,
 	type SelectOption,
 	type SelectPlatform,
 } from "../Select/Select";
 import { TextField } from "../TextField/TextField";
-import type { BlueskyClientChoice, TouchGestures } from "./types";
+import type {
+	BlueskyClientChoice,
+	ListeningSource,
+	TouchGestures,
+} from "./types";
 
 export const BLUESKY_CLIENT_NAMES: Record<BlueskyClientChoice, string> = {
 	anisota: "Anisota",
@@ -105,6 +110,61 @@ const isDoubleTapAction = (value: string): value is DoubleTapAction => {
 	return DOUBLE_TAP_ACTIONS.some((action) => action.value === value);
 };
 
+const LISTENING_SOURCES: {
+	value: ListeningSource;
+	label: string;
+	description: string;
+	mark?: string;
+}[] = [
+	{
+		value: "all",
+		label: "All of them",
+		description: "Everything you're listening to, newest first.",
+	},
+	{
+		value: "teal.fm",
+		label: "teal.fm",
+		description: "One at a time, teal.fm first.",
+		mark: PROVIDER_MARKS["teal.fm"],
+	},
+	{
+		value: "rocksky.app",
+		label: "Rocksky",
+		description: "One at a time, Rocksky first.",
+		mark: PROVIDER_MARKS["rocksky.app"],
+	},
+	{
+		value: "atradio.fm",
+		label: "atradio",
+		description: "One at a time, atradio first.",
+		mark: PROVIDER_MARKS["atradio.fm"],
+	},
+];
+
+const isListeningSource = (value: string): value is ListeningSource => {
+	return LISTENING_SOURCES.some((source) => source.value === value);
+};
+
+const listeningSourceOptions = (): SelectOption[] => {
+	return LISTENING_SOURCES.map((source) => ({
+		value: source.value,
+		label: source.label,
+		description: source.description,
+		icon: source.mark
+			? () => (
+					<img
+						src={source.mark}
+						alt=""
+						width={16}
+						height={16}
+						draggable={false}
+						class="size-4 rounded-sm"
+					/>
+				)
+			: undefined,
+	}));
+};
+
 export const CHAT_SETTINGS_COPY = {
 	links: "Links",
 	linkPreviews: "Show link previews on messages I send",
@@ -138,6 +198,9 @@ export const CHAT_SETTINGS_COPY = {
 	shareActivity: "Share what I'm doing",
 	shareActivityDescription:
 		"Shows what you're playing or listening to on your profile and in the member list. Turning this off clears it for everyone right away.",
+	listeningSource: "Listening apps to show",
+	listeningSourceDescription:
+		"When you pick an app, others see one song or station at a time. If that app isn't playing anything, your newest one shows instead.",
 } as const;
 
 export type ChatSettingsProps = {
@@ -157,6 +220,8 @@ export type ChatSettingsProps = {
 	onPickReactionEmoji?: () => void;
 	shareActivity?: boolean;
 	onShareActivityChange?: (share: boolean) => void;
+	listeningSource?: ListeningSource;
+	onListeningSourceChange?: (source: ListeningSource) => void;
 	platform?: SelectPlatform;
 	class?: string;
 };
@@ -266,16 +331,33 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 				)}
 			</Show>
 			<Show when={props.shareActivity !== undefined}>
-				<ListGroup label={CHAT_SETTINGS_COPY.activity}>
-					<ToggleRow
-						icon={<GamepadIcon />}
-						title={CHAT_SETTINGS_COPY.shareActivity}
-						description={CHAT_SETTINGS_COPY.shareActivityDescription}
-						keywords={["listening", "playing", "music", "game"]}
-						checked={props.shareActivity ?? false}
-						onChange={(share) => props.onShareActivityChange?.(share)}
-					/>
-				</ListGroup>
+				<section data-activity-settings="" class="flex flex-col gap-2">
+					<ListGroup label={CHAT_SETTINGS_COPY.activity}>
+						<ToggleRow
+							icon={<GamepadIcon />}
+							title={CHAT_SETTINGS_COPY.shareActivity}
+							description={CHAT_SETTINGS_COPY.shareActivityDescription}
+							keywords={["listening", "playing", "music", "game"]}
+							checked={props.shareActivity ?? false}
+							onChange={(share) => props.onShareActivityChange?.(share)}
+						/>
+					</ListGroup>
+					<Show when={props.onListeningSourceChange}>
+						{(onChange) => (
+							<Select
+								platform={props.platform}
+								options={listeningSourceOptions()}
+								value={props.listeningSource ?? "all"}
+								disabled={!props.shareActivity}
+								onChange={(value) => {
+									if (isListeningSource(value)) onChange()(value);
+								}}
+								label={CHAT_SETTINGS_COPY.listeningSource}
+								description={CHAT_SETTINGS_COPY.listeningSourceDescription}
+							/>
+						)}
+					</Show>
+				</section>
 			</Show>
 			<Show when={props.gestures}>
 				{(gestures) => (

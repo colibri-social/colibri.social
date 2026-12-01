@@ -53,9 +53,15 @@ const FRAME_INSET = 16;
 
 const CROP_SUBJECT: Record<ImageCropShape, string> = {
 	avatar: "Picture",
+	spaceIcon: "Icon",
 	banner: "Banner",
 	spaceBanner: "Banner",
 	emoji: "Emoji",
+};
+
+const FRAME_RADIUS: Partial<Record<ImageCropShape, string>> = {
+	avatar: "rounded-full",
+	spaceIcon: "rounded-[20%]",
 };
 
 const SETTLE_MS = 220;
@@ -471,7 +477,7 @@ const CropStage = (props: {
 					data-shape={props.shape}
 					class={cx(
 						"pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-[0_0_0_9999px_rgb(0_0_0/0.6)] ring-1 ring-white/60",
-						props.shape === "avatar" ? "rounded-full" : "rounded-control",
+						FRAME_RADIUS[props.shape] ?? "rounded-control",
 					)}
 					style={{
 						width: `${frameSize().width}px`,

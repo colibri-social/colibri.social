@@ -66,6 +66,7 @@ describe("crop math", () => {
 		expect(minZoomFor("emoji", wide, frame)).toBe(0.5);
 		expect(minZoomFor("emoji", frame, frame)).toBe(1);
 		expect(minZoomFor("avatar", wide, frame)).toBe(MIN_ZOOM);
+		expect(minZoomFor("spaceIcon", wide, frame)).toBe(MIN_ZOOM);
 		expect(minZoomFor("banner", wide, frame)).toBe(MIN_ZOOM);
 		expect(clampView({ zoom: 0.2, x: 0, y: 0 }, wide, frame).zoom).toBe(1);
 
