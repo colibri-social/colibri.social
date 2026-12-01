@@ -128,6 +128,22 @@ type ForwardLinks = {
 	packLinks: string[];
 };
 
+const reuseInviteLinks = (links: InviteLink[], previous?: InviteLink[]) => {
+	const reused = links.map((link) => {
+		return (
+			previous?.find(
+				(known) => known.url === link.url && known.code === link.code,
+			) ?? link
+		);
+	});
+
+	const unchanged =
+		previous?.length === reused.length &&
+		reused.every((link, index) => link === previous[index]);
+
+	return unchanged && previous ? previous : reused;
+};
+
 const DEFAULT_QUICK_REACTIONS = ["👍", "❤️", "😂", "😮"];
 
 const EMPTY_SPLIT: SplitAttachments = { media: [], audio: [], files: [] };
@@ -334,18 +350,10 @@ export const MessageItem = (props: MessageItemProps) => {
 
 			if (!invite || links.some((link) => link.code === invite.code)) continue;
 
-			const known = previous?.find(
-				(link) => link.url === url && link.code === invite.code,
-			);
-
-			links.push(known ?? { url, ...invite });
+			links.push({ url, ...invite });
 		}
 
-		return previous &&
-			previous.length === links.length &&
-			links.every((link, index) => link === previous[index])
-			? previous
-			: links;
+		return reuseInviteLinks(links, previous);
 	});
 
 	const packLinks = createMemo(() => {
@@ -472,13 +480,20 @@ export const MessageItem = (props: MessageItemProps) => {
 		};
 	});
 
-	const forwardLinks = createMemo((): ForwardLinks => {
+	const forwardLinks = createMemo((previous?: ForwardLinks): ForwardLinks => {
 		const value = view()?.forward;
-		const inviteLinks: InviteLink[] = [];
+		const found: InviteLink[] = [];
 		const packLinks: string[] = [];
 		const cards = new Set<string>();
 
-		if (!value) return { embeds: [], blueskyLinks: [], inviteLinks, packLinks };
+		if (!value) {
+			return {
+				embeds: [],
+				blueskyLinks: [],
+				inviteLinks: found,
+				packLinks,
+			};
+		}
 
 		const spoilered = spoileredLinkUris(value.facets);
 		const links = linkUris(value.facets).filter((uri) => !spoilered.has(uri));
@@ -489,12 +504,14 @@ export const MessageItem = (props: MessageItemProps) => {
 
 			if (invite || share) cards.add(url);
 
-			if (invite && !inviteLinks.some((link) => link.code === invite.code)) {
-				inviteLinks.push({ url, ...invite });
+			if (invite && !found.some((link) => link.code === invite.code)) {
+				found.push({ url, ...invite });
 			}
 
 			if (share && !packLinks.includes(share)) packLinks.push(share);
 		}
+
+		const inviteLinks = reuseInviteLinks(found, previous?.inviteLinks);
 
 		if (!embedsOn()) {
 			return { embeds: [], blueskyLinks: [], inviteLinks, packLinks };

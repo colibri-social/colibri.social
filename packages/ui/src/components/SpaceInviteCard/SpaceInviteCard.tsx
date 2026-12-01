@@ -3,7 +3,7 @@ import { ForbiddenCircleIcon } from "@solar-icons/solid/bold/forbidden-circle";
 import { UnlinkIcon } from "@solar-icons/solid/bold/unlink";
 import { createUniqueId, Match, Show, Switch } from "solid-js";
 import { cx } from "../../utils/cx";
-import { Banner } from "../Banner/Banner";
+import { Banner, hasSpaceBanner } from "../Banner/Banner";
 import { Button } from "../Button/Button";
 import type { DiscoveryActions } from "../Discovery/discovery-model";
 import { JoinSpaceAction } from "../Discovery/SpacePreview";
@@ -76,18 +76,23 @@ const ReadyInvite = (
 ) => {
 	return (
 		<>
-			<Banner
-				src={props.space.bannerSrc}
-				tintFrom={props.space.iconSrc}
-				color={props.space.bannerColor}
-				ratio="space"
-			/>
+			<Show when={hasSpaceBanner(props.space)}>
+				<Banner
+					src={props.space.bannerSrc}
+					tintFrom={props.space.iconSrc}
+					color={props.space.bannerColor}
+					ratio="space"
+				/>
+			</Show>
 			<div class="flex flex-col gap-3 px-4 pb-4">
 				<SpaceIcon
 					name={props.space.name}
 					src={props.space.iconSrc}
 					size={64}
-					class="-mt-8 border-4 border-card"
+					class={cx(
+						"border-4 border-card",
+						hasSpaceBanner(props.space) ? "-mt-8" : "mt-4",
+					)}
 				/>
 				<div class="flex min-w-0 flex-col gap-1">
 					<Eyebrow />
@@ -185,12 +190,11 @@ export const SpaceInviteCardSkeleton = (props: { class?: string }) => {
 			data-invite-card-skeleton=""
 			class={cx(surfaceClass, props.class)}
 		>
-			<Skeleton class="block aspect-[2/1] w-full rounded-none" />
 			<div class="flex flex-col gap-3 px-4 pb-4">
 				<Skeleton
 					width={64}
 					height={64}
-					class="-mt-8 rounded-surface border-4 border-card"
+					class="mt-4 rounded-surface border-4 border-card"
 				/>
 				<div class="flex flex-col gap-1">
 					<SkeletonText size="xs" width={72} />

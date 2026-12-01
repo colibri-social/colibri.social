@@ -260,3 +260,61 @@ it("renders invite links in message attachments", async () => {
 
 	await until(() => !!root.querySelector("[data-invite-card]"));
 });
+
+it("shows a banner only when the Space has one", async () => {
+	const plain = mount({ resolveInvitation: async () => preview() }, () => (
+		<InviteEmbed url="https://colibri.social/invite/plain-1" code="plain-1" />
+	));
+
+	await until(() => !!plain.root.querySelector('[data-invite-state="ready"]'));
+
+	expect(plain.root.querySelector("[data-banner]")).toBeNull();
+
+	stop?.();
+	host?.remove();
+
+	const bannered = mount(
+		{
+			resolveInvitation: async () => {
+				return preview({ banner: "https://example.com/banner.png" });
+			},
+		},
+		() => (
+			<InviteEmbed
+				url="https://colibri.social/invite/banner-1"
+				code="banner-1"
+			/>
+		),
+	);
+
+	await until(
+		() => !!bannered.root.querySelector('[data-invite-state="ready"]'),
+	);
+
+	expect(bannered.root.querySelector("[data-banner]")).not.toBeNull();
+});
+
+it("keeps an invalid invite on remount without loading it again", async () => {
+	const resolveInvitation = vi.fn(async () => {
+		throw new AccessError("InvitationNotFound");
+	});
+
+	const first = mount({ resolveInvitation }, () => (
+		<InviteEmbed url="https://colibri.social/invite/stale-1" code="stale-1" />
+	));
+
+	await until(
+		() => !!first.root.querySelector('[data-invite-state="invalid"]'),
+	);
+
+	stop?.();
+	host?.remove();
+
+	const { root } = mount({ resolveInvitation }, () => (
+		<InviteEmbed url="https://colibri.social/invite/stale-1" code="stale-1" />
+	));
+
+	expect(root.querySelector("[data-invite-card-skeleton]")).toBeNull();
+	expect(root.querySelector('[data-invite-state="invalid"]')).not.toBeNull();
+	expect(resolveInvitation).toHaveBeenCalledTimes(1);
+});

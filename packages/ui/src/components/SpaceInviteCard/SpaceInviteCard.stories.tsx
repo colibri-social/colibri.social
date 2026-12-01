@@ -222,6 +222,11 @@ const STATE_CASES: StateCase[] = [
 		space: inviteSpaceFixture({ joinMode: "approval", viewer: "pending" }),
 	},
 	{
+		label: "No banner",
+		state: "ready",
+		space: inviteSpaceFixture({ bannerSrc: undefined }),
+	},
+	{
 		label: "No banner, no icon",
 		state: "ready",
 		space: inviteSpaceFixture({

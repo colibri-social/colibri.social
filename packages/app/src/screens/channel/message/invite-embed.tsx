@@ -65,9 +65,15 @@ const loadInvitation = (
 			return loaded;
 		},
 		(error): Loaded => {
-			invitations.delete(key);
+			if (error instanceof AccessError) {
+				const loaded: Loaded = { kind: "invalid" };
 
-			if (error instanceof AccessError) return { kind: "invalid" };
+				if (invitations.get(key) === request) settled.set(key, loaded);
+
+				return loaded;
+			}
+
+			invitations.delete(key);
 
 			log.warn("loading an invite failed", {
 				code: classifyThrown(error, { method: "getInvitation" }).code,
