@@ -60,10 +60,26 @@ export const VirtualRows = <T,>(props: VirtualRowsProps<T>) => {
 		if (Math.abs(value - untrack(startMargin)) > 0.5) setStartMargin(value);
 	};
 
-	onMount(() => {
+	let attachFrame: number | undefined;
+
+	const resolveTarget = () => {
+		attachFrame = undefined;
+
 		if (!root) return;
 
+		if (!root.isConnected) {
+			attachFrame = requestAnimationFrame(resolveTarget);
+
+			return;
+		}
+
 		setTarget({ element: findScrollParent(root) ?? null });
+	};
+
+	onMount(resolveTarget);
+
+	onCleanup(() => {
+		if (attachFrame !== undefined) cancelAnimationFrame(attachFrame);
 	});
 
 	createEffect(() => {
