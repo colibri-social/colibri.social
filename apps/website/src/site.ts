@@ -6,4 +6,4 @@ export const siteFor = (spaces: string | undefined) => {
 	return spaces === "true" ? SPACES_SITE : COLIBRI_SITE;
 };
 
-export const NOINDEX = true;
+export const NOINDEX = false;
