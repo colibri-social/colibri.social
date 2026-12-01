@@ -165,7 +165,11 @@ export const MobileShell = () => {
 					</Match>
 				</Switch>
 				<VoiceScreen args={{}} />
-				<TabBar value={stack.root().tab} onChange={selectTab}>
+				<TabBar
+					value={stack.root().tab}
+					onChange={selectTab}
+					class="in-data-keyboard-open:invisible"
+				>
 					<TabBarItem
 						value="spaces"
 						label="Spaces"
