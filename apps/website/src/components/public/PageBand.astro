@@ -1,15 +1,16 @@
 ---
+import type { HTMLAttributes } from "astro/types";
 import MilkyWayWide from "@/assets/landing/milkyway-wide.webp";
 
-interface Props {
+interface Props extends HTMLAttributes<"section"> {
 	labelledby?: string;
-	class?: string;
 }
 
-const { labelledby, class: className } = Astro.props;
+const { labelledby, class: className, ...attributes } = Astro.props;
 ---
 
 <section
+	{...attributes}
 	class:list={["page-band", className]}
 	aria-labelledby={labelledby}
 	style={`--milkyway-wide: url(${MilkyWayWide.src})`}
