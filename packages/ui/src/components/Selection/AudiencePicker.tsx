@@ -2,13 +2,14 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { foldText } from "../../utils/fold-text";
 import { SectionLabel } from "../List/List";
+import { VirtualRows } from "../List/VirtualRows";
 import type { MemberIdentityData } from "../Members/MemberIdentity";
 import type { RoleIdentity } from "../Roles/RoleBadge";
-import { matchesMember } from "../Roles/RoleMembers";
+import { createMemberSearch } from "../Roles/RoleMembers";
 import { SearchField } from "../TextField/TextField";
 import { MemberSelectRow, RoleSelectRow } from "./SelectionRows";
 
-export const AUDIENCE_MEMBER_LIMIT = 100;
+const MEMBER_ROW_HEIGHT = 56;
 
 export type AudienceRole = RoleIdentity & { id: string };
 
@@ -22,7 +23,6 @@ export type AudiencePickerProps = {
 	canSelectRole?: (id: string) => boolean;
 	canSelectMember?: (id: string) => boolean;
 	searchLabel?: string;
-	memberLimit?: number;
 	class?: string;
 };
 
@@ -46,24 +46,22 @@ export const AudiencePicker = (props: AudiencePickerProps) => {
 	const [pinnedSnapshot, setPinnedSnapshot] =
 		createSignal<ReadonlySet<string>>();
 
-	const [touched, setTouched] = createSignal<ReadonlySet<string>>(new Set());
-
 	const pinned = () => {
 		return pinnedSnapshot() ?? new Set(props.selectedMembers);
 	};
 
+	const search = createMemberSearch(() => props.members);
+	const selectedMembers = createMemo(() => new Set(props.selectedMembers));
+	const selectedRoles = createMemo(() => new Set(props.selectedRoles));
+
 	const toggleMember = (id: string, on: boolean) => {
 		if (!pinnedSnapshot()) setPinnedSnapshot(new Set(props.selectedMembers));
 
-		setTouched((current) => new Set(current).add(id));
 		props.onMembersChange(toggled(props.selectedMembers, id, on));
 	};
 
-	const matchingMembers = createMemo(() => {
-		const matches = props.members.filter((member) =>
-			matchesMember(member, query()),
-		);
-
+	const visibleMembers = createMemo(() => {
+		const matches = search(query());
 		const first = pinned();
 
 		return [
@@ -71,28 +69,6 @@ export const AudiencePicker = (props: AudiencePickerProps) => {
 			...matches.filter((member) => !first.has(member.id)),
 		];
 	});
-
-	const limit = () => {
-		return props.memberLimit ?? AUDIENCE_MEMBER_LIMIT;
-	};
-
-	const visibleMembers = createMemo(() => {
-		const first = pinned();
-		const kept = touched();
-		const selected = new Set(props.selectedMembers);
-
-		return matchingMembers().filter(
-			(member, index) =>
-				index < limit() ||
-				first.has(member.id) ||
-				kept.has(member.id) ||
-				selected.has(member.id),
-		);
-	});
-
-	const truncated = () => {
-		return matchingMembers().length > visibleMembers().length;
-	};
 
 	const label = () => {
 		return props.searchLabel ?? "Search members and roles";
@@ -115,7 +91,7 @@ export const AudiencePicker = (props: AudiencePickerProps) => {
 								<RoleSelectRow
 									role={role}
 									disabled={props.canSelectRole?.(role.id) === false}
-									checked={props.selectedRoles.includes(role.id)}
+									checked={selectedRoles().has(role.id)}
 									onChange={(on) =>
 										props.onRolesChange(
 											toggled(props.selectedRoles, role.id, on),
@@ -130,23 +106,21 @@ export const AudiencePicker = (props: AudiencePickerProps) => {
 			<Show when={visibleMembers().length > 0}>
 				<section data-section="members" class="flex flex-col gap-2">
 					<SectionLabel label="Members" />
-					<div class="flex flex-col">
-						<For each={visibleMembers()}>
-							{(member) => (
-								<MemberSelectRow
-									member={member}
-									disabled={props.canSelectMember?.(member.id) === false}
-									checked={props.selectedMembers.includes(member.id)}
-									onChange={(on) => toggleMember(member.id, on)}
-								/>
-							)}
-						</For>
-					</div>
-					<Show when={truncated()}>
-						<p class="m-0 text-center text-xs text-muted-foreground">
-							Search to find more members.
-						</p>
-					</Show>
+					<VirtualRows
+						data={visibleMembers()}
+						itemSize={MEMBER_ROW_HEIGHT}
+						keyOf={(member) => member.id}
+						class="flex flex-col"
+					>
+						{(member) => (
+							<MemberSelectRow
+								member={member}
+								disabled={props.canSelectMember?.(member.id) === false}
+								checked={selectedMembers().has(member.id)}
+								onChange={(on) => toggleMember(member.id, on)}
+							/>
+						)}
+					</VirtualRows>
 				</section>
 			</Show>
 			<Show when={visibleRoles().length === 0 && visibleMembers().length === 0}>

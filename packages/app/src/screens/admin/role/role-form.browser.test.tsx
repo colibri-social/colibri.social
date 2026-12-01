@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RoleView } from "../../../data/types";
 import {
+	addFailureMessage,
 	deleteDescription,
 	draftOf,
 	formOf,
@@ -143,6 +144,16 @@ describe("role form", () => {
 
 		expect(deleteDescription(1)).toBe(
 			"This role will be removed from 1 member. This action cannot be undone.",
+		);
+	});
+
+	it("counts failed adds in the error copy", () => {
+		expect(addFailureMessage(1, "Crew")).toBe(
+			"Couldn't add 1 member to Crew. Try adding them again.",
+		);
+
+		expect(addFailureMessage(3, "Crew")).toBe(
+			"Couldn't add 3 members to Crew. Try adding them again.",
 		);
 	});
 });

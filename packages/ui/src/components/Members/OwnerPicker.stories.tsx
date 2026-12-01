@@ -178,3 +178,53 @@ export const NoOneElse: Story = {
 		);
 	},
 };
+
+const crowd: MemberIdentityData[] = [
+	members[0] as MemberIdentityData,
+	...Array.from({ length: 1000 }, (_, i) => ({
+		id: `did:plc:crowd${i}`,
+		name: `Crowd member ${i}`,
+		handle: `crowd${i}.colibri.social`,
+	})),
+];
+
+export const LargeSpace: Story = {
+	render: () => <TransferScreen members={crowd} />,
+	play: async ({ canvasElement, step }) => {
+		const input = within(canvasElement).getByRole("combobox", {
+			name: "New owner",
+		});
+
+		await step("Only a window of options renders", async () => {
+			await userEvent.type(input, "crowd");
+			await waitFor(() => expect(options().length).toBeGreaterThan(0));
+			await expect(options().length).toBeLessThan(100);
+		});
+
+		await step("Arrow keys move past the rendered window", async () => {
+			await userEvent.keyboard("{ArrowDown}".repeat(40));
+
+			await waitFor(() =>
+				expect(
+					document.querySelector("[role=option][data-highlighted]"),
+				).toHaveTextContent("Crowd member 39"),
+			);
+
+			await userEvent.keyboard("{Enter}");
+
+			const selected = await waitFor(() => {
+				const card = canvasElement.querySelector<HTMLElement>(
+					"[data-owner-picker-selected]",
+				);
+
+				if (!card) throw new Error("no selection");
+
+				return card;
+			});
+
+			await expect(selected.dataset.ownerPickerSelected).toBe(
+				"did:plc:crowd39",
+			);
+		});
+	},
+};

@@ -1,6 +1,7 @@
 import { Combobox } from "@kobalte/core/combobox";
 import { MagnifierIcon } from "@solar-icons/solid/bold/magnifier";
 import { createMemo, createSignal, Show } from "solid-js";
+import { Virtualizer, type VirtualizerHandle } from "virtua/solid";
 import { cx } from "../../utils/cx";
 import { revealLayer, topLayerAttrs } from "../../utils/nested-layers";
 import { usePopperOverflowPadding } from "../../utils/safe-area";
@@ -25,6 +26,45 @@ const fieldShell = cx(
 
 const labelClass = "text-sm font-medium text-muted-foreground";
 
+const OPTION_HEIGHT = 44;
+
+type OwnerOptionNode = {
+	key: string;
+	rawValue: MemberIdentityData;
+};
+
+const OwnerOption = (props: { item: OwnerOptionNode }) => {
+	return (
+		<Combobox.Item
+			item={props.item as never}
+			class={cx(
+				"flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control-sm px-2 py-1.5 text-left outline-none select-none",
+				"data-highlighted:bg-popover-highlight",
+			)}
+		>
+			<Avatar
+				size="base"
+				name={props.item.rawValue.name}
+				seed={props.item.rawValue.id}
+				src={props.item.rawValue.avatarSrc}
+				color={props.item.rawValue.avatarColor}
+			/>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<Combobox.ItemLabel class="min-w-0">
+					<MemberNameLine member={props.item.rawValue} />
+				</Combobox.ItemLabel>
+				<Show when={props.item.rawValue.handle}>
+					{(handle) => (
+						<Combobox.ItemDescription class="truncate text-xs leading-4 text-muted-foreground">
+							{memberHandleLabel(handle())}
+						</Combobox.ItemDescription>
+					)}
+				</Show>
+			</span>
+		</Combobox.Item>
+	);
+};
+
 export const ownerCandidates = (
 	members: readonly MemberIdentityData[],
 	currentOwnerId?: string,
@@ -48,7 +88,16 @@ export type OwnerPickerProps = {
 export const OwnerPicker = (props: OwnerPickerProps) => {
 	const overflowPadding = usePopperOverflowPadding();
 	const [query, setQuery] = createSignal("");
+	const [listbox, setListbox] = createSignal<HTMLUListElement>();
 	let input: HTMLInputElement | undefined;
+	let virtualizer: VirtualizerHandle | undefined;
+	let optionIndex = new Map<string, number>();
+
+	const scrollToItem = (key: string) => {
+		const index = optionIndex.get(key);
+
+		if (index !== undefined) virtualizer?.scrollToIndex(index);
+	};
 
 	const candidates = createMemo(() =>
 		ownerCandidates(props.members, props.currentOwnerId),
@@ -100,35 +149,7 @@ export const OwnerPicker = (props: OwnerPickerProps) => {
 						placement="bottom-start"
 						overflowPadding={overflowPadding()}
 						class="flex w-full flex-col gap-2"
-						itemComponent={(itemProps) => (
-							<Combobox.Item
-								item={itemProps.item}
-								class={cx(
-									"flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control-sm px-2 py-1.5 text-left outline-none select-none",
-									"data-highlighted:bg-popover-highlight",
-								)}
-							>
-								<Avatar
-									size="base"
-									name={itemProps.item.rawValue.name}
-									seed={itemProps.item.rawValue.id}
-									src={itemProps.item.rawValue.avatarSrc}
-									color={itemProps.item.rawValue.avatarColor}
-								/>
-								<span class="flex min-w-0 flex-1 flex-col">
-									<Combobox.ItemLabel class="min-w-0">
-										<MemberNameLine member={itemProps.item.rawValue} />
-									</Combobox.ItemLabel>
-									<Show when={itemProps.item.rawValue.handle}>
-										{(handle) => (
-											<Combobox.ItemDescription class="truncate text-xs leading-4 text-muted-foreground">
-												{memberHandleLabel(handle())}
-											</Combobox.ItemDescription>
-										)}
-									</Show>
-								</span>
-							</Combobox.Item>
-						)}
+						virtualized
 					>
 						<Combobox.Label class={labelClass}>{label()}</Combobox.Label>
 						<Combobox.Control class={fieldShell}>
@@ -154,7 +175,41 @@ export const OwnerPicker = (props: OwnerPickerProps) => {
 									"max-w-none min-w-0 origin-(--kb-combobox-content-transform-origin)",
 								)}
 							>
-								<Combobox.Listbox class="flex max-h-[min(320px,var(--kb-popper-content-available-height))] flex-col overflow-y-auto outline-none" />
+								<Combobox.Listbox<MemberIdentityData>
+									ref={setListbox}
+									scrollRef={listbox}
+									scrollToItem={scrollToItem}
+									class="flex max-h-[min(320px,var(--kb-popper-content-available-height))] flex-col overflow-y-auto outline-none"
+								>
+									{(items) => {
+										const nodes = createMemo(() => {
+											const list = [...items()] as OwnerOptionNode[];
+
+											optionIndex = new Map(
+												list.map((node, index) => [node.key, index]),
+											);
+
+											return list;
+										});
+
+										return (
+											<Show when={listbox()}>
+												{(element) => (
+													<Virtualizer
+														ref={(handle) => {
+															virtualizer = handle;
+														}}
+														data={nodes()}
+														scrollRef={element()}
+														itemSize={OPTION_HEIGHT}
+													>
+														{(node) => <OwnerOption item={node} />}
+													</Virtualizer>
+												)}
+											</Show>
+										);
+									}}
+								</Combobox.Listbox>
 								<Show when={matches().length === 0}>
 									<p
 										data-owner-picker-empty=""

@@ -140,3 +140,11 @@ export const deleteDescription = (count: number) => {
 			: ""
 	}This action cannot be undone.`;
 };
+
+export const ROLE_WRITE_CONCURRENCY = 6;
+
+export const addFailureMessage = (count: number, roleName: string) => {
+	const members = count === 1 ? "1 member" : `${count} members`;
+
+	return `Couldn't add ${members} to ${roleName}. Try adding them again.`;
+};

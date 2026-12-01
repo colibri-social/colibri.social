@@ -874,7 +874,9 @@ export const MembersDesktop: Story = {
 
 		await step("Remove takes a member out of the role", async () => {
 			await userEvent.click(
-				canvas.getByRole("button", { name: "Remove Tim from Moderators" }),
+				await canvas.findByRole("button", {
+					name: "Remove Tim from Moderators",
+				}),
 			);
 
 			await waitFor(() =>
@@ -895,8 +897,11 @@ export const MembersDesktop: Story = {
 
 			const picker = within(dialog);
 
+			await userEvent.click(
+				await picker.findByRole("checkbox", { name: "Lou" }),
+			);
+
 			await expect(picker.queryByRole("checkbox", { name: "Kris" })).toBeNull();
-			await userEvent.click(picker.getByRole("checkbox", { name: "Lou" }));
 			await userEvent.click(picker.getByRole("checkbox", { name: "Ana" }));
 
 			const add = picker.getByRole("button", { name: "Add 2 members" });
@@ -952,11 +957,122 @@ export const MembersMobile: Story = {
 			picker.getByRole("button", { name: "Add members" }),
 		).toBeDisabled();
 
-		await userEvent.click(picker.getByRole("checkbox", { name: "Juno" }));
+		await userEvent.click(
+			await picker.findByRole("checkbox", { name: "Juno" }),
+		);
 
 		await expect(
 			picker.getByRole("button", { name: "Add 1 member" }),
 		).toBeEnabled();
+	},
+};
+
+const crowd: MemberIdentityData[] = Array.from({ length: 1000 }, (_, i) => ({
+	id: `did:plc:crowd${i}`,
+	name: `Crowd member ${i}`,
+	handle: `crowd${i}.colibri.social`,
+}));
+
+const LargeMembersHarness = () => {
+	const [ids, setIds] = createSignal(
+		crowd.slice(0, 300).map((member) => member.id),
+	);
+
+	const held = () => {
+		return new Set(ids());
+	};
+
+	const members = () => {
+		return crowd.filter((member) => held().has(member.id));
+	};
+
+	return (
+		<div class="flex min-h-dvh flex-col bg-popover p-4 text-foreground">
+			<RoleMembers
+				roleName="Moderators"
+				members={members()}
+				candidates={crowd}
+				onRemove={fn()}
+				onAdd={async (added) => {
+					const failing = "did:plc:crowd999";
+
+					setIds((current) => [
+						...current,
+						...added.filter((id) => id !== failing),
+					]);
+
+					if (added.includes(failing)) throw new Error("Couldn't add");
+				}}
+			/>
+		</div>
+	);
+};
+
+export const MembersLargeSpace: Story = {
+	parameters: { viewport: { defaultViewport: "responsive" } },
+	render: () => <LargeMembersHarness />,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await step("Only nearby holders render", async () => {
+			await waitFor(() =>
+				expect(memberRows(canvasElement).length).toBeGreaterThan(0),
+			);
+
+			await expect(memberRows(canvasElement).length).toBeLessThan(100);
+		});
+
+		await step("The picker renders a window of candidates", async () => {
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Add members" }),
+			);
+
+			const dialog = await screen.findByRole("dialog", {
+				name: "Add members to Moderators",
+			});
+
+			await waitFor(() =>
+				expect(within(dialog).getAllByRole("checkbox").length).toBeLessThan(
+					100,
+				),
+			);
+
+			await expectNoLayoutIssues(dialog);
+		});
+
+		await step("A failed add keeps only the failed member picked", async () => {
+			const dialog = screen.getByRole("dialog", {
+				name: "Add members to Moderators",
+			});
+
+			const picker = within(dialog);
+			const search = picker.getByRole("searchbox", { name: "Search members" });
+
+			await userEvent.type(search, "crowd member 650");
+
+			await userEvent.click(
+				await picker.findByRole("checkbox", { name: "Crowd member 650" }),
+			);
+
+			await userEvent.clear(search);
+			await userEvent.type(search, "crowd member 999");
+
+			await userEvent.click(
+				await picker.findByRole("checkbox", { name: "Crowd member 999" }),
+			);
+
+			await userEvent.click(
+				picker.getByRole("button", { name: "Add 2 members" }),
+			);
+
+			await waitFor(() =>
+				expect(
+					picker.getByRole("button", { name: "Add 1 member" }),
+				).toBeEnabled(),
+			);
+
+			await expect(dialog).toBeInTheDocument();
+		});
 	},
 };
 

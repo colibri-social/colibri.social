@@ -24,7 +24,7 @@ const roles: AudienceRole[] = [
 	{ id: "owner", name: "Owner", color: "#ffd857" },
 ];
 
-const members: MemberIdentityData[] = Array.from({ length: 140 }, (_, i) => ({
+const members: MemberIdentityData[] = Array.from({ length: 1000 }, (_, i) => ({
 	id: `did:plc:member${i}`,
 	name: i === 0 ? "Kris" : `Member number ${i} with a fairly long display name`,
 	handle: i === 0 ? "kris.kralsei.stream" : `member${i}.colibri.social`,
@@ -68,20 +68,22 @@ export const RolesAndMembers: Story = {
 		const canvas = within(canvasElement);
 
 		await step(
-			"Selected members come first and the list is capped",
+			"Selected members come first and only nearby rows render",
 			async () => {
-				const memberRows = Array.from(
-					canvasElement.querySelectorAll<HTMLElement>(
-						'[data-section="members"] [data-selectable-row]',
-					),
-				);
+				const memberRows = await waitFor(() => {
+					const found = Array.from(
+						canvasElement.querySelectorAll<HTMLElement>(
+							'[data-section="members"] [data-selectable-row]',
+						),
+					);
 
-				await expect(memberRows.length).toBe(100);
+					if (found.length === 0) throw new Error("no rows yet");
+
+					return found;
+				});
+
+				await expect(memberRows.length).toBeLessThan(100);
 				await expect(memberRows[0]).toHaveTextContent("Member number 120");
-
-				await expect(
-					canvas.getByText("Search to find more members."),
-				).toBeVisible();
 			},
 		);
 
@@ -141,7 +143,6 @@ const StableDemo = () => {
 				selectedMembers={selectedMembers()}
 				onRolesChange={() => {}}
 				onMembersChange={setSelectedMembers}
-				memberLimit={3}
 			/>
 		</div>
 	);
@@ -161,56 +162,63 @@ export const KeepsRowOrderWhileToggling: Story = {
 		const canvas = within(canvasElement);
 
 		await step("Members checked on open come first", async () => {
-			await expect(memberOrder(canvasElement)).toEqual(["Cleo", "Ada", "Ben"]);
+			await waitFor(() =>
+				expect(memberOrder(canvasElement)).toEqual([
+					"Cleo",
+					"Ada",
+					"Ben",
+					"Dev",
+					"Eli",
+				]),
+			);
 		});
 
 		await step("Toggling a member keeps every row in place", async () => {
 			await userEvent.click(canvas.getByRole("checkbox", { name: "Ben" }));
 			await expect(canvas.getByRole("checkbox", { name: "Ben" })).toBeChecked();
-			await expect(memberOrder(canvasElement)).toEqual(["Cleo", "Ada", "Ben"]);
+
+			await expect(memberOrder(canvasElement)).toEqual([
+				"Cleo",
+				"Ada",
+				"Ben",
+				"Dev",
+				"Eli",
+			]);
+
 			await userEvent.click(canvas.getByRole("checkbox", { name: "Cleo" }));
 
 			await expect(
 				canvas.getByRole("checkbox", { name: "Cleo" }),
 			).not.toBeChecked();
 
-			await expect(memberOrder(canvasElement)).toEqual(["Cleo", "Ada", "Ben"]);
+			await expect(memberOrder(canvasElement)).toEqual([
+				"Cleo",
+				"Ada",
+				"Ben",
+				"Dev",
+				"Eli",
+			]);
 		});
 
-		await step(
-			"A member picked through search stays after unchecking",
-			async () => {
-				const search = canvas.getByRole("searchbox", {
-					name: "Search members and roles",
-				});
+		await step("A member picked through search keeps its place", async () => {
+			const search = canvas.getByRole("searchbox", {
+				name: "Search members and roles",
+			});
 
-				await userEvent.type(search, "eli");
+			await userEvent.type(search, "eli");
+			await waitFor(() => expect(memberOrder(canvasElement)).toEqual(["Eli"]));
+			await userEvent.click(canvas.getByRole("checkbox", { name: "Eli" }));
+			await userEvent.clear(search);
 
-				await waitFor(() =>
-					expect(memberOrder(canvasElement)).toEqual(["Eli"]),
-				);
-
-				await userEvent.click(canvas.getByRole("checkbox", { name: "Eli" }));
-				await userEvent.clear(search);
-
-				await waitFor(() =>
-					expect(memberOrder(canvasElement)).toEqual([
-						"Cleo",
-						"Ada",
-						"Ben",
-						"Eli",
-					]),
-				);
-
-				await userEvent.click(canvas.getByRole("checkbox", { name: "Eli" }));
-
-				await expect(memberOrder(canvasElement)).toEqual([
+			await waitFor(() =>
+				expect(memberOrder(canvasElement)).toEqual([
 					"Cleo",
 					"Ada",
 					"Ben",
+					"Dev",
 					"Eli",
-				]);
-			},
-		);
+				]),
+			);
+		});
 	},
 };

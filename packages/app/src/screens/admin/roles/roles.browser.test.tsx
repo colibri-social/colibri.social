@@ -601,6 +601,64 @@ describe("roles", () => {
 		expect(hqSpace(store).roleByKey("bots")?.memberCount).toBe(2);
 	});
 
+	it("keeps the members that were added when one add fails", async () => {
+		let failing: string | undefined;
+
+		const { root, store } = await mount(
+			`/app/c/${HQ}/manage/role/bots`,
+			(source) => {
+				const setMemberRoles = source.setMemberRoles;
+
+				source.setMemberRoles = (input) => {
+					if (input.subject === failing) {
+						return Promise.reject(new Error("write failed"));
+					}
+
+					return setMemberRoles(input);
+				};
+			},
+		);
+
+		await until(() => !!buttonNamed(activeScreen(root), /^Members/));
+		buttonNamed(activeScreen(root), /^Members/)?.click();
+		await until(() => sheetMembers().length === 2);
+		await settled(root);
+		buttonNamed(activeScreen(root), "Add members")?.click();
+		await until(() => !!dialogNamed("Add members to Bots"));
+
+		const dialog = dialogNamed("Add members to Bots") as HTMLElement;
+
+		const rows = () => {
+			return Array.from(
+				dialog.querySelectorAll<HTMLElement>(
+					"[data-member-picker] [data-virtual-row-key]",
+				),
+			);
+		};
+
+		await until(() => rows().length >= 3);
+
+		const picked = rows().slice(0, 3);
+
+		failing = picked[1]?.dataset.virtualRowKey;
+
+		for (const row of picked) {
+			row.querySelector<HTMLElement>('input[type="checkbox"]')?.click();
+		}
+
+		await until(() => !!buttonNamed(dialog, "Add 3 members"));
+		buttonNamed(dialog, "Add 3 members")?.click();
+		await until(() => sheetMembers().length === 4);
+		await until(() => !!buttonNamed(dialog, "Add 1 member"));
+
+		expect(dialog.isConnected).toBe(true);
+		expect(hqSpace(store).roleByKey("bots")?.memberCount).toBe(4);
+
+		expect(document.body.textContent).toContain(
+			"Couldn't add 1 member to Bots. Try adding them again.",
+		);
+	});
+
 	it("deletes a role after confirming and strips it from members", async () => {
 		const { root, store } = await mount(`/app/c/${HQ}/manage/roles`);
 

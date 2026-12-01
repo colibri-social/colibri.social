@@ -30,6 +30,7 @@ import {
 import { createStore } from "solid-js/store";
 import { displayNameOf } from "../../../data/adapters/authors";
 import { isDefaultRole, isVisibleRole } from "../../../data/roles";
+import { settleLimited } from "../../../data/settle-limited";
 import type { MemberView } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
@@ -45,12 +46,14 @@ import { AdminNavHeader } from "../desktop/page-header";
 import { AdminDeveloper } from "../developer";
 import { useRoleAccess } from "../roles/role-access";
 import {
+	addFailureMessage,
 	DEFAULT_ROLE_NAME,
 	deleteDescription,
 	draftOf,
 	formOf,
 	newRoleForm,
 	ROLE_NAME_MAX,
+	ROLE_WRITE_CONCURRENCY,
 	type RoleForm,
 	roleNameError,
 	rolePatch,
@@ -343,30 +346,43 @@ export const adminRole = defineContract({
 
 			if (!space || !current) return;
 
-			try {
-				for (const did of dids) {
-					const member = space.memberByDid(did as MemberView["actor"]["did"]);
+			const targets = dids.flatMap((did) => {
+				const member = space.memberByDid(did as MemberView["actor"]["did"]);
 
-					if (!member) continue;
+				return member ? [member] : [];
+			});
 
+			const results = await settleLimited(
+				targets,
+				ROLE_WRITE_CONCURRENCY,
+				(member) => {
 					const rest = (member.roles ?? []).filter(
 						(rkey) => rkey !== current.rkey,
 					);
 
-					await space.setMemberRoles(
+					return space.setMemberRoles(
 						member.actor.did,
 						holding ? [...rest, current.rkey] : rest,
 					);
-				}
-			} catch (error) {
-				toast.error(
-					holding
-						? "Couldn't add members to the role"
-						: "Couldn't remove the member from the role",
-				);
+				},
+			);
 
-				throw error;
-			}
+			const failures = results.filter(
+				(result): result is PromiseRejectedResult =>
+					result.status === "rejected",
+			);
+
+			const [first] = failures;
+
+			if (!first) return;
+
+			toast.error(
+				holding
+					? addFailureMessage(failures.length, current.name)
+					: "Couldn't remove the member from the role",
+			);
+
+			throw first.reason;
 		};
 
 		provideRoleDraft(args.space, args.id ?? NEW_ENTRY, {

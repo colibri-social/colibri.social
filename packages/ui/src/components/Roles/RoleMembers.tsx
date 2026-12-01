@@ -1,12 +1,19 @@
 import { UserMinusIcon } from "@solar-icons/solid/bold/user-minus";
 import { UserPlusIcon } from "@solar-icons/solid/bold/user-plus";
-import { createMemo, createSignal, For, type JSX, Show } from "solid-js";
+import {
+	type Accessor,
+	createMemo,
+	createSignal,
+	type JSX,
+	Show,
+} from "solid-js";
 import { cx } from "../../utils/cx";
 import { foldText } from "../../utils/fold-text";
 import { Button } from "../Button/Button";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { IconButton } from "../IconButton/IconButton";
 import { SectionLabel } from "../List/List";
+import { VirtualRows } from "../List/VirtualRows";
 import {
 	MemberIdentity,
 	type MemberIdentityData,
@@ -15,8 +22,14 @@ import { Modal, ModalContent } from "../Modal/Modal";
 import { MemberSelectRow } from "../Selection/SelectionRows";
 import { SearchField } from "../TextField/TextField";
 
+const MEMBER_ROW_HEIGHT = 56;
+
+const memberNeedle = (query: string) => {
+	return foldText(query.trim().replace(/^@/, ""));
+};
+
 export const matchesMember = (member: MemberIdentityData, query: string) => {
-	const needle = foldText(query.trim().replace(/^@/, ""));
+	const needle = memberNeedle(query);
 
 	if (!needle) return true;
 
@@ -24,6 +37,34 @@ export const matchesMember = (member: MemberIdentityData, query: string) => {
 		foldText(member.name).includes(needle) ||
 		foldText(member.handle ?? "").includes(needle)
 	);
+};
+
+export const createMemberSearch = (
+	members: Accessor<readonly MemberIdentityData[]>,
+) => {
+	const index = createMemo(() =>
+		members().map((member) => ({
+			member,
+			name: foldText(member.name),
+			handle: foldText(member.handle ?? ""),
+		})),
+	);
+
+	return (query: string): readonly MemberIdentityData[] => {
+		const needle = memberNeedle(query);
+
+		if (!needle) return members();
+
+		return index()
+			.filter(
+				(entry) => entry.name.includes(needle) || entry.handle.includes(needle),
+			)
+			.map((entry) => entry.member);
+	};
+};
+
+const memberKey = (member: MemberIdentityData) => {
+	return member.id;
 };
 
 export type MemberPickerProps = {
@@ -37,10 +78,9 @@ export type MemberPickerProps = {
 
 export const MemberPicker = (props: MemberPickerProps) => {
 	const [query, setQuery] = createSignal("");
-
-	const visible = createMemo(() =>
-		props.candidates.filter((member) => matchesMember(member, query())),
-	);
+	const search = createMemberSearch(() => props.candidates);
+	const visible = createMemo(() => search(query()));
+	const selected = createMemo(() => new Set(props.selected));
 
 	const toggle = (id: string, on: boolean) => {
 		const rest = props.selected.filter((entry) => entry !== id);
@@ -66,16 +106,20 @@ export const MemberPicker = (props: MemberPickerProps) => {
 					</p>
 				}
 			>
-				<div data-member-picker="" class="flex flex-col">
-					<For each={visible()}>
+				<div data-member-picker="">
+					<VirtualRows
+						data={visible()}
+						itemSize={MEMBER_ROW_HEIGHT}
+						keyOf={memberKey}
+					>
 						{(member) => (
 							<MemberSelectRow
 								member={member}
-								checked={props.selected.includes(member.id)}
+								checked={selected().has(member.id)}
 								onChange={(on) => toggle(member.id, on)}
 							/>
 						)}
-					</For>
+					</VirtualRows>
 				</div>
 			</Show>
 		</div>
@@ -111,24 +155,30 @@ export const RoleMembers = (props: RoleMembersProps) => {
 		props.candidates.filter((member) => !memberIds().has(member.id)),
 	);
 
+	const pending = createMemo(() =>
+		picked().filter((id) => !memberIds().has(id)),
+	);
+
 	const openPicker = () => {
 		setPicked([]);
 		setOpen(true);
 	};
 
 	const add = async () => {
-		const ids = picked();
+		const ids = pending();
 
 		if (ids.length === 0) return;
 
 		setAdding(true);
 
-		try {
-			await props.onAdd?.(ids);
-			setOpen(false);
-		} finally {
-			setAdding(false);
-		}
+		const added = await Promise.resolve(props.onAdd?.(ids)).then(
+			() => true,
+			() => false,
+		);
+
+		setAdding(false);
+
+		if (added) setOpen(false);
 	};
 
 	const remove = async (member: MemberIdentityData) => {
@@ -142,9 +192,9 @@ export const RoleMembers = (props: RoleMembersProps) => {
 	};
 
 	const addLabel = () => {
-		return picked().length > 1
-			? `Add ${picked().length} members`
-			: picked().length === 1
+		return pending().length > 1
+			? `Add ${pending().length} members`
+			: pending().length === 1
 				? "Add 1 member"
 				: "Add members";
 	};
@@ -153,7 +203,7 @@ export const RoleMembers = (props: RoleMembersProps) => {
 		return (
 			<MemberPicker
 				candidates={available()}
-				selected={picked()}
+				selected={pending()}
 				onChange={setPicked}
 			/>
 		);
@@ -168,7 +218,7 @@ export const RoleMembers = (props: RoleMembersProps) => {
 				<Button
 					onClick={add}
 					loading={adding()}
-					disabled={picked().length === 0}
+					disabled={pending().length === 0}
 				>
 					{addLabel()}
 				</Button>
@@ -202,29 +252,35 @@ export const RoleMembers = (props: RoleMembersProps) => {
 					</p>
 				}
 			>
-				<div class="flex flex-col divide-y divide-border overflow-hidden rounded-control bg-secondary">
-					<For each={props.members}>
-						{(member) => (
-							<div
-								data-role-member={member.id}
-								class="flex h-14 items-center gap-2 py-2 pr-2 pl-2"
-							>
-								<MemberIdentity member={member} class="flex-1" />
-								<Show when={canManage() && props.onRemove}>
-									<IconButton
-										variant="ghost"
-										size="md"
-										label={`Remove ${member.name} from ${props.roleName}`}
-										icon={<UserMinusIcon />}
-										loading={removing().includes(member.id)}
-										onClick={() => remove(member)}
-										class="text-muted-foreground hover:text-destructive"
-									/>
-								</Show>
-							</div>
-						)}
-					</For>
-				</div>
+				<VirtualRows
+					data={props.members}
+					itemSize={MEMBER_ROW_HEIGHT}
+					keyOf={memberKey}
+					class="overflow-hidden rounded-control bg-secondary"
+				>
+					{(member, index) => (
+						<div
+							data-role-member={member.id}
+							class={cx(
+								"flex h-14 items-center gap-2 py-2 pr-2 pl-2",
+								index() < props.members.length - 1 && "border-b border-border",
+							)}
+						>
+							<MemberIdentity member={member} class="flex-1" />
+							<Show when={canManage() && props.onRemove}>
+								<IconButton
+									variant="ghost"
+									size="md"
+									label={`Remove ${member.name} from ${props.roleName}`}
+									icon={<UserMinusIcon />}
+									loading={removing().includes(member.id)}
+									onClick={() => remove(member)}
+									class="text-muted-foreground hover:text-destructive"
+								/>
+							</Show>
+						</div>
+					)}
+				</VirtualRows>
 			</Show>
 			<Show
 				when={props.platform === "mobile"}
