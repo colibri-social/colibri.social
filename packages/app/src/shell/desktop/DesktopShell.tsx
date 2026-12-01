@@ -200,7 +200,11 @@ export const DesktopShell = () => {
 			channels.find((channel) => channelSlug(channel) === last) ??
 			channels.find((channel) => channel.type === TEXT_CHANNEL);
 
-		if (!target) return;
+		if (!target) {
+			untrack(stack.flushHistory);
+
+			return;
+		}
 
 		const chatLayer: Layer = {
 			kind: "chat",

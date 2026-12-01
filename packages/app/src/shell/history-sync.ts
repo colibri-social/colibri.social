@@ -1,5 +1,12 @@
 import { historyBusy, historyGo, whenHistoryIdle } from "./history-go";
-import { parsePath, pathAt, type Root, type Route } from "./layers";
+import {
+	parsePath,
+	pathAt,
+	type Root,
+	type Route,
+	rootPath,
+	routeRoot,
+} from "./layers";
 
 export type HistoryPort = {
 	state: () => unknown;
@@ -191,6 +198,20 @@ export const createHistorySync = (options: {
 		const rootChanged =
 			current > 0 && basePath !== undefined && basePath !== pathAt(route, 0);
 
+		if (
+			rootChanged &&
+			desired > 0 &&
+			pushesSwitch(pathAt(parse(port.path()), 1), pathAt(route, 1))
+		) {
+			basePath = pathAt(route, 0);
+
+			for (let depth = 1; depth <= desired; depth++) {
+				port.push(entry(depth), pathAt(route, depth));
+			}
+
+			return;
+		}
+
 		if (desired < current || rootChanged) {
 			pendingPop = true;
 			port.go((rootChanged ? 0 : desired) - current);
@@ -220,13 +241,25 @@ export const createHistorySync = (options: {
 		}
 	};
 
+	const adoptBase = () => {
+		if (depthOf(port.state()) === 0) {
+			basePath = port.path();
+
+			return;
+		}
+
+		if (!options.pushesSwitch) return;
+
+		const root = routeRoot(parse(port.path()));
+
+		if (root) basePath = rootPath(root);
+	};
+
 	const stopListening = port.onPop(() => {
 		if (pendingPop) {
 			pendingPop = false;
 			dirty = false;
-
-			if (depthOf(port.state()) === 0) basePath = port.path();
-
+			adoptBase();
 			sync();
 
 			return;
@@ -235,7 +268,7 @@ export const createHistorySync = (options: {
 		const depth = depthOf(port.state());
 		const parsed = parse(port.path());
 
-		if (depth === 0) basePath = port.path();
+		adoptBase();
 
 		options.onExternal({
 			route: { root: parsed.root, layers: parsed.layers.slice(0, depth) },

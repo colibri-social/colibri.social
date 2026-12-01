@@ -16,6 +16,8 @@ import {
 	visibleLayers,
 } from "./desktop-route";
 
+type CommitMode = "sync" | "external" | "deferred";
+
 const MEMBERS_KEY = "colibri:desktop-members-open";
 
 const storedMembersOpen = () => {
@@ -129,22 +131,23 @@ export const createDesktopStack = (
 					...keep,
 					...navigation.route.layers,
 				]),
-				false,
+				"external",
 			);
 		},
 	});
 
-	const commit = (incoming: DesktopRoute, sync = true) => {
+	const commit = (incoming: DesktopRoute, mode: CommitMode = "sync") => {
 		const next = keepIdentity(route(), incoming);
 
 		batch(() => {
 			if (next.membersOpen) setMembersOpen(true);
 
-			setRestingAtBase(!sync && routeLayers(next).length === 0);
+			setRestingAtBase(mode === "external" && routeLayers(next).length === 0);
+
 			setRoute({ ...next, membersOpen: undefined });
 		});
 
-		if (sync) history.sync();
+		if (mode === "sync") history.sync();
 	};
 
 	const apply = (list: Layer[], root: Root = route().root) => {
@@ -208,7 +211,10 @@ export const createDesktopStack = (
 
 			if (!options.force && blocksPop(0, () => setRoot(next))) return;
 
-			commit(desktopRoute({ tab: "spaces", space: next.space }, []));
+			commit(
+				desktopRoute({ tab: "spaces", space: next.space }, []),
+				current.chat ? "deferred" : "sync",
+			);
 		});
 	};
 
@@ -253,6 +259,7 @@ export const createDesktopStack = (
 		setMembersOpen,
 		restingAtBase,
 		openBase,
+		flushHistory: history.sync,
 		dispose: history.dispose,
 	};
 };

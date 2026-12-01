@@ -325,6 +325,60 @@ describe("history sync", () => {
 		]);
 	});
 
+	it("pushes a switch to another Space's chat when the caller asks for it", () => {
+		const history = fakeHistory();
+
+		const chat = (space: string, name: string) => {
+			return `/app/c/${space}/social.colibri.beta.channel.text/${name}`;
+		};
+
+		let route: Route = parsePath(chat("did:plc:hq", "general"));
+
+		const onExternal = vi.fn((navigation: ExternalNavigation) => {
+			route = navigation.route;
+		});
+
+		const sync = createHistorySync({
+			port: history.port,
+			route: () => route,
+			onExternal,
+			pushesSwitch: (from, to) => from !== to,
+		});
+
+		sync.seed(route);
+		route = parsePath(chat("did:plc:owls", "showcase"));
+		sync.sync();
+		history.flush();
+
+		expect(history.entries().map((entry) => entry.url)).toEqual([
+			"/app/c/did:plc:hq",
+			chat("did:plc:hq", "general"),
+			chat("did:plc:owls", "showcase"),
+		]);
+
+		expect(history.entries().map((entry) => depthOf(entry.state))).toEqual([
+			0, 1, 1,
+		]);
+
+		history.back();
+
+		expect(onExternal).toHaveBeenLastCalledWith({
+			route: parsePath(chat("did:plc:hq", "general")),
+			depth: 1,
+			path: chat("did:plc:hq", "general"),
+		});
+
+		route = parsePath(`${chat("did:plc:hq", "general")}/t/thread`);
+		sync.sync();
+		history.flush();
+
+		expect(history.entries().map((entry) => entry.url)).toEqual([
+			"/app/c/did:plc:hq",
+			chat("did:plc:hq", "general"),
+			`${chat("did:plc:hq", "general")}/t/thread`,
+		]);
+	});
+
 	it("replays a sync requested while a pop is in flight", () => {
 		const history = fakeHistory();
 

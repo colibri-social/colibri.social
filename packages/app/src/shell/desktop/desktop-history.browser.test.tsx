@@ -150,3 +150,39 @@ it("stays on the Space entry after going back past the first channel", async () 
 	history.forward();
 	await until(showing("general"));
 });
+
+it("walks back to the previous Space after a rail switch", async () => {
+	await mount(channelPath("general"));
+	await until(showing("general"));
+
+	const otherSpace = () => {
+		return Array.from(
+			document.querySelectorAll<HTMLElement>(
+				"[data-space-rail] [data-rail-item]",
+			),
+		).find((item) => item.dataset.state !== "active");
+	};
+
+	await until(() => !!otherSpace());
+	otherSpace()?.querySelector("button")?.click();
+
+	await until(() => {
+		return (
+			location.pathname.split("/").length > 4 &&
+			!location.pathname.startsWith(BASE_PATH)
+		);
+	});
+
+	expect(depthOf(history.state)).toBe(1);
+
+	const otherPath = location.pathname;
+
+	history.back();
+	await until(showing("general"));
+	history.back();
+	await until(() => location.pathname === BASE_PATH);
+	history.forward();
+	await until(showing("general"));
+	history.forward();
+	await until(() => location.pathname === otherPath);
+});
