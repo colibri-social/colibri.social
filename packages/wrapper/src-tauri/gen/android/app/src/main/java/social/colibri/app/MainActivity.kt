@@ -296,7 +296,7 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun update(json: String) {
-      handler.post { CallService.start(this@MainActivity, json) }
+      handler.post { CallService.update(this@MainActivity, json) }
     }
 
     @JavascriptInterface

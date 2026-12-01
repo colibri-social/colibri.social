@@ -16,6 +16,7 @@ import android.media.AudioTrack
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -25,6 +26,7 @@ class CallService : Service() {
   private var focusRequest: AudioFocusRequest? = null
   private var audioActive = false
   private var keepAlive: AudioTrack? = null
+  private var foreground = false
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -35,24 +37,33 @@ class CallService : Service() {
       return START_NOT_STICKY
     }
     ensureChannel()
-    ServiceCompat.startForeground(
-      this,
-      NOTIFICATION_ID,
-      buildNotification(info),
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-      } else {
-        0
-      }
-    )
+
+    if (foreground) {
+      NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(info))
+
+      return START_NOT_STICKY
+    }
+
+    ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(info), serviceTypes())
+    foreground = true
     enterCallAudio()
     return START_NOT_STICKY
   }
 
   override fun onDestroy() {
+    foreground = false
     leaveCallAudio()
     ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     super.onDestroy()
+  }
+
+  private fun serviceTypes(): Int {
+    return when {
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+      else -> 0
+    }
   }
 
   private fun audioManager() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -273,6 +284,16 @@ class CallService : Service() {
     fun start(context: Context, json: String) {
       val intent = Intent(context, CallService::class.java).putExtra(EXTRA_INFO, json)
       ContextCompat.startForegroundService(context, intent)
+    }
+
+    fun update(context: Context, json: String) {
+      if (!inCall) {
+        start(context, json)
+
+        return
+      }
+
+      context.startService(Intent(context, CallService::class.java).putExtra(EXTRA_INFO, json))
     }
 
     fun stop(context: Context) {
