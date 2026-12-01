@@ -5,10 +5,10 @@ type ServedSummary = social.colibri.beta.channel.defs.ChannelSummary;
 
 const attachmentKind = (mimeType: string | undefined) => {
 	if (mimeType === undefined) return undefined;
+	if (mimeType.startsWith("image/")) return "image";
+	if (mimeType.startsWith("video/")) return "video";
 
-	return mimeType.startsWith("image/") || mimeType.startsWith("video/")
-		? "image"
-		: "file";
+	return "file";
 };
 
 export const mockThreadLastMessage = (

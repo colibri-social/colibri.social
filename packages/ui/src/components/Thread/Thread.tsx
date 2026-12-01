@@ -1,5 +1,3 @@
-import { FileIcon } from "@solar-icons/solid/bold/file";
-import { GalleryMinimalisticIcon } from "@solar-icons/solid/bold/gallery-minimalistic";
 import { LockKeyholeMinimalisticIcon } from "@solar-icons/solid/bold/lock-keyhole-minimalistic";
 import { UserBlockIcon } from "@solar-icons/solid/bold/user-block";
 import { For, type JSX, Match, Show, Switch } from "solid-js";
@@ -16,9 +14,11 @@ import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { HIDDEN_REASON_TEXT } from "../Attachments/HiddenMessage";
 import { CountBadge } from "../Badge/Badge";
 import { Card, type CardTone } from "../Card/Card";
-import type {
-	ChannelAttachment,
-	ChannelPreviewEmoji,
+import {
+	ATTACHMENT_LABEL,
+	AttachmentKindIcon,
+	type ChannelAttachment,
+	type ChannelPreviewEmoji,
 } from "../Channels/ChannelRow";
 import type { PreviewSpoilerPart } from "../RichText/context";
 import { PreviewSpoiler } from "../RichText/facets";
@@ -391,16 +391,10 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 										<span
 											role="img"
 											data-thread-last-attachment={kind()}
-											aria-label={
-												kind() === "image"
-													? "Image attachment"
-													: "File attachment"
-											}
+											aria-label={ATTACHMENT_LABEL[kind()]}
 											class="flex size-4 shrink-0 text-muted-foreground [&>svg]:size-4"
 										>
-											<Show when={kind() === "image"} fallback={<FileIcon />}>
-												<GalleryMinimalisticIcon />
-											</Show>
+											<AttachmentKindIcon kind={kind()} />
 										</span>
 									)}
 								</Show>

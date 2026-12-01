@@ -40,7 +40,7 @@ aren't tied to us: anyone can [run their own Colibri AppView](/docs/developers/s
 
 ## I like what I'm reading. Can I help out?
 
-Yes, please! All the pieces of software we've made, the [AppView](https://github.com/colibri-social/appview) and
+Yes, please! All the pieces of software we've made, the [AppView](https://github.com/colibri-social/api) and
 [Website & App](https://github.com/colibri-social/colibri.social), are open source. We encourage contributions from the
 community, be it new features, small fixes or adjustments, or even large additions to the system. Have a look at the
 [contributing guide](/docs/developers/contributing/overview) to get started.

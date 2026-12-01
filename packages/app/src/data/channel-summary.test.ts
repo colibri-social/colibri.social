@@ -132,6 +132,46 @@ describe("channel summary", () => {
 		).toMatchObject({ text: "look", attachment: "image" });
 	});
 
+	it("describes video-only messages", () => {
+		const video = { url: "https://x/a.mp4", mimeType: "video/mp4" };
+
+		expect(
+			summarizeMessage(message({ text: "", attachments: [video] as never })),
+		).toMatchObject({ text: "Sent a video", attachment: "video" });
+
+		const pending = summarizePending(
+			{
+				channel: "at:space/did:plc:hq/c1" as MessageView["channel"],
+				rkey: "r2",
+				text: "",
+				uploads: [
+					{ file: new File([], "a.mp4", { type: "video/mp4" }) },
+					{ file: new File([], "b.webm", { type: "video/webm" }) },
+				],
+				createdAt: "2026-10-12T10:00:00.000Z",
+			},
+			"did:plc:me",
+		);
+
+		expect(pending).toMatchObject({
+			text: "Sent 2 videos",
+			attachment: "video",
+		});
+
+		const served = summarizeChannel({
+			channel: "at:space/did:plc:hq/social.colibri.beta.channel.text/c1",
+			rkey: "r1",
+			author: "did:plc:a",
+			text: "",
+			attachmentKind: "video",
+			attachmentCount: 1,
+			forward: false,
+			createdAt: "2026-10-12T10:00:00.000Z",
+		} as Parameters<typeof summarizeChannel>[0]);
+
+		expect(served).toMatchObject({ text: "Sent a video", attachment: "video" });
+	});
+
 	it("keeps the newest summary", () => {
 		const old = summarizeMessage(message());
 

@@ -5,10 +5,11 @@ import { FileIcon } from "@solar-icons/solid/bold/file";
 import { GalleryMinimalisticIcon } from "@solar-icons/solid/bold/gallery-minimalistic";
 import { LockKeyholeMinimalisticIcon } from "@solar-icons/solid/bold/lock-keyhole-minimalistic";
 import { SettingsIcon } from "@solar-icons/solid/bold/settings";
+import { VideocameraIcon } from "@solar-icons/solid/bold/videocamera";
 import { VolumeIcon } from "@solar-icons/solid/bold/volume";
 import { VolumeLoudIcon } from "@solar-icons/solid/bold/volume-loud";
 import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
-import { For, type JSX, Show, untrack } from "solid-js";
+import { For, type JSX, Match, Show, Switch, untrack } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import {
 	HeadphonesSlashIcon,
@@ -44,7 +45,7 @@ export type ChannelPreview = {
 	blocked?: boolean;
 };
 
-export type ChannelAttachment = "image" | "file";
+export type ChannelAttachment = "image" | "video" | "file";
 
 export type ChannelRowDensity = "default" | "compact";
 
@@ -157,6 +158,25 @@ const RowActionButton = (props: {
 		>
 			{props.icon}
 		</button>
+	);
+};
+
+export const ATTACHMENT_LABEL: Record<ChannelAttachment, string> = {
+	image: "Image attachment",
+	video: "Video attachment",
+	file: "File attachment",
+};
+
+export const AttachmentKindIcon = (props: { kind: ChannelAttachment }) => {
+	return (
+		<Switch fallback={<FileIcon />}>
+			<Match when={props.kind === "image"}>
+				<GalleryMinimalisticIcon />
+			</Match>
+			<Match when={props.kind === "video"}>
+				<VideocameraIcon />
+			</Match>
+		</Switch>
 	);
 };
 
@@ -359,16 +379,10 @@ export const ChannelRow = (props: ChannelRowProps) => {
 								{(kind) => (
 									<span
 										role="img"
-										aria-label={
-											kind() === "image"
-												? "Image attachment"
-												: "File attachment"
-										}
+										aria-label={ATTACHMENT_LABEL[kind()]}
 										class="flex size-4 shrink-0 text-muted-foreground [&>svg]:size-4"
 									>
-										<Show when={kind() === "image"} fallback={<FileIcon />}>
-											<GalleryMinimalisticIcon />
-										</Show>
+										<AttachmentKindIcon kind={kind()} />
 									</span>
 								)}
 							</Show>

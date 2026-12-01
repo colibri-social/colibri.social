@@ -8,6 +8,8 @@ import {
 } from "./adapters/facets";
 import type { Did, Facet, MessageView, ProfileView, SpaceRef } from "./types";
 
+type AttachmentKind = "image" | "video" | "file";
+
 export type ChannelSummary = {
 	channel: SpaceRef;
 	rkey: string;
@@ -15,21 +17,35 @@ export type ChannelSummary = {
 	authorProfile?: ProfileView;
 	text: string;
 	facets?: Facet[];
-	attachment?: "image" | "file";
+	attachment?: AttachmentKind;
 	createdAt: string;
 };
 
-const attachmentKind = (mimeType: string | undefined) => {
+const attachmentKind = (
+	mimeType: string | undefined,
+): AttachmentKind | undefined => {
 	if (mimeType === undefined) return undefined;
+	if (mimeType.startsWith("image/")) return "image";
+	if (mimeType.startsWith("video/")) return "video";
 
-	return mimeType.startsWith("image/") || mimeType.startsWith("video/")
-		? "image"
-		: "file";
+	return "file";
 };
 
-const fallbackText = (kind: "image" | "file" | undefined, count: number) => {
+const servedAttachmentKind = (
+	kind: string | undefined,
+): AttachmentKind | undefined => {
+	return kind === "image" || kind === "video" || kind === "file"
+		? kind
+		: undefined;
+};
+
+const fallbackText = (kind: AttachmentKind | undefined, count: number) => {
 	if (kind === "image") {
 		return count > 1 ? `Sent ${count} images` : "Sent an image";
+	}
+
+	if (kind === "video") {
+		return count > 1 ? `Sent ${count} videos` : "Sent a video";
 	}
 
 	if (kind === "file") return count > 1 ? `Sent ${count} files` : "Sent a file";
@@ -49,7 +65,7 @@ type SummaryFields = {
 	authorProfile: ProfileView | undefined;
 	text: string;
 	facets: readonly Facet[] | undefined;
-	attachment: "image" | "file" | undefined;
+	attachment: AttachmentKind | undefined;
 	attachmentCount: number;
 	forward: boolean;
 	createdAt: string;
@@ -165,12 +181,7 @@ export const summarizeChannel = (
 		authorProfile: view.authorProfile,
 		text: view.text,
 		facets: view.facets,
-		attachment:
-			view.attachmentKind === "image"
-				? "image"
-				: view.attachmentKind === "file"
-					? "file"
-					: undefined,
+		attachment: servedAttachmentKind(view.attachmentKind),
 		attachmentCount: view.attachmentCount,
 		forward: view.forward,
 		createdAt: view.createdAt,

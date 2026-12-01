@@ -124,6 +124,14 @@ const Channels = (props: { platform?: "mobile" | "desktop" }) => {
 					preview={{ author: "Tim", text: "Kingfisher on the canal" }}
 				/>
 				<ChannelRow
+					name="Clips"
+					platform={props.platform}
+					active={active() === "clips"}
+					onClick={select("clips")}
+					attachment="video"
+					preview={{ author: "Robin", text: "Sent a video" }}
+				/>
+				<ChannelRow
 					name="File sharing"
 					platform={props.platform}
 					active={active() === "files"}
