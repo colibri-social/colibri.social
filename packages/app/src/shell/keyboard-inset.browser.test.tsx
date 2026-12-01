@@ -474,6 +474,42 @@ it("ignores a small stable visual viewport change on the web", async () => {
 	expect(keyboardPanelHeight()).toBeGreaterThanOrEqual(240);
 });
 
+it("measures the keyboard when Safari pans and shrinks innerHeight", async () => {
+	install();
+
+	const layout = document.documentElement.clientHeight;
+	const viewport = window.visualViewport;
+
+	if (!viewport) throw new Error("No visual viewport");
+
+	Object.defineProperty(window, "innerHeight", {
+		configurable: true,
+		get: () => layout - 300,
+	});
+
+	Object.defineProperty(viewport, "offsetTop", {
+		configurable: true,
+		get: () => 300,
+	});
+
+	try {
+		resizeVisualViewport(layout - 300);
+		await frame();
+		expect(inset()).toBe("300px");
+
+		expect(document.documentElement.hasAttribute("data-keyboard-open")).toBe(
+			true,
+		);
+	} finally {
+		Reflect.deleteProperty(window, "innerHeight");
+		Reflect.deleteProperty(viewport, "offsetTop");
+		restoreVisualViewport();
+	}
+
+	await frame();
+	expect(inset()).toBe("0px");
+});
+
 it("ignores a fractional visual viewport height on the web", async () => {
 	install();
 

@@ -619,9 +619,12 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	const onViewport = () => {
 		if (native || !viewport || viewport.scale > ZOOMED_SCALE) return;
 
-		queue(
-			clampInset(window.innerHeight - viewport.height - viewport.offsetTop),
-		);
+		const layout = root.clientHeight || window.innerHeight;
+		const covered = layout - viewport.height;
+
+		queue(Math.min(Math.max(covered, 0), layout * MAX_INSET_RATIO));
+
+		if (covered > 0 && window.scrollY > 0) window.scrollTo(0, 0);
 	};
 
 	const reserveSpring = (inset: number): KeyboardSpring => {
@@ -783,6 +786,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	window.addEventListener(KEYBOARD_INSET_EVENT, onInset);
 	window.addEventListener(KEYBOARD_PROGRESS_EVENT, onProgress);
 	viewport?.addEventListener("resize", onViewport);
+	viewport?.addEventListener("scroll", onViewport);
 	document.addEventListener("focusin", onFocus);
 
 	return () => {
@@ -791,6 +795,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		document.removeEventListener("focusin", onFocus);
 		endMotion();
 		viewport?.removeEventListener("resize", onViewport);
+		viewport?.removeEventListener("scroll", onViewport);
 
 		if (frame) cancelAnimationFrame(frame);
 
