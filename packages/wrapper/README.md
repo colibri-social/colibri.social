@@ -121,9 +121,9 @@ You can run colibri without installing it permanently by using `nix run github:c
 ### Building the executable
 
 Build the executable with `nix build .#default`. You can also add this flake as a input
-to your system flake: `inputs.url = "github:colibri-social/colibri.social"` and then adding
-`inputs.packages.${pkgs.stdenv.hostPlatform.system}.default` to your `system.environmentPackages`
-or `home.packages`. You can also pin a specific version by setting `inputs.url` to `github:colibri-social/colibri.social/v0.6.0`.
+to your system flake: `inputs.colibri.url = "github:colibri-social/colibri.social"` and then adding
+`inputs.colibri.packages.${pkgs.stdenv.hostPlatform.system}.default` to your `environment.systemPackages`
+or `home.packages`. You can also pin a specific version by setting `inputs.colibri.url` to `github:colibri-social/colibri.social/v0.7.5`.
 
 ### Using the binary cache
 
