@@ -3,6 +3,10 @@ name: Code Quality
 on:
   pull_request:
 
+concurrency:
+  group: code-quality-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Lint
