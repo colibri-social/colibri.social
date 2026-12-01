@@ -1,5 +1,12 @@
 # @colibri-social/app
 
+## 0.1.1
+
+### Patch Changes
+
+- cc44188: Invite embeds for Spaces you're in now show the current member count when someone joins or leaves.
+- a17369e: Marking a channel read no longer raises an unhandled error when its newest message can't be loaded. The channel stays unread until the next successful load.
+
 ## 0.1.0
 
 ### Minor Changes
