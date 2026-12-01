@@ -44,6 +44,14 @@ export const isInsideNestedLayer = (target: EventTarget | null) => {
 	);
 };
 
+export const WINDOW_CHROME_ATTR = "data-window-chrome";
+
+export const isInsideWindowChrome = (target: EventTarget | null) => {
+	return (
+		target instanceof Element && !!target.closest(`[${WINDOW_CHROME_ATTR}]`)
+	);
+};
+
 export const topLayerAttrs = {
 	[NESTED_LAYER_ATTR]: "",
 	"data-kb-top-layer": "",

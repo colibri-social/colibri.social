@@ -5,6 +5,7 @@ import {
 	type ControlsLayout,
 	controlsLayoutFrom,
 	nativeWindow,
+	WINDOW_RESIZED_EVENT,
 	WINDOW_STATE_EVENT,
 	type WindowState,
 } from "./window-chrome";
@@ -74,10 +75,15 @@ export const createWindowState = (mode: () => ChromeMode) => {
 			},
 		);
 
+		const unlistenResized = nativeWindow.listen(WINDOW_RESIZED_EVENT, () =>
+			closeAllOverlays(),
+		);
+
 		onCleanup(() => {
 			disposed = true;
 			window.removeEventListener("resize", onResize);
 			void unlisten.then((stop) => stop());
+			void unlistenResized.then((stop) => stop());
 		});
 	});
 

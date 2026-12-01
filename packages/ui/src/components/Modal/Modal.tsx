@@ -25,6 +25,7 @@ import { dismissKeyboard } from "../../utils/keyboard-dismiss";
 import {
 	createNestedLayers,
 	isInsideNestedLayer,
+	isInsideWindowChrome,
 	NestedLayerContext,
 } from "../../utils/nested-layers";
 import { createSlot } from "../../utils/slot";
@@ -166,7 +167,13 @@ const useNestedLayerGuards = () => {
 	const guard = (event: Event & { detail?: { originalEvent?: Event } }) => {
 		const target = event.detail?.originalEvent?.target ?? event.target;
 
-		if (layers?.active() || isInsideNestedLayer(target)) event.preventDefault();
+		if (
+			layers?.active() ||
+			isInsideNestedLayer(target) ||
+			isInsideWindowChrome(target)
+		) {
+			event.preventDefault();
+		}
 	};
 
 	return {
@@ -218,6 +225,17 @@ const Overlay = () => {
 	);
 };
 
+const WindowChromeStrip = () => {
+	return (
+		<div
+			aria-hidden="true"
+			data-window-chrome=""
+			data-tauri-drag-region=""
+			class="pointer-events-auto absolute inset-x-0 top-0 h-(--window-chrome-top,0px)"
+		/>
+	);
+};
+
 const surface = [
 	"modal-motion relative flex flex-col overflow-hidden rounded-surface border border-border bg-popover",
 	"text-foreground shadow-overlay outline-none origin-center",
@@ -253,6 +271,7 @@ export const ModalContent = (props: ModalContentProps) => {
 		<Dialog.Portal>
 			<Overlay />
 			<div class="fixed inset-0 z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-10 pb-safe-offset-4 md:pt-overlay-offset-4">
+				<WindowChromeStrip />
 				<Dialog.Content
 					{...rest}
 					{...guards}
@@ -324,6 +343,7 @@ export const LargeModalContent = (props: LargeModalContentProps) => {
 		<Dialog.Portal>
 			<Overlay />
 			<div class="fixed inset-0 z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-4 pb-safe-offset-4">
+				<WindowChromeStrip />
 				<Dialog.Content
 					{...rest}
 					{...guards}

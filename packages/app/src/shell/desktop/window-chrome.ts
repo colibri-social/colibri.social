@@ -178,6 +178,8 @@ export const WINDOW_STATE_EVENT = "colibri-titlebar-state";
 
 export const WINDOW_CONTROLS_EVENT = "colibri-titlebar-controls";
 
+export const WINDOW_RESIZED_EVENT = "tauri://resize";
+
 const tauriWindow = async () => {
 	if (!isNativeShell()) throw new Error("No native shell");
 

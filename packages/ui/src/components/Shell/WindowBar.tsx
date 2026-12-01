@@ -187,6 +187,7 @@ export const WindowBar = (props: WindowBarProps) => {
 		<div
 			ref={bar}
 			data-window-bar=""
+			data-window-chrome=""
 			data-window-bar-rounded={props.roundedCorners ? "" : undefined}
 			data-tauri-drag-region={props.dragRegion ? "deep" : undefined}
 			onContextMenu={(event) => props.onContextMenu?.(event)}

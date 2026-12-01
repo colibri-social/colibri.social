@@ -22,6 +22,7 @@ export const ResizeEdges = () => {
 	return (
 		<div
 			data-resize-edges=""
+			data-window-chrome=""
 			aria-hidden="true"
 			class="pointer-events-none fixed inset-0 z-[86]"
 		>

@@ -150,6 +150,49 @@ describe("desktop settings modal", () => {
 		await expect.poll(() => location.pathname).toBe(channelPath);
 	});
 
+	it("stays open when the window is dragged or resized from its chrome", async () => {
+		document.documentElement.style.setProperty("--window-chrome-top", "36px");
+
+		try {
+			await mountShell(`/app/c/${HQ}`);
+
+			const channelPath = location.pathname;
+
+			await openSettings();
+
+			const settingsPath = location.pathname;
+
+			const strip = document.querySelector<HTMLElement>(
+				'[data-window-chrome][data-tauri-drag-region=""]',
+			);
+
+			expect(strip?.getBoundingClientRect().height).toBe(36);
+
+			const edge = document.createElement("div");
+
+			edge.setAttribute("data-window-chrome", "");
+
+			edge.style.cssText =
+				"position:fixed;top:0;left:0;z-index:90;width:4px;height:4px;pointer-events:auto";
+
+			document.body.append(edge);
+
+			await userEvent.click(strip as HTMLElement, {
+				position: { x: 400, y: 10 },
+			});
+
+			await userEvent.click(edge, { position: { x: 2, y: 2 } });
+
+			await expect.element(dialog()).toBeVisible();
+			expect(location.pathname).toBe(settingsPath);
+
+			await userEvent.click(document.body, { position: { x: 4, y: 880 } });
+			await expect.poll(() => location.pathname).toBe(channelPath);
+		} finally {
+			document.documentElement.style.removeProperty("--window-chrome-top");
+		}
+	});
+
 	it("shows developer rows only with developer mode on", async () => {
 		const store = await mountShell(`/app/c/${HQ}`);
 
