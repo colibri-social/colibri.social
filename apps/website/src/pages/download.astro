@@ -25,6 +25,7 @@ type Method = {
 	command?: string;
 	cta?: string;
 	badge?: string;
+	docs?: string;
 };
 
 type Platform = {
@@ -33,6 +34,14 @@ type Platform = {
 	tabIcon: "apple" | "android" | "windows" | "linux";
 	methods: Method[];
 	hidden?: boolean;
+};
+
+const nix: Method = {
+	name: "Nix",
+	desc: "Straight from the flake",
+	icon: "terminal",
+	command: "nix run github:colibri-social/colibri.social",
+	docs: "https://github.com/colibri-social/colibri.social/tree/main/packages/wrapper#nix",
 };
 
 const platforms: Array<Platform> = [
@@ -97,6 +106,7 @@ const platforms: Array<Platform> = [
 				icon: "terminal",
 				command: "brew install --cask colibri-social/tap/colibri-social",
 			},
+			nix,
 			{
 				name: "DMG",
 				desc: "Direct download, drag to Applications",
@@ -161,6 +171,7 @@ const platforms: Array<Platform> = [
 				icon: "download",
 				href: RELEASES,
 			},
+			nix,
 			// {
 			// 	name: "AUR",
 			// 	desc: "Built from source on Arch",
@@ -240,7 +251,7 @@ import { ogImageFor } from "@/lib/og/url";
 									data-tab={pf.id}
 									aria-selected="false"
 									aria-controls={`panel-${pf.id}`}
-									class="dl-tab group grow basis-[calc(33.333%-0.5rem)] sm:basis-[calc(20%-0.6rem)] flex flex-col items-center justify-center gap-1.5 h-16 rounded-xl border border-(--site-line) bg-(--site-secondary) text-white transition-colors cursor-pointer hover:bg-[#2e2e2e] aria-selected:bg-white aria-selected:text-black"
+									class="dl-tab group grow basis-[calc(33.333%-0.5rem)] sm:basis-[calc(20%-0.6rem)] flex flex-col items-center justify-center gap-1.5 h-16 rounded-xl border border-(--site-line) bg-[#171717] text-white transition-colors cursor-pointer aria-selected:bg-white aria-selected:text-black"
 								>
 									<TabIcon class="size-5 shrink-0" />
 									<span class="text-sm font-bold">{pf.name}</span>
@@ -271,7 +282,7 @@ import { ogImageFor } from "@/lib/og/url";
 											"rounded-[10px] border p-3 transition-colors",
 											recommended
 												? "border-(--site-primary)/50 bg-(--site-primary)/8"
-												: "border-(--site-line) bg-(--site-muted) hover:bg-[#2c2c2c]",
+												: "border-(--site-line) bg-[#171717]",
 										]}
 									>
 										<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -343,6 +354,16 @@ import { ogImageFor } from "@/lib/og/url";
 													{m.command}
 												</code>
 											</div>
+										)}
+										{m.docs && (
+											<a
+												href={m.docs}
+												target="_blank"
+												rel="noreferrer"
+												class="mt-2 inline-block text-xs text-primary hover:underline"
+											>
+												Install it with your system flake
+											</a>
 										)}
 									</div>
 								);
