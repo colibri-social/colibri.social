@@ -376,6 +376,7 @@ export type UpdateChannelInput = {
 	name?: string;
 	description?: string;
 	category?: string;
+	removeCategory?: boolean;
 	linkEmbeds?: boolean;
 	removeLinkEmbeds?: boolean;
 	permissionOverrides?: PermissionOverride[];
@@ -559,9 +560,11 @@ export type DataSource = AccessSource &
 			input: CategoryTarget & { name?: string } & CategoryOverrides,
 		) => Promise<CategoryView>;
 		deleteCategory: (input: CategoryTarget) => Promise<void>;
-		reorderChannels: (
-			input: CategoryTarget & { channels: string[] },
-		) => Promise<void>;
+		reorderChannels: (input: {
+			community: Did;
+			category?: string;
+			channels: string[];
+		}) => Promise<void>;
 		reorderCategories: (input: {
 			community: Did;
 			categories: string[];

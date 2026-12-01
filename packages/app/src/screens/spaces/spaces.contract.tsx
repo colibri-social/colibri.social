@@ -506,25 +506,21 @@ export const spaces = defineContract({
 
 			const target = change.to.categoryId;
 
-			if (target === null) {
-				throw new ColibriError({
-					code: "InvalidRequest",
-					message: "channels can't move outside a category",
-				});
-			}
-
 			if (change.from.categoryId !== target) {
-				await data.channels.update({
-					channel: change.id as SpaceRef,
-					category: target,
-				});
+				await data.channels.update(
+					target === null
+						? { channel: change.id as SpaceRef, removeCategory: true }
+						: { channel: change.id as SpaceRef, category: target },
+				);
 			}
 
 			const order =
-				change.layout.categories.find((category) => category.id === target)
-					?.channels ?? [];
+				target === null
+					? change.layout.uncategorized
+					: (change.layout.categories.find((category) => category.id === target)
+							?.channels ?? []);
 
-			await data.channels.reorder(did, target, order.map(skeyOf));
+			await data.channels.reorder(did, target ?? undefined, order.map(skeyOf));
 		};
 
 		const saveReorder = async (change: ChannelReorder) => {
@@ -1511,7 +1507,6 @@ export const spaces = defineContract({
 						onReorderModeChange={m.setReorderMode}
 						canReorder={m.reorderMode()}
 						canReorderCategories={m.can("category.update")}
-						lockUncategorized
 						onReorder={m.saveReorder}
 						onChannelLongPress={handlerWhen(
 							!desktop(),

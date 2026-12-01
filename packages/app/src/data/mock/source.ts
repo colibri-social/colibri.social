@@ -1440,6 +1440,21 @@ export const createMockSource = (
 					view.category = input.category;
 				}
 
+				if (input.removeCategory) {
+					if (input.category !== undefined) {
+						throw new Error("Can't combine removeCategory with category");
+					}
+
+					if (view.category !== undefined) {
+						delete view.category;
+
+						space.channels = [
+							...space.channels.filter((entry) => entry !== record),
+							record,
+						];
+					}
+				}
+
 				if (input.linkEmbeds !== undefined) view.linkEmbeds = input.linkEmbeds;
 				else if (input.removeLinkEmbeds) delete view.linkEmbeds;
 
@@ -1562,7 +1577,10 @@ export const createMockSource = (
 					throw new Error("Not allowed to update channels");
 				}
 
-				if (!space.categories.some((entry) => entry.rkey === input.category)) {
+				if (
+					input.category !== undefined &&
+					!space.categories.some((entry) => entry.rkey === input.category)
+				) {
 					throw new Error("Unknown category");
 				}
 

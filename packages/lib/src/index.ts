@@ -15,6 +15,7 @@ export * from "./facets.js";
 export * from "./logging/logger.js";
 export * from "./logging/redact.js";
 export * from "./markdown.js";
+export * from "./media/matroska.js";
 export * from "./protocol/appview.js";
 export * from "./protocol/client-origin.js";
 export { colibri, space } from "./protocol/lexicons.js";

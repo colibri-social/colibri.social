@@ -12,6 +12,7 @@ import {
 	spaceSkey,
 } from "@colibri-social/lib";
 import { throttleToFrames } from "../../auth/upload-progress";
+import { withoutNegativeDiscardPadding } from "../discard-padding";
 import { measureMedia } from "../media-size";
 import type {
 	EmbedSuppressionInput,
@@ -332,16 +333,17 @@ export const createMessageWrites = (deps: {
 
 	return {
 		uploadBlob: async (
-			file: File,
+			picked: File,
 			options?: UploadOptions,
 		): Promise<AttachmentView> => {
-			if (file.size > deps.uploadLimit()) {
+			if (picked.size > deps.uploadLimit()) {
 				throw new ColibriError({
 					code: "FileTooLarge",
 					method: "repo.uploadBlob",
 				});
 			}
 
+			const file = await withoutNegativeDiscardPadding(picked);
 			const progress = throttleToFrames(options?.onProgress);
 
 			options?.onProgress?.(0);

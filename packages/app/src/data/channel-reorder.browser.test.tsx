@@ -84,6 +84,42 @@ describe("channel reorder", () => {
 		expect(saved.map((entry) => entry.rkey)).toEqual(reversed);
 	});
 
+	it("moves a channel out of its category to the top of the Space", async () => {
+		const { store, hq, space, category, keysIn, base } = await setup();
+		const [moved] = keysIn(category.rkey);
+
+		const channel = space.channels
+			.value()
+			?.find((entry) => skeyOf(entry.space) === moved);
+
+		if (!moved || !channel) throw new Error("no channel to move");
+
+		const looseKeys = () => {
+			return (space.channels.value() ?? [])
+				.filter((entry) => !entry.category)
+				.map((entry) => skeyOf(entry.space));
+		};
+
+		await store.channels.update({
+			channel: channel.space,
+			removeCategory: true,
+		});
+
+		expect(keysIn(category.rkey)).not.toContain(moved);
+		expect(looseKeys()).toContain(moved);
+
+		const order = [moved, ...looseKeys().filter((key) => key !== moved)];
+
+		await store.channels.reorder(hq.did, undefined, order);
+		expect(looseKeys()).toEqual(order);
+
+		const saved = (await base.listChannels(hq.did))
+			.filter((entry) => !entry.category)
+			.map((entry) => skeyOf(entry.space));
+
+		expect(saved).toEqual(order);
+	});
+
 	it("rejects a channel list that doesn't match the category", async () => {
 		const { store, hq, category, keysIn } = await setup();
 		const before = keysIn(category.rkey);

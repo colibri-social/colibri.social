@@ -102,6 +102,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	const [buffered, setBuffered] = createSignal<[number, number][]>([]);
 	const [waiting, setWaiting] = createSignal(false);
 	const [failed, setFailed] = createSignal(false);
+	const [blocked, setBlocked] = createSignal(false);
 	const [muted, setMuted] = createSignal(!!props.muted);
 	const [volume, setVolume] = createSignal(1);
 	const [controls, setControls] = createSignal(true);
@@ -261,6 +262,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 				if (same && !failed()) return;
 
 				setFailed(false);
+				setBlocked(false);
 				setStarted(false);
 				setDuration(0);
 				setBuffered([]);
@@ -515,6 +517,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 						src={props.src}
 						mimeType={props.mimeType}
 						onError={fail}
+						onBlocked={() => setBlocked(true)}
 					/>
 				</Video>
 			</div>
@@ -549,16 +552,18 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 						<DangerTriangleIcon />
 					</span>
 					<span class="text-sm font-semibold">This video can't be played</span>
-					<button
-						type="button"
-						class="cursor-pointer rounded-control-xs border-0 bg-transparent px-1 py-0.5 text-sm font-semibold text-white/80 underline-offset-2 outline-none hover:text-white hover:underline focus-ring"
-						onClick={() => {
-							setFailed(false);
-							video?.load();
-						}}
-					>
-						Try again
-					</button>
+					<Show when={!blocked()}>
+						<button
+							type="button"
+							class="cursor-pointer rounded-control-xs border-0 bg-transparent px-1 py-0.5 text-sm font-semibold text-white/80 underline-offset-2 outline-none hover:text-white hover:underline focus-ring"
+							onClick={() => {
+								setFailed(false);
+								video?.load();
+							}}
+						>
+							Try again
+						</button>
+					</Show>
 				</div>
 			</Show>
 			<Show when={interactive() && !failed()}>

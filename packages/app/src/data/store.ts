@@ -2282,6 +2282,42 @@ export const createDataStore = (
 			);
 		};
 
+		const reorderLooseChannels = async (community: Did, channels: string[]) => {
+			const load = channelLoads.get(community);
+
+			const previous = (load?.value() ?? [])
+				.filter((entry) => !entry.category)
+				.map((entry) => skeyOf(entry.space));
+
+			const sortLoose = (order: readonly string[]) => {
+				const keys = new Set(order);
+
+				load?.update((list) => {
+					const sorted = inOrder(
+						list.filter((entry) => keys.has(skeyOf(entry.space))),
+						order,
+						(entry) => skeyOf(entry.space),
+					);
+
+					let next = 0;
+
+					return list.map((entry) =>
+						keys.has(skeyOf(entry.space)) ? (sorted[next++] ?? entry) : entry,
+					);
+				});
+			};
+
+			sortLoose(channels);
+
+			try {
+				await source.reorderChannels({ community, channels });
+			} catch (error) {
+				sortLoose(previous);
+
+				throw error;
+			}
+		};
+
 		const patchChannel = (community: Did, view: ChannelView) => {
 			channelLoads
 				.get(community)
@@ -2415,7 +2451,17 @@ export const createDataStore = (
 
 				return view;
 			},
-			reorder: async (community: Did, category: string, channels: string[]) => {
+			reorder: async (
+				community: Did,
+				category: string | undefined,
+				channels: string[],
+			) => {
+				if (category === undefined) {
+					await reorderLooseChannels(community, channels);
+
+					return;
+				}
+
 				const load = categoryLoads.get(community);
 
 				const previous = (load?.value() ?? [])

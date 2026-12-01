@@ -1,4 +1,13 @@
-import { createEffect, on } from "solid-js";
+import {
+	createEffect,
+	createMemo,
+	createSignal,
+	on,
+	onCleanup,
+	Show,
+	untrack,
+} from "solid-js";
+import { playbackSafe } from "./playback-guard";
 
 export const FIRST_FRAME_FRAGMENT = "#t=0.001";
 
@@ -59,18 +68,50 @@ export const VideoSource = (props: {
 	src: string;
 	mimeType?: string;
 	onError?: () => void;
+	onBlocked?: () => void;
 }) => {
-	let element: HTMLSourceElement | undefined;
+	const [cleared, setCleared] = createSignal<string>();
+	let media: HTMLMediaElement | undefined;
 	let loadedSrc = props.src;
 	let loadedType = props.mimeType;
+
+	const shown = createMemo(() => sameMediaSource(cleared(), props.src));
+
+	const attach = (element: HTMLSourceElement) => {
+		const parent = element.parentElement;
+
+		if (parent instanceof HTMLMediaElement) media = parent;
+	};
+
+	createEffect(
+		on(
+			() => props.src,
+			(src) => {
+				if (sameMediaSource(untrack(cleared), src)) return;
+
+				let current = true;
+
+				onCleanup(() => {
+					current = false;
+				});
+
+				void playbackSafe(src, mediaSourceKey(src)).then((safe) => {
+					if (!current) return;
+
+					if (safe) setCleared(src);
+					else {
+						props.onBlocked?.();
+						props.onError?.();
+					}
+				});
+			},
+		),
+	);
 
 	createEffect(
 		on(
 			() => [props.src, props.mimeType] as const,
 			([src, mimeType]) => {
-				const parent = element?.parentElement;
-				const media = parent instanceof HTMLMediaElement ? parent : undefined;
-
 				const unchanged =
 					sameMediaSource(loadedSrc, src) && loadedType === mimeType;
 
@@ -85,11 +126,13 @@ export const VideoSource = (props: {
 	);
 
 	return (
-		<source
-			ref={element}
-			src={firstFrameSrc(props.src)}
-			type={playableType(props.mimeType)}
-			onError={() => props.onError?.()}
-		/>
+		<Show when={shown()}>
+			<source
+				ref={(element) => queueMicrotask(() => attach(element))}
+				src={firstFrameSrc(props.src)}
+				type={playableType(props.mimeType)}
+				onError={() => props.onError?.()}
+			/>
+		</Show>
 	);
 };
