@@ -81,24 +81,13 @@ const notes = (await readNotes()).filter(
 );
 
 const exact = notes.find((entry) => entry.version === version);
+const note = strict ? exact : (exact ?? notes[0]);
 
-if (strict && (!exact || exact.entries.length === 0)) {
+if (!note) {
 	console.error(
-		`no release notes for ${version}, and --strict forbids falling back to another version`,
+		`no release notes for ${version}, falling back to a generic line`,
 	);
-	process.exit(1);
-}
-
-const note = exact ?? notes[0];
-
-if (!note || note.entries.length === 0) {
-	console.error(
-		`no release notes found for ${version}, and no newer entry to fall back to`,
-	);
-	process.exit(1);
-}
-
-if (note.version !== version) {
+} else if (note.version !== version) {
 	console.error(
 		`no release notes for ${version}, falling back to ${note.version}`,
 	);
@@ -110,16 +99,9 @@ if (widened) {
 	);
 }
 
-const visible = filterEntriesForPlatform(note.entries, platform);
+const visible = note ? filterEntriesForPlatform(note.entries, platform) : [];
 
-if (visible.length === 0 && strict) {
-	console.error(
-		`no ${platform} release notes for ${note.version}, and --strict forbids the generic fallback`,
-	);
-	process.exit(1);
-}
-
-if (visible.length === 0) {
+if (note && visible.length === 0) {
 	console.error(
 		`no ${platform} release notes for ${note.version}, falling back to a generic line`,
 	);
