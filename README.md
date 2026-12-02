@@ -29,7 +29,7 @@ pnpm install
 pnpm dev:app
 ```
 
-Open `http://127.0.0.1:5173`. The client talks to `https://spaces-api.colibri.social` by default. To use another AppView, copy `packages/app/.env.example` to `packages/app/.env` and set `VITE_COLIBRI_APPVIEW_URL`.
+Open `http://127.0.0.1:5173`. The client talks to `https://api.colibri.social` by default. To use another AppView, copy `packages/app/.env.example` to `packages/app/.env` and set `VITE_COLIBRI_APPVIEW_URL`.
 
 ## Documentation
 
