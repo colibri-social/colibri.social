@@ -43,7 +43,7 @@ The [Bridge Reference](/docs/developers/bridges/reference#bridged) lists every f
 
 ## Requirements
 
-- Node.js 22.13 or later. The mapping store uses the built-in `node:sqlite` module.
+- Node.js 22.13 or later. `SqliteBridgeStore` uses the built-in `node:sqlite` module.
 - A [DID](https://atproto.com/specs/did) for the bridge, with a secp256k1 signing key in its DID document.
 - A place to run a long-lived process. The bridge keeps a WebSocket open to the AppView.
 
@@ -384,6 +384,8 @@ process.once("SIGTERM", () => bridge.stop());
 ```
 
 The store maps message ids between the two services and remembers uploaded avatars. Keep its file on persistent storage. A bridge that loses it cannot edit or delete the messages it relayed before.
+
+A connector that relays rooms needs a store, and the `Bridge` constructor throws without one. A command-driven connector that only implements `OpenChannelConnector` receives Colibri record keys in every event and keeps its own ids, so it can leave out `store`. The bridge then caches avatars in memory until it stops.
 
 Pass a `log` option to receive structured log lines. The bridge is silent without one.
 

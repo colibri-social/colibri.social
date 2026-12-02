@@ -1756,7 +1756,10 @@ export const createDataStore = (
 				current === ref || (!!view.thread && current === view.thread);
 
 			if (!viewed) {
-				markChannelUnread(ref, mentions);
+				markChannelUnread(
+					(view.thread as SpaceRef | undefined) ?? ref,
+					mentions,
+				);
 
 				return;
 			}
@@ -1820,6 +1823,14 @@ export const createDataStore = (
 		};
 
 		const markThreadSeen = (space: SpaceRef) => {
+			const community = communityOfRef(space);
+			const slug = skeyOf(space);
+			const live = unread[community]?.[slug];
+
+			if (live?.hasUnread) {
+				setUnread(community, slug, { ...live, hasUnread: false });
+			}
+
 			for (const load of threadLoads.values()) {
 				load.update((list) =>
 					list.some((entry) => entry.space === space && entry.viewer.hasUnread)

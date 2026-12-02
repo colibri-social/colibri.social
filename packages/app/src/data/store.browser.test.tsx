@@ -1592,9 +1592,11 @@ describe("read state", () => {
 		notify("rail-thread-reply", "reply", hands.space);
 
 		expect(space.unread("critique")).toEqual({
-			hasUnread: true,
+			hasUnread: false,
 			mentions: mentionsBefore,
 		});
+
+		expect(space.unread(skeyOf(hands.space)).hasUnread).toBe(true);
 
 		reset();
 		store.setViewing(critique.space);
