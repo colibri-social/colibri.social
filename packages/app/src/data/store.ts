@@ -5062,10 +5062,33 @@ export const createDataStore = (
 			}
 		};
 
+		const refreshSetup = (community: Did) => {
+			refreshLayout(community);
+			void refetchCommunity(community);
+
+			void roleLoads
+				.get(community)
+				?.refresh()
+				.then(() => syncViewer(community));
+		};
+
 		const hasTextChannel = (community: Did) => {
 			return (channelLoads.get(community)?.value() ?? []).some(
 				(channel) => !isVoiceChannel(channel),
 			);
+		};
+
+		const viewerIsMember = (community: Did) => {
+			return !!communities.value()?.find((view) => view.did === community)
+				?.viewer.isMember;
+		};
+
+		const reloadFailedFeeds = (community: Did) => {
+			for (const [ref, feed] of channels) {
+				if (communityOfRef(ref) !== community) continue;
+
+				if (untrack(feed.loadError)) void feed.reload();
+			}
 		};
 
 		const whenSpaceReady = (community: CommunityView) => {
@@ -5085,7 +5108,7 @@ export const createDataStore = (
 					};
 
 					const poll = setInterval(
-						() => refreshLayout(did),
+						() => refreshSetup(did),
 						options.spaceSetup?.pollMs ?? SPACE_SETUP_POLL_MS,
 					);
 
@@ -5103,7 +5126,7 @@ export const createDataStore = (
 						if (event.$type !== "communityProgressEvent") return;
 
 						if (event.community === did && event.step === "done") {
-							refreshLayout(did);
+							refreshSetup(did);
 						}
 					});
 
@@ -5121,8 +5144,10 @@ export const createDataStore = (
 
 					createEffect(() => {
 						if (!coreReady.get(did)?.() || !hasTextChannel(did)) return;
+						if (!viewerIsMember(did)) return;
 
 						settle(true);
+						reloadFailedFeeds(did);
 						queueMicrotask(stop);
 					});
 				});

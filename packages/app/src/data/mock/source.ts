@@ -80,6 +80,7 @@ export type MockSourceOptions = {
 	legacyCommunities?: readonly LegacyCommunityView[];
 	hosting?: Readonly<Record<string, Partial<HostingView>>>;
 	starterLayoutDelayMs?: number;
+	adoptedMembershipDelayMs?: number;
 };
 
 const STARTER_LAYOUT_DELAY_MS = 400;
@@ -185,11 +186,34 @@ export const createMockSource = (
 
 	const emoji = createMockEmoji({ world, now, emit });
 
+	const unindexedMembers = new Set<Did>();
+
+	const lagMembership = (record: SpaceRecord) => {
+		const delay = options.adoptedMembershipDelayMs;
+
+		if (delay === undefined) return;
+
+		const member = record.view;
+
+		unindexedMembers.add(record.did);
+
+		record.view = {
+			...member,
+			viewer: { ...member.viewer, isMember: false, roles: [] },
+		};
+
+		setTimeout(() => {
+			unindexedMembers.delete(record.did);
+			record.view = member;
+		}, delay);
+	};
+
 	const hosting = createMockHosting({
 		world,
 		now,
 		emit,
 		seed: options.hosting,
+		onAdopted: lagMembership,
 	});
 
 	const spaceOf = (community: Did) => {
@@ -975,6 +999,10 @@ export const createMockSource = (
 		listMessages: (params) =>
 			withLatency(() => {
 				refuseHiddenVoiceChat(params.channel);
+
+				if (unindexedMembers.has(communityOf(params.channel))) {
+					throw new ColibriError({ code: "Forbidden", method: "mock" });
+				}
 
 				return page(params);
 			}),

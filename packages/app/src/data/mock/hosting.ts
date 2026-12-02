@@ -10,7 +10,7 @@ import type { LiveEvent } from "../source";
 import type { Did } from "../types";
 import { createCommunityRecord } from "./communities";
 import { withLatency } from "./latency";
-import type { World } from "./world";
+import type { SpaceRecord, World } from "./world";
 
 const MOCK_SIGN_IN_MS = 1_500;
 const MOCK_HAND_OVER_MS = 60 * 60 * 1000;
@@ -54,6 +54,7 @@ export const createMockHosting = (input: {
 	now: number;
 	emit: (event: LiveEvent) => void;
 	seed?: Readonly<Record<string, Partial<HostingView>>>;
+	onAdopted?: (record: SpaceRecord) => void;
 }): HostingSource => {
 	const overrides = new Map<string, Partial<HostingView>>(
 		Object.entries(input.seed ?? {}),
@@ -122,6 +123,7 @@ export const createMockHosting = (input: {
 		);
 
 		input.world.spaces.push(record);
+		input.onAdopted?.(record);
 
 		overrides.set(record.did, {
 			kind: "own",

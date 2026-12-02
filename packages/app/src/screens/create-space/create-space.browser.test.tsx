@@ -14,6 +14,7 @@ import {
 	DataContext,
 	type DataStoreOptions,
 } from "../../data/store";
+import type { SpaceRef } from "../../data/types";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";
 import { MobileShell } from "../../shell/MobileShell";
@@ -71,6 +72,7 @@ const mount = async (
 		desktop?: boolean;
 		memberships?: number;
 		starterLayoutDelayMs?: number;
+		adoptedMembershipDelayMs?: number;
 		store?: DataStoreOptions;
 	} = {},
 ) => {
@@ -83,6 +85,7 @@ const mount = async (
 	const source = createMockSource({
 		live: false,
 		starterLayoutDelayMs: options.starterLayoutDelayMs,
+		adoptedMembershipDelayMs: options.adoptedMembershipDelayMs,
 	});
 
 	if (options.memberships !== undefined) {
@@ -149,6 +152,26 @@ const fieldLabelled = (scope: ParentNode, label: string) => {
 
 const screen = (root: HTMLElement) => {
 	return root.querySelector<HTMLElement>("[data-create-space]");
+};
+
+const useOwnAccount = async (view: HTMLElement, account: string) => {
+	buttonNamed(view, "Change who hosts this Space")?.click();
+
+	await until(() =>
+		(document.body.textContent ?? "").includes("Use an account I own"),
+	);
+
+	await until(
+		() => !!document.querySelector("input[type='radio'][value='own']"),
+	);
+
+	document
+		.querySelector<HTMLInputElement>("input[type='radio'][value='own']")
+		?.click();
+
+	await until(() => !!fieldLabelled(view, "Account"));
+	await wait(400);
+	typeInto(fieldLabelled(view, "Account"), account);
 };
 
 describe("create a Space", () => {
@@ -225,26 +248,6 @@ describe("create a Space", () => {
 		expect(store.communities.value()?.length).toBe(before);
 	});
 
-	const useOwnAccount = async (view: HTMLElement, account: string) => {
-		buttonNamed(view, "Change who hosts this Space")?.click();
-
-		await until(() =>
-			(document.body.textContent ?? "").includes("Use an account I own"),
-		);
-
-		await until(
-			() => !!document.querySelector("input[type='radio'][value='own']"),
-		);
-
-		document
-			.querySelector<HTMLInputElement>("input[type='radio'][value='own']")
-			?.click();
-
-		await until(() => !!fieldLabelled(view, "Account"));
-		await wait(400);
-		typeInto(fieldLabelled(view, "Account"), account);
-	};
-
 	it("creates a Space on an account the viewer owns", async () => {
 		const opened: string[] = [];
 		const open = window.open;
@@ -276,6 +279,35 @@ describe("create a Space", () => {
 			const did = location.pathname.split("/")[3] ?? "";
 
 			expect(store.spaceByKey(did)?.name).toBe("Night Owls");
+		} finally {
+			window.open = open;
+		}
+	});
+
+	it("waits for the viewer's membership before opening #general", async () => {
+		const open = window.open;
+
+		window.open = (() => null) as typeof window.open;
+
+		try {
+			const { root, store } = await mount("/app/new", {
+				adoptedMembershipDelayMs: 1500,
+				store: { spaceSetup: { waitMs: 6000, pollMs: 250 } },
+			});
+
+			await until(() => !!screen(root));
+
+			const view = screen(root) as HTMLElement;
+
+			typeInto(fieldLabelled(view, "Space name"), "Night Owls");
+			await useOwnAccount(view, "nightowls.example.com");
+			buttonNamed(view, "Sign in and create")?.click();
+			await until(() => openedChannel(store)?.name === "general", 8000);
+
+			const feed = store.channel(openedChannel(store)?.space as SpaceRef);
+
+			await until(() => feed.ready());
+			expect(feed.loadError()).toBeUndefined();
 		} finally {
 			window.open = open;
 		}
@@ -502,5 +534,42 @@ describe("slow Space setup", () => {
 				(patch) => patch.community === did && !!patch.channels?.length,
 			),
 		);
+	});
+
+	it("lands on the Space when membership arrives after the wait", async () => {
+		const open = window.open;
+
+		window.open = (() => null) as typeof window.open;
+
+		try {
+			const { root, store } = await mount("/app/new", {
+				adoptedMembershipDelayMs: 2500,
+				store: { spaceSetup: { waitMs: 400, pollMs: 250 } },
+			});
+
+			await until(() => !!screen(root));
+
+			const view = screen(root) as HTMLElement;
+
+			typeInto(fieldLabelled(view, "Space name"), "Night Owls");
+			await useOwnAccount(view, "nightowls.example.com");
+			buttonNamed(view, "Sign in and create")?.click();
+			await until(() => /^\/app\/c\/did:plc:[^/]+$/.test(location.pathname));
+
+			const did = location.pathname.split("/")[3] ?? "";
+
+			await until(() => !!buttonNamed(root, /^general/));
+			expect(store.spaceByKey(did)?.viewer.isMember).toBe(false);
+			buttonNamed(root, /^general/)?.click();
+			await until(() => openedChannel(store)?.name === "general");
+			await until(() => !!store.spaceByKey(did)?.viewer.isMember, 6000);
+
+			const feed = store.channel(openedChannel(store)?.space as SpaceRef);
+
+			await until(() => feed.ready());
+			expect(feed.loadError()).toBeUndefined();
+		} finally {
+			window.open = open;
+		}
 	});
 });

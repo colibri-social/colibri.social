@@ -216,7 +216,7 @@ export const createSpace = defineContract({
 			setAccountError(undefined);
 		};
 
-		const openSpace = (community: CommunityView) => {
+		const openSpace = (community: CommunityView, ready: boolean) => {
 			const space = data.space(community);
 
 			const channel = topmostTextChannel(
@@ -231,7 +231,7 @@ export const createSpace = defineContract({
 
 			stack.popTo(0);
 
-			if (!channel) return;
+			if (!ready || !channel) return;
 
 			stack.push({
 				kind: "chat",
@@ -257,7 +257,7 @@ export const createSpace = defineContract({
 			if (ready) toast.success(readyCopy(result.community.name));
 			else toast.info(settingUpCopy(result.community.name));
 
-			openSpace(result.community);
+			openSpace(result.community, ready);
 		};
 
 		const createOnColibri = async () => {
