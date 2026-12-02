@@ -106,6 +106,16 @@ describe("appPathFromLink", () => {
 	});
 });
 
+describe("host sign-in return links", () => {
+	it("takes the link without routing to a screen", () => {
+		expect(openAppLink("social.colibri:/host?hostStatus=done")).toBe(true);
+
+		expect(routeFromLink("social.colibri:/host?hostStatus=done")).toBe(
+			undefined,
+		);
+	});
+});
+
 describe("routeFromLink", () => {
 	it("opens the join screen for an invite", () => {
 		expect(routeFromLink("social.colibri:/invite/abc123")).toEqual({

@@ -1,5 +1,7 @@
 import { clientOrigin } from "@colibri-social/lib";
 import { DEVICE_KEYS } from "../data/device-prefs";
+import { isHostReturnLink } from "../data/host-return";
+import { checkHostAuthorizationNow } from "../data/hosting";
 import { readStoredJSON, writeStoredJSON } from "../data/persist";
 import { deliverLinkOutcome, readLinkOutcome } from "../data/supporter-link";
 import {
@@ -164,6 +166,12 @@ export const openAppLink = (
 
 	if (outcome) {
 		deliverLinkOutcome(outcome);
+
+		return true;
+	}
+
+	if (isHostReturnLink(link)) {
+		checkHostAuthorizationNow();
 
 		return true;
 	}

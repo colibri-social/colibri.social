@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	captureHostReturn,
 	type HostReturn,
+	isHostReturnLink,
 	listenForHostReturn,
 	readHostReturn,
 } from "./host-return";
@@ -46,5 +47,18 @@ describe("returning from a host sign-in", () => {
 
 		expect(replaced).toEqual(["https://colibri.social/app?tab=x"]);
 		expect(received).toEqual([{ status: "done", request: "r1" }]);
+	});
+});
+
+describe("host return links", () => {
+	it("recognizes the app link in both schemes", () => {
+		expect(isHostReturnLink("social.colibri:/host?hostStatus=done")).toBe(true);
+		expect(isHostReturnLink("social.colibri.spaces://host")).toBe(true);
+	});
+
+	it("ignores other links", () => {
+		expect(isHostReturnLink("social.colibri:/invite/abc")).toBe(false);
+		expect(isHostReturnLink("https://colibri.social/host")).toBe(false);
+		expect(isHostReturnLink("not a link")).toBe(false);
 	});
 });

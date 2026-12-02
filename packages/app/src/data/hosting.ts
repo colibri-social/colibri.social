@@ -1,3 +1,7 @@
+import {
+	isNativeErrorEnvelope,
+	startWebAuth as nativeWebAuth,
+} from "../auth/native";
 import type { Did } from "./types";
 
 type HostingKind = "colibri" | "own";
@@ -25,7 +29,7 @@ export type HostAuthorization =
 	| { status: "done"; community: Did }
 	| { status: "failed"; failure: HostSignInFailure; signedInAs?: string };
 
-export type AuthorizeHostInput =
+export type AuthorizeHostInput = (
 	| {
 			intent: "adopt";
 			identifier: string;
@@ -33,7 +37,8 @@ export type AuthorizeHostInput =
 			description?: string;
 			requiresApprovalToJoin?: boolean;
 	  }
-	| { intent: "reconnect"; identifier: string; community: Did };
+	| { intent: "reconnect"; identifier: string; community: Did }
+) & { returnTo?: string };
 
 type AuthorizeHostResult = { authorizeUrl: string; request: string };
 
@@ -101,6 +106,15 @@ export class HostSignInError extends Error {
 }
 
 const POLL_MS = 2_000;
+const APP_RETURN_SCHEME = "social.colibri";
+
+export const APP_HOST_RETURN_URL = `${APP_RETURN_SCHEME}:/host`;
+
+const nudges = new Set<() => void>();
+
+export const checkHostAuthorizationNow = () => {
+	for (const nudge of [...nudges]) nudge();
+};
 
 export const waitForHostAuthorization = (
 	source: Pick<HostingSource, "getCommunityHostAuthorization">,
@@ -117,6 +131,7 @@ export const waitForHostAuthorization = (
 			clearTimeout(timer);
 			globalThis.window?.removeEventListener("focus", check);
 			globalThis.document?.removeEventListener("visibilitychange", check);
+			nudges.delete(check);
 			options.signal?.removeEventListener("abort", abort);
 		};
 
@@ -169,6 +184,7 @@ export const waitForHostAuthorization = (
 		options.signal?.addEventListener("abort", abort);
 		globalThis.window?.addEventListener("focus", check);
 		globalThis.document?.addEventListener("visibilitychange", check);
+		nudges.add(check);
 		schedule();
 	});
 };
@@ -176,13 +192,39 @@ export const waitForHostAuthorization = (
 export type ExternalTab = {
 	go: (url: string) => void;
 	close: () => void;
+	returnTo?: string;
+};
+
+const openInAuthSession = async (
+	url: string,
+	open: (url: string) => void,
+	webAuth: typeof nativeWebAuth,
+) => {
+	try {
+		await webAuth(url, APP_RETURN_SCHEME);
+	} catch (error) {
+		if (!isNativeErrorEnvelope(error) || error.code !== "Cancelled") {
+			open(url);
+
+			return;
+		}
+	}
+
+	checkHostAuthorizationNow();
 };
 
 export const prepareExternalTab = (
 	open: (url: string) => void,
 	native: boolean,
+	webAuth: typeof nativeWebAuth = nativeWebAuth,
 ): ExternalTab => {
-	if (native) return { go: open, close: () => {} };
+	if (native) {
+		return {
+			go: (url) => void openInAuthSession(url, open, webAuth),
+			close: () => {},
+			returnTo: APP_HOST_RETURN_URL,
+		};
+	}
 
 	const tab = window.open("about:blank", "_blank");
 

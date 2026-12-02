@@ -322,6 +322,7 @@ export const createSpace = defineContract({
 					host: {
 						identifier: trimmedAccount(),
 						signal: controller.signal,
+						returnTo: tab.returnTo,
 						open: (url) => {
 							setSignInUrl(url);
 							tab.go(url);

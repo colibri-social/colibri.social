@@ -75,6 +75,22 @@ export const listenForHostReturn = (handler: (outcome: HostReturn) => void) => {
 	};
 };
 
+export const isHostReturnLink = (link: string): boolean => {
+	let url: URL;
+
+	try {
+		url = new URL(link.trim());
+	} catch {
+		return false;
+	}
+
+	if (!url.protocol.startsWith("social.colibri")) return false;
+
+	const [head] = [url.host, ...url.pathname.split("/")].filter(Boolean);
+
+	return head === "host";
+};
+
 export const captureHostReturn = (
 	location: Pick<Location, "href"> = window.location,
 	history: Pick<History, "state" | "replaceState"> = window.history,

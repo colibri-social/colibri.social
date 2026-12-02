@@ -92,6 +92,7 @@ const createCommunityHosting = (source: HostingSource): CommunityHosting => {
 				intent: "reconnect",
 				identifier,
 				community,
+				returnTo: tab.returnTo,
 			});
 
 			tab.go(authorizeUrl);

@@ -24,6 +24,7 @@ export type CreateSpaceRequest = CreateCommunityInput & {
 	host?: {
 		identifier: string;
 		open: (url: string) => void;
+		returnTo?: string;
 		onSignedIn?: () => void;
 		signal?: AbortSignal;
 	};
@@ -185,6 +186,7 @@ export const createSpaceDirectory = (
 				name: input.name,
 				description: input.description,
 				requiresApprovalToJoin: input.requiresApprovalToJoin,
+				returnTo: host.returnTo,
 			});
 
 			host.open(authorizeUrl);
