@@ -256,6 +256,10 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 		title: "Sign-in isn't working right now",
 		description: "This is on our end. Try again in a little while.",
 	},
+	OAuthMetadataUnreachable: {
+		title: "Your account provider couldn't reach Colibri",
+		description: "Try signing in again in a moment.",
+	},
 	OAuthProviderUnavailable: {
 		title: "Your account provider isn't responding",
 		description: "Try signing in again in a few minutes.",

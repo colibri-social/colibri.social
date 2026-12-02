@@ -5,6 +5,7 @@ import {
 	createSignal,
 	type JSX,
 	onCleanup,
+	onMount,
 	Show,
 	untrack,
 } from "solid-js";
@@ -40,6 +41,7 @@ const fieldShell = cx(
 export type HandleFieldProps = {
 	label: string;
 	placeholder?: string;
+	initialValue?: string;
 	error?: JSX.Element;
 	suggestions?: readonly HandleSuggestion[];
 	onInput: (value: string) => void;
@@ -97,10 +99,18 @@ const HighlightFirstSuggestion = () => {
 	return null;
 };
 
+const SeedInput = (props: { value: string }) => {
+	const context = useComboboxContext();
+
+	onMount(() => context.setInputValue(props.value));
+
+	return null;
+};
+
 export const HandleField = (props: HandleFieldProps) => {
 	const overflowPadding = usePopperOverflowPadding();
 	const error = createSlot(() => props.error);
-	const [raw, setRaw] = createSignal("");
+	const [raw, setRaw] = createSignal(untrack(() => props.initialValue) ?? "");
 	const [open, setOpen] = createSignal(false);
 	const [selected, setSelected] = createSignal<HandleSuggestion | null>(null);
 
@@ -215,6 +225,9 @@ export const HandleField = (props: HandleFieldProps) => {
 				</Search.Item>
 			)}
 		>
+			<Show when={untrack(() => props.initialValue)}>
+				{(value) => <SeedInput value={value()} />}
+			</Show>
 			<Show when={props.highlightFirst}>
 				<HighlightFirstSuggestion />
 			</Show>

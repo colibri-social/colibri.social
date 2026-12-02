@@ -83,6 +83,8 @@ const HANDLED_LINK_KEY = "colibri:handled-deep-link";
 const FALLBACK_FLAG_KEY = "colibri:oauth-storage-fallback";
 const SCOPE_PAUSED_KEY = "colibri:scope-prompt-paused";
 const SCOPE_REAPPROVAL_KEY = "colibri:scope-reapproval";
+const LAST_HANDLE_KEY = "colibri:last-handle";
+const METADATA_RETRY_MS = 2_000;
 export const GRANT_REFRESH_AFTER_MS = 15 * 60_000;
 export const NEAR_EXPIRY_MS = 5 * 60_000;
 export const REFRESH_LEAD_MS = 60_000;
@@ -94,6 +96,11 @@ const RECONNECT_MAX_MS = 60_000;
 
 type SignOutOptions = {
 	beforeSignOut?: () => Promise<unknown>;
+};
+
+type SignInOptions = {
+	create?: boolean;
+	handle?: string;
 };
 
 const PRIMARY_DATABASE = {
@@ -178,10 +185,11 @@ export type Auth = {
 	health: SessionHealth;
 	init: () => Promise<void>;
 	retryInit: () => Promise<void>;
-	signIn: (handle: string, options?: { create?: boolean }) => Promise<void>;
+	signIn: (handle: string, options?: SignInOptions) => Promise<void>;
 	reauthorize: () => Promise<void>;
 	signOut: (options?: SignOutOptions) => Promise<void>;
 	hasStoredAccount: () => boolean;
+	lastHandle: () => string | undefined;
 	completeCallback: (params: URLSearchParams) => Promise<boolean>;
 	cancelSignIn: () => void;
 	retrySignIn: () => Promise<void>;
@@ -1118,15 +1126,35 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	let lastSignIn: { handle: string; create: boolean } | undefined;
 
-	const signIn = async (
-		handle: string,
-		signInOptions: { create?: boolean } = {},
-	) => {
+	const rememberHandle = (input: string, shown: string | undefined) => {
+		const handle = normalizeHandle(shown ?? input);
+
+		if (handle && !handle.startsWith("did:")) {
+			local.set(LAST_HANDLE_KEY, handle);
+		}
+	};
+
+	const runRetryingMetadata = async (input: string, create: boolean) => {
+		try {
+			await run(input, create);
+		} catch (err) {
+			if (asSignInError(err).code !== "OAuthMetadataUnreachable") throw err;
+
+			log.warn("the provider couldn't fetch our client metadata, retrying");
+			setPhase("checking");
+			await new Promise((resolve) => setTimeout(resolve, METADATA_RETRY_MS));
+			await run(input, create);
+		}
+	};
+
+	const signIn = async (handle: string, signInOptions: SignInOptions = {}) => {
 		if (phase()) return;
 
 		const create = signInOptions.create === true;
 
 		lastSignIn = { handle, create };
+
+		if (!create) rememberHandle(handle, signInOptions.handle);
 
 		batch(() => {
 			setError(undefined);
@@ -1138,7 +1166,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				? handle
 				: await resolveHandleToDid(normalizeHandle(handle));
 
-			await run(input, create);
+			await runRetryingMetadata(input, create);
 		} catch (err) {
 			const failure = asSignInError(err);
 
@@ -1243,6 +1271,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		reauthorize,
 		signOut,
 		hasStoredAccount: () => !!local.get(SUB_KEY),
+		lastHandle: () => local.get(LAST_HANDLE_KEY) ?? undefined,
 		completeCallback,
 		cancelSignIn: () => setPhase(undefined),
 		retrySignIn: async () => {

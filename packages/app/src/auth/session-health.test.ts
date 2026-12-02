@@ -4,6 +4,7 @@ import {
 	createSessionHealth,
 	endsSession,
 	FAILURE_WINDOW_MS,
+	METADATA_GRACE_MS,
 	RESUME_GRACE_MS,
 	type SessionHealthOptions,
 } from "./session-health";
@@ -259,6 +260,49 @@ describe("session health", () => {
 		expect(health.dead()).toBe(true);
 		expect(health.deadCode()).toBe("ExpiredToken");
 	});
+
+	it("keeps the session while the provider can't fetch our metadata", async () => {
+		const { health, advance } = setup();
+
+		const unreachable = Object.assign(new Error("Token request failed"), {
+			error: "invalid_client_metadata",
+			errorDescription:
+				'Unable to obtain client metadata for "https://colibri.social/oauth-client-metadata-native.json"',
+			status: 400,
+		});
+
+		for (let index = 0; index < 10; index++) {
+			await health
+				.observe("/xrpc/test", Promise.reject(unreachable))
+				.catch(() => undefined);
+		}
+
+		expect(health.dead()).toBe(false);
+
+		advance(METADATA_GRACE_MS - 1);
+		health.noteAuthFailure("OAuthMetadataUnreachable");
+		expect(health.dead()).toBe(false);
+
+		advance(1);
+		health.noteAuthFailure("OAuthMetadataUnreachable");
+		expect(health.dead()).toBe(true);
+		expect(health.deadCode()).toBe("ExpiredToken");
+	});
+
+	it("restarts the metadata grace window after a success", () => {
+		const { health, advance } = setup();
+
+		health.noteAuthFailure("OAuthMetadataUnreachable");
+		advance(METADATA_GRACE_MS - 1);
+		health.noteAuthSuccess();
+		advance(1);
+		health.noteAuthFailure("OAuthMetadataUnreachable");
+		expect(health.dead()).toBe(false);
+
+		advance(METADATA_GRACE_MS);
+		health.noteAuthFailure("OAuthMetadataUnreachable");
+		expect(health.dead()).toBe(true);
+	});
 });
 
 describe("endsSession", () => {
@@ -273,6 +317,7 @@ describe("endsSession", () => {
 
 	it.each([
 		"AuthRequired",
+		"OAuthMetadataUnreachable",
 		"Unreachable",
 		"Unexpected",
 	] as const)("keeps %s reportable", (code) => {

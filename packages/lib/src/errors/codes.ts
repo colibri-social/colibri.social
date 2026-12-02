@@ -73,6 +73,7 @@ export type SessionErrorCode =
 	| "OAuthInteractionRequired"
 	| "OAuthGrantExpired"
 	| "OAuthConfigRejected"
+	| "OAuthMetadataUnreachable"
 	| "OAuthProviderUnavailable"
 	| "SignInFailed";
 
@@ -208,6 +209,7 @@ const DOMAIN_BY_CODE: Partial<Record<ColibriErrorCode, ErrorDomain>> = {
 	OAuthInteractionRequired: "session",
 	OAuthGrantExpired: "session",
 	OAuthConfigRejected: "session",
+	OAuthMetadataUnreachable: "session",
 	OAuthProviderUnavailable: "session",
 	SignInFailed: "session",
 
@@ -266,6 +268,7 @@ const RETRYABLE_CODES = new Set<ColibriErrorCode>([
 	"ReadOnly",
 	"PdsUnavailable",
 	"InternalError",
+	"OAuthMetadataUnreachable",
 	"VoiceConnectionLost",
 	"UploadFailed",
 ]);

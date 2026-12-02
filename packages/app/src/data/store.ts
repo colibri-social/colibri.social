@@ -41,6 +41,7 @@ import {
 	summarizeMessage,
 	summarizePending,
 } from "./channel-summary";
+import { watchCommunityMediaExpiry } from "./community-media-expiry";
 import { DEVICE_KEYS, deviceString } from "./device-prefs";
 import { createEmojiStore } from "./emoji-store";
 import { channelSlug, isVoiceChannel, skeyOf, spaceKey } from "./ids";
@@ -700,6 +701,17 @@ export const createDataStore = (
 			});
 
 			spaceCache?.offerCommunities([...list, ...kept]);
+		});
+
+		runWithOwner(owner, () => {
+			const mediaExpiry = watchCommunityMediaExpiry({
+				refresh: () => void communities.refresh(),
+				window: typeof window === "undefined" ? undefined : window,
+				document: typeof document === "undefined" ? undefined : document,
+			});
+
+			createEffect(() => mediaExpiry.track(loadedCommunities.value()));
+			onCleanup(() => mediaExpiry.dispose());
 		});
 
 		persist(() => {

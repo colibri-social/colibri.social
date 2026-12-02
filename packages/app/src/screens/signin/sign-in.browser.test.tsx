@@ -309,6 +309,79 @@ describe("sign-in", () => {
 		expect(sessionStorage.getItem("colibri:return-to")).toBe("/app/inbox");
 	});
 
+	it("fills in the handle used last time", async () => {
+		const { auth } = await mount(
+			{ stored: fakeSession(DID) },
+			{
+				storage: memoryStorage({
+					sub: DID,
+					"colibri:last-handle": "alice.example",
+				}),
+			},
+		);
+
+		await expect.element(page.getByTestId("signed-in")).toBeVisible();
+		auth.onAuthFailure("ExpiredToken");
+		await expect.poll(screenOf).toBe("sign-in");
+
+		await expect
+			.element(page.getByRole("combobox"))
+			.toHaveValue("alice.example");
+
+		await expect
+			.element(page.getByRole("button", { name: "Log in" }))
+			.toBeEnabled();
+	});
+
+	it("remembers the handle someone signs in with", async () => {
+		stubResolve(DID);
+
+		const storage = memoryStorage();
+
+		await mount({}, { storage });
+		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
+		await userEvent.type(page.getByRole("combobox"), "@Alice.example{Enter}");
+
+		await expect
+			.poll(() => storage.getItem("colibri:last-handle"))
+			.toBe("alice.example");
+	});
+
+	it("retries once when the provider can't fetch our client metadata", async () => {
+		stubResolve(DID);
+
+		let attempts = 0;
+
+		const { fake } = await mount({
+			signIn: () => {
+				attempts += 1;
+
+				if (attempts > 1) return new Promise<never>(() => {});
+
+				return Promise.reject(
+					Object.assign(new Error("PAR failed"), {
+						error: "invalid_client_metadata",
+						errorDescription:
+							'Unable to obtain client metadata for "https://colibri.social/oauth-client-metadata-native.json"',
+						status: 400,
+					}),
+				);
+			},
+		});
+
+		await userEvent.click(page.getByRole("button", { name: "Start setup" }));
+		await userEvent.type(page.getByRole("combobox"), "alice.example{Enter}");
+
+		await expect
+			.poll(
+				() => fake.calls.filter((call) => call.method === "signIn").length,
+				{ timeout: 5_000 },
+			)
+			.toBe(2);
+
+		expect(document.querySelector("[data-sign-in-error]")).toBeNull();
+	});
+
 	it("asks for a quick approval when access is missing", async () => {
 		const { fake } = await mount(
 			{ stored: fakeSession(DID, "atproto") },

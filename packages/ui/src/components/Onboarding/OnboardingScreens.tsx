@@ -1,7 +1,13 @@
 import { BellIcon } from "@solar-icons/solid/bold/bell";
 import { GalleryAddIcon } from "@solar-icons/solid/bold/gallery-add";
 import { GalleryRemoveIcon } from "@solar-icons/solid/bold/gallery-remove";
-import { createSignal, createUniqueId, type JSX, Show } from "solid-js";
+import {
+	createSignal,
+	createUniqueId,
+	type JSX,
+	Show,
+	untrack,
+} from "solid-js";
 import { cx } from "../../utils/cx";
 import { createLocalPreview } from "../../utils/local-preview";
 import { createSlot } from "../../utils/slot";
@@ -89,6 +95,7 @@ export const WelcomeScreen = (props: WelcomeScreenProps) => {
 };
 
 export type SignInScreenProps = {
+	initialHandle?: string;
 	onHandleChange?: (handle: string) => void;
 	onHandleQuery?: (query: string) => void;
 	handleSuggestions?: readonly HandleSuggestion[];
@@ -100,7 +107,10 @@ export type SignInScreenProps = {
 };
 
 export const SignInScreen = (props: SignInScreenProps) => {
-	const [handle, setHandle] = createSignal("");
+	const [handle, setHandle] = createSignal(
+		untrack(() => props.initialHandle) ?? "",
+	);
+
 	const formId = createUniqueId();
 
 	const submit = (event: SubmitEvent) => {
@@ -133,6 +143,7 @@ export const SignInScreen = (props: SignInScreenProps) => {
 				<HandleField
 					label="Handle or username"
 					placeholder="alice.bsky.social"
+					initialValue={untrack(() => props.initialHandle)}
 					suggestions={props.handleSuggestions}
 					highlightFirst={props.highlightFirstSuggestion}
 					onQuery={props.onHandleQuery}

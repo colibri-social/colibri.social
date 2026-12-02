@@ -396,6 +396,7 @@ const OnboardingDemo = (props: {
 	onSignIn?: (handle: string, account?: HandleSuggestion) => void;
 	onHandleQuery?: (query: string) => void;
 	suggestHandles?: boolean;
+	initialHandle?: string;
 	onComplete?: (result: OnboardingResult) => void;
 }) => {
 	const [handleSuggestions, setHandleSuggestions] = createSignal<
@@ -437,6 +438,7 @@ const OnboardingDemo = (props: {
 						</Match>
 						<Match when={onboarding.step() === "sign-in"}>
 							<SignInScreen
+								initialHandle={props.initialHandle}
 								handleSuggestions={handleSuggestions()}
 								highlightFirstSuggestion={props.platform === "desktop"}
 								onHandleQuery={
@@ -754,6 +756,27 @@ export const SignIn: Story = {
 		/>
 	),
 	play: signInPlay("mobile"),
+};
+
+export const SignInRemembersHandle: Story = {
+	render: (args) => (
+		<OnboardingDemo
+			platform="mobile"
+			start="sign-in"
+			initialHandle={DEMO_HANDLE}
+			onSignIn={args.onSignIn}
+		/>
+	),
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole("combobox", { name: "Handle or username" });
+		const login = canvas.getByRole("button", { name: /Log in/ });
+
+		await waitFor(() => expect(field).toHaveValue(DEMO_HANDLE));
+		await expect(login).toBeEnabled();
+		await userEvent.click(login);
+		await expect(args.onSignIn).toHaveBeenCalledWith(DEMO_HANDLE);
+	},
 };
 
 export const SignInUnknownUsername: Story = {

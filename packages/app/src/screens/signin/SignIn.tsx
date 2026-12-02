@@ -251,12 +251,13 @@ export const SignInFlow = (props: SignInFlowProps) => {
 				</Match>
 				<Match when={step() === "sign-in"}>
 					<SignInScreen
+						initialHandle={props.auth.lastHandle()}
 						handleSuggestions={accounts.suggestions()}
 						highlightFirstSuggestion={props.platform === "desktop"}
 						onHandleQuery={accounts.query}
 						onHandleChange={() => props.auth.clearError()}
 						onSignIn={(handle, account) =>
-							void props.auth.signIn(account?.did ?? handle)
+							void props.auth.signIn(account?.did ?? handle, { handle })
 						}
 						onCreateAccount={
 							signupPds() ? () => goTo("create-account") : undefined

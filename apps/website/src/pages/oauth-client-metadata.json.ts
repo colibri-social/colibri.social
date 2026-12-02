@@ -27,6 +27,7 @@ export const GET: APIRoute = () => {
 		headers: new Headers({
 			"content-type": "application/json",
 			"access-control-allow-origin": "*",
+			"cache-control": "public, max-age=600",
 		}),
 	});
 };

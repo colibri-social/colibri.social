@@ -285,6 +285,10 @@ const CATALOG: ErrorCopyCatalog = {
 		title: "Your provider wouldn't accept our sign-in request.",
 		description: "This is a problem on our side and we've been notified.",
 	},
+	OAuthMetadataUnreachable: {
+		title: "Your provider couldn't reach Colibri just now.",
+		description: "Try again in a moment.",
+	},
 	OAuthProviderUnavailable: {
 		title: "Your provider is temporarily unavailable.",
 		description: "Try again shortly.",

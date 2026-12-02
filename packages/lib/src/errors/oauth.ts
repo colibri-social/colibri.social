@@ -45,6 +45,20 @@ interface OAuthFailure {
 	issuer?: string;
 }
 
+const METADATA_FETCH_FAILED = /unable to obtain client metadata/i;
+
+const codeForOAuthFailure = (failure: OAuthFailure): ColibriErrorCode => {
+	if (
+		failure.code === "invalid_client_metadata" &&
+		failure.description &&
+		METADATA_FETCH_FAILED.test(failure.description)
+	) {
+		return "OAuthMetadataUnreachable";
+	}
+
+	return codeForOAuthError(failure.code);
+};
+
 const asRecord = (value: unknown): Record<string, unknown> | undefined => {
 	return value && typeof value === "object"
 		? (value as Record<string, unknown>)
@@ -95,7 +109,7 @@ const asColibriError = (
 	cause?: unknown,
 ): ColibriError => {
 	return new ColibriError({
-		code: codeForOAuthError(failure.code),
+		code: codeForOAuthFailure(failure),
 		status: failure.status,
 		serverMessage: failure.description,
 		cause,

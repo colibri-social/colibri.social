@@ -16,6 +16,7 @@ const log = createLogger("session");
 export const FAILURE_WINDOW_MS = 60_000;
 const FAILURES_UNTIL_DEAD = 3;
 export const RESUME_GRACE_MS = 30_000;
+export const METADATA_GRACE_MS = 300_000;
 const HARD_CODES = new Set<ColibriErrorCode>(["ExpiredToken", "InvalidToken"]);
 const SOFT_CODES = new Set<ColibriErrorCode>(["AuthRequired"]);
 
@@ -105,6 +106,7 @@ export const createSessionHealth = (
 	let refreshedAt: number | undefined;
 	let refreshEpoch = 0;
 	let refreshing: Promise<void> | undefined;
+	let metadataFailingSince: number | undefined;
 
 	const markDead = (code: ColibriErrorCode) => {
 		if (suspended || dead()) return;
@@ -132,6 +134,7 @@ export const createSessionHealth = (
 				refreshedAt = now();
 				refreshEpoch += 1;
 				failures = 0;
+				metadataFailingSince = undefined;
 			},
 			(err: unknown) => {
 				log.warn("refreshing the session after a rejection failed", {
@@ -171,6 +174,18 @@ export const createSessionHealth = (
 			return;
 		}
 
+		if (code === "OAuthMetadataUnreachable") {
+			const at = now();
+
+			metadataFailingSince ??= at;
+
+			if (at - metadataFailingSince >= METADATA_GRACE_MS) {
+				markDead("ExpiredToken");
+			}
+
+			return;
+		}
+
 		if (!SOFT_CODES.has(code) || !online()) return;
 
 		const at = now();
@@ -199,6 +214,7 @@ export const createSessionHealth = (
 
 	const noteAuthSuccess = () => {
 		failures = 0;
+		metadataFailingSince = undefined;
 	};
 
 	return {
@@ -268,6 +284,7 @@ export const createSessionHealth = (
 		reset: () => {
 			suspended = false;
 			failures = 0;
+			metadataFailingSince = undefined;
 			resumedAt = undefined;
 			refreshedAt = undefined;
 			setDead(false);

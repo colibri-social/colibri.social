@@ -123,6 +123,27 @@ describe("classifyOAuthError", () => {
 		expect(failure?.status).toBe(400);
 	});
 
+	it("tells a failed metadata fetch apart from rejected metadata", () => {
+		const unreachable = Object.assign(new Error("Token request failed"), {
+			error: "invalid_client_metadata",
+			errorDescription:
+				'Unable to obtain client metadata for "https://colibri.social/oauth-client-metadata-native.json"',
+			status: 400,
+		});
+
+		const rejected = Object.assign(new Error("Token request failed"), {
+			error: "invalid_client_metadata",
+			errorDescription: "client_id does not match",
+			status: 400,
+		});
+
+		expect(classifyOAuthError(unreachable)?.code).toBe(
+			"OAuthMetadataUnreachable",
+		);
+
+		expect(classifyOAuthError(rejected)?.code).toBe("OAuthConfigRejected");
+	});
+
 	it("leaves an already classified error alone", () => {
 		const err = new ColibriError({ code: "StorageStalled" });
 

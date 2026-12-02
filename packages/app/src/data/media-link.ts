@@ -25,7 +25,7 @@ export const mediaLinkTarget = (url: string): string => {
 	return parsed.toString();
 };
 
-const expiresAt = (url: string): number | undefined => {
+export const expiresAt = (url: string): number | undefined => {
 	try {
 		const value = Number(new URL(url).searchParams.get("exp"));
 
