@@ -1119,8 +1119,22 @@ export const MessageList = <T extends GroupableMessage>(
 		return untrack(pinned) && !autoScroll && !touching;
 	};
 
+	const dropStrayCaret = () => {
+		const selection = window.getSelection();
+
+		if (selection?.type !== "Caret") return;
+
+		const node = selection.anchorNode;
+		const element = node instanceof HTMLElement ? node : node?.parentElement;
+
+		if (element?.isContentEditable) return;
+
+		selection.removeAllRanges();
+	};
+
 	const onTouchStart = () => {
 		touching = true;
+		dropStrayCaret();
 		releaseHold();
 
 		const moving = autoScroll;

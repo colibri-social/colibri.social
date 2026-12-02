@@ -1,4 +1,4 @@
-import { createSignal, type JSX, Show } from "solid-js";
+import { createSignal, type JSX, onMount, Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { Popover, PopoverAnchor, PopoverContent } from "../Popover/Popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
@@ -10,6 +10,8 @@ export type BadgeInfoProps = {
 	class?: string;
 	children: JSX.Element;
 };
+
+type ArmedBy = "hover" | "focus" | "press";
 
 const BadgeInfoBody = (props: { name: string; description?: string }) => {
 	return (
@@ -24,8 +26,73 @@ const BadgeInfoBody = (props: { name: string; description?: string }) => {
 	);
 };
 
+const triggerClass = (extra?: string) => {
+	return cx(
+		"inline-flex shrink-0 cursor-default rounded-badge outline-none focus-ring",
+		extra,
+	);
+};
+
 export const BadgeInfo = (props: BadgeInfoProps) => {
-	const [popoverOpen, setPopoverOpen] = createSignal(false);
+	const [armed, setArmed] = createSignal(false);
+	let armedBy: ArmedBy = "hover";
+
+	const arm = (by: ArmedBy) => {
+		armedBy = by;
+		setArmed(true);
+	};
+
+	const onPointerEnter = (event: PointerEvent) => {
+		if (event.pointerType === "mouse") arm("hover");
+	};
+
+	const onFocus = (event: FocusEvent) => {
+		const target = event.currentTarget;
+
+		if (!(target instanceof HTMLElement) || !target.matches(":focus-visible")) {
+			return;
+		}
+
+		arm("focus");
+	};
+
+	const onClick = (event: MouseEvent) => {
+		event.stopPropagation();
+		arm("press");
+	};
+
+	return (
+		<Show
+			when={armed()}
+			fallback={
+				<span class="inline-flex shrink-0">
+					<button
+						type="button"
+						data-badge-info=""
+						aria-label={props.label}
+						aria-expanded={false}
+						class={triggerClass(props.class)}
+						onPointerEnter={onPointerEnter}
+						onFocus={onFocus}
+						onClick={onClick}
+					>
+						{props.children}
+					</button>
+				</span>
+			}
+		>
+			<ArmedBadgeInfo {...props} armedBy={armedBy} />
+		</Show>
+	);
+};
+
+const ArmedBadgeInfo = (
+	props: BadgeInfoProps & {
+		armedBy: ArmedBy;
+	},
+) => {
+	const [popoverOpen, setPopoverOpen] = createSignal(props.armedBy === "press");
+	let trigger: HTMLButtonElement | undefined;
 	let pointerType: string | undefined;
 	let closedByTriggerPress = false;
 
@@ -53,6 +120,18 @@ export const BadgeInfo = (props: BadgeInfoProps) => {
 		setPopoverOpen((open) => !open);
 	};
 
+	onMount(() => {
+		if (props.armedBy === "focus") trigger?.focus();
+
+		if (props.armedBy === "hover" && trigger?.matches(":hover")) {
+			trigger.dispatchEvent(
+				new PointerEvent("pointerenter", {
+					pointerType: "mouse",
+				}),
+			);
+		}
+	});
+
 	return (
 		<Popover
 			open={popoverOpen()}
@@ -64,14 +143,14 @@ export const BadgeInfo = (props: BadgeInfoProps) => {
 				<Tooltip disabled={popoverOpen()} placement="top">
 					<TooltipTrigger
 						as="button"
+						ref={(element: HTMLButtonElement) => {
+							trigger = element;
+						}}
 						type="button"
 						data-badge-info=""
 						aria-label={props.label}
 						aria-expanded={popoverOpen()}
-						class={cx(
-							"inline-flex shrink-0 cursor-default rounded-badge outline-none focus-ring",
-							props.class,
-						)}
+						class={triggerClass(props.class)}
 						onPointerDown={onPointerDown}
 						onClick={onClick}
 					>

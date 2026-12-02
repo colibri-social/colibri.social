@@ -183,14 +183,14 @@ const settledAt = (stack: Stack, depth: number) => {
 };
 
 describe("layered stack", () => {
-	it("pushes a layer over the base and hides what it covers from assistive tech", async () => {
+	it("pushes a layer over the base and hides what it covers", async () => {
 		const { stack, root } = mount();
 
 		stack.push(chat);
 		await until(settledAt(stack, 1));
 		expect(frame(root, 1).style.transform).toBe("");
 		expect(frame(root, 0).style.transform).toBe("");
-		expect(frame(root, 0).style.visibility).toBe("");
+		expect(frame(root, 0).style.visibility).toBe("hidden");
 		expect(frame(root, 0).getAttribute("aria-hidden")).toBe("true");
 		expect(frame(root, 0).hasAttribute("data-pane-active")).toBe(false);
 	});
@@ -207,7 +207,7 @@ describe("layered stack", () => {
 
 		const parked = frame(root, 1);
 
-		expect(parked.style.visibility).toBe("");
+		expect(parked.style.visibility).toBe("hidden");
 
 		expect(parked.getBoundingClientRect().left).toBeGreaterThanOrEqual(
 			stackRoot(root).getBoundingClientRect().right + 1,
@@ -248,7 +248,8 @@ describe("layered stack", () => {
 			"/app/c/did:plc:hq/social.colibri.beta.channel.text/general",
 		);
 
-		await until(() => !!frame(root, 1));
+		await until(settledAt(stack, 1));
+		expect(frame(root, 0).style.visibility).toBe("hidden");
 
 		const surface = stackRoot(root);
 
@@ -276,7 +277,7 @@ describe("layered stack", () => {
 		await until(() => !!frame(root, 1));
 		stack.pop();
 		await until(settledAt(stack, 0));
-		expect(frame(root, 1).style.visibility).toBe("");
+		expect(frame(root, 1).style.visibility).toBe("hidden");
 		expect(frame(root, 1).style.willChange).toBe("");
 	});
 

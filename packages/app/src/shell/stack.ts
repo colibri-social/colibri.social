@@ -232,8 +232,11 @@ export const createStack = (options: StackOptions) => {
 		const top = Math.ceil(depth - 0.0001);
 		const underTop = index === top - 1;
 		const parked = index === top + 1;
-		const buried = covered >= 1 && !underTop;
-		const offscreen = entered <= 0 && !parked;
+		const settled = !moving();
+		const underSheet = top > 0 && isSheetLayer(mounted()[top - 1]);
+		const peeking = underTop && (!settled || underSheet);
+		const buried = covered >= 1 && !peeking;
+		const offscreen = entered <= 0 && (!parked || settled);
 		const hidden = buried || offscreen;
 
 		style.visibility = hidden ? "hidden" : "";

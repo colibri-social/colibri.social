@@ -1,4 +1,5 @@
 import type { TimestampStyle } from "@colibri-social/lib";
+import { dateTimeFormat, relativeTimeFormat } from "../intl-cache";
 import { systemLocale } from "../locale";
 
 const RELATIVE_DIVISIONS: Array<{
@@ -23,7 +24,7 @@ const formatRelative = (
 
 	for (const division of RELATIVE_DIVISIONS) {
 		if (Math.abs(Math.round(duration)) < division.amount) {
-			return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+			return relativeTimeFormat(locale, { numeric: "auto" }).format(
 				Math.round(duration),
 				division.unit,
 			);
@@ -32,7 +33,7 @@ const formatRelative = (
 		duration /= division.amount;
 	}
 
-	return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+	return relativeTimeFormat(locale, { numeric: "auto" }).format(
 		Math.round(duration),
 		"year",
 	);
@@ -51,31 +52,27 @@ export const formatTimestamp = (
 
 	switch (style) {
 		case "time-short":
-			return new Intl.DateTimeFormat(resolved, {
+			return dateTimeFormat(resolved, {
 				hour: "numeric",
 				minute: "2-digit",
 			}).format(date);
 		case "time-long":
-			return new Intl.DateTimeFormat(resolved, {
+			return dateTimeFormat(resolved, {
 				hour: "numeric",
 				minute: "2-digit",
 				second: "2-digit",
 			}).format(date);
 		case "date-short":
-			return new Intl.DateTimeFormat(resolved, { dateStyle: "short" }).format(
-				date,
-			);
+			return dateTimeFormat(resolved, { dateStyle: "short" }).format(date);
 		case "date-long":
-			return new Intl.DateTimeFormat(resolved, { dateStyle: "long" }).format(
-				date,
-			);
+			return dateTimeFormat(resolved, { dateStyle: "long" }).format(date);
 		case "datetime-short":
-			return new Intl.DateTimeFormat(resolved, {
+			return dateTimeFormat(resolved, {
 				dateStyle: "short",
 				timeStyle: "short",
 			}).format(date);
 		case "datetime-long":
-			return new Intl.DateTimeFormat(resolved, {
+			return dateTimeFormat(resolved, {
 				dateStyle: "long",
 				timeStyle: "short",
 			}).format(date);

@@ -1,6 +1,15 @@
 import { expect, it } from "vitest";
 import type { SpaceRef } from "../../data/types";
-import { HQ, main, mount, TEXT, until, wait } from "./desktop-test-kit";
+import {
+	articleWithText,
+	HQ,
+	main,
+	mainEditor,
+	mount,
+	TEXT,
+	until,
+	wait,
+} from "./desktop-test-kit";
 
 const DEV_REF = `at:space/${HQ}/${TEXT}/dev` as SpaceRef;
 const INVITE_URL = "https://colibri.social/invite/colibri-hq";
@@ -84,4 +93,37 @@ it("keeps the channel scroll position while the channel refreshes", async () => 
 	expect(scroller()).toBe(element);
 	expect(list()).toBe(node);
 	expect(element.scrollTop).toBe(before);
+});
+
+const placeCaret = (node: Node) => {
+	const selection = window.getSelection() as Selection;
+
+	selection.removeAllRanges();
+	selection.collapse(node, 0);
+
+	return selection;
+};
+
+const touchScroller = () => {
+	scroller()?.dispatchEvent(new Event("touchstart", { bubbles: true }));
+};
+
+it("drops a tap caret in message text when a touch starts in the list", async () => {
+	const { invite } = await mountWithInvite();
+	const article = articleWithText(main(), invite.text) as HTMLElement;
+	const text = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+	const selection = placeCaret(text.nextNode() as Node);
+
+	expect(selection.type).toBe("Caret");
+	touchScroller();
+	expect(selection.type).toBe("None");
+});
+
+it("keeps the composer caret when a touch starts in the list", async () => {
+	await mountWithInvite();
+
+	const selection = placeCaret(mainEditor());
+
+	touchScroller();
+	expect(selection.type).toBe("Caret");
 });

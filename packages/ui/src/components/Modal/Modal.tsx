@@ -253,6 +253,14 @@ export type ModalContentProps = {
 };
 
 export const ModalContent = (props: ModalContentProps) => {
+	return (
+		<Dialog.Portal>
+			<ModalContentBody {...props} />
+		</Dialog.Portal>
+	);
+};
+
+const ModalContentBody = (props: ModalContentProps) => {
 	const [local, rest] = splitProps(props, [
 		"title",
 		"description",
@@ -268,7 +276,7 @@ export const ModalContent = (props: ModalContentProps) => {
 	const guards = useNestedLayerGuards();
 
 	return (
-		<Dialog.Portal>
+		<>
 			<Overlay />
 			<div class="fixed inset-0 z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-10 pb-safe-offset-4 md:pt-overlay-offset-4">
 				<WindowChromeStrip />
@@ -301,7 +309,7 @@ export const ModalContent = (props: ModalContentProps) => {
 					<ModalDiscardPrompt />
 				</Dialog.Content>
 			</div>
-		</Dialog.Portal>
+		</>
 	);
 };
 
@@ -323,6 +331,14 @@ export type LargeModalContentProps = {
 };
 
 export const LargeModalContent = (props: LargeModalContentProps) => {
+	return (
+		<Dialog.Portal>
+			<LargeModalContentBody {...props} />
+		</Dialog.Portal>
+	);
+};
+
+const LargeModalContentBody = (props: LargeModalContentProps) => {
 	const [local, rest] = splitProps(props, [
 		"title",
 		"trail",
@@ -340,7 +356,7 @@ export const LargeModalContent = (props: LargeModalContentProps) => {
 	const actions = createSlot(() => local.actions);
 
 	return (
-		<Dialog.Portal>
+		<>
 			<Overlay />
 			<div class="fixed inset-0 z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-4 pb-safe-offset-4">
 				<WindowChromeStrip />
@@ -448,6 +464,6 @@ export const LargeModalContent = (props: LargeModalContentProps) => {
 					<ModalDiscardPrompt />
 				</Dialog.Content>
 			</div>
-		</Dialog.Portal>
+		</>
 	);
 };

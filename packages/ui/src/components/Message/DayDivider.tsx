@@ -1,4 +1,5 @@
 import { cx } from "../../utils/cx";
+import { dateTimeFormat } from "../../utils/intl-cache";
 import { systemLocale } from "../../utils/locale";
 import type { TimeInput } from "../../utils/time";
 
@@ -31,7 +32,7 @@ export const formatDayLabel = (
 	if (days === 0) return "Today";
 	if (days === 1) return "Yesterday";
 
-	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
+	return dateTimeFormat(locale ?? systemLocale(), {
 		weekday: "long",
 		day: "numeric",
 		month: "long",
