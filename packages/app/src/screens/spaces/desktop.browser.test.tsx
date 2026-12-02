@@ -103,6 +103,32 @@ it("renders the desktop rail with the Inbox first and switches Spaces", async ()
 	);
 });
 
+it("leaves channel reorder mode when switching Spaces, including on return", async () => {
+	await mount(`/app/c/did:plc:nightowlsartclub3e5f7g9h/${TEXT}/showcase`);
+
+	const hq = page.getByRole("button", { name: /Colibri HQ/ }).first();
+	const owls = page.getByRole("button", { name: /Night Owls/ }).first();
+	const header = () =>
+		sidebar().querySelector("[data-channel-list-header]")?.textContent;
+	const done = page.getByRole("button", { name: "Done", exact: true });
+
+	await expect.poll(header).toContain("Night Owls");
+	rightClick(hq.element());
+	await userEvent.click(
+		page.getByRole("menuitem", { name: "Reorder channels" }),
+	);
+	await expect.poll(header).toContain("Colibri HQ");
+	await expect.element(done).toBeVisible();
+
+	await userEvent.click(owls);
+	await expect.poll(header).toContain("Night Owls");
+	await expect.element(done).not.toBeInTheDocument();
+
+	await userEvent.click(hq);
+	await expect.poll(header).toContain("Colibri HQ");
+	await expect.element(done).not.toBeInTheDocument();
+});
+
 it("switches channels from the desktop channel list", async () => {
 	await mount(`/app/c/${HQ}/${TEXT}/general`);
 	await expect.poll(() => channelButton("design")).toBeTruthy();
