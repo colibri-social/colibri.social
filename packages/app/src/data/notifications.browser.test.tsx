@@ -1,3 +1,4 @@
+import { ColibriError } from "@colibri-social/lib";
 import { describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
 import { createNotificationStore } from "./notifications";
@@ -110,6 +111,116 @@ describe("notification store", () => {
 			store.notifications.items().find((entry) => entry.id === target.id)
 				?.seenAt,
 		).toBeUndefined();
+	});
+
+	it("forgets notifications whose channel is gone instead of rolling back", async () => {
+		const { source, store } = await setup();
+
+		const targets = store.notifications
+			.items()
+			.filter((entry) => !entry.seenAt && entry.message);
+
+		if (targets.length < 2) throw new Error("no unread notifications");
+
+		const [gone, kept] = targets as [
+			(typeof targets)[number],
+			(typeof targets)[number],
+		];
+
+		const goneChannel = gone.thread ?? gone.channel;
+		let calls = 0;
+
+		source.updateSeenForMessage = async (input) => {
+			calls += 1;
+
+			if (
+				input.channel === goneChannel &&
+				input.message.rkey === gone.message?.rkey
+			) {
+				throw new ColibriError({ code: "ChannelNotFound" });
+			}
+		};
+
+		await store.notifications.markRead([gone.id, kept.id]);
+
+		const byId = (id: string) => {
+			return store.notifications.items().find((entry) => entry.id === id);
+		};
+
+		expect(byId(gone.id)).toBeUndefined();
+		expect(byId(kept.id)?.seenAt).toBeTruthy();
+
+		await store.notifications.markRead([gone.id, kept.id]);
+
+		expect(calls).toBe(2);
+	});
+
+	it("rolls back only the notifications whose request failed", async () => {
+		const { source, store } = await setup();
+
+		const targets = store.notifications
+			.items()
+			.filter((entry) => !entry.seenAt && entry.message);
+
+		if (targets.length < 2) throw new Error("no unread notifications");
+
+		const [failing, passing] = targets as [
+			(typeof targets)[number],
+			(typeof targets)[number],
+		];
+
+		source.updateSeenForMessage = async (input) => {
+			if (input.message.rkey === failing.message?.rkey) {
+				throw new Error("offline");
+			}
+		};
+
+		await expect(
+			store.notifications.markRead([failing.id, passing.id]),
+		).rejects.toThrow("offline");
+
+		const byId = (id: string) => {
+			return store.notifications.items().find((entry) => entry.id === id);
+		};
+
+		expect(byId(failing.id)?.seenAt).toBeUndefined();
+		expect(byId(passing.id)?.seenAt).toBeTruthy();
+	});
+
+	it("sends one request per message and at most four at a time", async () => {
+		const { source, store } = await setup();
+
+		const targets = store.notifications
+			.items()
+			.filter((entry) => !entry.seenAt && entry.message);
+
+		if (targets.length < 5) throw new Error("not enough unread notifications");
+
+		const messages = new Set(
+			targets.map(
+				(entry) =>
+					`${entry.thread ?? entry.channel} ${entry.message?.author.did} ${entry.message?.rkey}`,
+			),
+		);
+
+		let active = 0;
+		let peak = 0;
+		let calls = 0;
+
+		source.updateSeenForMessage = async () => {
+			calls += 1;
+			active += 1;
+			peak = Math.max(peak, active);
+
+			await new Promise((resolve) => setTimeout(resolve, 5));
+
+			active -= 1;
+		};
+
+		await store.notifications.markRead(targets.map((entry) => entry.id));
+
+		expect(calls).toBe(messages.size);
+		expect(peak).toBeLessThanOrEqual(4);
 	});
 
 	it("forgets notifications for the session and reports unseen ones", async () => {

@@ -7,6 +7,7 @@ import type { DataSource } from "./source";
 import type { Datetime, Did, NotificationView, SpaceRef } from "./types";
 
 const MAX_PAGES = 4;
+const SEEN_CONCURRENCY = 4;
 
 const log = createLogger("notifications");
 
@@ -25,6 +26,11 @@ export type NotificationSeenListener = (
 	seen: boolean,
 ) => void;
 
+type SeenRequest = {
+	input: Parameters<DataSource["updateSeenForMessage"]>[0];
+	entries: NotificationView[];
+};
+
 export const createNotificationStore = (
 	source: DataSource,
 	onSeenChange?: NotificationSeenListener,
@@ -32,6 +38,7 @@ export const createNotificationStore = (
 	const [all, setItems] = createSignal<readonly NotificationView[]>([]);
 	const [clearedAt, setClearedAt] = createSignal<number>();
 	const forgotten = new Set<string>();
+	const marking = new Set<string>();
 
 	const fromUnblocked = (entry: NotificationView) => {
 		return !source.preferences.isBlocked(entry.author.did);
@@ -209,47 +216,108 @@ export const createNotificationStore = (
 	};
 
 	const markRead = async (ids: readonly string[]) => {
+		const wanted = new Set(ids);
+
 		const targets = all().filter(
-			(entry) => ids.includes(entry.id) && isUnread(entry),
+			(entry) =>
+				wanted.has(entry.id) && isUnread(entry) && !marking.has(entry.id),
 		);
 
 		if (targets.length === 0) return;
 
-		const keys = new Set(targets.map((entry) => entry.id));
+		patch(
+			new Set(targets.map((entry) => entry.id)),
+			new Date().toISOString() as Datetime,
+		);
 
-		patch(keys, new Date().toISOString() as Datetime);
 		onSeenChange?.(targets, true);
+
+		const requests = new Map<string, SeenRequest>();
+
+		for (const entry of targets) {
+			marking.add(entry.id);
+
+			if (!entry.message) continue;
+
+			const channel = entry.thread ?? entry.channel;
+			const key = `${channel} ${entry.message.author.did} ${entry.message.rkey}`;
+			const existing = requests.get(key);
+
+			if (existing) {
+				existing.entries.push(entry);
+
+				continue;
+			}
+
+			requests.set(key, {
+				input: {
+					channel,
+					message: {
+						did: entry.message.author.did,
+						rkey: entry.message.rkey,
+					},
+				},
+				entries: [entry],
+			});
+		}
+
+		const reverted: NotificationView[] = [];
+		const unreachable: string[] = [];
+		let failure: unknown;
+
+		const send = async (request: SeenRequest) => {
+			try {
+				await source.updateSeenForMessage(request.input);
+			} catch (thrown) {
+				const classified = classifyThrown(thrown, {
+					method: "notification.updateSeenForMessage",
+				});
+
+				if (classified.code === "MessageNotFound") {
+					log.debug("seen message is gone", { code: classified.code });
+
+					return;
+				}
+
+				if (classified.code === "ChannelNotFound") {
+					log.debug("seen channel is gone", { code: classified.code });
+					unreachable.push(...request.entries.map((entry) => entry.id));
+
+					return;
+				}
+
+				reverted.push(...request.entries);
+				failure ??= classified;
+			}
+		};
+
+		const queue = [...requests.values()];
+
+		const worker = async () => {
+			for (let next = queue.shift(); next; next = queue.shift()) {
+				await send(next);
+			}
+		};
 
 		try {
 			await Promise.all(
-				targets.map((entry) =>
-					entry.message
-						? source.updateSeenForMessage({
-								channel: entry.thread ?? entry.channel,
-								message: {
-									did: entry.message.author.did,
-									rkey: entry.message.rkey,
-								},
-							})
-						: Promise.resolve(),
+				Array.from(
+					{ length: Math.min(SEEN_CONCURRENCY, queue.length) },
+					worker,
 				),
 			);
-		} catch (thrown) {
-			const failure = classifyThrown(thrown, {
-				method: "notification.updateSeenForMessage",
-			});
-
-			if (failure.code === "MessageNotFound") {
-				log.debug("seen message is gone", { code: failure.code });
-
-				return;
-			}
-
-			patch(keys, undefined);
-			onSeenChange?.(targets, false);
-
-			throw failure;
+		} finally {
+			for (const entry of targets) marking.delete(entry.id);
 		}
+
+		if (unreachable.length > 0) forget(unreachable);
+
+		if (reverted.length > 0) {
+			patch(new Set(reverted.map((entry) => entry.id)), undefined);
+			onSeenChange?.(reverted, false);
+		}
+
+		if (failure) throw failure;
 	};
 
 	const markAllRead = async () => {
