@@ -9,7 +9,6 @@ import { currentReleasePlatform } from "../data/release-notes";
 import {
 	type AndroidHapticsBridge,
 	androidHapticsBridge,
-	systemHapticsEnabled,
 } from "./haptics-system";
 
 const log = createLogger("haptics");
@@ -94,7 +93,7 @@ export const gateHaptics = (
 };
 
 const hapticsAllowed = () => {
-	return hapticsSetting()[0]() && systemHapticsEnabled();
+	return hapticsSetting()[0]();
 };
 
 export const resolveHaptics = (

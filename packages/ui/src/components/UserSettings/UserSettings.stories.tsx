@@ -503,7 +503,6 @@ export const AppearanceHaptics: Story = {
 					onMessagePreviewsChange={fn()}
 					haptics={{
 						enabled: haptics(),
-						deviceDisabled: false,
 						onChange: setHaptics,
 					}}
 				/>
@@ -529,33 +528,6 @@ export const AppearanceHaptics: Story = {
 		);
 
 		await expect(toggle).not.toBeChecked();
-		await expectNoLayoutIssues(pageRoot(canvasElement));
-	},
-};
-
-export const AppearanceHapticsDeviceOff: Story = {
-	render: () => (
-		<Page>
-			<AppearanceSettings
-				theme="system"
-				onThemeChange={fn()}
-				messagePreviews
-				onMessagePreviewsChange={fn()}
-				haptics={{ enabled: true, deviceDisabled: true, onChange: fn() }}
-			/>
-		</Page>
-	),
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const toggle = canvas.getByRole("switch", { name: /Haptics/ });
-
-		await expect(toggle).not.toBeChecked();
-		await expect(toggle).toBeDisabled();
-
-		await expect(
-			canvas.getByText(/Touch feedback is off in your device settings/),
-		).toBeVisible();
-
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };

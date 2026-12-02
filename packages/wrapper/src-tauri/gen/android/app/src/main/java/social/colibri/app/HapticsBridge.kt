@@ -1,15 +1,13 @@
 package social.colibri.app
 
-import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 
-class HapticsBridge(private val context: Context, private val webView: WebView) {
+class HapticsBridge(private val webView: WebView) {
   private val handler = Handler(Looper.getMainLooper())
 
   @JavascriptInterface
@@ -18,14 +16,6 @@ class HapticsBridge(private val context: Context, private val webView: WebView) 
 
     handler.post { webView.performHapticFeedback(constant) }
   }
-
-  @JavascriptInterface
-  fun enabled(): Boolean =
-    Settings.System.getInt(
-      context.contentResolver,
-      Settings.System.HAPTIC_FEEDBACK_ENABLED,
-      1
-    ) != 0
 
   private fun constantOf(kind: String): Int? = when (kind) {
     "selection" -> HapticFeedbackConstants.CLOCK_TICK

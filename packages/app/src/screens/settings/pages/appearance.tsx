@@ -1,10 +1,7 @@
 import { AppearanceSettings } from "@colibri-social/ui";
 import { hapticsSetting } from "../../../data/haptics-setting";
 import { useData } from "../../../data/store";
-import {
-	hapticsAvailable,
-	systemHapticsEnabled,
-} from "../../../native/haptics-system";
+import { hapticsAvailable } from "../../../native/haptics-system";
 import type { Platform } from "../../../screen/platform";
 
 export default function AppearancePage(props: { platform: Platform }) {
@@ -32,7 +29,6 @@ export default function AppearancePage(props: { platform: Platform }) {
 				hapticsAvailable()
 					? {
 							enabled: haptics(),
-							deviceDisabled: !systemHapticsEnabled(),
 							onChange: setHaptics,
 						}
 					: undefined
