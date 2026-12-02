@@ -4,6 +4,8 @@ import { MenuDotsVerticalIcon } from "@solar-icons/solid/bold/menu-dots-vertical
 import { TransferHorizontalIcon } from "@solar-icons/solid/bold/transfer-horizontal";
 import { UserIcon } from "@solar-icons/solid/bold/user";
 import { VerifiedCheckIcon } from "@solar-icons/solid/bold/verified-check";
+import { AltArrowDownIcon } from "@solar-icons/solid/linear/alt-arrow-down";
+import { AltArrowUpIcon } from "@solar-icons/solid/linear/alt-arrow-up";
 import {
 	createSignal,
 	For,
@@ -27,6 +29,7 @@ import {
 import { IconButton } from "../IconButton/IconButton";
 import { InviteStateBadge } from "../Invite/InviteStateBadge";
 import type { InviteState } from "../Invite/invite-links";
+import { ListGroup } from "../List/List";
 import { SpaceIcon } from "../Space/SpaceIcon";
 import { TableText } from "../Table/TableText";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
@@ -507,5 +510,74 @@ export const BridgeSummaryCard = (props: BridgeSummaryCardProps) => {
 				</Show>
 			</div>
 		</Card>
+	);
+};
+
+export const EMOJI_PACK_PREVIEW_SIZE = 10;
+
+export type EmojiPackGroupProps<T> = {
+	label: JSX.Element;
+	items: readonly T[];
+	previewSize?: number;
+	showAll?: boolean;
+	expanded?: boolean;
+	defaultExpanded?: boolean;
+	onExpandedChange?: (expanded: boolean) => void;
+	class?: string;
+	children: (item: T) => JSX.Element;
+};
+
+export const EmojiPackGroup = <T,>(props: EmojiPackGroupProps<T>) => {
+	const [inner, setInner] = createSignal(props.defaultExpanded ?? false);
+
+	const limit = () => {
+		return props.previewSize ?? EMOJI_PACK_PREVIEW_SIZE;
+	};
+
+	const expanded = () => {
+		return props.showAll || (props.expanded ?? inner());
+	};
+
+	const hidden = () => {
+		return Math.max(0, props.items.length - limit());
+	};
+
+	const visible = () => {
+		return expanded() ? props.items : props.items.slice(0, limit());
+	};
+
+	const toggle = () => {
+		const next = !expanded();
+
+		setInner(next);
+		props.onExpandedChange?.(next);
+	};
+
+	return (
+		<div class={cx("flex w-full flex-col gap-2", props.class)}>
+			<ListGroup label={props.label}>
+				<For each={visible()}>{(item) => props.children(item)}</For>
+			</ListGroup>
+			<Show when={hidden() > 0 && !props.showAll}>
+				<button
+					type="button"
+					aria-expanded={expanded()}
+					data-emoji-pack-toggle=""
+					onClick={toggle}
+					class={cx(
+						"flex cursor-pointer items-center gap-1 self-start rounded-control-xs border-0 bg-transparent p-0 text-sm font-semibold text-primary-highlight",
+						"transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] hover:opacity-80 active:opacity-70",
+						"focus-ring",
+					)}
+				>
+					<span class="flex size-4 shrink-0 items-center justify-center [&>svg]:size-4">
+						<Show when={expanded()} fallback={<AltArrowDownIcon />}>
+							<AltArrowUpIcon />
+						</Show>
+					</span>
+					{expanded() ? "Show less" : `Show ${hidden()} more`}
+				</button>
+			</Show>
+		</div>
 	);
 };

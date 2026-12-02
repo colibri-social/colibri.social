@@ -12,6 +12,8 @@ import {
 	copyPackLink,
 	createEmojiOptions,
 	createEmojiUploader,
+	createPackExpansion,
+	EmojiPackSection,
 	EmojiRows,
 	matchesQuery,
 } from "../../admin/emoji/emoji-shared";
@@ -29,6 +31,7 @@ export default function EmojiPacksPage(_props: { platform: Platform }) {
 	const owner = ownEmoji(data);
 	const [query, setQuery] = createSignal("");
 	const uploader = createEmojiUploader(owner);
+	const expansion = createPackExpansion(() => query().trim().length > 0);
 
 	const options = createEmojiOptions(owner, {
 		deleteDescription: OWN_EMOJI_DELETE_DESCRIPTION,
@@ -148,26 +151,13 @@ export default function EmojiPacksPage(_props: { platform: Platform }) {
 						</Show>
 						<For each={packs()}>
 							{(section) => (
-								<div
-									data-emoji-pack={section.pack.id}
-									class="flex flex-col gap-2"
+								<EmojiPackSection
+									pack={section.pack}
+									emojis={section.emojis}
+									owner={owner}
+									expansion={expansion}
+									onMenu={options.show}
 								>
-									<Show
-										when={section.emojis.length > 0}
-										fallback={
-											<p class="m-0 text-sm font-medium text-muted-foreground">
-												{section.pack.name}
-											</p>
-										}
-									>
-										<ListGroup label={section.pack.name}>
-											<EmojiRows
-												admin={owner}
-												emojis={section.emojis}
-												onMenu={options.show}
-											/>
-										</ListGroup>
-									</Show>
 									<div class="grid grid-cols-2 gap-2">
 										<Button
 											variant="secondary"
@@ -186,7 +176,7 @@ export default function EmojiPacksPage(_props: { platform: Platform }) {
 											Copy Pack Link
 										</Button>
 									</div>
-								</div>
+								</EmojiPackSection>
 							)}
 						</For>
 						<FollowedEmoji data={data} matches={followMatches} />

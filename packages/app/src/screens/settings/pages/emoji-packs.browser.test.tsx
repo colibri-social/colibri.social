@@ -251,3 +251,65 @@ it("shows a followed pack its owner deleted", async () => {
 	expect(row()?.textContent).toContain("Deleted pack");
 	expect(row()?.textContent).toContain("Its owner deleted it.");
 });
+
+const bigPack = async (store: Store) => {
+	const viewer = store.viewer.did;
+	const ids: string[] = [];
+
+	for (let index = 0; index < 11; index++) {
+		const emoji = await store.emoji.upload({
+			community: viewer,
+			name: `party${index}`,
+			file: image(`party${index}`),
+		});
+
+		ids.push(emoji.id);
+	}
+
+	return store.emoji.createPack(viewer, "Party", ids);
+};
+
+const packRows = (packId: string) => {
+	return Array.from(
+		document.querySelectorAll<HTMLElement>(
+			`[data-emoji-pack="${packId}"] [data-emoji-row]`,
+		),
+	);
+};
+
+it("shows the first 10 emoji of a pack until the viewer shows more", async () => {
+	const { store } = await mountWithNav(() => (
+		<EmojiPacksPage platform="mobile" />
+	));
+
+	const small = await ownPack(store);
+	const big = await bigPack(store);
+
+	await until(() => packRows(big.id).length === 10);
+
+	expect(packRows(small.id)).toHaveLength(2);
+
+	await userEvent.click(page.getByRole("button", { name: "Show 1 more" }));
+	await until(() => packRows(big.id).length === 11);
+	await userEvent.click(page.getByRole("button", { name: "Show less" }));
+	await until(() => packRows(big.id).length === 10);
+});
+
+it("shows every matching emoji while searching", async () => {
+	const { store } = await mountWithNav(() => (
+		<EmojiPacksPage platform="mobile" />
+	));
+
+	const big = await bigPack(store);
+
+	await until(() => packRows(big.id).length === 10);
+	await userEvent.fill(page.getByLabelText("Search your emoji"), "party");
+	await until(() => packRows(big.id).length === 11);
+
+	await expect
+		.element(page.getByRole("button", { name: "Show 1 more" }))
+		.not.toBeInTheDocument();
+
+	await userEvent.clear(page.getByLabelText("Search your emoji"));
+	await until(() => packRows(big.id).length === 10);
+});

@@ -24,6 +24,8 @@ import {
 	copyPackLink,
 	createEmojiOptions,
 	createEmojiUploader,
+	createPackExpansion,
+	EmojiPackSection,
 	EmojiRows,
 	matchesQuery,
 	useEmojiAdmin,
@@ -39,6 +41,7 @@ export const adminEmoji = defineContract({
 		const [query, setQuery] = createSignal("");
 		const uploader = createEmojiUploader(admin);
 		const options = createEmojiOptions(admin);
+		const expansion = createPackExpansion(() => query().trim().length > 0);
 
 		const ungrouped = createMemo(() => {
 			const view = admin.view();
@@ -99,6 +102,7 @@ export const adminEmoji = defineContract({
 			setQuery,
 			uploader,
 			options,
+			expansion,
 			ungrouped,
 			packs,
 			empty,
@@ -179,26 +183,13 @@ export const adminEmoji = defineContract({
 						</Show>
 						<For each={m.packs()}>
 							{(section) => (
-								<div
-									data-emoji-pack={section.pack.id}
-									class="flex flex-col gap-2"
+								<EmojiPackSection
+									pack={section.pack}
+									emojis={section.emojis}
+									owner={m}
+									expansion={m.expansion}
+									onMenu={handlerWhen(m.canManage(), m.options.show)}
 								>
-									<Show
-										when={section.emojis.length > 0}
-										fallback={
-											<p class="m-0 text-sm font-medium text-muted-foreground">
-												{section.pack.name}
-											</p>
-										}
-									>
-										<ListGroup label={section.pack.name}>
-											<EmojiRows
-												admin={m}
-												emojis={section.emojis}
-												onMenu={handlerWhen(m.canManage(), m.options.show)}
-											/>
-										</ListGroup>
-									</Show>
 									<div
 										class={
 											m.canManage() ? "grid grid-cols-2 gap-2" : "flex flex-col"
@@ -223,7 +214,7 @@ export const adminEmoji = defineContract({
 											Copy Pack Link
 										</Button>
 									</div>
-								</div>
+								</EmojiPackSection>
 							)}
 						</For>
 						<Show when={m.noMatches()}>

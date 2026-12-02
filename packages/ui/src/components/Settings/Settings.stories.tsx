@@ -1,6 +1,6 @@
 import { AddIcon } from "@solar-icons/solid/bold/add";
 import { CheckIcon } from "@solar-icons/solid/bold/check";
-import { For, type JSX } from "solid-js";
+import { createSignal, For, type JSX } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
@@ -13,6 +13,7 @@ import {
 	BridgeCard,
 	BridgeSummaryCard,
 	type BridgeSummaryCardProps,
+	EmojiPackGroup,
 	EmojiRow,
 	InviteCard,
 	Step,
@@ -412,6 +413,90 @@ const summaryCards: Omit<BridgeSummaryCardProps, "menuItems">[] = [
 		status: { tone: "active", label: "Relaying" },
 	},
 ];
+
+export const EmojiPackShowMore: Story = {
+	render: () => {
+		const [query, setQuery] = createSignal("");
+
+		const party = Array.from({ length: 14 }, (_, index) => ({
+			name: `party_${index + 1}`,
+			src: index % 2 === 0 ? tux : opsec,
+		}));
+
+		const pixel = [
+			{ name: "tux", src: tux },
+			{ name: "opsec", src: opsec },
+			{ name: "pixel_heart", src: tux },
+		];
+
+		const matching = (items: typeof party) => {
+			const needle = query().trim().toLowerCase();
+
+			return items.filter((item) => item.name.includes(needle));
+		};
+
+		const searching = () => {
+			return query().trim().length > 0;
+		};
+
+		return (
+			<Page title="My emoji packs">
+				<SearchField
+					aria-label="Search emojis"
+					placeholder="Search emojis"
+					value={query()}
+					onChange={setQuery}
+				/>
+				<div class="flex flex-col gap-6 pt-2">
+					<EmojiPackGroup
+						label="Party time"
+						items={matching(party)}
+						showAll={searching()}
+					>
+						{(item) => (
+							<EmojiRow
+								name={item.name}
+								src={item.src}
+								uploader={{ handle: "timtinkers.online" }}
+								onMenu={emojiMenu}
+							/>
+						)}
+					</EmojiPackGroup>
+					<EmojiPackGroup
+						label="Pixelart by Lis"
+						items={matching(pixel)}
+						showAll={searching()}
+					>
+						{(item) => (
+							<EmojiRow
+								name={item.name}
+								src={item.src}
+								uploader={{ handle: "kris.kralsei.stream" }}
+								onMenu={emojiMenu}
+							/>
+						)}
+					</EmojiPackGroup>
+				</div>
+			</Page>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const partyRows = () => {
+			return canvasElement.querySelectorAll('[data-emoji-row^="party_"]');
+		};
+
+		await expect(partyRows()).toHaveLength(10);
+		await userEvent.click(canvas.getByRole("button", { name: "Show 4 more" }));
+		await expect(partyRows()).toHaveLength(14);
+
+		await waitFor(() => expectNoLayoutIssues(canvasElement));
+
+		await userEvent.click(canvas.getByRole("button", { name: "Show less" }));
+		await expect(partyRows()).toHaveLength(10);
+	},
+};
 
 export const BridgeSummaryGrid: Story = {
 	name: "Bridge summary grid",

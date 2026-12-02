@@ -3,6 +3,7 @@ import {
 	copyText,
 	EmojiDrawer,
 	type EmojiDrawerProps,
+	EmojiPackGroup,
 	EmojiPopover,
 	EmojiRow,
 	EmojiUploadModal,
@@ -25,6 +26,7 @@ import {
 	DEFAULT_EMOJI_PROVIDER,
 	EMOJI_PERMISSION,
 	EmojiError,
+	type EmojiPackView,
 	type EmojiView,
 	emojiRegistry,
 } from "../../../data/emoji";
@@ -407,5 +409,67 @@ export const EmojiRows = (props: {
 				/>
 			)}
 		</For>
+	);
+};
+
+export const createPackExpansion = (searching: () => boolean) => {
+	const [expanded, setExpanded] = createSignal<ReadonlySet<string>>(new Set());
+
+	const isExpanded = (packId: string) => {
+		return expanded().has(packId);
+	};
+
+	const set = (packId: string, value: boolean) => {
+		setExpanded((previous) => {
+			const next = new Set(previous);
+
+			if (value) next.add(packId);
+			else next.delete(packId);
+
+			return next;
+		});
+	};
+
+	return { searching, isExpanded, set };
+};
+
+export type PackExpansion = ReturnType<typeof createPackExpansion>;
+
+export const EmojiPackSection = (props: {
+	pack: EmojiPackView;
+	emojis: readonly EmojiView[];
+	owner: EmojiOwner;
+	expansion: PackExpansion;
+	onMenu?: (emoji: EmojiView, event?: MouseEvent) => void;
+	children: JSX.Element;
+}) => {
+	return (
+		<div data-emoji-pack={props.pack.id} class="flex flex-col gap-2">
+			<Show
+				when={props.emojis.length > 0}
+				fallback={
+					<p class="m-0 text-sm font-medium text-muted-foreground">
+						{props.pack.name}
+					</p>
+				}
+			>
+				<EmojiPackGroup
+					label={props.pack.name}
+					items={props.emojis}
+					showAll={props.expansion.searching()}
+					expanded={props.expansion.isExpanded(props.pack.id)}
+					onExpandedChange={(next) => props.expansion.set(props.pack.id, next)}
+				>
+					{(emoji) => (
+						<EmojiRows
+							admin={props.owner}
+							emojis={[emoji]}
+							onMenu={props.onMenu}
+						/>
+					)}
+				</EmojiPackGroup>
+			</Show>
+			{props.children}
+		</div>
 	);
 };
