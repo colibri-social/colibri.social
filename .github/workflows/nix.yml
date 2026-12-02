@@ -3,6 +3,14 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths:
+      - pnpm-lock.yaml
+      - nix/**
+      - flake.nix
+      - flake.lock
+      - packages/wrapper/src-tauri/Cargo.lock
+      - packages/wrapper/src-tauri/tauri.conf.json
+      - .github/workflows/nix.yml
   workflow_dispatch:
 
 concurrency:
@@ -24,20 +32,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - name: check for changed lock file
-        id: changed
-        run: |
-          git fetch --depth=1 origin "${{ github.base_ref }}"
-          if git diff --quiet FETCH_HEAD -- pnpm-lock.yaml nix/ flake.lock; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
       - uses: cachix/install-nix-action@v32
-        if: steps.changed.outputs.skip != 'true'
       - name: update hashes
-        if: steps.changed.outputs.skip != 'true'
         run: nix run --inputs-from . nixpkgs#nix-update -- --version=skip --flake default
       - name: check pnpm hash
-        if: steps.changed.outputs.skip != 'true'
         run: |
           git diff --quiet -- nix/ && exit 0
 
