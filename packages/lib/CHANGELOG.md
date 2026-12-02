@@ -1,5 +1,15 @@
 # @colibri-social/lib
 
+## 0.2.4
+
+### Patch Changes
+
+- b50488e: WebM videos built to crash the app no longer freeze it during playback. Uploads get cleaned before they're sent, and videos already posted show "This video can't be played" instead.
+- d34355f: Create Space now stops you from using the account you are signed in with as the Space's account, and asks for an account made for the Space or a brand account.
+- 12ff04f: Sending a message no longer signs you out when your account server turns down a Space write.
+- 5e59ccf: Keep people signed in when their account provider briefly can't reach Colibri, retry sign-in once in that case, and fill in the handle used last time on the sign-in screen
+- 579f785: In a Space that requires join approval, members with the Manage approvals permission can create invite links that skip approval. People who join with such a link become members right away, and other links still send a join request. The invite list shows which links skip approval, and invite cards in chat show "Request to join" only for links that need approval.
+
 ## 0.2.3
 
 ### Patch Changes

@@ -1,5 +1,60 @@
 # @colibri-social/wrapper
 
+## 0.7.6
+
+### Patch Changes
+
+- 0096080: On Android, your microphone stays on during a voice call after you minimize the app.
+- c919783: On Android, message sounds now follow the notification volume. Outside a call they used the call volume, or the media volume with headphones connected.
+- c06d6ca: On Windows, Colibri shows a prompt to download the Microsoft Edge WebView2 Runtime when it's missing. Before, the app closed right after launch without a message.
+- 1184358: Opening the Linux app from a desktop notification keeps a maximized window at its size.
+- 883e131: Fixes three crashes. Opening a channel no longer crashes the app when you switch views quickly. Spring animations play on iOS 16 instead of throwing. Starting screen share audio on Linux no longer crashes the app when it was launched without a terminal.
+- 0cab6a9: The .deb package now installs an AppArmor profile that keeps the Chromium sandbox working, and the AppImage starts without the sandbox where the system blocks it
+- 20d6974: The Linux app icon has rounded corners in the taskbar
+- 6a587b9: Times and dates follow your system settings: the 12-hour or 24-hour clock from your device, and the date format of your region.
+- 5194c9a: Sharing a window or screen on Windows 11 asks Windows to hide the yellow capture border.
+- Updated dependencies [b50488e]
+- Updated dependencies [380e9ed]
+- Updated dependencies [fc6c588]
+- Updated dependencies [b3e7e92]
+- Updated dependencies [6123626]
+- Updated dependencies [6b49c7e]
+- Updated dependencies [75ae697]
+- Updated dependencies [c3f9f7d]
+- Updated dependencies [c3f9f7d]
+- Updated dependencies [5944745]
+- Updated dependencies [d34355f]
+- Updated dependencies [5e59ccf]
+- Updated dependencies [b50488e]
+- Updated dependencies [e35fa12]
+- Updated dependencies [34edf84]
+- Updated dependencies [12ff04f]
+- Updated dependencies [5e59ccf]
+- Updated dependencies [568d4ef]
+- Updated dependencies [12c9e24]
+- Updated dependencies [e6f8f56]
+- Updated dependencies [429e795]
+- Updated dependencies [0e633f8]
+- Updated dependencies [766e2b0]
+- Updated dependencies [4b59fef]
+- Updated dependencies [0ccc40a]
+- Updated dependencies [e68d47c]
+- Updated dependencies [bf7794c]
+- Updated dependencies [579f785]
+- Updated dependencies [49173c3]
+- Updated dependencies [3fc60ed]
+- Updated dependencies [c558784]
+- Updated dependencies [579f785]
+- Updated dependencies [dedba6d]
+- Updated dependencies [db6589b]
+- Updated dependencies [766e2b0]
+- Updated dependencies [918bfa4]
+- Updated dependencies [6a587b9]
+- Updated dependencies [012c7e2]
+- Updated dependencies [579f785]
+- Updated dependencies [19ae0cb]
+  - @colibri-social/app@0.2.0
+
 ## 0.7.5
 
 ### Patch Changes

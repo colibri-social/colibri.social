@@ -1,5 +1,89 @@
 # @colibri-social/app
 
+## 0.2.0
+
+### Minor Changes
+
+- c3f9f7d: Settings > Chat has a "Listening apps to show" option. Pick teal.fm, Rocksky or atradio to show one song or station at a time, with that app first.
+- 5944745: GIFs in chat and in link previews can stay still until you press their GIF button, then play once. Pick "Don't play automatically" under "Play GIFs in chat" in the chat settings.
+- 579f785: In a Space that requires join approval, members with the Manage approvals permission can create invite links that skip approval. People who join with such a link become members right away, and other links still send a join request. The invite list shows which links skip approval, and invite cards in chat show "Request to join" only for links that need approval.
+
+### Patch Changes
+
+- b50488e: WebM videos built to crash the app no longer freeze it during playback. Uploads get cleaned before they're sent, and videos already posted show "This video can't be played" instead.
+- 380e9ed: Replies in a thread now mark only that thread as unread. The channel the thread belongs to stays read.
+- fc6c588: The live connection now moves to another node when its node stops answering or keeps dropping the connection, and node latency is measured again sooner after a failed measurement.
+- b3e7e92: A Space you were added to while the app was open shows up in the sidebar as soon as its first notification arrives.
+- 6123626: Clicking a link to a channel in another Space opens that channel in its own Space.
+- 6b49c7e: Fixes messages sent from a delayed queue showing up under the wrong day, and keeps day labels and message times current after midnight.
+- 75ae697: Clicking the owner chip in a Space's header or Space drawer opens the owner's profile.
+- c3f9f7d: Cropping a Space icon now shows a rounded square frame that matches how the icon appears, where it used to show a circle.
+- d34355f: Create Space now stops you from using the account you are signed in with as the Space's account, and asks for an account made for the Space or a brand account.
+- 5e59ccf: Space banners and icons keep loading after the app has been open for more than an hour.
+- b50488e: In reorder mode, you can drag a channel out of its category to the top of a Space and arrange the channels there.
+- e35fa12: Right-to-left text and direction override characters in names or messages stay inside their own part of the channel and thread previews, so they no longer reorder the author name, the separator, or the typing indicator.
+- 34edf84: Fixes parts of the screen, such as the Space list and the Space name, staying blank on Android until tapped
+- 12ff04f: Sending a message no longer signs you out when your account server turns down a Space write.
+- 5e59ccf: Keep people signed in when their account provider briefly can't reach Colibri, retry sign-in once in that case, and fill in the handle used last time on the sign-in screen
+- 568d4ef: On iPhone and iPad in the browser, the composer now sits above the keyboard and its toolbar, and the tab bar no longer shows through the keyboard.
+- 12c9e24: Invite link embeds show a banner only when the Space has one, and they no longer reload or flash when a message updates or scrolls back into view.
+- e6f8f56: Finishing profile setup no longer joins the AppView's default Space from the app. The AppView now joins users to it.
+- 429e795: Turning off Bluesky profile sync now keeps the avatar and banner you had from Bluesky.
+- 0e633f8: Clicking the settings button several times while settings loads opens settings once.
+- 766e2b0: Space icons in the rail no longer flicker when members join or leave a Space or its roles change.
+- 4b59fef: Voice channels show everyone in the call to people who haven't joined, including after a status change or a reconnect.
+- 0ccc40a: On desktop, going back after switching Spaces from the rail returns to the previous Space.
+- e68d47c: GIFs in messages show a star again for saving them to your favorites, including GIFs in albums and link previews.
+- bf7794c: Channel and thread previews show "Sent a video" with a camera icon for videos, and a GIF icon for GIFs.
+- 579f785: Reworded space creation copy
+- 49173c3: Emoji packs in your emoji settings and in a Space's emoji settings show their first 10 emoji with a "Show more" button for the rest. Searching shows every matching emoji.
+- 3fc60ed: Settings and other dialogs stay open while you move or resize the window, and open popovers and menus close when the window resizes.
+- c558784: You can leave a Space that can't be reached right now. If its host doesn't answer, the Space is removed from your sidebar anyway.
+- dedba6d: Spoilers now hide mentions and other chips inside them, reveal as one piece, and stay hidden in reply lines, channel previews and thread previews.
+- db6589b: Signing in to your own Space host account from the desktop or mobile app returns to the app when you're done, instead of opening Colibri in the browser.
+- 766e2b0: Messages keep every blank line you type, including several in a row and blank lines before a heading, list, quote, or code block.
+- 918bfa4: Adding several members to a role sends the requests in parallel, and member lists in role, permission and ownership settings stay responsive while you scroll or search in large Spaces.
+- 6a587b9: Times and dates follow your system settings: the 12-hour or 24-hour clock from your device, and the date format of your region.
+- 012c7e2: On iOS, the composer in Safari stays right above the keyboard, and the tab bar no longer shows through the keyboard.
+- 579f785: Custom emoji get a faint drop shadow in light mode, so white emoji stay visible on white backgrounds.
+- 19ae0cb: Mention suggestions ignore accents, so typing "Jose" finds "José".
+- Updated dependencies [b50488e]
+- Updated dependencies [6123626]
+- Updated dependencies [6b49c7e]
+- Updated dependencies [18d3c93]
+- Updated dependencies [75ae697]
+- Updated dependencies [62aa6ef]
+- Updated dependencies [c3f9f7d]
+- Updated dependencies [c3f9f7d]
+- Updated dependencies [5944745]
+- Updated dependencies [d34355f]
+- Updated dependencies [e35fa12]
+- Updated dependencies [12ff04f]
+- Updated dependencies [34edf84]
+- Updated dependencies [12ff04f]
+- Updated dependencies [5e59ccf]
+- Updated dependencies [883e131]
+- Updated dependencies [133271d]
+- Updated dependencies [12c9e24]
+- Updated dependencies [bbb315b]
+- Updated dependencies [652641d]
+- Updated dependencies [c54b13e]
+- Updated dependencies [461a21e]
+- Updated dependencies [e68d47c]
+- Updated dependencies [bf7794c]
+- Updated dependencies [579f785]
+- Updated dependencies [49173c3]
+- Updated dependencies [3fc60ed]
+- Updated dependencies [c558784]
+- Updated dependencies [579f785]
+- Updated dependencies [dedba6d]
+- Updated dependencies [769f49a]
+- Updated dependencies [918bfa4]
+- Updated dependencies [6a587b9]
+- Updated dependencies [579f785]
+  - @colibri-social/lib@0.2.4
+  - @colibri-social/ui@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
