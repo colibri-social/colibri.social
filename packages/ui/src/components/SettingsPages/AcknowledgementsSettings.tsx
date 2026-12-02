@@ -21,6 +21,7 @@ import {
 } from "virtua/solid";
 import { cx } from "../../utils/cx";
 import { foldText } from "../../utils/fold-text";
+import { LiveWindow } from "../../utils/live-window";
 import { createRipple } from "../../utils/ripple";
 import { findScrollParent } from "../../utils/virtual-anchor";
 import { Avatar } from "../Avatar/Avatar";
@@ -421,13 +422,15 @@ const LibraryList = (props: {
 					)}
 				</Match>
 				<Match when={target() && !target()?.element}>
-					<WindowVirtualizer
-						data={props.rows}
-						bufferSize={BUFFER_PX}
-						itemSize={LIBRARY_ROW_HEIGHT}
-					>
-						{renderRow}
-					</WindowVirtualizer>
+					<LiveWindow>
+						<WindowVirtualizer
+							data={props.rows}
+							bufferSize={BUFFER_PX}
+							itemSize={LIBRARY_ROW_HEIGHT}
+						>
+							{renderRow}
+						</WindowVirtualizer>
+					</LiveWindow>
 				</Match>
 			</Switch>
 		</div>

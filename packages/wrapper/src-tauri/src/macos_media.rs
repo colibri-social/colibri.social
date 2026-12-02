@@ -16,13 +16,11 @@ pub fn enable_media(window: &WebviewWindow) {
         if preferences.respondsToSelector(sel!(setElementFullscreenEnabled:)) {
             unsafe { preferences.setElementFullscreenEnabled(true) };
         } else {
-            eprintln!(
-                "this macOS predates the WKWebView fullscreen API, video fullscreen stays off"
-            );
+            diag!("this macOS predates the WKWebView fullscreen API, video fullscreen stays off");
         }
     });
 
     if let Err(error) = result {
-        eprintln!("could not configure the macOS webview: {error}");
+        diag!("could not configure the macOS webview: {error}");
     }
 }

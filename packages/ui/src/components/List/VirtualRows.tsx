@@ -13,6 +13,7 @@ import {
 import { Virtualizer, WindowVirtualizer } from "virtua/solid";
 import { cx } from "../../utils/cx";
 import { createFocusRetention } from "../../utils/focus-retention";
+import { LiveWindow } from "../../utils/live-window";
 import { findScrollParent } from "../../utils/virtual-anchor";
 
 const BUFFER_PX = 400;
@@ -155,13 +156,15 @@ export const VirtualRows = <T,>(props: VirtualRowsProps<T>) => {
 					)}
 				</Match>
 				<Match when={target() && !target()?.element}>
-					<WindowVirtualizer
-						data={props.data}
-						bufferSize={BUFFER_PX}
-						itemSize={props.itemSize}
-					>
-						{renderRow}
-					</WindowVirtualizer>
+					<LiveWindow>
+						<WindowVirtualizer
+							data={props.data}
+							bufferSize={BUFFER_PX}
+							itemSize={props.itemSize}
+						>
+							{renderRow}
+						</WindowVirtualizer>
+					</LiveWindow>
 				</Match>
 			</Switch>
 		</div>

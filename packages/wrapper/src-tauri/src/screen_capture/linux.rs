@@ -75,19 +75,19 @@ pub async fn start_audio(
 ) -> Result<Capture, NativeError> {
     let shared = audio::Shared::native(kind, None);
     let Some(target) = audio::choose_target(&shared, audio_apps.as_deref()) else {
-        eprintln!("screen share audio: no target for this share");
+        diag!("screen share audio: no target for this share");
         return Ok(Capture { audio: None });
     };
-    eprintln!("screen share audio target: {}", target.describe());
+    diag!("screen share audio target: {}", target.describe());
     tauri::async_runtime::spawn_blocking(move || {
         let began = std::time::Instant::now();
         let result = audio::start(target, sender);
         match &result {
-            Ok(_) => eprintln!(
+            Ok(_) => diag!(
                 "screen share audio started in {} ms",
                 began.elapsed().as_millis()
             ),
-            Err(error) => eprintln!(
+            Err(error) => diag!(
                 "screen share audio failed after {} ms: {}",
                 began.elapsed().as_millis(),
                 error.message

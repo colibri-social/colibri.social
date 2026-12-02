@@ -1,5 +1,12 @@
 use tauri::Manager;
 
+macro_rules! diag {
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stderr(), $($arg)*);
+    }};
+}
+
 #[cfg(target_os = "android")]
 mod android_jni;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -429,7 +436,7 @@ pub fn run() {
             {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 if let Err(error) = app.deep_link().register_all() {
-                    eprintln!("deep-link scheme registration failed: {error}");
+                    diag!("deep-link scheme registration failed: {error}");
                 }
             }
             #[cfg(target_os = "linux")]
@@ -478,7 +485,7 @@ pub fn run() {
         if let tauri::RunEvent::ExitRequested { code: Some(_), .. } = &_event {
             use tauri_plugin_window_state::AppHandleExt;
             if let Err(error) = _app.save_window_state(WINDOW_STATE_FLAGS) {
-                eprintln!("could not save the window state: {error}");
+                diag!("could not save the window state: {error}");
             }
         }
         #[cfg(desktop)]

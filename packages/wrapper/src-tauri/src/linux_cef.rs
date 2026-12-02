@@ -97,7 +97,7 @@ pub fn bootstrap() -> Launch {
             if forward_to_primary() {
                 return Launch::Handled;
             }
-            eprintln!("could not open the single-instance socket: {error}");
+            diag!("could not open the single-instance socket: {error}");
         }
     }
 
@@ -137,7 +137,7 @@ pub fn bootstrap() -> Launch {
 
 pub fn attach(app: &AppHandle<AppRuntime>) {
     if let Err(error) = gtk::init() {
-        eprintln!("could not initialize GTK: {error}");
+        diag!("could not initialize GTK: {error}");
     }
     tauri_runtime_cef::install_x_error_handlers();
 
@@ -173,7 +173,7 @@ fn relaunch_if_inherited_from_older_appimage() {
         command.current_dir(dir);
     }
     let error = command.exec();
-    eprintln!("could not relaunch the AppImage with a clean environment: {error}");
+    diag!("could not relaunch the AppImage with a clean environment: {error}");
 }
 
 fn drop_inherited_gdk_backend() {
@@ -224,7 +224,7 @@ fn sandbox_unavailable() -> bool {
     }
 
     if !std::env::args().any(|arg| arg.starts_with("--type=")) {
-        eprintln!(
+        diag!(
             "unprivileged user namespaces are restricted, starting without the Chromium sandbox. Install the .deb package to keep it."
         );
     }

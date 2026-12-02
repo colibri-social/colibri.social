@@ -25,6 +25,6 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
         let _ = window.set_focus();
     }
     if let Err(error) = app.emit(SETTINGS_EVENT, ()) {
-        eprintln!("opening settings from the menu failed: {error}");
+        diag!("opening settings from the menu failed: {error}");
     }
 }

@@ -279,7 +279,7 @@ pub fn start(
             ) {
                 Ok(audio) => Some(audio),
                 Err(error) => {
-                    eprintln!("screen capture audio did not start: {}", error.message);
+                    diag!("screen capture audio did not start: {}", error.message);
                     None
                 }
             }

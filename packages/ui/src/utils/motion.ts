@@ -53,14 +53,32 @@ export type SpringEasing = {
 
 const easingCache = new Map<string, SpringEasing>();
 
+const FALLBACK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+const supportsLinearEasing = () => {
+	if (typeof CSS === "undefined" || !CSS.supports) return true;
+
+	return CSS.supports("animation-timing-function", "linear(0, 1)");
+};
+
 export const springEasing = (config: SpringConfig): SpringEasing => {
-	const key = `${config.stiffness}:${config.damping}:${config.mass ?? 1}`;
+	const linear = supportsLinearEasing();
+	const key = `${config.stiffness}:${config.damping}:${config.mass ?? 1}:${linear}`;
 	const cached = easingCache.get(key);
 
 	if (cached) return cached;
 
 	const samples = simulateSpring(config);
 	const duration = Math.round((samples.length - 1) * STEP_MS);
+
+	if (!linear) {
+		const fallback = { easing: FALLBACK_EASING, duration };
+
+		easingCache.set(key, fallback);
+
+		return fallback;
+	}
+
 	const pointCount = Math.min(64, samples.length);
 	const points: string[] = [];
 

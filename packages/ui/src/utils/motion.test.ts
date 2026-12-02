@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { motionScale, prefersReducedMotion } from "./motion";
+import { motionScale, prefersReducedMotion, springEasing } from "./motion";
 
 const stubRoot = (dataset: Record<string, string>) => {
 	vi.stubGlobal("document", { documentElement: { dataset } });
@@ -64,5 +64,28 @@ describe("prefersReducedMotion", () => {
 		stubRoot({ motionScale: "1", reducedMotion: "true" });
 
 		expect(prefersReducedMotion()).toBe(true);
+	});
+});
+
+describe("springEasing", () => {
+	it("uses a linear() curve where the engine supports it", () => {
+		vi.stubGlobal("CSS", { supports: () => true });
+
+		expect(springEasing({ stiffness: 300, damping: 30 }).easing).toMatch(
+			/^linear\(/,
+		);
+	});
+
+	it("falls back to cubic-bezier on engines without linear()", () => {
+		vi.stubGlobal("CSS", { supports: () => false });
+
+		const linear = springEasing({ stiffness: 301, damping: 30 });
+
+		vi.stubGlobal("CSS", { supports: () => true });
+
+		const supported = springEasing({ stiffness: 301, damping: 30 });
+
+		expect(linear.easing).toMatch(/^cubic-bezier\(/);
+		expect(linear.duration).toBe(supported.duration);
 	});
 });

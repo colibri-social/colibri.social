@@ -22,6 +22,7 @@ import {
 import { cx } from "../../utils/cx";
 import { createFocusRetention } from "../../utils/focus-retention";
 import { createAnchorHolds } from "../../utils/live-anchor";
+import { LiveWindow } from "../../utils/live-window";
 import {
 	captureVirtualAnchor,
 	findScrollParent,
@@ -310,16 +311,18 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 					)}
 				</Match>
 				<Match when={target() && !target()?.element}>
-					<WindowVirtualizer
-						ref={(value) => {
-							handle = value;
-						}}
-						data={model().rows}
-						bufferSize={BUFFER_PX}
-						itemSize={rowHeight[props.variant]}
-					>
-						{renderRow}
-					</WindowVirtualizer>
+					<LiveWindow>
+						<WindowVirtualizer
+							ref={(value) => {
+								handle = value;
+							}}
+							data={model().rows}
+							bufferSize={BUFFER_PX}
+							itemSize={rowHeight[props.variant]}
+						>
+							{renderRow}
+						</WindowVirtualizer>
+					</LiveWindow>
 				</Match>
 			</Switch>
 		</div>

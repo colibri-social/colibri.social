@@ -56,7 +56,7 @@ pub fn restart_app<R: Runtime>(app: AppHandle<R>) {
                 app.exit(0);
                 return;
             }
-            Err(error) => eprintln!("could not resolve the binary to relaunch: {error}"),
+            Err(error) => diag!("could not resolve the binary to relaunch: {error}"),
         }
     }
     app.request_restart();
@@ -120,7 +120,7 @@ mod staging {
     pub fn discard(folder: &Path) {
         if let Err(error) = fs::remove_dir_all(folder) {
             if error.kind() != io::ErrorKind::NotFound {
-                eprintln!("could not remove {}: {error}", folder.display());
+                diag!("could not remove {}: {error}", folder.display());
             }
         }
     }
@@ -174,8 +174,8 @@ mod staging {
         if let Some(staged) = take(&STAGED) {
             let version = staged.update.version.clone();
             match install(&staged) {
-                Ok(()) => eprintln!("installed update {version}"),
-                Err(error) => eprintln!(
+                Ok(()) => diag!("installed update {version}"),
+                Err(error) => diag!(
                     "could not install update {version}, relaunching the current version: {error}"
                 ),
             }
@@ -183,7 +183,7 @@ mod staging {
         }
         crate::linux_cef::release_instance_socket();
         if let Err(error) = Command::new(&relaunch.program).args(&relaunch.args).spawn() {
-            eprintln!("could not relaunch {}: {error}", relaunch.program.display());
+            diag!("could not relaunch {}: {error}", relaunch.program.display());
         }
     }
 

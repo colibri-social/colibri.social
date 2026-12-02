@@ -2,6 +2,7 @@ import { onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
 import { expect, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { LiveWindow } from "../../utils/live-window";
 import { VirtualRows } from "./VirtualRows";
 
 const meta = {
@@ -67,5 +68,62 @@ export const MountsBeforeAttach: Story = {
 		);
 
 		await expect(rowsOf(canvasElement).length).toBeLessThan(ROWS.length);
+	},
+};
+
+export const LiveWindowWaitsForDocument: Story = {
+	render: () => {
+		let host: HTMLDivElement | undefined;
+
+		const Probe = () => {
+			let element: HTMLDivElement | undefined;
+
+			onMount(() => {
+				const view = element?.ownerDocument.defaultView ? "live" : "none";
+
+				host?.setAttribute("data-probe-view", view);
+			});
+
+			return <div ref={element} data-probe="" />;
+		};
+
+		onMount(() => {
+			const container = document.implementation
+				.createHTMLDocument()
+				.createElement("div");
+
+			const dispose = render(
+				() => (
+					<LiveWindow>
+						<Probe />
+					</LiveWindow>
+				),
+				container,
+			);
+
+			void frames(3).then(() => {
+				host?.setAttribute(
+					"data-probe-before-attach",
+					container.querySelector("[data-probe]") ? "mounted" : "waiting",
+				);
+
+				host?.append(container);
+			});
+
+			onCleanup(dispose);
+		});
+
+		return <div ref={host} data-host="" />;
+	},
+	play: async ({ canvasElement }) => {
+		const host = canvasElement.querySelector("[data-host]");
+
+		await waitFor(() =>
+			expect(host?.getAttribute("data-probe-view")).toBe("live"),
+		);
+
+		await expect(host?.getAttribute("data-probe-before-attach")).toBe(
+			"waiting",
+		);
 	},
 };

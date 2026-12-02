@@ -91,7 +91,7 @@ pub fn install_activation_handler(
     handler: ActivationHandler,
 ) {
     if let Err(code) = register_app_id(&app_id, &display_name, icon_path.as_deref()) {
-        eprintln!("notification app id registration failed: {code}");
+        diag!("notification app id registration failed: {code}");
     }
 
     let _ = APP_ID.set(app_id);
@@ -141,7 +141,7 @@ pub fn notify(payload: NotificationPayload) -> Result<(), NativeError> {
 
     toast.show().map_err(|err| {
         let message = err.to_string();
-        eprintln!("native notification failed: {message}");
+        diag!("native notification failed: {message}");
         NativeError::failed(message)
     })
 }

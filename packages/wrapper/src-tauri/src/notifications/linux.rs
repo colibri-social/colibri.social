@@ -124,7 +124,7 @@ pub fn notify(payload: NotificationPayload) -> Result<(), NativeError> {
 
     let handle = notification.show().map_err(|err| {
         let message = err.to_string();
-        eprintln!("native notification failed: {message}");
+        diag!("native notification failed: {message}");
         NativeError::failed(message)
     })?;
 
