@@ -70,6 +70,11 @@ const encoder = new TextEncoder();
 
 const ASCII_PUNCTUATION = /[!-/:-@[-`{-~]/;
 
+export const LITERAL_SHORTCODE_FEATURE =
+	"social.colibri.client#literalShortcode";
+
+const ESCAPED_SHORTCODE = /^:[a-zA-Z0-9_+-]+:/;
+
 const isEscapedAt = (source: string, index: number): boolean => {
 	let count = 0;
 
@@ -773,6 +778,19 @@ export const parseMarkdown = (
 		pushFacet(token.content[0], token.content[1], [buildFeature(token)]);
 	}
 
+	for (const token of tokens) {
+		if (token.kind !== "escape") continue;
+
+		const [at] = token.content;
+		const shortcode = ESCAPED_SHORTCODE.exec(source.slice(at));
+
+		if (!shortcode) continue;
+
+		pushFacet(at, at + shortcode[0].length, [
+			{ $type: LITERAL_SHORTCODE_FEATURE } as unknown as Feature,
+		]);
+	}
+
 	const autolinks = options?.autolink ? autolinkFacets(source, tokens) : [];
 
 	for (const ex of [...extra, ...autolinks]) {
@@ -1392,6 +1410,22 @@ const unlinkedAutolinkStarts = (
 		.map((link) => link.start);
 };
 
+const literalShortcodeStarts = (
+	text: string,
+	facets: Array<ColibriRichTextFacet>,
+): number[] => {
+	const byteToStr = byteIndexMap(text);
+
+	return facets
+		.filter((facet) =>
+			facet.features.some(
+				(feature) => featureKind(feature) === "literalShortcode",
+			),
+		)
+		.map((facet) => byteToStr.get(facet.index.byteStart) ?? text.length)
+		.filter((index) => text[index] === ":");
+};
+
 const escapesNeeded = (built: BuiltSource, text: string): number[] => {
 	const needed: number[] = [];
 
@@ -1435,9 +1469,10 @@ export const facetsToSource = (
 		return !literal.some(([start, end]) => index >= start && index < end);
 	};
 
-	const escapes = new Set(
-		unlinkedAutolinkStarts(text, facets).filter(escapable),
-	);
+	const escapes = new Set([
+		...unlinkedAutolinkStarts(text, facets).filter(escapable),
+		...literalShortcodeStarts(text, facets),
+	]);
 
 	let built = buildSource(text, facets, escapes, suppressed);
 

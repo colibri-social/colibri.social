@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ColibriRichTextFacet } from "./facets.js";
 import {
 	facetsToSource,
+	LITERAL_SHORTCODE_FEATURE,
 	normalizeWhitespace,
 	parseMarkdown,
 } from "./markdown.js";
@@ -722,6 +723,7 @@ describe("escape round trip", () => {
 		"see \\https://example.com now",
 		"*a* and \\*b*",
 		"`\\*` stays",
+		"keep \\:smile: as text",
 	])("restores %s", (source) => {
 		const first = parseMarkdown(source, [], { autolink: true });
 		const rebuilt = facetsToSource(first.text, first.facets).source;
@@ -736,6 +738,25 @@ describe("escape round trip", () => {
 		expect(facetsToSource(parsed.text, parsed.facets).source).toBe(
 			"it's fine - really, 1.5 * 2",
 		);
+	});
+});
+
+describe("escaped shortcodes", () => {
+	it("marks an escaped shortcode as literal", () => {
+		const parsed = parseMarkdown("a \\:smile: b", []);
+
+		expect(parsed.text).toBe("a :smile: b");
+
+		expect(parsed.facets).toEqual([
+			expect.objectContaining({
+				index: expect.objectContaining({ byteStart: 2, byteEnd: 9 }),
+				features: [{ $type: LITERAL_SHORTCODE_FEATURE }],
+			}),
+		]);
+	});
+
+	it("leaves other escaped colons unmarked", () => {
+		expect(parseMarkdown("a \\: b", []).facets).toEqual([]);
 	});
 });
 

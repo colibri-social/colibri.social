@@ -51,6 +51,7 @@ import {
 	reactionShortcode,
 } from "../../data/adapters/reactions";
 import { viewerCan, viewerCanReact } from "../../data/channel-permissions";
+import { sharedPackIn } from "../../data/emoji/shared-pack";
 import { describeError, VOICE_CHAT_UNAVAILABLE } from "../../data/error-copy";
 import { channelSlug, skeyOf, spaceKey } from "../../data/ids";
 import {
@@ -93,6 +94,7 @@ import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
 import { createThreadMenu } from "../threads/thread-menu";
 import { openLinkedChannel } from "./channel-link";
+import { composerLinkMatch } from "./composer/link-chips";
 import { suppressedLinksFor } from "./composer/link-previews";
 import {
 	createComposerMedia,
@@ -110,6 +112,7 @@ import {
 } from "./message/chat-context";
 import { createCustomEmojiDrawer } from "./message/custom-emoji-drawer";
 import { createLinkOpener } from "./message/link-opener";
+import type { PackLinkTarget } from "./message/link-targets";
 import { DELETE_CONFIRM_COPY, MessageItem } from "./message/MessageItem";
 import {
 	authorGroupKey,
@@ -151,6 +154,7 @@ const LOCKED_THREAD_COPY =
 	"This thread is locked. Only moderators can post here.";
 
 const QUICK_REACTION_COUNT = 4;
+const INVALID_HANDLE = "handle.invalid";
 const RECENT_SENDER_LIMIT = 5;
 
 const HIDE_FAILED_COPY = {
@@ -1573,6 +1577,31 @@ export const createConversation = (options: ConversationOptions) => {
 		};
 	};
 
+	const packSummaryOf = (target: PackLinkTarget) => {
+		const did = target.did as Did;
+
+		const shared = sharedPackIn(data.emoji.catalog(did).value(), {
+			did,
+			rkey: target.rkey,
+		});
+
+		return shared ? { name: shared.pack.name } : undefined;
+	};
+
+	const foreignChannelOf = (did: string, skey: string) => {
+		const entry = data.communities.value()?.find((view) => view.did === did);
+
+		if (!entry) return undefined;
+
+		const channel = data.space(entry).channelBySlug(skey);
+
+		return {
+			name: channel?.viewer.canRead ? channel.name : undefined,
+			spaceName: entry.name,
+			spaceIconSrc: entry.picture,
+		};
+	};
+
 	const sources: RichEditorSources = {
 		searchCustomEmoji: (query, limit) =>
 			data.emoji.search(community()?.did, query, limit),
@@ -1595,6 +1624,12 @@ export const createConversation = (options: ConversationOptions) => {
 			const allowed = (did: string) => {
 				return !data.preferences.isBlocked(did);
 			};
+
+			if (query.startsWith("did:")) {
+				const member = members.get(query);
+
+				return member && allowed(query) ? [memberSuggestionOf(member)] : [];
+			}
 
 			if (!query) {
 				const viewerDid = data.viewer.did;
@@ -1628,6 +1663,13 @@ export const createConversation = (options: ConversationOptions) => {
 
 			return member ? memberSuggestionOf(member) : undefined;
 		},
+		resolveProfile: async (did) => {
+			const { handle } = await data.source.getProfile(did as Did);
+
+			if (!handle || handle === INVALID_HANDLE) return undefined;
+
+			return { did, name: handle, handle };
+		},
 		roles: () =>
 			[...roleMap().values()]
 				.filter(isMentionableRole)
@@ -1638,6 +1680,7 @@ export const createConversation = (options: ConversationOptions) => {
 			const channels = entries.map(([skey, entry]) => ({
 				id: skey,
 				name: entry.name,
+				spaceUri: entry.space,
 				kind:
 					entry.type === "social.colibri.beta.channel.voice"
 						? ("voice" as const)
@@ -1657,6 +1700,7 @@ export const createConversation = (options: ConversationOptions) => {
 							kind: "thread" as const,
 							parentName: entry.name,
 							uri: thread.space,
+							spaceUri: thread.space,
 						})),
 				);
 
@@ -1678,6 +1722,15 @@ export const createConversation = (options: ConversationOptions) => {
 
 			return { label: thread.name, category: parent?.name };
 		},
+		matchLink: (uri) =>
+			composerLinkMatch(uri, {
+				space: community()?.did ?? "",
+				threadChannel: (space) => threadBySpace(space)?.channel,
+				pack: packSummaryOf,
+				channelName: (channel) => channelMap().get(channel)?.name,
+				foreignChannel: foreignChannelOf,
+				threadName: (channel, thread) => chat.threadNameIn?.(channel, thread),
+			}),
 		timeShortcut: true,
 	};
 
@@ -1705,7 +1758,7 @@ export const createConversation = (options: ConversationOptions) => {
 
 		if (!current) return false;
 
-		const payload = fromComposerValue(
+		const { literals, ...payload } = fromComposerValue(
 			value as Parameters<typeof fromComposerValue>[0],
 		);
 
@@ -1715,6 +1768,7 @@ export const createConversation = (options: ConversationOptions) => {
 			community()?.did,
 			payload.text,
 			payload.facets,
+			literals,
 		);
 
 		payload.text = converted.text;
@@ -1760,6 +1814,7 @@ export const createConversation = (options: ConversationOptions) => {
 			community()?.did,
 			payload.text,
 			payload.facets,
+			payload.literals,
 		);
 
 		await current.edit(

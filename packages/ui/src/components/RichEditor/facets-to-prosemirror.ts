@@ -13,7 +13,7 @@ import { formatTimestamp } from "../../utils/rich-text/format-timestamp";
 import { normalizeFacets } from "../../utils/rich-text/normalize-facets";
 import { customEmojiAttrs } from "./custom-emoji";
 import type { MentionType } from "./prosemirror-to-facets";
-import type { ChannelChip, RichEditorSources } from "./types";
+import type { ChannelChip, LinkMatch, RichEditorSources } from "./types";
 
 type Feature = ColibriRichTextFacet["features"][number];
 type DocJSON = ReturnType<Editor["getJSON"]>;
@@ -29,11 +29,11 @@ export type FacetResolvers = Pick<
 	| "resolveRole"
 	| "resolveChannel"
 	| "resolveThreadLink"
-	| "matchChannelUrl"
+	| "matchLink"
 	| "resolveCustomEmoji"
 >;
 
-export const channelChipAttrs = (channelId: string, chip: ChannelChip) => {
+const channelChipAttrs = (channelId: string, chip: ChannelChip) => {
 	return {
 		id: channelId,
 		label: chip.label,
@@ -45,6 +45,35 @@ export const channelChipAttrs = (channelId: string, chip: ChannelChip) => {
 	};
 };
 
+export const linkChipAttrs = (
+	match: LinkMatch,
+	chip: ChannelChip | undefined = match.chip,
+) => {
+	const fallback = { label: match.channelId ?? match.uri };
+
+	if (match.kind === "channel" && match.channelId) {
+		return channelChipAttrs(match.channelId, chip ?? fallback);
+	}
+
+	if (match.kind === "channel" || match.kind === "thread") {
+		return {
+			...channelChipAttrs(match.uri, chip ?? fallback),
+			uri: match.uri,
+		};
+	}
+
+	return {
+		id: match.uri,
+		label: (chip ?? fallback).label,
+		handle: null,
+		avatar: chip?.spaceAvatarSrc ?? null,
+		community: chip?.spaceName ?? null,
+		category: chip?.category ?? null,
+		uri: match.uri,
+		type: "link" as const,
+	};
+};
+
 const LINK_FEATURE = "social.colibri.beta.richtext.facet#link";
 
 type ThreadLink = { uri: string; chip: ChannelChip };
@@ -52,14 +81,15 @@ type ThreadLink = { uri: string; chip: ChannelChip };
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
-const withThreadLinks = (
+const withLinkChips = (
 	text: string,
 	facets: Array<ColibriRichTextFacet>,
 	resolvers: FacetResolvers,
 ): Array<ColibriRichTextFacet> => {
 	const resolve = resolvers.resolveThreadLink;
+	const match = resolvers.matchLink;
 
-	if (!resolve) return facets;
+	if (!resolve && !match) return facets;
 
 	const bytes = textEncoder.encode(text);
 
@@ -74,9 +104,27 @@ const withThreadLinks = (
 			bytes.slice(facet.index.byteStart, facet.index.byteEnd),
 		);
 
-		if (!label.startsWith("#")) return facet;
-
 		const { uri } = feature as { uri: string };
+
+		if (label === uri) {
+			const linkMatch = match?.(uri);
+
+			if (!linkMatch) return facet;
+
+			return {
+				...facet,
+				features: [
+					{
+						$type: "social.colibri.beta.richtext.facet#channel",
+						channel: uri,
+						linkMatch,
+					} as Feature,
+				],
+			};
+		}
+
+		if (!label.startsWith("#") || !resolve) return facet;
+
 		const chip = resolve(uri);
 
 		if (!chip) return facet;
@@ -131,7 +179,7 @@ const buildParagraph = (
 
 	const { source, atoms } = facetsToSource(
 		text,
-		withThreadLinks(text, facets, resolvers),
+		withLinkChips(text, facets, resolvers),
 		suppressedEmbeds,
 	);
 
@@ -169,7 +217,17 @@ const atomNode = (
 ): MentionType | undefined => {
 	switch (feature.$type) {
 		case "social.colibri.beta.richtext.facet#channel": {
-			const { threadLink } = feature as { threadLink?: ThreadLink };
+			const { threadLink, linkMatch } = feature as {
+				threadLink?: ThreadLink;
+				linkMatch?: LinkMatch;
+			};
+
+			if (linkMatch) {
+				return {
+					type: "mention",
+					attrs: linkChipAttrs(linkMatch),
+				} as MentionType;
+			}
 
 			if (threadLink) {
 				return {
@@ -184,7 +242,7 @@ const atomNode = (
 			const { channel } = feature as ColibriRichTextChannel;
 			const chip = resolvers.resolveChannel?.(channel);
 
-			if (!chip && resolvers.matchChannelUrl?.(sourceText)) return undefined;
+			if (!chip && resolvers.matchLink?.(sourceText)) return undefined;
 
 			return {
 				type: "mention",

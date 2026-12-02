@@ -1210,6 +1210,7 @@ export const createEmojiStore = (
 		community: Did | undefined,
 		text: string,
 		facets: readonly Facet[],
+		literals: readonly Facet["index"][] = [],
 	) => {
 		if (!community) return { text, facets: [...facets] };
 
@@ -1218,6 +1219,7 @@ export const createEmojiStore = (
 			facets: filterEmojiFacets(facets, (uri) => allows(community, uri)),
 			lookup: (name) => find(community, name),
 			registry: emojiRegistry,
+			literals,
 		});
 	};
 

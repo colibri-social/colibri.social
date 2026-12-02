@@ -314,6 +314,22 @@ describe("emoji registry", () => {
 		expect(result.facets).toHaveLength(4);
 	});
 
+	it("leaves a shortcode the sender escaped as text", () => {
+		const registry = createEmojiRegistry([bluemojiProvider]);
+		const text = ":shipit: and :shipit:";
+		const second = new TextEncoder().encode(":shipit: and ").length;
+
+		const result = attachEmojiFacets({
+			text,
+			facets: [],
+			lookup: (name) => (name === "shipit" ? shipit : undefined),
+			registry,
+			literals: [{ byteStart: second, byteEnd: second + 8 }],
+		});
+
+		expect(result.facets.map((facet) => facet.index.byteStart)).toEqual([0]);
+	});
+
 	it("leaves shortcodes alone that already carry an emoji facet", () => {
 		const text = ":shipit:";
 

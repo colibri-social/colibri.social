@@ -419,6 +419,7 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 					destination.space.did,
 					comment.text,
 					comment.facets,
+					comment.literals,
 				);
 
 				return data.forward({

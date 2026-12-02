@@ -15,6 +15,7 @@ import {
 } from "./RichEditor";
 import type {
 	ChannelSuggestion,
+	LinkMatch,
 	MemberSuggestion,
 	RichEditorSources,
 	RichText,
@@ -78,8 +79,11 @@ const roles: RoleSuggestion[] = [
 	{ id: "3lkbirds", name: "Bird watchers", color: "#4ade80" },
 ];
 
+const GENERAL_URI =
+	"at:space/did:plc:space/social.colibri.beta.channel.text/general";
+
 const channels: ChannelSuggestion[] = [
-	{ id: "general", name: "general" },
+	{ id: "general", name: "general", spaceUri: GENERAL_URI },
 	{ id: "gallery", name: "gallery" },
 	{ id: "lounge", name: "lounge", kind: "voice" },
 ];
@@ -107,6 +111,35 @@ const customEmoji = [
 		source: "The Night Owls Art Club and Friends Collective",
 	},
 ];
+
+const MIRA_DID = "did:plc:m6236qev4xq3sjzvvrqc5mhz";
+const STRANGER_DID = "did:plc:abcdefghijklmnopqrstuvwx";
+const LINK_BASE = "https://colibri.social/app/c/did:plc:space/t/general";
+const CHANNEL_LINK = LINK_BASE;
+const THREAD_LINK = `${LINK_BASE}/t/3kthread`;
+const MESSAGE_LINK = `${LINK_BASE}/m/3kmsg`;
+const PACK_LINK = "https://moji.blue/packs/did:plc:lou/3kowls";
+
+const mira: MemberSuggestion = {
+	did: MIRA_DID,
+	name: "Mira",
+	handle: "mira.example",
+};
+
+const storyLinks: Record<string, LinkMatch> = {
+	[CHANNEL_LINK]: { kind: "channel", uri: CHANNEL_LINK, channelId: "general" },
+	[THREAD_LINK]: {
+		kind: "thread",
+		uri: THREAD_LINK,
+		chip: { label: "Plans", category: "general" },
+	},
+	[MESSAGE_LINK]: {
+		kind: "message",
+		uri: MESSAGE_LINK,
+		chip: { label: "Message", category: "#general" },
+	},
+	[PACK_LINK]: { kind: "pack", uri: PACK_LINK, chip: { label: "Owls" } },
+};
 
 const sources: RichEditorSources = {
 	searchCustomEmoji: (query, limit) =>
@@ -136,7 +169,13 @@ const sources: RichEditorSources = {
 			: [],
 	roles: () => roles,
 	channels: () => channels,
-	resolveMember: (did) => members.find((member) => member.did === did),
+	resolveMember: (did) =>
+		[...members, mira].find((member) => member.did === did),
+	matchLink: (uri) => storyLinks[uri] ?? null,
+	resolveProfile: async (did) =>
+		did === STRANGER_DID
+			? { did, name: "stranger.example", handle: "stranger.example" }
+			: undefined,
 	resolveRole: (id) => roles.find((role) => role.id === id),
 	resolveChannel: (id) => {
 		const channel = channels.find((item) => item.id === id);
@@ -1735,6 +1774,377 @@ export const EditingExistingMessage: Story = {
 
 		await userEvent.keyboard("{Escape}");
 		await expect(onEscape).toHaveBeenCalledOnce();
+	},
+};
+
+const mentionDids = (value: RichText) => {
+	return value.facets.flatMap((facet) =>
+		facet.features.flatMap((feature) =>
+			"did" in feature ? [String(feature.did)] : [],
+		),
+	);
+};
+
+export const DidMentionTyped: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(`Hi @${MIRA_DID} and @${STRANGER_DID}`);
+
+		await waitFor(() =>
+			expect(
+				editor.querySelectorAll("[data-mention-type='member']"),
+			).toHaveLength(2),
+		);
+
+		const chips = editor.querySelectorAll("[data-mention-type='member']");
+
+		await expect(chips[0]).toHaveTextContent("@Mira");
+
+		await waitFor(() =>
+			expect(chips[1]).toHaveTextContent("@stranger.example"),
+		);
+
+		await waitFor(() =>
+			expect(mentionDids(currentValue(canvasElement))).toEqual([
+				MIRA_DID,
+				STRANGER_DID,
+			]),
+		);
+	},
+};
+
+export const DidMentionBare: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(`@${MIRA_DID}`);
+
+		await waitFor(() =>
+			expect(
+				editor.querySelector("[data-mention-type='member']"),
+			).toHaveTextContent("@Mira"),
+		);
+
+		await userEvent.keyboard(" @did:web:example.com");
+
+		await expect(
+			editor.querySelectorAll("[data-mention-type='member']"),
+		).toHaveLength(1);
+
+		await userEvent.keyboard(" ");
+
+		await waitFor(() =>
+			expect(mentionDids(currentValue(canvasElement))).toEqual([
+				MIRA_DID,
+				"did:web:example.com",
+			]),
+		);
+	},
+};
+
+export const DidMentionPasted: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+
+		pasteInto(editor, {
+			"text/plain": `ask @${MIRA_DID} or @did:web:example.com today`,
+		});
+
+		await waitFor(() =>
+			expect(mentionDids(currentValue(canvasElement))).toEqual([
+				MIRA_DID,
+				"did:web:example.com",
+			]),
+		);
+
+		await expect(currentValue(canvasElement).text).toBe(
+			"ask @Mira or @did:web:example.com today",
+		);
+	},
+};
+
+export const DidMentionEscapedAndInCode: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(`\\@${MIRA_DID} \` @${MIRA_DID}\` `);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(
+				`@${MIRA_DID}  @${MIRA_DID}`,
+			),
+		);
+
+		await expect(editor.querySelector("[data-mention-type]")).toBeNull();
+		await expect(mentionDids(currentValue(canvasElement))).toEqual([]);
+	},
+};
+
+const pickEscaped = async (
+	canvasElement: HTMLElement,
+	typed: string,
+	option: RegExp,
+) => {
+	const canvas = within(canvasElement);
+
+	await userEvent.click(field(canvasElement));
+	await userEvent.keyboard(typed);
+	await userEvent.click(await canvas.findByRole("option", { name: option }));
+
+	await waitFor(() =>
+		expect(canvas.queryByRole("listbox", { name: "Suggestions" })).toBeNull(),
+	);
+};
+
+export const EscapeMemberId: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		await pickEscaped(canvasElement, "id \\@Lou", /Lou/);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe("id did:plc:lou"),
+		);
+
+		await expect(currentValue(canvasElement).facets).toEqual([]);
+	},
+};
+
+export const EscapeRoleId: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		await pickEscaped(canvasElement, "\\@mod", /Moderators/);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe("3lkmods"),
+		);
+	},
+};
+
+export const EscapeBridgedId: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		await pickEscaped(canvasElement, "\\@nel", /Nelly/);
+
+		await waitFor(() => expect(currentValue(canvasElement).text).toBe("123"));
+	},
+};
+
+export const EscapeChannelUri: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		await pickEscaped(canvasElement, "\\#gen", /general/);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(GENERAL_URI),
+		);
+
+		await expect(currentValue(canvasElement).facets).toEqual([]);
+	},
+};
+
+export const EscapeEmojiShortcode: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await pickEscaped(canvasElement, "\\:wav", /:wave:/);
+		await expect(editor).toHaveTextContent("\\:wave:");
+		await userEvent.keyboard(" \\:tada:");
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(":wave: :tada:"),
+		);
+
+		await expect(featureTypes(currentValue(canvasElement))).toEqual([
+			"literalShortcode",
+			"literalShortcode",
+		]);
+	},
+};
+
+const chipFor = (editor: HTMLElement, type: string) => {
+	return editor.querySelector(`[data-mention-type='${type}']`);
+};
+
+export const PastedChannelLink: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		pasteInto(editor, { "text/plain": CHANNEL_LINK });
+
+		await waitFor(() =>
+			expect(chipFor(editor, "channel")).toHaveTextContent("#general"),
+		);
+
+		await waitFor(() =>
+			expect(featureTypes(currentValue(canvasElement))).toEqual(["channel"]),
+		);
+	},
+};
+
+export const PastedThreadLink: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		pasteInto(editor, { "text/plain": THREAD_LINK });
+
+		await waitFor(() =>
+			expect(chipFor(editor, "channel")).toHaveTextContent("general›#Plans"),
+		);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe("#Plans"),
+		);
+
+		await expect(currentValue(canvasElement).facets[0]?.features).toEqual([
+			{ $type: "social.colibri.beta.richtext.facet#link", uri: THREAD_LINK },
+		]);
+	},
+};
+
+export const PastedMessageLink: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		pasteInto(editor, { "text/plain": MESSAGE_LINK });
+
+		await waitFor(() =>
+			expect(chipFor(editor, "link")).toHaveTextContent("#general›Message"),
+		);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(MESSAGE_LINK),
+		);
+
+		await expect(featureTypes(currentValue(canvasElement))).toEqual(["link"]);
+	},
+};
+
+export const PastedPackLink: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		pasteInto(editor, { "text/plain": PACK_LINK });
+
+		await waitFor(() =>
+			expect(chipFor(editor, "link")).toHaveTextContent("Owls"),
+		);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(PACK_LINK),
+		);
+	},
+};
+
+export const PlainPastedLinkStaysText: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+
+		editor.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "V",
+				shiftKey: true,
+				metaKey: true,
+				bubbles: true,
+			}),
+		);
+
+		pasteInto(editor, { "text/plain": `${MESSAGE_LINK} ` });
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(MESSAGE_LINK),
+		);
+
+		await expect(editor.querySelector("[data-mention-type]")).toBeNull();
+	},
+};
+
+export const TypedLinkChip: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(`see ${MESSAGE_LINK}`);
+		await expect(chipFor(editor, "link")).toBeNull();
+		await userEvent.keyboard(" ");
+
+		await waitFor(() =>
+			expect(chipFor(editor, "link")).toHaveTextContent("Message"),
+		);
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe(`see ${MESSAGE_LINK}`),
+		);
+	},
+};
+
+const linkFacet = (text: string, uri: string): ColibriRichTextFacet => {
+	const byteStart = new TextEncoder().encode(
+		text.slice(0, text.indexOf(uri)),
+	).length;
+
+	return {
+		index: {
+			byteStart,
+			byteEnd: byteStart + new TextEncoder().encode(uri).length,
+		},
+		features: [
+			{
+				$type: "social.colibri.beta.richtext.facet#link",
+				uri: uri as `${string}:${string}`,
+			},
+		],
+	};
+};
+
+const SAVED_LINKS = `${CHANNEL_LINK} ${MESSAGE_LINK} ${PACK_LINK}`;
+
+export const EditMessageWithLinks: Story = {
+	render: () => (
+		<Harness
+			platform="desktop"
+			initialValue={{
+				text: SAVED_LINKS,
+				facets: [CHANNEL_LINK, MESSAGE_LINK, PACK_LINK].map((uri) =>
+					linkFacet(SAVED_LINKS, uri),
+				),
+			}}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await waitFor(() =>
+			expect(chipFor(editor, "channel")).toHaveTextContent("#general"),
+		);
+
+		const links = editor.querySelectorAll("[data-mention-type='link']");
+
+		await expect(links).toHaveLength(2);
+		await expect(links[0]).toHaveTextContent("Message");
+		await expect(links[1]).toHaveTextContent("Owls");
 	},
 };
 

@@ -1,8 +1,20 @@
+import { LITERAL_SHORTCODE_FEATURE } from "@colibri-social/lib";
 import type { Did, Facet } from "../types";
 
 const encoder = new TextEncoder();
 
 export type TextValue = { text: string; facets: Facet[] };
+
+export type ComposerTextValue = TextValue & {
+	literals: Facet["index"][];
+};
+
+const isLiteralMarker = (facet: Facet) => {
+	return facet.features.some(
+		(feature) =>
+			(feature as { $type?: string }).$type === LITERAL_SHORTCODE_FEATURE,
+	);
+};
 
 export const utf8Length = (text: string) => {
 	return encoder.encode(text).length;
@@ -67,7 +79,7 @@ export const sameTextValue = (a: TextValue, b: TextValue) => {
 export const fromComposerValue = (value: {
 	text: string;
 	facets: readonly Facet[];
-}): TextValue => {
+}): ComposerTextValue => {
 	const leading = value.text.length - value.text.trimStart().length;
 	const text = value.text.trim();
 	const shift = utf8Length(value.text.slice(0, leading));
@@ -85,7 +97,18 @@ export const fromComposerValue = (value: {
 		.filter((facet) => facet.index.byteEnd > facet.index.byteStart)
 		.sort((a, b) => a.index.byteStart - b.index.byteStart);
 
-	return { text, facets: validFacets(text, facets) };
+	const literals = facets
+		.filter(isLiteralMarker)
+		.map((facet) => ({ ...facet.index }));
+
+	return {
+		text,
+		facets: validFacets(
+			text,
+			facets.filter((facet) => !isLiteralMarker(facet)),
+		),
+		literals,
+	};
 };
 
 export const collapseWhitespace = (

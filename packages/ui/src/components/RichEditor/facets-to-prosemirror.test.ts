@@ -463,3 +463,69 @@ describe("suppressed embeds", () => {
 		).toBe(text);
 	});
 });
+
+describe("link chips", () => {
+	const MESSAGE =
+		"https://colibri.social/app/c/did:plc:space/t/general/m/3kmsg";
+
+	const text = `see ${MESSAGE} now`;
+	const start = "see ".length;
+
+	const facets: ColibriRichTextFacet[] = [
+		{
+			index: { byteStart: start, byteEnd: start + MESSAGE.length },
+			features: [
+				{
+					$type: "social.colibri.beta.richtext.facet#link",
+					uri: MESSAGE as `${string}:${string}`,
+				},
+			],
+		},
+	];
+
+	const resolvers = {
+		matchLink: (uri: string) =>
+			uri === MESSAGE
+				? {
+						kind: "message" as const,
+						uri,
+						chip: { label: "Message", category: "#general" },
+					}
+				: null,
+	};
+
+	it("loads a bare message link as a link chip", () => {
+		const doc = facetsToProseMirror(text, facets, resolvers);
+
+		expect(inline(doc)).toContainEqual(
+			expect.objectContaining({
+				type: "mention",
+				attrs: expect.objectContaining({
+					type: "link",
+					label: "Message",
+					category: "#general",
+					uri: MESSAGE,
+				}),
+			}),
+		);
+	});
+
+	it("sends a link chip as the same link facet", () => {
+		const doc = facetsToProseMirror(text, facets, resolvers);
+		const parsed = proseMirrorToFacets(doc as never);
+
+		expect(parsed.text).toBe(text);
+
+		expect(parsed.facets).toEqual([
+			expect.objectContaining({
+				index: expect.objectContaining({
+					byteStart: start,
+					byteEnd: start + MESSAGE.length,
+				}),
+				features: [
+					{ $type: "social.colibri.beta.richtext.facet#link", uri: MESSAGE },
+				],
+			}),
+		]);
+	});
+});

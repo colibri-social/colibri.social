@@ -22,6 +22,7 @@ import {
 import { codeContextAtPos, cursorLine, projectDoc } from "./block-projection";
 import { buildClipboardHtml } from "./clipboard-facets";
 import { customEmojiAttrs } from "./custom-emoji";
+import { isEscapedBefore } from "./inline-chips";
 import { proseMirrorToFacets } from "./prosemirror-to-facets";
 import type { CustomEmojiSuggestion } from "./types";
 
@@ -672,6 +673,7 @@ export const ShortcodeEmoji = Extension.create<ShortcodeEmojiOptions>({
 					const lineBefore = $start.parent.textBetween(0, $start.parentOffset);
 
 					if ((lineBefore.match(/`/g)?.length ?? 0) % 2 === 1) return null;
+					if (isEscapedBefore(lineBefore, lineBefore.length)) return null;
 
 					const custom = options.customEmoji(name);
 
@@ -706,6 +708,7 @@ const mentionMarkdown = (node: ProseMirrorNode) => {
 	if (type === "member") return `@${label ?? handle}`;
 	if (type === "channel") return `#${label}`;
 	if (type === "role" || type === "bridged") return `@${label}`;
+	if (type === "link") return node.attrs.uri ?? label ?? "";
 
 	return label ?? "";
 };

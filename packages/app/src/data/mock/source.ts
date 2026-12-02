@@ -877,11 +877,21 @@ export const createMockSource = (
 				const name = input.name.trim();
 
 				if (!name || name.length > 32) {
-					throw new Error("Space names are 1 to 32 characters long.");
+					throw new ColibriError({
+						code: "InvalidRequest",
+						method: "mock",
+						status: 400,
+						message: "Space names are 1 to 32 characters long.",
+					});
 				}
 
 				if (/\bfail\b/i.test(name)) {
-					throw new Error("Colibri couldn't create the Space.");
+					throw new ColibriError({
+						code: "InvalidRequest",
+						method: "mock",
+						status: 400,
+						message: "Colibri couldn't create the Space.",
+					});
 				}
 
 				const record = createCommunityRecord(world, { ...input, name }, now);

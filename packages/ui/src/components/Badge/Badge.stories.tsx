@@ -219,6 +219,32 @@ const tap = async (element: HTMLElement) => {
 	await fireEvent.click(element, { detail: 1 });
 };
 
+export const BadgeInfoFirstHover: Story = {
+	render: () => (
+		<div class="flex items-center gap-2 p-16 text-2xl font-bold">
+			Lou
+			<AppBadge
+				name="Play Store tester"
+				description="Helped test the Colibri App for the Play Store release"
+				icon={<PlayTesterBadge size={16} />}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const badge = within(canvasElement).getByRole("button", {
+			name: "Play Store tester",
+		});
+
+		badge.dispatchEvent(
+			new PointerEvent("pointerenter", { pointerType: "mouse" }),
+		);
+
+		const tooltip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
+
+		await expect(tooltip).toHaveTextContent("Play Store tester");
+	},
+};
+
 export const BadgeInfoOnProfile: Story = {
 	render: () => (
 		<div class="flex items-center gap-2 p-16 text-2xl font-bold">
@@ -233,11 +259,17 @@ export const BadgeInfoOnProfile: Story = {
 	),
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
-		const team = canvas.getByRole("button", { name: "TEAM" });
-		const app = canvas.getByRole("button", { name: "Play Store tester" });
+
+		const team = () => {
+			return canvas.getByRole("button", { name: "TEAM" });
+		};
+
+		const app = () => {
+			return canvas.getByRole("button", { name: "Play Store tester" });
+		};
 
 		await step("Hover shows a tooltip on desktop", async () => {
-			await userEvent.hover(app);
+			await userEvent.hover(app());
 
 			const tooltip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
 
@@ -247,18 +279,18 @@ export const BadgeInfoOnProfile: Story = {
 				"Helped test the Colibri App for the Play Store release",
 			);
 
-			await userEvent.click(app);
+			await userEvent.click(app());
 			await expect(screen.queryByRole("dialog")).toBeNull();
-			await userEvent.unhover(app);
+			await userEvent.unhover(app());
 			await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 		});
 
 		await step("Keyboard focus shows the tooltip", async () => {
-			team.ownerDocument.dispatchEvent(
+			team().ownerDocument.dispatchEvent(
 				new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
 			);
 
-			team.focus();
+			team().focus();
 
 			await waitFor(
 				() =>
@@ -268,12 +300,12 @@ export const BadgeInfoOnProfile: Story = {
 				{ timeout: 3000 },
 			);
 
-			team.blur();
+			team().blur();
 			await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 		});
 
 		await step("A tap opens a popover on touch", async () => {
-			await tap(app);
+			await tap(app());
 
 			const dialog = await screen.findByRole("dialog", {
 				name: "Play Store tester",
@@ -283,11 +315,11 @@ export const BadgeInfoOnProfile: Story = {
 				"Helped test the Colibri App for the Play Store release",
 			);
 
-			await expect(app).toHaveAttribute("aria-expanded", "true");
+			await expect(app()).toHaveAttribute("aria-expanded", "true");
 			await expect(screen.queryByRole("tooltip")).toBeNull();
-			await tap(app);
+			await tap(app());
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-			await expect(app).toHaveAttribute("aria-expanded", "false");
+			await expect(app()).toHaveAttribute("aria-expanded", "false");
 		});
 	},
 };

@@ -12,7 +12,7 @@ const log = createLogger("remote/read-cursors");
 export const READ_CURSOR_DEBOUNCE_MS = 1_000;
 const READ_CURSOR_MAX_INTERVAL_MS = 5_000;
 export const READ_CURSOR_RETRY_BASE_MS = 2_000;
-export const READ_CURSOR_RETRY_MAX_MS = 60_000;
+const READ_CURSOR_RETRY_MAX_MS = 60_000;
 
 export type ChannelCursor = { channel: string; cursor: string };
 

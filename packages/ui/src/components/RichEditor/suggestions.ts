@@ -9,6 +9,7 @@ import { searchEmojis } from "../../utils/emoji-data";
 import { foldText } from "../../utils/fold-text";
 import { codeContextAtPos } from "./block-projection";
 import { customEmojiAttrs } from "./custom-emoji";
+import { isEscapedBefore } from "./inline-chips";
 import type {
 	BridgedSuggestion,
 	ChannelSuggestion,
@@ -111,6 +112,62 @@ export const suggestionAttrs = (
 	}
 };
 
+const TRIGGER_PREFIXES = [" ", "\\\\"];
+
+const escapedPickText = (item: SuggestionItem): string | null => {
+	switch (item.kind) {
+		case "member":
+			return item.member.did;
+		case "bridged":
+			return item.person.remoteId;
+		case "role":
+			return item.role.id;
+		case "channel":
+			return item.channel.spaceUri ?? item.channel.uri ?? item.channel.id;
+		case "customEmoji":
+			return `:${item.emoji.name}:`;
+		case "emoji":
+			return `:${item.name}:`;
+		case "time":
+			return null;
+	}
+};
+
+const escapedTriggerRange = (editor: Editor, range: Range) => {
+	const $from = editor.state.doc.resolve(range.from);
+
+	const before = $from.parent.textBetween(
+		0,
+		$from.parentOffset,
+		undefined,
+		"\uFFFC",
+	);
+
+	if (!isEscapedBefore(before, before.length)) return null;
+
+	return { from: range.from - 1, to: range.to };
+};
+
+export const insertEscapedPick = (
+	session: SuggestionSession,
+	item: SuggestionItem,
+) => {
+	const escaped = escapedTriggerRange(session.editor, session.range);
+	const text = escaped ? escapedPickText(item) : null;
+
+	if (!escaped || text === null) return false;
+
+	const keepsBackslash = item.kind === "emoji" || item.kind === "customEmoji";
+
+	session.editor
+		.chain()
+		.focus()
+		.insertContentAt(keepsBackslash ? session.range : escaped, text)
+		.run();
+
+	return true;
+};
+
 const allowOutsideCode: NonNullable<
 	SuggestionOptions<SuggestionItem, MentionNodeAttrs>["allow"]
 > = ({ state, range }) => {
@@ -202,6 +259,7 @@ export const buildSuggestions = (
 			render: renderer("@", controller),
 			command: ({ editor, range, props }) => insertChip(editor, range, props),
 			allow: allowOutsideCode,
+			allowedPrefixes: TRIGGER_PREFIXES,
 		},
 		{
 			char: "#",
@@ -216,6 +274,7 @@ export const buildSuggestions = (
 			render: renderer("#", controller),
 			command: ({ editor, range, props }) => insertChip(editor, range, props),
 			allow: allowOutsideCode,
+			allowedPrefixes: TRIGGER_PREFIXES,
 		},
 		{
 			char: ":",
@@ -258,6 +317,7 @@ export const buildSuggestions = (
 				insertEmojiText(editor, range, emoji);
 			},
 			allow: allowOutsideCode,
+			allowedPrefixes: TRIGGER_PREFIXES,
 		},
 	];
 };

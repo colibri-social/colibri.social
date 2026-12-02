@@ -123,8 +123,8 @@ const ArmedBadgeInfo = (
 	onMount(() => {
 		if (props.armedBy === "focus") trigger?.focus();
 
-		if (props.armedBy === "hover" && trigger?.matches(":hover")) {
-			trigger.dispatchEvent(
+		if (props.armedBy === "hover") {
+			trigger?.dispatchEvent(
 				new PointerEvent("pointerenter", {
 					pointerType: "mouse",
 				}),

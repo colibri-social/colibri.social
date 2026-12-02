@@ -63,10 +63,11 @@ import {
 	writeSelectionToClipboard,
 } from "./editor-commands";
 import {
-	channelChipAttrs,
 	facetsToProseMirror,
 	flattenLegacyEmoji,
+	linkChipAttrs,
 } from "./facets-to-prosemirror";
+import { InlineChips, resolveLinkChip } from "./inline-chips";
 import { LineBlocks } from "./line-blocks";
 import { MarkdownDecorations } from "./markdown-decorations";
 import { proseMirrorToFacets } from "./prosemirror-to-facets";
@@ -74,6 +75,7 @@ import { SuggestionList, suggestionOptionId } from "./SuggestionPanel";
 import {
 	buildSuggestions,
 	EMOJI_MIN_QUERY,
+	insertEscapedPick,
 	type SuggestionController,
 	type SuggestionSession,
 	suggestionAttrs,
@@ -81,6 +83,7 @@ import {
 import { TimePicker } from "./TimePicker";
 import type {
 	CustomEmojiSuggestion,
+	LinkMatch,
 	RichEditorSources,
 	RichText,
 	TimeAttrs,
@@ -202,6 +205,34 @@ const toDoc = (value: RichText | string, sources: RichEditorSources) => {
 			);
 };
 
+const chipPrefix = (attrs: Record<string, unknown>) => {
+	const prefix: unknown[] = [];
+
+	if (typeof attrs.community === "string" && attrs.community) {
+		prefix.push(
+			typeof attrs.avatar === "string" && attrs.avatar
+				? [
+						"img",
+						{
+							src: attrs.avatar,
+							alt: "",
+							class:
+								"mr-0.5 inline-block size-[0.95em] rounded-[2px] object-cover align-[-0.15em]",
+						},
+					]
+				: ["span", { class: "opacity-70" }, attrs.community],
+			["span", { class: "mx-0.5 opacity-60", "aria-hidden": "true" }, "›"],
+		);
+	} else if (typeof attrs.category === "string" && attrs.category) {
+		prefix.push(
+			["span", { class: "opacity-70" }, attrs.category],
+			["span", { class: "mx-0.5 opacity-60", "aria-hidden": "true" }, "›"],
+		);
+	}
+
+	return prefix;
+};
+
 const mentionChipSpec = (
 	attrs: Record<string, unknown>,
 	HTMLAttributes: Record<string, unknown>,
@@ -239,37 +270,25 @@ const mentionChipSpec = (
 	}
 
 	if (type === "channel") {
-		const prefix: unknown[] = [];
-
-		if (typeof attrs.community === "string" && attrs.community) {
-			prefix.push(
-				typeof attrs.avatar === "string" && attrs.avatar
-					? [
-							"img",
-							{
-								src: attrs.avatar,
-								alt: "",
-								class:
-									"mr-0.5 inline-block size-[0.95em] rounded-[2px] object-cover align-[-0.15em]",
-							},
-						]
-					: ["span", { class: "opacity-70" }, attrs.community],
-				["span", { class: "mx-0.5 opacity-60", "aria-hidden": "true" }, "›"],
-			);
-		} else if (typeof attrs.category === "string" && attrs.category) {
-			prefix.push(
-				["span", { class: "opacity-70" }, attrs.category],
-				["span", { class: "mx-0.5 opacity-60", "aria-hidden": "true" }, "›"],
-			);
-		}
-
 		return [
 			"span",
 			mergeAttributes(HTMLAttributes, base, {
 				class: mentionChipClass("user"),
 			}),
-			...prefix,
+			...chipPrefix(attrs),
 			`#${label}`,
+		];
+	}
+
+	if (type === "link") {
+		return [
+			"span",
+			mergeAttributes(HTMLAttributes, base, {
+				class: mentionChipClass("user"),
+				title: typeof attrs.uri === "string" ? attrs.uri : undefined,
+			}),
+			...chipPrefix(attrs),
+			label,
 		];
 	}
 
@@ -318,6 +337,7 @@ const mentionText = (attrs: Record<string, unknown>) => {
 	if (type === "member") return `@${label ?? handle}`;
 	if (type === "channel") return `#${label}`;
 	if (type === "role" || type === "bridged") return `@${label}`;
+	if (type === "link") return String(attrs.uri ?? label ?? "");
 
 	return String(label ?? "");
 };
@@ -349,6 +369,7 @@ export const RichEditor = (props: RichEditorProps) => {
 	let host!: HTMLDivElement;
 	let bubble: HTMLDivElement | undefined;
 	let plainPasteRequested = false;
+	let lastPastePlain = false;
 
 	const [editor, setEditor] = createSignal<Editor>();
 	const [revision, setRevision] = createSignal(0);
@@ -400,6 +421,8 @@ export const RichEditor = (props: RichEditorProps) => {
 		const item = current?.items[index];
 
 		if (!current || !item) return;
+
+		if (insertEscapedPick(current, item)) return;
 
 		if (item.kind === "time") {
 			setTimeMode(true);
@@ -727,6 +750,12 @@ export const RichEditor = (props: RichEditorProps) => {
 					onEmojiPick: (emoji) => sources().onEmojiPick?.(emoji),
 				}),
 				UndoRedo,
+				InlineChips.configure({
+					resolveMember: (did) => sources().resolveMember?.(did),
+					resolveProfile: async (did) => sources().resolveProfile?.(did),
+					matchLink: (uri) => sources().matchLink?.(uri) ?? null,
+					plainPaste: () => lastPastePlain,
+				}),
 				Mention.configure({
 					HTMLAttributes: { "data-type": "mention" },
 					suggestions: buildSuggestions(sources, controller),
@@ -847,6 +876,7 @@ export const RichEditor = (props: RichEditorProps) => {
 					const plain = plainPasteRequested;
 
 					plainPasteRequested = false;
+					lastPastePlain = plain;
 
 					const pastedText = data?.getData("text/plain") ?? "";
 					const longPaste = longPasteFile(pastedText);
@@ -864,7 +894,7 @@ export const RichEditor = (props: RichEditorProps) => {
 						trimmed &&
 						!/\s/.test(trimmed) &&
 						isWebUrl(trimmed) &&
-						!sources().matchChannelUrl?.(trimmed) &&
+						!sources().matchLink?.(trimmed) &&
 						wrapSelectionAsMarkdownLink(view, trimmed)
 					) {
 						return true;
@@ -898,10 +928,10 @@ export const RichEditor = (props: RichEditorProps) => {
 					}
 
 					if (!plain && trimmed) {
-						const match = sources().matchChannelUrl?.(trimmed);
+						const match = sources().matchLink?.(trimmed);
 
 						if (match) {
-							insertChannelUrl(current, match.channelId, match);
+							insertLinkChip(current, match);
 
 							return true;
 						}
@@ -975,55 +1005,25 @@ export const RichEditor = (props: RichEditorProps) => {
 		});
 	});
 
-	const insertChannelUrl = (
-		instance: Editor,
-		channelId: string,
-		match: NonNullable<
-			ReturnType<NonNullable<RichEditorSources["matchChannelUrl"]>>
-		>,
-	) => {
-		const chip = match.chip ?? sources().resolveChannel?.(channelId);
+	const insertLinkChip = (instance: Editor, match: LinkMatch) => {
+		const chip =
+			match.chip ??
+			(match.channelId
+				? sources().resolveChannel?.(match.channelId)
+				: undefined);
+
+		const resolved = chip ? { ...match, chip } : match;
 
 		instance
 			.chain()
 			.focus()
 			.insertContent([
-				{
-					type: "mention",
-					attrs: channelChipAttrs(channelId, chip ?? { label: channelId }),
-				},
+				{ type: "mention", attrs: linkChipAttrs(resolved) },
 				{ type: "text", text: " " },
 			])
 			.run();
 
-		if (chip || !match.resolve) return;
-
-		void match.resolve().then((resolved) => {
-			if (!resolved || instance.isDestroyed) return;
-
-			const mention = instance.state.schema.nodes.mention;
-			const tr = instance.state.tr;
-
-			instance.state.doc.descendants((node, pos) => {
-				if (
-					node.type === mention &&
-					node.attrs.type === "channel" &&
-					node.attrs.id === channelId &&
-					node.attrs.label === channelId
-				) {
-					tr.setNodeMarkup(
-						pos,
-						undefined,
-						channelChipAttrs(channelId, resolved),
-					);
-				}
-			});
-
-			if (!tr.steps.length) return;
-
-			tr.setMeta("addToHistory", false);
-			instance.view.dispatch(tr);
-		});
+		resolveLinkChip(instance, resolved);
 	};
 
 	const repaintCaret = (instance: Editor) => {

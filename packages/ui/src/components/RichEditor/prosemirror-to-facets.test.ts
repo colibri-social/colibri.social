@@ -184,3 +184,54 @@ describe("embed suppression", () => {
 		expect(result.suppressedEmbeds).toEqual([]);
 	});
 });
+
+describe("DID mentions", () => {
+	const mentionDids = (input: string) => {
+		return proseMirrorToFacets(paragraph(input)).facets.flatMap((facet) =>
+			facet.features.flatMap((feature) =>
+				feature.$type === "social.colibri.beta.richtext.facet#mention"
+					? [(feature as { did: string }).did]
+					: [],
+			),
+		);
+	};
+
+	it("mentions a did:web typed at the very end", () => {
+		expect(mentionDids("ping @did:web:example.com")).toEqual([
+			"did:web:example.com",
+		]);
+	});
+
+	it("leaves an escaped or coded DID as text", () => {
+		expect(mentionDids("ping \\@did:web:example.com")).toEqual([]);
+		expect(mentionDids("`@did:web:example.com`")).toEqual([]);
+	});
+
+	it("sends an at: link chip with its own link facet", () => {
+		const uri =
+			"at:space/did:plc:space/social.colibri.beta.channel.text/general";
+
+		const doc = {
+			type: "doc",
+			content: [
+				{
+					type: "paragraph",
+					content: [
+						{
+							type: "mention",
+							attrs: { type: "link", id: uri, label: "general", uri },
+						},
+					],
+				},
+			],
+		} as unknown as Doc;
+
+		const parsed = proseMirrorToFacets(doc);
+
+		expect(parsed.text).toBe(uri);
+
+		expect(parsed.facets.map((facet) => facet.features[0])).toEqual([
+			{ $type: "social.colibri.beta.richtext.facet#link", uri },
+		]);
+	});
+});

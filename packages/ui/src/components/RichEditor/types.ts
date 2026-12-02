@@ -44,6 +44,7 @@ export type ChannelSuggestion = {
 	categoryLabel?: string;
 	parentName?: string;
 	uri?: string;
+	spaceUri?: string;
 };
 
 export type ChannelChip = {
@@ -53,8 +54,12 @@ export type ChannelChip = {
 	category?: string;
 };
 
-export type ChannelUrlMatch = {
-	channelId: string;
+export type LinkChipKind = "channel" | "thread" | "message" | "pack";
+
+export type LinkMatch = {
+	kind: LinkChipKind;
+	uri: string;
+	channelId?: string;
 	chip?: ChannelChip;
 	resolve?: () => Promise<ChannelChip | undefined>;
 };
@@ -91,10 +96,11 @@ export type RichEditorSources = {
 	roles?: () => RoleSuggestion[];
 	channels?: () => ChannelSuggestion[];
 	resolveMember?: (did: string) => MemberSuggestion | undefined;
+	resolveProfile?: (did: string) => Promise<MemberSuggestion | undefined>;
 	resolveRole?: (id: string) => RoleSuggestion | undefined;
 	resolveChannel?: (id: string) => ChannelChip | undefined;
 	resolveThreadLink?: (uri: string) => ChannelChip | undefined;
-	matchChannelUrl?: (text: string) => ChannelUrlMatch | null;
+	matchLink?: (text: string) => LinkMatch | null;
 	emojiUsage?: () => Record<string, EmojiUsageEntry>;
 	searchCustomEmoji?: (query: string, limit: number) => CustomEmojiSuggestion[];
 	customEmojiByName?: (name: string) => CustomEmojiSuggestion | undefined;

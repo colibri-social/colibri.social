@@ -1,6 +1,7 @@
 import {
 	type ColibriRichTextFacet,
 	type ColibriRichTextFeature,
+	findAutolinks,
 	normalizeWhitespace,
 	parseMarkdown,
 	type SourceFacet,
@@ -10,6 +11,7 @@ import type { Editor, MarkType, NodeType, TextType } from "@tiptap/core";
 import { shortcodeToEmoji } from "@tiptap/extension-emoji";
 import { TIPTAP_EMOJIS } from "../../utils/emoji-data";
 import { MARKDOWN_LINK_POLICY } from "../../utils/rich-text/link-safety";
+import { findInlineChips } from "./inline-chips";
 
 export type ParsedText = {
 	text: string;
@@ -74,6 +76,16 @@ export type MentionType = {
 				alt?: string | null;
 				cid?: string | null;
 				type: "customEmoji";
+		  }
+		| {
+				id: string;
+				label: string;
+				avatar: string | null;
+				handle: null;
+				community?: string | null;
+				category?: string | null;
+				uri: string;
+				type: "link";
 		  }
 		| {
 				id: null;
@@ -191,6 +203,27 @@ const docToSource = (
 							} as unknown as ColibriRichTextFeature,
 						],
 					});
+				} else if (mention.attrs.type === "link") {
+					const { uri } = mention.attrs;
+
+					source += uri;
+
+					const autolinked = findAutolinks(uri).some(
+						(link) => link.start === 0 && link.end === uri.length,
+					);
+
+					if (!autolinked) {
+						atoms.push({
+							start,
+							end: source.length,
+							features: [
+								{
+									$type: "social.colibri.beta.richtext.facet#link",
+									uri,
+								} as ColibriRichTextFeature,
+							],
+						});
+					}
 				} else if (mention.attrs.type === "time") {
 					source += mention.attrs.label;
 
@@ -237,7 +270,30 @@ const docToSource = (
 
 	walk(content);
 
-	return { source, atoms };
+	return { source, atoms: [...atoms, ...trailingDidAtoms(source, atoms)] };
+};
+
+const trailingDidAtoms = (source: string, atoms: SourceFacet[]) => {
+	return findInlineChips(source, { openEnded: true }).flatMap((match) => {
+		const covered = atoms.some(
+			(atom) => atom.start < match.end && atom.end > match.start,
+		);
+
+		if (match.kind !== "did" || covered) return [];
+
+		return [
+			{
+				start: match.start,
+				end: match.end,
+				features: [
+					{
+						$type: "social.colibri.beta.richtext.facet#mention",
+						did: match.did,
+					} as ColibriRichTextFeature,
+				],
+			},
+		];
+	});
 };
 
 export const proseMirrorToFacets = (

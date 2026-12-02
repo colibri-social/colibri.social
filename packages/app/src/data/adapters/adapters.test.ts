@@ -268,6 +268,25 @@ describe("facets", () => {
 		).toBe("🐦");
 	});
 
+	it("splits escaped shortcode markers out of composer output", () => {
+		const raw = " a :smile: ";
+
+		const value = fromComposerValue({
+			text: raw,
+			facets: [
+				{
+					index: { byteStart: 3, byteEnd: 10 },
+					features: [
+						{ $type: "social.colibri.client#literalShortcode" },
+					] as unknown as Facet["features"],
+				},
+			],
+		});
+
+		expect(value.facets).toEqual([]);
+		expect(value.literals).toEqual([{ byteStart: 2, byteEnd: 9 }]);
+	});
+
 	it("detects mentions of a DID", () => {
 		const text = "hey @lou";
 

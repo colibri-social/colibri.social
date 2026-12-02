@@ -175,28 +175,30 @@ export const BadgeHint: Story = {
 		</div>
 	),
 	play: async ({ canvasElement, step }) => {
-		const badge = within(canvasElement).getByRole("button", {
-			name: "Moderators role",
-		});
+		const badge = () => {
+			return within(canvasElement).getByRole("button", {
+				name: "Moderators role",
+			});
+		};
 
 		await step("Hover names the role on desktop", async () => {
-			await userEvent.hover(badge);
+			await userEvent.hover(badge());
 
 			const tooltip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
 
 			await expect(tooltip).toHaveTextContent("Moderators");
 			await expect(tooltip).toHaveTextContent("Role");
-			await userEvent.unhover(badge);
+			await userEvent.unhover(badge());
 			await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 		});
 
 		await step("A tap opens a popover on touch", async () => {
-			await tap(badge);
+			await tap(badge());
 
 			const dialog = await screen.findByRole("dialog", { name: "Moderators" });
 
 			await expect(dialog).toHaveTextContent("Role");
-			await tap(badge);
+			await tap(badge());
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		});
 	},

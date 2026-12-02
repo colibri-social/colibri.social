@@ -160,7 +160,7 @@ export const threadDraft = defineContract({
 
 			if (!ref || busy()) return false;
 
-			const payload = fromComposerValue(
+			const { literals, ...payload } = fromComposerValue(
 				value as Parameters<typeof fromComposerValue>[0],
 			);
 
@@ -198,6 +198,7 @@ export const threadDraft = defineContract({
 					community()?.did,
 					payload.text,
 					payload.facets,
+					literals,
 				);
 
 				const suppressedEmbeds = suppressedLinksFor(

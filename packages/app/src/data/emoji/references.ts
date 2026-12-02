@@ -89,6 +89,7 @@ export const attachEmojiFacets = (options: {
 	facets: readonly Facet[];
 	lookup: (name: string) => EmojiView | undefined;
 	registry: EmojiRegistry;
+	literals?: readonly Facet["index"][];
 }): { text: string; facets: Facet[] } => {
 	const { lookup, registry } = options;
 	let text = options.text;
@@ -116,7 +117,12 @@ export const attachEmojiFacets = (options: {
 				),
 		);
 
-		if (blocked) continue;
+		const literal = (options.literals ?? []).some(
+			(index) =>
+				index.byteStart < range.byteEnd && index.byteEnd > range.byteStart,
+		);
+
+		if (blocked || literal) continue;
 
 		const replacement = registry.fallbackText(emoji);
 		const delta = byteLength(replacement) - byteLength(match[0]);
