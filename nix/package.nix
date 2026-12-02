@@ -71,7 +71,7 @@ rustPlatform.buildRustPackage (
     pnpmDeps = fetchPnpmDeps {
       inherit (finalAttrs) pname version src;
       fetcherVersion = 5;
-      hash = "sha256-7GC03Ww75wm1ZVvLXHpMUIieT6AUbTXsqwf6BeSIWKo=";
+      hash = "sha256-/rW9DiYcNLwiwVwe3KgweW/ACGvtwuCwskt3QToYlNE=";
     };
 
     nativeBuildInputs = [
@@ -187,7 +187,7 @@ rustPlatform.buildRustPackage (
           $out/share/icons/hicolor/''${size}x''${size}/apps/colibri-social.png
       done
       install -Dm644 $icons/128x128@2x.png $out/share/icons/hicolor/256x256/apps/colibri-social.png
-      install -Dm644 $icons/icon.png $out/share/icons/hicolor/512x512/apps/colibri-social.png
+      install -Dm644 $icons/512x512.png $out/share/icons/hicolor/512x512/apps/colibri-social.png
       runHook postInstall
     '';
 

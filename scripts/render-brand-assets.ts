@@ -240,6 +240,7 @@ const LINUX_ICONS: Array<[string, number]> = [
 	["64x64.png", 64],
 	["128x128.png", 128],
 	["128x128@2x.png", 256],
+	["512x512.png", 512],
 ];
 
 const renderLinux = (): void => {

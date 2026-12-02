@@ -32,6 +32,10 @@
 						"type": "boolean",
 						"description": "Whether a link in a new message gets a preview by default."
 					},
+					"autoplayGifs": {
+						"type": "boolean",
+						"description": "Whether GIFs in chat play on their own. Absent means they do."
+					},
 					"gifLoopLimit": {
 						"type": "integer",
 						"minimum": 1,
