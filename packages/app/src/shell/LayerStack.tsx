@@ -35,7 +35,7 @@ const LayerFrame = (props: {
 					ref={scrim}
 					aria-hidden="true"
 					data-pane-scrim=""
-					class="pointer-events-none absolute inset-0 bg-black will-change-[opacity]"
+					class="pointer-events-none absolute inset-0 bg-black"
 					style={{ "z-index": index * 2, visibility: "hidden", opacity: 0 }}
 				/>
 			</Show>

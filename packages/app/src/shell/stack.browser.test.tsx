@@ -109,6 +109,10 @@ const frame = (root: HTMLElement, index: number) => {
 	) as HTMLElement;
 };
 
+const scrimBelow = (pane: HTMLElement) => {
+	return pane.previousElementSibling as HTMLElement;
+};
+
 const stackRoot = (root: HTMLElement) => {
 	return root.querySelector<HTMLElement>("[data-pane-stack]") as HTMLElement;
 };
@@ -257,8 +261,23 @@ describe("layered stack", () => {
 		expect(frame(root, 0).style.transform).toBe("");
 		expect(frame(root, 0).style.visibility).toBe("");
 		expect(frame(root, 1).style.willChange).toBe("transform");
+		expect(scrimBelow(frame(root, 1)).style.willChange).toBe("opacity");
 		pointer(document.body, "pointercancel", 212, 400);
 		await until(settledAt(stack, 1));
+		expect(frame(root, 1).style.willChange).toBe("");
+		expect(scrimBelow(frame(root, 1)).style.willChange).toBe("");
+	});
+
+	it("drops layer promotion once a pane is parked", async () => {
+		const { stack, root } = mount(
+			"/app/c/did:plc:hq/social.colibri.beta.channel.text/general",
+		);
+
+		await until(() => !!frame(root, 1));
+		stack.pop();
+		await until(settledAt(stack, 0));
+		expect(frame(root, 1).style.visibility).toBe("");
+		expect(frame(root, 1).style.willChange).toBe("");
 	});
 
 	it("returns to the chat when the system cancels a drag toward members", async () => {

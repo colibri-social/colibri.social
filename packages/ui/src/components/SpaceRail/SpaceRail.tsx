@@ -210,7 +210,7 @@ const ActiveTab = (props: {
 			aria-hidden="true"
 			data-rail-tab=""
 			class={cx(
-				"pointer-events-none absolute top-0 z-0 block will-change-transform",
+				"pointer-events-none absolute top-0 z-0 block",
 				props.animate &&
 					"transition-transform duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none reduced-motion:transition-none",
 			)}

@@ -237,12 +237,15 @@ export const createStack = (options: StackOptions) => {
 		const hidden = buried || offscreen;
 
 		style.visibility = hidden ? "hidden" : "";
-		style.willChange = index > 0 && !hidden && covered < 1 ? "transform" : "";
+
+		style.willChange =
+			moving() && index > 0 && !hidden && covered < 1 ? "transform" : "";
 
 		const transitioning = entered > 0 && entered < 1;
 
 		if (entry.scrim) {
 			entry.scrim.style.visibility = transitioning ? "" : "hidden";
+			entry.scrim.style.willChange = transitioning ? "opacity" : "";
 			entry.scrim.style.opacity = String(SCRIM_OPACITY * entered);
 		}
 
