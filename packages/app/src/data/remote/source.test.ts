@@ -1721,6 +1721,101 @@ describe("createRemoteSource", () => {
 		};
 	};
 
+	const profileImage = (cid: string) => {
+		return {
+			$type: "blob",
+			ref: { $link: cid },
+			mimeType: "image/png",
+			size: 3,
+		};
+	};
+
+	it("keeps the Bluesky images when profile sync turns off", async () => {
+		const { fake, source } = await setup((fake) => {
+			fake.on(
+				"com.atproto.repo.getRecord",
+				profileRecords({
+					"social.colibri.beta.actor.profile": {
+						syncBluesky: true,
+						avatar: profileImage("old-avatar"),
+						banner: profileImage("old-banner"),
+					},
+					"app.bsky.actor.profile": { avatar: profileImage("sky-avatar") },
+				}),
+			);
+
+			fake.on("com.atproto.repo.putRecord", json({ uri: "x", cid: "c" }));
+		});
+
+		await source.putProfile({ syncBluesky: false, displayName: "Me" });
+
+		const body = only(fake.callsTo("com.atproto.repo.putRecord"))
+			.body as Record<string, any>;
+
+		expect(body.record.avatar).toEqual(profileImage("sky-avatar"));
+		expect(body.record).not.toHaveProperty("banner");
+	});
+
+	it("prefers a new image over Bluesky when sync turns off", async () => {
+		const blob = profileImage("new-avatar");
+
+		const { fake, source } = await setup((fake) => {
+			fake.on(
+				"com.atproto.repo.getRecord",
+				profileRecords({
+					"social.colibri.beta.actor.profile": {
+						syncBluesky: true,
+						avatar: profileImage("old-avatar"),
+					},
+					"app.bsky.actor.profile": {
+						avatar: profileImage("sky-avatar"),
+						banner: profileImage("sky-banner"),
+					},
+				}),
+			);
+
+			fake.on("com.atproto.repo.uploadBlob", json({ blob }));
+			fake.on("com.atproto.repo.putRecord", json({ uri: "x", cid: "c" }));
+		});
+
+		const avatar = await source.uploadBlob(
+			new File(["png"], "me.png", { type: "image/png" }),
+		);
+
+		await source.putProfile({ syncBluesky: false, avatar });
+
+		const body = only(fake.callsTo("com.atproto.repo.putRecord"))
+			.body as Record<string, any>;
+
+		expect(body.record.avatar).toEqual(blob);
+		expect(body.record.banner).toEqual(profileImage("sky-banner"));
+	});
+
+	it("leaves images alone when sync was already off", async () => {
+		const { fake, source } = await setup((fake) => {
+			fake.on(
+				"com.atproto.repo.getRecord",
+				profileRecords({
+					"social.colibri.beta.actor.profile": {
+						syncBluesky: false,
+						avatar: profileImage("own-avatar"),
+					},
+					"app.bsky.actor.profile": { avatar: profileImage("sky-avatar") },
+				}),
+			);
+
+			fake.on("com.atproto.repo.putRecord", json({ uri: "x", cid: "c" }));
+		});
+
+		await source.putProfile({ syncBluesky: false, displayName: "Me" });
+
+		const body = only(fake.callsTo("com.atproto.repo.putRecord"))
+			.body as Record<string, any>;
+
+		expect(body.record.avatar).toEqual(profileImage("own-avatar"));
+		expect(fake.callsTo("com.atproto.repo.getRecord")).toHaveLength(1);
+	});
+
 	it.each([
 		{ record: { displayName: "Me", pronouns: "" } },
 		{ record: { displayName: "Me", syncBluesky: true } },

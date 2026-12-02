@@ -1029,11 +1029,28 @@ export const createRemoteSource = async (
 
 		putProfile: async (input) => {
 			const existing = await records.getInRepo(PROFILE_COLLECTION, "self");
+			const previous = existing?.value as ProfileRecordValue | undefined;
 
 			const record: Record<string, unknown> = {
-				...((existing?.value ?? {}) as Record<string, unknown>),
+				...(previous ?? {}),
 				syncBluesky: input.syncBluesky,
 			};
+
+			if (previous?.syncBluesky === true && !input.syncBluesky) {
+				const bluesky = await records.getInRepo(
+					BLUESKY_PROFILE_COLLECTION,
+					"self",
+				);
+
+				const synced = (bluesky?.value ?? {}) as ProfileRecordValue;
+
+				for (const field of ["avatar", "banner"] as const) {
+					if (input[field] !== undefined) continue;
+
+					if (synced[field]) record[field] = synced[field];
+					else delete record[field];
+				}
+			}
 
 			if (input.displayName !== undefined) {
 				record.displayName = input.displayName;
