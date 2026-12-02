@@ -1,4 +1,6 @@
+import { tidMillis } from "@colibri-social/lib";
 import { toTextValue } from "../../../data/adapters/facets";
+import { OUTBOX_UNSENT_KEY_MAX_AGE_MS } from "../../../data/outbox/outbox";
 import type {
 	AttachmentView,
 	DeletedMessageView,
@@ -51,6 +53,18 @@ export const authorGroupKey = (author: Pick<ProfileView, "did" | "bridge">) => {
 		: author.did;
 };
 
+export const orderedTimestamp = (
+	view: Pick<MessageView, "rkey" | "createdAt">,
+) => {
+	const keyed = tidMillis(view.rkey);
+	const created = Date.parse(view.createdAt);
+
+	if (keyed === undefined || Number.isNaN(created)) return view.createdAt;
+	if (created - keyed <= OUTBOX_UNSENT_KEY_MAX_AGE_MS) return view.createdAt;
+
+	return new Date(keyed).toISOString();
+};
+
 export const toChatMessage = (
 	view: MessageView,
 	options: { key?: string; thread?: ThreadView } = {},
@@ -59,7 +73,7 @@ export const toChatMessage = (
 		key: options.key ?? view.rkey,
 		author: view.author.did,
 		groupKey: authorGroupKey(view.author),
-		timestamp: view.createdAt,
+		timestamp: orderedTimestamp(view),
 		reply: !!view.parent,
 		forward: !!view.forward,
 		state: "sent",

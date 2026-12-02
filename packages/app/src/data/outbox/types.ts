@@ -64,6 +64,7 @@ export type OutboxEntry = {
 	op: OutboxOp;
 	createdAt: number;
 	attempts: number;
+	tried?: boolean;
 	failed?: boolean;
 };
 

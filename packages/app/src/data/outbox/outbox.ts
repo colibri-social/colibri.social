@@ -29,6 +29,7 @@ const OUTBOX_RETRY_MAX_MS = 60_000;
 export const OUTBOX_MAX_QUEUED_BYTES = 256 * 1024 * 1024;
 export const OUTBOX_BLOB_REF_TTL_MS = 10 * 60 * 1000;
 const OUTBOX_SEND_KEY_MAX_AGE_MS = 23 * 60 * 60 * 1000;
+export const OUTBOX_UNSENT_KEY_MAX_AGE_MS = 60 * 1000;
 const UPLOAD_CONCURRENCY = 3;
 
 type SendOp = Extract<OutboxOp, { t: "send" }>;
@@ -95,10 +96,14 @@ const targets = (op: OutboxOp, channel: SpaceRef, rkey: string) => {
 	);
 };
 
-const staleKey = (rkey: string, at: number) => {
+const staleKey = (entry: OutboxEntry, rkey: string, at: number) => {
 	const minted = tidMillis(rkey);
 
-	return minted !== undefined && at - minted > OUTBOX_SEND_KEY_MAX_AGE_MS;
+	const maxAge = entry.tried
+		? OUTBOX_SEND_KEY_MAX_AGE_MS
+		: OUTBOX_UNSENT_KEY_MAX_AGE_MS;
+
+	return minted !== undefined && at - minted > maxAge;
 };
 
 const withMovedKey = (
@@ -463,7 +468,7 @@ export const createOutbox = (options: OutboxOptions) => {
 	const withFreshKey = async (entry: OutboxEntry): Promise<OutboxEntry> => {
 		const op = entry.op;
 
-		if (op.t !== "send" || !staleKey(op.rkey, now())) return entry;
+		if (op.t !== "send" || !staleKey(entry, op.rkey, now())) return entry;
 
 		const from = op.rkey;
 		const to = nextTid();
@@ -482,7 +487,7 @@ export const createOutbox = (options: OutboxOptions) => {
 			op: { ...op, rkey: to },
 		};
 
-		log.info("gave a message queued more than 23 hours ago a fresh key");
+		log.info("gave a late queued message a fresh key");
 		emit({ type: "rekeyed", entry: current, from });
 
 		await Promise.all(
@@ -494,8 +499,18 @@ export const createOutbox = (options: OutboxOptions) => {
 		return current;
 	};
 
+	const markTried = (entry: OutboxEntry) => {
+		if (entry.op.t !== "send" || entry.tried) return entry;
+
+		const tried = { ...entry, tried: true };
+
+		replace(tried);
+
+		return tried;
+	};
+
 	const attempt = async (head: OutboxEntry): Promise<"done" | "wait"> => {
-		const entry = await withFreshKey(head);
+		const entry = markTried(await withFreshKey(head));
 
 		if (abandoned.delete(entry.seq)) return "done";
 

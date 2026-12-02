@@ -619,13 +619,42 @@ describe("outbox", () => {
 			});
 		});
 
-		it("keeps a key minted less than 23 hours ago", async () => {
-			const recent = keyAt(Date.now() - 22 * HOUR);
+		it("keeps a key minted under a minute ago", async () => {
+			const recent = keyAt(Date.now() - 30_000);
 			const { outbox, calls, events } = make();
 
 			outbox.enqueue(send(recent));
 			await settle();
 			expect(calls).toEqual([`send:${recent}:hi`]);
+			expect(events.some((event) => event.type === "rekeyed")).toBe(false);
+		});
+
+		it("gives a send that waited over a minute before its first attempt a fresh key", async () => {
+			const queued = keyAt(Date.now() - 3 * HOUR);
+			const { outbox, calls, events } = make();
+
+			outbox.enqueue(send(queued));
+			await settle();
+
+			const [sent] = sentKeys(calls);
+
+			expect(sent).not.toBe(queued);
+
+			expect(events.find((event) => event.type === "rekeyed")).toMatchObject({
+				from: queued,
+			});
+		});
+
+		it("keeps the key of a send it already tried within 23 hours", async () => {
+			const recent = keyAt(Date.now());
+			const { outbox, calls, failures, events } = make();
+
+			failures.push(new ColibriError({ code: "PdsUnavailable" }));
+			outbox.enqueue(send(recent));
+			await settle();
+			await vi.advanceTimersByTimeAsync(22 * HOUR);
+			await settle();
+			expect(sentKeys(calls)).toEqual([recent, recent]);
 			expect(events.some((event) => event.type === "rekeyed")).toBe(false);
 		});
 

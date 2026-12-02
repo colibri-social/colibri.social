@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { nextTid, tidMillis } from "@colibri-social/lib";
+import { describe, expect, it, vi } from "vitest";
 import type { MessageView, ProfileView } from "../../../data/types";
-import { authorGroupKey, toChatMessage } from "./types";
+import { authorGroupKey, orderedTimestamp, toChatMessage } from "./types";
 
 const BRIDGE = "did:plc:matrixbridge";
 
@@ -66,5 +67,41 @@ describe("toChatMessage", () => {
 
 		expect(max).not.toBe(june);
 		expect(june).toBe(juneAgain);
+	});
+});
+
+describe("orderedTimestamp", () => {
+	const keyedAt = (iso: string) => {
+		vi.useFakeTimers({ now: Date.parse(iso) });
+
+		const key = nextTid();
+
+		vi.useRealTimers();
+
+		return key;
+	};
+
+	it("keeps createdAt when the record was written right after its key", () => {
+		const rkey = keyedAt("2026-12-01T21:30:00.000Z");
+		const createdAt = "2026-12-01T21:30:20.000Z";
+
+		expect(orderedTimestamp({ rkey, createdAt })).toBe(createdAt);
+	});
+
+	it("uses the key time when createdAt runs past where the key sorts", () => {
+		const rkey = keyedAt("2026-12-01T21:30:00.000Z");
+
+		const timestamp = orderedTimestamp({
+			rkey,
+			createdAt: "2026-12-01T23:15:00.000Z",
+		});
+
+		expect(timestamp).toBe(new Date(tidMillis(rkey) ?? 0).toISOString());
+	});
+
+	it("keeps createdAt for keys that are not TIDs", () => {
+		const createdAt = "2026-12-01T23:15:00.000Z";
+
+		expect(orderedTimestamp({ rkey: "general", createdAt })).toBe(createdAt);
 	});
 });

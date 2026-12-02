@@ -20,6 +20,7 @@ import {
 	TypingIndicator,
 	toast,
 	topEmoji,
+	useToday,
 } from "@colibri-social/ui";
 import { ArchiveDownMinimalisticIcon } from "@solar-icons/solid/bold/archive-down-minimalistic";
 import { ChatSquareDotsIcon } from "@solar-icons/solid/bold/chat-square-dots";
@@ -1236,6 +1237,8 @@ export const createConversation = (options: ConversationOptions) => {
 		);
 	};
 
+	const today = useToday();
+
 	const chat: ChatContextValue = {
 		viewer: () => data.viewer.did,
 		platform,
@@ -1361,6 +1364,7 @@ export const createConversation = (options: ConversationOptions) => {
 			if (!onChat) stack.replaceTop(chat);
 		},
 		controls: data.controls,
+		now: today,
 		quickReactions: () =>
 			topEmoji(session.usage(), QUICK_REACTION_COUNT, (uri) =>
 				data.emoji.reactionShortcode(community()?.did, uri),
@@ -1911,6 +1915,7 @@ export const ConversationMessages = (props: {
 								seamLabel={m.seamLabel()}
 								isOwnMessage={(message) => message.author === m.data.viewer.did}
 								getAuthorName={(message) => m.nameOfMessage(message)}
+								now={m.chat.now?.()}
 								hasOlder={!m.revealed() || (m.feed()?.hasOlder() ?? false)}
 								bottomInset={COMPOSER_TYPING_INSET}
 								jumpLift={COMPOSER_TYPING_INSET - 4}
