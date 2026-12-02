@@ -1187,9 +1187,7 @@ export const spaces = defineContract({
 				const slug = channelSlug(channel);
 
 				const unread = () => {
-					return m.spaceMuted(m.community())
-						? undefined
-						: m.space()?.unread(slug);
+					return m.space()?.unread(slug);
 				};
 
 				const summary = () => {
@@ -1354,14 +1352,8 @@ export const spaces = defineContract({
 														platform={platform()}
 														private={state().thread.private}
 														active={m.isActiveThread(channel, ref)}
-														unread={
-															!m.spaceMuted(m.community()) && state().unread
-														}
-														mentions={
-															m.spaceMuted(m.community())
-																? undefined
-																: state().mentions || undefined
-														}
+														unread={state().unread}
+														mentions={state().mentions || undefined}
 														muted={m.data.isMuted(ref)}
 														onClick={(event) =>
 															m.openThread(

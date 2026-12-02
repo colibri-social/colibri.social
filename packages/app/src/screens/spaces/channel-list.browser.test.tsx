@@ -544,6 +544,28 @@ describe("muted Spaces", () => {
 		await until(() => item.dataset.state === "unread");
 	});
 
+	it("keeps channel and thread unread markers while a Space is muted", async () => {
+		const store = await mount("desktop", `/app/c/${OWLS}`);
+
+		await until(() => !!threadRow("Portrait critique"));
+
+		const unreadRows = () => {
+			return Array.from(
+				document.querySelectorAll<HTMLElement>("[data-channel-row]"),
+			).filter((row) => row.dataset.state !== "read");
+		};
+
+		const before = unreadRows().length;
+
+		expect(threadRow("Portrait critique")?.dataset.state).not.toBe("read");
+
+		spaceNotificationPrefs(store).setMuted(OWLS, true);
+		await until(() => spaceNotificationPrefs(store).isMuted(OWLS));
+		expect(threadRow("Portrait critique")?.dataset.state).not.toBe("read");
+		expect(unreadRows().length).toBe(before);
+		spaceNotificationPrefs(store).setMuted(OWLS, false);
+	});
+
 	it("mutes a Space from the notification settings dialog", async () => {
 		const store = await mount("desktop", `/app/c/${HQ}/${TEXT}/general`);
 
