@@ -493,6 +493,7 @@ export const spaces = defineContract({
 		};
 
 		const [reorderingSpace, setReorderingSpace] = createSignal<Did>();
+
 		const reorderMode = () => {
 			const did = reorderingSpace();
 

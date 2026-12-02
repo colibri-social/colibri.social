@@ -108,15 +108,20 @@ it("leaves channel reorder mode when switching Spaces, including on return", asy
 
 	const hq = page.getByRole("button", { name: /Colibri HQ/ }).first();
 	const owls = page.getByRole("button", { name: /Night Owls/ }).first();
-	const header = () =>
-		sidebar().querySelector("[data-channel-list-header]")?.textContent;
+
+	const header = () => {
+		return sidebar().querySelector("[data-channel-list-header]")?.textContent;
+	};
+
 	const done = page.getByRole("button", { name: "Done", exact: true });
 
 	await expect.poll(header).toContain("Night Owls");
 	rightClick(hq.element());
+
 	await userEvent.click(
 		page.getByRole("menuitem", { name: "Reorder channels" }),
 	);
+
 	await expect.poll(header).toContain("Colibri HQ");
 	await expect.element(done).toBeVisible();
 

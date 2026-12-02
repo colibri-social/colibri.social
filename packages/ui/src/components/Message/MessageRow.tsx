@@ -192,6 +192,20 @@ const clipTopOf = (clippers: HTMLElement[]) => {
 	return top;
 };
 
+const clipBottomOf = (clippers: HTMLElement[]) => {
+	let bottom = window.innerHeight;
+
+	for (const clipper of clippers) {
+		bottom = Math.min(bottom, clipper.getBoundingClientRect().bottom);
+	}
+
+	return bottom;
+};
+
+const containsPoint = (rect: DOMRect, x: number, y: number) => {
+	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+};
+
 const highlightClass: Record<MessageHighlight, string> = {
 	mention:
 		"bg-primary/10 shadow-[inset_2px_0_0_var(--primary)] hover:bg-primary/15",
@@ -419,6 +433,8 @@ export const MessageRow = (props: MessageRowProps) => {
 	const [pointerOnToolbar, setPointerOnToolbar] = createSignal(false);
 	const [focusInside, setFocusInside] = createSignal(false);
 	const [returning, setReturning] = createSignal(false);
+	const [outOfClip, setOutOfClip] = createSignal(false);
+	let pointer: { x: number; y: number } | undefined;
 
 	const toolbarHeld = () => {
 		return !!local.toolbarOpen || returning();
@@ -573,14 +589,27 @@ export const MessageRow = (props: MessageRowProps) => {
 
 		const topLayer = inTopLayer();
 		const clippers = clippingAncestors(row);
+		let height = 0;
 
 		const placeInTopLayer = () => {
 			const rect = row.getBoundingClientRect();
 			const clipTop = clipTopOf(clippers);
-			const lifted = Math.max(rect.top + 1, clipTop + layer.offsetHeight);
+
+			height = layer.offsetHeight || height;
+
+			const lifted = Math.max(rect.top + 1, clipTop + height);
 			const anchor = Math.min(lifted, rect.bottom);
 
-			layer.style.top = `max(${anchor}px, calc(var(--overlay-top, 0px) + ${layer.offsetHeight}px))`;
+			const clipBottom = clipBottomOf(clippers);
+			const cut = rect.top < clipTop || rect.bottom > clipBottom;
+
+			setOutOfClip(
+				cut &&
+					(anchor - height * 0.75 < clipTop ||
+						anchor + height * 0.25 > clipBottom),
+			);
+
+			layer.style.top = `max(${anchor}px, calc(var(--overlay-top, 0px) + ${height}px))`;
 			layer.style.left = `${rect.right - TOOLBAR_END_INSET}px`;
 			layer.style.right = "";
 		};
@@ -597,6 +626,18 @@ export const MessageRow = (props: MessageRowProps) => {
 
 		const place = topLayer ? placeInTopLayer : placeInRow;
 
+		const scrolled = () => {
+			if (
+				pointer &&
+				!containsPoint(row.getBoundingClientRect(), pointer.x, pointer.y)
+			) {
+				pointer = undefined;
+				setPointerInside(false);
+			}
+
+			place();
+		};
+
 		if (topLayer && !layer.matches(":popover-open")) layer.showPopover();
 
 		place();
@@ -605,13 +646,19 @@ export const MessageRow = (props: MessageRowProps) => {
 
 		observer.observe(row);
 		observer.observe(layer);
-		window.addEventListener("scroll", place, { capture: true, passive: true });
+
+		window.addEventListener("scroll", scrolled, {
+			capture: true,
+			passive: true,
+		});
+
 		window.addEventListener("resize", place);
 
 		onCleanup(() => {
 			observer.disconnect();
-			window.removeEventListener("scroll", place, { capture: true });
+			window.removeEventListener("scroll", scrolled, { capture: true });
 			window.removeEventListener("resize", place);
+			setOutOfClip(false);
 
 			if (layer.isConnected && layer.matches(":popover-open")) {
 				layer.hidePopover();
@@ -721,13 +768,22 @@ export const MessageRow = (props: MessageRowProps) => {
 				}}
 				onPointerEnter={(event) => {
 					armToolbar();
+					pointer = { x: event.clientX, y: event.clientY };
 					setPointerInside(true);
 
 					if (typeof rest.onPointerEnter === "function") {
 						rest.onPointerEnter(event);
 					}
 				}}
+				onPointerMove={(event) => {
+					pointer = { x: event.clientX, y: event.clientY };
+
+					if (typeof rest.onPointerMove === "function") {
+						rest.onPointerMove(event);
+					}
+				}}
 				onPointerLeave={(event) => {
+					pointer = undefined;
 					setPointerInside(false);
 
 					if (typeof rest.onPointerLeave === "function") {
@@ -1017,7 +1073,8 @@ export const MessageRow = (props: MessageRowProps) => {
 							inTopLayer()
 								? "inset-auto -translate-x-full -translate-y-3/4"
 								: "absolute inset-auto top-px right-3 z-10 -translate-y-3/4",
-							(!toolbarActive() || mediaCoversPage()) && "hidden",
+							(!toolbarActive() || mediaCoversPage() || outOfClip()) &&
+								"hidden",
 							overlayHides() && "pointer-events-none opacity-0",
 							toolbarHeld()
 								? "visible"

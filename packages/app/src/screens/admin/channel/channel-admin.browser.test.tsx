@@ -390,14 +390,19 @@ describe("channel settings", () => {
 	it("saves No category from the mobile category drawer", async () => {
 		const { root, space } = await mount(`/app/c/${HQ}/manage/channel/design`);
 		const page = await openPage(root, "Channel settings");
-		const category = () => buttonNamed(page, /^Category/);
+
+		const category = () => {
+			return buttonNamed(page, /^Category/);
+		};
 
 		expect(category()?.textContent).toContain("Build");
 		category()?.click();
+
 		await browser
 			.getByRole("dialog", { name: "Category" })
 			.getByText("No category", { exact: true })
 			.click();
+
 		expect(category()?.textContent).toContain("No category");
 		expect(space.channelBySlug("design")?.category).toBe("build");
 		await saveFromBar(page);

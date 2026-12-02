@@ -1755,7 +1755,7 @@ const showToolbarFromKeyboard = async (row: HTMLElement) => {
 	);
 };
 
-const ToolbarFrame = (props: { toolbarOpen?: boolean }) => {
+const ToolbarFrame = (props: { toolbarOpen?: boolean; padded?: boolean }) => {
 	return (
 		<div
 			data-testid="toolbar-frame"
@@ -1771,6 +1771,9 @@ const ToolbarFrame = (props: { toolbarOpen?: boolean }) => {
 				data-testid="toolbar-scroller"
 				class="min-h-0 flex-1 overflow-y-auto"
 			>
+				<Show when={props.padded}>
+					<div class="h-[150dvh]" />
+				</Show>
 				<For each={groupMessages(conversation)}>
 					{(entry, index) => (
 						<MessageRow
@@ -1789,6 +1792,9 @@ const ToolbarFrame = (props: { toolbarOpen?: boolean }) => {
 						</MessageRow>
 					)}
 				</For>
+				<Show when={props.padded}>
+					<div class="h-[150dvh]" />
+				</Show>
 			</div>
 		</div>
 	);
@@ -1860,6 +1866,103 @@ export const DesktopToolbarAboveRow: Story = {
 		await expectToolbarAboveRow(grouped);
 		await expectNoLayoutIssues(frame);
 		grouped.blur();
+	},
+};
+
+const nextFrame = () => {
+	return new Promise((resolve) => requestAnimationFrame(resolve));
+};
+
+const scrollRowOut = async (
+	scroller: HTMLElement,
+	row: HTMLElement,
+	edge: "top" | "bottom",
+) => {
+	const box = scroller.getBoundingClientRect();
+	const rect = row.getBoundingClientRect();
+
+	scroller.scrollTop +=
+		edge === "top" ? rect.bottom - box.top + 40 : rect.top - box.bottom - 40;
+
+	await nextFrame();
+	await nextFrame();
+};
+
+const expectToolbarInsideScroller = async (
+	scroller: HTMLElement,
+	row: HTMLElement,
+) => {
+	const { layer, bar } = toolbarParts(row);
+	const style = getComputedStyle(layer);
+
+	if (style.display === "none" || style.visibility === "hidden") return;
+
+	const box = scroller.getBoundingClientRect();
+	const rect = bar.getBoundingClientRect();
+
+	await expect(rect.top).toBeGreaterThanOrEqual(box.top - 0.5);
+	await expect(rect.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+};
+
+const centerRow = (scroller: HTMLElement, row: HTMLElement) => {
+	const box = scroller.getBoundingClientRect();
+	const rect = row.getBoundingClientRect();
+
+	scroller.scrollTop += rect.top - box.top - box.height / 2;
+};
+
+export const DesktopToolbarScrolledOutTop: Story = {
+	render: () => <ToolbarFrame padded />,
+	play: async ({ canvasElement }) => {
+		const { scroller, first } = frameParts(canvasElement);
+
+		centerRow(scroller, first);
+		await showToolbarFromKeyboard(first);
+		await scrollRowOut(scroller, first, "top");
+		await expectToolbarInsideScroller(scroller, first);
+		first.blur();
+	},
+};
+
+export const DesktopToolbarScrolledOutBottom: Story = {
+	render: () => <ToolbarFrame padded />,
+	play: async ({ canvasElement }) => {
+		const { scroller, first } = frameParts(canvasElement);
+
+		centerRow(scroller, first);
+		await showToolbarFromKeyboard(first);
+		await scrollRowOut(scroller, first, "bottom");
+		await expectToolbarInsideScroller(scroller, first);
+		first.blur();
+	},
+};
+
+export const DesktopToolbarHoverScrolledAway: Story = {
+	render: () => <ToolbarFrame padded />,
+	play: async ({ canvasElement }) => {
+		const { scroller, first } = frameParts(canvasElement);
+
+		centerRow(scroller, first);
+		await userEvent.hover(first);
+
+		const rect = first.getBoundingClientRect();
+
+		first.dispatchEvent(
+			new PointerEvent("pointermove", {
+				bubbles: true,
+				clientX: rect.left + rect.width / 2,
+				clientY: rect.top + rect.height / 2,
+			}),
+		);
+
+		const { layer } = toolbarParts(first);
+
+		await waitFor(() => expect(getComputedStyle(layer).display).toBe("block"));
+		scroller.scrollTop += rect.height + 40;
+		await nextFrame();
+		await nextFrame();
+		await expect(getComputedStyle(layer).display).toBe("none");
+		await userEvent.unhover(first);
 	},
 };
 
