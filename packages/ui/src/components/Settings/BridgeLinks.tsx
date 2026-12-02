@@ -2,6 +2,7 @@ import { HourglassLineIcon } from "@solar-icons/solid/bold/hourglass-line";
 import { createUniqueId, For, type JSX, Match, Show, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { cx } from "../../utils/cx";
+import { systemLocale } from "../../utils/locale";
 import {
 	Select,
 	type SelectOption,
@@ -64,10 +65,11 @@ export type BridgeLinksProps = {
 };
 
 const numberFormat = new Intl.NumberFormat("en");
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
 const formatDate = (value: Date | string) => {
-	return dateFormat.format(value instanceof Date ? value : new Date(value));
+	return new Intl.DateTimeFormat(systemLocale(), {
+		dateStyle: "medium",
+	}).format(value instanceof Date ? value : new Date(value));
 };
 
 const clampPercent = (value: number | undefined) => {

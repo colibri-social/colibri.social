@@ -1,3 +1,5 @@
+import { systemLocale } from "./locale";
+
 export type TimeInput = Date | string | number;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -19,9 +21,9 @@ export const isSameDay = (a: TimeInput, b: TimeInput) => {
 };
 
 export const formatShortTime = (value: TimeInput, locale?: string) => {
-	return new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(
-		toDate(value),
-	);
+	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
+		timeStyle: "short",
+	}).format(toDate(value));
 };
 
 export const formatMessageTime = (
@@ -40,7 +42,7 @@ export const formatMessageTime = (
 	if (days === 0) return time;
 	if (days === 1) return `Yesterday at ${time}`;
 
-	return new Intl.DateTimeFormat(locale, {
+	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
 		dateStyle: "short",
 		timeStyle: "short",
 	}).format(date);
@@ -51,7 +53,7 @@ export const formatFullTimestamp = (value: TimeInput, locale?: string) => {
 
 	if (Number.isNaN(date.getTime())) return "";
 
-	return new Intl.DateTimeFormat(locale, {
+	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
 		dateStyle: "full",
 		timeStyle: "short",
 	}).format(date);

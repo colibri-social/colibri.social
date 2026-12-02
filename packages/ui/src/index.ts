@@ -292,6 +292,7 @@ export * from "./utils/icon-fx";
 export * from "./utils/image-tint";
 export * from "./utils/keyed";
 export * from "./utils/local-preview";
+export * from "./utils/locale";
 export * from "./utils/message-groups";
 export * from "./utils/motion";
 export * from "./utils/name-color";

@@ -1,4 +1,5 @@
 import { cx } from "../../utils/cx";
+import { systemLocale } from "../../utils/locale";
 import type { TimeInput } from "../../utils/time";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,7 +31,7 @@ export const formatDayLabel = (
 	if (days === 0) return "Today";
 	if (days === 1) return "Yesterday";
 
-	return new Intl.DateTimeFormat(locale, {
+	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
 		weekday: "long",
 		day: "numeric",
 		month: "long",

@@ -6,6 +6,7 @@ import { captureHostReturn } from "./data/host-return";
 import { captureWebLinkOutcome } from "./data/supporter-link";
 import { installExternalLinkInterceptor } from "./native/open-external";
 import { installQuitGuard } from "./native/quit-guard";
+import { installSystemTimeFormat } from "./native/time-format";
 import { installUpdater } from "./native/updater";
 import { initSentry, logBreadcrumb } from "./sentry/init";
 import {
@@ -26,6 +27,7 @@ configureLogger({ dev: import.meta.env.DEV, breadcrumb: logBreadcrumb });
 captureWebLinkOutcome();
 captureHostReturn();
 installExternalLinkInterceptor();
+installSystemTimeFormat();
 installQuitGuard();
 installUpdater();
 restoreSystemWindowControls();

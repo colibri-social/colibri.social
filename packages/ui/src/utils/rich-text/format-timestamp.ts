@@ -1,4 +1,5 @@
 import type { TimestampStyle } from "@colibri-social/lib";
+import { systemLocale } from "../locale";
 
 const RELATIVE_DIVISIONS: Array<{
 	amount: number;
@@ -44,41 +45,42 @@ export const formatTimestamp = (
 	locale?: string,
 ): string => {
 	const date = new Date(datetime);
+	const resolved = locale ?? systemLocale();
 
 	if (Number.isNaN(date.getTime())) return datetime;
 
 	switch (style) {
 		case "time-short":
-			return new Intl.DateTimeFormat(undefined, {
+			return new Intl.DateTimeFormat(resolved, {
 				hour: "numeric",
 				minute: "2-digit",
 			}).format(date);
 		case "time-long":
-			return new Intl.DateTimeFormat(undefined, {
+			return new Intl.DateTimeFormat(resolved, {
 				hour: "numeric",
 				minute: "2-digit",
 				second: "2-digit",
 			}).format(date);
 		case "date-short":
-			return new Intl.DateTimeFormat(undefined, { dateStyle: "short" }).format(
+			return new Intl.DateTimeFormat(resolved, { dateStyle: "short" }).format(
 				date,
 			);
 		case "date-long":
-			return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(
+			return new Intl.DateTimeFormat(resolved, { dateStyle: "long" }).format(
 				date,
 			);
 		case "datetime-short":
-			return new Intl.DateTimeFormat(undefined, {
+			return new Intl.DateTimeFormat(resolved, {
 				dateStyle: "short",
 				timeStyle: "short",
 			}).format(date);
 		case "datetime-long":
-			return new Intl.DateTimeFormat(undefined, {
+			return new Intl.DateTimeFormat(resolved, {
 				dateStyle: "long",
 				timeStyle: "short",
 			}).format(date);
 		default:
-			return formatRelative(date, now, locale);
+			return formatRelative(date, now, resolved);
 	}
 };
 

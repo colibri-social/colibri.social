@@ -34,6 +34,7 @@ mod save_file;
     allow(dead_code)
 )]
 mod screen_capture;
+mod time_format;
 #[cfg(desktop)]
 mod titlebar;
 #[cfg(all(desktop, feature = "updater"))]
@@ -338,6 +339,7 @@ pub fn run() {
             web_auth::start_web_auth,
             save_file::save_url,
             open_external::open_external_url,
+            time_format::system_time_format,
             #[cfg(desktop)]
             save_file::open_media_url,
             #[cfg(any(target_os = "macos", target_os = "ios"))]

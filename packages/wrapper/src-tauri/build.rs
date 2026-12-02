@@ -25,6 +25,7 @@ fn main() {
         build
             .file("src/web_auth.m")
             .file("src/apns.m")
+            .file("src/time_format.m")
             .flag("-fobjc-arc")
             .compile("colibri_web_auth");
         println!("cargo:rustc-link-lib=framework=AuthenticationServices");
@@ -37,6 +38,7 @@ fn main() {
         }
         println!("cargo:rerun-if-changed=src/web_auth.m");
         println!("cargo:rerun-if-changed=src/apns.m");
+        println!("cargo:rerun-if-changed=src/time_format.m");
     }
     if target_os == "linux" {
         println!("cargo:rustc-link-arg-bins=-Wl,-rpath,$ORIGIN:$ORIGIN/../lib/colibri-social:$ORIGIN/../lib");

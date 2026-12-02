@@ -12,6 +12,7 @@ import {
 	Switch,
 } from "solid-js";
 import { cx } from "../../utils/cx";
+import { systemLocale } from "../../utils/locale";
 import { Button } from "../Button/Button";
 import { CopyField } from "../CopyField/CopyField";
 import { ConfirmDialog } from "../Modal/ConfirmDialog";
@@ -61,7 +62,9 @@ const order = (step: HostMoveStep) => {
 };
 
 const clockTime = (at: number) => {
-	return new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(at);
+	return new Intl.DateTimeFormat(systemLocale(), { timeStyle: "short" }).format(
+		at,
+	);
 };
 
 const minutesLabel = (minutes: number) => {

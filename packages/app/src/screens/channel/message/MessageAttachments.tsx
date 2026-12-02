@@ -11,6 +11,7 @@ import {
 	type MediaItem,
 	type RichTextExternalLink,
 	SocialPostEmbed,
+	systemLocale,
 	TextAttachment,
 	textAttachmentFormatOf,
 } from "@colibri-social/ui";
@@ -309,7 +310,9 @@ const EmbedWithLightbox = (props: {
 	const [index, setIndex] = createSignal(0);
 
 	const post = () => {
-		return toSocialPostProps(props.embed, { locale: props.locale });
+		return toSocialPostProps(props.embed, {
+			locale: props.locale ?? systemLocale(),
+		});
 	};
 
 	const postItems = () => {

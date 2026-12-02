@@ -1,11 +1,6 @@
+import { systemLocale } from "@colibri-social/ui";
 import type { MigrationInfo } from "../../data/types";
 import type { ChatMessage } from "./message/types";
-
-const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "long",
-	year: "numeric",
-});
 
 export const migrationSeamLabel = (
 	migration: MigrationInfo,
@@ -13,9 +8,13 @@ export const migrationSeamLabel = (
 ): string => {
 	const at = new Date(migration.at);
 
-	const when = Number.isNaN(at.getTime())
-		? ""
-		: ` on ${DATE_FORMAT.format(at)}`;
+	const format = new Intl.DateTimeFormat(systemLocale(), {
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+	});
+
+	const when = Number.isNaN(at.getTime()) ? "" : ` on ${format.format(at)}`;
 
 	const who = handle ? ` by @${handle}` : "";
 

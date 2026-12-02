@@ -1361,7 +1361,6 @@ export const createConversation = (options: ConversationOptions) => {
 			if (!onChat) stack.replaceTop(chat);
 		},
 		controls: data.controls,
-		locale: "en-GB",
 		quickReactions: () =>
 			topEmoji(session.usage(), QUICK_REACTION_COUNT, (uri) =>
 				data.emoji.reactionShortcode(community()?.did, uri),
@@ -1912,7 +1911,6 @@ export const ConversationMessages = (props: {
 								seamLabel={m.seamLabel()}
 								isOwnMessage={(message) => message.author === m.data.viewer.did}
 								getAuthorName={(message) => m.nameOfMessage(message)}
-								locale="en-GB"
 								hasOlder={!m.revealed() || (m.feed()?.hasOlder() ?? false)}
 								bottomInset={COMPOSER_TYPING_INSET}
 								jumpLift={COMPOSER_TYPING_INSET - 4}

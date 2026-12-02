@@ -7,6 +7,7 @@ import { SettingsIcon } from "@solar-icons/solid/bold/settings";
 import { createEffect, type JSX, on, onCleanup, Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { keyboardFocusWithin } from "../../utils/keyboard-modality";
+import { systemLocale } from "../../utils/locale";
 import {
 	nameColorClass,
 	nameColorStyle,
@@ -71,7 +72,7 @@ const shortStamp = (
 
 	if (isSameDay(date, yesterday)) return "Yesterday";
 
-	return new Intl.DateTimeFormat(locale, {
+	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
 		day: "numeric",
 		month: "short",
 		year:

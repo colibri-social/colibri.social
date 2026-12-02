@@ -9,6 +9,7 @@ import {
 	SidebarNavSection,
 	SpaceIcon,
 	StatusScreen,
+	systemLocale,
 	TextField,
 	toast,
 } from "@colibri-social/ui";
@@ -234,7 +235,7 @@ export const overview = defineContract({
 								{community().name}
 							</span>
 							<span class="truncate text-sm text-muted-foreground">
-								{`${(community().memberCount ?? 0).toLocaleString("en-GB")} ${community().memberCount === 1 ? "member" : "members"}`}
+								{`${(community().memberCount ?? 0).toLocaleString(systemLocale())} ${community().memberCount === 1 ? "member" : "members"}`}
 							</span>
 						</div>
 					</div>

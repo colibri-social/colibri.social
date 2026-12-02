@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setSystemLocale } from "./locale";
 import { formatMessageTime, formatShortTime } from "./time";
 
 const plain = (value: string) => {
@@ -17,6 +18,23 @@ describe("formatShortTime", () => {
 
 		expect(plain(formatShortTime(value, "en-US"))).toBe("9:41 AM");
 		expect(formatShortTime(value, "de-DE")).toBe("09:41");
+	});
+
+	it("follows an hour cycle set on the locale", () => {
+		const value = new Date(2026, 9, 14, 21, 5);
+
+		expect(plain(formatShortTime(value, "de-DE-u-hc-h12"))).toMatch(/^9:05/);
+		expect(formatShortTime(value, "en-US-u-hc-h23")).toBe("21:05");
+	});
+
+	it("falls back to the system locale", () => {
+		const value = new Date(2026, 9, 14, 21, 5);
+
+		setSystemLocale("en-GB-u-hc-h12");
+
+		expect(plain(formatShortTime(value))).toBe("9:05 pm");
+
+		setSystemLocale(undefined);
 	});
 });
 

@@ -3,6 +3,7 @@ import {
 	HostingStatus,
 	Skeleton,
 	StatusScreen,
+	systemLocale,
 } from "@colibri-social/ui";
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { createMemo, Show } from "solid-js";
@@ -16,10 +17,12 @@ import { AdminNavHeader } from "../desktop/page-header";
 import { useAdminSpace } from "../space-admin";
 import { createHostSignIn } from "./host-sign-in";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-
 const formatDate = (value: string | undefined) => {
-	return value ? dateFormat.format(new Date(value)) : undefined;
+	if (!value) return undefined;
+
+	return new Intl.DateTimeFormat(systemLocale(), {
+		dateStyle: "medium",
+	}).format(new Date(value));
 };
 
 const serverName = (server: string) => {

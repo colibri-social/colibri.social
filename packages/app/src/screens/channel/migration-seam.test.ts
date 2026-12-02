@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MessageView } from "../../data/types";
 import type { ChatMessage } from "./message/types";
 import { lastLegacyKey, migrationSeamLabel } from "./migration-seam";
+
+vi.mock("@colibri-social/ui", () => ({ systemLocale: () => "en-GB" }));
 
 const item = (key: string, legacy?: boolean): ChatMessage => {
 	return {

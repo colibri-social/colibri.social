@@ -1,3 +1,4 @@
+import { systemLocale } from "../../utils/locale";
 import type { TimeInput } from "../../utils/time";
 import type { RoleIdentity } from "../Roles/RoleBadge";
 
@@ -121,7 +122,7 @@ export const dayLabel = (
 
 	const date = new Date(toTime(value));
 
-	return new Intl.DateTimeFormat(locale, {
+	return new Intl.DateTimeFormat(locale ?? systemLocale(), {
 		weekday: days < 7 ? "long" : undefined,
 		day: "numeric",
 		month: "long",
