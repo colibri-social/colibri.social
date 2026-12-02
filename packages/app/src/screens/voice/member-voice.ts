@@ -89,7 +89,6 @@ export const canModerateVoiceMember = (
 		targetDid: member.actor.did,
 		targetRoles: member.roles,
 		roles: space.roles.value() ?? [],
-		requiresApproval: !!community.requiresApprovalToJoin,
 	});
 };
 

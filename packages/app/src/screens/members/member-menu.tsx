@@ -107,7 +107,6 @@ export const MemberMenuProvider = (props: ParentProps) => {
 			targetDid: member.actor.did,
 			targetRoles: member.roles,
 			roles,
-			requiresApproval: !!community.requiresApprovalToJoin,
 		});
 
 		return { space, member, roles, permissions };

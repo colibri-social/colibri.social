@@ -29,7 +29,6 @@ const base = {
 	targetDid: "did:plc:target",
 	targetRoles: ["member"],
 	roles,
-	requiresApproval: true,
 };
 
 describe("member permissions", () => {
@@ -73,10 +72,8 @@ describe("member permissions", () => {
 		expect(result.manageableRoles.has("admin")).toBe(true);
 	});
 
-	it("only offers kick when joining needs approval", () => {
-		expect(
-			memberPermissions({ ...base, requiresApproval: false }).canKick,
-		).toBe(false);
+	it("offers kick to a moderator who outranks the member", () => {
+		expect(memberPermissions(base).canKick).toBe(true);
 	});
 
 	it("needs the matching permission", () => {
@@ -99,7 +96,6 @@ describe("canModerateVoice", () => {
 		targetDid: "did:plc:member",
 		targetRoles: ["member"],
 		roles,
-		requiresApproval: false,
 	};
 
 	it("allows a moderator over someone ranked below them", () => {

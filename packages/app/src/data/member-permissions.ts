@@ -8,7 +8,6 @@ export type MemberPermissionInput = {
 	targetDid: string;
 	targetRoles: readonly string[];
 	roles: readonly RoleView[];
-	requiresApproval: boolean;
 };
 
 export type MemberPermissions = {
@@ -63,7 +62,7 @@ export const memberPermissions = (
 
 	return {
 		manageableRoles,
-		canKick: outranks && input.requiresApproval && allowed("member.kick"),
+		canKick: outranks && allowed("member.kick"),
 		canBan: outranks && allowed("member.ban"),
 	};
 };
