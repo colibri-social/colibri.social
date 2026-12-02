@@ -7,3 +7,11 @@ export const useGifLoopLimit = (): Accessor<number | undefined> => {
 
 	return () => limit?.();
 };
+
+export const GifAutoplayContext = createContext<Accessor<boolean>>();
+
+export const useGifAutoplay = (): Accessor<boolean> => {
+	const autoplay = useContext(GifAutoplayContext);
+
+	return () => autoplay?.() ?? true;
+};

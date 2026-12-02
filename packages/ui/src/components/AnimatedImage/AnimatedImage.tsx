@@ -34,6 +34,7 @@ export type AnimatedImageProps = JSX.ImgHTMLAttributes<HTMLImageElement> & {
 	frameSize?: number;
 	play?: boolean;
 	maxLoops?: number;
+	onLoopsEnd?: () => void;
 	ref?: (element: HTMLImageElement) => void;
 };
 
@@ -141,6 +142,7 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 			"frameSize",
 			"play",
 			"maxLoops",
+			"onLoopsEnd",
 			"ref",
 		],
 		IMAGE_ONLY_PROPS,
@@ -240,23 +242,33 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 		if (!ms || !limit || exhausted() || paused()) return;
 		if (loadedSrc() !== shownSrc()) return;
 
-		const timer = setTimeout(() => setExhausted(true), ms * limit);
+		const timer = setTimeout(() => {
+			setExhausted(true);
+			local.onLoopsEnd?.();
+		}, ms * limit);
 
 		onCleanup(() => clearTimeout(timer));
 	});
 
+	const wantsPlay = () => {
+		return !!local.play || demand();
+	};
+
 	createEffect(
 		on(
-			demand,
+			wantsPlay,
 			(wanted) => {
 				const src = imageProps.src;
+				const restart = exhausted() || (demandOnly() && !!local.maxLoops);
 
-				if (!wanted || !exhausted() || !src) return;
+				if (!wanted || !restart || !src || !candidate()) return;
+
+				if (demandOnly()) setExhausted(false);
 
 				void freshAnimationUrl(src).then((url) => {
 					if (!url) return;
 
-					if (disposed || imageProps.src !== src || !demand()) {
+					if (disposed || imageProps.src !== src || !wantsPlay()) {
 						URL.revokeObjectURL(url);
 
 						return;
@@ -345,7 +357,9 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 		if (!element) return;
 
 		const host = playHostOf(element, demandOnly());
-		const hoverable = local.playOnDemand === "hover" || !!local.maxLoops;
+
+		const hoverable =
+			local.playOnDemand === "hover" || (!!local.maxLoops && !demandOnly());
 
 		if (!host || !hoverable || !candidate()) return;
 

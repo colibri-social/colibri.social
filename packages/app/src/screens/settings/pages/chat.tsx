@@ -67,6 +67,12 @@ export default function ChatPage(props: { platform: Platform }) {
 				onGifLoopLimitChange={(limit) =>
 					void data.preferences.setClient({ gifLoopLimit: limit })
 				}
+				autoplayGifs={client().autoplayGifs}
+				onAutoplayGifsChange={(autoplay) =>
+					void data.preferences.setClient({
+						autoplayGifs: autoplay ? undefined : false,
+					})
+				}
 				gestures={props.platform === "mobile" ? client().controls : undefined}
 				onGesturesChange={(change) =>
 					void data.preferences.setClient({ controls: change })

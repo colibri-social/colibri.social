@@ -84,6 +84,7 @@ export type ClientPreferences = Omit<
 	controls?: Omit<NonNullable<ClientPreferencesWire["controls"]>, "$type">;
 	voiceView?: Omit<NonNullable<ClientPreferencesWire["voiceView"]>, "$type">;
 	soundVolumes?: Partial<SoundVolumes>;
+	autoplayGifs?: boolean;
 };
 
 export type EmojiUse = { count: number; lastUsed: number };

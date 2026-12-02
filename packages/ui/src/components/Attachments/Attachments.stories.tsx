@@ -3,6 +3,8 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectFocusRingVisible } from "../../foundations/focus-ring-test";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
+import { GifAutoplayContext } from "../../utils/gif-loops";
+import { bouncingDotGif } from "../AnimatedImage/fixtures";
 import { paintImage } from "../Banner/story-images";
 import type { Gif } from "../GifPicker/GifPicker";
 import { createStoryClip, type StoryClip } from "../Media/story-clip";
@@ -1579,6 +1581,61 @@ export const LinkEmbedImageOpens: Story = {
 		await expect(
 			canvas.getByRole("link", { name: /Protocol overview/ }),
 		).toHaveAttribute("href", "https://atproto.com/guides/overview");
+	},
+};
+
+export const LinkEmbedGifClickToPlay: Story = {
+	render: () => {
+		const [opened, setOpened] = createSignal(0);
+
+		return (
+			<Screen>
+				<GifAutoplayContext.Provider value={() => false}>
+					<LinkEmbed
+						url="https://example.com/dot"
+						siteName="Example"
+						title="A bouncing dot"
+						image={{ src: bouncingDotGif, width: 64, height: 64 }}
+						imageStyle="large"
+						onOpenImage={() => setOpened((count) => count + 1)}
+					/>
+				</GifAutoplayContext.Provider>
+				<span data-opened={opened()} />
+			</Screen>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const state = () => {
+			return canvasElement
+				.querySelector(
+					"[data-animated-image]:not([data-animated-image=hidden])",
+				)
+				?.getAttribute("data-animated-image");
+		};
+
+		await waitFor(() => expect(state()).toBe("paused"), { timeout: 3000 });
+
+		const opener = canvas.getByRole("button", {
+			name: "Open image from Example",
+		});
+
+		await userEvent.hover(opener);
+		await expect(state()).toBe("paused");
+		await userEvent.unhover(opener);
+
+		const toggle = canvas.getByRole("button", { name: "Play GIF" });
+
+		await userEvent.click(toggle);
+		await waitFor(() => expect(state()).toBe("playing"));
+		await waitFor(() => expect(state()).toBe("paused"), { timeout: 3000 });
+
+		opener.click();
+
+		await expect(
+			canvasElement.querySelector("[data-opened]")?.getAttribute("data-opened"),
+		).toBe("1");
 	},
 };
 

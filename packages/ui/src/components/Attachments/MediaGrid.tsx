@@ -1,6 +1,5 @@
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { EyeIcon } from "@solar-icons/solid/bold/eye";
-import { PauseIcon } from "@solar-icons/solid/bold/pause";
 import { PlayIcon } from "@solar-icons/solid/bold/play";
 import { StarIcon } from "@solar-icons/solid/bold/star";
 import { StarIcon as StarOutlineIcon } from "@solar-icons/solid/linear/star";
@@ -18,7 +17,7 @@ import {
 } from "solid-js";
 import { AnimatedDownloadIcon } from "../../icons/animated/navigation";
 import { cx } from "../../utils/cx";
-import { useGifLoopLimit } from "../../utils/gif-loops";
+import { useGifAutoplay, useGifLoopLimit } from "../../utils/gif-loops";
 import { bindPlayDemand } from "../../utils/play-demand";
 import {
 	appActive,
@@ -32,6 +31,7 @@ import { Video } from "../Media/Video";
 import { VideoPlayer } from "../Media/VideoPlayer";
 import { sameMediaSource, VideoSource } from "../Media/VideoSource";
 import { Skeleton } from "../Skeleton/Skeleton";
+import { GifPlayPill } from "./GifPlayPill";
 import { createPressRipple, pressSurfaceInset } from "./shared";
 
 export type MediaKind = "image" | "video" | "gif";
@@ -268,10 +268,12 @@ const LoopingVideo = (props: {
 	mimeType?: string;
 	poster?: string;
 	paused: boolean;
+	idle?: boolean;
 	maxLoops?: number;
 	class?: string;
 	onLoad: () => void;
 	onError: () => void;
+	onLoopsEnd?: () => void;
 }) => {
 	const [element, setElement] = createSignal<HTMLVideoElement>();
 	const [exhausted, setExhausted] = createSignal(false);
@@ -288,18 +290,30 @@ const LoopingVideo = (props: {
 	createEffect(() => {
 		const host = element()?.parentElement;
 
-		if (!host || !props.maxLoops) return;
+		if (!host || !props.maxLoops || props.idle !== undefined) return;
 
 		onCleanup(bindPlayDemand(host, setDemand));
 	});
 
+	const wantsPlay = () => {
+		return demand() || props.idle === false;
+	};
+
 	createEffect(
 		on(
-			demand,
+			wantsPlay,
 			(wanted) => {
 				const video = element();
 
-				if (wanted && exhausted() && video) video.currentTime = 0;
+				if (!wanted || !video) return;
+				if (!exhausted() && props.idle === undefined) return;
+
+				if (props.idle !== undefined) {
+					plays = 0;
+					setExhausted(false);
+				}
+
+				video.currentTime = 0;
 			},
 			{ defer: true },
 		),
@@ -310,7 +324,9 @@ const LoopingVideo = (props: {
 
 		if (!video) return;
 
-		if (props.paused || (exhausted() && !demand())) video.pause();
+		const resting = exhausted() || !!props.idle;
+
+		if (props.paused || (resting && !demand())) video.pause();
 		else void video.play().catch(() => undefined);
 	});
 
@@ -325,6 +341,7 @@ const LoopingVideo = (props: {
 		}
 
 		setExhausted(true);
+		props.onLoopsEnd?.();
 	};
 
 	return (
@@ -335,7 +352,7 @@ const LoopingVideo = (props: {
 			loop={!props.maxLoops || exhausted()}
 			onEnded={(event) => replayOrStop(event.currentTarget)}
 			playsinline
-			autoplay={!props.paused}
+			autoplay={!props.paused && !props.idle}
 			preload="auto"
 			poster={props.poster}
 			class={props.class}
@@ -487,12 +504,40 @@ export const MediaTile = (props: MediaTileProps) => {
 		);
 	};
 
+	const autoplay = useGifAutoplay();
+
+	const onDemand = () => {
+		return animates() && !autoplay();
+	};
+
+	const stopAfterLoop = () => {
+		return onDemand() ? () => setPlaying(false) : undefined;
+	};
+
+	const videoIdle = () => {
+		return onDemand() ? !playing() : undefined;
+	};
+
+	const videoMaxLoops = () => {
+		if (onDemand()) return 1;
+
+		return playing() ? undefined : gifLoops();
+	};
+
+	const imageMaxLoops = () => {
+		return onDemand() ? 1 : gifMaxLoops();
+	};
+
+	const imagePlayback = () => {
+		return onDemand() ? ("demand" as const) : undefined;
+	};
+
 	const showPlayToggle = () => {
 		return (
 			!props.loading &&
 			working() &&
 			animates() &&
-			reducedMotionActive() &&
+			(reducedMotionActive() || onDemand()) &&
 			appActive() &&
 			!hidden() &&
 			!props.overflow
@@ -592,7 +637,7 @@ export const MediaTile = (props: MediaTileProps) => {
 				props.item.kind === "video" ? undefined : props.item.name
 			}
 			class={cx(
-				"group/tile relative min-h-0 min-w-0 overflow-hidden bg-muted select-none",
+				"group/tile @container/tile relative min-h-0 min-w-0 overflow-hidden bg-muted select-none",
 				props.class,
 			)}
 			style={props.style}
@@ -679,7 +724,9 @@ export const MediaTile = (props: MediaTileProps) => {
 									!appActive() ||
 									(reducedMotionActive() && !playing())
 								}
-								maxLoops={playing() ? undefined : gifLoops()}
+								idle={videoIdle()}
+								maxLoops={videoMaxLoops()}
+								onLoopsEnd={stopAfterLoop()}
 								onLoad={() => setLoaded(true)}
 								onError={() => void failMedia()}
 								class={previewClass()}
@@ -700,7 +747,9 @@ export const MediaTile = (props: MediaTileProps) => {
 						>
 							<AnimatedImage
 								animated={gifAnimated()}
-								maxLoops={gifMaxLoops()}
+								maxLoops={imageMaxLoops()}
+								playback={imagePlayback()}
+								onLoopsEnd={stopAfterLoop()}
 								playOnDemand="none"
 								play={playing()}
 								src={previewSrc()}
@@ -743,7 +792,9 @@ export const MediaTile = (props: MediaTileProps) => {
 						<MediaPill class="bottom-2 left-2">GIF</MediaPill>
 					</Show>
 					<Show when={props.item.alt && !hidden() && !props.overflow}>
-						<MediaPill class="right-2 bottom-2">ALT</MediaPill>
+						<MediaPill class="right-2 bottom-2 @max-[6rem]/tile:hidden">
+							ALT
+						</MediaPill>
 					</Show>
 					<Show when={hidden()}>
 						<span
@@ -768,19 +819,11 @@ export const MediaTile = (props: MediaTileProps) => {
 				</button>
 			</Show>
 			<Show when={showPlayToggle()}>
-				<button
-					type="button"
-					data-gif-toggle=""
-					aria-pressed={playing()}
-					aria-label={`${playing() ? "Pause" : "Play"} ${props.item.kind === "gif" ? "GIF" : "animation"}`}
-					onClick={() => setPlaying((value) => !value)}
-					class="absolute bottom-1.5 left-1.5 flex h-7 cursor-pointer items-center gap-1 rounded-control-sm border-0 bg-black/60 px-2 text-xs font-semibold text-white backdrop-blur-sm outline-none select-none hover:bg-black/75 focus-ring [&>svg]:size-3.5"
-				>
-					{playing() ? <PauseIcon /> : <PlayIcon />}
-					<Show when={props.item.kind === "gif"}>
-						<span aria-hidden="true">GIF</span>
-					</Show>
-				</button>
+				<GifPlayPill
+					playing={playing()}
+					gif={props.item.kind === "gif"}
+					onToggle={() => setPlaying((value) => !value)}
+				/>
 			</Show>
 			<Show when={savable() || downloadable()}>
 				<div class="absolute top-1.5 right-1.5 flex gap-1">

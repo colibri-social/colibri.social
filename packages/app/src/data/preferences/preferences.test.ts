@@ -618,6 +618,17 @@ describe("client preferences", () => {
 		expect(store.client().gifLoopLimit).toBeUndefined();
 	});
 
+	it("autoplays GIFs unless turned off", async () => {
+		const memory = createMemoryPreferenceBackend();
+		const store = create(memory.backend);
+
+		expect(store.client().autoplayGifs).toBe(true);
+
+		await store.setClient({ autoplayGifs: false });
+		expect(store.client().autoplayGifs).toBe(false);
+		expect(memory.state().client).toEqual({ autoplayGifs: false });
+	});
+
 	it("plays the ping at half volume and other sounds at full volume by default", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
 

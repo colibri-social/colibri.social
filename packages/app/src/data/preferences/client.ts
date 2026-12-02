@@ -28,6 +28,7 @@ export type ResolvedClient = {
 	hideModeratedMessages: boolean;
 	inboxPresentation: InboxPresentation;
 	gifLoopLimit: number | undefined;
+	autoplayGifs: boolean;
 	soundVolumes: SoundVolumes;
 	controls: {
 		swipeLeftAction: ControlsPreferences["swipeLeftAction"];
@@ -99,6 +100,7 @@ export const resolveClient = (
 		)
 			? client.gifLoopLimit
 			: undefined,
+		autoplayGifs: client.autoplayGifs ?? true,
 		soundVolumes: soundVolumesOf(client),
 		controls: {
 			swipeLeftAction: oneOf(

@@ -626,6 +626,7 @@ const ChatStory = (props: {
 	const [share, setShare] = createSignal(true);
 	const [listening, setListening] = createSignal<ListeningSource>("all");
 	const [gifLoops, setGifLoops] = createSignal<number>();
+	const [autoplayGifs, setAutoplayGifs] = createSignal(true);
 
 	const [gestures, setGestures] = createSignal<TouchGestures>({
 		swipeLeftAction: "members",
@@ -648,6 +649,8 @@ const ChatStory = (props: {
 				onCustomClientDomainSave={setDomain}
 				gifLoopLimit={gifLoops()}
 				onGifLoopLimitChange={setGifLoops}
+				autoplayGifs={autoplayGifs()}
+				onAutoplayGifsChange={setAutoplayGifs}
 				gestures={props.gestures === false ? undefined : gestures()}
 				onGesturesChange={(change) =>
 					setGestures((current) => ({ ...current, ...change }))
@@ -662,6 +665,7 @@ const ChatStory = (props: {
 			<output data-testid="listening">{listening()}</output>
 			<output data-testid="domain">{domain()}</output>
 			<output data-testid="gif-loops">{gifLoops() ?? "unlimited"}</output>
+			<output data-testid="gif-autoplay">{String(autoplayGifs())}</output>
 		</Page>
 	);
 };
@@ -825,6 +829,32 @@ export const ChatGifLoops: Story = {
 			expect(canvas.getByTestId("gif-loops")).toHaveTextContent("unlimited"),
 		);
 
+		await userEvent.click(trigger);
+
+		await userEvent.click(
+			within(await screen.findByRole("listbox")).getByRole("option", {
+				name: "Don't play automatically",
+			}),
+		);
+
+		await waitFor(() =>
+			expect(canvas.getByTestId("gif-autoplay")).toHaveTextContent("false"),
+		);
+
+		await expect(trigger).toHaveTextContent("Don't play automatically");
+		await userEvent.click(trigger);
+
+		await userEvent.click(
+			within(await screen.findByRole("listbox")).getByRole("option", {
+				name: "Play once",
+			}),
+		);
+
+		await waitFor(() =>
+			expect(canvas.getByTestId("gif-autoplay")).toHaveTextContent("true"),
+		);
+
+		await expect(canvas.getByTestId("gif-loops")).toHaveTextContent("1");
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };

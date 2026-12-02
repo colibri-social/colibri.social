@@ -9,10 +9,13 @@ import {
 	Show,
 } from "solid-js";
 import { cx } from "../../utils/cx";
+import { useGifAutoplay } from "../../utils/gif-loops";
+import { isAnimatedSource } from "../../utils/playback";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { Avatar } from "../Avatar/Avatar";
 import { IconButton } from "../IconButton/IconButton";
 import { Skeleton, SkeletonText } from "../Skeleton/Skeleton";
+import { GifPlayPill } from "./GifPlayPill";
 import { MediaGrid, type MediaItem } from "./MediaGrid";
 
 export type LinkEmbedImage = {
@@ -241,6 +244,8 @@ const EmbedImagePlaceholder = (props: {
 };
 
 export const LinkEmbed = (props: LinkEmbedProps) => {
+	const autoplay = useGifAutoplay();
+
 	const style = () => {
 		return resolveLinkImageStyle(image(), props.imageStyle);
 	};
@@ -303,8 +308,46 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 		class: string;
 		fit: "cover" | "contain";
 		fitFrame?: boolean;
+		pill?: boolean;
 	}) => {
 		const retry = createEmbedImageRetry(() => imageProps.image.src);
+		const [playing, setPlaying] = createSignal(false);
+
+		const onDemand = () => {
+			return !autoplay() && isAnimatedSource(imageProps.image.src);
+		};
+
+		const stopAfterLoop = () => {
+			setPlaying(false);
+		};
+
+		const playback = () => {
+			return onDemand() ? ("demand" as const) : undefined;
+		};
+
+		const playOnDemand = () => {
+			return onDemand() ? ("none" as const) : ("hover" as const);
+		};
+
+		const maxLoops = () => {
+			return onDemand() ? 1 : undefined;
+		};
+
+		const play = () => {
+			return onDemand() && playing();
+		};
+
+		const loopsEnd = () => {
+			return onDemand() ? stopAfterLoop : undefined;
+		};
+
+		const hostClass = () => {
+			return imageProps.pill ? "relative block w-full" : "contents";
+		};
+
+		const showPill = () => {
+			return !!imageProps.pill && onDemand();
+		};
 
 		const fitClass = () => {
 			return imageProps.fit === "contain" ? "object-contain" : "object-cover";
@@ -344,43 +387,63 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 					/>
 				}
 			>
-				<Show
-					when={props.onOpenImage}
-					fallback={
-						<span data-image-src={imageProps.image.src} class="contents">
+				<span class={hostClass()}>
+					<Show
+						when={props.onOpenImage}
+						fallback={
+							<span data-image-src={imageProps.image.src} class="contents">
+								<AnimatedImage
+									playback={playback()}
+									playOnDemand={playOnDemand()}
+									maxLoops={maxLoops()}
+									play={play()}
+									onLoopsEnd={loopsEnd()}
+									src={retry.src()}
+									alt=""
+									onLoad={measure}
+									onError={retry.fail}
+									style={frameStyle()}
+									class={cx(imageProps.class, fitClass())}
+								/>
+							</span>
+						}
+					>
+						<button
+							type="button"
+							data-media-tile=""
+							data-index={0}
+							data-image-src={imageProps.image.src}
+							aria-label={`Open image from ${label()}`}
+							onClick={() => props.onOpenImage?.()}
+							style={frameStyle()}
+							class={cx(
+								"relative z-10 block shrink-0 cursor-zoom-in overflow-hidden border-0 bg-transparent p-0 outline-none focus-ring",
+								imageProps.class,
+							)}
+						>
 							<AnimatedImage
+								playback={playback()}
+								playOnDemand={playOnDemand()}
+								maxLoops={maxLoops()}
+								play={play()}
+								onLoopsEnd={loopsEnd()}
 								src={retry.src()}
 								alt=""
 								onLoad={measure}
 								onError={retry.fail}
-								style={frameStyle()}
-								class={cx(imageProps.class, fitClass())}
+								class={cx("block size-full", fitClass())}
 							/>
-						</span>
-					}
-				>
-					<button
-						type="button"
-						data-media-tile=""
-						data-index={0}
-						data-image-src={imageProps.image.src}
-						aria-label={`Open image from ${label()}`}
-						onClick={() => props.onOpenImage?.()}
-						style={frameStyle()}
-						class={cx(
-							"relative z-10 block shrink-0 cursor-zoom-in overflow-hidden border-0 bg-transparent p-0 outline-none focus-ring",
-							imageProps.class,
-						)}
-					>
-						<AnimatedImage
-							src={retry.src()}
-							alt=""
-							onLoad={measure}
-							onError={retry.fail}
-							class={cx("block size-full", fitClass())}
+						</button>
+					</Show>
+					<Show when={showPill()}>
+						<GifPlayPill
+							playing={playing()}
+							gif
+							onToggle={() => setPlaying((value) => !value)}
+							class="z-20"
 						/>
-					</button>
-				</Show>
+					</Show>
+				</span>
 			</Show>
 		);
 	};
@@ -491,6 +554,7 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 						image={image()}
 						fit="contain"
 						fitFrame
+						pill
 						class="max-h-80 w-full rounded-[2px] bg-muted"
 					/>
 				)}

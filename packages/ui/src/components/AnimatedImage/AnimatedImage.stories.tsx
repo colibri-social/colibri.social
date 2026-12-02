@@ -1,7 +1,7 @@
 import { createSignal, Show } from "solid-js";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
-import { GifLoopContext } from "../../utils/gif-loops";
+import { GifAutoplayContext, GifLoopContext } from "../../utils/gif-loops";
 import { setAppActive } from "../../utils/playback";
 import { MediaGrid } from "../Attachments/MediaGrid";
 import { Avatar } from "../Avatar/Avatar";
@@ -315,6 +315,69 @@ export const ChatGifLoopLimit: Story = {
 		await waitFor(() => expect(mediaState(limited)).toBe("playing"));
 		await userEvent.unhover(tile);
 		await waitFor(() => expect(mediaState(limited)).toBe("paused"));
+	},
+};
+
+const openClickToPlay = fn();
+
+export const ChatGifClickToPlay: Story = {
+	render: () => (
+		<div class="w-80">
+			<GifAutoplayContext.Provider value={() => false}>
+				<MediaGrid
+					items={[
+						{
+							src: bouncingDotGif,
+							kind: "gif",
+							width: 64,
+							height: 64,
+							alt: "Bouncing dot",
+						},
+					]}
+					onOpen={openClickToPlay}
+				/>
+			</GifAutoplayContext.Provider>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		openClickToPlay.mockClear();
+		await loaded(canvasElement);
+		await waitFor(() => expect(mediaState(canvasElement)).toBe("paused"));
+
+		const toggle = canvas.getByRole("button", { name: "Play GIF" });
+		const pill = toggle.getBoundingClientRect();
+
+		const alt = [...canvasElement.querySelectorAll("span")].find(
+			(span) => span.textContent === "ALT",
+		);
+
+		const altBox = alt?.getBoundingClientRect();
+
+		await expect(
+			!altBox || altBox.width === 0 || pill.right <= altBox.left,
+		).toBe(true);
+
+		await userEvent.click(toggle);
+		await waitFor(() => expect(mediaState(canvasElement)).toBe("playing"));
+
+		await waitFor(() => expect(mediaState(canvasElement)).toBe("paused"), {
+			timeout: 3000,
+		});
+
+		await expect(
+			canvas.getByRole("button", { name: "Play GIF" }),
+		).toHaveAttribute("aria-pressed", "false");
+
+		const tile = canvas.getByRole("button", { name: "Open GIF: Bouncing dot" });
+
+		await userEvent.hover(tile);
+		await expect(mediaState(canvasElement)).toBe("paused");
+		await userEvent.unhover(tile);
+
+		tile.click();
+		await expect(openClickToPlay).toHaveBeenCalledWith(0);
 	},
 };
 

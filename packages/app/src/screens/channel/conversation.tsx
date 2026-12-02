@@ -5,6 +5,7 @@ import {
 	Composer,
 	ComposerBar,
 	ConfirmDialog,
+	GifAutoplayContext,
 	GifLoopContext,
 	isInsideNestedLayer,
 	MessageList,
@@ -1893,63 +1894,69 @@ export const ConversationMessages = (props: {
 				<GifLoopContext.Provider
 					value={() => m.data.preferences.client().gifLoopLimit}
 				>
-					<ChatRichTextProvider>
-						<MessageList
-							label={`Messages in ${m.options.label()}`}
-							platform={props.platform ?? "mobile"}
-							messages={m.items()}
-							getKey={(message) => message.key}
-							unreadAfter={(() => {
-								const rkey = m.feed()?.unreadAfter();
+					<GifAutoplayContext.Provider
+						value={() => m.data.preferences.client().autoplayGifs}
+					>
+						<ChatRichTextProvider>
+							<MessageList
+								label={`Messages in ${m.options.label()}`}
+								platform={props.platform ?? "mobile"}
+								messages={m.items()}
+								getKey={(message) => message.key}
+								unreadAfter={(() => {
+									const rkey = m.feed()?.unreadAfter();
 
-								return rkey ? (m.data.nonceFor(rkey) ?? rkey) : undefined;
-							})()}
-							seamAfter={m.seamAfter()}
-							seamLabel={m.seamLabel()}
-							isOwnMessage={(message) => message.author === m.data.viewer.did}
-							getAuthorName={(message) => m.nameOfMessage(message)}
-							locale="en-GB"
-							hasOlder={!m.revealed() || (m.feed()?.hasOlder() ?? false)}
-							bottomInset={COMPOSER_TYPING_INSET}
-							jumpLift={COMPOSER_TYPING_INSET - 4}
-							loadingOlder={m.feed()?.loadingOlder() || !m.revealed()}
-							onLoadOlder={() => m.feed()?.loadOlder()}
-							hasNewer={m.feed()?.hasNewer() ?? false}
-							loadingNewer={m.feed()?.loadingNewer() ?? false}
-							onLoadNewer={() => m.feed()?.loadNewer()}
-							onJumpToLatest={() => m.feed()?.jumpToLatest()}
-							onJump={m.focusComposer}
-							onAtBottomChange={m.setAtBottom}
-							ref={m.setList}
-							header={props.header}
-							empty={
-								props.header ? undefined : (
-									<div class="flex flex-1 flex-col items-center justify-center gap-1 px-8 text-center">
-										<span class="text-base font-semibold">No messages yet</span>
-										<span class="text-sm text-muted-foreground">
-											{`Say hi in #${m.options.label()}.`}
-										</span>
-									</div>
-								)
-							}
-						>
-							{(entry) => (
-								<MessageItem
-									entry={entry}
-									highlight={
-										m.chat.replyingKey?.() === entry().message.key
-											? "replying"
-											: undefined
-									}
-								/>
-							)}
-						</MessageList>
-						<m.links.LinkWarningOutlet />
-						<m.forwardPicker.Sheet />
-						<m.media.Sheet />
-						<m.reactionPicker.Sheet />
-						<m.selection.Sheets />
-					</ChatRichTextProvider>
+									return rkey ? (m.data.nonceFor(rkey) ?? rkey) : undefined;
+								})()}
+								seamAfter={m.seamAfter()}
+								seamLabel={m.seamLabel()}
+								isOwnMessage={(message) => message.author === m.data.viewer.did}
+								getAuthorName={(message) => m.nameOfMessage(message)}
+								locale="en-GB"
+								hasOlder={!m.revealed() || (m.feed()?.hasOlder() ?? false)}
+								bottomInset={COMPOSER_TYPING_INSET}
+								jumpLift={COMPOSER_TYPING_INSET - 4}
+								loadingOlder={m.feed()?.loadingOlder() || !m.revealed()}
+								onLoadOlder={() => m.feed()?.loadOlder()}
+								hasNewer={m.feed()?.hasNewer() ?? false}
+								loadingNewer={m.feed()?.loadingNewer() ?? false}
+								onLoadNewer={() => m.feed()?.loadNewer()}
+								onJumpToLatest={() => m.feed()?.jumpToLatest()}
+								onJump={m.focusComposer}
+								onAtBottomChange={m.setAtBottom}
+								ref={m.setList}
+								header={props.header}
+								empty={
+									props.header ? undefined : (
+										<div class="flex flex-1 flex-col items-center justify-center gap-1 px-8 text-center">
+											<span class="text-base font-semibold">
+												No messages yet
+											</span>
+											<span class="text-sm text-muted-foreground">
+												{`Say hi in #${m.options.label()}.`}
+											</span>
+										</div>
+									)
+								}
+							>
+								{(entry) => (
+									<MessageItem
+										entry={entry}
+										highlight={
+											m.chat.replyingKey?.() === entry().message.key
+												? "replying"
+												: undefined
+										}
+									/>
+								)}
+							</MessageList>
+							<m.links.LinkWarningOutlet />
+							<m.forwardPicker.Sheet />
+							<m.media.Sheet />
+							<m.reactionPicker.Sheet />
+							<m.selection.Sheets />
+						</ChatRichTextProvider>
+					</GifAutoplayContext.Provider>
 				</GifLoopContext.Provider>
 			</MediaLinkContext.Provider>
 		</ChatContextProvider>
