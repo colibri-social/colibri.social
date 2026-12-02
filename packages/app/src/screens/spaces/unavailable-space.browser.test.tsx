@@ -48,9 +48,23 @@ const mount = async () => {
 		return views.filter((view) => !hidden.has(view.did));
 	});
 
+	const leaveCommunity = vi.fn(
+		async (_input: { community: Did }): Promise<void> => {
+			throw new TypeError("Failed to fetch");
+		},
+	);
+
+	const forgetCommunity = vi.fn(async (input: { community: Did }) => {
+		setUnavailable((list) =>
+			list.filter((entry) => entry.did !== input.community),
+		);
+	});
+
 	Object.assign(source, {
 		unavailableCommunities: unavailable,
 		listCommunities,
+		leaveCommunity,
+		forgetCommunity,
 	});
 
 	const store = createDataStore(source);
@@ -76,7 +90,13 @@ const mount = async () => {
 		await store.communities.refresh();
 	};
 
-	return { store, listCommunities, goUnreachable };
+	return {
+		store,
+		listCommunities,
+		leaveCommunity,
+		forgetCommunity,
+		goUnreachable,
+	};
 };
 
 const railButton = (name: RegExp) => {
@@ -128,6 +148,64 @@ it("keeps an unreachable Space in the rail under its last known name and explain
 	await expect
 		.poll(() => listCommunities.mock.calls.length)
 		.toBeGreaterThan(calls);
+});
+
+const leaveFromScreen = async (name: string) => {
+	await userEvent.click(railButton(new RegExp(`^${name}, can't be reached`)));
+	await userEvent.click(page.getByRole("button", { name: "Leave Space" }));
+
+	await userEvent.click(
+		page.getByRole("dialog").getByRole("button", { name: "Leave Space" }),
+	);
+};
+
+it("removes an unreachable Space from the rail when its host can't take the leave", async () => {
+	const { leaveCommunity, forgetCommunity, goUnreachable } = await mount();
+
+	await goUnreachable([{ did: NEVER_SEEN, managingApp: REMOTE_APP }]);
+	await leaveFromScreen("This Space");
+
+	await expect.poll(() => forgetCommunity.mock.calls.length).toBe(1);
+	expect(leaveCommunity).toHaveBeenCalledWith({ community: NEVER_SEEN });
+
+	await expect
+		.element(railButton(/^This Space, can't be reached/))
+		.not.toBeInTheDocument();
+});
+
+it("leaves an unreachable Space for real when the host answers", async () => {
+	const { leaveCommunity, forgetCommunity, goUnreachable } = await mount();
+
+	leaveCommunity.mockImplementation(async () => {});
+	await goUnreachable([{ did: NEVER_SEEN, managingApp: REMOTE_APP }]);
+	await leaveFromScreen("This Space");
+
+	await expect.poll(() => leaveCommunity.mock.calls.length).toBe(1);
+	expect(forgetCommunity).not.toHaveBeenCalled();
+});
+
+it("keeps an unreachable Space when the leave is refused", async () => {
+	const { leaveCommunity, forgetCommunity, goUnreachable } = await mount();
+
+	leaveCommunity.mockImplementation(async () => {
+		throw new Error("SoleOwner");
+	});
+
+	await goUnreachable([{ did: NEVER_SEEN, managingApp: REMOTE_APP }]);
+	await leaveFromScreen("This Space");
+
+	await expect
+		.element(
+			page.getByText("You're the owner of this Space, so you can't leave it."),
+		)
+		.toBeVisible();
+
+	expect(forgetCommunity).not.toHaveBeenCalled();
+	await userEvent.keyboard("{Escape}");
+
+	await expect
+		.element(railButton(/^This Space, can't be reached/))
+		.toBeVisible();
 });
 
 it("calls a Space it has never loaded This Space", async () => {

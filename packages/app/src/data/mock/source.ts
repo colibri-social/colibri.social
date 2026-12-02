@@ -757,6 +757,7 @@ export const createMockSource = (
 					community: space.view,
 				});
 			}),
+		forgetCommunity: () => withLatency(() => {}),
 		transferOwnership: (input) =>
 			withLatency(() => {
 				const space = spaceOf(input.community);

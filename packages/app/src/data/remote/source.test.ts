@@ -2460,6 +2460,37 @@ describe("createRemoteSource", () => {
 		]);
 	});
 
+	it("keeps a forgotten unreachable Space hidden until the listing drops it", async () => {
+		const asleep = {
+			did: "did:plc:asleep" as const,
+			managingApp: "did:web:asleep.test",
+		};
+
+		let unavailable = [asleep];
+
+		const { source } = await setup((fake) =>
+			fake.on(colibri.actor.listCommunities.main.nsid, () =>
+				json({ communities: [], unavailable }),
+			),
+		);
+
+		await source.listCommunities();
+		expect(source.unavailableCommunities()).toEqual([asleep]);
+
+		await source.forgetCommunity({ community: asleep.did });
+		expect(source.unavailableCommunities()).toEqual([]);
+
+		await source.listCommunities();
+		expect(source.unavailableCommunities()).toEqual([]);
+
+		unavailable = [];
+		await source.listCommunities();
+
+		unavailable = [asleep];
+		await source.listCommunities();
+		expect(source.unavailableCommunities()).toEqual([asleep]);
+	});
+
 	it("watches a channel separately from telling the server what is in view", async () => {
 		const { live, source } = await setup();
 

@@ -963,6 +963,13 @@ export const spaces = defineContract({
 						name={space().name ?? "This Space"}
 						host={space().host}
 						onRetry={m.data.retryUnavailable}
+						onLeave={() =>
+							m.leaveSpace.open({
+								did: space().did,
+								name: space().name ?? "This Space",
+								unreachable: true,
+							})
+						}
 					/>
 				)}
 			</Show>

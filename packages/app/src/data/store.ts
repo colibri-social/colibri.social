@@ -127,6 +127,12 @@ const SPACE_SETUP_POLL_MS = 2_000;
 const SPACE_SETUP_GIVE_UP_MS = 120_000;
 export const BOOT_CAP_MS = 4_000;
 
+const UNREACHABLE_HOST_CODES = new Set<string>([
+	"UpstreamFailure",
+	"Timeout",
+	"NetworkFailed",
+]);
+
 type Invalidation = { layout: boolean; roles: boolean; community: boolean };
 
 const sameRoleSet = (
@@ -2727,6 +2733,20 @@ export const createDataStore = (
 			},
 			leave: async (community: Did) => {
 				await source.leaveCommunity({ community });
+				dropCommunity(community);
+			},
+			leaveUnreachable: async (community: Did) => {
+				try {
+					await source.leaveCommunity({ community });
+				} catch (error) {
+					const { code } = classifyThrown(error);
+
+					if (!UNREACHABLE_HOST_CODES.has(code)) throw error;
+
+					log.info("leaving an unreachable Space locally", { code });
+					await source.forgetCommunity({ community });
+				}
+
 				dropCommunity(community);
 			},
 			transferOwnership: async (community: Did, subject: Did) => {

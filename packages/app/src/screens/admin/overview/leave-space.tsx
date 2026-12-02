@@ -1,9 +1,15 @@
 import { ConfirmDialog, toast } from "@colibri-social/ui";
 import { createSignal, Show } from "solid-js";
 import { useData } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
+import type { Did } from "../../../data/types";
 import { useStack } from "../../../shell/stack";
 import { moveOffSpace } from "../space-admin";
+
+type LeaveTarget = {
+	did: Did;
+	name: string;
+	unreachable?: boolean;
+};
 
 const LEAVE_SPACE_COPY = {
 	title: (name: string) => `Leave ${name}?`,
@@ -17,7 +23,7 @@ const LEAVE_SPACE_COPY = {
 export const createLeaveSpace = () => {
 	const data = useData();
 	const stack = useStack();
-	const [target, setTarget] = createSignal<CommunityView>();
+	const [target, setTarget] = createSignal<LeaveTarget>();
 	const [open, setOpen] = createSignal(false);
 
 	const leave = async () => {
@@ -26,7 +32,9 @@ export const createLeaveSpace = () => {
 		if (!community) return;
 
 		try {
-			await data.community.leave(community.did);
+			await (community.unreachable
+				? data.community.leaveUnreachable(community.did)
+				: data.community.leave(community.did));
 		} catch (error) {
 			toast.error(
 				error instanceof Error && error.message === "SoleOwner"
@@ -60,7 +68,7 @@ export const createLeaveSpace = () => {
 	};
 
 	return {
-		open: (community: CommunityView) => {
+		open: (community: LeaveTarget) => {
 			setTarget(community);
 			setOpen(true);
 		},

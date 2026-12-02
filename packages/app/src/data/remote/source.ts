@@ -279,6 +279,18 @@ export const createRemoteSource = async (
 		readonly UnavailableCommunity[]
 	>([]);
 
+	const forgotten = new Set<Did>();
+
+	const stillListed = (listed: readonly UnavailableCommunity[] = []) => {
+		const dids = new Set(listed.map((entry) => entry.did));
+
+		for (const did of forgotten) {
+			if (!dids.has(did)) forgotten.delete(did);
+		}
+
+		return listed.filter((entry) => !forgotten.has(entry.did));
+	};
+
 	const federation = createFederation({
 		transport,
 		records,
@@ -515,15 +527,16 @@ export const createRemoteSource = async (
 		listCommunities: async () => {
 			const since = federation.mark();
 			const listed = await transport.query(colibri.actor.listCommunities.main);
+			const unreachable = stillListed(listed.unavailable);
 
 			const communities = federation.reconcile(
 				listed.communities as CommunityView[],
-				listed.unavailable,
+				unreachable,
 				since,
 			);
 
-			setUnavailable(listed.unavailable ?? []);
-			options.live.assign?.(liveRoutes(communities, listed.unavailable));
+			setUnavailable(unreachable);
+			options.live.assign?.(liveRoutes(communities, unreachable));
 			watchCommunities(communities);
 
 			return communities;
@@ -627,6 +640,15 @@ export const createRemoteSource = async (
 		},
 		leaveCommunity: async (input) => {
 			await transport.procedure(colibri.community.leave.main, { body: input });
+			await federation.forget(input.community);
+		},
+		forgetCommunity: async (input) => {
+			forgotten.add(input.community);
+
+			setUnavailable((list) =>
+				list.filter((entry) => entry.did !== input.community),
+			);
+
 			await federation.forget(input.community);
 		},
 		accountHost,

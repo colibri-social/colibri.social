@@ -500,6 +500,7 @@ export type DataSource = AccessSource &
 		}) => Promise<CommunityView>;
 		deleteCommunity: (input: { community: Did }) => Promise<void>;
 		leaveCommunity: (input: { community: Did }) => Promise<void>;
+		forgetCommunity: (input: { community: Did }) => Promise<void>;
 		accountHost: () => Promise<string | undefined>;
 		accountIssuer: () => Promise<string | undefined>;
 		getDeletionStatus: () => Promise<DeletionStatus>;

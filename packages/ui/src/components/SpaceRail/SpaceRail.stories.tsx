@@ -337,6 +337,12 @@ const UnreachableRail = (props: {
 }) => {
 	const [active, setActive] = createSignal(props.initial ?? "flock");
 	const [reachable, setReachable] = createSignal(false);
+	const [left, setLeft] = createSignal(false);
+
+	const leave = () => {
+		setLeft(true);
+		setActive("flock");
+	};
 
 	const retry = () => {
 		return new Promise<void>((resolve) =>
@@ -356,14 +362,16 @@ const UnreachableRail = (props: {
 					active={active() === "flock"}
 					onSelect={() => setActive("flock")}
 				/>
-				<SpaceRailItem
-					name="Night Market"
-					iconSrc={storyImages.amberIcon()}
-					unavailable={!reachable()}
-					mentions={2}
-					active={active() === "market"}
-					onSelect={() => setActive("market")}
-				/>
+				<Show when={!left()}>
+					<SpaceRailItem
+						name="Night Market"
+						iconSrc={storyImages.amberIcon()}
+						unavailable={!reachable()}
+						mentions={2}
+						active={active() === "market"}
+						onSelect={() => setActive("market")}
+					/>
+				</Show>
 			</SpaceRail>
 			<div
 				data-rail-panel=""
@@ -386,6 +394,7 @@ const UnreachableRail = (props: {
 						name="Night Market"
 						host="market.example.org"
 						onRetry={retry}
+						onLeave={leave}
 					/>
 				</Show>
 			</div>
@@ -466,6 +475,14 @@ const expectUnreachableScreen = async (canvasElement: HTMLElement) => {
 	await expectNoLayoutIssues(
 		canvasElement.querySelector("[data-rail-panel]") as HTMLElement,
 	);
+
+	await userEvent.click(canvas.getByRole("button", { name: "Leave Space" }));
+
+	await expect(
+		canvas.queryByRole("button", { name: /^Night Market/ }),
+	).toBeNull();
+
+	await expect(canvas.getByText(/channels for Colibri Social/)).toBeVisible();
 };
 
 export const UnreachableSpaceScreen: Story = {
