@@ -4,7 +4,6 @@ import NavLink from "./NavLink.astro";
 import type { LinkData } from "./shared";
 
 const links: Array<LinkData> = [
-	{ text: "Download", href: "/download" },
 	{ text: "About", href: "/about" },
 	{ text: "Blog", href: "/blog" },
 	{ text: "Docs", href: "/docs" },
@@ -30,7 +29,7 @@ const links: Array<LinkData> = [
 	</div>
 
 	<div class="site-nav-end">
-		<a class="site-btn site-btn-primary" href="/app">Open the app</a>
+		<a class="site-btn site-btn-primary" href="/download">Download</a>
 		<button
 			id="menu-toggle"
 			class="site-nav-toggle"
@@ -62,8 +61,8 @@ const links: Array<LinkData> = [
 				</a>
 			))
 		}
-		<a class="site-btn site-btn-primary site-nav-menu-app" href="/app">
-			Open the app
+		<a class="site-btn site-btn-primary site-nav-menu-app" href="/download">
+			Download
 		</a>
 	</div>
 </nav>
