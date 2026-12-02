@@ -62,6 +62,7 @@ const CHANNEL_DESCRIPTION_MAX = 256;
 const TEXT_TYPE = "social.colibri.beta.channel.text";
 const VOICE_TYPE = "social.colibri.beta.channel.voice";
 const NO_CATEGORY = "";
+const UNCATEGORIZED_OPTION = "/none";
 
 type ChannelKind = "text" | "voice";
 
@@ -264,8 +265,9 @@ export const adminChannel = defineContract({
 				patch.description = description();
 			}
 
-			if (category() && category() !== (view.category ?? NO_CATEGORY)) {
-				patch.category = category();
+			if (category() !== (view.category ?? NO_CATEGORY)) {
+				if (category() === NO_CATEGORY) patch.removeCategory = true;
+				else patch.category = category();
 			}
 
 			if (linkPreviews() !== linkPreviewChoiceOf(view)) {
@@ -741,13 +743,19 @@ export const adminChannel = defineContract({
 						<Select
 							platform="desktop"
 							label="Category"
-							options={m.categories().map((entry) => ({
-								value: entry.rkey,
-								label: entry.name,
-							}))}
-							value={m.category() || undefined}
-							placeholder="No category"
-							onChange={m.setCategory}
+							options={[
+								{ value: UNCATEGORIZED_OPTION, label: "No category" },
+								...m.categories().map((entry) => ({
+									value: entry.rkey,
+									label: entry.name,
+								})),
+							]}
+							value={m.category() || UNCATEGORIZED_OPTION}
+							onChange={(value) =>
+								m.setCategory(
+									value === UNCATEGORIZED_OPTION ? NO_CATEGORY : value,
+								)
+							}
 							disabled={m.saving() || !m.canEdit()}
 						/>
 					</Show>
@@ -849,6 +857,7 @@ export const adminChannel = defineContract({
 								m.setCategoryOpen(false);
 							}}
 						>
+							<RadioRow value={NO_CATEGORY} title="No category" />
 							<For each={m.categories()}>
 								{(entry) => <RadioRow value={entry.rkey} title={entry.name} />}
 							</For>
