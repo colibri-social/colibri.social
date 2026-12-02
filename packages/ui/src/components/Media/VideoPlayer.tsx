@@ -527,7 +527,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 					data-video-badge=""
 					class="pointer-events-none absolute inset-0 flex items-center justify-center"
 				>
-					<span class="flex size-12 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm [&>svg]:size-6">
+					<span class="flex size-12 items-center justify-center rounded-full bg-black/65 text-white [&>svg]:size-6">
 						<PlayIcon />
 					</span>
 				</span>
@@ -537,7 +537,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 					data-video-buffering=""
 					class="pointer-events-none absolute inset-0 flex items-center justify-center"
 				>
-					<span class="flex size-12 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm">
+					<span class="flex size-12 items-center justify-center rounded-full bg-black/65">
 						<Spinner size={24} label="Loading video" />
 					</span>
 				</span>

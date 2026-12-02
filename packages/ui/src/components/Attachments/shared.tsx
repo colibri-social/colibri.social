@@ -97,7 +97,7 @@ export const SpoilerFrame = (props: SpoilerFrameProps) => {
 					<span class="sr-only">{props.label}</span>
 					<span
 						aria-hidden="true"
-						class="flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-sm [&>svg]:size-4"
+						class="flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-sm font-semibold text-white [&>svg]:size-4"
 					>
 						<EyeIcon />
 						Spoiler

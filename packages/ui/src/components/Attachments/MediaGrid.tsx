@@ -121,7 +121,7 @@ const MediaPill = (props: { children: JSX.Element; class?: string }) => {
 		<span
 			aria-hidden="true"
 			class={cx(
-				"pointer-events-none absolute rounded-badge bg-black/60 px-1.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm",
+				"pointer-events-none absolute rounded-badge bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white",
 				props.class,
 			)}
 		>
@@ -369,7 +369,7 @@ const LoopingVideo = (props: {
 };
 
 const tileActionClass =
-	"flex size-7 items-center justify-center rounded-control-sm bg-black/60 text-white outline-none backdrop-blur-sm hover:bg-black/75 focus-visible:opacity-100 focus-ring [&>svg]:size-4";
+	"flex size-7 items-center justify-center rounded-control-sm bg-black/70 text-white outline-none hover:bg-black/80 focus-visible:opacity-100 focus-ring [&>svg]:size-4";
 
 const downloadButtonClass = cx(
 	tileActionClass,
@@ -781,7 +781,7 @@ export const MediaTile = (props: MediaTileProps) => {
 							aria-hidden="true"
 							class="pointer-events-none absolute inset-0 flex items-center justify-center"
 						>
-							<span class="flex size-12 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm [&>svg]:size-6">
+							<span class="flex size-12 items-center justify-center rounded-full bg-black/65 text-white [&>svg]:size-6">
 								<PlayIcon />
 							</span>
 						</span>
@@ -801,7 +801,7 @@ export const MediaTile = (props: MediaTileProps) => {
 							aria-hidden="true"
 							class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25"
 						>
-							<span class="flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-sm [&>svg]:size-4">
+							<span class="flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-sm font-semibold text-white [&>svg]:size-4">
 								<EyeIcon />
 								Spoiler
 							</span>

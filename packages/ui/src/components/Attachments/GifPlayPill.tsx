@@ -25,7 +25,7 @@ export const GifPlayPill = (props: GifPlayPillProps) => {
 			aria-label={label()}
 			onClick={() => props.onToggle()}
 			class={cx(
-				"absolute bottom-1.5 left-1.5 flex h-7 cursor-pointer items-center gap-1 rounded-control-sm border-0 bg-black/60 px-2 text-xs font-semibold text-white backdrop-blur-sm outline-none select-none hover:bg-black/75 focus-ring [&>svg]:size-3.5",
+				"absolute bottom-1.5 left-1.5 flex h-7 cursor-pointer items-center gap-1 rounded-control-sm border-0 bg-black/70 px-2 text-xs font-semibold text-white outline-none select-none hover:bg-black/80 focus-ring [&>svg]:size-3.5",
 				props.class,
 			)}
 		>
