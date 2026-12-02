@@ -492,7 +492,16 @@ export const spaces = defineContract({
 			);
 		};
 
-		const [reorderMode, setReorderMode] = createSignal(false);
+		const [reorderingSpace, setReorderingSpace] = createSignal<Did>();
+		const reorderMode = () => {
+			const did = reorderingSpace();
+
+			return did !== undefined && did === community()?.did;
+		};
+
+		createEffect(() => {
+			if (reorderingSpace() !== railSpace()) setReorderingSpace(undefined);
+		});
 
 		const persistReorder = async (did: Did, change: ChannelReorder) => {
 			if (change.type === "category") {
@@ -821,7 +830,7 @@ export const spaces = defineContract({
 				onReorderChannels: allowed("channel.update", () => {
 					if (community()?.did !== target.did) selectSpace(target);
 
-					setReorderMode(true);
+					setReorderingSpace(target.did);
 				}),
 				onInvite: allowed("invitation.create", () => {
 					void whenOverlaysClosed().then(() => inviteDrawer.show(target));
@@ -902,7 +911,8 @@ export const spaces = defineContract({
 			showThreads,
 			markChannelRead,
 			duplicateChannel,
-			setReorderMode,
+			setReorderMode: (enabled: boolean) =>
+				setReorderingSpace(enabled ? community()?.did : undefined),
 			saveReorder,
 			communities,
 			community,
