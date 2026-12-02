@@ -235,6 +235,23 @@ const renderWindowsInto = (icons: string, tile: string): void => {
 	write(`${icons}/StoreLogo.png`, png(tile, WINDOWS_STORE_LOGO));
 };
 
+const LINUX_ICONS: Array<[string, number]> = [
+	["32x32.png", 32],
+	["64x64.png", 64],
+	["128x128.png", 128],
+	["128x128@2x.png", 256],
+];
+
+const renderLinux = (): void => {
+	const tile = compose({ source: "background-rounded" });
+
+	for (const shell of NATIVE_SHELLS) {
+		for (const [name, size] of LINUX_ICONS) {
+			write(`${shell}/src-tauri/icons/${name}`, png(tile, size));
+		}
+	}
+};
+
 const renderAndroid = (): void => {
 	for (const shell of NATIVE_SHELLS) renderAndroidInto(shell);
 };
@@ -302,14 +319,16 @@ const renderAndroidInto = (shell: string): void => {
 const mode = process.argv[2] ?? "web";
 if (mode === "android") renderAndroid();
 else if (mode === "windows") renderWindows();
+else if (mode === "linux") renderLinux();
 else if (mode === "web") renderWeb();
 else if (mode === "all") {
 	renderWeb();
 	renderAndroid();
 	renderWindows();
+	renderLinux();
 } else {
 	console.error(
-		`unknown mode "${mode}", expected web, android, windows or all`,
+		`unknown mode "${mode}", expected web, android, windows, linux or all`,
 	);
 	process.exit(1);
 }
