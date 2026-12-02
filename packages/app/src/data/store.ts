@@ -315,6 +315,18 @@ type FeedGap = {
 	cursor?: string;
 };
 
+const newerCursor = (...cursors: (string | undefined)[]) => {
+	let newest: string | undefined;
+
+	for (const cursor of cursors) {
+		if (cursor !== undefined && (newest === undefined || cursor > newest)) {
+			newest = cursor;
+		}
+	}
+
+	return newest;
+};
+
 const byRkey = (left: MessageView, right: MessageView) => {
 	return left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
 };
@@ -1016,6 +1028,7 @@ export const createDataStore = (
 				refreshIfStale: () => Promise<void>;
 				catchUp: () => Promise<void>;
 				evict: () => void;
+				adoptReadCursor: (cursor: string) => void;
 			}
 		>();
 
@@ -1330,6 +1343,10 @@ export const createDataStore = (
 
 					for (const status of statuses) {
 						const slug = skeyOf(status.channel);
+
+						if (status.cursor) {
+							feedControls.get(status.channel)?.adoptReadCursor(status.cursor);
+						}
 
 						readStates.set(readKey(community, slug), {
 							...(status.cursor ? { cursor: status.cursor } : {}),
@@ -1963,8 +1980,17 @@ export const createDataStore = (
 
 						if (last === undefined) staleChannels = true;
 						else if (cursor >= last) {
-							setUnread(community, slug, { ...state, hasUnread: false });
+							setUnread(community, slug, {
+								...state,
+								hasUnread: false,
+								mentions: 0,
+							});
 						}
+					}
+
+					if (latest) {
+						notifications.adoptRead(latest, cursor);
+						feedControls.get(latest)?.adoptReadCursor(cursor);
 					}
 
 					for (const load of threadLoads.values()) {
@@ -2963,7 +2989,13 @@ export const createDataStore = (
 					predecessor = undefined;
 					setMessageList(window.messages);
 					setCursor(window.cursor);
-					readThrough = window.readCursor ?? readThrough;
+
+					readThrough = newerCursor(
+						window.readCursor,
+						knownReadState(ref)?.cursor,
+						readThrough,
+					);
+
 					setReady(true);
 				});
 			};
@@ -3033,8 +3065,11 @@ export const createDataStore = (
 					setCursor(overlaps || held ? window?.cursor : tail.cursor);
 					setUnreadAfter(undefined);
 
-					readThrough =
-						knownReadState(ref)?.cursor ?? window?.readCursor ?? readThrough;
+					readThrough = newerCursor(
+						knownReadState(ref)?.cursor,
+						window?.readCursor,
+						readThrough,
+					);
 
 					setReady(true);
 				});
@@ -3854,6 +3889,25 @@ export const createDataStore = (
 				setTypingSet((list) => list.filter((entry) => entry !== did));
 			};
 
+			const unreadFrom = (through: string) => {
+				const list = messages();
+
+				const first = list.findIndex(
+					(message) =>
+						message.rkey > through && message.author.did !== viewer.did,
+				);
+
+				if (first < 0) return undefined;
+
+				const before =
+					list[first - 1]?.rkey ??
+					(predecessor && through >= predecessor && untrack(cursor)
+						? through
+						: undefined);
+
+				return { before, first: list[first]?.rkey };
+			};
+
 			const data: ChannelData = {
 				channel: ref,
 				messages: shownMessages,
@@ -3877,7 +3931,7 @@ export const createDataStore = (
 					if (!ready()) return undefined;
 
 					const state = unread[community]?.[skeyOf(ref)];
-					const through = readThrough;
+					const through = newerCursor(readThrough, knownReadState(ref)?.cursor);
 
 					if (!state?.hasUnread || !through) {
 						if (fresh) setUnreadAfter(undefined);
@@ -3885,28 +3939,17 @@ export const createDataStore = (
 						return undefined;
 					}
 
-					const list = messages();
+					const found = unreadFrom(through);
 
-					const first = list.findIndex(
-						(message) =>
-							message.rkey > through && message.author.did !== viewer.did,
-					);
-
-					if (first < 0) {
+					if (!found) {
 						if (fresh) setUnreadAfter(undefined);
 
 						return undefined;
 					}
 
-					const before =
-						list[first - 1]?.rkey ??
-						(predecessor && through >= predecessor && untrack(cursor)
-							? through
-							: undefined);
+					setUnreadAfter(found.before);
 
-					setUnreadAfter(before);
-
-					return list[first]?.rkey;
+					return found.first;
 				},
 				threads,
 				detach: (rkeys) => {
@@ -4362,6 +4405,19 @@ export const createDataStore = (
 			};
 
 			feedControls.set(ref, {
+				adoptReadCursor: (next) => {
+					if (readThrough !== undefined && readThrough >= next) return;
+
+					readThrough = next;
+
+					if (untrack(viewing) === ref) return;
+
+					const marker = untrack(unreadAfter);
+
+					if (marker === undefined || marker >= next) return;
+
+					setUnreadAfter(untrack(() => unreadFrom(next))?.before);
+				},
 				ensureOpen: start,
 				refresh,
 				refreshIfStale: () => {

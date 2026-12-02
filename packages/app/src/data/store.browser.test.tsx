@@ -4,6 +4,7 @@ import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { sidebarThreadsFor } from "../screens/spaces/sidebar-threads";
 import { channelSlug, isVoiceChannel, skeyOf } from "./ids";
+import type { MessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
 import { createOutboxQueue } from "./outbox/queue";
 import type { OutboxOp } from "./outbox/types";
@@ -511,6 +512,51 @@ describe("leaving a thread", () => {
 });
 
 describe("unread marker", () => {
+	it("places the divider at the server read position over an older cached one", async () => {
+		const { channel, source, hq } = await setup();
+		const expected = channel.unreadAfter();
+		const messages = channel.messages().slice();
+		const oldest = messages[0];
+
+		if (!expected || !oldest) throw new Error("fixtures missing");
+
+		const cached = {
+			space: channel.channel,
+			messages,
+			hasMore: false,
+			readCursor: oldest.rkey,
+			ts: Date.now(),
+		};
+
+		const cache: MessageCache = {
+			recall: (space) => (space === channel.channel ? cached : undefined),
+			read: async (space) => {
+				return space === channel.channel ? cached : undefined;
+			},
+			offer: () => {},
+			forget: () => {},
+			forgetCommunity: () => {},
+			flush: async () => {},
+			clear: async () => {},
+		};
+
+		const store = createDataStore(source, { cache });
+
+		await until(() => !!store.communities.value());
+
+		const space = store.space(hq);
+
+		await until(() => !!space.channels.value());
+		await until(() => space.unread("general").hasUnread);
+
+		const reopened = store.channel(channel.channel);
+
+		await until(() => reopened.ready());
+		reopened.enter(true);
+		expect(reopened.unreadAfter()).toBe(expected);
+		store.dispose();
+	});
+
 	it("keeps the marker when reading by viewing", async () => {
 		const { channel } = await setup();
 
@@ -1670,6 +1716,122 @@ describe("read state", () => {
 		});
 
 		expect(space.unread("general").hasUnread).toBe(false);
+		store.dispose();
+	});
+
+	it("clears pings in a channel another device read up to its newest message", async () => {
+		const { store, space, emit } = await setupWithEvents();
+
+		await until(() => store.notifications.status() === "ready");
+
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready());
+
+		const message = feed
+			.messages()
+			.find((entry) => entry.author.did !== store.viewer.did);
+
+		const last = feed.messages().at(-1);
+
+		if (!message || !last) throw new Error("fixtures missing");
+
+		const fresh = `${last.rkey}z`;
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: general.space,
+			message: {
+				...last,
+				rkey: fresh,
+				uri: `${last.uri}z`,
+				author: message.author,
+			},
+		});
+
+		emit({
+			$type: "notificationEvent",
+			notification: {
+				id: "read-elsewhere-mention",
+				kind: "mention",
+				author: message.author,
+				channel: general.space,
+				community: space.community.did,
+				message,
+				indexedAt: new Date().toISOString(),
+			} as never,
+		});
+
+		expect(space.unread("general").mentions).toBeGreaterThan(0);
+
+		emit({
+			$type: "readCursorEvent",
+			community: space.community.did,
+			cursors: [{ channel: "general", cursor: fresh }],
+		});
+
+		expect(
+			store.notifications
+				.items()
+				.find((entry) => entry.id === "read-elsewhere-mention")?.seenAt,
+		).toBeTruthy();
+
+		expect(space.unread("general")).toEqual({ hasUnread: false, mentions: 0 });
+		store.dispose();
+	});
+
+	it("moves the unread divider forward when another device reads further", async () => {
+		const { store, space, emit } = await setupWithEvents();
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready());
+
+		const marker = feed.unreadAfter();
+
+		if (!marker) throw new Error("no unread divider");
+
+		const others = feed
+			.messages()
+			.filter(
+				(entry) => entry.rkey > marker && entry.author.did !== store.viewer.did,
+			);
+
+		const first = others[0];
+		const last = feed.messages().at(-1);
+
+		if (!first || others.length < 2 || !last) {
+			throw new Error("fixtures missing");
+		}
+
+		const readTo = (cursor: string) => {
+			emit({
+				$type: "readCursorEvent",
+				community: space.community.did,
+				cursors: [{ channel: "general", cursor }],
+			});
+		};
+
+		readTo(first.rkey);
+
+		const moved = feed.unreadAfter();
+
+		expect(moved).toBeDefined();
+		expect((moved ?? "") >= first.rkey).toBe(true);
+
+		readTo(marker);
+		expect(feed.unreadAfter()).toBe(moved);
+
+		readTo(last.rkey);
+		expect(feed.unreadAfter()).toBeUndefined();
 		store.dispose();
 	});
 

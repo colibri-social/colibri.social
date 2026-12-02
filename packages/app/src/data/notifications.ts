@@ -122,6 +122,26 @@ export const createNotificationStore = (
 		);
 	};
 
+	const adoptRead = (channel: SpaceRef, through: string) => {
+		const targets = all().filter(
+			(entry) =>
+				isUnread(entry) &&
+				entry.channel === channel &&
+				!entry.thread &&
+				!!entry.message &&
+				entry.message.rkey <= through,
+		);
+
+		if (targets.length === 0) return;
+
+		patch(
+			new Set(targets.map((entry) => entry.id)),
+			new Date().toISOString() as Datetime,
+		);
+
+		onSeenChange?.(targets, true);
+	};
+
 	const forget = (ids: readonly string[]) => {
 		for (const id of ids) forgotten.add(id);
 
@@ -286,6 +306,7 @@ export const createNotificationStore = (
 		refresh: () => load(status() === "ready"),
 		markRead,
 		markAllRead,
+		adoptRead,
 		clear,
 		dropMessage,
 		forget,

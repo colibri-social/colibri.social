@@ -4,6 +4,7 @@ import {
 	type ChannelCursor,
 	createReadCursorWriter,
 	READ_CURSOR_DEBOUNCE_MS,
+	READ_CURSOR_RETRY_BASE_MS,
 } from "./read-cursors";
 
 const fakeClock = () => {
@@ -153,6 +154,49 @@ describe("read cursor writer", () => {
 		});
 
 		writer.record("did:plc:space", "general", "3bbb");
+		await writer.flush();
+		expect(pushes).toEqual([[{ channel: "general", cursor: "3bbb" }]]);
+	});
+
+	it("pushes to the AppView while the account record is still being written", async () => {
+		const pushes: ChannelCursor[][] = [];
+
+		const writer = createReadCursorWriter({
+			hydrate: async () => [],
+			persist: () => new Promise<void>(() => {}),
+			push: async (_community, cursors) => {
+				pushes.push(cursors);
+			},
+		});
+
+		writer.record("did:plc:space", "general", "3bbb");
+		await writer.flush();
+		expect(pushes).toEqual([[{ channel: "general", cursor: "3bbb" }]]);
+	});
+
+	it("retries a push that failed", async () => {
+		const pushes: ChannelCursor[][] = [];
+		const { clock, advance } = fakeClock();
+		let failing = true;
+
+		const writer = createReadCursorWriter(
+			{
+				hydrate: async () => [],
+				persist: async () => {},
+				push: async (_community, cursors) => {
+					if (failing) throw new Error("NetworkFailed");
+
+					pushes.push(cursors);
+				},
+			},
+			{ clock },
+		);
+
+		writer.record("did:plc:space", "general", "3bbb");
+		await writer.flush();
+		expect(pushes).toEqual([]);
+		failing = false;
+		advance(READ_CURSOR_RETRY_BASE_MS);
 		await writer.flush();
 		expect(pushes).toEqual([[{ channel: "general", cursor: "3bbb" }]]);
 	});

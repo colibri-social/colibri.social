@@ -145,6 +145,54 @@ describe("notification store", () => {
 		expect(present()).toEqual([]);
 	});
 
+	it("marks a channel's pings up to a read position from another device as seen", async () => {
+		setLatency(0);
+
+		const source = createMockSource({ live: false });
+		const reported: string[] = [];
+
+		const store = createNotificationStore(source, (views, seen) => {
+			if (seen) reported.push(...views.map((view) => view.id));
+		});
+
+		await until(() => store.status() === "ready");
+
+		const target = store
+			.items()
+			.find((entry) => !entry.seenAt && !entry.thread && entry.message);
+
+		if (!target?.message) throw new Error("no unread channel notification");
+
+		let calls = 0;
+
+		source.updateSeenForMessage = async () => {
+			calls += 1;
+		};
+
+		const unseenIn = (channel: string) => {
+			return store
+				.items()
+				.filter(
+					(entry) =>
+						entry.channel === channel && !entry.thread && !entry.seenAt,
+				);
+		};
+
+		const later = unseenIn(target.channel).filter(
+			(entry) => (entry.message?.rkey ?? "") > (target.message?.rkey ?? ""),
+		);
+
+		store.adoptRead(target.channel, target.message.rkey);
+
+		expect(
+			store.items().find((entry) => entry.id === target.id)?.seenAt,
+		).toBeTruthy();
+
+		expect(reported).toContain(target.id);
+		expect(unseenIn(target.channel)).toEqual(later);
+		expect(calls).toBe(0);
+	});
+
 	it("persists mark all read in the source", async () => {
 		const { source, store } = await setup();
 

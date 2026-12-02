@@ -1282,6 +1282,10 @@ describe("createRemoteSource", () => {
 		await source.markRead(CHANNEL);
 		await source.flushReadCursors();
 
+		await vi.waitFor(() => {
+			expect(fake.callsTo("com.atproto.space.putRecord")).toHaveLength(2);
+		});
+
 		const created = only(fake.callsTo("com.atproto.space.createSpace"));
 
 		expect(created.body).toMatchObject({
@@ -1325,6 +1329,10 @@ describe("createRemoteSource", () => {
 
 		await Promise.all([source.markRead(CHANNEL), source.markRead(elsewhere)]);
 		await source.flushReadCursors();
+
+		await vi.waitFor(() => {
+			expect(fake.callsTo("com.atproto.space.putRecord")).toHaveLength(4);
+		});
 
 		expect(fake.callsTo("com.atproto.space.createSpace")).toHaveLength(1);
 

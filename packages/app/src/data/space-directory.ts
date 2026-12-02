@@ -1,3 +1,4 @@
+import { createLogger, statusOf } from "@colibri-social/lib";
 import { batch, createRoot, createSignal, untrack } from "solid-js";
 import { HostSignInError, waitForHostAuthorization } from "./hosting";
 import type { CreateCommunityInput, DataSource } from "./source";
@@ -34,6 +35,10 @@ export type CreateSpaceResult = {
 	community: CommunityView;
 	imagesFailed: boolean;
 };
+
+const log = createLogger("space-directory");
+
+export const CREATE_RECOVERY_WAIT_MS = 120_000;
 
 export const IMAGES_NOT_SAVED =
 	"Your picture and banner weren't saved. You can set them in Manage Space.";
@@ -115,6 +120,53 @@ export type BridgeData = {
 		},
 	) => Promise<BridgeRegistrationView>;
 	disconnect: (registration: string) => Promise<void>;
+};
+
+const mayStillFinish = (error: unknown) => {
+	const status = statusOf(error);
+
+	return status === undefined || status >= 500;
+};
+
+const followProgress = (source: DataSource) => {
+	let community: Did | undefined;
+	let done = false;
+	const waiters = new Set<() => void>();
+
+	const stop = source.subscribe((event) => {
+		if (event.$type !== "communityProgressEvent" || !event.community) return;
+		if (community && event.community !== community) return;
+
+		community = event.community;
+		done = event.step === "done";
+
+		if (done) for (const wake of waiters) wake();
+	});
+
+	const finished = (waitMs: number) => {
+		return new Promise<Did | undefined>((resolve) => {
+			if (done) {
+				resolve(community);
+
+				return;
+			}
+
+			const timer = setTimeout(() => {
+				waiters.delete(wake);
+				resolve(undefined);
+			}, waitMs);
+
+			const wake = () => {
+				clearTimeout(timer);
+				waiters.delete(wake);
+				resolve(community);
+			};
+
+			waiters.add(wake);
+		});
+	};
+
+	return { finished, stop };
 };
 
 export const createSpaceDirectory = (
@@ -204,6 +256,28 @@ export const createSpaceDirectory = (
 			return source.getCommunity(outcome.community);
 		};
 
+		const createOnColibri = async (
+			input: CreateCommunityInput,
+		): Promise<CommunityView> => {
+			const progress = followProgress(source);
+
+			try {
+				return await source.createCommunity(input);
+			} catch (error) {
+				if (!mayStillFinish(error)) throw error;
+
+				const community = await progress.finished(CREATE_RECOVERY_WAIT_MS);
+
+				if (!community) throw error;
+
+				log.info("create finished after the request failed");
+
+				return await source.getCommunity(community);
+			} finally {
+				progress.stop();
+			}
+		};
+
 		const watchCreated = async (community: CommunityView) => {
 			remember(community);
 			await communities.refresh();
@@ -222,7 +296,7 @@ export const createSpaceDirectory = (
 
 			let community = host
 				? await adopt(input, host)
-				: await source.createCommunity(input);
+				: await createOnColibri(input);
 
 			await watchCreated(community);
 
