@@ -9,6 +9,7 @@ import {
 	For,
 	type JSX,
 	on,
+	onCleanup,
 	type ParentProps,
 	Show,
 	splitProps,
@@ -27,6 +28,7 @@ import {
 	isInsideNestedLayer,
 	isInsideWindowChrome,
 	NestedLayerContext,
+	useParentLayers,
 } from "../../utils/nested-layers";
 import { createSlot } from "../../utils/slot";
 import { Button, type ButtonProps } from "../Button/Button";
@@ -90,6 +92,30 @@ export const Modal = (props: ModalProps) => {
 			if (isOpen && !props.keepKeyboard) dismissKeyboard();
 		}),
 	);
+
+	const parentLayers = useParentLayers();
+	let releaseLayer: (() => void) | undefined;
+
+	createRenderEffect(
+		on(open, (isOpen) => {
+			if (!parentLayers) return;
+
+			if (isOpen && !releaseLayer) {
+				releaseLayer = parentLayers.register();
+
+				return;
+			}
+
+			if (!isOpen && releaseLayer) {
+				const release = releaseLayer;
+
+				releaseLayer = undefined;
+				requestAnimationFrame(() => release());
+			}
+		}),
+	);
+
+	onCleanup(() => releaseLayer?.());
 
 	return (
 		<Dialog

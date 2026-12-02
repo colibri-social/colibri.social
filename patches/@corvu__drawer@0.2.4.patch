@@ -1,0 +1,44 @@
+diff --git a/dist/index.js b/dist/index.js
+index c5248382bac4a58b510b48e023e27d14b89c390c..abe0144d2cdab18a6803498ff178caa8be52748b 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -278,7 +278,7 @@ var DrawerContent = (props) => {
+     delta -= drawerContext().resolvedActiveSnapPoint().offset;
+     if (delta > 0) delta = drawerContext().dampFunction(delta);
+     const now = /* @__PURE__ */ new Date();
+-    if (now.getTime() - cachedMoveTimestamp.getTime() > drawerContext().velocityCacheReset()) {
++    if (now.getTime() - (cachedMoveTimestamp ?? now).getTime() > drawerContext().velocityCacheReset()) {
+       cachedMoveTimestamp = now;
+       cachedTranslate = drawerContext().translate();
+     }
+@@ -294,7 +294,7 @@ var DrawerContent = (props) => {
+     pointerDown = false;
+     if (!drawerContext().isDragging()) return;
+     const now = /* @__PURE__ */ new Date();
+-    const velocity = drawerContext().velocityFunction(-(cachedTranslate - drawerContext().translate()), now.getTime() - cachedMoveTimestamp.getTime() || 1);
++    const velocity = drawerContext().velocityFunction(-(cachedTranslate - drawerContext().translate()), now.getTime() - (cachedMoveTimestamp ?? now).getTime() || 1);
+     const translateWithVelocity = drawerContext().translate() * velocity;
+     const closestSnapPoint = findClosestSnapPoint(snapPoints(), drawerContext().translate(), translateWithVelocity, drawerContext().allowSkippingSnapPoints());
+     batch(() => {
+diff --git a/dist/index.jsx b/dist/index.jsx
+index fa3ca91ca526e9c11a10819a8bda27dcbb884af7..942df3402dc748b2dbf0eedcb660282fe0d39bdb 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -319,7 +319,7 @@ var DrawerContent = (props) => {
+     delta -= drawerContext().resolvedActiveSnapPoint().offset;
+     if (delta > 0) delta = drawerContext().dampFunction(delta);
+     const now = /* @__PURE__ */ new Date();
+-    if (now.getTime() - cachedMoveTimestamp.getTime() > drawerContext().velocityCacheReset()) {
++    if (now.getTime() - (cachedMoveTimestamp ?? now).getTime() > drawerContext().velocityCacheReset()) {
+       cachedMoveTimestamp = now;
+       cachedTranslate = drawerContext().translate();
+     }
+@@ -337,7 +337,7 @@ var DrawerContent = (props) => {
+     const now = /* @__PURE__ */ new Date();
+     const velocity = drawerContext().velocityFunction(
+       -(cachedTranslate - drawerContext().translate()),
+-      now.getTime() - cachedMoveTimestamp.getTime() || 1
++      now.getTime() - (cachedMoveTimestamp ?? now).getTime() || 1
+     );
+     const translateWithVelocity = drawerContext().translate() * velocity;
+     const closestSnapPoint = findClosestSnapPoint(

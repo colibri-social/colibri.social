@@ -161,6 +161,47 @@ export const createRemoteSource = async (
 	const index = createMessageIndex();
 	const uploads = createUploads();
 
+	const pagedThreads = async (community: string, channel?: string) => {
+		const threads: ThreadView[] = [];
+		let cursor: string | undefined;
+
+		for (let page = 0; page < THREAD_PAGES; page++) {
+			const result = await transport.query(colibri.thread.listThreads.main, {
+				params: {
+					community,
+					...(channel ? { channel } : {}),
+					limit: THREAD_PAGE_SIZE,
+					...(cursor ? { cursor } : {}),
+				},
+			});
+
+			threads.push(...result.threads);
+			cursor = result.cursor;
+
+			if (!cursor) break;
+		}
+
+		return { threads, complete: !cursor };
+	};
+
+	const spaceThreadLoads = new Map<string, ReturnType<typeof pagedThreads>>();
+
+	const spaceThreads = (community: string) => {
+		const pending = spaceThreadLoads.get(community);
+
+		if (pending) return pending;
+
+		const started = pagedThreads(community);
+
+		spaceThreadLoads.set(community, started);
+
+		void started
+			.catch(() => undefined)
+			.finally(() => spaceThreadLoads.delete(community));
+
+		return started;
+	};
+
 	const accountHost = async () => {
 		return (
 			options.session.accountHost?.() ?? resolvePdsHost(options.session.did)
@@ -925,26 +966,13 @@ export const createRemoteSource = async (
 				});
 			}
 
-			const threads: ThreadView[] = [];
-			let cursor: string | undefined;
+			const shared = await spaceThreads(community).catch(() => undefined);
 
-			for (let page = 0; page < THREAD_PAGES; page++) {
-				const result = await transport.query(colibri.thread.listThreads.main, {
-					params: {
-						community,
-						channel,
-						limit: THREAD_PAGE_SIZE,
-						...(cursor ? { cursor } : {}),
-					},
-				});
-
-				threads.push(...result.threads);
-				cursor = result.cursor;
-
-				if (!cursor) break;
+			if (shared?.complete) {
+				return shared.threads.filter((entry) => entry.channel === channel);
 			}
 
-			return threads;
+			return (await pagedThreads(community, channel)).threads;
 		},
 		getThread: async (thread) =>
 			(

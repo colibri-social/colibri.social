@@ -3,6 +3,7 @@ import {
 	ColibriError,
 	classifyThrown,
 	createLogger,
+	EVENTS_LXM,
 	serviceRefFor,
 	spaceAuthority,
 } from "@colibri-social/lib";
@@ -212,6 +213,20 @@ export const createSignedInSession = (
 				serviceRef: appViewServiceRef(),
 				emojiBlobUrl: emojiBlobLocator(appViewOrigin(appViewDid())),
 				onAuthFailure: (error) => {
+					if (error.code === "ScopesMissing") {
+						auth.health.noteScopesRejected(EVENTS_LXM);
+
+						return;
+					}
+
+					if (error.code === "StorageStalled") {
+						log.warn("the live token couldn't be read from storage", {
+							code: error.code,
+						});
+
+						return;
+					}
+
 					if (!endsSession(error.code)) {
 						reportError(error, { stage: "socket" });
 					}

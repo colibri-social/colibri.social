@@ -43,13 +43,18 @@ pub fn disable(session: &GraphicsCaptureSession) {
 fn report(build: u32, access: &str, setter: Option<&windows::core::Error>) {
     static REPORTED: std::sync::Once = std::sync::Once::new();
 
-    REPORTED.call_once(|| {
-        let level = if access == "allowed" && setter.is_none() {
-            sentry::Level::Info
-        } else {
-            sentry::Level::Warning
-        };
+    if access == "allowed" && setter.is_none() {
+        sentry::add_breadcrumb(sentry::Breadcrumb {
+            category: Some("capture".into()),
+            message: Some(format!("windows capture border removed on build {build}")),
+            level: sentry::Level::Info,
+            ..Default::default()
+        });
 
+        return;
+    }
+
+    REPORTED.call_once(|| {
         sentry::with_scope(
             |scope| {
                 scope.set_tag("windows.build", build);
@@ -62,7 +67,7 @@ fn report(build: u32, access: &str, setter: Option<&windows::core::Error>) {
                     );
                 }
             },
-            || sentry::capture_message("windows capture border", level),
+            || sentry::capture_message("windows capture border", sentry::Level::Warning),
         );
     });
 }

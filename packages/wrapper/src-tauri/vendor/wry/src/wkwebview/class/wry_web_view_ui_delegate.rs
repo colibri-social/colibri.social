@@ -106,8 +106,13 @@ define_class!(
       handler: &block2::Block<dyn Fn(*const NSArray<NSURL>)>,
     ) {
       unsafe {
-        if let Some(mtm) = MainThreadMarker::new() {
-          let open_panel = NSOpenPanel::openPanel(mtm);
+        if MainThreadMarker::new().is_some() {
+          let open_panel: Option<Retained<NSOpenPanel>> =
+            msg_send![objc2::class!(NSOpenPanel), openPanel];
+          let Some(open_panel) = open_panel else {
+            (*handler).call((null_mut(),));
+            return;
+          };
           open_panel.setCanChooseFiles(true);
           let allow_multi = open_panel_params.allowsMultipleSelection();
           open_panel.setAllowsMultipleSelection(allow_multi);

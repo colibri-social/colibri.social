@@ -322,6 +322,27 @@ describe("classifyThrown", () => {
 		expect(classified.needsReauth).toBe(false);
 	});
 
+	it("reads a 403 for an insufficient scope as missing access", () => {
+		offline(false);
+
+		const err = Object.assign(
+			new Error(
+				"Insufficient scope: requires rpc:social.colibri.beta.sync.subscribeEvents",
+			),
+			{ status: 403 },
+		);
+
+		expect(classifyThrown(err).code).toBe("ScopesMissing");
+	});
+
+	it("keeps other 403s as forbidden", () => {
+		offline(false);
+
+		const err = Object.assign(new Error("Not allowed"), { status: 403 });
+
+		expect(classifyThrown(err).code).toBe("Forbidden");
+	});
+
 	it("names a blocked microphone permission", () => {
 		offline(false);
 

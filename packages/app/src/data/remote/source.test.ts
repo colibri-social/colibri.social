@@ -1411,43 +1411,95 @@ describe("createRemoteSource", () => {
 		);
 	});
 
-	it("lists threads for a channel within its community", async () => {
+	it("lists a channel's threads from its Space's thread list", async () => {
 		const { fake, source } = await setup((fake) =>
 			fake.on(
 				colibri.thread.listThreads.main.nsid,
-				json({ threads: [{ space: THREAD }] }),
+				json({
+					threads: [
+						{ space: THREAD, channel: CHANNEL },
+						{ space: `${THREAD}-voice`, channel: VOICE },
+					],
+				}),
 			),
 		);
 
-		expect(await source.listThreads(CHANNEL)).toEqual([{ space: THREAD }]);
+		expect(await source.listThreads(CHANNEL)).toEqual([
+			{ space: THREAD, channel: CHANNEL },
+		]);
 
 		const call = only(fake.callsTo(colibri.thread.listThreads.main.nsid));
 
 		expect(call.params.get("community")).toBe(COMMUNITY);
-		expect(call.params.get("channel")).toBe(CHANNEL);
+		expect(call.params.get("channel")).toBeNull();
+		expect(call.params.get("limit")).toBe("100");
 	});
 
-	it("lists every page of a channel's threads", async () => {
+	it("shares one Space thread list between channels", async () => {
+		const { fake, source } = await setup((fake) =>
+			fake.on(
+				colibri.thread.listThreads.main.nsid,
+				json({
+					threads: [
+						{ space: THREAD, channel: CHANNEL },
+						{ space: `${THREAD}-voice`, channel: VOICE },
+					],
+				}),
+			),
+		);
+
+		const [text, voice] = await Promise.all([
+			source.listThreads(CHANNEL),
+			source.listThreads(VOICE),
+		]);
+
+		expect(text).toEqual([{ space: THREAD, channel: CHANNEL }]);
+		expect(voice).toEqual([{ space: `${THREAD}-voice`, channel: VOICE }]);
+		expect(fake.callsTo(colibri.thread.listThreads.main.nsid)).toHaveLength(1);
+	});
+
+	it("lists every page of a Space's threads", async () => {
 		const SECOND = `${THREAD}-2`;
 
 		const { fake, source } = await setup((fake) =>
 			fake.on(
 				colibri.thread.listThreads.main.nsid,
-				json({ threads: [{ space: THREAD }], cursor: "page-2" }),
-				json({ threads: [{ space: SECOND }] }),
+				json({
+					threads: [{ space: THREAD, channel: CHANNEL }],
+					cursor: "page-2",
+				}),
+				json({ threads: [{ space: SECOND, channel: CHANNEL }] }),
 			),
 		);
 
 		expect(await source.listThreads(CHANNEL)).toEqual([
-			{ space: THREAD },
-			{ space: SECOND },
+			{ space: THREAD, channel: CHANNEL },
+			{ space: SECOND, channel: CHANNEL },
 		]);
 
 		const calls = fake.callsTo(colibri.thread.listThreads.main.nsid);
 
 		expect(calls).toHaveLength(2);
-		expect(calls[0]?.params.get("limit")).toBe("100");
 		expect(calls[1]?.params.get("cursor")).toBe("page-2");
+	});
+
+	it("lists by channel when the Space's thread list is refused", async () => {
+		const { fake, source } = await setup((fake) =>
+			fake.on(
+				colibri.thread.listThreads.main.nsid,
+				xrpcError(403, "Forbidden"),
+				json({ threads: [{ space: THREAD, channel: CHANNEL }] }),
+			),
+		);
+
+		expect(await source.listThreads(CHANNEL)).toEqual([
+			{ space: THREAD, channel: CHANNEL },
+		]);
+
+		const calls = fake.callsTo(colibri.thread.listThreads.main.nsid);
+
+		expect(calls).toHaveLength(2);
+		expect(calls[1]?.params.get("channel")).toBe(CHANNEL);
 	});
 
 	it("follows and leaves a thread with its follow record", async () => {

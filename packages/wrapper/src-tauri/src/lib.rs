@@ -479,8 +479,18 @@ pub fn run() {
                 }
             }
         })
-        .build(tauri::generate_context!())
-        .expect("error while building tauri application");
+        .build(tauri::generate_context!());
+
+    let app = match app {
+        Ok(app) => app,
+        Err(error) => {
+            diag!(
+                "Colibri could not start: {error}. Reinstall Colibri, or run the AppImage file itself."
+            );
+
+            std::process::exit(1);
+        }
+    };
 
     let on_event = |_app: &tauri::AppHandle<AppRuntime>, _event: tauri::RunEvent| {
         #[cfg(target_os = "linux")]

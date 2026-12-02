@@ -4344,7 +4344,11 @@ export const createDataStore = (
 
 					if (caughtUp) noteRead(ref, through);
 
-					void source.markRead(ref, through);
+					void source.markRead(ref, through).catch((error: unknown) => {
+						log.warn("mark read failed", {
+							code: classifyThrown(error, { method: "channel.markRead" }).code,
+						});
+					});
 				},
 				clearUnreadMarker: () => setUnreadAfter(undefined),
 			};

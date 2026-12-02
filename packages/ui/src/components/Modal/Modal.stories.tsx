@@ -20,6 +20,7 @@ import { SpaceCard } from "../Space/SpaceCard";
 import { StatusField } from "../StatusField/StatusField";
 import { SearchField, TextField } from "../TextField/TextField";
 import { UnsavedChangesBar } from "../UnsavedChangesBar/UnsavedChangesBar";
+import { ConfirmDialog } from "./ConfirmDialog";
 import {
 	LargeModalContent,
 	Modal,
@@ -167,6 +168,72 @@ export const ShortForm: Story = {
 			</ModalContent>
 		</Modal>
 	),
+};
+
+const ConfirmInsideModalStory = () => {
+	const [confirming, setConfirming] = createSignal(false);
+	const [confirmed, setConfirmed] = createSignal(false);
+
+	return (
+		<Modal>
+			<ModalTrigger as={Button}>Open modal</ModalTrigger>
+			<ModalContent title="Bridges">
+				<Button onClick={() => setConfirming(true)}>Remove bridge</Button>
+				<Show when={confirmed()}>
+					<p>Bridge removed</p>
+				</Show>
+				<ConfirmDialog
+					open={confirming()}
+					onOpenChange={setConfirming}
+					title="Remove this bridge?"
+					confirmLabel="Remove"
+					tone="destructive"
+					onConfirm={() => {
+						setConfirmed(true);
+					}}
+				/>
+			</ModalContent>
+		</Modal>
+	);
+};
+
+export const ConfirmInsideModal: Story = {
+	render: () => <ConfirmInsideModalStory />,
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Open modal" }),
+		);
+
+		const outer = await screen.findByRole("dialog", { name: "Bridges" });
+
+		await userEvent.click(
+			within(outer).getByRole("button", { name: "Remove bridge" }),
+		);
+
+		const confirm = await screen.findByRole("dialog", {
+			name: "Remove this bridge?",
+		});
+
+		const remove = within(confirm).getByRole("button", { name: "Remove" });
+
+		remove.focus();
+
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		await expect(document.activeElement).toBe(remove);
+
+		await userEvent.click(remove);
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("dialog", { name: "Remove this bridge?" }),
+			).not.toBeInTheDocument(),
+		);
+
+		await expect(
+			await within(outer).findByText("Bridge removed"),
+		).toBeVisible();
+	},
 };
 
 export const Confirmation: Story = {

@@ -235,6 +235,10 @@ export const statusOf = (err: unknown): number | undefined => {
 	return undefined;
 };
 
+const isScopeRefusal = (status: number, message: string | undefined) => {
+	return status === 403 && !!message?.startsWith("Insufficient scope");
+};
+
 const codeForStatus = (status: number): ColibriErrorCode => {
 	if (status === 401) return "AuthRequired";
 	if (status === 403) return "Forbidden";
@@ -433,11 +437,15 @@ export const classifyThrown = (
 	const status = statusOf(err);
 
 	if (status !== undefined && status >= MIN_HTTP_STATUS) {
+		const serverMessage = err instanceof Error ? err.message : undefined;
+
 		return new ColibriError({
 			...shared,
-			code: codeForStatus(status),
+			code: isScopeRefusal(status, serverMessage)
+				? "ScopesMissing"
+				: codeForStatus(status),
 			status,
-			serverMessage: err instanceof Error ? err.message : undefined,
+			serverMessage,
 		});
 	}
 
