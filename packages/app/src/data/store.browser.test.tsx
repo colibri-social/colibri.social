@@ -1904,6 +1904,59 @@ describe("read state", () => {
 		store.dispose();
 	});
 
+	it("keeps a thread notification unseen while its parent channel is on screen", async () => {
+		const { store, space, emit } = await setupWithEvents();
+
+		await until(() => store.notifications.status() === "ready");
+
+		const dev = space.channelBySlug("dev");
+
+		if (!dev) throw new Error("dev missing");
+
+		const parent = store.channel(dev.space);
+
+		await until(() => parent.ready());
+		await until(() => (parent.threads.value()?.length ?? 0) > 0);
+
+		const thread = parent.threads.value()?.[0];
+
+		if (!thread) throw new Error("thread missing");
+
+		const author = parent
+			.messages()
+			.find((entry) => entry.author.did !== store.viewer.did)?.author;
+
+		if (!author) throw new Error("author missing");
+
+		store.setViewing(dev.space);
+
+		emit({
+			$type: "notificationEvent",
+			notification: {
+				id: "thread-reply-under-open-channel",
+				kind: "reply",
+				author,
+				channel: dev.space,
+				thread: thread.space,
+				community: space.community.did,
+				message: parent.messages().at(-1),
+				indexedAt: new Date().toISOString(),
+			} as never,
+		});
+
+		const notification = () => {
+			return store.notifications
+				.items()
+				.find((entry) => entry.id === "thread-reply-under-open-channel");
+		};
+
+		expect(notification()?.seenAt).toBeUndefined();
+		expect(space.unread(skeyOf(thread.space)).hasUnread).toBe(true);
+
+		store.setViewing(undefined);
+		store.dispose();
+	});
+
 	it("clears a channel's mentions and marks its notifications seen on read", async () => {
 		const { store, space, general, feed, mention, seen } = await mentionIn();
 

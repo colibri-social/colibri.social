@@ -1768,16 +1768,10 @@ export const createDataStore = (
 
 			const ref = view.channel as SpaceRef;
 			const mentions = !view.thread && isPingNotification(view) ? 1 : 0;
-			const current = viewing();
+			const target = (view.thread as SpaceRef | undefined) ?? ref;
 
-			const viewed =
-				current === ref || (!!view.thread && current === view.thread);
-
-			if (!viewed) {
-				markChannelUnread(
-					(view.thread as SpaceRef | undefined) ?? ref,
-					mentions,
-				);
+			if (viewing() !== target) {
+				markChannelUnread(target, mentions);
 
 				return;
 			}
