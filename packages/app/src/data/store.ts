@@ -319,6 +319,12 @@ const byRkey = (left: MessageView, right: MessageView) => {
 	return left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
 };
 
+const mergeByRkey = (...lists: (readonly MessageView[])[]) => {
+	return [
+		...new Map(lists.flat().map((message) => [message.rkey, message])).values(),
+	].sort(byRkey);
+};
+
 const oldestRkey = (items: readonly MessageView[]) => {
 	return items.reduce<string | undefined>(
 		(min, message) => (!min || message.rkey < min ? message.rkey : min),
@@ -3009,14 +3015,7 @@ export const createDataStore = (
 						: undefined;
 
 				const list = overlaps
-					? [
-							...new Map(
-								[...stored, ...latest].map((message) => [
-									message.rkey,
-									message,
-								]),
-							).values(),
-						].sort(byRkey)
+					? mergeByRkey(stored, latest)
 					: held
 						? stored.slice()
 						: latest.slice();
@@ -3211,16 +3210,7 @@ export const createDataStore = (
 					!!joinAt &&
 					aroundNewest < joinAt;
 
-				const collected = detached
-					? around
-					: [
-							...new Map(
-								[...around, ...latest].map((message) => [
-									message.rkey,
-									message,
-								]),
-							).values(),
-						].sort(byRkey);
+				const collected = detached ? around : mergeByRkey(around, latest);
 
 				const oldest = collected[0]?.rkey;
 
@@ -3328,12 +3318,11 @@ export const createDataStore = (
 					.then(
 						(page) =>
 							batch(() => {
-								setMessages((list) => [
-									...page.items.slice().reverse(),
-									...list,
-								]);
+								if (untrack(cursor) === before) {
+									setMessages((list) => mergeByRkey(page.items, list));
+									setCursor(page.cursor);
+								}
 
-								setCursor(page.cursor);
 								setLoadingOlder(false);
 							}),
 						(thrown: unknown) => {
@@ -3384,20 +3373,14 @@ export const createDataStore = (
 
 							batch(() => {
 								if (joined) {
-									const tail = [
-										...new Map(
-											[...items, ...current.latest].map((message) => [
-												message.rkey,
-												message,
-											]),
-										).values(),
-									].sort(byRkey);
-
 									setGap(undefined);
-									setMessages((list) => [...list, ...tail]);
+
+									setMessages((list) =>
+										mergeByRkey(items, list, current.latest),
+									);
 								} else {
 									setGap({ ...current, after: newest });
-									setMessages((list) => [...list, ...items]);
+									setMessages((list) => mergeByRkey(items, list));
 								}
 
 								setLoadingNewer(false);
@@ -3442,16 +3425,7 @@ export const createDataStore = (
 					if (joined) {
 						setGap(undefined);
 
-						setMessages(
-							[
-								...new Map(
-									[...items, ...latest].map((message) => [
-										message.rkey,
-										message,
-									]),
-								).values(),
-							].sort(byRkey),
-						);
+						setMessages(mergeByRkey(items, latest));
 
 						setCursor(!joinAt || oldest < joinAt ? page.cursor : latestCursor);
 					} else {

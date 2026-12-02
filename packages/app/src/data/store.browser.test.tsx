@@ -2536,6 +2536,175 @@ describe("catch-up on resume", () => {
 	});
 });
 
+describe("paging older history", () => {
+	const setupPaging = async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+
+		const held: {
+			gate?: Promise<void>;
+			release?: () => void;
+			rewind?: (cursor: string) => string;
+		} = {};
+
+		const holdOlder = () => {
+			held.gate = new Promise<void>((resolve) => {
+				held.release = resolve;
+			});
+		};
+
+		const source = {
+			...base,
+			subscribe: (listener: (event: LiveEvent) => void) =>
+				base.subscribe((event) => {
+					if (event.$type !== "messageEvent") listener(event);
+				}),
+			listMessages: async (params: Parameters<typeof base.listMessages>[0]) => {
+				const older = !!params.cursor && !params.reverse && !params.around;
+
+				if (!older) return base.listMessages(params);
+
+				const gate = held.gate;
+
+				held.gate = undefined;
+
+				const cursor =
+					held.rewind && params.cursor
+						? held.rewind(params.cursor)
+						: params.cursor;
+
+				const page = await base.listMessages({ ...params, cursor });
+
+				if (gate) await gate;
+
+				return page;
+			},
+		};
+
+		const store = createDataStore(source);
+
+		await until(() => !!store.communities.value());
+
+		const hq = store.communities
+			.value()
+			?.find((entry) => entry.handle.startsWith("hq.")) as NonNullable<
+			ReturnType<typeof store.communities.value>
+		>[number];
+
+		const space = store.space(hq);
+
+		await until(() => !!space.channels.value());
+
+		const dev = space.channelBySlug("dev");
+		const general = space.channelBySlug("general");
+
+		if (!dev || !general) throw new Error("channels missing");
+
+		const generalFeed = store.channel(general.space);
+
+		await until(() => generalFeed.ready());
+
+		const author = generalFeed.messages()[0]?.author.did;
+
+		if (!author) throw new Error("no author");
+
+		const sent = Array.from({ length: 300 }, (_, index) =>
+			base.simulateMessage({
+				author,
+				channel: dev.space,
+				text: `older ${index}`,
+			}),
+		);
+
+		const feed = store.channel(dev.space);
+
+		await until(() => feed.ready());
+
+		return { feed, sent, held, holdOlder };
+	};
+
+	const rkeysOf = (feed: { messages: () => readonly MessageView[] }) => {
+		return feed.messages().map((message) => message.rkey);
+	};
+
+	const expectUnique = (rkeys: readonly string[]) => {
+		expect(new Set(rkeys).size).toBe(rkeys.length);
+		expect([...rkeys].sort()).toEqual(rkeys);
+	};
+
+	it("keeps one copy of a message an older page repeats", async () => {
+		const { feed, held } = await setupPaging();
+
+		feed.jumpToLatest();
+		expect(feed.hasOlder()).toBe(true);
+
+		const newest = rkeysOf(feed).at(-1);
+
+		if (!newest) throw new Error("empty feed");
+
+		held.rewind = () => `${newest}~`;
+		feed.loadOlder();
+		await until(() => !feed.loadingOlder());
+
+		expectUnique(rkeysOf(feed));
+	});
+
+	it("drops an older page that lands after a jump replaced the list", async () => {
+		const { feed, sent, held, holdOlder } = await setupPaging();
+		const target = sent[40];
+
+		if (!target) throw new Error("no target");
+
+		feed.jumpToLatest();
+		expect(feed.hasOlder()).toBe(true);
+		holdOlder();
+		feed.loadOlder();
+		await until(() => feed.loadingOlder());
+
+		expect(await feed.loadAround(target.rkey)).toBe(true);
+
+		const jumped = rkeysOf(feed);
+
+		held.release?.();
+		await until(() => !feed.loadingOlder());
+
+		expect(rkeysOf(feed)).toEqual(jumped);
+
+		while (feed.hasNewer()) {
+			feed.loadNewer();
+			await until(() => !feed.loadingNewer());
+		}
+
+		const rkeys = rkeysOf(feed);
+
+		expectUnique(rkeys);
+		expect(rkeys.at(-1)).toBe(sent.at(-1)?.rkey);
+	});
+
+	it("drops an older page that lands after jumping back to the newest", async () => {
+		const { feed, sent, held, holdOlder } = await setupPaging();
+		const target = sent[40];
+
+		if (!target) throw new Error("no target");
+
+		expect(await feed.loadAround(target.rkey)).toBe(true);
+
+		holdOlder();
+		feed.loadOlder();
+		await until(() => feed.loadingOlder());
+		feed.jumpToLatest();
+
+		const latest = rkeysOf(feed);
+
+		held.release?.();
+		await until(() => !feed.loadingOlder());
+
+		expect(rkeysOf(feed)).toEqual(latest);
+		expectUnique(latest);
+	});
+});
+
 describe("outbox", () => {
 	it("keeps a message pending while offline and sends it once back online", async () => {
 		const { store, channel } = await setup();
