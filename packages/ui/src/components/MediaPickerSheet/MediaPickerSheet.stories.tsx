@@ -237,3 +237,129 @@ export const DesktopPopovers: Story = {
 		);
 	},
 };
+
+const pointer = (
+	target: Element,
+	type: "pointerdown" | "pointermove" | "pointerup",
+	y: number,
+) => {
+	target.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			pointerId: 1,
+			isPrimary: true,
+			clientX: 100,
+			clientY: y,
+		}),
+	);
+};
+
+const dragHandle = async (handle: Element, from: number, to: number) => {
+	const steps = 6;
+
+	pointer(handle, "pointerdown", from);
+
+	for (let step = 1; step <= steps; step++) {
+		pointer(handle, "pointermove", from + ((to - from) * step) / steps);
+		await new Promise((resolve) => setTimeout(resolve, 16));
+	}
+
+	pointer(handle, "pointerup", to);
+};
+
+const panelHeight = (panel: HTMLElement) => {
+	return Math.round(panel.getBoundingClientRect().height);
+};
+
+export const MobilePanelExpand: Story = {
+	parameters: { layout: "fullscreen", viewport: { defaultViewport: "iphone" } },
+	render: () => <PanelHarness />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await userEvent.click(canvas.getByRole("button", { name: "Add an emoji" }));
+
+		const panel = await findPanel();
+		const handle = within(panel).getByRole("button", { name: "Expand picker" });
+		const top = handle.getBoundingClientRect().top;
+
+		await dragHandle(handle, top + 8, 40);
+
+		await waitFor(() => expect(panel).toHaveAttribute("data-expanded"));
+
+		await waitFor(() =>
+			expect(Math.round(panel.getBoundingClientRect().top)).toBe(8),
+		);
+
+		await expect(Math.round(panel.getBoundingClientRect().bottom)).toBe(
+			document.documentElement.clientHeight,
+		);
+
+		await expect(
+			document.querySelector("[data-media-picker-scrim]"),
+		).toBeInTheDocument();
+
+		await expectNoLayoutIssues(panel);
+		handle.focus();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(panelHeight(panel)).toBe(PANEL_HEIGHT));
+		await expect(await findPanel()).toBe(panel);
+
+		await userEvent.click(
+			within(panel).getByRole("button", { name: "Expand picker" }),
+		);
+
+		await waitFor(() => expect(panel).toHaveAttribute("data-expanded"));
+
+		const scrim = document.querySelector("[data-media-picker-scrim]");
+
+		if (!(scrim instanceof HTMLElement)) throw new Error("no scrim");
+
+		await userEvent.click(scrim, { skipHover: true });
+		await waitFor(() => expect(panelHeight(panel)).toBe(PANEL_HEIGHT));
+
+		const scroller = panel.querySelector<HTMLElement>("[data-emoji-scroller]");
+
+		if (!scroller) throw new Error("no emoji scroller");
+
+		const touch = new Touch({
+			identifier: 3,
+			target: scroller,
+			clientX: 100,
+			clientY: 700,
+		});
+
+		scroller.dispatchEvent(
+			new TouchEvent("touchstart", {
+				bubbles: true,
+				touches: [touch],
+				changedTouches: [touch],
+			}),
+		);
+
+		scroller.scrollTop = 60;
+		await waitFor(() => expect(panel).toHaveAttribute("data-expanded"));
+
+		scroller.dispatchEvent(
+			new TouchEvent("touchend", {
+				bubbles: true,
+				touches: [],
+				changedTouches: [touch],
+			}),
+		);
+
+		scroller.scrollTop = 0;
+		handle.focus();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(panelHeight(panel)).toBe(PANEL_HEIGHT));
+
+		const collapsed = within(panel).getByRole("button", {
+			name: "Expand picker",
+		});
+
+		const handleTop = collapsed.getBoundingClientRect().top;
+
+		await dragHandle(collapsed, handleTop + 8, handleTop + 160);
+		await panelGone();
+	},
+};

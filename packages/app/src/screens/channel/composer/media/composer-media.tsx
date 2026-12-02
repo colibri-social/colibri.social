@@ -83,6 +83,7 @@ export const createComposerMedia = (
 	);
 
 	const [panelMounted, setPanelMounted] = createSignal(false);
+	const [expanded, setExpanded] = createSignal(false);
 	const [panelHeight, setPanelHeight] = createSignal(keyboardPanelHeight());
 
 	const mobile = () => {
@@ -102,6 +103,7 @@ export const createComposerMedia = (
 		if (open() === null) return;
 
 		setOpen(null);
+		setExpanded(false);
 		releaseGuard?.();
 		releaseGuard = undefined;
 		reservation?.release({ untilKeyboard });
@@ -129,7 +131,12 @@ export const createComposerMedia = (
 		});
 
 		reservation = next;
-		releaseGuard = options.guardBack?.(() => hidePanel(false));
+
+		releaseGuard = options.guardBack?.(() => {
+			if (expanded()) setExpanded(false);
+			else hidePanel(false);
+		});
+
 		options.blurComposer?.();
 	};
 
@@ -209,6 +216,8 @@ export const createComposerMedia = (
 				anchorElement={options.anchor?.()}
 				panelHeight={panelHeight()}
 				panelMounted={panelMounted()}
+				panelExpanded={expanded()}
+				onPanelExpandedChange={setExpanded}
 				onPanelClose={close}
 				onOutsideFocus={() => hidePanel(true)}
 				onSearchingChange={(searching) =>

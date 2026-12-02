@@ -435,6 +435,82 @@ it("clears the open attribute when a dialog closes before the keyboard", async (
 	);
 });
 
+const spring = (value: number) => {
+	return {
+		inset: value,
+		duration: 383,
+		mass: 1,
+		stiffness: 555.0265,
+		damping: 47.118,
+		velocity: 0,
+		latency: 0,
+		at: performance.now(),
+	};
+};
+
+const keyboardOpen = () => {
+	return document.documentElement.hasAttribute("data-keyboard-open");
+};
+
+const focusInDialog = () => {
+	const dialog = document.createElement("div");
+
+	dialog.setAttribute("role", "dialog");
+
+	const field = document.createElement("input");
+
+	dialog.append(field);
+	document.body.append(dialog);
+	field.focus({ preventScroll: true });
+
+	return dialog;
+};
+
+it("clears the open attribute when a native spring closes over a dialog", () => {
+	install();
+
+	const dialog = focusInDialog();
+
+	dispatch(spring(300));
+	expect(keyboardOpen()).toBe(true);
+	dispatch(spring(0));
+	expect(keyboardOpen()).toBe(false);
+	dialog.remove();
+});
+
+it("clears the open attribute when a native spring closes after the dialog is gone", () => {
+	install();
+
+	const dialog = focusInDialog();
+
+	dispatch(spring(300));
+	expect(keyboardOpen()).toBe(true);
+	dialog.remove();
+	dispatch(spring(0));
+	expect(keyboardOpen()).toBe(false);
+});
+
+it("drops a lift whose element unmounts while the keyboard is open", () => {
+	install();
+
+	const drawer = document.createElement("div");
+
+	drawer.setAttribute(KEYBOARD_LIFT_ATTRIBUTE, "");
+
+	const search = document.createElement("input");
+
+	drawer.append(search);
+	document.body.append(drawer);
+	search.focus({ preventScroll: true });
+	dispatch(spring(300));
+	expect(drawer.style.getPropertyValue(KEYBOARD_LIFT_VAR)).toBe("300px");
+	expect(keyboardOpen()).toBe(true);
+	drawer.remove();
+	dispatch(spring(0));
+	expect(keyboardOpen()).toBe(false);
+	expect(drawer.style.getPropertyValue(KEYBOARD_LIFT_VAR)).toBe("");
+});
+
 const resizeVisualViewport = (height: number) => {
 	const viewport = window.visualViewport;
 
@@ -461,10 +537,12 @@ it("ignores a small stable visual viewport change on the web", async () => {
 	install();
 
 	try {
-		resizeVisualViewport(window.innerHeight - 56);
+		resizeVisualViewport(document.documentElement.clientHeight - 56);
 		await frame();
 		await settle();
 		expect(keyboardPanelHeight()).toBeGreaterThanOrEqual(240);
+		expect(inset()).not.toBe("56px");
+		expect(keyboardOpen()).toBe(false);
 	} finally {
 		restoreVisualViewport();
 	}

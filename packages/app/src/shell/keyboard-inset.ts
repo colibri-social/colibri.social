@@ -18,6 +18,7 @@ const MAX_INSET_RATIO = 0.7;
 const SPRING_SAMPLES = 60;
 const CRITICAL_TOLERANCE = 1e-3;
 const ZOOMED_SCALE = 1.01;
+const MIN_KEYBOARD_INSET = 120;
 const FALLBACK_PANEL_RATIO = 0.4;
 const MIN_PANEL_HEIGHT = 240;
 const MAX_PANEL_HEIGHT = 380;
@@ -192,6 +193,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	let current = 0;
 	let keyboard = 0;
 	let lifted: { element: HTMLElement; inset: number } | undefined;
+	let overlayInset = 0;
 	let queued: number | undefined;
 	let frame = 0;
 	let native = false;
@@ -247,7 +249,12 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			if (active.closest(TOP_LAYER)) return { kind: "overlay" };
 		}
 
-		if (lifted?.element.isConnected && lifted.inset > 0) {
+		if (lifted && !lifted.element.isConnected) {
+			lifted.element.style.removeProperty(KEYBOARD_LIFT_VAR);
+			lifted = undefined;
+		}
+
+		if (lifted && lifted.inset > 0) {
 			return { kind: "lift", element: lifted.element };
 		}
 
@@ -326,11 +333,17 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		announceOffset(movers, 0);
 	};
 
+	const syncOpen = () => {
+		const open = current > 0 || (lifted?.inset ?? 0) > 0 || overlayInset > 0;
+
+		root.toggleAttribute("data-keyboard-open", open);
+	};
+
 	const applyShell = (inset: number) => {
 		current = inset;
 		root.style.setProperty(KEYBOARD_INSET_VAR, `${inset}px`);
 		root.style.setProperty(SHELL_INSET_VAR, `${inset}px`);
-		root.toggleAttribute("data-keyboard-open", inset > 0);
+		syncOpen();
 	};
 
 	const applyLift = (element: HTMLElement, inset: number) => {
@@ -346,7 +359,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			lifted = undefined;
 		}
 
-		root.toggleAttribute("data-keyboard-open", inset > 0);
+		syncOpen();
 	};
 
 	const revealFocus = () => {
@@ -358,9 +371,11 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	};
 
 	const commit = (target: Target, inset: number) => {
+		overlayInset = target.kind === "overlay" ? inset : 0;
+
 		if (target.kind === "shell") {
 			if (inset !== current) applyShell(inset);
-			else root.toggleAttribute("data-keyboard-open", inset > 0);
+			else syncOpen();
 
 			return;
 		}
@@ -377,7 +392,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			return;
 		}
 
-		root.toggleAttribute("data-keyboard-open", inset > 0);
+		syncOpen();
 	};
 
 	const flush = () => {
@@ -513,7 +528,11 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			const next = valueFor(target, raw);
 			const from = committedFor(target);
 
-			if (next === from) return;
+			if (next === from) {
+				commit(target, next);
+
+				return;
+			}
 
 			cancelQueued();
 			endMotion();
@@ -620,9 +639,10 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		if (native || !viewport || viewport.scale > ZOOMED_SCALE) return;
 
 		const layout = root.clientHeight || window.innerHeight;
-		const covered = layout - viewport.height;
+		const measured = layout - viewport.height;
+		const covered = measured < MIN_KEYBOARD_INSET ? 0 : measured;
 
-		queue(Math.min(Math.max(covered, 0), layout * MAX_INSET_RATIO));
+		queue(Math.min(covered, layout * MAX_INSET_RATIO));
 
 		if (covered > 0 && window.scrollY > 0) window.scrollTo(0, 0);
 	};

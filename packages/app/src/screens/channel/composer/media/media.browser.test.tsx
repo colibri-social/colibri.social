@@ -208,6 +208,48 @@ describe("composer media panel", () => {
 		await until(() => !panel());
 	});
 
+	it("shrinks an expanded panel on back before it closes", async () => {
+		let onBack: (() => void) | undefined;
+		let media: ReturnType<typeof createComposerMedia> | undefined;
+
+		mount(() => {
+			media = createComposerMedia({
+				gifs: fakeGifs(),
+				onInsertEmoji: vi.fn(),
+				onSendGif: vi.fn(),
+				guardBack: (handler) => {
+					onBack = handler;
+
+					return () => {
+						onBack = undefined;
+					};
+				},
+			});
+
+			return <media.Sheet />;
+		});
+
+		media?.openEmoji();
+
+		const sheet = await until(panel);
+
+		const expand = await until(() =>
+			sheet.querySelector<HTMLButtonElement>(
+				'button[aria-label="Expand picker"]',
+			),
+		);
+
+		expand.click();
+		await until(() => sheet.hasAttribute("data-expanded"));
+		onBack?.();
+		await until(() => !sheet.hasAttribute("data-expanded"));
+		expect(media?.panelOpen()).toBe(true);
+		onBack?.();
+		expect(media?.panelOpen()).toBe(false);
+		expect(onBack).toBeUndefined();
+		await until(() => !panel());
+	});
+
 	it("closes on Escape and when another field takes focus", async () => {
 		let media: ReturnType<typeof createComposerMedia> | undefined;
 		const field = document.createElement("textarea");
