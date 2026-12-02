@@ -445,8 +445,44 @@ describe("createFederation", () => {
 		expect(fake.callsTo("com.atproto.space.deleteRecord")).toHaveLength(1);
 
 		await federation.forget(LOCAL);
-		expect(fake.callsTo("com.atproto.space.deleteRecord")).toHaveLength(1);
+		expect(fake.callsTo("com.atproto.space.deleteRecord")).toHaveLength(2);
 
 		stop();
+	});
+
+	it("deletes a record the startup listing didn't contain", async () => {
+		const { fake, federation } = setup();
+
+		federation.reconcile([view(LOCAL, OURS)]);
+		await flush();
+		await federation.forget(REMOTE);
+
+		const [call] = fake.callsTo("com.atproto.space.deleteRecord");
+
+		expect(call?.body).toMatchObject({
+			collection: REMOTE_SPACE_COLLECTION,
+			rkey: REMOTE,
+		});
+	});
+
+	it("doesn't record a Space that was left while joining", async () => {
+		const { fake, federation } = setup();
+		let answer: (() => void) | undefined;
+
+		fake.on(GET_COMMUNITY, () => {
+			return new Promise<Response>((resolve) => {
+				answer = () => resolve(json({ community: view(REMOTE, THEIRS) }));
+			});
+		});
+
+		const joining = federation.joined(REMOTE);
+
+		await flush();
+		await federation.forget(REMOTE);
+		answer?.();
+		await joining;
+		await flush();
+
+		expect(fake.callsTo("com.atproto.space.putRecord")).toEqual([]);
 	});
 });

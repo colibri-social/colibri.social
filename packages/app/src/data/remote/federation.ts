@@ -261,10 +261,6 @@ export const createFederation = (input: {
 
 		if (wasRemote) syncGrants();
 
-		if (!wasRemote && listing && (await listing) && !recorded.has(community)) {
-			return;
-		}
-
 		recorded.delete(community);
 
 		try {
@@ -277,12 +273,16 @@ export const createFederation = (input: {
 	};
 
 	const joined = async (community: string) => {
+		const since = forgets;
+
 		try {
 			const view = (
 				await transport.query(colibri.community.getCommunity.main, {
 					params: { community },
 				})
 			).community as CommunityView;
+
+			if ((forgottenAt.get(community) ?? 0) > since) return;
 
 			await remember(community, view.managingApp ?? self);
 

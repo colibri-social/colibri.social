@@ -637,6 +637,7 @@ export const createRemoteSource = async (
 			).community as CommunityView,
 		deleteCommunity: async (input) => {
 			await transport.procedure(colibri.community.delete.main, { body: input });
+			await federation.forget(input.community);
 		},
 		leaveCommunity: async (input) => {
 			await transport.procedure(colibri.community.leave.main, { body: input });

@@ -118,6 +118,22 @@ const only = (calls: RecordedCall[]) => {
 };
 
 describe("createRemoteSource", () => {
+	it("deletes the joined Space record when deleting a Space", async () => {
+		const { fake, source } = await setup((fake) => {
+			fake.on(colibri.community.delete.main.nsid, json({}));
+			fake.on("com.atproto.space.deleteRecord", json({}));
+		});
+
+		await source.deleteCommunity({ community: COMMUNITY });
+
+		expect(
+			only(fake.callsTo("com.atproto.space.deleteRecord")).body,
+		).toMatchObject({
+			collection: "social.colibri.beta.actor.remoteSpace",
+			rkey: COMMUNITY,
+		});
+	});
+
 	it("loads the viewer and GIF favorites up front", async () => {
 		const { source } = await setup();
 

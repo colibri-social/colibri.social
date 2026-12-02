@@ -549,9 +549,15 @@ const setupWithEvents = async () => {
 	const viewed: (SpaceRef | undefined)[] = [];
 	const activity = { reports: 0 };
 	const calls = { channels: 0, categories: 0, roles: 0 };
+	const forgotten: Did[] = [];
 
 	const source = {
 		...base,
+		forgetCommunity: (input: { community: Did }) => {
+			forgotten.push(input.community);
+
+			return base.forgetCommunity(input);
+		},
 		listChannels: (community: Did) => {
 			calls.channels += 1;
 
@@ -620,6 +626,7 @@ const setupWithEvents = async () => {
 		viewed,
 		activity,
 		calls,
+		forgotten,
 		base,
 	};
 };
@@ -630,7 +637,7 @@ const settle = () => {
 
 describe("key-only deletes", () => {
 	it("drops a channel, category, role and Space from their keys alone", async () => {
-		const { store, space, hq, emit } = await setupWithEvents();
+		const { store, space, hq, emit, forgotten } = await setupWithEvents();
 		const general = space.channelBySlug("general");
 		const category = space.categories.value()?.[0];
 
@@ -667,6 +674,8 @@ describe("key-only deletes", () => {
 		expect(
 			store.communities.value()?.some((entry) => entry.did === hq.did),
 		).toBe(false);
+
+		expect(forgotten).toEqual([hq.did]);
 	});
 });
 

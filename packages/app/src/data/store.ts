@@ -2612,6 +2612,11 @@ export const createDataStore = (
 			if (ids.length) void notifications.markRead(ids).catch(() => {});
 		};
 
+		const forgetRemoved = (community: Did) => {
+			dropCommunity(community);
+			void source.forgetCommunity({ community }).catch(() => {});
+		};
+
 		const refreshedForNotification = new Set<string>();
 
 		source.subscribe((event) => {
@@ -2657,7 +2662,7 @@ export const createDataStore = (
 
 			if (event.$type === "memberLeaveEvent") {
 				if (event.subject === viewer.did) {
-					dropCommunity(event.community);
+					forgetRemoved(event.community);
 
 					return;
 				}
@@ -2674,7 +2679,7 @@ export const createDataStore = (
 			}
 
 			if (event.$type === "communityRemovedEvent") {
-				dropCommunity(event.community);
+				forgetRemoved(event.community);
 
 				return;
 			}
@@ -2684,7 +2689,7 @@ export const createDataStore = (
 			const view = event.community;
 
 			if (event.event === "delete") {
-				dropCommunity(view.did);
+				forgetRemoved(view.did);
 
 				return;
 			}
