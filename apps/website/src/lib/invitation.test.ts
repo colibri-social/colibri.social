@@ -83,6 +83,39 @@ describe("getInvitationPreview", () => {
 	});
 });
 
+describe("getInvitationPreview join mode", () => {
+	const answer = (skipApproval: boolean | undefined, requires: boolean) => {
+		return vi.fn(async () =>
+			Response.json({
+				invitation: {
+					active: true,
+					createdBy: "did:plc:owner",
+					skipApproval,
+				},
+				community: { name: "Flock", requiresApprovalToJoin: requires },
+			}),
+		);
+	};
+
+	it("asks for a join request when the Space requires approval", async () => {
+		vi.stubGlobal("fetch", answer(undefined, true));
+
+		expect((await getInvitationPreview(target))?.requestToJoin).toBe(true);
+	});
+
+	it("joins directly with a link that skips approval", async () => {
+		vi.stubGlobal("fetch", answer(true, true));
+
+		expect((await getInvitationPreview(target))?.requestToJoin).toBe(false);
+	});
+
+	it("joins directly in an open Space", async () => {
+		vi.stubGlobal("fetch", answer(undefined, false));
+
+		expect((await getInvitationPreview(target))?.requestToJoin).toBe(false);
+	});
+});
+
 describe("nativeInvitePath", () => {
 	it("drops the Space for Spaces this AppView manages", async () => {
 		vi.stubGlobal("fetch", spaceManagedBy("did:web:api.colibri.social"));

@@ -40,11 +40,12 @@ import {
 	inviteUsesRatio,
 } from "./invite-links";
 import {
-	DEFAULT_INVITE_SETTINGS,
 	INVITE_ACCESS_COPY,
 	type InviteRequest,
 	type InviteSettingsValue,
+	inviteJoiningLabel,
 	inviteRequestFrom,
+	inviteSettingsFor,
 	type SpaceJoinMode,
 } from "./invite-settings";
 
@@ -56,6 +57,7 @@ export type InviteTableProps = {
 	now?: Date;
 	spaceName?: string;
 	joinMode?: SpaceJoinMode;
+	canSkipApproval?: boolean;
 	onCopy?: (invite: InviteSummary) => void;
 	onShare?: (invite: InviteSummary) => void;
 	onDelete?: (invite: InviteSummary) => Promise<void> | void;
@@ -91,8 +93,12 @@ const createInviteTable = (props: InviteTableProps) => {
 	const [createOpen, setCreateOpen] = createSignal(false);
 	const [createError, setCreateError] = createSignal<string>();
 
+	const canSkipApproval = () => {
+		return props.joinMode === "approval" && !!props.canSkipApproval;
+	};
+
 	const [settings, setSettings] = createSignal<InviteSettingsValue>(
-		DEFAULT_INVITE_SETTINGS,
+		inviteSettingsFor(canSkipApproval()),
 	);
 
 	let root: HTMLElement | undefined;
@@ -274,8 +280,12 @@ const createInviteTable = (props: InviteTableProps) => {
 		createOpen,
 		setCreateOpen: (open: boolean) => {
 			setCreateError(undefined);
+
+			if (open) setSettings(inviteSettingsFor(canSkipApproval()));
+
 			setCreateOpen(open);
 		},
+		canSkipApproval,
 		creating,
 		createError,
 		settings,
@@ -588,6 +598,7 @@ const InviteTableFrame = (props: {
 						value={c.settings()}
 						onChange={c.setSettings}
 						onGenerate={() => void c.create()}
+						canSkipApproval={c.canSkipApproval()}
 						generating={c.creating()}
 						error={c.createError()}
 					/>
@@ -622,6 +633,22 @@ export const InviteTable = (props: InviteTableProps) => {
 						)}
 					/>
 					<InviteStateBadge state={c.stateOf(invite)} />
+				</span>
+			),
+		},
+		{
+			id: "joining",
+			header: "Joining",
+			width: "9rem",
+			truncate: true,
+			fold: {
+				into: "code",
+				below: "xl",
+				cell: (invite) => inviteJoiningLabel(invite.skipApproval),
+			},
+			cell: (invite) => (
+				<span data-invite-joining={invite.skipApproval ? "skips" : "reviews"}>
+					{inviteJoiningLabel(invite.skipApproval)}
 				</span>
 			),
 		},
@@ -673,12 +700,18 @@ export const InviteTable = (props: InviteTableProps) => {
 		},
 	];
 
+	const shownColumns = () => {
+		return props.joinMode === "approval"
+			? columns
+			: columns.filter((column) => column.id !== "joining");
+	};
+
 	return (
 		<InviteTableFrame controller={c} class={props.class}>
 			<Table
 				label="Invite links"
 				rows={props.invites}
-				columns={columns}
+				columns={shownColumns()}
 				rowKey={(invite) => invite.code}
 				rowState={(invite) => ({ dimmed: c.stateOf(invite) !== "active" })}
 				actions={(invite) => (

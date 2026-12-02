@@ -99,9 +99,9 @@ export const HEARTBEAT_MS = 20_000;
 const STALE_MS = 30_000;
 export const PROBE_TIMEOUT_MS = 5_000;
 export const UNREACHABLE_AFTER = 4;
-export const SUSPECT_AFTER = 2;
+const SUSPECT_AFTER = 2;
 export const SUSPECT_MS = 2 * 60_000;
-export const HOST_REFRESH_THROTTLE_MS = 60_000;
+const HOST_REFRESH_THROTTLE_MS = 60_000;
 
 const OPEN = 1;
 

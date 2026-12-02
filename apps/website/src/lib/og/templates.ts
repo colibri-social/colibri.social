@@ -87,6 +87,15 @@ export type InviteCard = {
 	banner?: string | null;
 	memberCount?: number;
 	inviterHandle?: string;
+	requestToJoin?: boolean;
+};
+
+const inviteLead = (card: InviteCard) => {
+	const action = card.requestToJoin ? "request to join" : "join";
+
+	return card.inviterHandle
+		? `@${esc(card.inviterHandle)} invited you to ${action}`
+		: `You've been invited to ${action}`;
 };
 
 export const inviteTemplate = (card: InviteCard) => {
@@ -110,7 +119,7 @@ export const inviteTemplate = (card: InviteCard) => {
 			<div style="display:flex;align-items:flex-end;gap:28px">
 				<div style="display:flex;align-items:center;justify-content:center;width:180px;height:180px;border-radius:47px;background-color:#1b1430;border:10px solid #080808;overflow:hidden">${icon}</div>
 				<div style="display:flex;flex-direction:column;gap:10px;padding-bottom:12px;max-width:860px">
-					<div style="display:flex;font-size:26px;font-weight:500;color:#d4d4d4">${card.inviterHandle ? `@${esc(card.inviterHandle)} invited you to join` : "You've been invited to join"}</div>
+					<div style="display:flex;font-size:26px;font-weight:500;color:#d4d4d4">${inviteLead(card)}</div>
 					<div style="display:flex;font-weight:900;font-size:${nameSize}px;line-height:1.04">${esc(card.name)}</div>
 				</div>
 			</div>

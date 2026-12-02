@@ -1,6 +1,7 @@
 import { ClockCircleIcon } from "@solar-icons/solid/bold/clock-circle";
 import { HashtagIcon } from "@solar-icons/solid/bold/hashtag";
 import { MenuDotsVerticalIcon } from "@solar-icons/solid/bold/menu-dots-vertical";
+import { ShieldCheckIcon } from "@solar-icons/solid/bold/shield-check";
 import { TransferHorizontalIcon } from "@solar-icons/solid/bold/transfer-horizontal";
 import { UserIcon } from "@solar-icons/solid/bold/user";
 import { VerifiedCheckIcon } from "@solar-icons/solid/bold/verified-check";
@@ -68,6 +69,7 @@ export type InviteCardProps = {
 	expires: JSX.Element;
 	creator: { handle: string; avatar?: string; did?: string };
 	uses: JSX.Element;
+	joining?: JSX.Element;
 	state?: InviteState;
 	onCopy?: (value: string) => void;
 	onMenu?: (event: MouseEvent) => void;
@@ -75,6 +77,7 @@ export type InviteCardProps = {
 };
 
 export const InviteCard = (props: InviteCardProps) => {
+	const joining = createSlot(() => props.joining);
 	const [copied, setCopied] = createSignal(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -144,6 +147,11 @@ export const InviteCard = (props: InviteCardProps) => {
 				<CardInfoRow icon={<HashtagIcon />} label="Uses:">
 					{props.uses}
 				</CardInfoRow>
+				<Show when={joining.has()}>
+					<CardInfoRow icon={<ShieldCheckIcon />} label="Joining:">
+						{joining()}
+					</CardInfoRow>
+				</Show>
 			</Card>
 			<IconButton
 				size="sm"

@@ -25,6 +25,7 @@ export type CreateInvitationInput = {
 	community: Did;
 	maxUses?: number;
 	expiresAt?: string;
+	skipApproval?: boolean;
 };
 
 export type AccessEvent = {

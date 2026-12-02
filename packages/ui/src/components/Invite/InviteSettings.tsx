@@ -10,10 +10,12 @@ import {
 } from "../CopyField/CopyField";
 import { Modal, ModalContent } from "../Modal/Modal";
 import { Select } from "../Select/Select";
+import { Switch } from "../Switch/Switch";
 import {
 	DEFAULT_INVITE_SETTINGS,
 	INVITE_EXPIRY_OPTIONS,
 	INVITE_MAX_USES_OPTIONS,
+	INVITE_SKIP_APPROVAL_COPY,
 	type InviteExpiry,
 	type InviteMaxUses,
 	type InviteRequest,
@@ -28,6 +30,7 @@ export type InviteSettingsFormProps = {
 	value: InviteSettingsValue;
 	onChange: (value: InviteSettingsValue) => void;
 	onGenerate: () => void;
+	canSkipApproval?: boolean;
 	generating?: boolean;
 	error?: JSX.Element;
 	id?: string;
@@ -68,6 +71,19 @@ export const InviteSettingsForm = (props: InviteSettingsFormProps) => {
 					}
 				/>
 			</div>
+			<Show when={props.canSkipApproval}>
+				<Switch
+					data-invite-skip-approval=""
+					class="flex min-w-0 flex-row-reverse items-center justify-between gap-4"
+					label={INVITE_SKIP_APPROVAL_COPY.label}
+					description={INVITE_SKIP_APPROVAL_COPY.description}
+					checked={props.value.skipApproval ?? false}
+					disabled={props.generating}
+					onChange={(skipApproval) =>
+						props.onChange({ ...props.value, skipApproval })
+					}
+				/>
+			</Show>
 			<p
 				id={noteId}
 				class="m-0 text-sm leading-prose text-pretty text-muted-foreground"

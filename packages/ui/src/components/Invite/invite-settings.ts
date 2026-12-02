@@ -14,16 +14,24 @@ export type InviteMaxUses =
 export type InviteSettingsValue = {
 	expiry: InviteExpiry;
 	maxUses: InviteMaxUses;
+	skipApproval?: boolean;
 };
 
 export type InviteRequest = {
 	expiresAt?: string;
 	maxUses?: number;
+	skipApproval?: boolean;
 };
 
 export const DEFAULT_INVITE_SETTINGS: InviteSettingsValue = {
 	expiry: "7d",
 	maxUses: "unlimited",
+};
+
+export const inviteSettingsFor = (canSkipApproval: boolean) => {
+	return canSkipApproval
+		? { ...DEFAULT_INVITE_SETTINGS, skipApproval: true }
+		: DEFAULT_INVITE_SETTINGS;
 };
 
 export const INVITE_EXPIRY_OPTIONS: InviteOption[] = [
@@ -68,14 +76,45 @@ export const inviteRequestFrom = (
 	}
 
 	if (value.maxUses !== "unlimited") request.maxUses = Number(value.maxUses);
+	if (value.skipApproval) request.skipApproval = true;
 
 	return request;
 };
 
 export type SpaceJoinMode = "open" | "approval";
 
+export const inviteJoinMode = (
+	requiresApproval: boolean | undefined,
+	skipApproval: boolean | undefined,
+): SpaceJoinMode => {
+	return requiresApproval && !skipApproval ? "approval" : "open";
+};
+
 export const INVITE_ACCESS_COPY: Record<SpaceJoinMode, string> = {
 	open: "Anyone with an active link can join this Space.",
 	approval:
-		"People with an active link can request to join this Space. A member with the Manage approvals permission reviews each join request.",
+		"People with an active link can request to join this Space. A member with the Manage approvals permission reviews each join request. Links that skip approval let people join right away.",
+};
+
+export const INVITE_SKIP_APPROVAL_COPY = {
+	label: "Skip join approval",
+	description:
+		"People who join with this link become members right away. Turn this off to review each person first.",
+	skips: "Joins right away",
+	reviews: "Needs approval",
+	linkSkips: "People who use this link join right away, without approval.",
+	linkReviews:
+		"People who use this link request to join. A member with the Manage approvals permission reviews each request.",
+} as const;
+
+export const inviteJoiningLabel = (skipApproval: boolean | undefined) => {
+	return skipApproval
+		? INVITE_SKIP_APPROVAL_COPY.skips
+		: INVITE_SKIP_APPROVAL_COPY.reviews;
+};
+
+export const inviteLinkAccessCopy = (skipApproval: boolean | undefined) => {
+	return skipApproval
+		? INVITE_SKIP_APPROVAL_COPY.linkSkips
+		: INVITE_SKIP_APPROVAL_COPY.linkReviews;
 };

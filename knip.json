@@ -64,10 +64,6 @@
 			]
 		}
 	},
-	"ignoreBinaries": [
-		"android",
-		"windows"
-	],
 	"ignoreIssues": {
 		"apps/website/src/**/*.astro": [
 			"types"

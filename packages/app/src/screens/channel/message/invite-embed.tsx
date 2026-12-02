@@ -1,6 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
 import {
 	type DiscoveryViewerState,
+	inviteJoinMode,
 	inviteState,
 	SpaceInviteCard,
 	type SpaceInviteCardSpace,
@@ -204,7 +205,10 @@ export const InviteEmbed = (props: {
 			bannerSrc: community.banner,
 			description: community.description,
 			memberCount: (joined(community) ?? community).memberCount ?? 0,
-			joinMode: community.requiresApprovalToJoin ? "approval" : "open",
+			joinMode: inviteJoinMode(
+				community.requiresApprovalToJoin,
+				current.invitation.skipApproval,
+			),
 			viewer: viewer(),
 		};
 	};

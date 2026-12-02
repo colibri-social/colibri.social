@@ -183,7 +183,10 @@ const CustomGlyph = (props: { emoji: CustomEmoji; class: string }) => {
 				loading="lazy"
 				decoding="async"
 				onError={() => setFailed(true)}
-				class={cx("pointer-events-none object-contain", props.class)}
+				class={cx(
+					"emoji-shadow pointer-events-none object-contain",
+					props.class,
+				)}
 			/>
 		</Show>
 	);

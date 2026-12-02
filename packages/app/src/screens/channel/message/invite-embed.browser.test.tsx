@@ -122,6 +122,37 @@ it("joins from the card and opens the Space right away", async () => {
 	);
 });
 
+it("offers a join request only when the link doesn't skip approval", async () => {
+	const buttonLabels = async (skipApproval: boolean) => {
+		const { root } = mount(
+			{
+				resolveInvitation: async () =>
+					preview({ requiresApprovalToJoin: true }, { skipApproval }),
+			},
+			() => (
+				<InviteEmbed
+					url={`https://colibri.social/invite/skip-${skipApproval}`}
+					code={`skip-${skipApproval}`}
+				/>
+			),
+		);
+
+		await until(() => !!root.querySelector('[data-invite-state="ready"]'));
+
+		const labels = [...root.querySelectorAll("button")].map(
+			(entry) => entry.textContent,
+		);
+
+		stop?.();
+		host?.remove();
+
+		return labels;
+	};
+
+	expect(await buttonLabels(false)).toContain("Request to join");
+	expect(await buttonLabels(true)).toContain("Join this Space");
+});
+
 it("opens the Space when the viewer already joined it elsewhere", async () => {
 	const join = vi.fn(async () => {
 		throw new AccessError("AlreadyMember");

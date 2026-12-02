@@ -32,6 +32,7 @@ type InvitationRecord = {
 	expiresAt?: number;
 	uses: number;
 	maxUses?: number;
+	skipApproval?: boolean;
 };
 
 type InviteSeed = {
@@ -41,6 +42,7 @@ type InviteSeed = {
 	expiresIn?: number;
 	uses?: number;
 	maxUses?: number;
+	skipApproval?: boolean;
 };
 
 const APPLICATION_SEEDS: Record<
@@ -123,7 +125,17 @@ const INVITE_SEEDS: Record<string, InviteSeed[]> = {
 		{ code: "pixel-garden", by: "gen200", daysAgo: 30, uses: 61 },
 		{ code: "pixel-sprint", by: "gen201", daysAgo: 20, expiresIn: -13 * DAY },
 	],
-	readers: [{ code: "quiet-readers", by: "gen300", daysAgo: 45, uses: 12 }],
+	readers: [
+		{ code: "quiet-readers", by: "gen300", daysAgo: 45, uses: 12 },
+		{
+			code: "quiet-friends",
+			by: "gen300",
+			daysAgo: 3,
+			uses: 4,
+			maxUses: 25,
+			skipApproval: true,
+		},
+	],
 };
 
 const CODE_ALPHABET =
@@ -177,6 +189,7 @@ export const createMockAccess = (options: {
 						seed.expiresIn === undefined ? undefined : now + seed.expiresIn,
 					uses: seed.uses ?? 0,
 					maxUses: seed.maxUses,
+					skipApproval: seed.skipApproval,
 				};
 			}),
 		);
@@ -226,6 +239,7 @@ export const createMockAccess = (options: {
 		}
 
 		if (record.maxUses !== undefined) view.maxUses = record.maxUses;
+		if (record.skipApproval) view.skipApproval = true;
 
 		return view;
 	};
@@ -396,6 +410,10 @@ export const createMockAccess = (options: {
 			withLatency(() => {
 				require(spaceOf(input.community), "invitation.create");
 
+				if (input.skipApproval) {
+					require(spaceOf(input.community), "approval.manage");
+				}
+
 				const record: InvitationRecord = {
 					code: nextCode(),
 					createdBy: world.viewerDid,
@@ -403,6 +421,7 @@ export const createMockAccess = (options: {
 					expiresAt: input.expiresAt ? Date.parse(input.expiresAt) : undefined,
 					uses: 0,
 					maxUses: input.maxUses,
+					skipApproval: input.skipApproval,
 				};
 
 				invitations.set(input.community, [
@@ -460,7 +479,7 @@ export const createMockAccess = (options: {
 
 				if (record) record.uses += 1;
 
-				if (space.view.requiresApprovalToJoin) {
+				if (space.view.requiresApprovalToJoin && !record?.skipApproval) {
 					const list = applications.get(space.did) ?? [];
 
 					if (!list.some((entry) => entry.did === viewer)) {

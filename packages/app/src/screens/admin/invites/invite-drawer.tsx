@@ -1,10 +1,11 @@
 import {
 	Button,
-	DEFAULT_INVITE_SETTINGS,
 	Drawer,
 	DrawerContent,
 	InviteLinkPanel,
+	inviteLinkAccessCopy,
 	inviteRequestFrom,
+	inviteSettingsFor,
 	Modal,
 	ModalContent,
 	Skeleton,
@@ -15,6 +16,7 @@ import { type InvitationView, inviteUrl } from "../../../data/access";
 import { useData } from "../../../data/store";
 import type { CommunityView } from "../../../data/types";
 import { usePlatform } from "../../../screen/platform";
+import { canInSpace, SPACE_PERMISSIONS } from "../space-admin";
 
 const INVITE_DRAWER_COPY = {
 	title: (name: string) => `Invite people to ${name}`,
@@ -40,9 +42,13 @@ export const createInviteDrawer = () => {
 		setFailed(false);
 
 		try {
+			const canSkipApproval =
+				!!community.requiresApprovalToJoin &&
+				canInSpace(community, SPACE_PERMISSIONS.approvals);
+
 			const next = await data.access.createInvitation({
 				community: community.did,
-				...inviteRequestFrom(DEFAULT_INVITE_SETTINGS),
+				...inviteRequestFrom(inviteSettingsFor(canSkipApproval)),
 			});
 
 			if (current === generation) setInvitation(next);
@@ -71,11 +77,23 @@ export const createInviteDrawer = () => {
 				<Switch>
 					<Match when={invitation()}>
 						{(current) => (
-							<InviteLinkPanel
-								url={inviteUrl(current().code, target()?.did)}
-								title={INVITE_DRAWER_COPY.share(name())}
-								onCopy={() => toast.success("Invite link copied")}
-							/>
+							<>
+								<InviteLinkPanel
+									url={inviteUrl(current().code, target()?.did)}
+									title={INVITE_DRAWER_COPY.share(name())}
+									onCopy={() => toast.success("Invite link copied")}
+								/>
+								<Show when={target()?.requiresApprovalToJoin}>
+									<p
+										data-invite-link-access={
+											current().skipApproval ? "skips" : "reviews"
+										}
+										class="m-0 text-sm text-pretty text-muted-foreground"
+									>
+										{inviteLinkAccessCopy(current().skipApproval)}
+									</p>
+								</Show>
+							</>
 						)}
 					</Match>
 					<Match when={failed()}>

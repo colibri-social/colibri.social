@@ -5,6 +5,7 @@ export type InviteSummary = {
 	uses: number;
 	maxUses?: number;
 	expiresAt?: string;
+	skipApproval?: boolean;
 };
 
 export type InviteState = "active" | "expired" | "used-up";

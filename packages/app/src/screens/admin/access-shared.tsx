@@ -56,6 +56,7 @@ export const toInviteSummary = (
 		uses: invitation.uses ?? 0,
 		maxUses: invitation.maxUses,
 		expiresAt: invitation.expiresAt,
+		skipApproval: invitation.skipApproval,
 	};
 };
 

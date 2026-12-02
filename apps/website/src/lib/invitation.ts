@@ -12,17 +12,24 @@ export type InvitationPreview = {
 	banner?: string;
 	memberCount?: number;
 	active: boolean;
+	requestToJoin: boolean;
 	inviterHandle?: string;
 };
 
 type GetInvitationResponse = {
-	invitation: { active: boolean; expiresAt?: string; createdBy: string };
+	invitation: {
+		active: boolean;
+		expiresAt?: string;
+		createdBy: string;
+		skipApproval?: boolean;
+	};
 	community: {
 		name: string;
 		description?: string;
 		picture?: string;
 		banner?: string;
 		memberCount?: number;
+		requiresApprovalToJoin?: boolean;
 	};
 };
 
@@ -144,6 +151,8 @@ export const getInvitationPreview = async ({
 			banner: community.banner,
 			memberCount: community.memberCount,
 			active: invitation.active && !expired,
+			requestToJoin:
+				!!community.requiresApprovalToJoin && !invitation.skipApproval,
 			inviterHandle: inviterHandle ?? undefined,
 		};
 	} catch {

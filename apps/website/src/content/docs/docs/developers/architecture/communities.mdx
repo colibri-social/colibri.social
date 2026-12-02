@@ -143,7 +143,10 @@ Joining is the `social.colibri.beta.community.join` procedure, documented in
 the [AppView specification](/docs/developers/specification/appview). The AppView
 refuses a banned caller, checks the invitation when one is given, and then either
 writes the `member` record or stores a pending application for a Space that
-requires approval. A new member receives every role marked `default`.
+requires approval. An invitation created with `skipApproval` writes the `member`
+record even in a Space that requires approval. Setting `skipApproval` in
+`social.colibri.beta.community.createInvitation` needs the `approval.manage`
+permission. A new member receives every role marked `default`.
 
 From then on, the AppView answers `read: true` when the Space's PDS asks whether
 you may read that Space's ATproto spaces.

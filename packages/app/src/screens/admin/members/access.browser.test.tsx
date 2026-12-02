@@ -417,6 +417,16 @@ describe("join by invite", () => {
 		expect(READERS).toContain("quietreaders");
 	});
 
+	it("joins a Space that needs approval with a link that skips it", async () => {
+		const { root, store } = await mount("/app/invite/quiet-friends");
+
+		await until(() => !!buttonNamed(root, "Join this Space"));
+		expect(buttonNamed(root, "Request to join")).toBeUndefined();
+		buttonNamed(root, "Join this Space")?.click();
+		await until(() => location.pathname === `/app/c/${READERS}`);
+		await until(() => !!store.spaceByKey(READERS));
+	});
+
 	it("closes the pending request and opens the Space once approved", async () => {
 		const { root, store, source } = await mount("/app/invite/quiet-readers");
 

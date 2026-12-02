@@ -243,7 +243,10 @@ export const CreateWithOwnAccount: StoryObj<CreateArgs> = {
 		const canvas = within(canvasElement);
 
 		await chooseOwnAccount(canvasElement);
-		await expect(canvas.getByText("Hosted on your account")).toBeVisible();
+
+		await expect(
+			canvas.getByText("Hosted on an account you own"),
+		).toBeVisible();
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Sign in and create" }),

@@ -8,6 +8,7 @@ import {
 	type InviteRequest,
 	type InviteSummary,
 	InviteTable,
+	inviteJoiningLabel,
 	inviteMenuEntries,
 	inviteState,
 	MenuDrawer,
@@ -185,6 +186,12 @@ export const invites = defineContract({
 					id: NEW_ENTRY,
 				}),
 			canCreate,
+			canSkipApproval: () => can(SPACE_PERMISSIONS.approvals),
+			joiningLabel: (invite: InviteSummary) => {
+				return community()?.requiresApprovalToJoin
+					? inviteJoiningLabel(invite.skipApproval)
+					: undefined;
+			},
 			list,
 			now,
 			summaries,
@@ -280,6 +287,7 @@ export const invites = defineContract({
 						joinMode={
 							m.community()?.requiresApprovalToJoin ? "approval" : "open"
 						}
+						canSkipApproval={m.canSkipApproval()}
 						onCopy={() => toast.success("Invite link copied")}
 						onShare={(invite) => void m.share(invite)}
 						onDelete={m.canDelete() ? m.removeInvite : undefined}
@@ -324,6 +332,7 @@ export const invites = defineContract({
 											expires={formatInviteExpiry(invite, m.now())}
 											creator={invite.creator}
 											uses={formatInviteUses(invite)}
+											joining={m.joiningLabel(invite)}
 											onCopy={() => toast.success("Invite link copied")}
 											onMenu={() => m.openMenu(invite)}
 										/>

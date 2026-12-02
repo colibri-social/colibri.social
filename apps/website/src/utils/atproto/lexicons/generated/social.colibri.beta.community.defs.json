@@ -524,6 +524,10 @@
 				"maxUses": {
 					"type": "integer",
 					"description": "How many times it may be redeemed, if limited."
+				},
+				"skipApproval": {
+					"type": "boolean",
+					"description": "Whether redeeming it admits the user directly in a community that requires approval to join."
 				}
 			}
 		},

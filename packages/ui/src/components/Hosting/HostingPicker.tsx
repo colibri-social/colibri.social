@@ -25,8 +25,9 @@ const summary: Record<HostingMode, { title: string; description: string }> = {
 		description: "We run the account for your Space.",
 	},
 	own: {
-		title: "Hosted on your account",
-		description: "The Space lives on an account and server you own.",
+		title: "Hosted on an account you own",
+		description:
+			"The Space lives on an account and server you own. This account will be unable to chat in the community.",
 	},
 };
 
@@ -72,7 +73,7 @@ export const HostingPicker = (props: HostingPickerProps) => {
 									value: "own",
 									label: "Use an account I own",
 									description:
-										"Sign in as an account on a server with Spaces support.",
+										"Sign in with a separate account that supports spaces.",
 								},
 							],
 						},

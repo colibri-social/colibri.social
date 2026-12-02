@@ -297,7 +297,7 @@ const mentionChipSpec = (
 					src,
 					alt,
 					draggable: "false",
-					class: "inline-block size-[1.375em] object-contain",
+					class: "emoji-shadow inline-block size-[1.375em] object-contain",
 				},
 			],
 		];

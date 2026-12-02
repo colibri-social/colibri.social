@@ -73,7 +73,7 @@ export const CustomEmojiDrawer = (props: CustomEmojiDrawerProps) => {
 						alt={props.alt ?? shortcode()}
 						draggable={false}
 						data-custom-emoji-preview=""
-						class="size-10 shrink-0 object-contain"
+						class="emoji-shadow size-10 shrink-0 object-contain"
 					/>
 					<div class="flex min-w-0 flex-col">
 						<span class="min-w-0 truncate text-sm leading-5 font-semibold">

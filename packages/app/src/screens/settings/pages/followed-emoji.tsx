@@ -117,7 +117,7 @@ const FollowRow = (props: { data: DataStore; follow: EmojiFollowView }) => {
 								alt=""
 								width={previewSize()}
 								height={previewSize()}
-								class={`shrink-0 object-contain ${previewClass()}`}
+								class={`emoji-shadow shrink-0 object-contain ${previewClass()}`}
 							/>
 						)}
 					</For>

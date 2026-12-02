@@ -12,7 +12,7 @@
 		"strip-embedded-emoji": "node scripts/strip-embedded-emoji.mjs",
 		"serve": "node scripts/frontend.mjs preview",
 		"tauri": "node scripts/tauri.mjs",
-		"icon": "node scripts/tauri.mjs icon src-tauri/icons/icon.png --ios-color \"#9d64fd\" && node scripts/apply-icon-composer.mjs && node scripts/assets-car.mjs && pnpm -w brand:render android && pnpm -w brand:render windows && pnpm -w brand:render linux",
+		"icon": "node scripts/tauri.mjs icon src-tauri/icons/icon.png --ios-color \"#9d64fd\" && node scripts/apply-icon-composer.mjs && node scripts/assets-car.mjs && pnpm -w run brand:render android && pnpm -w run brand:render windows && pnpm -w run brand:render linux",
 		"assets-car": "node scripts/assets-car.mjs",
 		"build:macos:direct": "bash scripts/build-macos-direct.sh",
 		"build:macos:appstore": "bash scripts/build-macos-appstore.sh",

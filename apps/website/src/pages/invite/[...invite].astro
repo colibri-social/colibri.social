@@ -21,9 +21,17 @@ const [preview, nativePath] = await Promise.all([
 const path = invitePath(target);
 const webUrl = `/app/invite/${path}`;
 
-const title = preview
-	? `You've been invited to join ${preview.name} on Colibri!`
-	: "You've been invited to join a space on Colibri!";
+const requestToJoin = !!preview?.requestToJoin;
+
+const title = !preview
+	? "You've been invited to join a space on Colibri!"
+	: requestToJoin
+		? `Request to join ${preview.name} on Colibri`
+		: `You've been invited to join ${preview.name} on Colibri!`;
+
+const description = requestToJoin
+	? "Open Colibri to send your request to join."
+	: "Open Colibri to accept your invitation.";
 
 import { ogImageFor } from "@/lib/og/url";
 ---
@@ -31,7 +39,7 @@ import { ogImageFor } from "@/lib/og/url";
 <PublicLayout
 	title={title}
 	image={ogImageFor({ kind: "invite", ...target }, Astro.site)}
-	description="Open Colibri to accept your invitation."
+	description={description}
 	starry
 >
 	<PageBand labelledby="invite-title" class="invite">
@@ -86,7 +94,18 @@ import { ogImageFor } from "@/lib/og/url";
 				{
 					preview?.inviterHandle && (
 						<p class="inviter">
-							<strong>@{preview.inviterHandle}</strong> invited you to join
+							<strong>@{preview.inviterHandle}</strong>
+							{requestToJoin
+								? " invited you to request to join"
+								: " invited you to join"}
+						</p>
+					)
+				}
+				{
+					requestToJoin && preview?.active && (
+						<p class="space-approval">
+							This Space reviews new members. Once someone approves your
+							request, the Space shows up in Colibri.
 						</p>
 					)
 				}
@@ -108,7 +127,7 @@ import { ogImageFor } from "@/lib/og/url";
 				}
 				<div class="invite-actions">
 					<a class="site-btn site-btn-primary" id="open-native" href={webUrl}>
-						Accept invite in the app
+						{requestToJoin ? "Request to join in the app" : "Accept invite in the app"}
 					</a>
 					<a class="site-btn site-btn-dark" href={webUrl}>
 						Continue in your browser
@@ -205,6 +224,7 @@ import { ogImageFor } from "@/lib/og/url";
 	}
 
 	.invite .space-about,
+	.invite .space-approval,
 	.invite .space-inactive {
 		font-size: 15px;
 		line-height: 1.5;

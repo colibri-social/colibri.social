@@ -27,6 +27,10 @@
 							"type": "string",
 							"format": "datetime",
 							"description": "When the invitation stops being redeemable, if ever."
+						},
+						"skipApproval": {
+							"type": "boolean",
+							"description": "Whether redeeming the invitation admits the user directly in a community that requires approval to join. Requires the approval.manage permission."
 						}
 					}
 				}
@@ -54,7 +58,7 @@
 				},
 				{
 					"name": "Forbidden",
-					"description": "The requesting user lacks the invitation.create permission."
+					"description": "The requesting user lacks the invitation.create permission, or asks for skipApproval without the approval.manage permission."
 				},
 				{
 					"name": "CommunityNotFound",

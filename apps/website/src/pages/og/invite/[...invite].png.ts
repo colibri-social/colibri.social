@@ -30,6 +30,7 @@ export const GET: APIRoute = ({ params }) => {
 				banner,
 				memberCount: preview.memberCount,
 				inviterHandle: preview.inviterHandle,
+				requestToJoin: preview.requestToJoin,
 			});
 		},
 		inviteFallbackTemplate,

@@ -3,6 +3,7 @@ import {
 	DeveloperModeCard,
 	type DiscoverySpace,
 	type DiscoveryViewerState,
+	inviteJoinMode,
 	inviteState,
 	JoinSpaceAction,
 	ListGroup,
@@ -153,7 +154,10 @@ export const join = defineContract({
 				bannerSrc: community.banner,
 				description: community.description,
 				memberCount: community.memberCount ?? 0,
-				joinMode: community.requiresApprovalToJoin ? "approval" : "open",
+				joinMode: inviteJoinMode(
+					community.requiresApprovalToJoin,
+					current.invitation.skipApproval,
+				),
 				viewer: viewer(),
 			};
 		};

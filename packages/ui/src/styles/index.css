@@ -66,6 +66,7 @@
 	--shadow-color: rgb(0 0 0 / 0.25);
 	--mention: rgb(142 81 255 / 0.25);
 	--reaction-mine-foreground: #d7c2ff;
+	--emoji-shadow: none;
 
 	color-scheme: dark;
 }
@@ -104,6 +105,7 @@
 	--shadow-color: rgb(0 0 0 / 0.12);
 	--mention: rgb(142 81 255 / 0.16);
 	--reaction-mine-foreground: #392461;
+	--emoji-shadow: drop-shadow(0 0.5px 1px rgb(0 0 0 / 0.3));
 
 	color-scheme: light;
 }
@@ -196,6 +198,10 @@
 	::after {
 		border-color: var(--border);
 	}
+}
+
+@utility emoji-shadow {
+	filter: var(--emoji-shadow);
 }
 
 @utility eyebrow {

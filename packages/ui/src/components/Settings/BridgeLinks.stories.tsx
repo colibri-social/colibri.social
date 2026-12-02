@@ -3,6 +3,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { findSettledDrawer } from "../../foundations/drawer-test";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
+import { systemLocale } from "../../utils/locale";
 import type { SelectPlatform } from "../Select/Select";
 import {
 	BRIDGE_OPEN,
@@ -12,6 +13,12 @@ import {
 	BridgeLinks,
 	type BridgeRoom,
 } from "./BridgeLinks";
+
+const mediumDate = (value: string) => {
+	return new Intl.DateTimeFormat(systemLocale(), {
+		dateStyle: "medium",
+	}).format(new Date(value));
+};
 
 const meta = {
 	title: "Settings/Bridge links",
@@ -198,7 +205,9 @@ export const SavedImports: Story = {
 		await expect(history).toHaveTextContent("Last 7 days");
 
 		await expect(
-			canvas.getByText("Imported 12 Nov 2026, 1,284 messages."),
+			canvas.getByText(
+				`Imported ${mediumDate("2026-11-12T09:30:00.000Z")}, 1,284 messages.`,
+			),
 		).toBeVisible();
 
 		await userEvent.click(history);
@@ -273,7 +282,7 @@ export const RunningImport: Story = {
 
 		await expect(
 			canvas.getByText(
-				"Importing since 22 Nov 2026: 40%, 312 messages, up to 4 Nov 2026.",
+				`Importing since ${mediumDate("2026-11-22T18:00:00.000Z")}: 40%, 312 messages, up to ${mediumDate("2026-11-04T00:00:00.000Z")}.`,
 			),
 		).toBeVisible();
 
@@ -298,7 +307,7 @@ export const FailedImport: Story = {
 		const canvas = within(canvasElement);
 
 		const status = canvas.getByText(
-			"The import from 20 Nov 2026 stopped after 57 messages. Choose a range again to retry.",
+			`The import from ${mediumDate("2026-11-20T08:15:00.000Z")} stopped after 57 messages. Choose a range again to retry.`,
 		);
 
 		await expect(status).toHaveClass("text-destructive");

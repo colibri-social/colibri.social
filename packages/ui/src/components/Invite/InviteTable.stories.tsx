@@ -7,6 +7,7 @@ import { FIXED_NOW, inviteFixtures } from "./invite-fixtures";
 import type { InviteSummary } from "./invite-links";
 import {
 	INVITE_ACCESS_COPY,
+	INVITE_SKIP_APPROVAL_COPY,
 	type InviteRequest,
 	type SpaceJoinMode,
 } from "./invite-settings";
@@ -30,6 +31,7 @@ const Scene = (props: {
 	width?: number;
 	canDelete?: boolean;
 	joinMode?: SpaceJoinMode;
+	canSkipApproval?: boolean;
 }) => {
 	const [invites, setInvites] = createSignal(props.invites ?? inviteFixtures);
 	let next = 0;
@@ -51,6 +53,7 @@ const Scene = (props: {
 						now={FIXED_NOW}
 						spaceName="Awesome Space"
 						joinMode={props.joinMode}
+						canSkipApproval={props.canSkipApproval}
 						onCopy={(invite) => copied(invite.code)}
 						onDelete={
 							props.canDelete === false
@@ -79,6 +82,7 @@ const Scene = (props: {
 									uses: 0,
 									maxUses: request.maxUses,
 									expiresAt: request.expiresAt,
+									skipApproval: request.skipApproval,
 								},
 								...list,
 							]);
@@ -541,6 +545,109 @@ export const RequiresApproval: Story = {
 		await expect(access).toHaveAttribute("data-invite-access", "approval");
 		await expect(access).toHaveTextContent(INVITE_ACCESS_COPY.approval);
 		await expect(root).not.toHaveTextContent(INVITE_ACCESS_COPY.open);
+	},
+};
+
+const skipFixtures = inviteFixtures.map((invite, index) => {
+	return index % 2 === 0 ? { ...invite, skipApproval: true } : invite;
+});
+
+const openCreateDialog = async (root: HTMLElement) => {
+	await userEvent.click(
+		within(root).getByRole("button", { name: "Create invite link" }),
+	);
+
+	return screen.findByRole(
+		"dialog",
+		{ name: "Create invite link" },
+		{ timeout: 3000 },
+	);
+};
+
+export const ApprovalWithSkipLinks: Story = {
+	render: () => (
+		<Scene joinMode="approval" canSkipApproval invites={skipFixtures} />
+	),
+	play: async () => {
+		created.mockClear();
+
+		const root = await list();
+
+		await expect(
+			root.querySelector('[data-invite-joining="skips"]'),
+		).toHaveTextContent(INVITE_SKIP_APPROVAL_COPY.skips);
+
+		await expect(
+			root.querySelector('[data-invite-joining="reviews"]'),
+		).toHaveTextContent(INVITE_SKIP_APPROVAL_COPY.reviews);
+
+		const dialog = await openCreateDialog(root);
+
+		const toggle = within(dialog).getByRole("switch", {
+			name: INVITE_SKIP_APPROVAL_COPY.label,
+		});
+
+		await expect(toggle).toBeChecked();
+
+		const row = dialog
+			.querySelector("[data-invite-skip-approval]")
+			?.getBoundingClientRect();
+
+		const track = dialog
+			.querySelector("[data-switch-control]")
+			?.getBoundingClientRect();
+
+		const description = within(dialog)
+			.getByText(INVITE_SKIP_APPROVAL_COPY.description)
+			.getBoundingClientRect();
+
+		if (!row || !track) throw new Error("switch not mounted");
+
+		await expect(Math.abs(track.right - row.right)).toBeLessThan(1);
+		await expect(track.left).toBeGreaterThan(description.right);
+
+		await expect(
+			Math.abs(track.top + track.height / 2 - (row.top + row.height / 2)),
+		).toBeLessThan(1);
+
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Create new link" }),
+		);
+
+		await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
+		await expect(created.mock.calls[0][0].skipApproval).toBe(true);
+	},
+};
+
+export const ApprovalWithoutSkipPermission: Story = {
+	render: () => <Scene joinMode="approval" />,
+	play: async () => {
+		created.mockClear();
+
+		const root = await list();
+		const dialog = await openCreateDialog(root);
+
+		await expect(within(dialog).queryByRole("switch")).toBeNull();
+
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Create new link" }),
+		);
+
+		await waitFor(() => expect(created).toHaveBeenCalledTimes(1));
+		await expect(created.mock.calls[0][0].skipApproval).toBeUndefined();
+	},
+};
+
+export const OpenSpaceHidesJoining: Story = {
+	render: () => <Scene invites={skipFixtures} canSkipApproval />,
+	play: async () => {
+		const root = await list();
+
+		await expect(root.querySelector("[data-invite-joining]")).toBeNull();
+
+		const dialog = await openCreateDialog(root);
+
+		await expect(within(dialog).queryByRole("switch")).toBeNull();
 	},
 };
 

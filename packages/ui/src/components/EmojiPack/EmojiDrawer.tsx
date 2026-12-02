@@ -71,7 +71,7 @@ const EmojiHeader = (props: {
 				src={props.src}
 				alt=""
 				draggable={false}
-				class="size-8 shrink-0 object-contain"
+				class="emoji-shadow size-8 shrink-0 object-contain"
 			/>
 			<span class="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span class="min-w-0 truncate text-lg leading-6 font-bold">
@@ -640,7 +640,7 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 												src={src()}
 												alt="Emoji preview"
 												draggable={false}
-												class="size-14 object-contain"
+												class="emoji-shadow size-14 object-contain"
 											/>
 										)}
 									</Show>
@@ -690,7 +690,7 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 												src={src()}
 												alt=""
 												draggable={false}
-												class="size-8 shrink-0 object-contain"
+												class="emoji-shadow size-8 shrink-0 object-contain"
 											/>
 										)}
 									</Show>

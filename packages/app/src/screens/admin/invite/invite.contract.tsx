@@ -1,12 +1,13 @@
 import {
 	Button,
-	DEFAULT_INVITE_SETTINGS,
 	describeInviteUses,
 	InviteLinkPanel,
 	InviteSettingsForm,
 	type InviteSettingsValue,
 	inviteExpiryLabel,
+	inviteLinkAccessCopy,
 	inviteRequestFrom,
+	inviteSettingsFor,
 	StatusScreen,
 } from "@colibri-social/ui";
 import { UnlinkIcon } from "@solar-icons/solid/bold/unlink";
@@ -41,9 +42,22 @@ export const invite = defineContract({
 			return !args.id || args.id === NEW_ENTRY;
 		};
 
-		const [settings, setSettings] = createSignal<InviteSettingsValue>(
-			DEFAULT_INVITE_SETTINGS,
-		);
+		const canSkipApproval = () => {
+			return (
+				!!community()?.requiresApprovalToJoin &&
+				can(SPACE_PERMISSIONS.approvals)
+			);
+		};
+
+		const defaults = () => {
+			return inviteSettingsFor(canSkipApproval());
+		};
+
+		const [edited, setEdited] = createSignal<InviteSettingsValue>();
+
+		const settings = () => {
+			return edited() ?? defaults();
+		};
 
 		const [generating, setGenerating] = createSignal(false);
 		const [error, setError] = createSignal<string>();
@@ -89,7 +103,7 @@ export const invite = defineContract({
 				isNew() &&
 				!created() &&
 				!generating() &&
-				JSON.stringify(settings()) !== JSON.stringify(DEFAULT_INVITE_SETTINGS),
+				JSON.stringify(settings()) !== JSON.stringify(defaults()),
 			description: () => "This invite link won't be created.",
 		});
 
@@ -120,10 +134,11 @@ export const invite = defineContract({
 			back: () => stack.pop(),
 			isNew,
 			canCreate: () => can(SPACE_PERMISSIONS.createInvite),
+			canSkipApproval,
 			settings,
 			setSettings: (value: InviteSettingsValue) => {
 				setError(undefined);
-				setSettings(value);
+				setEdited(value);
 			},
 			generating,
 			error,
@@ -165,6 +180,16 @@ export const invite = defineContract({
 							<p class="m-0 text-sm text-pretty text-muted-foreground">
 								{`${inviteExpiryLabel(toInviteSummary(current()), new Date(), true)}. ${describeInviteUses(toInviteSummary(current()))}.`}
 							</p>
+							<Show when={m.community()?.requiresApprovalToJoin}>
+								<p
+									data-invite-link-access={
+										current().skipApproval ? "skips" : "reviews"
+									}
+									class="m-0 text-sm text-pretty text-muted-foreground"
+								>
+									{inviteLinkAccessCopy(current().skipApproval)}
+								</p>
+							</Show>
 							<Show when={m.isNew()}>
 								<Button block variant="secondary" onClick={m.back}>
 									Done
@@ -196,6 +221,7 @@ export const invite = defineContract({
 							value={m.settings()}
 							onChange={m.setSettings}
 							onGenerate={() => void m.generate()}
+							canSkipApproval={m.canSkipApproval()}
 							generating={m.generating()}
 							error={m.error()}
 						/>

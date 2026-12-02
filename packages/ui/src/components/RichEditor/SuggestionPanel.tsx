@@ -176,7 +176,7 @@ const SuggestionRow = (props: { item: SuggestionItem }): JSX.Element => {
 							src={emoji().src}
 							draggable={false}
 							data-custom-emoji-suggestion={emoji().name}
-							class="size-6 shrink-0 object-contain"
+							class="emoji-shadow size-6 shrink-0 object-contain"
 						/>
 						<span class="min-w-0 flex-1 truncate text-sm text-foreground">
 							:{emoji().name}:

@@ -211,7 +211,7 @@ export const Emoji = (props: EmojiProps) => {
 						decoding="async"
 						onError={image.fail}
 						style={imageSizeStyle(size())}
-						class={cx(frameClass, "object-contain", props.class)}
+						class={cx(frameClass, "emoji-shadow object-contain", props.class)}
 					/>
 				</TooltipTrigger>
 				<TooltipContent>{shortcode()}</TooltipContent>
@@ -295,7 +295,7 @@ export const CustomEmojiImage = (props: CustomEmojiImageProps) => {
 						onLoad={() => setLoadedSrc(src)}
 						onError={() => void fail()}
 						class={cx(
-							"block size-full object-contain",
+							"emoji-shadow block size-full object-contain",
 							loadedSrc() !== src && "opacity-0",
 						)}
 					/>

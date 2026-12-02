@@ -164,7 +164,7 @@ export const CustomEmojiGlyph = (
 							}}
 							class={cx(
 								local.class ?? GLYPH_SIZE,
-								!loaded() && "rounded-[4px]",
+								loaded() ? "emoji-shadow" : "rounded-[4px]",
 							)}
 							style={{ display: "inline-block" }}
 						/>
@@ -178,7 +178,10 @@ export const CustomEmojiGlyph = (
 							aria-label={alt()}
 							data-custom-emoji={local.emoji.name}
 							data-custom-emoji-synced={animation().decoder}
-							class={cx(local.class ?? GLYPH_SIZE, "object-contain")}
+							class={cx(
+								local.class ?? GLYPH_SIZE,
+								"emoji-shadow object-contain",
+							)}
 							style={{ display: "inline-block" }}
 						/>
 					)}

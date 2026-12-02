@@ -135,7 +135,7 @@ const EmojiStrip = (props: EmojiStripProps) => {
 								src={emoji.src}
 								alt=""
 								draggable={false}
-								class="size-full object-contain"
+								class="emoji-shadow size-full object-contain"
 							/>
 						</span>
 					)}
@@ -448,7 +448,7 @@ export const EmojiPackGrid = (props: { emojis: EmojiPackCardEmoji[] }) => {
 							src={emoji.src}
 							alt=""
 							draggable={false}
-							class="size-10 object-contain"
+							class="emoji-shadow size-10 object-contain"
 						/>
 						<span
 							title={`:${emoji.name}:`}
