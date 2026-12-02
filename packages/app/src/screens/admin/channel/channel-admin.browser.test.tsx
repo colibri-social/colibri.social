@@ -387,6 +387,25 @@ describe("channel settings", () => {
 		expect(location.pathname).toBe(`/app/c/${HQ}/manage/channel/design`);
 	});
 
+	it("saves No category from the mobile category drawer", async () => {
+		const { root, space } = await mount(`/app/c/${HQ}/manage/channel/design`);
+		const page = await openPage(root, "Channel settings");
+		const category = () => buttonNamed(page, /^Category/);
+
+		expect(category()?.textContent).toContain("Build");
+		category()?.click();
+		await browser
+			.getByRole("dialog", { name: "Category" })
+			.getByText("No category", { exact: true })
+			.click();
+		expect(category()?.textContent).toContain("No category");
+		expect(space.channelBySlug("design")?.category).toBe("build");
+		await saveFromBar(page);
+		await until(() => !barShown(page));
+		expect(space.channelBySlug("design")).toBeDefined();
+		expect(space.channelBySlug("design")?.category).toBeUndefined();
+	});
+
 	it("keeps the unsaved changes bar clear of the last control", async () => {
 		const { root } = await mount(`/app/c/${HQ}/manage/channel/design`);
 		const page = await openPage(root, "Channel settings");
@@ -1057,7 +1076,7 @@ describe("categories", () => {
 	});
 });
 
-describe("desktop creation", () => {
+describe("desktop channel admin", () => {
 	afterAll(async () => {
 		await browser.viewport(402, 874);
 	});
@@ -1101,6 +1120,20 @@ describe("desktop creation", () => {
 
 		return dialogNamed(title) as HTMLElement;
 	};
+
+	it("saves No category from the desktop category select", async () => {
+		const { space } = await mountDesktop(`/app/c/${HQ}/manage/channel/design`);
+		const category = browser.getByRole("button", { name: /Category/ });
+
+		await category.click();
+		await browser.getByRole("option", { name: "No category" }).click();
+		await expect.element(category).toMatchTextContent("No category");
+		expect(space.channelBySlug("design")?.category).toBe("build");
+		await browser.getByRole("button", { name: "Save", exact: true }).click();
+		await until(() => !barShown(document));
+		expect(space.channelBySlug("design")).toBeDefined();
+		expect(space.channelBySlug("design")?.category).toBeUndefined();
+	});
 
 	it("creates a private channel in a small modal on both steps", async () => {
 		const { space } = await mountDesktop(`/app/c/${HQ}/manage/channel/new`);
