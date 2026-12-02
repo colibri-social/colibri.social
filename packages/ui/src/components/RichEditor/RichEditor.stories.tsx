@@ -476,6 +476,29 @@ export const EmojiShortcodes: Story = {
 	},
 };
 
+export const EmojiSuggestionsStayInPlace: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard(":ey");
+
+		await canvas.findByRole("listbox", { name: "Suggestions" });
+
+		const panel =
+			canvasElement.querySelector<HTMLElement>("[data-suggestions]");
+
+		await expect(panel).toHaveStyle({ "overflow-x": "hidden" });
+
+		for (let step = 0; step < 6; step++) {
+			await userEvent.keyboard("{ArrowDown}");
+			await expect(panel?.scrollLeft).toBe(0);
+		}
+	},
+};
+
 export const ShortcodesAfterText: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {

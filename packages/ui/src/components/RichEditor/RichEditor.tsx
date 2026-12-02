@@ -1195,7 +1195,7 @@ export const RichEditor = (props: RichEditorProps) => {
 						data-suggestions=""
 						data-trigger={current().trigger}
 						class={cx(
-							"absolute inset-x-0 bottom-full z-30 mb-2 max-h-[min(20rem,45dvh)] overflow-y-auto overscroll-contain rounded-control-lg border border-border bg-popover shadow-overlay",
+							"absolute inset-x-0 bottom-full z-30 mb-2 max-h-[min(20rem,45dvh)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-control-lg border border-border bg-popover shadow-overlay",
 							props.suggestionsClass,
 						)}
 					>

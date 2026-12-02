@@ -3,6 +3,7 @@ import keywordData from "emojilib";
 import MiniSearch from "minisearch";
 import byEmoji from "unicode-emoji-json/data-by-emoji.json";
 import { emojiFrequencyRank, UNRANKED_EMOJI } from "./emoji-frequency";
+import unsupportedEmoji from "./emoji-unsupported.json";
 import type { EmojiUsage } from "./emoji-usage";
 import { foldText } from "./fold-text";
 
@@ -15,7 +16,13 @@ export type EmojiMeta = {
 	skin_tone_support: boolean;
 };
 
-const EMOJI_BY_CHAR = byEmoji as Record<string, EmojiMeta>;
+const UNSUPPORTED_EMOJI = new Set<string>(unsupportedEmoji);
+
+const EMOJI_BY_CHAR: Record<string, EmojiMeta> = Object.fromEntries(
+	Object.entries(byEmoji as Record<string, EmojiMeta>).filter(
+		([char]) => !UNSUPPORTED_EMOJI.has(char),
+	),
+);
 
 const MANUAL_ALIASES: Record<string, string> = {
 	"+1": "thumbs_up",

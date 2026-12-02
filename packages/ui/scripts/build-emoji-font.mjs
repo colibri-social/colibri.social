@@ -51,6 +51,14 @@ const stageDir = join(work, "stage");
 const buildDir = join(work, "build");
 const fontOut = join(root, "src", "fonts", "ColibriEmoji.woff2");
 const cssOut = join(root, "src", "styles", "emoji-font.css");
+const unsupportedOut = join(root, "src", "utils", "emoji-unsupported.json");
+
+const datasetPath = join(
+	root,
+	"node_modules",
+	"unicode-emoji-json",
+	"data-by-emoji.json",
+);
 
 const run = (command, args, options = {}) => {
 	const result = spawnSync(command, args, { stdio: "inherit", ...options });
@@ -152,6 +160,35 @@ for (const name of files) {
 
 		staged.set(key, name);
 	}
+}
+
+const dataset = JSON.parse(await readFile(datasetPath, "utf8"));
+const unsupported = [];
+
+for (const emoji of Object.keys(dataset)) {
+	const points = [...emoji].map((character) => character.codePointAt(0));
+	const key = keyOf(points);
+
+	if (staged.has(key)) continue;
+
+	const stripped = keyOf(
+		points.filter((point) => point !== VARIATION_SELECTOR),
+	);
+
+	const source = staged.get(stripped);
+
+	if (source) staged.set(key, source);
+	else unsupported.push(emoji);
+}
+
+unsupported.sort();
+
+await writeFile(unsupportedOut, `${JSON.stringify(unsupported, null, "\t")}\n`);
+
+if (unsupported.length > 0) {
+	console.warn(
+		`Hiding ${unsupported.length} emoji without Twemoji: ${unsupported.join(" ")}`,
+	);
 }
 
 const stagedNames = [];

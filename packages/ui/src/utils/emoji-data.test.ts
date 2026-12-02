@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EMOJI_ALIASES, EMOJI_DATA_RECORD, searchEmojis } from "./emoji-data";
 
 describe("searchEmojis", () => {
@@ -162,5 +162,30 @@ describe("EMOJI_ALIASES", () => {
 		);
 
 		expect(flagCodes.length).toBe(259);
+	});
+});
+
+describe("Twemoji coverage", () => {
+	it("keeps eye in speech bubble in its fully qualified form", () => {
+		expect(EMOJI_DATA_RECORD["👁️‍🗨️"]?.slug).toBe("eye_in_speech_bubble");
+	});
+
+	it("hides emoji listed as unsupported", async () => {
+		vi.resetModules();
+		vi.doMock("./emoji-unsupported.json", () => ({ default: ["🫡"] }));
+
+		const data = await import("./emoji-data");
+
+		expect(data.EMOJI_DATA_RECORD["🫡"]).toBeUndefined();
+
+		expect(data.searchEmojis("salute", 10).map((r) => r.emoji)).not.toContain(
+			"🫡",
+		);
+
+		expect(
+			data.EMOJI_GROUPS.flatMap((group) => group.emojis).map((e) => e.emoji),
+		).not.toContain("🫡");
+
+		vi.doUnmock("./emoji-unsupported.json");
 	});
 });

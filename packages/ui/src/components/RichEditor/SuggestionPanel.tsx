@@ -201,7 +201,7 @@ const SuggestionRow = (props: { item: SuggestionItem }): JSX.Element => {
 					<>
 						<span
 							aria-hidden="true"
-							class="flex size-6 shrink-0 items-center justify-center text-xl leading-none"
+							class="flex size-6 shrink-0 items-center justify-center overflow-hidden text-xl leading-none"
 						>
 							{emoji().emoji}
 						</span>
