@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createNodeDirectory,
 	LIST_NODES_PATH,
+	PARTIAL_REFRESH_AFTER_MS,
 	REFRESH_AFTER_MS,
 	STORAGE_KEY,
 	socketOrigin,
@@ -53,8 +54,6 @@ const listing = [
 ];
 
 const fakeNetwork = (latency: Record<string, number>) => {
-	let clock = 1_000_000;
-
 	const request = vi.fn(async (input: string | URL) => {
 		const url = new URL(String(input));
 
@@ -66,17 +65,31 @@ const fakeNetwork = (latency: Record<string, number>) => {
 
 		if (delay === undefined) throw new TypeError("network error");
 
-		clock += delay;
+		await new Promise((resolve) => setTimeout(resolve, delay));
 
 		return new Response("{}");
 	});
 
 	return {
 		request: request as unknown as typeof fetch,
-		now: () => clock,
+		now: () => Date.now(),
 		calls: request,
 	};
 };
+
+const settle = async <T>(work: Promise<T>): Promise<T> => {
+	await vi.runAllTimersAsync();
+
+	return work;
+};
+
+beforeEach(() => {
+	vi.useFakeTimers();
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 describe("createNodeDirectory", () => {
 	it("measures every node and picks the fastest one for each role", async () => {
@@ -93,12 +106,13 @@ describe("createNodeDirectory", () => {
 			storage: memoryStorage(),
 		});
 
-		await directory.refresh();
+		await settle(directory.refresh());
 
 		expect(directory.nodes().map((node) => [node.id, node.rttMs])).toEqual([
 			["us-1", 12],
 			["voice-1", 30],
 			["hel-1", 40],
+			["down-1", null],
 		]);
 
 		expect(directory.endpointFor("live")).toBe(
@@ -129,12 +143,14 @@ describe("createNodeDirectory", () => {
 			"us-1.nodes.colibri.test": 9,
 		});
 
-		await createNodeDirectory({
-			mainUrl: MAIN,
-			fetch: network.request,
-			now: network.now,
-			storage: null,
-		}).refresh();
+		await settle(
+			createNodeDirectory({
+				mainUrl: MAIN,
+				fetch: network.request,
+				now: network.now,
+				storage: null,
+			}).refresh(),
+		);
 
 		const requested = network.calls.mock.calls.map(([url]) => String(url));
 
@@ -157,12 +173,14 @@ describe("createNodeDirectory", () => {
 			"us-1.nodes.colibri.test": 9,
 		});
 
-		await createNodeDirectory({
-			mainUrl: MAIN,
-			fetch: network.request,
-			now: network.now,
-			storage,
-		}).refresh();
+		await settle(
+			createNodeDirectory({
+				mainUrl: MAIN,
+				fetch: network.request,
+				now: network.now,
+				storage,
+			}).refresh(),
+		);
 
 		const next = createNodeDirectory({
 			mainUrl: MAIN,
@@ -189,13 +207,15 @@ describe("createNodeDirectory", () => {
 		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
 		const key = `${STORAGE_KEY}:https://market.test`;
 
-		await createNodeDirectory({
-			mainUrl: MAIN,
-			fetch: network.request,
-			now: network.now,
-			storage,
-			storageKey: key,
-		}).refresh();
+		await settle(
+			createNodeDirectory({
+				mainUrl: MAIN,
+				fetch: network.request,
+				now: network.now,
+				storage,
+				storageKey: key,
+			}).refresh(),
+		);
 
 		expect(storage.values.has(key)).toBe(true);
 		expect(storage.values.has(STORAGE_KEY)).toBe(false);
@@ -224,7 +244,7 @@ describe("createNodeDirectory", () => {
 			storage: null,
 		});
 
-		await directory.refresh();
+		await settle(directory.refresh());
 
 		expect(directory.nodes()).toEqual([]);
 		expect(directory.endpointFor("live")).toBeNull();
@@ -241,7 +261,7 @@ describe("createNodeDirectory", () => {
 			storage: null,
 		});
 
-		await directory.refresh();
+		await settle(directory.refresh());
 
 		const listed = () => {
 			return network.calls.mock.calls.filter(([url]) =>
@@ -253,8 +273,94 @@ describe("createNodeDirectory", () => {
 		expect(listed()).toBe(1);
 
 		clock += REFRESH_AFTER_MS;
-		await directory.refreshIfStale();
+		await settle(directory.refreshIfStale());
 		expect(listed()).toBe(2);
+	});
+
+	it("probes every node at the same time", async () => {
+		const network = fakeNetwork({
+			"hel-1.nodes.colibri.test": 400,
+			"us-1.nodes.colibri.test": 400,
+			"voice-1.nodes.colibri.test": 400,
+		});
+
+		const directory = createNodeDirectory({
+			mainUrl: MAIN,
+			fetch: network.request,
+			now: network.now,
+			storage: null,
+		});
+
+		const startedAt = Date.now();
+
+		await settle(directory.refresh());
+
+		expect(Date.now() - startedAt).toBe(800);
+
+		expect(directory.nodes().map((node) => node.rttMs)).toEqual([
+			400,
+			400,
+			400,
+			null,
+		]);
+	});
+
+	it("keeps an unreachable node as a last resort and measures again soon", async () => {
+		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
+
+		const directory = createNodeDirectory({
+			mainUrl: MAIN,
+			fetch: network.request,
+			now: network.now,
+			storage: null,
+		});
+
+		await settle(directory.refresh());
+
+		expect(directory.endpointFor("live")).toBe(
+			"https://hel-1.nodes.colibri.test",
+		);
+
+		expect(
+			directory.endpointFor(
+				"live",
+				new Set(["https://hel-1.nodes.colibri.test"]),
+			),
+		).toBe("https://down-1.nodes.colibri.test");
+
+		const listed = () => {
+			return network.calls.mock.calls.filter(([url]) =>
+				String(url).includes(LIST_NODES_PATH),
+			).length;
+		};
+
+		vi.advanceTimersByTime(PARTIAL_REFRESH_AFTER_MS);
+		await settle(directory.refreshIfStale());
+
+		expect(listed()).toBe(2);
+	});
+
+	it("keeps the last nodes when the listing fails", async () => {
+		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
+		let failing = false;
+
+		const directory = createNodeDirectory({
+			mainUrl: MAIN,
+			fetch: ((input: string | URL) =>
+				failing
+					? Promise.resolve(new Response("", { status: 502 }))
+					: network.request(input)) as typeof fetch,
+			now: network.now,
+			storage: null,
+		});
+
+		await settle(directory.refresh());
+		failing = true;
+		await settle(directory.refresh());
+
+		expect(directory.endpointFor("live")).toBe(
+			"https://hel-1.nodes.colibri.test",
+		);
 	});
 });
 

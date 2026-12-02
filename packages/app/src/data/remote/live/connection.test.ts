@@ -13,6 +13,7 @@ import {
 	type LiveSocket,
 	PROBE_TIMEOUT_MS,
 	type ServiceAuthAgent,
+	SUSPECT_MS,
 	socketUrl,
 	UNREACHABLE_AFTER,
 } from "./connection";
@@ -806,6 +807,105 @@ describe("node handover", () => {
 
 		expect(first.readyState).toBe(3);
 		expect(live.host()).toBe(socketUrl(OTHER));
+		live.close();
+	});
+
+	it("moves off a node that stops answering heartbeats", async () => {
+		const refreshHosts = vi.fn(async () => {});
+
+		const live = start({
+			pickHost: (avoid) =>
+				[HOST, OTHER].find((host) => !avoid.has(host)) ?? null,
+			refreshHosts,
+		});
+
+		await flush();
+		latest().open();
+		await vi.advanceTimersByTimeAsync(HEARTBEAT_MS + PROBE_TIMEOUT_MS);
+
+		expect(latest().url).toBe(socketUrl(HOST));
+		expect(refreshHosts).not.toHaveBeenCalled();
+
+		latest().open();
+		await vi.advanceTimersByTimeAsync(HEARTBEAT_MS + PROBE_TIMEOUT_MS);
+
+		expect(latest().url).toBe(socketUrl(OTHER));
+		expect(refreshHosts).toHaveBeenCalledTimes(1);
+		live.close();
+	});
+
+	it("moves off a node whose socket keeps dropping", async () => {
+		const live = start({
+			pickHost: (avoid) =>
+				[HOST, OTHER].find((host) => !avoid.has(host)) ?? null,
+		});
+
+		await flush();
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(1_000);
+
+		expect(latest().url).toBe(socketUrl(HOST));
+
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(2_000);
+
+		expect(latest().url).toBe(socketUrl(OTHER));
+		live.close();
+	});
+
+	it("forgets a node's failures once it sends a frame", async () => {
+		const live = start({
+			pickHost: (avoid) =>
+				[HOST, OTHER].find((host) => !avoid.has(host)) ?? null,
+		});
+
+		await flush();
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(1_000);
+		latest().open();
+		latest().receive(subscribed);
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(1_000);
+
+		expect(latest().url).toBe(socketUrl(HOST));
+		live.close();
+	});
+
+	it("doesn't blame the node when the token fetch fails", async () => {
+		getServiceAuth.mockRejectedValue(new Error("pds down"));
+
+		const pickHost = vi.fn((avoid: ReadonlySet<string>) =>
+			avoid.has(HOST) ? OTHER : HOST,
+		);
+
+		const live = start({ pickHost });
+
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect(pickHost.mock.calls.every(([avoid]) => avoid.size === 0)).toBe(true);
+
+		live.close();
+	});
+
+	it("tries an avoided node again once the cooldown ends", async () => {
+		const live = start({
+			pickHost: (avoid) =>
+				[HOST, OTHER].find((host) => !avoid.has(host)) ?? null,
+		});
+
+		await flush();
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(1_000);
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(2_000);
+
+		expect(latest().url).toBe(socketUrl(OTHER));
+
+		vi.setSystemTime(Date.now() + SUSPECT_MS);
+		latest().drop();
+		await vi.advanceTimersByTimeAsync(5_000);
+
+		expect(latest().url).toBe(socketUrl(HOST));
 		live.close();
 	});
 });

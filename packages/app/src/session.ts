@@ -96,8 +96,8 @@ const betterNode = (
 	const current = nodes.nodeAt(origin);
 	const next = nodes.nodeAt(candidate);
 
-	if (!current || current.rttMs === null) return true;
 	if (!next || next.rttMs === null) return false;
+	if (!current || current.rttMs === null) return true;
 
 	return next.rttMs < current.rttMs * MOVE_MIN_GAIN;
 };

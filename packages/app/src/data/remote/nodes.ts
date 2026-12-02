@@ -11,6 +11,10 @@ const PROBE_ROUNDS = 2;
 
 export const REFRESH_AFTER_MS = 10 * 60_000;
 
+export const PARTIAL_REFRESH_AFTER_MS = 60_000;
+
+const NO_NODES_STATUSES = new Set([404, 501]);
+
 export const STORAGE_KEY = "colibri.nodes.v1";
 
 type NodeRole = "main" | "failover" | "api" | "live" | "voice";
@@ -141,6 +145,11 @@ export const createNodeDirectory = (
 	);
 
 	let refreshedAt = stored?.at ?? 0;
+
+	let staleAfter = stored?.nodes.some((node) => node.rttMs === null)
+		? PARTIAL_REFRESH_AFTER_MS
+		: REFRESH_AFTER_MS;
+
 	let refreshing: Promise<void> | null = null;
 
 	const probe = async (url: string): Promise<number | null> => {
@@ -178,25 +187,29 @@ export const createNodeDirectory = (
 				});
 
 				if (!response.ok) {
-					setNodes([]);
-					refreshedAt = now();
+					if (NO_NODES_STATUSES.has(response.status)) {
+						setNodes([]);
+						refreshedAt = now();
+						staleAfter = REFRESH_AFTER_MS;
+					}
 
 					return;
 				}
 
 				const listed = parseNodes(await response.json());
-				const measured: NetworkNode[] = [];
 
-				for (const node of listed) {
-					measured.push({ ...node, rttMs: await probe(node.probeUrl) });
-				}
-
-				const reachable = byLatency(
-					measured.filter((node) => node.rttMs !== null),
+				const measured = await Promise.all(
+					listed.map(async (node) => {
+						return { ...node, rttMs: await probe(node.probeUrl) };
+					}),
 				);
 
-				setNodes(reachable);
+				const ordered = byLatency(measured);
+				const partial = ordered.some((node) => node.rttMs === null);
+
+				setNodes(ordered);
 				refreshedAt = now();
+				staleAfter = partial ? PARTIAL_REFRESH_AFTER_MS : REFRESH_AFTER_MS;
 
 				try {
 					storage?.setItem(
@@ -204,13 +217,15 @@ export const createNodeDirectory = (
 						JSON.stringify({
 							at: refreshedAt,
 							main,
-							nodes: reachable,
+							nodes: ordered,
 						} satisfies Stored),
 					);
 				} catch {}
 
 				log.info("measured nodes", {
-					nodes: reachable.map((node) => `${node.id}:${node.rttMs}`).join(","),
+					nodes: ordered
+						.map((node) => `${node.id}:${node.rttMs ?? "unreachable"}`)
+						.join(","),
 				});
 			} catch (err) {
 				log.warn("couldn't list the nodes", { code: classifyThrown(err).code });
@@ -226,9 +241,7 @@ export const createNodeDirectory = (
 		nodes,
 		refresh,
 		refreshIfStale: () => {
-			return now() - refreshedAt >= REFRESH_AFTER_MS
-				? refresh()
-				: Promise.resolve();
+			return now() - refreshedAt >= staleAfter ? refresh() : Promise.resolve();
 		},
 		endpointFor: (role, avoid) => {
 			const pick = nodes().find(

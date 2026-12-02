@@ -99,6 +99,9 @@ export const HEARTBEAT_MS = 20_000;
 const STALE_MS = 30_000;
 export const PROBE_TIMEOUT_MS = 5_000;
 export const UNREACHABLE_AFTER = 4;
+export const SUSPECT_AFTER = 2;
+export const SUSPECT_MS = 2 * 60_000;
+export const HOST_REFRESH_THROTTLE_MS = 60_000;
 
 const OPEN = 1;
 
@@ -185,6 +188,7 @@ export const createLiveConnection = (
 	const [writeMode, setWriteMode] = createSignal<WriteMode>("normal");
 	const [drain, setDrain] = createSignal<DrainNotice>();
 	const draining = new Map<string, number>();
+	const hostFailures = new Map<string, number>();
 
 	const listeners = new Set<(event: LiveEvent) => void>();
 	const [status, setStatus] = createSignal<LiveStatus>("connecting");
@@ -210,6 +214,7 @@ export const createLiveConnection = (
 	let previous: LiveSocket | null = null;
 	let pendingHost: string | null = null;
 	let active: { frame: ClientFrame; at: number } | null = null;
+	let hostsRefreshedAt = Number.NEGATIVE_INFINITY;
 
 	const backoffMs = (n: number): number => {
 		const capped = Math.min(RECONNECT_BASE_MS * 2 ** n, RECONNECT_MAX_MS);
@@ -388,6 +393,34 @@ export const createLiveConnection = (
 		return picked ? socketUrl(picked) : current;
 	};
 
+	const refreshHostsSoon = () => {
+		if (!options.refreshHosts) return;
+		if (Date.now() - hostsRefreshedAt < HOST_REFRESH_THROTTLE_MS) return;
+
+		hostsRefreshedAt = Date.now();
+
+		void options.refreshHosts().catch((err) => {
+			log.warn("couldn't refresh the nodes after a failure", {
+				code: classifyThrown(err).code,
+			});
+		});
+	};
+
+	const noteHostFailure = (url: string) => {
+		const count = (hostFailures.get(url) ?? 0) + 1;
+
+		if (count < SUSPECT_AFTER) {
+			hostFailures.set(url, count);
+
+			return;
+		}
+
+		hostFailures.delete(url);
+		draining.set(url, Date.now() + SUSPECT_MS);
+		log.warn("avoiding an unresponsive node", { host: new URL(url).host });
+		refreshHostsSoon();
+	};
+
 	const retirePrevious = () => {
 		const stale = previous;
 
@@ -458,6 +491,7 @@ export const createLiveConnection = (
 			if (closed || ws !== socket) return;
 
 			connectStartedAt = null;
+			log.info("live socket opened", { host: new URL(url).host });
 			hadConnectedOnce = true;
 			attempt = 0;
 			failures = 0;
@@ -482,6 +516,8 @@ export const createLiveConnection = (
 			}
 
 			lastFrameAt = Date.now();
+
+			if (ws === socket) hostFailures.delete(url);
 
 			const raw = String(message.data);
 			const frame = decodeFrame(raw);
@@ -554,6 +590,8 @@ export const createLiveConnection = (
 						context: { closeCode: event.code, closeReason: event.reason },
 					}),
 				);
+			} else {
+				noteHostFailure(url);
 			}
 
 			settleFailure();
@@ -700,6 +738,7 @@ export const createLiveConnection = (
 			if (lastFrameAt >= probedAt) return;
 
 			log.warn("no reply to the liveness probe, reconnecting");
+			noteHostFailure(host());
 			forceReconnect();
 		}, PROBE_TIMEOUT_MS);
 	};
