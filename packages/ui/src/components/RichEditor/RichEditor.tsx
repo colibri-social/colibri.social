@@ -768,7 +768,6 @@ export const RichEditor = (props: RichEditorProps) => {
 					"aria-multiline": "true",
 					"aria-autocomplete": "list",
 					spellcheck: "true",
-					autocomplete: "off",
 					class: "outline-none",
 				},
 				clipboardTextSerializer: (slice) => fragmentToMarkdown(slice.content),

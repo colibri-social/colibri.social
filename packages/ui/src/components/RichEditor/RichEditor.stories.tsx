@@ -1530,7 +1530,7 @@ export const PlaceholderInEmptyEditor: Story = {
 			name: LONG_PLACEHOLDER,
 		});
 
-		await expect(editor).toHaveAttribute("autocomplete", "off");
+		await expect(editor).not.toHaveAttribute("autocomplete");
 		await expect(editor).not.toHaveAttribute("autocorrect");
 		await expect(editor).toHaveAttribute("spellcheck", "true");
 
