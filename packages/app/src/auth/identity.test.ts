@@ -14,8 +14,13 @@ const actors = {
 	lo: [
 		{ did: "did:plc:lou", handle: "lou.gg", displayName: "Lou" },
 		{ did: "did:plc:lola", handle: "lola.bsky.social", displayName: "Lola" },
+		{ did: "did:plc:site", handle: "lou.gg.web.brid.gy" },
 		{ did: "did:plc:bot", handle: "bot.lou.gg" },
 	],
+	many: Array.from({ length: 16 }, (_, index) => ({
+		did: `did:plc:many${index}`,
+		handle: index < 4 ? `site${index}.Web.Brid.gy` : `many${index}.example`,
+	})),
 };
 
 const typeahead = () => {
@@ -65,6 +70,24 @@ describe("account search cache", () => {
 		).toEqual(["lou.gg", "bot.lou.gg"]);
 
 		expect(cachedPrefixAccounts("x")).toBeUndefined();
+	});
+
+	it("hides Bridgy Fed web accounts and keeps the list full", async () => {
+		const fetchMock = typeahead();
+
+		vi.stubGlobal("fetch", fetchMock);
+
+		const accounts = await searchAccounts("many");
+
+		expect(accounts).toHaveLength(8);
+
+		expect(accounts.map((account) => account.did)).toEqual(
+			Array.from({ length: 8 }, (_, index) => `did:plc:many${index + 4}`),
+		);
+
+		expect(
+			new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get("limit"),
+		).toBe("16");
 	});
 
 	it("never caches an aborted or failed query", async () => {

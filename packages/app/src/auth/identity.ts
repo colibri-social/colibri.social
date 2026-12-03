@@ -18,6 +18,7 @@ const WELL_KNOWN_TIMEOUT_MS = 4_000;
 const APPVIEW_RESOLVE_TIMEOUT_MS = 6_000;
 const TYPEAHEAD_SERVICE = "https://typeahead.waow.tech";
 const TYPEAHEAD_LIMIT = 8;
+const SUPPRESSED_HANDLE_SUFFIXES = [".web.brid.gy"];
 const DEFAULT_PLC_DIRECTORY = "https://plc.directory";
 const DID_DOC_TIMEOUT_MS = 6_000;
 
@@ -44,6 +45,12 @@ type ResolveTrail = Array<{
 
 export const normalizeHandle = (input: string): string => {
 	return input.trim().replace(/^@/, "").toLowerCase();
+};
+
+const isSuppressedHandle = (handle: string): boolean => {
+	const lower = handle.toLowerCase();
+
+	return SUPPRESSED_HANDLE_SUFFIXES.some((suffix) => lower.endsWith(suffix));
 };
 
 const describeTrail = (trail: ResolveTrail) => {
@@ -201,7 +208,7 @@ export const searchAccounts = async (
 
 	try {
 		const res = await fetch(
-			`${TYPEAHEAD_SERVICE}/xrpc/app.bsky.actor.searchActorsTypeahead?q=${encodeURIComponent(trimmed)}&limit=${TYPEAHEAD_LIMIT}`,
+			`${TYPEAHEAD_SERVICE}/xrpc/app.bsky.actor.searchActorsTypeahead?q=${encodeURIComponent(trimmed)}&limit=${TYPEAHEAD_LIMIT * 2}`,
 			{ signal },
 		);
 
@@ -209,12 +216,15 @@ export const searchAccounts = async (
 
 		const body = (await res.json()) as { actors?: AccountSuggestion[] };
 
-		const accounts = (body.actors ?? []).map((actor) => ({
-			did: actor.did,
-			handle: actor.handle,
-			displayName: actor.displayName || undefined,
-			avatar: actor.avatar || undefined,
-		}));
+		const accounts = (body.actors ?? [])
+			.filter((actor) => !isSuppressedHandle(actor.handle))
+			.slice(0, TYPEAHEAD_LIMIT)
+			.map((actor) => ({
+				did: actor.did,
+				handle: actor.handle,
+				displayName: actor.displayName || undefined,
+				avatar: actor.avatar || undefined,
+			}));
 
 		accountCache.set(trimmed, accounts);
 
