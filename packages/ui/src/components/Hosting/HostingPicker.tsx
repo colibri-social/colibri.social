@@ -21,7 +21,7 @@ export type HostingPickerProps = {
 
 const summary: Record<HostingMode, { title: string; description: string }> = {
 	colibri: {
-		title: "Hosted by Colibri",
+		title: "Hosted by Colibri in Europe",
 		description: "We run the account for your Space.",
 	},
 	own: {

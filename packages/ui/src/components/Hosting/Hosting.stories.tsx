@@ -196,7 +196,7 @@ export const CreateWithColibri: StoryObj<CreateArgs> = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		await expect(canvas.getByText("Hosted by Colibri")).toBeVisible();
+		await expect(canvas.getByText("Hosted by Colibri in Europe")).toBeVisible();
 
 		await expect(
 			canvas.queryByRole("textbox", { name: "Account" }),
