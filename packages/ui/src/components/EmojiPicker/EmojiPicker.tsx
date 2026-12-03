@@ -38,6 +38,7 @@ import {
 	topEmoji,
 } from "../../utils/emoji-usage";
 import { foldText } from "../../utils/fold-text";
+import { prefersReducedMotion } from "../../utils/motion";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { SearchField } from "../TextField/TextField";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
@@ -220,6 +221,7 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 	const [visibleSection, setVisibleSection] = createSignal<string>();
 	const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set());
 	const [toneOpen, setToneOpen] = createSignal(false);
+	const [rail, setRail] = createSignal<HTMLElement>();
 	const toneListId = createUniqueId();
 
 	let scroller: HTMLDivElement | undefined;
@@ -487,6 +489,51 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 	};
 
 	onCleanup(() => cancelAnimationFrame(scrollFrame));
+
+	createEffect(() => {
+		const element = rail();
+
+		if (!element) return;
+
+		const onWheel = (event: WheelEvent) => {
+			if (element.scrollWidth <= element.clientWidth) return;
+			if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+
+			const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+
+			event.preventDefault();
+			element.scrollLeft += event.deltaY * unit;
+		};
+
+		element.addEventListener("wheel", onWheel, { passive: false });
+		onCleanup(() => element.removeEventListener("wheel", onWheel));
+	});
+
+	createEffect(() => {
+		const element = rail();
+		const id = visibleSection();
+
+		if (!element || !id) return;
+
+		const index = browseSections().findIndex((section) => section.id === id);
+
+		const button =
+			element.querySelectorAll<HTMLElement>(":scope > button")[index];
+
+		if (!button) return;
+
+		const start = button.offsetLeft;
+		const end = start + button.offsetWidth;
+		const left = element.scrollLeft;
+		const right = left + element.clientWidth;
+
+		if (start >= left && end <= right) return;
+
+		element.scrollTo({
+			left: start < left ? start : end - element.clientWidth,
+			behavior: prefersReducedMotion() ? "auto" : "smooth",
+		});
+	});
 
 	const jumpTo = (id: string) => {
 		const element = sectionElements.get(id);
@@ -814,8 +861,9 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 
 			<Show when={!trimmed()}>
 				<nav
+					ref={setRail}
 					aria-label="Emoji categories"
-					class="-mx-1 flex shrink-0 gap-0.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none]"
+					class="-mx-1 relative flex shrink-0 gap-0.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none]"
 				>
 					<For each={browseSections()}>
 						{(section) => (

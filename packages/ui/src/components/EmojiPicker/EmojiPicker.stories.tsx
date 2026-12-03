@@ -234,6 +234,59 @@ export const CategoryRail: Story = {
 	},
 };
 
+const manyPacks = Array.from({ length: 16 }, (_, index) => ({
+	...fixturePacks[0],
+	id: `${fixturePacks[0].id}-${index}`,
+	name: `Pack ${index + 1}`,
+}));
+
+export const CategoryRailOverflow: Story = {
+	render: () => (
+		<Surface>
+			<EmojiPicker onPick={onPick} packs={manyPacks} />
+		</Surface>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const rail = canvas.getByRole("navigation", { name: "Emoji categories" });
+
+		await expect(rail.scrollWidth).toBeGreaterThan(rail.clientWidth);
+
+		await step("wheel scrolls the rail sideways", async () => {
+			rail.dispatchEvent(
+				new WheelEvent("wheel", {
+					deltaY: 200,
+					bubbles: true,
+					cancelable: true,
+				}),
+			);
+
+			await expect(rail.scrollLeft).toBeGreaterThan(0);
+		});
+
+		await step("the rail follows the visible section", async () => {
+			rail.scrollLeft = 0;
+
+			const scroller = canvasElement.querySelector(
+				"[data-emoji-scroller]",
+			) as HTMLElement;
+
+			scroller.scrollTop = scroller.scrollHeight;
+
+			const last = within(rail).getByRole("button", { name: "Flags" });
+
+			await waitFor(() => {
+				const railBox = rail.getBoundingClientRect();
+				const box = last.getBoundingClientRect();
+
+				expect(last).toHaveAttribute("aria-current", "true");
+				expect(box.right).toBeLessThanOrEqual(railBox.right + 1);
+				expect(box.left).toBeGreaterThanOrEqual(railBox.left - 1);
+			});
+		});
+	},
+};
+
 export const StickyHeaderFlush: Story = {
 	render: () => (
 		<Surface>
