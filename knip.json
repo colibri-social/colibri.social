@@ -35,7 +35,8 @@
 				"src/rnnoise-worklet.js"
 			],
 			"ignore": [
-				"src/node.d.ts"
+				"src/node.d.ts",
+				"src/resampler.d.ts"
 			],
 			"ignoreDependencies": [
 				"@twemoji/api"

@@ -1,9 +1,11 @@
 import { Rnnoise } from "@shiguredo/rnnoise-wasm";
+import { SampleFifo, StreamResampler } from "./resampler.js";
 
 if (typeof globalThis.WorkerGlobalScope === "undefined") {
 	globalThis.WorkerGlobalScope = function WorkerGlobalScope() {};
 }
 
+const MODEL_RATE = 48000;
 const FRAME_SIZE = 480;
 const RENDER_QUANTUM = 128;
 const RING_SIZE = 1920;
@@ -39,12 +41,30 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 
 		this.attackStep = 1 / Math.max(1, (ATTACK_MS / 1000) * sampleRate);
 		this.releaseStep = 1 / Math.max(1, (RELEASE_MS / 1000) * sampleRate);
-		this.holdLength = Math.round((HOLD_MS / 1000) * sampleRate);
+		this.holdLength = Math.round((HOLD_MS / 1000) * MODEL_RATE);
 
 		this.ring = new Float32Array(RING_SIZE);
 		this.scratch = new Float32Array(FRAME_SIZE);
 		this.write = 0;
 		this.frameStart = RING_SIZE - FRAME_SIZE * 2;
+		this.resampled = sampleRate !== MODEL_RATE;
+
+		if (this.resampled) {
+			const deviceFrame = Math.ceil((FRAME_SIZE * sampleRate) / MODEL_RATE);
+
+			this.toModel = new StreamResampler(
+				sampleRate,
+				MODEL_RATE,
+				RENDER_QUANTUM,
+			);
+
+			this.fromModel = new StreamResampler(MODEL_RATE, sampleRate, FRAME_SIZE);
+			this.modelInput = new SampleFifo(FRAME_SIZE * 4);
+			this.deviceOutput = new SampleFifo(deviceFrame * 4);
+			this.modelFrame = new Float32Array(FRAME_SIZE);
+			this.primeLength = deviceFrame + RENDER_QUANTUM * 2;
+			this.primed = false;
+		}
 
 		this.port.onmessage = (event) => {
 			const data = event.data;
@@ -169,6 +189,16 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 			return true;
 		}
 
+		if (this.resampled) this.processResampled(source, first);
+		else this.processRing(source, first);
+
+		this.applyGate(first);
+		this.fanOut(output);
+
+		return true;
+	}
+
+	processRing(source, first) {
 		const ring = this.ring;
 
 		ring.set(source, this.write);
@@ -185,10 +215,31 @@ class ColibriRnnoise extends AudioWorkletProcessor {
 		const read = (this.write + RING_SIZE - READ_OFFSET) % RING_SIZE;
 
 		first.set(ring.subarray(read, read + RENDER_QUANTUM));
-		this.applyGate(first);
-		this.fanOut(output);
+	}
 
-		return true;
+	processResampled(source, first) {
+		const modelInput = this.modelInput;
+		const deviceOutput = this.deviceOutput;
+		const frame = this.modelFrame;
+
+		this.toModel.process(source, modelInput);
+
+		while (modelInput.size >= FRAME_SIZE) {
+			modelInput.take(frame);
+			this.denoiseFrame(frame);
+			this.fromModel.process(frame, deviceOutput);
+		}
+
+		if (deviceOutput.size >= this.primeLength) this.primed = true;
+
+		if (!this.primed || deviceOutput.size < RENDER_QUANTUM) {
+			this.primed = false;
+			first.fill(0);
+
+			return;
+		}
+
+		deviceOutput.take(first);
 	}
 }
 

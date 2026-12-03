@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +14,16 @@ const outFile = join(outDir, "rnnoise.js");
 const stamp = join(outDir, ".version");
 
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-const version = pkg.dependencies["@shiguredo/rnnoise-wasm"];
+const sources = ["rnnoise-worklet.js", "resampler.js"];
+const hash = createHash("sha256");
+
+hash.update(pkg.dependencies["@shiguredo/rnnoise-wasm"]);
+
+for (const source of sources) {
+	hash.update(await readFile(join(root, "src", source)));
+}
+
+const version = hash.digest("hex");
 
 async function currentStamp() {
 	try {

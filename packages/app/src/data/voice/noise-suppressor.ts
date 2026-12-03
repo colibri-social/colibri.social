@@ -3,8 +3,6 @@ import { createRnnoiseNode, type RnnoiseNode } from "./rnnoise";
 
 const log = createLogger("voice/noise");
 
-const CAPTURE_SAMPLE_RATE = 48000;
-
 const LEVELER_THRESHOLD_DB = -24;
 const LEVELER_KNEE_DB = 12;
 const LEVELER_RATIO = 3;
@@ -65,7 +63,7 @@ async function buildProcessingGraph(
 	rawTrack: MediaStreamTrack,
 	options: NoiseSuppressorOptions,
 ): Promise<NoiseSuppressor> {
-	const ctx = new AudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
+	const ctx = new AudioContext();
 
 	try {
 		return await connectProcessingGraph(ctx, rawTrack, options);

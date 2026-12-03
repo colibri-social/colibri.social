@@ -6,6 +6,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./node": "./src/node.js",
+		"./resampler": "./src/resampler.js",
 		"./fonts.css": "./files/fonts.css",
 		"./files/*": "./files/*",
 		"./package.json": "./package.json"

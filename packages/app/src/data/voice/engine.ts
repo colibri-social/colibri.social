@@ -162,7 +162,7 @@ const TOKEN_TTL_S = 60;
 const MIC_CODEC_OPTIONS = {
 	opusStereo: false,
 	opusFec: true,
-	opusDtx: true,
+	opusDtx: false,
 } as const;
 
 const OPEN = 1;
