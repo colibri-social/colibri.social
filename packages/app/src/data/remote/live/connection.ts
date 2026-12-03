@@ -102,6 +102,8 @@ export const UNREACHABLE_AFTER = 4;
 const SUSPECT_AFTER = 2;
 export const SUSPECT_MS = 2 * 60_000;
 const HOST_REFRESH_THROTTLE_MS = 60_000;
+export const HANDOVER_TIMEOUT_MS = 10_000;
+const SERVICE_RESTART = 1012;
 
 const OPEN = 1;
 
@@ -203,6 +205,7 @@ export const createLiveConnection = (
 	let heartbeat: ReturnType<typeof setInterval> | null = null;
 	let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 	let probeTimer: ReturnType<typeof setTimeout> | null = null;
+	let handoverTimer: ReturnType<typeof setTimeout> | null = null;
 	let closed = false;
 	let hadConnectedOnce = false;
 	let attempt = 0;
@@ -424,8 +427,39 @@ export const createLiveConnection = (
 	const retirePrevious = () => {
 		const stale = previous;
 
+		if (handoverTimer) clearTimeout(handoverTimer);
+
+		handoverTimer = null;
 		previous = null;
 		stale?.close();
+	};
+
+	const awaitHandover = (socket: LiveSocket) => {
+		if (!previous) return;
+
+		const wanted = ledger.wanted();
+
+		if (wanted.communities.size === 0 && wanted.channels.size === 0) {
+			retirePrevious();
+
+			return;
+		}
+
+		handoverTimer = setTimeout(() => {
+			handoverTimer = null;
+
+			if (ws !== socket) return;
+
+			log.warn("the new node didn't confirm the subscriptions in time");
+			retirePrevious();
+		}, HANDOVER_TIMEOUT_MS);
+	};
+
+	const markDraining = (url: string) => {
+		const until = Date.now() + SUSPECT_MS;
+
+		draining.set(url, Math.max(draining.get(url) ?? 0, until));
+		refreshHostsSoon();
 	};
 
 	async function connect(): Promise<void> {
@@ -506,6 +540,7 @@ export const createLiveConnection = (
 			}, HEARTBEAT_MS);
 
 			resubscribeAll();
+			awaitHandover(socket);
 		});
 
 		socket.addEventListener("message", (message) => {
@@ -590,6 +625,8 @@ export const createLiveConnection = (
 						context: { closeCode: event.code, closeReason: event.reason },
 					}),
 				);
+			} else if (event.code === SERVICE_RESTART) {
+				markDraining(url);
 			} else {
 				noteHostFailure(url);
 			}

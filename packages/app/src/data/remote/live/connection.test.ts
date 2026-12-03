@@ -8,6 +8,7 @@ import type { LiveEvent } from "../../source";
 import {
 	ACTIVITY_RESEND_MS,
 	createLiveConnection,
+	HANDOVER_TIMEOUT_MS,
 	HEARTBEAT_MS,
 	type LiveConnectionOptions,
 	type LiveSocket,
@@ -786,6 +787,80 @@ describe("node handover", () => {
 
 		others = [OTHER];
 		latest().drop();
+		await vi.advanceTimersByTimeAsync(1_000);
+
+		expect(latest().url).toBe(socketUrl(OTHER));
+		live.close();
+	});
+
+	const drainNotice = () => {
+		return {
+			$type: "social.colibri.beta.sync.defs#drainNotice",
+			deadline: new Date(Date.now() + 60 * 60_000).toISOString(),
+			reason: "update",
+		};
+	};
+
+	const otherWhenAvoiding = (avoid: ReadonlySet<string>) => {
+		return avoid.has(HOST) ? OTHER : HOST;
+	};
+
+	it("leaves the draining node once the new one opens when it has nothing to subscribe to", async () => {
+		start({ pickHost: otherWhenAvoiding });
+		await flush();
+
+		const first = latest();
+
+		first.open();
+		first.receive(drainNotice());
+		await flush();
+
+		const second = latest();
+
+		expect(first.readyState).not.toBe(3);
+
+		second.open();
+
+		expect(second.frames("subscribe")).toHaveLength(0);
+		expect(first.readyState).toBe(3);
+	});
+
+	it("leaves the draining node when the new one never confirms the subscriptions", async () => {
+		const live = start({ pickHost: otherWhenAvoiding });
+
+		live.watch({ communities: [COMMUNITY] });
+		await flush();
+
+		const first = latest();
+
+		first.open();
+		first.receive(subscribed);
+		first.receive(drainNotice());
+		await flush();
+
+		const second = latest();
+
+		second.open();
+		await vi.advanceTimersByTimeAsync(HANDOVER_TIMEOUT_MS - 1);
+
+		expect(first.readyState).not.toBe(3);
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(first.readyState).toBe(3);
+		expect(live.host()).toBe(socketUrl(OTHER));
+		live.close();
+	});
+
+	it("avoids a node that closes the socket for a restart", async () => {
+		const live = start({
+			pickHost: (avoid) =>
+				[HOST, OTHER].find((host) => !avoid.has(host)) ?? null,
+		});
+
+		await flush();
+		latest().open();
+		latest().drop(1012, "node draining");
 		await vi.advanceTimersByTimeAsync(1_000);
 
 		expect(latest().url).toBe(socketUrl(OTHER));
