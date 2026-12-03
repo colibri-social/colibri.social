@@ -357,10 +357,8 @@ export const Composer = (props: ComposerProps) => {
 									lineHeight={DEFAULT_LINE_HEIGHT}
 									canSubmit={sendable}
 									onSubmit={send}
-									onChange={(value) => {
-										props.onChange?.(value);
-										props.onInput?.(value.text);
-									}}
+									onChange={(value) => props.onChange?.(value)}
+									onUserInput={(value) => props.onInput?.(value.text)}
 									onEscape={handleEscape}
 									onEditLast={props.onEditLast}
 									onPasteFiles={props.onPasteFiles}

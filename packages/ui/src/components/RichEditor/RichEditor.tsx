@@ -126,6 +126,7 @@ export type RichEditorProps = {
 	) => boolean | undefined | Promise<boolean | undefined>;
 	canSubmit?: (value: RichText) => boolean;
 	onChange?: (value: RichText) => void;
+	onUserInput?: (value: RichText) => void;
 	onEscape?: () => void;
 	onEditLast?: () => boolean;
 	onPasteFiles?: (files: File[]) => void;
@@ -147,6 +148,7 @@ const DEFAULT_MAX_LINES = 8;
 const BUBBLE_GAP = 8;
 const VIEWPORT_GAP = 8;
 const LONG_PASTE_FILE_NAME = "message.txt";
+const USER_INPUT_WINDOW_MS = 1_000;
 
 const EMPTY_VALUE: RichText = { text: "", facets: [] };
 
@@ -370,6 +372,13 @@ export const RichEditor = (props: RichEditorProps) => {
 	let bubble: HTMLDivElement | undefined;
 	let plainPasteRequested = false;
 	let lastPastePlain = false;
+	let userInputAt = 0;
+
+	const noteUserInput = () => {
+		userInputAt = Date.now();
+
+		return false;
+	};
 
 	const [editor, setEditor] = createSignal<Editor>();
 	const [revision, setRevision] = createSignal(0);
@@ -802,6 +811,8 @@ export const RichEditor = (props: RichEditorProps) => {
 				clipboardTextSerializer: (slice) => fragmentToMarkdown(slice.content),
 				handleDOMEvents: {
 					keydown: (_view, event) => {
+						noteUserInput();
+
 						if (event.key === "v" || event.key === "V") {
 							plainPasteRequested =
 								event.shiftKey && (event.metaKey || event.ctrlKey);
@@ -821,7 +832,12 @@ export const RichEditor = (props: RichEditorProps) => {
 
 						return true;
 					},
+					paste: noteUserInput,
+					drop: noteUserInput,
+					compositionend: noteUserInput,
 					beforeinput: (_view, event) => {
+						noteUserInput();
+
 						if (!props.onPasteFiles) return false;
 
 						const input = event as InputEvent;
@@ -951,7 +967,13 @@ export const RichEditor = (props: RichEditorProps) => {
 		};
 
 		const onUpdate = () => {
-			return props.onChange?.(proseMirrorToFacets(instance.getJSON()));
+			const value = proseMirrorToFacets(instance.getJSON());
+
+			props.onChange?.(value);
+
+			if (Date.now() - userInputAt < USER_INPUT_WINDOW_MS) {
+				props.onUserInput?.(value);
+			}
 		};
 
 		const onFocus = () => {

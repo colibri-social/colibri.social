@@ -1885,11 +1885,12 @@ export const createConversation = (options: ConversationOptions) => {
 
 	let lastTyping = 0;
 
-	const onInput = () => {
+	const onInput = (text: string) => {
 		const current = feed();
 		const now = Date.now();
 
 		if (!current || now - lastTyping < 3000) return;
+		if (!text.trim() || document.visibilityState !== "visible") return;
 
 		lastTyping = now;
 		data.typing(current.channel);

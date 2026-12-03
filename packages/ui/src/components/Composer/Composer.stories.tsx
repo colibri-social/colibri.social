@@ -1173,7 +1173,7 @@ export const DesktopIconsFlushRight: Story = {
 					platform="desktop"
 					channelName="general"
 					value={value()}
-					onInput={setValue}
+					onChange={(next) => setValue(next.text)}
 					maxLines={3}
 					onSend={onSend}
 				/>

@@ -187,6 +187,8 @@ const sources: RichEditorSources = {
 const onSubmit = fn();
 const onEscape = fn();
 
+let readyHandle: RichEditorHandle | undefined;
+
 const Screen = (props: {
 	platform?: RichEditorPlatform;
 	children: JSX.Element;
@@ -213,6 +215,7 @@ const Harness = (props: {
 	pasteAsFileOver?: number;
 	onPasteFiles?: (files: File[]) => void;
 	onReady?: (handle: RichEditorHandle) => void;
+	onUserInput?: (value: RichText) => void;
 }) => {
 	const [value, setValue] = createSignal<RichText>({ text: "", facets: [] });
 
@@ -233,6 +236,7 @@ const Harness = (props: {
 				}}
 				onEscape={onEscape}
 				onChange={setValue}
+				onUserInput={props.onUserInput}
 				ref={(handle) => {
 					props.onReady?.(handle);
 					queueMicrotask(() => setValue(handle.getValue()));
@@ -269,6 +273,49 @@ const featureTypes = (value: RichText) => {
 const resetSpies = () => {
 	onSubmit.mockClear();
 	onEscape.mockClear();
+};
+
+const onUserInput = fn();
+
+export const UserInputOnly: Story = {
+	render: () => {
+		return (
+			<Harness
+				platform="desktop"
+				initialValue="A saved draft"
+				onUserInput={onUserInput}
+				onReady={(handle) => {
+					readyHandle = handle;
+				}}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		onUserInput.mockClear();
+		await waitFor(() => expect(readyHandle).toBeDefined());
+
+		readyHandle?.clear();
+
+		await waitFor(() => expect(currentValue(canvasElement).text).toBe(""));
+		await expect(onUserInput).not.toHaveBeenCalled();
+
+		await userEvent.click(field(canvasElement));
+		await userEvent.keyboard("hi");
+
+		await waitFor(() =>
+			expect(onUserInput).toHaveBeenLastCalledWith(
+				expect.objectContaining({ text: "hi" }),
+			),
+		);
+
+		const calls = onUserInput.mock.calls.length;
+
+		await new Promise((resolve) => setTimeout(resolve, 1_100));
+		readyHandle?.clear();
+
+		await waitFor(() => expect(currentValue(canvasElement).text).toBe(""));
+		await expect(onUserInput).toHaveBeenCalledTimes(calls);
+	},
 };
 
 export const MarkdownShortcuts: Story = {
