@@ -370,6 +370,7 @@ export type DrawerContentProps = {
 	onEscapeKeyDown?: (event: KeyboardEvent) => void;
 	footer?: JSX.Element;
 	handle?: boolean;
+	dragFromHandle?: boolean;
 	fill?: boolean;
 	class?: string;
 	overlayClass?: string;
@@ -387,6 +388,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 		"onEscapeKeyDown",
 		"footer",
 		"handle",
+		"dragFromHandle",
 		"fill",
 		"class",
 		"overlayClass",
@@ -395,6 +397,10 @@ export const DrawerContent = (props: DrawerContentProps) => {
 
 	const showHandle = () => {
 		return local.handle ?? true;
+	};
+
+	const noDrag = () => {
+		return local.dragFromHandle ? "" : undefined;
 	};
 
 	const context = CorvuDrawer.useContext();
@@ -505,12 +511,16 @@ export const DrawerContent = (props: DrawerContentProps) => {
 					</div>
 				</Show>
 				<Show when={description.has()}>
-					<CorvuDrawer.Description class="-mt-4 shrink-0 px-4 pb-6 text-sm leading-prose text-pretty text-muted-foreground">
+					<CorvuDrawer.Description
+						data-corvu-no-drag={noDrag()}
+						class="-mt-4 shrink-0 px-4 pb-6 text-sm leading-prose text-pretty text-muted-foreground"
+					>
 						{description()}
 					</CorvuDrawer.Description>
 				</Show>
 				<div
 					data-drawer-scroll=""
+					data-corvu-no-drag={noDrag()}
 					class={cx(
 						"flex min-h-0 flex-col overflow-y-auto overscroll-contain",
 						footer.has() ? "pb-4" : "pb-safe-offset-4",
@@ -544,6 +554,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 				<Show when={footer.has()}>
 					<div
 						data-drawer-footer=""
+						data-corvu-no-drag={noDrag()}
 						class="relative z-10 shrink-0 bg-popover px-4 pt-2 pb-safe-offset-4"
 					>
 						{footer()}

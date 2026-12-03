@@ -314,6 +314,12 @@ export const MobileDrawer: Story = {
 		await expect(
 			within(dialog).getByRole("textbox", { name: "Hex color" }),
 		).toBeVisible();
+
+		await expect(
+			dialog
+				.querySelector("[data-color-area]")
+				?.closest("[data-corvu-no-drag]"),
+		).not.toBeNull();
 	},
 };
 

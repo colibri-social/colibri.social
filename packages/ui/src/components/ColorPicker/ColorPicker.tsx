@@ -654,6 +654,7 @@ export const ColorPicker = (props: ColorPickerProps) => {
 			<Drawer open={open()} onOpenChange={setOpen}>
 				<DrawerContent
 					title={props.label}
+					dragFromHandle
 					footer={
 						props.variant === "row" && props.onRemove ? (
 							<Button
