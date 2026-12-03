@@ -16,6 +16,7 @@ import {
 	useContext,
 } from "solid-js";
 import { AnimatedDownloadIcon } from "../../icons/animated/navigation";
+import { sniffAnimation } from "../../utils/animation-sniff";
 import { cx } from "../../utils/cx";
 import { useGifAutoplay, useGifLoopLimit } from "../../utils/gif-loops";
 import { bindPlayDemand } from "../../utils/play-demand";
@@ -380,6 +381,8 @@ const isVideoMime = (mimeType: string | undefined) => {
 	return !!mimeType?.startsWith("video/");
 };
 
+const ANIMATABLE_IMAGE_TYPES = new Set(["image/webp", "image/apng"]);
+
 export const MediaTile = (props: MediaTileProps) => {
 	const gifSave = useContext(GifSaveContext);
 	const [revealed, setRevealed] = createSignal(false);
@@ -489,18 +492,46 @@ export const MediaTile = (props: MediaTileProps) => {
 		return props.item.kind === "video" ? heldPoster() : heldSrc();
 	};
 
-	const gifAnimated = () => {
-		return props.item.kind === "gif" ? true : undefined;
+	const mayAnimate = () => {
+		if (props.item.kind === "gif") return true;
+		if (props.item.kind !== "image") return false;
+
+		return (
+			ANIMATABLE_IMAGE_TYPES.has(props.item.mimeType?.toLowerCase() ?? "") ||
+			isAnimatedSource(props.item.src)
+		);
+	};
+
+	const [sniffed, setSniffed] = createSignal<{
+		src: string;
+		animated: boolean | undefined;
+	}>();
+
+	createEffect(() => {
+		const src = previewSrc();
+
+		if (!src || props.item.kind === "gif" || !mayAnimate()) return;
+
+		void sniffAnimation(src).then((animated) => {
+			if (previewSrc() === src) setSniffed({ src, animated });
+		});
+	});
+
+	const animatedHint = () => {
+		return mayAnimate() ? true : undefined;
 	};
 
 	const gifMaxLoops = () => {
-		return props.item.kind === "gif" ? gifLoops() : undefined;
+		return mayAnimate() ? gifLoops() : undefined;
 	};
 
 	const animates = () => {
+		if (props.item.kind === "gif") return true;
+
+		const result = sniffed();
+
 		return (
-			props.item.kind === "gif" ||
-			(props.item.kind !== "video" && isAnimatedSource(props.item.src))
+			mayAnimate() && result?.src === previewSrc() && result?.animated === true
 		);
 	};
 
@@ -510,8 +541,12 @@ export const MediaTile = (props: MediaTileProps) => {
 		return animates() && !autoplay();
 	};
 
+	const holdForDemand = () => {
+		return mayAnimate() && !autoplay();
+	};
+
 	const stopAfterLoop = () => {
-		return onDemand() ? () => setPlaying(false) : undefined;
+		return holdForDemand() ? () => setPlaying(false) : undefined;
 	};
 
 	const videoIdle = () => {
@@ -525,11 +560,11 @@ export const MediaTile = (props: MediaTileProps) => {
 	};
 
 	const imageMaxLoops = () => {
-		return onDemand() ? 1 : gifMaxLoops();
+		return holdForDemand() ? 1 : gifMaxLoops();
 	};
 
 	const imagePlayback = () => {
-		return onDemand() ? ("demand" as const) : undefined;
+		return holdForDemand() ? ("demand" as const) : undefined;
 	};
 
 	const showPlayToggle = () => {
@@ -746,7 +781,7 @@ export const MediaTile = (props: MediaTileProps) => {
 							}
 						>
 							<AnimatedImage
-								animated={gifAnimated()}
+								animated={animatedHint()}
 								maxLoops={imageMaxLoops()}
 								playback={imagePlayback()}
 								onLoopsEnd={stopAfterLoop()}

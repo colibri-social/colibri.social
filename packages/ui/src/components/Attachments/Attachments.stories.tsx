@@ -1,10 +1,14 @@
-import { createSignal, type JSX, Show } from "solid-js";
+import { createSignal, type JSX, onCleanup, Show } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectFocusRingVisible } from "../../foundations/focus-ring-test";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
-import { GifAutoplayContext } from "../../utils/gif-loops";
-import { bouncingDotGif } from "../AnimatedImage/fixtures";
+import { GifAutoplayContext, GifLoopContext } from "../../utils/gif-loops";
+import {
+	bouncingDotGif,
+	bouncingDotWebp,
+	stillDotWebp,
+} from "../AnimatedImage/fixtures";
 import { paintImage } from "../Banner/story-images";
 import type { Gif } from "../GifPicker/GifPicker";
 import { createStoryClip, type StoryClip } from "../Media/story-clip";
@@ -1636,6 +1640,94 @@ export const LinkEmbedGifClickToPlay: Story = {
 		await expect(
 			canvasElement.querySelector("[data-opened]")?.getAttribute("data-opened"),
 		).toBe("1");
+	},
+};
+
+const blobUrlOf = (dataUrl: string) => {
+	const [header, payload] = dataUrl.split(",");
+	const type = header.slice("data:".length, header.indexOf(";"));
+	const bytes = Uint8Array.from(atob(payload), (char) => char.charCodeAt(0));
+
+	return URL.createObjectURL(new Blob([bytes], { type }));
+};
+
+export const WebpFollowsGifSettings: Story = {
+	render: () => {
+		const animated = blobUrlOf(bouncingDotWebp);
+		const still = blobUrlOf(stillDotWebp);
+
+		onCleanup(() => {
+			URL.revokeObjectURL(animated);
+			URL.revokeObjectURL(still);
+		});
+
+		return (
+			<Screen>
+				<GifLoopContext.Provider value={() => 1}>
+					<GifAutoplayContext.Provider value={() => false}>
+						<Message
+							text="Two WebPs"
+							attachments={
+								<MediaGrid
+									items={[
+										{
+											src: animated,
+											kind: "image",
+											mimeType: "image/webp",
+											width: 64,
+											height: 64,
+											name: "dot.webp",
+										},
+										{
+											src: still,
+											kind: "image",
+											mimeType: "image/webp",
+											width: 64,
+											height: 64,
+											name: "still.webp",
+										},
+									]}
+								/>
+							}
+						/>
+					</GifAutoplayContext.Provider>
+				</GifLoopContext.Provider>
+			</Screen>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const tileState = (index: number) => {
+			return canvasElement
+				.querySelector(`[data-media-tile][data-index="${index}"]`)
+				?.querySelector(
+					"[data-animated-image]:not([data-animated-image=hidden])",
+				)
+				?.getAttribute("data-animated-image");
+		};
+
+		await waitFor(() => expect(tileState(0)).toBe("paused"), {
+			timeout: 3000,
+		});
+
+		await waitFor(() =>
+			expect(
+				canvas.getAllByRole("button", { name: "Play animation" }),
+			).toHaveLength(1),
+		);
+
+		await waitFor(() => expect(tileState(1)).toBeUndefined());
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Play animation" }),
+		);
+
+		await waitFor(() => expect(tileState(0)).toBe("playing"));
+
+		await waitFor(() => expect(tileState(0)).toBe("paused"), {
+			timeout: 3000,
+		});
 	},
 };
 
