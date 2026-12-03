@@ -1677,9 +1677,28 @@ export const createConversation = (options: ConversationOptions) => {
 		channels: () => {
 			const entries = [...channelMap().entries()];
 
+			const categoryNames = new Map(
+				(space()?.categories.value() ?? []).map((category) => [
+					category.rkey,
+					category.name,
+				]),
+			);
+
+			const nameCounts = new Map<string, number>();
+
+			for (const [, entry] of entries) {
+				const key = entry.name.toLowerCase();
+
+				nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+			}
+
 			const channels = entries.map(([skey, entry]) => ({
 				id: skey,
 				name: entry.name,
+				categoryLabel:
+					entry.category && (nameCounts.get(entry.name.toLowerCase()) ?? 0) > 1
+						? categoryNames.get(entry.category)
+						: undefined,
 				spaceUri: entry.space,
 				kind:
 					entry.type === "social.colibri.beta.channel.voice"
