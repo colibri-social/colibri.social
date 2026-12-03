@@ -1,4 +1,5 @@
 import "../../app.css";
+import { ColibriError } from "@colibri-social/lib";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
@@ -167,6 +168,23 @@ it("removes an unreachable Space from the rail when its host can't take the leav
 
 	await expect.poll(() => forgetCommunity.mock.calls.length).toBe(1);
 	expect(leaveCommunity).toHaveBeenCalledWith({ community: NEVER_SEEN });
+
+	await expect
+		.element(railButton(/^This Space, can't be reached/))
+		.not.toBeInTheDocument();
+});
+
+it("removes a deleted Space from the rail when the leave finds no Space", async () => {
+	const { leaveCommunity, forgetCommunity, goUnreachable } = await mount();
+
+	leaveCommunity.mockImplementation(async () => {
+		throw new ColibriError({ code: "CommunityNotFound" });
+	});
+
+	await goUnreachable([{ did: NEVER_SEEN, managingApp: REMOTE_APP }]);
+	await leaveFromScreen("This Space");
+
+	await expect.poll(() => forgetCommunity.mock.calls.length).toBe(1);
 
 	await expect
 		.element(railButton(/^This Space, can't be reached/))
