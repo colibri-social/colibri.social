@@ -63,7 +63,7 @@ import { MEMBER_VOICE_PERMISSIONS } from "./spaces";
 import { mockThreadLastMessage } from "./thread-last-message";
 import { mockThreadRights } from "./thread-rights";
 import { mockUpload } from "./uploads";
-import { seedVoice } from "./voice";
+import { seedVoice, voiceStateEvents } from "./voice";
 import { createWorld, MANAGING_APP, type SpaceRecord } from "./world";
 
 export { pendingLatency, setLatency } from "./latency";
@@ -1865,7 +1865,10 @@ export const createMockSource = (
 				else delete next.voice;
 
 				world.people.setPresence(did, next);
-				emit({ $type: "presenceEvent", did, presence: next });
+
+				for (const event of voiceStateEvents(did, current.voice, voice)) {
+					emit(event);
+				}
 
 				return next;
 			}),
@@ -1898,7 +1901,14 @@ export const createMockSource = (
 				}
 
 				world.people.setPresence(input.subject, next);
-				emit({ $type: "presenceEvent", did: input.subject, presence: next });
+
+				for (const event of voiceStateEvents(
+					input.subject,
+					current.voice,
+					next.voice,
+				)) {
+					emit(event);
+				}
 			}),
 		setStatus: (input) =>
 			withLatency(() => {

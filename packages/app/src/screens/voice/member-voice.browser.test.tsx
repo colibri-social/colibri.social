@@ -1,6 +1,6 @@
 import { createRoot } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { spaceKey } from "../../data/ids";
+import { isVoiceChannel, spaceKey } from "../../data/ids";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore } from "../../data/store";
 import type { Did } from "../../data/types";
@@ -14,6 +14,7 @@ const HQ = "did:plc:colibrihqspace2a4b6c8d";
 let dispose: (() => void) | undefined;
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	voice.leave();
 	setVoiceSoundPlayer(createVoiceSoundPlayer());
 	dispose?.();
@@ -46,6 +47,10 @@ const mount = async () => {
 
 	await vi.waitFor(() =>
 		expect(space.members.value()?.length).toBeGreaterThan(0),
+	);
+
+	await vi.waitFor(() =>
+		expect(space.channels.value()?.length).toBeGreaterThan(0),
 	);
 
 	const peer = space.members
@@ -110,6 +115,51 @@ describe("voiceMemberMenu", () => {
 		expect(voice.muted()).toBe(true);
 		menu?.onSelfDeafenedChange?.(true);
 		expect(voice.deafened()).toBe(true);
+	});
+
+	it("has nothing for a call in another Space", async () => {
+		const { store, key } = await mount();
+
+		const elsewhere = store.communities
+			.value()
+			?.find((entry) => spaceKey(entry) !== key);
+
+		if (!elsewhere) throw new Error("missing a second Space");
+
+		const space = store.space(elsewhere);
+
+		await vi.waitFor(() =>
+			expect(space.members.value()?.length).toBeGreaterThan(0),
+		);
+
+		await vi.waitFor(() =>
+			expect(space.channels.value()?.length).toBeGreaterThan(0),
+		);
+
+		const member = space.members
+			.value()
+			?.find((entry) => entry.actor.did !== store.viewer.did);
+
+		if (!member) throw new Error("missing a member");
+
+		const channel = store
+			.space(store.spaceByKey(key) ?? elsewhere)
+			.channels.value()
+			?.find(isVoiceChannel)?.space;
+
+		if (!channel) throw new Error("missing an HQ voice channel");
+
+		voice.join({ space: key, channel });
+
+		const did = member.actor.did;
+
+		vi.spyOn(voice, "channelOf").mockImplementation((entry) =>
+			entry === did ? channel : undefined,
+		);
+
+		expect(voiceMemberMenu(store, target(did, spaceKey(elsewhere)))).toBe(
+			undefined,
+		);
 	});
 
 	it("lets someone with the voice permission server mute a peer", async () => {

@@ -38,6 +38,51 @@ describe("downloadMedia in the native shell", () => {
 		expect(toast.success).toHaveBeenCalledWith("Saved photo.png");
 	});
 
+	it("offers to open the folder of a file saved on desktop", async () => {
+		invoke.mockResolvedValueOnce({
+			name: "photo.png",
+			type: "image/png",
+			reveal: "saved-1",
+		});
+
+		await downloadMedia({ src: "https://cdn.example.com/photo.png" });
+
+		const [message, options] = toast.success.mock.calls[0] ?? [];
+
+		expect(message).toBe("Saved photo.png");
+		expect(options?.action?.label).toBe("Open folder");
+
+		invoke.mockResolvedValueOnce(undefined);
+		options.action.onClick();
+
+		await vi.waitFor(() =>
+			expect(invoke).toHaveBeenLastCalledWith("reveal_saved_file", {
+				id: "saved-1",
+			}),
+		);
+
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it("explains when the saved file can't be shown", async () => {
+		invoke.mockResolvedValueOnce({
+			name: "photo.png",
+			type: "image/png",
+			reveal: "saved-1",
+		});
+
+		await downloadMedia({ src: "https://cdn.example.com/photo.png" });
+
+		invoke.mockRejectedValueOnce({ code: "Failed", message: "gone" });
+		toast.success.mock.calls[0]?.[1].action.onClick();
+
+		await vi.waitFor(() =>
+			expect(toast.error).toHaveBeenCalledWith("Couldn't open the folder", {
+				description: "The file may have been moved or deleted.",
+			}),
+		);
+	});
+
 	it("resolves relative links against the page", async () => {
 		invoke.mockResolvedValue({ name: "clip.mp4", type: "video/mp4" });
 

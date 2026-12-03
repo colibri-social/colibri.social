@@ -59,9 +59,10 @@ describe("viewer presence", () => {
 		const { source, store, viewer } = setup();
 
 		source.emit({
-			$type: "presenceEvent",
+			$type: "voiceStateEvent",
 			did: viewer.did,
-			presence: { onlineState: "online", voice: { channel: LOUNGE } },
+			channel: LOUNGE,
+			voice: { channel: LOUNGE },
 		});
 
 		source.emit({
@@ -69,6 +70,24 @@ describe("viewer presence", () => {
 			profile: { ...viewer, presence: { onlineState: "online" } },
 		});
 
+		expect(store.presenceOf(viewer.did)?.voice?.channel).toBe(LOUNGE);
+	});
+
+	it("keeps the viewer's call when they change their status", async () => {
+		const { source, store, viewer } = setup();
+
+		source.emit({
+			$type: "voiceStateEvent",
+			did: viewer.did,
+			channel: LOUNGE,
+			voice: { channel: LOUNGE },
+		});
+
+		source.setStatus = async () => ({ onlineState: "dnd" });
+
+		await store.setStatus({ onlineState: "dnd" });
+
+		expect(store.presenceOf(viewer.did)?.onlineState).toBe("dnd");
 		expect(store.presenceOf(viewer.did)?.voice?.channel).toBe(LOUNGE);
 	});
 

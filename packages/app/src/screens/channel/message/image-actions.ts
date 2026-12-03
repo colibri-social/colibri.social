@@ -114,9 +114,11 @@ type SavedFile = {
 	name: string;
 	type: string;
 	destination?: string | null;
+	reveal?: string | null;
 };
 
 const SAVE_COMMAND = "save_url";
+const REVEAL_COMMAND = "reveal_saved_file";
 const PLAYER_COMMAND = "open_media_url";
 
 const webUrlOf = (src: string) => {
@@ -312,6 +314,33 @@ const nativeFailure = (group: MediaGroup, thrown: unknown) => {
 	});
 };
 
+const revealSaved = async (id: string) => {
+	const { invoke } = await import("@tauri-apps/api/core");
+
+	try {
+		await invoke(REVEAL_COMMAND, { id });
+	} catch (thrown) {
+		const error = classifyNativeError(thrown, REVEAL_COMMAND);
+
+		log.warn("media.reveal failed", { code: error.code });
+
+		toast.error("Couldn't open the folder", {
+			description: "The file may have been moved or deleted.",
+		});
+	}
+};
+
+const revealAction = (saved: SavedFile) => {
+	const id = saved.reveal;
+
+	if (!id) return undefined;
+
+	return {
+		label: "Open folder",
+		onClick: () => void revealSaved(id),
+	};
+};
+
 const downloadNative = async (target: MediaTarget, url: string) => {
 	const { invoke } = await import("@tauri-apps/api/core");
 
@@ -324,7 +353,10 @@ const downloadNative = async (target: MediaTarget, url: string) => {
 
 		if (!saved) return;
 
-		toast.success(savedMessage(saved));
+		const action = revealAction(saved);
+
+		if (action) toast.success(savedMessage(saved), { action });
+		else toast.success(savedMessage(saved));
 	} catch (thrown) {
 		nativeFailure(groupOf(target.mimeType), thrown);
 	}

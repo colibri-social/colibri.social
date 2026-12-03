@@ -18,6 +18,7 @@ pub struct SavedFile {
     name: String,
     r#type: String,
     destination: Option<String>,
+    reveal: Option<String>,
 }
 
 struct Staged {
@@ -218,6 +219,58 @@ pub async fn save_url<R: Runtime>(
     persist(&app, &staged, mime).await
 }
 
+#[cfg(any(desktop, test))]
+const REMEMBERED_FILES: usize = 20;
+
+#[cfg(any(desktop, test))]
+#[derive(Default)]
+pub struct SavedFiles {
+    entries: std::sync::Mutex<std::collections::VecDeque<(String, PathBuf)>>,
+}
+
+#[cfg(any(desktop, test))]
+impl SavedFiles {
+    fn remember(&self, path: PathBuf) -> String {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
+        let id = format!("{stamp}-{}", STAGED_COUNT.fetch_add(1, Ordering::Relaxed));
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        entries.push_back((id.clone(), path));
+        while entries.len() > REMEMBERED_FILES {
+            entries.pop_front();
+        }
+        id
+    }
+
+    fn find(&self, id: &str) -> Option<PathBuf> {
+        self.entries
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .iter()
+            .find(|(key, _)| key == id)
+            .map(|(_, path)| path.clone())
+    }
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+pub fn reveal_saved_file<R: Runtime>(app: AppHandle<R>, id: String) -> Result<(), NativeError> {
+    use tauri_plugin_opener::OpenerExt;
+    let path = app
+        .state::<SavedFiles>()
+        .find(&id)
+        .ok_or_else(|| NativeError::invalid_request("the saved file is unknown"))?;
+    if !path.exists() {
+        return Err(NativeError::failed("the saved file no longer exists"));
+    }
+    app.opener().reveal_item_in_dir(path).map_err(failed)
+}
+
 #[cfg(desktop)]
 const PLAYER_FOLDER: &str = "player";
 
@@ -299,13 +352,16 @@ async fn persist<R: Runtime>(
     if std::fs::rename(&staged.file, &path).is_err() {
         std::fs::copy(&staged.file, &path).map_err(failed)?;
     }
+    let saved_name = path
+        .file_name()
+        .map(|value| value.to_string_lossy().into_owned())
+        .unwrap_or(name);
+    let reveal = app.state::<SavedFiles>().remember(path);
     Ok(Some(SavedFile {
-        name: path
-            .file_name()
-            .map(|value| value.to_string_lossy().into_owned())
-            .unwrap_or(name),
+        name: saved_name,
         r#type: mime,
         destination: None,
+        reveal: Some(reveal),
     }))
 }
 
@@ -326,6 +382,7 @@ async fn persist<R: Runtime>(
         name: saved,
         r#type: mime,
         destination: None,
+        reveal: None,
     }))
 }
 
@@ -349,6 +406,7 @@ async fn persist<R: Runtime>(
             name: saved.name,
             r#type: mime,
             destination: saved.destination,
+            reveal: None,
         })),
         Err(PluginInvokeError::InvokeRejected(rejection)) => {
             let message = rejection.message.unwrap_or_default();
@@ -593,7 +651,10 @@ mod android {
 
 #[cfg(test)]
 mod tests {
-    use super::{file_name, has_extension, parse_source, resolve_mime, safe_name};
+    use super::{
+        file_name, has_extension, parse_source, resolve_mime, safe_name, SavedFiles,
+        REMEMBERED_FILES,
+    };
     use crate::native_error::NativeErrorCode;
 
     #[test]
@@ -669,5 +730,24 @@ mod tests {
             let error = parse_source(raw).expect_err(raw);
             assert_eq!(error.code, NativeErrorCode::InvalidRequest);
         }
+    }
+
+    #[test]
+    fn finds_remembered_files_by_id() {
+        let files = SavedFiles::default();
+        let id = files.remember("/tmp/photo.png".into());
+        assert_eq!(files.find(&id), Some("/tmp/photo.png".into()));
+        assert_eq!(files.find("unknown"), None);
+    }
+
+    #[test]
+    fn forgets_the_oldest_files_past_the_cap() {
+        let files = SavedFiles::default();
+        let first = files.remember("/tmp/first.png".into());
+        let ids: Vec<String> = (0..REMEMBERED_FILES)
+            .map(|index| files.remember(format!("/tmp/{index}.png").into()))
+            .collect();
+        assert_eq!(files.find(&first), None);
+        assert!(ids.iter().all(|id| files.find(id).is_some()));
     }
 }

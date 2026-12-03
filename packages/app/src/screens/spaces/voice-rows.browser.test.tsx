@@ -84,9 +84,10 @@ it("shows a skeleton for a participant whose profile is not loaded", async () =>
 	await until(() => people().length === 3);
 
 	source.emit({
-		$type: "presenceEvent",
+		$type: "voiceStateEvent",
 		did: STRANGER,
-		presence: { onlineState: "online", voice: { channel: lounge } },
+		channel: lounge,
+		voice: { channel: lounge },
 	});
 
 	await until(() => people().length === 4);

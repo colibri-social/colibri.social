@@ -167,7 +167,7 @@ describe("voice state live events", () => {
 		expect(store.presenceOf(CALLER)?.onlineState).toBe("away");
 	});
 
-	it("lets a later presence event clear a voice state", () => {
+	it("keeps a voice state through a later presence event", () => {
 		const { source, store, clock } = setup();
 
 		source.emit({
@@ -185,7 +185,20 @@ describe("voice state live events", () => {
 			presence: { onlineState: "online" },
 		});
 
+		expect(store.inVoice(LOUNGE)).toContain(CALLER);
+	});
+
+	it("takes no voice state from a presence event", () => {
+		const { source, store } = setup();
+
+		source.emit({
+			$type: "presenceEvent",
+			did: CALLER,
+			presence: { onlineState: "online", voice: { channel: LOUNGE } },
+		});
+
 		expect(store.inVoice(LOUNGE)).not.toContain(CALLER);
+		expect(store.presenceOf(CALLER)?.voice).toBeUndefined();
 	});
 
 	it("adds a participant the live stream missed on member refresh", async () => {

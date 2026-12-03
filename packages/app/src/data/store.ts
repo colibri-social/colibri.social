@@ -119,7 +119,6 @@ const NOTIFIED_REFETCH_DELAY_MS = 1_000;
 const NOTIFIED_REFETCH_LIMIT = 5;
 const CATCH_UP_SPACING_MS = 1_000;
 const TYPING_MS = 6000;
-const VOICE_EVENT_GRACE_MS = 15_000;
 const OWN_REACTION_ECHO_MS = 15_000;
 const INVALIDATION_DELAY_MS = 50;
 const SPACE_SETUP_WAIT_MS = 20_000;
@@ -4727,15 +4726,7 @@ export const createDataStore = (
 					seededPresence.delete(event.did);
 
 					const current = untrack(() => presence[event.did]);
-					const touched = voiceTouchedAt.get(event.did);
-
-					const recent =
-						touched !== undefined && clock() - touched < VOICE_EVENT_GRACE_MS;
-
-					const next =
-						current && recent
-							? withVoice(event.presence, current.voice)
-							: event.presence;
+					const next = withVoice(event.presence, current?.voice);
 
 					presences.put(event.did, next);
 
@@ -4890,7 +4881,7 @@ export const createDataStore = (
 		const setStatus = async (input: StatusInput) => {
 			const next = await source.setStatus(input);
 
-			presences.put(viewer.did, next);
+			presences.put(viewer.did, withVoice(next, presence[viewer.did]?.voice));
 		};
 
 		const setVoice = async (voice: VoiceState | undefined) => {

@@ -70,6 +70,29 @@ const setVoice = (world: World, did: Did, voice: VoiceState | undefined) => {
 	return next;
 };
 
+export const voiceStateEvents = (
+	did: Did,
+	previous: VoiceState | undefined,
+	next: VoiceState | undefined,
+) => {
+	const events: LiveEvent[] = [];
+
+	if (previous && previous.channel !== next?.channel) {
+		events.push({ $type: "voiceStateEvent", did, channel: previous.channel });
+	}
+
+	if (next) {
+		events.push({
+			$type: "voiceStateEvent",
+			did,
+			channel: next.channel,
+			voice: next,
+		});
+	}
+
+	return events;
+};
+
 export const seedVoice = (world: World) => {
 	const taken = new Set<string>();
 
@@ -131,13 +154,13 @@ export const startVoiceActivity = (options: {
 	};
 
 	const publish = (did: Did, voice: VoiceState | undefined) => {
+		const previous = world.people.presenceOf(did)?.voice;
+
 		if (!voice) setSpeaking(did, false);
 
-		emit({
-			$type: "presenceEvent",
-			did,
-			presence: setVoice(world, did, voice),
-		});
+		setVoice(world, did, voice);
+
+		for (const event of voiceStateEvents(did, previous, voice)) emit(event);
 	};
 
 	const tick = () => {

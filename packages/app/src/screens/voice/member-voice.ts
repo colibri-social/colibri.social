@@ -92,6 +92,20 @@ export const canModerateVoiceMember = (
 	});
 };
 
+const channelInSpace = (
+	data: VoiceMemberStore,
+	space: string,
+	channel: string,
+) => {
+	const community = data.spaceByKey(space);
+
+	if (!community) return false;
+
+	return (data.space(community).channels.value() ?? []).some(
+		(entry) => entry.space === channel,
+	);
+};
+
 const moveTargets = (
 	data: VoiceMemberStore,
 	target: VoiceMemberTarget,
@@ -123,7 +137,9 @@ export const voiceMemberMenu = (
 ): MemberMenuVoice | undefined => {
 	const channel = voice.channelOf(target.did);
 
-	if (!channel) return undefined;
+	if (!channel || !channelInSpace(data, target.space, channel)) {
+		return undefined;
+	}
 
 	const self = target.did === data.viewer.did;
 	const joined = voice.current()?.channel === channel;
