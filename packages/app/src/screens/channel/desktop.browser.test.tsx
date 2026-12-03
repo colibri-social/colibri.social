@@ -163,14 +163,14 @@ it("selects messages from the right-click menu with Shift ranges", async () => {
 	await until(
 		() =>
 			!!Array.from(document.querySelectorAll("[role='menuitem']")).find(
-				(item) => item.textContent?.includes("Select messages"),
+				(item) => item.textContent?.includes("Move messages"),
 			),
 	);
 
 	const item = Array.from(
 		document.querySelectorAll<HTMLElement>("[role='menuitem']"),
 	).find((entry) =>
-		entry.textContent?.includes("Select messages"),
+		entry.textContent?.includes("Move messages"),
 	) as HTMLElement;
 
 	await userEvent.click(item);

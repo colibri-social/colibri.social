@@ -156,8 +156,8 @@ const startSelection = async (
 	const target = rowFor(root, first, pane) ?? row;
 
 	await hold(target);
-	await until(() => !!buttonNamed("Select messages"));
-	buttonNamed("Select messages")?.click();
+	await until(() => !!buttonNamed("Move messages"));
+	buttonNamed("Move messages")?.click();
 	await until(() => !!buttonNamed("Cancel selection"));
 	await until(() => !document.querySelector('[role="dialog"]'));
 };

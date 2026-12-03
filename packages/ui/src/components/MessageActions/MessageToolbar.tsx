@@ -215,7 +215,7 @@ export const MessageToolbar = (props: MessageToolbarProps) => {
 								<Show when={props.onSelect}>
 									<ToolbarAction
 										action="select"
-										label="Select messages"
+										label="Move messages"
 										icon={<ChecklistIcon />}
 										onClick={() => props.onSelect?.()}
 									/>

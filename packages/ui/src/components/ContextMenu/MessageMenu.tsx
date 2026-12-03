@@ -206,7 +206,7 @@ export const MessageMenuItems = (props: MessageMenuActions) => {
 			<Show when={props.onSelect}>
 				<MenuItem
 					icon={<ChecklistIcon />}
-					label="Select messages"
+					label="Move messages"
 					onSelect={props.onSelect}
 				/>
 			</Show>

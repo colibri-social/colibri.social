@@ -753,7 +753,7 @@ export const ToolbarShiftReveal: Story = {
 		await expect(names(otherBar)).toEqual([
 			"Open thread",
 			"Copy text",
-			"Select messages",
+			"Move messages",
 			"Add reaction",
 			"Reply",
 			"Forward",
@@ -939,7 +939,7 @@ export const RightClickMenu: Story = {
 			"Reply",
 			"Forward",
 			"Open thread",
-			"Select messages",
+			"Move messages",
 			"Copy text",
 			"View reactions",
 			"Developer mode",

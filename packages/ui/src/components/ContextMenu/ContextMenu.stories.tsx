@@ -234,7 +234,7 @@ export const MessageMenu: Story = {
 			"Reply",
 			"Forward",
 			"Open thread",
-			"Select messages",
+			"Move messages",
 			"Copy text",
 			"Remove saved GIF",
 			"Link previews",

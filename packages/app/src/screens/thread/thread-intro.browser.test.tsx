@@ -148,7 +148,7 @@ describe("conversation start", () => {
 
 		expect(labels).not.toContain("Reply");
 		expect(labels).not.toContain("Open thread");
-		expect(labels).not.toContain("Select messages");
+		expect(labels).not.toContain("Move messages");
 		expect(labels).not.toContain("Edit message");
 		expect(labels).toContain("Forward");
 		expect(labels).not.toContain("Delete message");

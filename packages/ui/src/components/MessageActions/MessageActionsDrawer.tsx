@@ -360,7 +360,7 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 							<Show when={props.onSelect}>
 								<ActionRow
 									icon={<ChecklistIcon />}
-									label="Select messages"
+									label="Move messages"
 									onClick={run(props.onSelect)}
 								/>
 							</Show>

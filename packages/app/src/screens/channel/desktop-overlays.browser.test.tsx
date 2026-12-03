@@ -116,8 +116,8 @@ it("moves selected messages through the small destination modal with search", as
 	const article = await send("Move me somewhere");
 
 	rightClick(article);
-	await until(() => !!menuItem("Select messages"));
-	await userEvent.click(menuItem("Select messages") as HTMLElement);
+	await until(() => !!menuItem("Move messages"));
+	await userEvent.click(menuItem("Move messages") as HTMLElement);
 	await until(() => !!main().querySelector("[data-message-selection-bar]"));
 	await noMenu();
 
@@ -434,8 +434,8 @@ it("keeps toasts clear of the selection bar", async () => {
 	const article = await send("Toast check");
 
 	rightClick(article);
-	await until(() => !!menuItem("Select messages"));
-	await userEvent.click(menuItem("Select messages") as HTMLElement);
+	await until(() => !!menuItem("Move messages"));
+	await userEvent.click(menuItem("Move messages") as HTMLElement);
 	await until(() => !!main().querySelector("[data-message-selection-bar]"));
 	toast("Selection started");
 
