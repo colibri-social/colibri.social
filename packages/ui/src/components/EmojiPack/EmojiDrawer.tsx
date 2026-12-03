@@ -26,6 +26,7 @@ import { IconButton } from "../IconButton/IconButton";
 import { DestructiveRow, ListGroup, NavRow } from "../List/List";
 import { DiscardChangesDialog, Modal, ModalContent } from "../Modal/Modal";
 import { TextField } from "../TextField/TextField";
+import { EmojiThemePreview } from "./EmojiThemePreview";
 import {
 	EMOJI_NAME_MAX,
 	emojiNameError,
@@ -223,6 +224,12 @@ const createEmojiEditor = (props: EmojiDrawerProps) => {
 					void rename();
 				}}
 			>
+				<Show when={directRename()}>
+					<EmojiThemePreview
+						src={props.src}
+						name={normalizeEmojiName(draft()) || props.name}
+					/>
+				</Show>
 				<TextField
 					label="Name"
 					description="Type it between colons to use it, like :party_parrot:."
@@ -624,27 +631,30 @@ export const EmojiUploadModal = (props: EmojiUploadModalProps) => {
 					</ol>
 					<Switch>
 						<Match when={step() === "image"}>
-							<div class="flex items-center gap-4">
-								<span class="flex size-20 shrink-0 items-center justify-center rounded-control bg-secondary">
-									<Show
-										when={props.src}
-										fallback={
+							<div
+								class={cx(
+									"flex gap-4",
+									props.src ? "flex-col" : "items-center",
+								)}
+							>
+								<Show
+									when={props.src}
+									fallback={
+										<span class="flex size-20 shrink-0 items-center justify-center rounded-control bg-secondary">
 											<GalleryAddIcon
 												aria-hidden="true"
 												class="size-8 text-muted-foreground"
 											/>
-										}
-									>
-										{(src) => (
-											<img
-												src={src()}
-												alt="Emoji preview"
-												draggable={false}
-												class="emoji-shadow size-14 object-contain"
-											/>
-										)}
-									</Show>
-								</span>
+										</span>
+									}
+								>
+									{(src) => (
+										<EmojiThemePreview
+											src={src()}
+											name={name() || props.suggestedName}
+										/>
+									)}
+								</Show>
 								<div class="flex min-w-0 flex-col items-start gap-2">
 									<Button
 										variant="secondary"

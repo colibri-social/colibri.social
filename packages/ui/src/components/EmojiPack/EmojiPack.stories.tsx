@@ -12,6 +12,7 @@ import {
 	EmojiPopover,
 	EmojiUploadModal,
 } from "./EmojiDrawer";
+import { EmojiThemePreview } from "./EmojiThemePreview";
 import { emojiNameFromFile, uniqueEmojiName } from "./emoji-name";
 
 const meta = {
@@ -111,6 +112,18 @@ const openRenameView = async (dialog: HTMLElement) => {
 	return within(dialog).findByRole("textbox", { name: "Name" });
 };
 
+const expectThemeTiles = async (preview: HTMLElement, name: string) => {
+	for (const theme of ["dark", "light"]) {
+		const tile = preview.querySelector(`[data-theme="${theme}"]`);
+
+		await expect(tile).toBeInTheDocument();
+
+		await waitFor(() =>
+			expect(tile?.querySelector(`[data-reaction="${name}"]`)).not.toBeNull(),
+		);
+	}
+};
+
 const waitForClosed = () => {
 	return waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
 		timeout: 3000,
@@ -186,13 +199,20 @@ export const NameNewUpload: Story = {
 			within(dialog).queryByRole("button", { name: "Back to emoji options" }),
 		).toBeNull();
 
+		const preview = within(dialog).getByRole("img", { name: "Emoji preview" });
+
+		await expect(preview).toBeVisible();
+		await expectThemeTiles(preview, "party_parrot_2");
 		await expectNoLayoutIssues(dialog);
+		await userEvent.clear(field);
+		await userEvent.type(field, "Dancing Parrot");
+		await expectThemeTiles(preview, "dancing_parrot");
 
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Upload emoji" }),
 		);
 
-		await expect(spy.rename).toHaveBeenCalledWith("party_parrot_2");
+		await expect(spy.rename).toHaveBeenCalledWith("dancing_parrot");
 		await waitForClosed();
 	},
 };
@@ -506,9 +526,14 @@ export const UploadEmojiModal: Story = {
 			within(modal).getByRole("button", { name: "Choose image" }),
 		);
 
-		await expect(
-			within(modal).getByRole("img", { name: "Emoji preview" }),
-		).toBeVisible();
+		const preview = within(modal).getByRole("img", { name: "Emoji preview" });
+
+		await expect(preview).toBeVisible();
+		await expectThemeTiles(preview, "party_parrot");
+
+		await waitFor(() =>
+			expect(modal.hasAttribute("data-height-transition")).toBe(false),
+		);
 
 		await expectNoLayoutIssues(modal);
 		await userEvent.click(next());
@@ -551,6 +576,23 @@ export const UploadEmojiModal: Story = {
 
 		await expect(spy.rename).toHaveBeenCalledWith("dancing_parrot");
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	},
+};
+
+export const ThemePreview: Story = {
+	name: "Emoji theme preview",
+	render: () => (
+		<div class="min-h-dvh bg-popover p-4">
+			<EmojiThemePreview src={parrot} name={LONG_NAME} />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const preview = within(canvasElement).getByRole("img", {
+			name: "Emoji preview",
+		});
+
+		await expectThemeTiles(preview, LONG_NAME);
+		await expectNoLayoutIssues(preview);
 	},
 };
 
