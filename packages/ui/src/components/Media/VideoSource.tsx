@@ -1,3 +1,4 @@
+import { createLogger } from "@colibri-social/lib";
 import {
 	createEffect,
 	createMemo,
@@ -13,6 +14,8 @@ import { playbackSafe } from "./playback-guard";
 export const FIRST_FRAME_FRAGMENT = "#t=0.001";
 
 const SIGNATURE_PARAMS = ["exp", "sig"];
+
+const log = createLogger("media");
 
 const firstFrameSrc = (src: string) => {
 	if (!src || src.includes("#") || src.startsWith("data:")) return src;
@@ -107,6 +110,14 @@ export const VideoSource = (props: {
 					sameMediaSource(loadedSrc, src) && loadedType === mimeType;
 
 				if (unchanged && !(media && lostSource(media))) return;
+
+				log.info("video source reloaded", {
+					reason: unchanged ? "lostSource" : "changed",
+					sameKey: sameMediaSource(loadedSrc, src),
+					sameType: loadedType === mimeType,
+					networkState: media?.networkState ?? null,
+					errorCode: media?.error?.code ?? null,
+				});
 
 				loadedSrc = src;
 				loadedType = mimeType;

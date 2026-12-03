@@ -122,6 +122,7 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 	let resumeAfterScrub = false;
 	let pendingStart = props.startTime ?? 0;
 	let pendingPlay = !!props.autoPlay;
+	let playingKey: string | undefined;
 
 	const handoffKey = createMemo(() => mediaSourceKey(props.src));
 
@@ -328,6 +329,14 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 		applyStart();
 	};
 
+	const onEmptied = () => {
+		if (!playing() || failed()) return;
+
+		pendingStart = playingKey === handoffKey() ? time() : 0;
+		pendingPlay = true;
+		setWaiting(true);
+	};
+
 	const onDurationChange = () => {
 		if (!video) return;
 		if (!Number.isFinite(video.duration)) return;
@@ -526,9 +535,11 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 						setBuffered(bufferedRanges(event.currentTarget))
 					}
 					onPlay={() => {
+						playingKey = handoffKey();
 						setPlaying(true);
 						setStarted(true);
 					}}
+					onEmptied={onEmptied}
 					onPause={() => setPlaying(false)}
 					onEnded={() => setPlaying(false)}
 					onWaiting={() => setWaiting(true)}
