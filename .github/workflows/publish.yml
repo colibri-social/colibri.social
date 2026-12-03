@@ -136,6 +136,11 @@ jobs:
             exit 0
           fi
 
+          MAKE_LATEST=true
+          if [ "$CHANNEL" = "spaces" ]; then
+            MAKE_LATEST=false
+          fi
+
           ANDROID_VERSION=$(node packages/wrapper/scripts/appstore-version.mjs "$VERSION")
           BODY="$RUNNER_TEMP/release-body.md"
           sed -e "s/{{VERSION}}/$VERSION/g" -e "s/{{ANDROID_VERSION}}/$ANDROID_VERSION/g" ".github/release-notes/$CHANNEL.md" > "$BODY"
@@ -146,7 +151,8 @@ jobs:
             -f name="Colibri Social $VERSION" \
             -F body=@"$BODY" \
             -F draft="$HOLD" \
-            -F prerelease=true \
+            -F prerelease=false \
+            -f make_latest="$MAKE_LATEST" \
             --jq .id)
 
           echo "Created release $ID for $TAG"
