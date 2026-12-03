@@ -244,7 +244,7 @@ export const createChatRichTextResolvers = (
 					.filter((member) => member.roles.includes(role.rkey))
 					.map((member) =>
 						toListMember(member, {
-							roleByKey: (rkey) => chat.roles().get(rkey),
+							roles: chat.roles().values(),
 							presence: chat.presenceOf?.(member.actor.did),
 							emoji: statusEmoji,
 						}),

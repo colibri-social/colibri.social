@@ -32,7 +32,7 @@ describe("display name fallback", () => {
 
 		expect(
 			toListMember(member(name), {
-				roleByKey: () => undefined,
+				roles: [],
 				presence: undefined,
 			}).name,
 		).toBe("macposter.bsky.social");

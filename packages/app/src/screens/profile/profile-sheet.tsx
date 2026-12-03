@@ -114,7 +114,7 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 		if (!actor) return undefined;
 
 		const presence = data.presenceOf(actor.did) ?? actor.presence;
-		const roles = space ? rolesOf(member, space.roleByKey) : [];
+		const roles = space ? rolesOf(member, space.roles.value() ?? []) : [];
 		const status = uiStatus(presence?.status, data.emoji);
 		const self = actor.did === data.viewer.did;
 		const name = displayNameOf(actor);

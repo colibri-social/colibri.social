@@ -134,7 +134,7 @@ export const members = defineContract({
 
 		const identity = (member: MemberView): MemberIdentityData => {
 			const current = space();
-			const roles = current ? rolesOf(member, current.roleByKey) : [];
+			const roles = current ? rolesOf(member, current.roles.value() ?? []) : [];
 			const owner = ownerRole();
 
 			return {

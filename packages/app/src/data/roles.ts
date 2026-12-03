@@ -72,21 +72,27 @@ export const isVisibleRole = (role: RoleView) => {
 	return !role.protected;
 };
 
-const isChipRole = (role: RoleView) => {
+const isHoistableRole = (role: RoleView) => {
 	return isVisibleRole(role) && !isDefaultRole(role);
 };
 
-export const visibleRoles = (roles: readonly RoleView[]) => {
-	return roles.filter(isChipRole);
+export const hoistableRoles = (roles: readonly RoleView[]) => {
+	return roles.filter(isHoistableRole);
 };
 
 export const rolesOf = (
 	member: MemberView | undefined,
-	roleByKey: (rkey: string) => RoleView | undefined,
+	roles: Iterable<RoleView>,
 ) => {
-	return (member?.roles ?? [])
-		.map((rkey) => roleByKey(rkey))
-		.filter((role): role is RoleView => !!role && isChipRole(role))
+	if (!member) return [];
+
+	return [...roles]
+		.filter((role) => {
+			return (
+				isVisibleRole(role) &&
+				(isDefaultRole(role) || member.roles.includes(role.rkey))
+			);
+		})
 		.sort((a, b) => b.position - a.position);
 };
 
@@ -117,5 +123,5 @@ export const displayRoleIdentity = (
 };
 
 export const topHoistedRole = (roles: readonly RoleView[]) => {
-	return roles.find((role) => isChipRole(role) && role.hoisted);
+	return roles.find((role) => isHoistableRole(role) && role.hoisted);
 };

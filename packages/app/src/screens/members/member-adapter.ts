@@ -5,10 +5,10 @@ import { uiPresence } from "../../data/adapters/presence";
 import { type StatusEmojiLookup, uiStatus } from "../../data/adapters/status";
 import {
 	displayRoleIdentity,
+	hoistableRoles,
 	roleIdentity,
 	rolesOf,
 	topHoistedRole,
-	visibleRoles,
 } from "../../data/roles";
 import type { MemberView, Presence, RoleView } from "../../data/types";
 
@@ -17,13 +17,13 @@ export { uiPresence };
 export const toListMember = (
 	member: MemberView,
 	options: {
-		roleByKey: (rkey: string) => RoleView | undefined;
+		roles: Iterable<RoleView>;
 		presence: Presence | undefined;
 		ownerRole?: string;
 		emoji?: StatusEmojiLookup;
 	},
 ): Member => {
-	const roles = rolesOf(member, options.roleByKey);
+	const roles = rolesOf(member, options.roles);
 	const hoisted = topHoistedRole(roles);
 	const status = uiStatus(options.presence?.status, options.emoji);
 
@@ -45,7 +45,7 @@ export const toListMember = (
 };
 
 export const hoistedRoles = (roles: readonly RoleView[]): HoistedRole[] => {
-	return visibleRoles(roles)
+	return hoistableRoles(roles)
 		.filter((role) => role.hoisted)
 		.sort((a, b) => b.position - a.position)
 		.map((role) => ({ ...roleIdentity(role), id: role.rkey }));

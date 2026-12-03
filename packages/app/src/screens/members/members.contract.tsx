@@ -193,7 +193,7 @@ export const members = defineContract({
 
 			const mapped = readers.map((member) =>
 				toListMember(member, {
-					roleByKey: current.roleByKey,
+					roles: current.roles.value() ?? [],
 					presence: data.presenceOf(member.actor.did),
 					ownerRole: community()?.hideOwnerBadge ? undefined : ownerRole(),
 					emoji: data.emoji,

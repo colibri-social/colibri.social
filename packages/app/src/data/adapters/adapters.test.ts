@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { setMediaOrigins } from "../remote/media-origin";
 import {
 	displayRoleIdentity,
+	hoistableRoles,
 	isVisibleRole,
 	rolesOf,
 	topHoistedRole,
-	visibleRoles,
 } from "../roles";
 import type {
 	AttachmentView,
@@ -431,13 +431,17 @@ describe("authors", () => {
 		).toBe(false);
 	});
 
-	it("never takes color or the top role from the default role", () => {
+	it("takes color and badge from the default role when no other role has them", () => {
 		const actor = profile("did:plc:joiner");
 
 		const withDefault = new Map(roles).set(
 			"members",
-			role("members", 50, {
+			role("members", 0, {
 				color: "#abcdef",
+				badge: {
+					$type: "social.colibri.beta.community.defs#roleIconBadge",
+					icon: "shield-check",
+				} as RoleView["badge"],
 				default: true,
 			} as Partial<RoleView>),
 		);
@@ -446,16 +450,39 @@ describe("authors", () => {
 
 		expect(
 			toMessageAuthor(actor, { members: onlyDefault, roles: withDefault }).role,
-		).toBeUndefined();
+		).toEqual({
+			id: "members",
+			name: "members",
+			color: "#abcdef",
+			badge: { kind: "icon", name: "shield-check", color: "#abcdef" },
+		});
 
 		const withMod = new Map([[actor.did, member(actor, ["members", "mod"])]]);
 
 		expect(
-			toMessageAuthor(actor, { members: withMod, roles: withDefault }).role?.id,
-		).toBe("mod");
+			toMessageAuthor(actor, { members: withMod, roles: withDefault }).role,
+		).toMatchObject({ id: "mod", color: "#00ff00" });
 	});
 
-	it("leaves the default role out of role chips but keeps it for admin screens", () => {
+	it("gives every member the default role, listed or not", () => {
+		const members = role("members", 0, {
+			default: true,
+		} as Partial<RoleView>);
+
+		const mod = role("mod", 5);
+		const owner = role("owner", 9, { protected: true });
+		const actor = profile("did:plc:joiner");
+
+		expect(rolesOf(member(actor, ["mod"]), [members, mod, owner])).toEqual([
+			mod,
+			members,
+		]);
+
+		expect(rolesOf(member(actor, []), [members, mod])).toEqual([members]);
+		expect(rolesOf(undefined, [members, mod])).toEqual([]);
+	});
+
+	it("never hoists the default role", () => {
 		const members = role("members", 1, {
 			hoisted: true,
 			default: true,
@@ -463,18 +490,7 @@ describe("authors", () => {
 
 		const mod = role("mod", 5);
 
-		const byKey = new Map([
-			["members", members],
-			["mod", mod],
-		]);
-
-		const actor = profile("did:plc:joiner");
-
-		expect(
-			rolesOf(member(actor, ["members", "mod"]), (rkey) => byKey.get(rkey)),
-		).toEqual([mod]);
-
-		expect(visibleRoles([mod, members])).toEqual([mod]);
+		expect(hoistableRoles([mod, members])).toEqual([mod]);
 		expect(topHoistedRole([members])).toBeUndefined();
 		expect(isVisibleRole(members)).toBe(true);
 	});

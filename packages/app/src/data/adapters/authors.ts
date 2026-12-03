@@ -15,7 +15,7 @@ const memberRoles = (
 	member: MemberView | undefined,
 	roles: ReadonlyMap<string, RoleView>,
 ) => {
-	return rolesOf(member, (rkey) => roles.get(rkey));
+	return rolesOf(member, roles.values());
 };
 
 const isOwnerMember = (

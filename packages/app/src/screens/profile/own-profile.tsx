@@ -28,7 +28,7 @@ export const ownProfileData = (
 	const member = space?.memberByDid(viewer.did);
 	const presence = data.presenceOf(viewer.did) ?? viewer.presence;
 	const status = uiStatus(presence?.status, data.emoji);
-	const roles = space ? rolesOf(member, space.roleByKey) : [];
+	const roles = space ? rolesOf(member, space.roles.value() ?? []) : [];
 
 	return {
 		displayName: displayNameOf(viewer),
