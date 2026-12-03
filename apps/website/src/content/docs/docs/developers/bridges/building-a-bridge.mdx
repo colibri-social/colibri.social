@@ -451,7 +451,7 @@ Type `/pair`, redeem the code in your Space's settings, and link a channel to `t
 ## Limits
 
 - The AppView accepts about 5 writes per second from each registration, with bursts up to 30. `bridge-core` waits and retries when it's rate limited.
-- History imports have their own limit of 20 messages per second, with bursts up to 100.
+- History imports have their own limit of 5 messages per second for each Space, with bursts up to 250. `bridge-core` imports one channel of a Space at a time and reports the others as `queued`.
 - Attachments and avatars are uploaded to the Space's repo. Each file can be up to 20 MB, and avatars up to 1 MB.
 - Message text is capped at 2048 characters. `bridge-core` truncates longer text.
 

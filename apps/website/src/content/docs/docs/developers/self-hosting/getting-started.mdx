@@ -342,6 +342,13 @@ The AppView reads its configuration from environment variables, parsed in `apps/
 | `FEDERATION_PEER_RATE` | `20` | Requests per second each other AppView may send |
 | `FEDERATION_PEER_BURST` | `200` | How many requests another AppView may send in a burst |
 
+### Bridges
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BRIDGE_IMPORT_RATE` | `5` | Messages per second a bridge may import into each Space |
+| `BRIDGE_IMPORT_BURST` | `250` | How many messages a bridge may import into a Space in a burst |
+
 ### Database
 
 | Variable | Default | Purpose |

@@ -148,9 +148,9 @@ Each message has the [`postMessage`](#postmessage) fields `author`, `text`, `fac
 
 Procedure. Reports a history import's progress, which admins see in the channel's [`backfillStatus`](#backfillstatus).
 
-- **Input:** `community`, `registration`, `channel`, `requestedAt`, `state` (`running`, `done` or `failed`), `imported`, `from`, `until`, `reached`
+- **Input:** `community`, `registration`, `channel`, `requestedAt`, `state` (`queued`, `running`, `done` or `failed`), `imported`, `from`, `until`, `reached`
 
-`requestedAt` must match the link's current `backfill`. `reached` is when the newest imported message in the channel was sent.
+`requestedAt` must match the link's current `backfill`. `reached` is when the newest imported message in the channel was sent. `queued` marks an import that waits for another import in the same Space to finish.
 
 ### `leave`
 
@@ -326,7 +326,7 @@ Besides `links`, a registration holds an optional `channels` array of space refe
 | Limit | Value |
 | --- | --- |
 | Writes per registration | 5 per second, bursts up to 30 |
-| Imported messages per registration | 20 per second, bursts up to 100 |
+| Imported messages per Space | 5 per second, bursts up to 250 |
 | Uploaded file size | 20 MB |
 | Avatar size | 1 MB, PNG, JPEG, GIF or WebP |
 | Pending pairing codes per bridge | 10 |

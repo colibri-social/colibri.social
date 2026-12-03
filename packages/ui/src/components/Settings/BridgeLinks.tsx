@@ -34,7 +34,7 @@ export type BridgeRoom = {
 export type BridgeHistoryImport = {
 	depth: BridgeHistoryDepth;
 	requestedAt: Date | string;
-	state: "running" | "done" | "failed";
+	state: "queued" | "running" | "done" | "failed";
 	imported: number;
 	progress?: number;
 	reached?: Date | string;
@@ -81,6 +81,14 @@ const importLabel = (saved: BridgeHistoryImport) => {
 	const count = numberFormat.format(saved.imported);
 
 	if (saved.state === "done") return `Imported ${date}, ${count} messages.`;
+
+	if (saved.state === "queued") {
+		const waiting = "Waiting for another import in this Space to finish.";
+
+		return saved.imported > 0
+			? `${waiting} ${count} messages imported so far.`
+			: waiting;
+	}
 
 	if (saved.state === "failed") {
 		return `The import from ${date} stopped after ${count} messages. Choose a range again to retry.`;

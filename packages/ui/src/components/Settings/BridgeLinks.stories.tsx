@@ -86,6 +86,21 @@ const runningChannels: BridgeLinkChannel[] = [
 	{ id: "dev", name: "dev", room: "r2" },
 ];
 
+const queuedChannels: BridgeLinkChannel[] = [
+	{
+		id: "general",
+		name: "general",
+		room: "r1",
+		saved: {
+			depth: "all",
+			requestedAt: "2026-11-22T18:00:00.000Z",
+			state: "queued",
+			imported: 0,
+		},
+	},
+	{ id: "dev", name: "dev", room: "r2" },
+];
+
 const failedChannels: BridgeLinkChannel[] = [
 	{
 		id: "general",
@@ -291,6 +306,26 @@ export const RunningImport: Story = {
 				name: /Import earlier messages into general/,
 			}),
 		).toHaveTextContent("Last 30 days");
+
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+export const QueuedImport: Story = {
+	name: "Queued import",
+	parameters: desktop,
+	args: { channels: queuedChannels, rooms },
+	render: () => (
+		<Stateful platform="desktop" channels={queuedChannels} rooms={rooms} />
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.queryByRole("progressbar")).toBeNull();
+
+		await expect(
+			canvas.getByText("Waiting for another import in this Space to finish."),
+		).toBeVisible();
 
 		await expectNoLayoutIssues(canvasElement);
 	},

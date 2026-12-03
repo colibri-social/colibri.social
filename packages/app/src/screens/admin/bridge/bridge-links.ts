@@ -29,6 +29,7 @@ type BridgeChanges = Parameters<BridgeData["update"]>[1];
 const log = createLogger("bridge-links");
 
 const IMPORT_STATES: readonly BridgeHistoryImport["state"][] = [
+	"queued",
 	"running",
 	"done",
 	"failed",

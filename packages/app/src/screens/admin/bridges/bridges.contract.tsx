@@ -85,7 +85,10 @@ export const bridges = defineContract({
 					? { tone: "error", label: "History import failed" }
 					: !registration.enabled
 						? { tone: "warning", label: "Paused" }
-						: backfills.some((entry) => entry.state === "running")
+						: backfills.some(
+									(entry) =>
+										entry.state === "running" || entry.state === "queued",
+								)
 							? { tone: "active", label: "Importing history" }
 							: { tone: "active", label: "Relaying" };
 
