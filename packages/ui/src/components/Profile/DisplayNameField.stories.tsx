@@ -11,7 +11,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const Editor = (props: { platform?: "desktop" | "mobile" }) => {
+const Editor = (props: {
+	platform?: "desktop" | "mobile";
+	nameLocked?: boolean;
+}) => {
 	const [name, setName] = createSignal("Lou");
 	const [color, setColor] = createSignal("#22d3ee");
 
@@ -23,6 +26,8 @@ const Editor = (props: { platform?: "desktop" | "mobile" }) => {
 				nameColor={color()}
 				onNameColorChange={setColor}
 				platform={props.platform}
+				disabled={props.nameLocked}
+				nameColorDisabled={false}
 			/>
 			<output data-profile-output="">{`${name()} ${color()}`}</output>
 		</div>
@@ -75,6 +80,34 @@ export const NameColor: Story = {
 			await userEvent.keyboard("{Escape}");
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		});
+	},
+};
+
+export const NameColorWithLockedName: Story = {
+	render: () => <Editor nameLocked />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.getByRole("textbox", { name: "Display name" }),
+		).toBeDisabled();
+
+		await userEvent.click(canvas.getByRole("button", { name: /^Name color/ }));
+
+		const dialog = await screen.findByRole("dialog", { name: "Name color" });
+
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "#f59e0b" }),
+		);
+
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector("[data-profile-output]")?.textContent,
+			).toBe("Lou #f59e0b"),
+		);
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	},
 };
 

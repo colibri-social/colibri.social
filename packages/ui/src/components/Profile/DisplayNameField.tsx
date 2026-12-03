@@ -16,6 +16,7 @@ export type DisplayNameFieldProps = {
 	onNameColorChange?: (color: string) => void;
 	onNameColorChangeEnd?: (color: string) => void;
 	nameColorPresets?: string[];
+	nameColorDisabled?: boolean;
 	label?: JSX.Element;
 	description?: JSX.Element;
 	error?: JSX.Element;
@@ -61,7 +62,7 @@ export const DisplayNameField = (props: DisplayNameFieldProps) => {
 								onChangeEnd={props.onNameColorChangeEnd}
 								presets={props.nameColorPresets}
 								platform={props.platform}
-								disabled={props.disabled}
+								disabled={props.nameColorDisabled ?? props.disabled}
 								class="ml-2 w-10 flex-none"
 							/>
 						)}

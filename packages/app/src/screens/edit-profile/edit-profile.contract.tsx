@@ -382,6 +382,7 @@ export const editProfile = defineContract({
 					placeholder={m.viewer.handle}
 					error={m.nameError()}
 					disabled={m.syncBluesky() || m.saving()}
+					nameColorDisabled={m.saving()}
 				/>
 				<TextField
 					label="Pronouns"
