@@ -83,10 +83,21 @@ export const ThreadsScreen: Story = {
 		await expect(typing).not.toBeNull();
 		await expect(typing).toHaveTextContent("Robin and Lou are typing...");
 		await expect(canvas.getByText("1 message · 2d")).toBeInTheDocument();
-		await expect(canvas.getByText("19 messages · 5m")).toBeInTheDocument();
+
+		await expect(
+			canvas.getByText("19 messages · last reply 5m ago"),
+		).toBeInTheDocument();
+
 		await expect(canvas.getByRole("img", { name: "Private" })).toBeVisible();
 
+		const single = canvas.getByRole("button", { name: /^Moderation notes/ });
+
+		await expect(single.querySelector("[data-thread-last-reply]")).toBeNull();
+
 		const row = canvas.getByRole("button", { name: /^Kingfisher sightings/ });
+
+		await expect(row.querySelector("[data-thread-last-reply]")).not.toBeNull();
+		await expect(row).toHaveTextContent("Latest reply:");
 
 		await userEvent.click(row);
 		await expect(onOpen).toHaveBeenCalledTimes(1);
@@ -193,7 +204,7 @@ export const LongNames: Story = {
 		await expect(row?.scrollWidth).toBeLessThanOrEqual(row?.clientWidth ?? 0);
 
 		await expect(
-			within(canvasElement).getByText("12,480 messages · 3w"),
+			within(canvasElement).getByText("12,480 messages · last reply 3w ago"),
 		).toBeVisible();
 	},
 };

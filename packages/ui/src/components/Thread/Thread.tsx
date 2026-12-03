@@ -1,4 +1,5 @@
 import { LockKeyholeMinimalisticIcon } from "@solar-icons/solid/bold/lock-keyhole-minimalistic";
+import { ReplyIcon } from "@solar-icons/solid/bold/reply";
 import { UserBlockIcon } from "@solar-icons/solid/bold/user-block";
 import { For, type JSX, Match, Show, Switch } from "solid-js";
 import { ThreadIcon } from "../../icons/custom";
@@ -206,6 +207,21 @@ export const TypingAvatars = (props: {
 	);
 };
 
+const LatestReplyMarker = () => {
+	return (
+		<>
+			<span
+				aria-hidden="true"
+				data-thread-last-reply=""
+				class="flex shrink-0 text-muted-foreground [&>svg]:size-4 [&>svg]:-scale-x-100"
+			>
+				<ReplyIcon />
+			</span>
+			<span class="sr-only">Latest reply:</span>
+		</>
+	);
+};
+
 const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 	const size = () => {
 		return sizes[props.size];
@@ -229,6 +245,18 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 
 	const surface = () => {
 		return surfaces[tone()];
+	};
+
+	const hasReplies = () => {
+		return props.messageCount > 1;
+	};
+
+	const meta = () => {
+		const count = formatMessageCount(props.messageCount);
+
+		return hasReplies()
+			? `${count} · last reply ${props.age} ago`
+			: `${count} · ${props.age}`;
 	};
 
 	return (
@@ -305,7 +333,7 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 						data-thread-meta=""
 						class="shrink-0 text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums"
 					>
-						{formatMessageCount(props.messageCount)} · {props.age}
+						{meta()}
 					</span>
 				</span>
 				<Switch>
@@ -332,6 +360,9 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 								size().line,
 							)}
 						>
+							<Show when={hasReplies()}>
+								<LatestReplyMarker />
+							</Show>
 							<span class="flex shrink-0 [&>svg]:size-4">
 								<UserBlockIcon />
 							</span>
@@ -349,6 +380,9 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 									size().line,
 								)}
 							>
+								<Show when={hasReplies()}>
+									<LatestReplyMarker />
+								</Show>
 								<TinyAvatar {...message()} size={size().avatar} />
 								<PersonName person={message()} muted={read()} />
 								<span
