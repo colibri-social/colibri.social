@@ -610,6 +610,10 @@ it("uploads an emoji through the multi-step modal", async () => {
 		.element(modal.getByRole("img", { name: "Emoji preview" }))
 		.toBeVisible();
 
+	await expect
+		.poll(() => modal.element().hasAttribute("data-height-transition"))
+		.toBe(false);
+
 	await expectNoLayoutIssues(modal.element() as HTMLElement);
 	await userEvent.click(modal.getByRole("button", { name: "Next" }));
 

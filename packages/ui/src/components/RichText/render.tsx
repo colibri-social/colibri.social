@@ -8,7 +8,7 @@ import {
 import { createSignal, type JSX, Show, splitProps } from "solid-js";
 import { cx } from "../../utils/cx";
 import { splitEmojiSegments } from "../../utils/emoji";
-import { aliasesForSlug, slugForEmoji } from "../../utils/emoji-data";
+import { shortestNameForSlug, slugForEmoji } from "../../utils/emoji-data";
 import {
 	buildFeatureKey,
 	normalizeFacets,
@@ -46,7 +46,7 @@ const emojiSlug = (emoji: string) => {
 };
 
 export const emojiShortcode = (slug: string) => {
-	return aliasesForSlug(slug)[0] ?? slug;
+	return shortestNameForSlug(slug);
 };
 
 const PLAIN_EMOJI_KINDS = new Set(["code", "link"]);

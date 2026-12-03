@@ -164,24 +164,50 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 		scheduleHide();
 	};
 
+	const awaitingMetadata = () => {
+		return (
+			!video ||
+			video.readyState === HTMLMediaElement.HAVE_NOTHING ||
+			fixingDuration
+		);
+	};
+
+	const cancelPendingPlay = () => {
+		pendingPlay = false;
+		setPlaying(false);
+		setWaiting(false);
+	};
+
 	const play = async () => {
 		if (!video) return;
+
+		if (awaitingMetadata()) {
+			pendingPlay = true;
+			setPlaying(true);
+			setWaiting(true);
+
+			return;
+		}
 
 		try {
 			await video.play();
 		} catch {
 			setPlaying(false);
+			setWaiting(false);
 		}
 	};
 
 	const pause = () => {
+		if (pendingPlay) cancelPendingPlay();
+
 		return video?.pause();
 	};
 
 	const toggle = () => {
 		if (!video || failed()) return;
 
-		if (video.paused || video.ended) void play();
+		if (pendingPlay) cancelPendingPlay();
+		else if (video.paused || video.ended) void play();
 		else pause();
 	};
 
@@ -328,6 +354,8 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 
 		setFailed(true);
 		setWaiting(false);
+		pendingPlay = false;
+		setPlaying(false);
 
 		log.warn("video playback failed", {
 			code: video?.error?.code ?? null,

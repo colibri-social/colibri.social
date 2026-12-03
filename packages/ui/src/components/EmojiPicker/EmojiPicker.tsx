@@ -26,11 +26,11 @@ import {
 } from "solid-js";
 import { cx } from "../../utils/cx";
 import {
-	aliasesForSlug,
 	EMOJI_DATA_RECORD,
 	EMOJI_GROUPS,
 	type PickerEmoji,
 	searchEmojis,
+	shortestNameForSlug,
 } from "../../utils/emoji-data";
 import {
 	type EmojiUsage,
@@ -138,7 +138,7 @@ const metaFor = (char: string): PickerEmoji | undefined => {
 };
 
 const shortcodeFor = (emoji: PickerEmoji) => {
-	return aliasesForSlug(emoji.slug)[0] ?? emoji.slug;
+	return shortestNameForSlug(emoji.slug);
 };
 
 const unicodeItem = (emoji: PickerEmoji, tone: SkinTone, shown?: string) => {
