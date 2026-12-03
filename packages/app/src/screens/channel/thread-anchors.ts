@@ -15,7 +15,7 @@ export const indexThreadAnchors = (
 	for (const thread of threads) {
 		const anchor = thread.anchor;
 
-		if (!anchor || anchor.space !== channel) continue;
+		if (!anchor || thread.channel !== channel) continue;
 
 		const key = threadAnchorKey(anchor.did, anchor.rkey);
 

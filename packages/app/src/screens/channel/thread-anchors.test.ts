@@ -42,16 +42,31 @@ describe("indexThreadAnchors", () => {
 		expect(map.get(threadAnchorKey("did:plc:bob", "3abc"))).toBeUndefined();
 	});
 
-	it("skips threads anchored in another channel or opened from scratch", () => {
+	it("keys threads carried here with a message moved from another channel", () => {
 		const moved = listed("moved", {
 			space: OTHER,
 			did: "did:plc:alice",
 			rkey: "3abc",
 		});
 
+		const map = indexThreadAnchors([moved], CHANNEL);
+
+		expect(map.get(threadAnchorKey("did:plc:alice", "3abc"))).toBe(moved);
+	});
+
+	it("skips threads listed under another channel or opened from scratch", () => {
+		const elsewhere = {
+			...listed("elsewhere", {
+				space: CHANNEL,
+				did: "did:plc:alice",
+				rkey: "3abc",
+			}),
+			channel: OTHER,
+		};
+
 		const scratch = listed("scratch");
 
-		expect(indexThreadAnchors([moved, scratch], CHANNEL).size).toBe(0);
+		expect(indexThreadAnchors([elsewhere, scratch], CHANNEL).size).toBe(0);
 	});
 
 	it("returns nothing without a channel", () => {
