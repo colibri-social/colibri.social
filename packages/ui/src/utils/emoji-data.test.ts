@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { EMOJI_ALIASES, EMOJI_DATA_RECORD, searchEmojis } from "./emoji-data";
+import {
+	EMOJI_ALIASES,
+	EMOJI_DATA_RECORD,
+	searchEmojis,
+	shortestNameForSlug,
+} from "./emoji-data";
 
 describe("searchEmojis", () => {
 	it("finds the saluting face for salute", () => {
@@ -162,6 +167,21 @@ describe("EMOJI_ALIASES", () => {
 		);
 
 		expect(flagCodes.length).toBe(259);
+	});
+
+	it("adds emojibase shortcodes as aliases", () => {
+		const slug = EMOJI_DATA_RECORD["🫢"]?.slug;
+
+		expect(slug).toBeDefined();
+		expect(EMOJI_ALIASES.gasp).toBe(slug);
+		expect(EMOJI_ALIASES.hand_over_mouth).toBe(EMOJI_DATA_RECORD["🤭"]?.slug);
+	});
+
+	it("picks the shortest name for a slug", () => {
+		const slug = EMOJI_DATA_RECORD["🫢"]?.slug ?? "";
+
+		expect(shortestNameForSlug(slug)).toBe("gasp");
+		expect(shortestNameForSlug("thumbs_up")).toBe("+1");
 	});
 });
 

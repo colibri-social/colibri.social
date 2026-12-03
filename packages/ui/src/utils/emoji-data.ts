@@ -1,4 +1,5 @@
 import type { EmojiItem } from "@tiptap/extension-emoji";
+import emojibaseShortcodes from "emojibase-data/en/shortcodes/emojibase.json";
 import keywordData from "emojilib";
 import MiniSearch from "minisearch";
 import byEmoji from "unicode-emoji-json/data-by-emoji.json";
@@ -197,6 +198,19 @@ const countryCodeFor = (char: string): string | undefined => {
 		.join("");
 };
 
+const hexcodeFor = (char: string) => {
+	return [...char]
+		.map((point) => point.codePointAt(0) ?? 0)
+		.filter((point) => point !== 0xfe0f)
+		.map((point) => point.toString(16).toUpperCase())
+		.join("-");
+};
+
+const SHORTCODES_BY_HEXCODE = emojibaseShortcodes as Record<
+	string,
+	string | string[]
+>;
+
 const buildAliases = (): Record<string, string> => {
 	const slugs = new Set<string>();
 
@@ -223,6 +237,16 @@ const buildAliases = (): Record<string, string> => {
 		aliases[alias] = meta.slug;
 	}
 
+	for (const [char, meta] of Object.entries(EMOJI_BY_CHAR)) {
+		const shortcodes = [SHORTCODES_BY_HEXCODE[hexcodeFor(char)] ?? []].flat();
+
+		for (const alias of shortcodes) {
+			if (slugs.has(alias) || aliases[alias] !== undefined) continue;
+
+			aliases[alias] = meta.slug;
+		}
+	}
+
 	return aliases;
 };
 
@@ -244,6 +268,13 @@ for (const [alias, slug] of Object.entries(EMOJI_ALIASES)) {
 
 export function aliasesForSlug(slug: string): string[] {
 	return ALIASES_BY_SLUG.get(slug) ?? [];
+}
+
+export function shortestNameForSlug(slug: string): string {
+	return aliasesForSlug(slug).reduce(
+		(shortest, alias) => (alias.length < shortest.length ? alias : shortest),
+		slug,
+	);
 }
 
 export type PickerEmoji = EmojiMeta & { emoji: string };

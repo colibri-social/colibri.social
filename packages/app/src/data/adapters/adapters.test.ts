@@ -67,7 +67,7 @@ vi.mock("@colibri-social/ui", () => ({
 	isRoleBadgeIconName: (name: string) =>
 		["shield-check", "star", "crown"].includes(name),
 	slugForEmoji: () => undefined,
-	aliasesForSlug: () => [],
+	shortestNameForSlug: (slug: string) => slug,
 	stripSkinTone: (emoji: string) => emoji,
 }));
 

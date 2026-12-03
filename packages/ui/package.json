@@ -38,6 +38,7 @@
 		"@tiptap/suggestion": "^3.31.3",
 		"chrono-node": "^2.10.1",
 		"cva": "1.0.0-beta.4",
+		"emojibase-data": "^17.0.0",
 		"emojilib": "^4.0.3",
 		"gifenc": "1.0.3",
 		"gifuct-js": "2.1.2",

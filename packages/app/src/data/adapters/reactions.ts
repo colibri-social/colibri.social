@@ -1,8 +1,8 @@
 import {
-	aliasesForSlug,
 	type Reaction,
 	type ReactionGroup,
 	type Reactor,
+	shortestNameForSlug,
 	slugForEmoji,
 	stripSkinTone,
 } from "@colibri-social/ui";
@@ -46,7 +46,7 @@ export const customReactionResolver = (
 const unicodeName = (emoji: string) => {
 	const slug = slugForEmoji(emoji) ?? slugForEmoji(stripSkinTone(emoji));
 
-	return slug ? (aliasesForSlug(slug)[0] ?? slug) : undefined;
+	return slug ? shortestNameForSlug(slug) : undefined;
 };
 
 const reactionName = (
