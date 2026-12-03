@@ -11,6 +11,8 @@ export type ImageTarget = { src: string; name?: string };
 
 export type MediaTarget = { src: string; name?: string; mimeType?: string };
 
+type MediaItemTarget = MediaTarget & { downloadHref?: string };
+
 type MediaGroup = "image" | "gif" | "video" | "audio" | "file";
 
 const FALLBACK_TYPE = "application/octet-stream";
@@ -360,7 +362,7 @@ export const canOpenInPlayer = () => {
 	);
 };
 
-export const openMediaInPlayer = async (
+const openMediaInPlayer = async (
 	target: MediaTarget,
 	progress: (fraction: number | undefined) => void,
 ) => {
@@ -390,6 +392,25 @@ export const openMediaInPlayer = async (
 			description: "Download it instead, then open it from your files.",
 		});
 	}
+};
+
+const targetOfItem = (item: MediaItemTarget): MediaTarget => {
+	return {
+		src: item.downloadHref ?? item.src,
+		name: item.name,
+		mimeType: item.mimeType,
+	};
+};
+
+export const downloadMediaItem = (item: MediaItemTarget) => {
+	void downloadMedia(targetOfItem(item));
+};
+
+export const openMediaItemInPlayer = (
+	item: MediaItemTarget,
+	progress: (fraction: number | undefined) => void,
+) => {
+	return openMediaInPlayer(targetOfItem(item), progress);
 };
 
 export const downloadImage = (target: ImageTarget) => {

@@ -2057,13 +2057,33 @@ const MediaErrorCases = (props: { desktop?: boolean }) => {
 	);
 };
 
-const brokenTileIn = async (canvasElement: HTMLElement, text: string) => {
+const withH264 = (supported: boolean) => {
+	return () => {
+		const original = HTMLVideoElement.prototype.canPlayType;
+
+		HTMLVideoElement.prototype.canPlayType = function (type) {
+			if (type.includes("avc1")) return supported ? "probably" : "";
+
+			return original.call(this, type);
+		};
+
+		return () => {
+			HTMLVideoElement.prototype.canPlayType = original;
+		};
+	};
+};
+
+const brokenTileIn = async (
+	canvasElement: HTMLElement,
+	text: string,
+	status: "broken" | "unsupported" = "broken",
+) => {
 	const article = within(canvasElement).getByText(text).closest("article");
 
 	return waitFor(
 		() => {
 			const tile = (article as HTMLElement).querySelector(
-				"[data-media-status='broken']",
+				`[data-media-status='${status}']`,
 			);
 
 			expect(tile).not.toBeNull();
@@ -2076,6 +2096,7 @@ const brokenTileIn = async (canvasElement: HTMLElement, text: string) => {
 
 export const MediaError: Story = {
 	parameters: mobile,
+	beforeEach: withH264(true),
 	render: () => <MediaErrorCases />,
 	play: async ({ canvasElement }) => {
 		mediaError.mockClear();
@@ -2119,12 +2140,27 @@ export const MediaError: Story = {
 		);
 
 		await expect(mediaRetry).toHaveBeenCalledWith(0);
+		await expect(image).toHaveTextContent("Loading this image");
+		await expect(image.querySelector("[data-media-retrying]")).not.toBeNull();
+
+		await expect(
+			within(image).getByRole("button", { name: "Try again" }),
+		).toHaveAttribute("aria-disabled", "true");
 
 		await waitFor(() =>
 			expect(mediaError.mock.calls.length).toBeGreaterThan(calls),
 		);
 
-		await brokenTileIn(canvasElement, "This one failed and stays broken");
+		const retried = await brokenTileIn(
+			canvasElement,
+			"This one failed and stays broken",
+		);
+
+		await waitFor(() =>
+			expect(retried.querySelector("[data-media-retrying]")).toBeNull(),
+		);
+
+		await expect(retried).toHaveTextContent("Couldn't load this image");
 
 		const recovered = canvas
 			.getByText("This one gets a fresh link and recovers")
@@ -2149,6 +2185,7 @@ export const MediaError: Story = {
 };
 
 export const MediaErrorDesktop: Story = {
+	beforeEach: withH264(true),
 	render: () => <MediaErrorCases desktop />,
 	play: async ({ canvasElement }) => {
 		const tile = await brokenTileIn(
@@ -2200,6 +2237,7 @@ const PlayerDownloadCase = () => {
 
 export const OpenInPlayerDownload: Story = {
 	parameters: mobile,
+	beforeEach: withH264(true),
 	render: () => <PlayerDownloadCase />,
 	play: async ({ canvasElement }) => {
 		playerDownloads.length = 0;
@@ -2280,6 +2318,121 @@ const rebuiltItems = (videoSrc: string): MediaItem[] => {
 			name: "clip.webm",
 		},
 	];
+};
+
+const unsupportedDownload = fn();
+const unsupportedOpen = fn();
+const blueskyDownload = fn();
+const blueskyOpen = fn();
+
+const unsupportedVideo = fixtureImage(1, 1280, 720, {
+	kind: "video",
+	mimeType: "video/mp4",
+	src: BROKEN_VIDEO,
+	name: "clip.mp4",
+});
+
+const quotedUnsupportedVideo: MediaItem = {
+	src: BROKEN_VIDEO,
+	kind: "video",
+	mimeType: "video/mp4",
+	width: 1280,
+	height: 720,
+	alt: "A heron lifting off the canal",
+};
+
+const UnsupportedVideoCases = () => {
+	return (
+		<Screen>
+			<Message
+				name="Lis"
+				text="A video this runtime can't decode"
+				attachments={
+					<MediaGrid
+						items={[unsupportedVideo]}
+						onRetry={mediaRetry}
+						onDownload={unsupportedDownload}
+						onOpenInPlayer={unsupportedOpen}
+					/>
+				}
+			/>
+			<Message
+				name="Tim"
+				text="A quoted Bluesky video"
+				attachments={
+					<BlueskyPostEmbed
+						post={{
+							...post,
+							media: undefined,
+							text: "Sound on for the wingbeats.",
+							segments: undefined,
+							quote: { ...quoted, media: [quotedUnsupportedVideo] },
+						}}
+						onDownloadMedia={blueskyDownload}
+						onOpenMediaInPlayer={blueskyOpen}
+					/>
+				}
+			/>
+		</Screen>
+	);
+};
+
+export const UnsupportedVideo: Story = {
+	parameters: mobile,
+	beforeEach: withH264(false),
+	render: () => <UnsupportedVideoCases />,
+	play: async ({ canvasElement }) => {
+		mediaRetry.mockClear();
+		unsupportedDownload.mockClear();
+		unsupportedOpen.mockClear();
+		blueskyDownload.mockClear();
+		blueskyOpen.mockClear();
+
+		const tile = await brokenTileIn(
+			canvasElement,
+			"A video this runtime can't decode",
+			"unsupported",
+		);
+
+		await expect(tile).toHaveTextContent("This video can't play in Colibri");
+		await expect(tile.querySelector("[data-media-retry]")).toBeNull();
+		await expect(tile.querySelector("[data-video-player]")).toBeNull();
+
+		await userEvent.click(
+			within(tile).getByRole("button", { name: "Open in video player" }),
+		);
+
+		await expect(unsupportedOpen).toHaveBeenCalledWith(0, expect.any(Function));
+
+		await userEvent.click(
+			within(tile).getByRole("button", { name: "Download" }),
+		);
+
+		await expect(unsupportedDownload).toHaveBeenCalledWith(0);
+		await expect(mediaRetry).not.toHaveBeenCalled();
+
+		const quote = await brokenTileIn(
+			canvasElement,
+			"A quoted Bluesky video",
+			"unsupported",
+		);
+
+		await userEvent.click(
+			within(quote).getByRole("button", { name: "Open in video player" }),
+		);
+
+		await expect(blueskyOpen).toHaveBeenCalledWith(
+			quotedUnsupportedVideo,
+			expect.any(Function),
+		);
+
+		await userEvent.click(
+			within(quote).getByRole("button", { name: "Download" }),
+		);
+
+		await expect(blueskyDownload).toHaveBeenCalledWith(quotedUnsupportedVideo);
+		await expectNoLayoutIssues(canvasElement);
+	},
 };
 
 export const MediaKeepsTilesOnRebuild: Story = {

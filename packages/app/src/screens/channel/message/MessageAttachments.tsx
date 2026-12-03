@@ -51,9 +51,10 @@ import { externalAnchorOf } from "../../../native/open-external";
 import {
 	canOpenInPlayer,
 	downloadMedia,
+	downloadMediaItem,
 	fetchMedia,
 	lightboxImageActions,
-	openMediaInPlayer,
+	openMediaItemInPlayer,
 } from "./image-actions";
 import { InviteEmbed } from "./invite-embed";
 import { PackEmbed } from "./pack-embed";
@@ -237,29 +238,14 @@ export const MediaWithLightbox = (props: {
 				onDownload={(at) => {
 					const item = props.items[at];
 
-					if (!item) return;
-
-					void downloadMedia({
-						src: item.downloadHref ?? item.src,
-						name: item.name,
-						mimeType: item.mimeType,
-					});
+					if (item) downloadMediaItem(item);
 				}}
 				onOpenInPlayer={
 					canOpenInPlayer()
 						? (at, progress) => {
 								const item = props.items[at];
 
-								if (!item) return;
-
-								return openMediaInPlayer(
-									{
-										src: item.downloadHref ?? item.src,
-										name: item.name,
-										mimeType: item.mimeType,
-									},
-									progress,
-								);
+								return item ? openMediaItemInPlayer(item, progress) : undefined;
 							}
 						: undefined
 				}
@@ -444,6 +430,10 @@ export const BlueskyEmbed = (props: {
 								setMounted(true);
 								setOpen(true);
 							}}
+							onDownloadMedia={downloadMediaItem}
+							onOpenMediaInPlayer={
+								canOpenInPlayer() ? openMediaItemInPlayer : undefined
+							}
 						/>
 						<Show when={mounted()}>
 							<Lightbox

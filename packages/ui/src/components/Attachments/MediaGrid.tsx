@@ -28,10 +28,12 @@ import {
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { UploadProgress } from "../Composer/AttachmentTray";
 import type { Gif } from "../GifPicker/GifPicker";
+import { missingVideoCodec } from "../Media/codec-support";
 import { Video } from "../Media/Video";
 import { VideoPlayer } from "../Media/VideoPlayer";
 import { sameMediaSource, VideoSource } from "../Media/VideoSource";
 import { Skeleton } from "../Skeleton/Skeleton";
+import { Spinner } from "../Spinner/Spinner";
 import { GifPlayPill } from "./GifPlayPill";
 import { createPressRipple, pressSurfaceInset } from "./shared";
 
@@ -151,7 +153,7 @@ export type MediaTileProps = {
 
 export type MediaErrorHandler = (index: number) => unknown;
 
-type MediaStatus = "ok" | "refreshing" | "broken";
+type MediaStatus = "ok" | "refreshing" | "broken" | "unsupported";
 
 export type MediaPlayerProgress = (fraction: number | undefined) => void;
 
@@ -162,10 +164,19 @@ export type MediaOpenInPlayer = (
 
 type PlayerDownload = { fraction: number | undefined };
 
+const RETRY_MIN_MS = 600;
+
+const brokenActionClass =
+	"cursor-pointer aria-disabled:pointer-events-none aria-disabled:opacity-50 rounded-control-xs border-0 bg-transparent px-1 py-0.5 text-xs font-semibold text-foreground underline-offset-2 outline-none hover:underline focus-ring";
+
 const MediaBroken = (props: {
 	kind: MediaKind | undefined;
 	name: string | undefined;
+	unsupported: boolean;
+	retrying: boolean;
+	downloadHref?: string;
 	onRetry: () => void;
+	onDownload?: () => void;
 	onOpenInPlayer?: (progress: MediaPlayerProgress) => unknown;
 }) => {
 	const [download, setDownload] = createSignal<PlayerDownload>();
@@ -188,36 +199,85 @@ const MediaBroken = (props: {
 		}
 	};
 
+	const message = () => {
+		if (props.retrying) return `Loading this ${kindLabel(props.kind)}`;
+
+		return props.unsupported
+			? "This video can't play in Colibri"
+			: `Couldn't load this ${kindLabel(props.kind)}`;
+	};
+
 	return (
 		<div
 			data-media-error=""
+			data-media-unsupported={props.unsupported ? "" : undefined}
+			data-media-retrying={props.retrying ? "" : undefined}
+			aria-busy={props.retrying ? "true" : undefined}
 			class="@container absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-muted p-2 text-center text-muted-foreground"
 		>
 			<span aria-hidden="true" class="[&>svg]:size-5">
-				<DangerTriangleIcon />
+				<Show when={props.retrying} fallback={<DangerTriangleIcon />}>
+					<Spinner />
+				</Show>
 			</span>
 			<span class="sr-only @min-[140px]:not-sr-only @min-[140px]:text-xs @min-[140px]:font-medium">
-				{`Couldn't load this ${kindLabel(props.kind)}`}
+				{message()}
 			</span>
-			<button
-				type="button"
-				data-media-retry=""
-				class="cursor-pointer rounded-control-xs border-0 bg-transparent px-1 py-0.5 text-xs font-semibold text-foreground underline-offset-2 outline-none hover:underline focus-ring"
-				onClick={() => props.onRetry()}
-			>
-				Try again
-			</button>
+			<Show when={!props.unsupported}>
+				<button
+					type="button"
+					data-media-retry=""
+					aria-disabled={props.retrying ? "true" : undefined}
+					class={brokenActionClass}
+					onClick={() => {
+						if (!props.retrying) props.onRetry();
+					}}
+				>
+					Try again
+				</button>
+			</Show>
 			<Show when={props.kind === "video" && props.onOpenInPlayer}>
 				{(open) => (
 					<button
 						type="button"
 						data-media-open-player=""
-						class="cursor-pointer rounded-control-xs border-0 bg-transparent px-1 py-0.5 text-xs font-semibold text-foreground underline-offset-2 outline-none hover:underline focus-ring"
-						onClick={() => void openInPlayer(open())}
+						aria-disabled={props.retrying ? "true" : undefined}
+						class={brokenActionClass}
+						onClick={() => {
+							if (!props.retrying) void openInPlayer(open());
+						}}
 					>
 						Open in video player
 					</button>
 				)}
+			</Show>
+			<Show
+				when={props.unsupported && (props.onDownload || props.downloadHref)}
+			>
+				<Show
+					when={props.onDownload}
+					fallback={
+						<a
+							href={props.downloadHref}
+							download={props.name ?? ""}
+							data-media-broken-download=""
+							class={cx(brokenActionClass, "no-underline")}
+						>
+							Download
+						</a>
+					}
+				>
+					{(download) => (
+						<button
+							type="button"
+							data-media-broken-download=""
+							class={brokenActionClass}
+							onClick={() => download()()}
+						>
+							Download
+						</button>
+					)}
+				</Show>
 			</Show>
 			<Show when={download()}>
 				{(state) => (
@@ -391,6 +451,9 @@ export const MediaTile = (props: MediaTileProps) => {
 	const [playing, setPlaying] = createSignal(false);
 	const [status, setStatus] = createSignal<MediaStatus>("ok");
 	const [attempt, setAttempt] = createSignal(1);
+	const [retrying, setRetrying] = createSignal(false);
+	let retryStartedAt = 0;
+	let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const tileSrc = () => {
 		return props.item.kind === "video"
@@ -462,11 +525,29 @@ export const MediaTile = (props: MediaTileProps) => {
 			attempt() === failedAttempt &&
 			status() === "refreshing"
 		) {
-			setStatus("broken");
+			setStatus(
+				props.item.kind === "video" && missingVideoCodec(props.item.mimeType)
+					? "unsupported"
+					: "broken",
+			);
 		}
 	};
 
+	const finishRetry = () => {
+		clearTimeout(retryTimer);
+
+		const wait = RETRY_MIN_MS - (performance.now() - retryStartedAt);
+
+		if (wait <= 0) setRetrying(false);
+		else retryTimer = setTimeout(() => setRetrying(false), wait);
+	};
+
+	onCleanup(() => clearTimeout(retryTimer));
+
 	const retry = () => {
+		clearTimeout(retryTimer);
+		retryStartedAt = performance.now();
+		setRetrying(true);
 		props.onRetry?.(props.index);
 		adoptLatest();
 		setLoaded(false);
@@ -487,6 +568,14 @@ export const MediaTile = (props: MediaTileProps) => {
 	const working = () => {
 		return status() === "ok";
 	};
+
+	const failed = () => {
+		return status() === "broken" || status() === "unsupported";
+	};
+
+	createEffect(() => {
+		if (retrying() && (loaded() || failed())) finishRetry();
+	});
 
 	const previewSrc = () => {
 		return props.item.kind === "video" ? heldPoster() : heldSrc();
@@ -677,7 +766,7 @@ export const MediaTile = (props: MediaTileProps) => {
 			)}
 			style={props.style}
 		>
-			<Show when={props.loading || (!loaded() && status() !== "broken")}>
+			<Show when={props.loading || (!loaded() && !failed())}>
 				<Skeleton class="absolute inset-0 size-full rounded-none" />
 			</Show>
 			<Show when={props.item.progress !== undefined}>
@@ -689,11 +778,17 @@ export const MediaTile = (props: MediaTileProps) => {
 					/>
 				</span>
 			</Show>
-			<Show when={status() === "broken"}>
+			<Show when={failed() || retrying()}>
 				<MediaBroken
 					kind={props.item.kind}
 					name={props.item.name}
+					unsupported={status() === "unsupported"}
+					retrying={retrying()}
+					downloadHref={props.item.downloadHref}
 					onRetry={retry}
+					onDownload={
+						props.onDownload ? () => props.onDownload?.(props.index) : undefined
+					}
 					onOpenInPlayer={
 						props.onOpenInPlayer
 							? (progress) => props.onOpenInPlayer?.(props.index, progress)

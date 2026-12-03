@@ -15,7 +15,11 @@ import { Avatar } from "../Avatar/Avatar";
 import { IconButton } from "../IconButton/IconButton";
 import { AvatarSkeleton, Skeleton, SkeletonText } from "../Skeleton/Skeleton";
 import { embedRemoveButtonClass } from "./LinkEmbed";
-import { MediaGrid, type MediaItem } from "./MediaGrid";
+import {
+	MediaGrid,
+	type MediaItem,
+	type MediaPlayerProgress,
+} from "./MediaGrid";
 import type { RichTextSpan } from "./SocialPostEmbed";
 import { embedSurface, formatCompact } from "./shared";
 
@@ -144,7 +148,37 @@ const ClientIcon = (props: { client: BlueskyEmbedClient }) => {
 
 const QUOTE_MEDIA_MAX_TILES = 4;
 
-const QuotedPost = (props: { post: BlueskyPost }) => {
+type MediaActions = {
+	onDownloadMedia?: (item: MediaItem) => void;
+	onOpenMediaInPlayer?: (
+		item: MediaItem,
+		progress: MediaPlayerProgress,
+	) => unknown;
+};
+
+const mediaGridActions = (items: () => MediaItem[], actions: MediaActions) => {
+	const download = actions.onDownloadMedia;
+	const openInPlayer = actions.onOpenMediaInPlayer;
+
+	return {
+		onDownload: download
+			? (index: number) => {
+					const item = items()[index];
+
+					if (item) download(item);
+				}
+			: undefined,
+		onOpenInPlayer: openInPlayer
+			? (index: number, progress: MediaPlayerProgress) => {
+					const item = items()[index];
+
+					return item ? openInPlayer(item, progress) : undefined;
+				}
+			: undefined,
+	};
+};
+
+const QuotedPost = (props: { post: BlueskyPost } & MediaActions) => {
 	return (
 		<div
 			data-bluesky-quote=""
@@ -160,6 +194,7 @@ const QuotedPost = (props: { post: BlueskyPost }) => {
 						items={props.post.media ?? []}
 						maxTiles={QUOTE_MEDIA_MAX_TILES}
 						radiusClass="rounded-control-sm"
+						{...mediaGridActions(() => props.post.media ?? [], props)}
 					/>
 				</div>
 			</Show>
@@ -184,7 +219,7 @@ export type BlueskyPostEmbedProps = {
 	onRemove?: (event: MouseEvent) => void;
 	removeLabel?: string;
 	class?: string;
-};
+} & MediaActions;
 
 export const BlueskyPostEmbed = (props: BlueskyPostEmbedProps) => {
 	const client = () => {
@@ -240,10 +275,17 @@ export const BlueskyPostEmbed = (props: BlueskyPostEmbedProps) => {
 					items={props.post.media ?? []}
 					onOpen={props.onOpenImage}
 					radiusClass="rounded-badge"
+					{...mediaGridActions(() => props.post.media ?? [], props)}
 				/>
 			</Show>
 			<Show when={props.post.quote}>
-				{(quote) => <QuotedPost post={quote()} />}
+				{(quote) => (
+					<QuotedPost
+						post={quote()}
+						onDownloadMedia={props.onDownloadMedia}
+						onOpenMediaInPlayer={props.onOpenMediaInPlayer}
+					/>
+				)}
 			</Show>
 			<Show when={props.post.stats}>
 				{(stats) => (

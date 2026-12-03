@@ -7,6 +7,7 @@ import {
 	Show,
 	untrack,
 } from "solid-js";
+import { playableType } from "./codec-support";
 import { playbackSafe } from "./playback-guard";
 
 export const FIRST_FRAME_FRAGMENT = "#t=0.001";
@@ -45,16 +46,6 @@ export const sameMediaSource = (
 			second !== undefined &&
 			mediaSourceKey(first) === mediaSourceKey(second))
 	);
-};
-
-let probe: HTMLVideoElement | undefined;
-
-const playableType = (mimeType: string | undefined) => {
-	if (!mimeType || typeof document === "undefined") return undefined;
-
-	probe ??= document.createElement("video");
-
-	return probe.canPlayType(mimeType) ? mimeType : undefined;
 };
 
 const lostSource = (media: HTMLMediaElement) => {
