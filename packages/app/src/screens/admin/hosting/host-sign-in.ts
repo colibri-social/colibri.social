@@ -9,6 +9,7 @@ import { isNativeShell } from "../../../auth/native";
 import { communityHostingFor } from "../../../data/community-hosting";
 import { describeError } from "../../../data/error-copy";
 import { HostSignInError, prepareExternalTab } from "../../../data/hosting";
+import { spaceNameOf } from "../../../data/space-name";
 import type { DataStore } from "../../../data/store";
 import type { CommunityView } from "../../../data/types";
 import { openExternalUrl } from "../../../native/open-external";
@@ -71,7 +72,7 @@ export const createHostSignIn = (data: DataStore) => {
 				signal: controller.signal,
 			});
 
-			toast.success(`${community.name} is connected again`);
+			toast.success(`${spaceNameOf(community)} is connected again`);
 
 			return true;
 		} catch (error) {
@@ -106,7 +107,7 @@ export const createHostSignIn = (data: DataStore) => {
 
 		if (!view?.needsSignIn) return undefined;
 
-		return hostSignInAttention(community.name, view.account, () => {
+		return hostSignInAttention(spaceNameOf(community), view.account, () => {
 			void signIn(community, view.account);
 		});
 	};

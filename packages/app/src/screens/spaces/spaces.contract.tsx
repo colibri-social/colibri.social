@@ -63,6 +63,7 @@ import {
 } from "../../data/error-copy";
 import { channelSlug, isVoiceChannel, skeyOf, spaceKey } from "../../data/ids";
 import { mutedTotals, spaceNotificationPrefs } from "../../data/notifications";
+import { spaceNameOf } from "../../data/space-name";
 import { type DataStore, type SpaceData, useData } from "../../data/store";
 import {
 	type CategoryView,
@@ -961,7 +962,7 @@ export const spaces = defineContract({
 							<Show when={m.fallbackSpace()}>
 								{(space) => (
 									<Button block onClick={() => m.selectSpace(space())}>
-										{`Go to ${space().name}`}
+										{`Go to ${spaceNameOf(space())}`}
 									</Button>
 								)}
 							</Show>
@@ -971,13 +972,13 @@ export const spaces = defineContract({
 			>
 				{(space) => (
 					<SpaceUnavailable
-						name={space().name ?? "This Space"}
+						name={spaceNameOf(space())}
 						host={space().host}
 						onRetry={m.data.retryUnavailable}
 						onLeave={() =>
 							m.leaveSpace.open({
 								did: space().did,
-								name: space().name ?? "This Space",
+								name: spaceNameOf(space()),
 								unreachable: true,
 							})
 						}
@@ -1032,7 +1033,7 @@ export const spaces = defineContract({
 								return (
 									<SpaceRailItem
 										id={did}
-										name={community().name}
+										name={spaceNameOf(community())}
 										iconSrc={community().picture}
 										active={m.railSpace() === did}
 										unread={totals().hasUnread}
@@ -1050,7 +1051,7 @@ export const spaces = defineContract({
 								<Show when={desktop()} fallback={item()}>
 									<SpaceContextMenu
 										{...m.spaceMenu(community())}
-										name={community().name}
+										name={spaceNameOf(community())}
 										class="contents"
 									>
 										{item()}
@@ -1065,7 +1066,7 @@ export const spaces = defineContract({
 
 							return (
 								<SpaceRailItem
-									name={space().name ?? "This Space"}
+									name={spaceNameOf(space())}
 									iconSrc={space().picture}
 									unavailable
 									active={m.railSpace() === did}
@@ -1100,7 +1101,7 @@ export const spaces = defineContract({
 								onOpenChange={m.setSpaceDrawerOpen}
 								ownerHandle={m.ownerHandle(community())}
 								onOwnerClick={(anchor) => m.openOwner(community(), anchor)}
-								name={community().name}
+								name={spaceNameOf(community())}
 								iconSrc={community().picture}
 								bannerSrc={community().banner}
 								memberCount={community().memberCount ?? 0}
@@ -1120,7 +1121,7 @@ export const spaces = defineContract({
 						platform={props.platform ?? "mobile"}
 						ownerHandle={m.ownerHandle()}
 						onOwnerClick={(anchor) => m.openOwner(community(), anchor)}
-						name={community().name}
+						name={spaceNameOf(community())}
 						iconSrc={community().picture}
 						bannerSrc={community().banner}
 						memberCount={community().memberCount ?? 0}

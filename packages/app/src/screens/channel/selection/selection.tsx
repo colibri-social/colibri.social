@@ -33,6 +33,7 @@ import {
 import { formatAge } from "../../../data/adapters/time";
 import { viewerCan } from "../../../data/channel-permissions";
 import { channelSlug, skeyOf } from "../../../data/ids";
+import { spaceNameOf } from "../../../data/space-name";
 import type { ChannelData, DataStore, SpaceData } from "../../../data/store";
 import type {
 	ChannelView,
@@ -756,7 +757,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 					}
 				>
 					<DestinationSpace
-						name={options.community()?.name ?? "This Space"}
+						name={spaceNameOf(options.community() ?? {})}
 						iconSrc={options.community()?.picture}
 					>
 						<For each={visibleGroups().map((group) => group.channel.space)}>

@@ -14,6 +14,7 @@ import {
 } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../../../../data/source";
+import { kbDebug } from "../../../../shell/keyboard-inset";
 
 export type DraftItem = {
 	id: string;
@@ -347,6 +348,8 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 	};
 
 	const pick = () => {
+		kbDebug("pick");
+
 		const input = document.createElement("input");
 
 		input.type = "file";
@@ -356,6 +359,8 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 		input.addEventListener(
 			"change",
 			() => {
+				kbDebug("pick change", input.files?.length);
+
 				if (input.files) addFiles(input.files);
 
 				input.remove();
@@ -363,7 +368,15 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 			{ once: true },
 		);
 
-		input.addEventListener("cancel", () => input.remove(), { once: true });
+		input.addEventListener(
+			"cancel",
+			() => {
+				kbDebug("pick cancel");
+				input.remove();
+			},
+			{ once: true },
+		);
+
 		document.body.append(input);
 		input.click();
 	};

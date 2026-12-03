@@ -9,6 +9,7 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { createMemo, Show } from "solid-js";
 import { communityHostingFor } from "../../../data/community-hosting";
 import type { HostingView } from "../../../data/hosting";
+import { spaceNameOf } from "../../../data/space-name";
 import { defineContract, slot } from "../../../screen/define";
 import { HOST_MOVE_ENABLED } from "../../../shell/features";
 import type { AdminArgs } from "../../../shell/registry";
@@ -127,7 +128,7 @@ export const spaceHosting = defineContract({
 				{(view) => (
 					<HostingStatus
 						state={hostingStateOf(view())}
-						spaceName={m.community()?.name ?? "This Space"}
+						spaceName={spaceNameOf(m.community() ?? {})}
 						account={view().account}
 						server={serverName(view().server)}
 						connectedBy={m.connectedBy()}

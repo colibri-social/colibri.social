@@ -3,6 +3,12 @@ import Tauri
 import UIKit
 import WebKit
 
+class KBDebugHandler: NSObject, WKScriptMessageHandler {
+  func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+    NSLog("KBDEBUG js %@", String(describing: message.body))
+  }
+}
+
 class KeyboardInsetPlugin: Plugin {
   private weak var trackedWebView: WKWebView?
   private weak var trackedScrollView: UIScrollView?
@@ -47,6 +53,8 @@ class KeyboardInsetPlugin: Plugin {
         forMainFrameOnly: true
       ))
 
+    webview.configuration.userContentController.add(KBDebugHandler(), name: "colibriDebug")
+
     NotificationCenter.default.addObserver(
       self,
       selector: #selector(handleKeyboardFrameChange(_:)),
@@ -75,6 +83,12 @@ class KeyboardInsetPlugin: Plugin {
   }
 
   @objc private func handleKeyboardFrameChange(_ notification: Notification) {
+    NSLog(
+      "KBDEBUG native note end=%@ window=%d superview=%@ presented=%d",
+      String(describing: notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey]),
+      trackedWebView?.window != nil ? 1 : 0,
+      String(describing: trackedWebView?.superview?.bounds),
+      trackedWebView?.window?.rootViewController?.presentedViewController != nil ? 1 : 0)
     guard let webView = trackedWebView,
       let superview = webView.superview,
       webView.window != nil,
@@ -130,6 +144,7 @@ class KeyboardInsetPlugin: Plugin {
     velocity: Double
   ) {
     let rounded = (value * 100).rounded() / 100
+    NSLog("KBDEBUG native dispatch overlap=%f deduped=%d", Double(rounded), rounded == lastDispatchedInset ? 1 : 0)
     if rounded == lastDispatchedInset { return }
     lastDispatchedInset = rounded
 

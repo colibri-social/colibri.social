@@ -14,6 +14,7 @@ import { communityHostingFor } from "../../../data/community-hosting";
 import { describeError } from "../../../data/error-copy";
 import { checkSpacesSupport } from "../../../data/host-check";
 import { HostSignInError, prepareExternalTab } from "../../../data/hosting";
+import { spaceNameOf } from "../../../data/space-name";
 import { openExternalUrl } from "../../../native/open-external";
 import { defineContract, slot } from "../../../screen/define";
 import { HOST_MOVE_ENABLED } from "../../../shell/features";
@@ -236,7 +237,7 @@ export const spaceHostingMove = defineContract({
 		)),
 		Steps: slot((m) => (
 			<HostMove
-				spaceName={m.community()?.name ?? "This Space"}
+				spaceName={spaceNameOf(m.community() ?? {})}
 				account={m.view()?.account ?? ""}
 				step={m.step()}
 				server={m.server()}
