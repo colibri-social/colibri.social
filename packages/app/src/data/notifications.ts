@@ -383,7 +383,8 @@ export const createNotificationStore = (
 
 export type SpaceNotificationLevel = NotificationLevel;
 
-const DEFAULT_SPACE_NOTIFICATION_LEVEL: SpaceNotificationLevel = "all";
+const DEFAULT_SPACE_NOTIFICATION_LEVEL: SpaceNotificationLevel =
+	"mentionsAndReplies";
 
 type SpaceMuteSource = Pick<
 	PreferenceStore,

@@ -185,15 +185,15 @@ describe("synced preferences in the store", () => {
 	it("falls back to the global notification level", async () => {
 		const { source, store, hq } = await setup();
 
-		expect(store.spaceNotifications.level(hq.did)).toBe("all");
+		expect(store.spaceNotifications.level(hq.did)).toBe("mentionsAndReplies");
 		await source.preferences.setNotificationLevel("nothing");
 		expect(store.spaceNotifications.level(hq.did)).toBe("nothing");
-		store.spaceNotifications.setLevel(hq.did, "mentionsAndReplies");
-		expect(store.spaceNotifications.level(hq.did)).toBe("mentionsAndReplies");
+		store.spaceNotifications.setLevel(hq.did, "all");
+		expect(store.spaceNotifications.level(hq.did)).toBe("all");
 		await source.preferences.settled();
 
 		expect(source.preferenceBackend.state().spaceLevels).toEqual({
-			[hq.did]: "mentionsAndReplies",
+			[hq.did]: "all",
 		});
 
 		store.spaceNotifications.setLevel(hq.did, undefined);

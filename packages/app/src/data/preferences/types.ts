@@ -159,7 +159,7 @@ export const DEFAULT_COMPOSER: ComposerState = {
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
-	notificationLevel: "all",
+	notificationLevel: "mentionsAndReplies",
 	communityOrder: [],
 	shareActivity: false,
 	listeningSource: "all",

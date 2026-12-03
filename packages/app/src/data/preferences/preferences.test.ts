@@ -165,7 +165,7 @@ describe("createPreferenceStore", () => {
 
 		expect(putSettings).toHaveBeenCalledWith(
 			expect.objectContaining({
-				notificationLevel: "all",
+				notificationLevel: "mentionsAndReplies",
 				communityOrder: [SPACE],
 				shareActivity: false,
 				gifFavorites: [GIF],
