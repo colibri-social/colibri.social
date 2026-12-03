@@ -3,12 +3,6 @@ import Tauri
 import UIKit
 import WebKit
 
-class KBDebugHandler: NSObject, WKScriptMessageHandler {
-  func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-    NSLog("KBDEBUG js %@", String(describing: message.body))
-  }
-}
-
 class KeyboardInsetPlugin: Plugin {
   private weak var trackedWebView: WKWebView?
   private weak var trackedScrollView: UIScrollView?
@@ -53,8 +47,6 @@ class KeyboardInsetPlugin: Plugin {
         forMainFrameOnly: true
       ))
 
-    webview.configuration.userContentController.add(KBDebugHandler(), name: "colibriDebug")
-
     NotificationCenter.default.addObserver(
       self,
       selector: #selector(handleKeyboardFrameChange(_:)),
@@ -83,12 +75,6 @@ class KeyboardInsetPlugin: Plugin {
   }
 
   @objc private func handleKeyboardFrameChange(_ notification: Notification) {
-    NSLog(
-      "KBDEBUG native note end=%@ window=%d superview=%@ presented=%d",
-      String(describing: notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey]),
-      trackedWebView?.window != nil ? 1 : 0,
-      String(describing: trackedWebView?.superview?.bounds),
-      trackedWebView?.window?.rootViewController?.presentedViewController != nil ? 1 : 0)
     guard let webView = trackedWebView,
       let superview = webView.superview,
       webView.window != nil,
@@ -97,11 +83,19 @@ class KeyboardInsetPlugin: Plugin {
     else { return }
 
     let fullBounds = superview.bounds
-    let keyboardFrameInSuperview = superview.convert(endFrameValue.cgRectValue, from: nil)
-    let overlap = min(
-      fullBounds.height,
-      max(0, fullBounds.maxY - keyboardFrameInSuperview.minY)
-    )
+    let endFrame = endFrameValue.cgRectValue
+    let keyboardFrameInSuperview =
+      webView.window?.windowScene.map { superview.convert(endFrame, from: $0.screen.coordinateSpace) }
+      ?? superview.convert(endFrame, from: nil)
+    let overlayOwnsKeyboard = webView.window?.rootViewController?.presentedViewController != nil
+
+    let overlap =
+      overlayOwnsKeyboard || endFrame.height <= 0
+      ? 0
+      : min(
+        fullBounds.height,
+        max(0, fullBounds.maxY - keyboardFrameInSuperview.minY)
+      )
 
     if probeView.superview !== superview {
       probeView.removeFromSuperview()
@@ -144,7 +138,6 @@ class KeyboardInsetPlugin: Plugin {
     velocity: Double
   ) {
     let rounded = (value * 100).rounded() / 100
-    NSLog("KBDEBUG native dispatch overlap=%f deduped=%d", Double(rounded), rounded == lastDispatchedInset ? 1 : 0)
     if rounded == lastDispatchedInset { return }
     lastDispatchedInset = rounded
 

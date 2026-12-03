@@ -29,21 +29,6 @@ const RESERVE_SPRING = { duration: 420, mass: 1, stiffness: 380 };
 
 let rememberedKeyboard = 0;
 
-export const kbDebug = (...parts: unknown[]) => {
-	const vv = window.visualViewport;
-	const line = `${parts.map((part) => (typeof part === "string" ? part : JSON.stringify(part))).join(" ")} | vv=${vv?.height}/${vv?.offsetTop} ch=${document.documentElement.clientHeight} ih=${window.innerHeight} vis=${document.visibilityState} focus=${document.activeElement?.tagName}`;
-
-	(
-		window as unknown as {
-			webkit?: {
-				messageHandlers?: {
-					colibriDebug?: { postMessage: (m: string) => void };
-				};
-			};
-		}
-	).webkit?.messageHandlers?.colibriDebug?.postMessage(line);
-};
-
 export const keyboardPanelHeight = () => {
 	if (rememberedKeyboard >= MIN_PANEL_HEIGHT) return rememberedKeyboard;
 
@@ -355,7 +340,6 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	};
 
 	const applyShell = (inset: number) => {
-		kbDebug("applyShell", inset, "native", native);
 		current = inset;
 		root.style.setProperty(KEYBOARD_INSET_VAR, `${inset}px`);
 		root.style.setProperty(SHELL_INSET_VAR, `${inset}px`);
@@ -531,8 +515,6 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 
 		const detail = (event as CustomEvent<unknown>).detail;
 
-		kbDebug("onInset", detail);
-
 		if (isSpring(detail)) {
 			const target = focusedTarget();
 			const raw = clampInset(detail.inset);
@@ -654,14 +636,10 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 	const viewport = window.visualViewport;
 
 	const onViewport = () => {
-		kbDebug("onViewport raw", "native", native);
-
 		if (native || !viewport || viewport.scale > ZOOMED_SCALE) return;
 
 		const layout = root.clientHeight || window.innerHeight;
 		const measured = layout - viewport.height;
-
-		kbDebug("onViewport", measured);
 
 		const covered = measured < MIN_KEYBOARD_INSET ? 0 : measured;
 
