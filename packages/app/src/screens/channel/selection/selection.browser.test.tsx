@@ -423,6 +423,69 @@ describe("moving messages", () => {
 		expect(threads.some((thread) => thread.name === "Moved here")).toBe(true);
 	});
 
+	it("keeps the confirm title count while the messages move", async () => {
+		const { source, root, targets } = await setup();
+		const [first, second] = targets as [MessageView, MessageView];
+		const moveMessages = source.moveMessages;
+		let release = () => {};
+
+		source.moveMessages = async (input) => {
+			await new Promise<void>((resolve) => {
+				release = resolve;
+			});
+
+			return moveMessages(input);
+		};
+
+		await startSelection(root, first);
+		toggle(root, second);
+		await until(() => !!root.textContent?.includes("2 messages selected"));
+		buttonNamed("Move to")?.click();
+		await until(() => !!document.querySelector("[data-move-picker]"));
+		await wait(350);
+
+		const picker = document.querySelector<HTMLElement>(
+			"[data-move-picker]",
+		) as HTMLElement;
+
+		const general = groupNamed(picker, "general");
+
+		general?.querySelector<HTMLElement>("[data-destination-toggle]")?.click();
+		await until(() => !!buttonNamed("New thread in #general", general));
+		buttonNamed("New thread in #general", general)?.click();
+		await until(() => !!document.querySelector('input[maxlength="128"]'));
+
+		const name = document.querySelector<HTMLInputElement>(
+			'input[maxlength="128"]',
+		) as HTMLInputElement;
+
+		name.value = "Held move";
+		name.dispatchEvent(new InputEvent("input", { bubbles: true }));
+
+		await until(() => {
+			const move = buttonNamed("Move");
+
+			return !!move && !move.hasAttribute("disabled");
+		});
+
+		const title = () => {
+			return Array.from(document.querySelectorAll('[role="dialog"]'))
+				.map((dialog) => dialog.textContent ?? "")
+				.find((text) => text.includes("to Held move?"));
+		};
+
+		expect(title()).toContain("Move 2 messages to Held move?");
+
+		buttonNamed("Move")?.click();
+		await until(() => !!buttonNamed("Move")?.hasAttribute("aria-busy"));
+		await wait(100);
+
+		expect(title()).toContain("Move 2 messages to Held move?");
+
+		release();
+		await until(() => !buttonNamed("Cancel selection"));
+	});
+
 	it("explains why threads are missing when a selected message started one", async () => {
 		const { store, feed, root, spring } = await setup();
 

@@ -103,6 +103,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 	const [created, setCreated] = createSignal<readonly ThreadView[]>([]);
 	const [query, setQuery] = createSignal("");
 	const [expanded, setExpanded] = createSignal<ReadonlySet<string>>(new Set());
+	const [shown, setShown] = createSignal<readonly MessageView[]>([]);
 
 	const desktop = () => {
 		return options.desktop?.() ?? false;
@@ -280,6 +281,12 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 
 	const anchored = createMemo(() =>
 		selected()
+			.map((message) => options.anchoredThreads().get(message.rkey))
+			.filter((thread): thread is ThreadView => !!thread),
+	);
+
+	const shownAnchored = createMemo(() =>
+		shown()
 			.map((message) => options.anchoredThreads().get(message.rkey))
 			.filter((thread): thread is ThreadView => !!thread),
 	);
@@ -566,6 +573,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 	};
 
 	const choose = (destination: Destination) => {
+		setShown(selected());
 		setPickerOpen(false);
 
 		if (
@@ -601,6 +609,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 
 		const home = homeChannel();
 
+		setShown(selected());
 		setExpanded(new Set(home ? [home] : []));
 		setQuery("");
 		setPickerOpen(true);
@@ -632,7 +641,9 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 	};
 
 	const moveTitle = () => {
-		return count() === 1 ? "Move this message" : `Move ${count()} messages`;
+		const total = shown().length;
+
+		return total === 1 ? "Move this message" : `Move ${total} messages`;
 	};
 
 	const Bar = (props: { safeBottom?: boolean }) => {
@@ -843,7 +854,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 					<Show when={confirm()}>
 						{(destination) => (
 							<ModalContent
-								title={`${count() === 1 ? "Move this message" : `Move ${count()} messages`} to ${nameOf(destination())}?`}
+								title={`${moveTitle()} to ${nameOf(destination())}?`}
 								footer={
 									<>
 										<Button
@@ -882,10 +893,10 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 												: "The destination is open to more people than this one, so more members will be able to read them."}
 										</p>
 									</Show>
-									<Show when={anchored().length > 0}>
+									<Show when={shownAnchored().length > 0}>
 										<p class="m-0 text-sm text-muted-foreground">
-											{anchored().length === 1
-												? `The thread "${anchored()[0]?.name}" was started from one of these messages, so it moves along with it.`
+											{shownAnchored().length === 1
+												? `The thread "${shownAnchored()[0]?.name}" was started from one of these messages, so it moves along with it.`
 												: "The threads started from these messages move along with them."}
 										</p>
 									</Show>
