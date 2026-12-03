@@ -44,6 +44,7 @@ import {
 	onCleanup,
 	Show,
 	Switch,
+	untrack,
 } from "solid-js";
 import {
 	embedSuppression,
@@ -709,6 +710,22 @@ export const MessageItem = (props: MessageItemProps) => {
 		react(emoji, !existing?.mine);
 	};
 
+	const [heldQuick, setHeldQuick] = createSignal<string[]>();
+
+	const quickOrder = () => {
+		return heldQuick() ?? chat.quickReactions?.() ?? DEFAULT_QUICK_REACTIONS;
+	};
+
+	const toggleToolbarQuick = (emoji: string) => {
+		if (!untrack(heldQuick)) setHeldQuick(untrack(quickOrder));
+
+		toggleQuick(emoji);
+	};
+
+	const releaseQuick = () => {
+		setHeldQuick(undefined);
+	};
+
 	const copy = async () => {
 		const copied = await copyMessageToClipboard(
 			message().text,
@@ -1330,13 +1347,9 @@ export const MessageItem = (props: MessageItemProps) => {
 		return desktop() && sent() && !selecting() ? (
 			<MessageToolbar
 				own={own()}
-				recentReactions={
-					reactable()
-						? (chat.quickReactions?.() ?? DEFAULT_QUICK_REACTIONS).slice(0, 3)
-						: []
-				}
+				recentReactions={reactable() ? quickOrder().slice(0, 3) : []}
 				renderEmoji={renderToolbarEmoji}
-				onReact={reactable() ? toggleQuick : undefined}
+				onReact={reactable() ? toggleToolbarQuick : undefined}
 				onAddReaction={
 					reactable()
 						? (event) => setPickerAnchor(event.currentTarget as HTMLElement)
@@ -1448,6 +1461,14 @@ export const MessageItem = (props: MessageItemProps) => {
 				state={message().state}
 				toolbar={toolbar()}
 				toolbarOpen={menuOpen() || !!pickerAnchor()}
+				onPointerLeave={releaseQuick}
+				onFocusOut={(event) => {
+					const next = event.relatedTarget as Node | null;
+					const row = event.currentTarget;
+
+					if (next && row.contains(next)) return;
+					if (!row.matches(":hover")) releaseQuick();
+				}}
 				editing={editingNow()}
 				onRetry={() => chat.onRetry(message())}
 				onDelete={() => chat.onDelete(message())}

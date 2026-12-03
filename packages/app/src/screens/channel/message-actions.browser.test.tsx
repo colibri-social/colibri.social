@@ -422,6 +422,56 @@ describe("message menu extras", () => {
 		expect(labels[0]).toBe("React with 🦜");
 		expect(labels).toHaveLength(3);
 	});
+
+	it("keeps the quick reaction order until the pointer leaves the message", async () => {
+		const now = Date.now();
+
+		await mount(DEV_PATH, {
+			composer: {
+				...DEFAULT_COMPOSER,
+				emojiUsage: {
+					"🦜": { count: 1, lastUsed: now - 1000 },
+					"🐢": { count: 1, lastUsed: now - 2000 },
+				},
+			},
+		});
+
+		const article = await findArticle("Signals docs");
+
+		await userEvent.hover(article);
+		await until(() => !!article.querySelector("[data-message-toolbar]"));
+
+		const quickLabels = () => {
+			return Array.from(
+				article.querySelectorAll("[data-message-toolbar] button"),
+			)
+				.map((button) => button.getAttribute("aria-label"))
+				.filter((label) => label?.startsWith("React with"));
+		};
+
+		expect(quickLabels().slice(0, 2)).toEqual([
+			"React with 🦜",
+			"React with 🐢",
+		]);
+
+		(buttonIn(article, "React with 🐢") as HTMLElement).click();
+
+		await until(() =>
+			Array.from(article.querySelectorAll("[aria-pressed='true']")).some(
+				(pill) => pill.textContent?.includes("🐢"),
+			),
+		);
+
+		await wait(100);
+
+		expect(quickLabels().slice(0, 2)).toEqual([
+			"React with 🦜",
+			"React with 🐢",
+		]);
+
+		article.dispatchEvent(new PointerEvent("pointerleave"));
+		await until(() => quickLabels()[0] === "React with 🐢");
+	});
 });
 
 describe("message rendering", () => {
