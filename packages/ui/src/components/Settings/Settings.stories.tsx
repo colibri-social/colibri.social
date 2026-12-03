@@ -15,6 +15,7 @@ import {
 	type BridgeSummaryCardProps,
 	EmojiPackGroup,
 	EmojiRow,
+	FollowedEmojiRow,
 	InviteCard,
 	Step,
 	StepList,
@@ -73,6 +74,8 @@ const inviteMenu = fn();
 const bridgeMenu = fn();
 const bridgeAdd = fn();
 const emojiMenu = fn();
+const followRemove = fn();
+const followCopy = fn();
 
 export const InviteLinks: Story = {
 	render: () => {
@@ -362,6 +365,68 @@ export const EmojiPacks: Story = {
 		await expect(
 			canvas.getAllByRole("button", { name: "More actions for :tux:" }),
 		).toHaveLength(3);
+	},
+};
+
+export const FollowedEmoji: Story = {
+	render: () => {
+		return (
+			<Page title="My emoji packs">
+				<ListGroup label="Followed packs">
+					<FollowedEmojiRow
+						kind="pack"
+						title="Atmosphere Conference 2026 Speakers"
+						detail="by timtinkers.online · 24 emoji"
+						previews={[tux, opsec, tux]}
+						onRemove={followRemove}
+						onCopyLink={followCopy}
+					/>
+					<FollowedEmojiRow
+						kind="pack"
+						title="Software"
+						detail="by timtinkers.online · 3 emoji"
+						previews={[opsec, tux, opsec]}
+						onRemove={followRemove}
+						onCopyLink={followCopy}
+					/>
+					<FollowedEmojiRow
+						kind="pack"
+						title="Deleted pack"
+						detail="Its owner deleted it."
+						previews={[]}
+						onRemove={followRemove}
+					/>
+				</ListGroup>
+				<ListGroup label="Followed emoji">
+					<FollowedEmojiRow
+						kind="emoji"
+						title=":tux:"
+						detail="by kris.kralsei.stream"
+						previews={[tux]}
+						onRemove={followRemove}
+					/>
+				</ListGroup>
+			</Page>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.getAllByRole("button", { name: /^Copy Pack Link for / }),
+		).toHaveLength(2);
+
+		await expect(
+			canvas.getAllByRole("button", { name: /^Remove / }),
+		).toHaveLength(4);
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Copy Pack Link for Software" }),
+		);
+
+		await expect(followCopy).toHaveBeenCalled();
+
+		await expectNoLayoutIssues(canvasElement);
 	},
 };
 

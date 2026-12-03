@@ -3,6 +3,7 @@ import { HashtagIcon } from "@solar-icons/solid/bold/hashtag";
 import { MenuDotsVerticalIcon } from "@solar-icons/solid/bold/menu-dots-vertical";
 import { ShieldCheckIcon } from "@solar-icons/solid/bold/shield-check";
 import { TransferHorizontalIcon } from "@solar-icons/solid/bold/transfer-horizontal";
+import { UnlinkIcon } from "@solar-icons/solid/bold/unlink";
 import { UserIcon } from "@solar-icons/solid/bold/user";
 import { VerifiedCheckIcon } from "@solar-icons/solid/bold/verified-check";
 import { AltArrowDownIcon } from "@solar-icons/solid/linear/alt-arrow-down";
@@ -21,6 +22,7 @@ import { isStaticSource } from "../../utils/playback";
 import { createSlot } from "../../utils/slot";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { Avatar } from "../Avatar/Avatar";
+import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { Checkbox } from "../Checkbox/Checkbox";
 import {
@@ -351,6 +353,139 @@ export const EmojiRow = (props: EmojiRowProps) => {
 				/>
 			</Show>
 		</div>
+	);
+};
+
+export type FollowedEmojiRowProps = JSX.HTMLAttributes<HTMLDivElement> & {
+	kind: "pack" | "emoji";
+	title: string;
+	detail: string;
+	previews: string[];
+	removing?: boolean;
+	onRemove: () => void;
+	onCopyLink?: () => void;
+};
+
+const FOLLOWED_EMOJI_ROW_COPY = {
+	remove: "Remove",
+	copyLink: "Copy Pack Link",
+} as const;
+
+export const FollowedEmojiRow = (props: FollowedEmojiRowProps) => {
+	const [local, rest] = splitProps(props, [
+		"kind",
+		"title",
+		"detail",
+		"previews",
+		"removing",
+		"onRemove",
+		"onCopyLink",
+		"class",
+	]);
+
+	const single = () => {
+		return local.kind === "emoji";
+	};
+
+	const previewSize = () => {
+		return single() ? 32 : 18;
+	};
+
+	const removeButton = (block: boolean) => {
+		return (
+			<Button
+				variant="secondary"
+				block={block}
+				class={block ? undefined : "h-8 px-3 text-xs"}
+				aria-label={`${FOLLOWED_EMOJI_ROW_COPY.remove} ${local.title}`}
+				loading={local.removing}
+				onClick={() => local.onRemove()}
+			>
+				{FOLLOWED_EMOJI_ROW_COPY.remove}
+			</Button>
+		);
+	};
+
+	const summary = () => {
+		return (
+			<>
+				<span
+					aria-hidden="true"
+					class="flex h-8 w-14 shrink-0 items-center justify-center gap-0.5 text-muted-foreground [&>svg]:size-6"
+				>
+					<Show when={local.previews.length > 0} fallback={<UnlinkIcon />}>
+						<For each={local.previews}>
+							{(src) => (
+								<AnimatedImage
+									src={src}
+									alt=""
+									width={previewSize()}
+									height={previewSize()}
+									class={cx(
+										"emoji-shadow shrink-0 object-contain",
+										single() ? "size-8" : "size-[18px]",
+									)}
+								/>
+							)}
+						</For>
+					</Show>
+				</span>
+				<span class="flex min-w-0 flex-1 flex-col">
+					<span class="truncate text-sm leading-5 font-semibold">
+						{local.title}
+					</span>
+					<span class="truncate text-xs leading-4 text-muted-foreground">
+						{local.detail}
+					</span>
+				</span>
+			</>
+		);
+	};
+
+	return (
+		<Show
+			when={!single()}
+			fallback={
+				<div
+					{...rest}
+					class={cx(
+						"flex min-h-14 w-full items-center gap-3 px-3 py-2",
+						local.class,
+					)}
+				>
+					{summary()}
+					<span class="flex shrink-0">{removeButton(false)}</span>
+				</div>
+			}
+		>
+			<div
+				{...rest}
+				class={cx("flex w-full flex-col gap-2 px-3 py-2", local.class)}
+			>
+				<div class="flex min-h-10 items-center gap-3">{summary()}</div>
+				<div
+					class="grid gap-2"
+					classList={{
+						"grid-cols-2": Boolean(local.onCopyLink),
+						"grid-cols-1": !local.onCopyLink,
+					}}
+				>
+					<Show when={local.onCopyLink}>
+						{(copy) => (
+							<Button
+								variant="secondary"
+								block
+								aria-label={`${FOLLOWED_EMOJI_ROW_COPY.copyLink} for ${local.title}`}
+								onClick={() => copy()()}
+							>
+								{FOLLOWED_EMOJI_ROW_COPY.copyLink}
+							</Button>
+						)}
+					</Show>
+					{removeButton(true)}
+				</div>
+			</div>
+		</Show>
 	);
 };
 

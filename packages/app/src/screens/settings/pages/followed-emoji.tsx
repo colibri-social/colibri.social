@@ -1,6 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import { AnimatedImage, Button, ListGroup, toast } from "@colibri-social/ui";
-import { UnlinkIcon } from "@solar-icons/solid/bold/unlink";
+import { FollowedEmojiRow, ListGroup, toast } from "@colibri-social/ui";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { EmojiFollowView } from "../../../data/emoji";
 import { emojiOwnerName } from "../../../data/emoji-store";
@@ -12,8 +11,6 @@ const log = createLogger("followed-emoji");
 const FOLLOWED_EMOJI_COPY = {
 	packs: "Followed packs",
 	emoji: "Followed emoji",
-	remove: "Remove",
-	copyLink: "Copy Pack Link",
 	removeFailed: "Couldn't remove it. Try again.",
 	missingPack: "Deleted pack",
 	missingEmoji: "Deleted emoji",
@@ -57,30 +54,14 @@ const detailOf = (follow: EmojiFollowView) => {
 const FollowRow = (props: { data: DataStore; follow: EmojiFollowView }) => {
 	const [busy, setBusy] = createSignal(false);
 
-	const title = () => {
-		return titleOf(props.follow);
-	};
-
-	const preview = () => {
+	const previews = () => {
 		return props.follow.state === "available"
-			? props.follow.emojis.slice(0, 3)
+			? props.follow.emojis.slice(0, 3).map((emoji) => emoji.image)
 			: [];
-	};
-
-	const single = () => {
-		return props.follow.kind === "emoji";
 	};
 
 	const shareable = () => {
 		return props.follow.kind === "pack" && props.follow.state === "available";
-	};
-
-	const previewSize = () => {
-		return single() ? 32 : 18;
-	};
-
-	const previewClass = () => {
-		return single() ? "size-8" : "size-[18px]";
 	};
 
 	const remove = async () => {
@@ -100,57 +81,19 @@ const FollowRow = (props: { data: DataStore; follow: EmojiFollowView }) => {
 	};
 
 	return (
-		<div
+		<FollowedEmojiRow
 			data-emoji-follow={props.follow.subject}
 			data-follow-state={props.follow.state}
-			class="flex min-h-14 w-full items-center gap-3 px-3 py-2"
-		>
-			<span
-				aria-hidden="true"
-				class="flex h-8 w-14 shrink-0 items-center justify-center gap-0.5 text-muted-foreground [&>svg]:size-6"
-			>
-				<Show when={preview().length > 0} fallback={<UnlinkIcon />}>
-					<For each={preview()}>
-						{(emoji) => (
-							<AnimatedImage
-								src={emoji.image}
-								alt=""
-								width={previewSize()}
-								height={previewSize()}
-								class={`emoji-shadow shrink-0 object-contain ${previewClass()}`}
-							/>
-						)}
-					</For>
-				</Show>
-			</span>
-			<span class="flex min-w-0 flex-1 flex-col">
-				<span class="truncate text-sm leading-5 font-semibold">{title()}</span>
-				<span class="truncate text-xs leading-4 text-muted-foreground">
-					{detailOf(props.follow)}
-				</span>
-			</span>
-			<span class="flex shrink-0 gap-2">
-				<Show when={shareable()}>
-					<Button
-						variant="secondary"
-						class="h-8 px-3 text-xs"
-						aria-label={`Copy link to ${title()}`}
-						onClick={() => void copyPackLink(props.follow.subject)}
-					>
-						{FOLLOWED_EMOJI_COPY.copyLink}
-					</Button>
-				</Show>
-				<Button
-					variant="secondary"
-					class="h-8 px-3 text-xs"
-					aria-label={`${FOLLOWED_EMOJI_COPY.remove} ${title()}`}
-					loading={busy()}
-					onClick={() => void remove()}
-				>
-					{FOLLOWED_EMOJI_COPY.remove}
-				</Button>
-			</span>
-		</div>
+			kind={props.follow.kind}
+			title={titleOf(props.follow)}
+			detail={detailOf(props.follow)}
+			previews={previews()}
+			removing={busy()}
+			onRemove={() => void remove()}
+			onCopyLink={
+				shareable() ? () => void copyPackLink(props.follow.subject) : undefined
+			}
+		/>
 	);
 };
 
