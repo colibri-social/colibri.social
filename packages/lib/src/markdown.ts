@@ -75,6 +75,44 @@ export const LITERAL_SHORTCODE_FEATURE =
 
 const ESCAPED_SHORTCODE = /^:[a-zA-Z0-9_+-]+:/;
 
+const LITERAL_SEQUENCES = ["¯\\_(ツ)_/¯", "¯_(ツ)_/¯"].sort(
+	(a, b) => b.length - a.length,
+);
+
+const LITERAL_PLACEHOLDER = "a";
+
+const maskLiteralSequences = (source: string): string => {
+	const ranges: Array<[number, number]> = [];
+
+	for (const sequence of LITERAL_SEQUENCES) {
+		let from = source.indexOf(sequence);
+
+		while (from !== -1) {
+			const end = from + sequence.length;
+
+			const overlaps = ranges.some(
+				([start, stop]) => from < stop && end > start,
+			);
+
+			if (!overlaps) ranges.push([from, end]);
+
+			from = source.indexOf(sequence, from + 1);
+		}
+	}
+
+	if (ranges.length === 0) return source;
+
+	const chars = source.split("");
+
+	for (const [start, end] of ranges) {
+		for (let i = start; i < end; i++) {
+			if (ASCII_PUNCTUATION.test(chars[i])) chars[i] = LITERAL_PLACEHOLDER;
+		}
+	}
+
+	return chars.join("");
+};
+
 const isEscapedAt = (source: string, index: number): boolean => {
 	let count = 0;
 
@@ -344,7 +382,8 @@ export const tokenizeMarkdown = (source: string): MarkdownToken[] => {
 };
 
 const tokenizeUnquoted = (source: string): MarkdownToken[] => {
-	const tree = fromMarkdown(source, FROM_MARKDOWN_OPTIONS);
+	const masked = maskLiteralSequences(source);
+	const tree = fromMarkdown(masked, FROM_MARKDOWN_OPTIONS);
 	const tokens: MarkdownToken[] = [];
 
 	const visit = (node: Nodes, depth = 0): void => {
@@ -463,7 +502,7 @@ const tokenizeUnquoted = (source: string): MarkdownToken[] => {
 				break;
 			}
 			case "text": {
-				tokens.push(...escapeTokens(source, offset(node), endOffset(node)));
+				tokens.push(...escapeTokens(masked, offset(node), endOffset(node)));
 
 				break;
 			}
@@ -524,7 +563,7 @@ const tokenizeUnquoted = (source: string): MarkdownToken[] => {
 
 	let sub: RegExpExecArray | null;
 
-	while ((sub = subtextRe.exec(source))) {
+	while ((sub = subtextRe.exec(masked))) {
 		const lineStart = sub.index + sub[1].length;
 		const markerEnd = lineStart + sub[2].length;
 		const contentEnd = markerEnd + sub[3].length;
@@ -542,13 +581,13 @@ const tokenizeUnquoted = (source: string): MarkdownToken[] => {
 
 	let sp: RegExpExecArray | null;
 
-	while ((sp = spoilerRe.exec(source))) {
+	while ((sp = spoilerRe.exec(masked))) {
 		const start = sp.index;
 		const end = start + sp[0].length;
 		const contentStart = start + 2;
 		const contentEnd = end - 2;
 
-		if (isEscapedAt(source, start)) {
+		if (isEscapedAt(masked, start)) {
 			spoilerRe.lastIndex = start + 1;
 
 			continue;

@@ -678,6 +678,59 @@ describe("backslash escapes", () => {
 	});
 });
 
+describe("literal sequences", () => {
+	const SHRUG = "¯\\_(ツ)_/¯";
+
+	it.each([
+		SHRUG,
+		`${SHRUG} and ${SHRUG}`,
+		"¯_(ツ)_/¯",
+		"¯_(ツ)_/¯ and ¯_(ツ)_/¯",
+	])("keeps %s as typed", (source) => {
+		const parsed = parseMarkdown(source, []);
+
+		expect(parsed.text).toBe(source);
+		expect(parsed.facets).toEqual([]);
+	});
+
+	it.each([
+		[`**${SHRUG}**`, "0-13:bold"],
+		[`__${SHRUG}__`, "0-13:underline"],
+		[`*${SHRUG}*`, "0-13:italic"],
+		[`~~${SHRUG}~~`, "0-13:strikethrough"],
+		[`||${SHRUG}||`, "0-13:spoiler"],
+		[`\`${SHRUG}\``, "0-13:code"],
+		[`> ${SHRUG}`, "0-13:quote"],
+		[`- ${SHRUG}`, "0-13:list"],
+		[`# ${SHRUG}`, "0-13:heading"],
+		[`-# ${SHRUG}`, "0-13:subtext"],
+	])("formats %s around the sequence", (source, facet) => {
+		const parsed = parseMarkdown(source, []);
+
+		expect(parsed.text).toBe(SHRUG);
+		expect(summarize(parsed.facets)).toEqual([facet]);
+	});
+
+	it("formats text next to the sequence", () => {
+		const parsed = parseMarkdown(`hey ${SHRUG} _x_`, []);
+
+		expect(parsed.text).toBe(`hey ${SHRUG} x`);
+		expect(summarize(parsed.facets)).toEqual(["18-19:italic"]);
+	});
+
+	it.each([
+		SHRUG,
+		`${SHRUG} and ${SHRUG}`,
+		`**${SHRUG}** *x*`,
+		`> ${SHRUG}`,
+		`||${SHRUG}||`,
+	])("round trips %s", (source) => {
+		const parsed = parseMarkdown(source, []);
+
+		expect(facetsToSource(parsed.text, parsed.facets).source).toBe(source);
+	});
+});
+
 describe("autolink option", () => {
 	it("links absolute urls", () => {
 		const parsed = parseMarkdown("see **https://example.com**", [], {
