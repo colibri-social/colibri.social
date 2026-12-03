@@ -9,6 +9,7 @@ import {
 	toast,
 } from "@colibri-social/ui";
 import { createMemo, createResource, createSignal } from "solid-js";
+import { channelIdentity } from "../../../data/channel-layout";
 import type { BridgeData } from "../../../data/space-directory";
 import type {
 	BridgeBackfillStatus,
@@ -108,17 +109,28 @@ export const createBridgeLinks = (
 		},
 	);
 
-	const textChannels = createMemo(() => {
+	const allChannels = createMemo(() => {
 		const community = admin.community();
 
-		if (!community) return [];
+		return community ? admin.data.space(community).channels.value() : undefined;
+	});
 
+	const textChannels = createMemo(() => {
 		return (
-			admin.data
-				.space(community)
-				.channels.value()
-				?.filter((channel) => channel.type === TEXT_CHANNEL) ?? []
+			allChannels()?.filter((channel) => channel.type === TEXT_CHANNEL) ?? []
 		);
+	});
+
+	const exists = createMemo(() => {
+		const list = allChannels();
+
+		if (!list) return () => true;
+
+		const known = new Set(
+			list.map((channel) => channelIdentity(channel.space)),
+		);
+
+		return (channel: string) => known.has(channelIdentity(channel));
 	});
 
 	const [draftLinks, setDraftLinks] = createSignal<BridgeLink[]>();
@@ -131,7 +143,9 @@ export const createBridgeLinks = (
 	const [busy, setBusy] = createSignal(false);
 
 	const savedLinks = () => {
-		return registration()?.links ?? [];
+		return (registration()?.links ?? []).filter((link) =>
+			exists()(link.channel),
+		);
 	};
 
 	const links = () => {
@@ -139,7 +153,9 @@ export const createBridgeLinks = (
 	};
 
 	const savedChannels = () => {
-		return (registration()?.channels ?? []) as SpaceRef[];
+		return ((registration()?.channels ?? []) as SpaceRef[]).filter((channel) =>
+			exists()(channel),
+		);
 	};
 
 	const openChannels = () => {

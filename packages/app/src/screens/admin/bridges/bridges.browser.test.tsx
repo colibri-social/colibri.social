@@ -169,6 +169,33 @@ const seededBridge = async (source: MockSource) => {
 	return found;
 };
 
+const STALE_ROOM = "#deleted-room";
+
+const withDeletedChannel = async (source: MockSource) => {
+	const seeded = await seededBridge(source);
+	const live = seeded.links[0];
+
+	if (!live) throw new Error("No seeded link");
+
+	const stale = {
+		channel: live.channel.replace(
+			/[^/]+$/,
+			"3lkdeletedchan",
+		) as typeof live.channel,
+		remoteRoom: STALE_ROOM,
+		remoteName: STALE_ROOM,
+	};
+
+	await source.updateBridge({
+		community: HQ,
+		registration: seeded.id,
+		links: [...seeded.links, stale],
+		channels: [...(seeded.channels ?? []), stale.channel],
+	});
+
+	return { registration: seeded.id, stale: stale.channel };
+};
+
 describe("bridges", () => {
 	it("lists connected bridges and connects a featured bridge with a code", async () => {
 		const { root, store } = await mount(`/app/c/${HQ}/manage/bridges`);
@@ -583,5 +610,57 @@ describe("bridges", () => {
 			?.links.find((link) => link.remoteRoom === "#colibri-dev");
 
 		expect(kept?.backfill).toEqual(before);
+	});
+
+	it("leaves a deleted channel out of the bridge list", async () => {
+		const { root } = await mount(async (mock) => {
+			await withDeletedChannel(mock);
+
+			return `/app/c/${HQ}/manage/bridges`;
+		});
+
+		await until(() => !!page(root, "bridges"));
+
+		const list = page(root, "bridges") as HTMLElement;
+
+		await until(() => (list.textContent ?? "").includes("Libera Chat"));
+		await wait(300);
+		expect(list.textContent).not.toContain(STALE_ROOM);
+	});
+
+	it("drops a deleted channel's link when the links are saved", async () => {
+		let registration = "";
+		let stale = "";
+
+		const { root, store } = await mount(async (mock) => {
+			({ registration, stale } = await withDeletedChannel(mock));
+
+			return `/app/c/${HQ}/manage/bridge/${registration}`;
+		});
+
+		await until(() => !!page(root, "bridge"));
+
+		const view = page(root, "bridge") as HTMLElement;
+
+		await until(() => !!selectNamed(view, /^#\S+ Not linked$/));
+
+		const other = selectNamed(view, /^#\S+ Not linked$/) as HTMLElement;
+		const otherName = accessibleName(other).split(" ")[0];
+
+		await pick(view, new RegExp(`^${otherName} Not linked$`), "#colibri");
+		await wait(300);
+		buttonNamed(document.body, "Save")?.click();
+
+		const saved = () => {
+			return store.directory.bridges(HQ).find(registration);
+		};
+
+		await until(() => !saved()?.links.some((link) => link.channel === stale));
+
+		expect(saved()?.links.map((link) => link.remoteRoom)).not.toContain(
+			STALE_ROOM,
+		);
+
+		expect(saved()?.channels).not.toContain(stale);
 	});
 });

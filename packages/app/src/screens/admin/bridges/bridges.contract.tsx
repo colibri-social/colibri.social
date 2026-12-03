@@ -20,7 +20,8 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { TestTubeMinimalisticIcon } from "@solar-icons/solid/bold/test-tube-minimalistic";
 import { AddIcon } from "@solar-icons/solid/linear/add";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import type { SpaceRef } from "../../../data/types";
+import { channelIdentity } from "../../../data/channel-layout";
+import type { BridgeLink } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import type { Platform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";
@@ -48,11 +49,30 @@ export const bridges = defineContract({
 			const community = bridge.admin.community();
 
 			const list = community
-				? (bridge.admin.data.space(community).channels.value() ?? [])
-				: [];
+				? bridge.admin.data.space(community).channels.value()
+				: undefined;
 
-			return new Map(list.map((channel) => [channel.space, channel.name]));
+			return list
+				? new Map(
+						list.map((channel) => [
+							channelIdentity(channel.space),
+							channel.name,
+						]),
+					)
+				: undefined;
 		});
+
+		const linkedChannels = (links: readonly BridgeLink[]) => {
+			const names = channelNames();
+
+			if (!names) return links.map((link) => link.remoteName);
+
+			return links.flatMap((link) => {
+				const name = names.get(channelIdentity(link.channel));
+
+				return name === undefined ? [] : [name];
+			});
+		};
 
 		const summaries = createMemo(() =>
 			(bridge.data()?.registrations() ?? []).map((registration) => {
@@ -75,10 +95,7 @@ export const bridges = defineContract({
 					platform: platformName(registration.platform),
 					handle: registration.bridgeHandle ?? registration.bridge,
 					verified: featured.verified,
-					channels: registration.links.map(
-						(link) =>
-							channelNames().get(link.channel as SpaceRef) ?? link.remoteName,
-					),
+					channels: linkedChannels(registration.links),
 					status,
 					mirrorModeration: !!registration.mirrorModeration,
 				};
