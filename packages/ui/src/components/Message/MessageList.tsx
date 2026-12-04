@@ -22,7 +22,7 @@ import { cx } from "../../utils/cx";
 import { createFocusRetention } from "../../utils/focus-retention";
 import { createAnchorHolds } from "../../utils/live-anchor";
 import type { GroupableMessage } from "../../utils/message-groups";
-import { motionScale, prefersReducedMotion } from "../../utils/motion";
+import { prefersReducedMotion } from "../../utils/motion";
 import { createSlot } from "../../utils/slot";
 import type { TimeInput } from "../../utils/time";
 import {
@@ -34,13 +34,18 @@ import { NewMessagesDivider } from "../Thread/Thread";
 import { DayDivider } from "./DayDivider";
 import { JumpCard, type JumpCardMode } from "./JumpCard";
 import { type ChatPlatform, chatLayoutVars } from "./layout";
-import { JUMP_FADE_MS, JUMP_HIGHLIGHT_MS } from "./MessageRow";
 import { MessageRowSkeleton } from "./MessageSkeletons";
 import { MigrationDivider } from "./MigrationDivider";
 import {
 	MessageListItemContext,
 	type MessageListItemState,
 } from "./message-list-context";
+import { createViewHold } from "./message-list-hold";
+import {
+	createJumpControl,
+	type MessageListJumpOptions,
+	OPEN_AT_UNREAD,
+} from "./message-list-jump";
 import {
 	appendedCount,
 	buildMessageEntries,
@@ -77,18 +82,9 @@ const SETTLE_MAX_FRAMES = 30;
 const SMOOTH_MAX_VIEWPORTS = 3;
 const SCROLL_QUIET_MS = 150;
 const SCROLL_START_MS = 300;
-const JUMP_START_INSET = 16;
-const HOLD_MARGIN_PX = 8;
-const HOLD_START_MS = 1000;
-const HOLD_SETTLE_MS = 400;
 export const KEYBOARD_OFFSET_EVENT = "colibri-keyboard-offset";
 
-export type MessageListJumpOptions = {
-	align?: "start" | "center" | "end";
-	smooth?: boolean;
-	highlight?: boolean;
-	focus?: boolean;
-};
+export type { MessageListJumpOptions } from "./message-list-jump";
 
 export type MessageListHandle = {
 	scrollToBottom: (options?: { smooth?: boolean }) => void;
@@ -130,13 +126,6 @@ export type MessageListProps<T extends GroupableMessage> = {
 	keepMounted?: readonly string[];
 	ref?: (handle: MessageListHandle) => void;
 	class?: string;
-};
-
-type ViewHold = {
-	key: string;
-	anchor: number;
-	until: number;
-	bottom: boolean;
 };
 
 type Row<T extends GroupableMessage> = {
@@ -213,19 +202,6 @@ const SkeletonBlock = (props: {
 
 export const ANNOUNCE_INTERVAL_MS = 3000;
 
-type JumpRequestOptions = MessageListJumpOptions & { context?: boolean };
-
-const OPEN_AT_UNREAD: JumpRequestOptions = {
-	align: "start",
-	highlight: false,
-	smooth: false,
-	context: true,
-};
-
-export const openingContext = (viewport: number) => {
-	return Math.round(Math.min(120, Math.max(48, viewport * 0.15)));
-};
-
 export const MessageList = <T extends GroupableMessage>(
 	props: MessageListProps<T>,
 ) => {
@@ -249,17 +225,12 @@ export const MessageList = <T extends GroupableMessage>(
 	const [focusedKey, setFocusedKey] = createSignal<string>();
 	const [touchedKey, setTouchedKey] = createSignal<string>();
 	const [activeKey, setActiveKey] = createSignal<string>();
-	const [jumpKey, setJumpKey] = createSignal<string>();
-	const [jumpedKey, setJumpedKey] = createSignal<string>();
 	const [settling, setSettling] = createSignal(true);
-	const [heldKey, setHeldKey] = createSignal<string>();
 
 	let distance = 0;
 	let autoScroll = false;
 	let autoScrollDone: ((interrupted: boolean) => void) | undefined;
 	let autoScrollTimer: ReturnType<typeof setTimeout> | undefined;
-	let highlightTimer: ReturnType<typeof setTimeout> | undefined;
-	let pendingJump: { key: string; options: JumpRequestOptions } | undefined;
 	let olderRequested = false;
 	let newerRequested = false;
 	let lastClientHeight = 0;
@@ -269,9 +240,6 @@ export const MessageList = <T extends GroupableMessage>(
 	let awaitingUnread = false;
 	let openAtTop = false;
 	let touching = false;
-	let viewHold: ViewHold | undefined;
-	let viewHoldTimer: ReturnType<typeof setTimeout> | undefined;
-	let keyboardOffset = 0;
 	let announceQueue: (string | undefined)[] = [];
 	let announceTimer: ReturnType<typeof setTimeout> | undefined;
 	let announceCooling = false;
@@ -282,6 +250,47 @@ export const MessageList = <T extends GroupableMessage>(
 		setPinnedSignal(value);
 
 		if (value) setUnseen(0);
+	};
+
+	const hold = createViewHold({
+		scroller,
+		elementFor: (key) => elementFor(key),
+		hasKey: (key) => model().indexOf.has(key),
+		bottomInset: () => props.bottomInset ?? 0,
+		followsBottom: () => followsBottom(),
+		measureDistance: () => measureDistance(),
+		repinDistance: REPIN_PX,
+		unpin: () => setPinned(false),
+		settleScroll: (top) => {
+			observedTop = top;
+		},
+		beforeHold: () => {
+			if (autoScroll) finishAutoScroll(true);
+
+			jump.queue(undefined);
+		},
+	});
+
+	const jump = createJumpControl({
+		scroller,
+		handle: () => handle,
+		indexOf: () => model().indexOf,
+		count: () => model().keys.length,
+		hasNewer: () => !!props.hasNewer,
+		settling: () => untrack(settling),
+		startMargin: () => untrack(startMargin),
+		bottomPadding: () => bottomPadding(),
+		unpin: () => setPinned(false),
+		activate: (key) => setActiveKey(key),
+		focus: (key) => focusKey(key),
+		releaseHold: () => hold.release(),
+		startAutoScroll: (done) => startAutoScroll(done),
+	});
+
+	const loadedJump = () => {
+		const request = jump.pending();
+
+		return request && model().indexOf.has(request.key) ? request : undefined;
 	};
 
 	const rowsByKey = new Map<string, Row<T>>();
@@ -377,8 +386,8 @@ export const MessageList = <T extends GroupableMessage>(
 		const wanted = [
 			focusedKey(),
 			touchedKey(),
-			jumpKey(),
-			heldKey(),
+			jump.jumpKey(),
+			hold.heldKey(),
 			...holds.held(),
 			...(props.keepMounted ?? []),
 		];
@@ -392,7 +401,7 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 
 		if (settling()) {
-			const target = jumpKey();
+			const target = jump.jumpKey();
 			const center = target === undefined ? undefined : indexOf.get(target);
 
 			const from =
@@ -536,119 +545,12 @@ export const MessageList = <T extends GroupableMessage>(
 		armAutoScroll(SCROLL_START_MS);
 	};
 
-	const releaseJump = () => {
-		clearTimeout(highlightTimer);
-
-		batch(() => {
-			setJumpedKey(undefined);
-			setJumpKey(undefined);
-		});
-	};
-
 	const elementFor = (key: string) => {
 		return (
 			feed?.querySelector<HTMLElement>(
 				`[data-message-key="${CSS.escape(key)}"]`,
 			) ?? undefined
 		);
-	};
-
-	const releaseHold = () => {
-		clearTimeout(viewHoldTimer);
-		viewHoldTimer = undefined;
-		viewHold = undefined;
-		setHeldKey(undefined);
-	};
-
-	const armHoldRelease = () => {
-		if (!viewHold) return;
-
-		clearTimeout(viewHoldTimer);
-
-		viewHoldTimer = setTimeout(
-			releaseHold,
-			Math.max(HOLD_SETTLE_MS, viewHold.until - performance.now()),
-		);
-	};
-
-	const visibleBand = (element: HTMLElement) => {
-		const box = element.getBoundingClientRect();
-
-		return {
-			top: box.top + keyboardOffset,
-			bottom: box.bottom - (props.bottomInset ?? 0),
-		};
-	};
-
-	const placeHeld = (hold: ViewHold, element: HTMLElement) => {
-		const row = elementFor(hold.key);
-
-		if (!row) return;
-
-		const band = visibleBand(element);
-		const rect = row.getBoundingClientRect();
-		const lowest = band.bottom - HOLD_MARGIN_PX - rect.height;
-		const highest = band.top + HOLD_MARGIN_PX;
-		const bottomGap = element.scrollHeight - element.clientHeight;
-
-		const wanted = hold.bottom
-			? Math.max(rect.top - (bottomGap - element.scrollTop), highest)
-			: Math.max(Math.min(band.top + hold.anchor, lowest), highest);
-
-		const delta = rect.top - wanted;
-
-		if (Math.abs(delta) > 0.5) element.scrollTop += delta;
-
-		observedTop = element.scrollTop;
-
-		if (hold.bottom && measureDistance() > REPIN_PX) {
-			hold.bottom = false;
-			hold.anchor = row.getBoundingClientRect().top - band.top;
-			setPinned(false);
-		}
-	};
-
-	const followHold = () => {
-		const element = scroller();
-		const hold = viewHold;
-
-		if (!hold || !element) return false;
-
-		if (!model().indexOf.has(hold.key)) {
-			releaseHold();
-
-			return false;
-		}
-
-		placeHeld(hold, element);
-		armHoldRelease();
-
-		return true;
-	};
-
-	const holdInView = (key: string) => {
-		const element = scroller();
-		const row = elementFor(key);
-
-		if (!element || !row || !model().indexOf.has(key)) return false;
-		if (autoScroll) finishAutoScroll(true);
-
-		pendingJump = undefined;
-
-		const hold: ViewHold = {
-			key,
-			anchor: row.getBoundingClientRect().top - visibleBand(element).top,
-			until: performance.now() + HOLD_START_MS,
-			bottom: followsBottom(),
-		};
-
-		viewHold = hold;
-		setHeldKey(key);
-		placeHeld(hold, element);
-		hold.anchor = row.getBoundingClientRect().top - visibleBand(element).top;
-		armHoldRelease();
-
-		return true;
 	};
 
 	const onKeyboardOffset = (event: Event) => {
@@ -659,8 +561,7 @@ export const MessageList = <T extends GroupableMessage>(
 		if (!element || typeof offset !== "number") return;
 		if (!(source instanceof Node) || !source.contains(element)) return;
 
-		keyboardOffset = offset;
-		followHold();
+		hold.setKeyboardOffset(offset);
 	};
 
 	const focusKey = (key: string) => {
@@ -683,92 +584,15 @@ export const MessageList = <T extends GroupableMessage>(
 		return true;
 	};
 
-	const onJumpSettled = (key: string, options: MessageListJumpOptions) => {
-		if (options.focus) focusKey(key);
-
-		if (options.highlight === false) {
-			setJumpKey(undefined);
-
-			return;
-		}
-
-		setJumpedKey(key);
-		clearTimeout(highlightTimer);
-
-		highlightTimer = setTimeout(
-			releaseJump,
-			(JUMP_HIGHLIGHT_MS + JUMP_FADE_MS) * motionScale(),
-		);
-	};
-
-	const performJump = (key: string, options: JumpRequestOptions) => {
-		const element = scroller();
-		const index = model().indexOf.get(key);
-
-		if (index === undefined || !handle || !element) {
-			pendingJump = { key, options };
-
-			return false;
-		}
-
-		pendingJump = undefined;
-		releaseJump();
-		releaseHold();
-
-		const atPresent = index === model().keys.length - 1 && !props.hasNewer;
-
-		batch(() => {
-			setPinned(false);
-			setJumpKey(key);
-			setActiveKey(key);
-		});
-
-		const viewport = element.clientHeight;
-		const itemTop = untrack(startMargin) + handle.getItemOffset(index);
-
-		const smooth =
-			options.smooth ??
-			(!prefersReducedMotion() &&
-				!untrack(settling) &&
-				Math.abs(itemTop - element.scrollTop) <
-					viewport * SMOOTH_MAX_VIEWPORTS);
-
-		const align =
-			options.align ??
-			(atPresent
-				? "end"
-				: handle.getItemSize(index) > viewport * 0.8
-					? "start"
-					: "center");
-
-		startAutoScroll((interrupted) => {
-			if (!interrupted) onJumpSettled(key, options);
-			else if (untrack(jumpKey) === key) setJumpKey(undefined);
-		});
-
-		handle.scrollToIndex(index, {
-			align,
-			smooth,
-			offset:
-				align === "start"
-					? -(options.context ? openingContext(viewport) : JUMP_START_INSET)
-					: align === "end"
-						? bottomPadding()
-						: 0,
-		});
-
-		return true;
-	};
-
 	const scrollToBottom = (options: { smooth?: boolean } = {}) => {
 		const element = scroller();
 
 		if (!element) return;
 
 		setUnseen(0);
-		pendingJump = undefined;
-		releaseJump();
-		releaseHold();
+		jump.queue(undefined);
+		jump.release();
+		hold.release();
 
 		if (props.hasNewer) {
 			if (autoScroll) finishAutoScroll(true);
@@ -828,17 +652,15 @@ export const MessageList = <T extends GroupableMessage>(
 
 			if (!element) return;
 
-			const waiting =
-				pendingJump !== undefined && model().indexOf.has(pendingJump.key);
+			const request = loadedJump();
+			const waiting = request !== undefined;
 
-			if (waiting && pendingJump && handle && handle.viewportSize > 0) {
-				const request = pendingJump;
-
-				performJump(request.key, { ...request.options, smooth: false });
+			if (request && handle && handle.viewportSize > 0) {
+				jump.perform(request.key, { ...request.options, smooth: false });
 			}
 
 			if (openAtTop) element.scrollTop = untrack(startMargin);
-			else if (untrack(pinned) && untrack(jumpKey) === undefined) {
+			else if (untrack(pinned) && untrack(jump.jumpKey) === undefined) {
 				stickToBottom();
 			}
 
@@ -869,13 +691,13 @@ export const MessageList = <T extends GroupableMessage>(
 		awaitingUnread = false;
 		openAtTop = false;
 
-		if (pendingJump && model().indexOf.has(pendingJump.key)) return;
-		if (untrack(jumpKey) !== undefined) return;
+		if (loadedJump()) return;
+		if (untrack(jump.jumpKey) !== undefined) return;
 
 		const unread = model().firstUnread;
 
 		if (unread !== undefined) {
-			pendingJump = { key: unread, options: OPEN_AT_UNREAD };
+			jump.queue({ key: unread, options: OPEN_AT_UNREAD });
 			setPinned(false);
 
 			return;
@@ -940,7 +762,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 		if (awaitingUnread && firstUnread !== undefined) {
 			awaitingUnread = false;
-			pendingJump = { key: firstUnread, options: OPEN_AT_UNREAD };
+			jump.queue({ key: firstUnread, options: OPEN_AT_UNREAD });
 		}
 
 		olderRequested = false;
@@ -955,11 +777,13 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 
 		const element = scroller();
-		const request = pendingJump;
+		const request = jump.pending();
 
 		if (request && change !== "reset" && indexOf.has(request.key)) {
 			queueMicrotask(() => {
-				if (pendingJump === request) performJump(request.key, request.options);
+				if (jump.pending() === request) {
+					jump.perform(request.key, request.options);
+				}
 			});
 
 			return;
@@ -986,6 +810,7 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 
 		if (change === "prepend") {
+			queueMicrotask(jump.retarget);
 			queueMicrotask(maybeLoad);
 
 			return;
@@ -997,13 +822,13 @@ export const MessageList = <T extends GroupableMessage>(
 			if (!element) return;
 
 			queueMicrotask(() => {
-				if (pendingJump && model().indexOf.has(pendingJump.key)) {
+				if (loadedJump()) {
 					beginSettle();
 
 					return;
 				}
 
-				if (jumpKey() !== undefined) return;
+				if (jump.jumpKey() !== undefined) return;
 
 				chooseOpening();
 				beginSettle();
@@ -1091,7 +916,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 	const onWheel = () => {
 		markUserScroll();
-		releaseHold();
+		hold.release();
 		interrupt();
 	};
 
@@ -1099,7 +924,7 @@ export const MessageList = <T extends GroupableMessage>(
 		if (!SCROLL_KEYS.has(event.key)) return;
 
 		markUserScroll();
-		releaseHold();
+		hold.release();
 	};
 
 	const onScrollerPointerDown = (event: PointerEvent) => {
@@ -1107,7 +932,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 		pointerHeld = true;
 		markUserScroll();
-		releaseHold();
+		hold.release();
 
 		const release = () => {
 			pointerHeld = false;
@@ -1148,7 +973,7 @@ export const MessageList = <T extends GroupableMessage>(
 	const onTouchStart = () => {
 		touching = true;
 		dropStrayCaret();
-		releaseHold();
+		hold.release();
 
 		const moving = autoScroll;
 
@@ -1173,7 +998,7 @@ export const MessageList = <T extends GroupableMessage>(
 		if (lastClientHeight && height !== lastClientHeight) {
 			catchUpScrolledUp();
 
-			const held = followHold();
+			const held = hold.follow();
 
 			if (!held && untrack(pinned) && !autoScroll) stickToBottom();
 			else if (!held && !untrack(settling) && !autoScroll) {
@@ -1196,7 +1021,7 @@ export const MessageList = <T extends GroupableMessage>(
 		const element = scroller();
 
 		if (!element || delta === 0) return;
-		if (followHold()) return;
+		if (hold.follow()) return;
 
 		if (followsBottom()) {
 			stickToBottom();
@@ -1210,7 +1035,7 @@ export const MessageList = <T extends GroupableMessage>(
 	const onFeedHeightChange = () => {
 		refreshStartMargin();
 
-		if (followHold()) return;
+		if (hold.follow()) return;
 		if (followsBottom()) stickToBottom();
 	};
 
@@ -1365,7 +1190,7 @@ export const MessageList = <T extends GroupableMessage>(
 			position: () => row.entry().position,
 			setSize,
 			active: () => activeResolved() === row.key,
-			jumped: () => jumpedKey() === row.key,
+			jumped: () => jump.jumpedKey() === row.key,
 		};
 
 		return (
@@ -1398,18 +1223,18 @@ export const MessageList = <T extends GroupableMessage>(
 		scrollToBottom,
 		jumpTo: (key, options = {}) => {
 			if (untrack(settling) && !model().indexOf.has(key)) {
-				pendingJump = { key, options };
+				jump.queue({ key, options });
 
 				return false;
 			}
 
-			return performJump(key, options);
+			return jump.perform(key, options);
 		},
 		focusMessage: focusKey,
 		isAtBottom: () => untrack(pinned),
 		scrollElement: () => scroller(),
-		holdInView,
-		releaseHold,
+		holdInView: hold.holdInView,
+		releaseHold: hold.release,
 	};
 
 	props.ref?.(api);
@@ -1469,7 +1294,7 @@ export const MessageList = <T extends GroupableMessage>(
 			for (const entry of entries) {
 				if (entry.target === element) onScrollerResize();
 				else if (entry.target === top) onTopResize();
-				else if (entry.target === bottom && !followHold() && followsBottom()) {
+				else if (entry.target === bottom && !hold.follow() && followsBottom()) {
 					stickToBottom();
 				}
 			}
@@ -1514,9 +1339,9 @@ export const MessageList = <T extends GroupableMessage>(
 			window.removeEventListener(KEYBOARD_OFFSET_EVENT, onKeyboardOffset);
 			cancelAnimationFrame(settleFrame);
 			clearTimeout(autoScrollTimer);
-			clearTimeout(highlightTimer);
+			jump.dispose();
 			clearTimeout(announceTimer);
-			clearTimeout(viewHoldTimer);
+			hold.dispose();
 		});
 	});
 

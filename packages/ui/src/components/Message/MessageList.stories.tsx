@@ -641,6 +641,54 @@ export const JumpIntoHistory: Story = {
 	},
 };
 
+export const JumpWhileHistoryLoads: Story = {
+	render: () => {
+		const channel = createChannel({ delay: 40 });
+
+		return (
+			<ChannelView
+				channel={channel}
+				height="700px"
+				toolbar={(handle) => (
+					<Button
+						variant="secondary"
+						onClick={() => {
+							handle()?.jumpTo("m9980");
+							channel.loadOlder();
+						}}
+					>
+						Jump to message 9980
+					</Button>
+				)}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Jump to message 9980" }),
+		);
+
+		await waitFor(
+			() => {
+				const target = canvasElement.querySelector(
+					"[data-message-key='m9980']",
+				) as HTMLElement;
+
+				expect(target).not.toBeNull();
+				expect(inView(target, scroller)).toBe(true);
+				expect(target).toHaveAttribute("data-highlight", "jumped");
+			},
+			{ timeout: 3000 },
+		);
+	},
+};
+
 export const FocusSurvivesScroll: Story = {
 	render: () => {
 		const channel = createChannel({
