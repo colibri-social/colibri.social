@@ -237,11 +237,10 @@ const CategoryGroup = (props: {
 	const headingId = createUniqueId();
 
 	return (
-		<div
-			role="group"
+		<fieldset
 			aria-labelledby={headingId}
 			data-bridge-category=""
-			class="flex min-w-0 flex-col gap-4"
+			class="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
 		>
 			<Dynamic
 				component={props.headingLevel === 4 ? "h4" : "h3"}
@@ -251,7 +250,7 @@ const CategoryGroup = (props: {
 				{props.name}
 			</Dynamic>
 			{props.children}
-		</div>
+		</fieldset>
 	);
 };
 
