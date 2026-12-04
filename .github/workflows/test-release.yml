@@ -231,7 +231,18 @@ jobs:
         env:
           VERSION: ${{ needs.command.outputs.version }}
           BUILD_NUMBER: ${{ needs.command.outputs.build-number }}
-        run: node packages/wrapper/scripts/set-version.mjs "$VERSION" --bundle-version="$BUILD_NUMBER"
+        run: |
+          set -euo pipefail
+          node packages/wrapper/scripts/set-version.mjs "$VERSION" --bundle-version="$BUILD_NUMBER"
+          node -e '
+            const fs = require("node:fs");
+            const file = "packages/wrapper/src-tauri/tauri.conf.json";
+            const conf = JSON.parse(fs.readFileSync(file, "utf8"));
+            conf.bundle ??= {};
+            conf.bundle.iOS ??= {};
+            conf.bundle.iOS.bundleVersion = process.env.BUILD_NUMBER;
+            fs.writeFileSync(file, `${JSON.stringify(conf, null, "\t")}\n`);
+          '
 
       - name: install iOS signing certificate and profiles
         env:
@@ -290,7 +301,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install App Store Connect CLI
-        run: pip install --disable-pip-version-check codemagic-cli-tools==0.69.0
+        run: pip install --disable-pip-version-check codemagic-cli-tools==0.73.2
 
       - name: Upload to TestFlight
         env:

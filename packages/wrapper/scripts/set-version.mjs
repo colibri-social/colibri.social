@@ -35,6 +35,11 @@ const patch = (rel, fn) => {
 patch("tauri.conf.json", (text) => {
 	const conf = JSON.parse(text);
 	conf.version = version;
+	if (bundleVersion) {
+		conf.bundle ??= {};
+		conf.bundle.iOS ??= {};
+		conf.bundle.iOS.bundleVersion = bundleVersion;
+	}
 	return `${JSON.stringify(conf, null, "\t")}\n`;
 });
 
