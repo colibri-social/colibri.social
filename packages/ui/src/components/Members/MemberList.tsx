@@ -124,6 +124,7 @@ export type MemberListProps = {
 	onMemberMenu?: (member: Member, event: Event) => void;
 	wrapMember?: (member: Member, row: JSX.Element) => JSX.Element;
 	badgeOf?: (member: Member) => BadgeDefinition | undefined;
+	activeMemberId?: string;
 	virtualizeAfter?: number;
 	class?: string;
 };
@@ -150,6 +151,7 @@ const StaticMemberList = (
 						onMemberMenu={props.onMemberMenu}
 						wrapMember={props.wrapMember}
 						badgeOf={props.badgeOf}
+						activeMemberId={props.activeMemberId}
 					/>
 				)}
 			</For>
@@ -184,6 +186,7 @@ export const MemberList = (props: MemberListProps) => {
 					onMemberMenu={props.onMemberMenu}
 					wrapMember={props.wrapMember}
 					badgeOf={props.badgeOf}
+					activeMemberId={props.activeMemberId}
 					class={props.class}
 				/>
 			}
@@ -196,6 +199,7 @@ export const MemberList = (props: MemberListProps) => {
 				onMemberMenu={props.onMemberMenu}
 				wrapMember={props.wrapMember}
 				badgeOf={props.badgeOf}
+				activeMemberId={props.activeMemberId}
 				class={props.class}
 			/>
 		</Show>

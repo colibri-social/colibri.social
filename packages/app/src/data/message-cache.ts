@@ -206,7 +206,7 @@ export const createMessageCache = (options: {
 			return stored;
 		},
 		offer: (space, messages, offered) => {
-			if (messages.length === 0 || removed.has(space)) return;
+			if (removed.has(space)) return;
 
 			const window = buildMessageWindow(messages, {
 				space,

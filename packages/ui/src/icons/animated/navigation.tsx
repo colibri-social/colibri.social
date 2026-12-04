@@ -5,6 +5,8 @@ import {
 	navDownload1,
 	navMaximize0,
 	navMaximize1,
+	navMinimize0,
+	navMinimize1,
 	navTransferHorizontal0,
 	navTransferHorizontal1,
 	navTransferVertical0,
@@ -77,6 +79,25 @@ export const AnimatedMaximizeIcon = (props: AnimatedIconProps) => {
 				name="bottom-left"
 				hover="nudge"
 				vars={nudge("-1.5px", "1.5px")}
+			/>
+		</AnimatedIcon>
+	);
+};
+
+export const AnimatedMinimizeIcon = (props: AnimatedIconProps) => {
+	return (
+		<AnimatedIcon {...props} name="minimize">
+			<SolarShape
+				path={navMinimize0}
+				name="top-right"
+				hover="nudge"
+				vars={nudge("-1.5px", "1.5px")}
+			/>
+			<SolarShape
+				path={navMinimize1}
+				name="bottom-left"
+				hover="nudge"
+				vars={nudge("1.5px", "-1.5px")}
 			/>
 		</AnimatedIcon>
 	);

@@ -12,6 +12,7 @@ import {
 import { CustomEmojiImage } from "../Emoji/Emoji";
 import { chatLayoutVars } from "../Message/layout";
 import { MessageRow } from "../Message/MessageRow";
+import { ReactionsViewer } from "../ReactionsViewer/ReactionsViewer";
 import { MessageActionsDrawer } from "./MessageActionsDrawer";
 import { MessageGestures } from "./MessageGestures";
 import { MessageToolbar } from "./MessageToolbar";
@@ -168,22 +169,59 @@ export const Reactions: Story = {
 	},
 };
 
-export const ReactionTooltip: Story = {
-	render: () => (
+const tooltipReactors = (names: string[]) => {
+	return names.map((name) => ({ id: name.toLowerCase(), name }));
+};
+
+const tooltipReactions = [
+	{
+		emoji: "🐦",
+		name: "bird",
+		reactors: tooltipReactors(["Lou", "Ana", "Ben"]),
+	},
+	{
+		emoji: "🔥",
+		name: "fire",
+		reactors: tooltipReactors(["Lou", "Ana", "Ben", "Cy", "Dee"]),
+	},
+];
+
+const ReactionTooltipHarness = () => {
+	const [open, setOpen] = createSignal(false);
+	const [active, setActive] = createSignal<string>();
+
+	return (
 		<div class="min-h-screen bg-background p-4">
 			<ReactionBar
-				reactions={[
-					{
-						emoji: "🐦",
-						label: "bird",
-						count: 3,
-						reactors: ["Lou", "Ana", "Ben"],
-					},
-				]}
+				reactions={tooltipReactions.map((reaction) => ({
+					emoji: reaction.emoji,
+					label: reaction.name,
+					count: reaction.reactors.length,
+					reactors: reaction.reactors.map((reactor) => reactor.name),
+				}))}
 				onToggle={() => {}}
+				onShowReactors={(emoji) => {
+					setActive(emoji);
+					setOpen(true);
+				}}
+			/>
+			<ReactionsViewer
+				platform="desktop"
+				open={open()}
+				onOpenChange={setOpen}
+				reactions={tooltipReactions.map((reaction) => ({
+					...reaction,
+					count: reaction.reactors.length,
+				}))}
+				active={active()}
+				onActiveChange={setActive}
 			/>
 		</div>
-	),
+	);
+};
+
+export const ReactionTooltip: Story = {
+	render: () => <ReactionTooltipHarness />,
 	play: async ({ canvasElement }) => {
 		const chip = within(canvasElement).getByRole("button", { name: "bird 3" });
 
@@ -199,7 +237,53 @@ export const ReactionTooltip: Story = {
 			"Lou, Ana, and Ben reacted with :bird:",
 		);
 
+		const emoji = tooltip.querySelector<HTMLElement>(
+			"[data-reaction-tooltip-emoji]",
+		);
+
+		const text = tooltip.lastElementChild as HTMLElement | null;
+
+		await expect(emoji?.offsetWidth).toBe(40);
+		await expect(emoji?.offsetHeight).toBe(40);
+
+		await expect(text?.offsetLeft).toBeGreaterThanOrEqual(
+			(emoji?.offsetLeft ?? 0) + 40,
+		);
+
 		await userEvent.unhover(chip);
+
+		const overflowChip = within(canvasElement).getByRole("button", {
+			name: "fire 5",
+		});
+
+		await userEvent.hover(overflowChip);
+
+		await waitFor(() =>
+			expect(screen.getByRole("tooltip")).toHaveTextContent(
+				"Lou, Ana, Ben, and 2 others reacted with :fire:",
+			),
+		);
+
+		const others = await screen.findByRole("button", { name: "2 others" });
+
+		await expect(getComputedStyle(others).textDecorationLine).toBe("underline");
+
+		await userEvent.click(others);
+
+		const dialog = await screen.findByRole("dialog", { name: "Reactions" });
+
+		await expect(
+			within(dialog).getByRole("tab", { name: ":fire:, 5 reactions" }),
+		).toHaveAttribute("aria-selected", "true");
+
+		await waitFor(() =>
+			expect(dialog.querySelector("[data-reactor='dee']")).toBeVisible(),
+		);
+
+		await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	},
 };
 

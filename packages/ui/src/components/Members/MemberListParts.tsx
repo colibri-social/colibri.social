@@ -25,6 +25,7 @@ export type MemberListHandlers = {
 	onMemberMenu?: (member: Member, event: Event) => void;
 	wrapMember?: (member: Member, row: JSX.Element) => JSX.Element;
 	badgeOf?: (member: Member) => BadgeDefinition | undefined;
+	activeMemberId?: string;
 };
 
 const MemberGroupLabel = (props: {
@@ -134,6 +135,7 @@ const MemberListRow = (
 				</Show>
 			}
 			offline={props.offline}
+			active={props.activeMemberId === props.member.id}
 			onOpen={
 				props.onOpen
 					? (event) => props.onOpen?.(props.member, event)
@@ -225,6 +227,7 @@ const MemberEntryRow = (
 				onMemberMenu={props.onMemberMenu}
 				wrapMember={props.wrapMember}
 				badgeOf={props.badgeOf}
+				activeMemberId={props.activeMemberId}
 			/>
 		</div>
 	);
@@ -252,6 +255,7 @@ export const MemberListFlatRow = (
 					onMemberMenu={props.onMemberMenu}
 					wrapMember={props.wrapMember}
 					badgeOf={props.badgeOf}
+					activeMemberId={props.activeMemberId}
 				/>
 			)}
 		</div>

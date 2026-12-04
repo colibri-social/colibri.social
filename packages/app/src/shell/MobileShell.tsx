@@ -38,6 +38,7 @@ import { LoadErrorState, NotFoundScreen } from "./load-error";
 import { NotificationHost } from "./NotificationHost";
 import { installOverlayBack } from "./overlay-back";
 import { AdminScreen, AppScreen } from "./registry";
+import { followRemovedSpaces } from "./removed-space";
 import { SideAction, SideActionsHost } from "./side-actions";
 import { installSplitDetail } from "./split-detail";
 import { createStack } from "./stack";
@@ -127,6 +128,7 @@ export const MobileShell = () => {
 	};
 
 	restoreLastViewed(data, stack);
+	followRemovedSpaces(data, stack);
 	installSplitDetail(data, stack);
 
 	const returnToBase = () => {

@@ -792,6 +792,14 @@ export const createDataStore = (
 			}
 		};
 
+		const summariesIn = (community: Did) => {
+			return Object.entries(lastMessages).flatMap(([channel, summary]) =>
+				summary && communityOfRef(channel as SpaceRef) === community
+					? [[channel, summary.rkey] as const]
+					: [],
+			);
+		};
+
 		const anchorSummary = (summary: ChannelSummary, epoch?: string) => {
 			const ref = summary.channel;
 
@@ -803,6 +811,7 @@ export const createDataStore = (
 
 		const loadSummaries = (community: Did, only?: SpaceRef): Promise<void> => {
 			const epoch = currentEpoch();
+			const before = only ? [] : untrack(() => summariesIn(community));
 
 			return source.listChannelSummaries(community).then(
 				(list) => {
@@ -822,6 +831,14 @@ export const createDataStore = (
 					}
 
 					if (only && !seen.has(only)) summaries.remove(only);
+
+					for (const [channel, rkey] of before) {
+						if (seen.has(channel)) continue;
+
+						if (untrack(() => lastMessages[channel]?.rkey) === rkey) {
+							summaries.remove(channel);
+						}
+					}
 				},
 				(thrown: unknown) =>
 					log.warn("channel summaries failed", {
@@ -1344,14 +1361,26 @@ export const createDataStore = (
 
 					for (const status of statuses) {
 						const slug = skeyOf(status.channel);
+						const key = readKey(community, slug);
+						const local = readStates.get(key);
+						const cursor = newerCursor(status.cursor, local?.cursor);
+						const newest = lastMessages[status.channel]?.rkey;
 
-						if (status.cursor) {
-							feedControls.get(status.channel)?.adoptReadCursor(status.cursor);
+						const readLocally =
+							!!local &&
+							!local.hasUnread &&
+							cursor !== undefined &&
+							cursor === local.cursor &&
+							cursor !== status.cursor &&
+							(newest === undefined || newest <= cursor);
+
+						if (cursor) {
+							feedControls.get(status.channel)?.adoptReadCursor(cursor);
 						}
 
-						readStates.set(readKey(community, slug), {
-							...(status.cursor ? { cursor: status.cursor } : {}),
-							hasUnread: status.hasUnread,
+						readStates.set(key, {
+							...(cursor ? { cursor } : {}),
+							hasUnread: readLocally ? false : status.hasUnread,
 						});
 
 						entries[slug] = onScreen(status.channel)
@@ -1359,10 +1388,12 @@ export const createDataStore = (
 									hasUnread: false,
 									mentions: unread[community]?.[slug]?.mentions ?? 0,
 								}
-							: {
-									hasUnread: status.hasUnread,
-									mentions: status.unreadMentions,
-								};
+							: readLocally
+								? { hasUnread: false, mentions: 0 }
+								: {
+										hasUnread: status.hasUnread,
+										mentions: status.unreadMentions,
+									};
 					}
 
 					unreadStates.put(community, entries);
@@ -1734,15 +1765,17 @@ export const createDataStore = (
 			});
 
 			persist(() => {
-				const summaries = (channelList.value() ?? []).flatMap((channel) => {
+				const list = channelList.value();
+
+				if (!list) return;
+
+				const summaries = list.flatMap((channel) => {
 					const summary = lastMessages[channel.space];
 
 					return summary ? [summary] : [];
 				});
 
-				if (summaries.length > 0) {
-					spaceCache?.offerSpace(community.did, { summaries });
-				}
+				spaceCache?.offerSpace(community.did, { summaries });
 			});
 
 			return data;
@@ -2626,19 +2659,21 @@ export const createDataStore = (
 		};
 
 		const dropCommunity = (community: Did) => {
-			cache?.forgetCommunity(community);
-			forgetLive((ref) => communityOfRef(ref) === community);
+			batch(() => {
+				communities.update((list) =>
+					list.filter((entry) => entry.did !== community),
+				);
 
-			for (const key of [...readStates.keys()]) {
-				if (key.startsWith(`${community} `)) readStates.delete(key);
-			}
+				cache?.forgetCommunity(community);
+				forgetLive((ref) => communityOfRef(ref) === community);
 
-			unreadLoads.delete(community);
-			spaceCache?.forgetCommunity(community);
+				for (const key of [...readStates.keys()]) {
+					if (key.startsWith(`${community} `)) readStates.delete(key);
+				}
 
-			communities.update((list) =>
-				list.filter((entry) => entry.did !== community),
-			);
+				unreadLoads.delete(community);
+				spaceCache?.forgetCommunity(community);
+			});
 
 			const ids = unseenInCommunity(community);
 
@@ -3134,7 +3169,7 @@ export const createDataStore = (
 					items: withoutDiscarded(fetched.items) as MessageView[],
 				};
 
-				readThrough = knownReadState(ref)?.cursor ?? readThrough;
+				readThrough = newerCursor(knownReadState(ref)?.cursor, readThrough);
 				provisionalFrom = undefined;
 
 				const replaces =

@@ -6,6 +6,8 @@ export const JUMBO_EMOJI_LIMIT = 27;
 export const EMOJI_GLYPH_EM = 1.25;
 export const EMOJI_FONT_FAMILY = "Colibri Emoji";
 
+const EMOJI_BITMAP_FONT_FAMILY = "Colibri Emoji Bitmap";
+
 const JUMBO_SCAN_LIMIT = JUMBO_EMOJI_LIMIT * 40;
 const ZWJ = String.fromCodePoint(0x200d);
 const VARIATION_SELECTOR = new RegExp(String.fromCodePoint(0xfe0f), "g");
@@ -106,4 +108,14 @@ export const isJumboEmojiText = (text: string) => {
 	const count = emojiOnlyCount(text);
 
 	return count > 0 && count <= JUMBO_EMOJI_LIMIT;
+};
+
+export const preloadEmojiFont = () => {
+	const family = CSS.supports("font", "-apple-system-body")
+		? EMOJI_BITMAP_FONT_FAMILY
+		: EMOJI_FONT_FAMILY;
+
+	return document.fonts
+		.load(`1em "${family}"`, String.fromCodePoint(0x1f600))
+		.catch(() => []);
 };

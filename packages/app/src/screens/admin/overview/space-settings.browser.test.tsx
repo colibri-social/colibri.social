@@ -24,8 +24,12 @@ const until = async (check: () => boolean, timeout = 8000) => {
 	}
 };
 
-const firstSpacePath = (store: DataStore) => {
-	return `/app/c/${store.communities.value()?.[0]?.did}`;
+const neighborPath = (store: DataStore, did: string) => {
+	const list = store.communities.value() ?? [];
+	const index = list.findIndex((entry) => entry.did === did);
+	const next = list[index + 1] ?? list[index - 1];
+
+	return `/app/c/${next?.did}`;
 };
 
 const wait = (ms: number) => {
@@ -222,13 +226,16 @@ describe("space settings hub", () => {
 		);
 
 		await until(() => !confirm.disabled);
+
+		const target = neighborPath(store, HQ);
+
 		confirm.click();
 
 		await until(
 			() => !store.communities.value()?.some((entry) => entry.did === HQ),
 		);
 
-		await until(() => location.pathname === firstSpacePath(store));
+		await until(() => location.pathname === target);
 	});
 
 	it("offers a member only Members and Leave Space", async () => {
@@ -241,13 +248,16 @@ describe("space settings hub", () => {
 		expect(buttonNamed(root, "Delete Space")).toBeFalsy();
 		buttonNamed(root, "Leave Space")?.click();
 		await until(() => !!dialog()?.textContent?.includes("Leave Night Owls"));
+
+		const target = neighborPath(store, OWLS);
+
 		buttonNamed(dialog() as HTMLElement, "Leave Space")?.click();
 
 		await until(
 			() => !store.communities.value()?.some((entry) => entry.did === OWLS),
 		);
 
-		await until(() => location.pathname === firstSpacePath(store));
+		await until(() => location.pathname === target);
 	});
 
 	it("opens from the Space drawer's settings tile", async () => {
@@ -273,13 +283,16 @@ describe("space settings hub", () => {
 		await until(() => !!dialog()?.textContent?.includes("Leave Night Owls"));
 		await wait(400);
 		await expectNoLayoutIssues(dialog() as HTMLElement);
+
+		const target = neighborPath(store, OWLS);
+
 		buttonNamed(dialog() as HTMLElement, "Leave Space")?.click();
 
 		await until(
 			() => !store.communities.value()?.some((entry) => entry.did === OWLS),
 		);
 
-		await until(() => location.pathname === firstSpacePath(store));
+		await until(() => location.pathname === target);
 
 		expect(
 			store.notifications

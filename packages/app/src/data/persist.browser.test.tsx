@@ -9,10 +9,12 @@ import {
 	readComposerDraft,
 	readEditDraft,
 	readLinkPreviewsDraft,
+	readReplyDraft,
 	writeAttachmentDraft,
 	writeComposerDraft,
 	writeEditDraft,
 	writeLinkPreviewsDraft,
+	writeReplyDraft,
 } from "./persist-drafts";
 import { createDataStore } from "./store";
 
@@ -334,6 +336,26 @@ describe("composer drafts", () => {
 		expect(readAttachmentDraft(key)).toEqual([]);
 		disposeAgain();
 		writeAttachmentDraft(key, []);
+	});
+
+	it("round-trips reply drafts and drops them when the draft is cleared", () => {
+		const key = "at:space/did:plc:test/reply";
+		const reply = { rkey: "3l2reply", author: "did:plc:alice" };
+
+		remember(`colibri:reply:${key}`);
+		writeReplyDraft(key, reply);
+		expect(readReplyDraft(key)).toEqual(reply);
+
+		const dispose = createRoot((dispose) => {
+			createComposerDraft({ key: () => key }).clear();
+
+			return dispose;
+		});
+
+		expect(readReplyDraft(key)).toBeUndefined();
+		localStorage.setItem(`colibri:reply:${key}`, JSON.stringify({ rkey: 1 }));
+		expect(readReplyDraft(key)).toBeUndefined();
+		dispose();
 	});
 
 	it("round-trips edit drafts", () => {

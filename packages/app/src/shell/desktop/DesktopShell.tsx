@@ -32,6 +32,7 @@ import { HostReturnHost } from "../HostReturnHost";
 import { type Layer, sameLayer, type ThreadLayer } from "../layers";
 import { LoadErrorState, NotFoundScreen } from "../load-error";
 import { NotificationHost } from "../NotificationHost";
+import { followRemovedSpaces } from "../removed-space";
 import { StackContext } from "../stack";
 import { WhatsNewHost } from "../WhatsNewHost";
 import { WriteFailureToasts } from "../WriteFailureToasts";
@@ -126,6 +127,8 @@ export const DesktopShell = () => {
 
 	const route = stack.route;
 	const navigator = stack.navigator;
+
+	followRemovedSpaces(data, navigator);
 
 	claimBlockingDialog(() => navigator.leaveGuard.prompting());
 

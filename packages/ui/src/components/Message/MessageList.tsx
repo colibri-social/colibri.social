@@ -136,6 +136,7 @@ type ViewHold = {
 	key: string;
 	anchor: number;
 	until: number;
+	bottom: boolean;
 };
 
 type Row<T extends GroupableMessage> = {
@@ -588,12 +589,23 @@ export const MessageList = <T extends GroupableMessage>(
 		const rect = row.getBoundingClientRect();
 		const lowest = band.bottom - HOLD_MARGIN_PX - rect.height;
 		const highest = band.top + HOLD_MARGIN_PX;
-		const wanted = Math.max(Math.min(band.top + hold.anchor, lowest), highest);
+		const bottomGap = element.scrollHeight - element.clientHeight;
+
+		const wanted = hold.bottom
+			? Math.max(rect.top - (bottomGap - element.scrollTop), highest)
+			: Math.max(Math.min(band.top + hold.anchor, lowest), highest);
+
 		const delta = rect.top - wanted;
 
 		if (Math.abs(delta) > 0.5) element.scrollTop += delta;
 
 		observedTop = element.scrollTop;
+
+		if (hold.bottom && measureDistance() > REPIN_PX) {
+			hold.bottom = false;
+			hold.anchor = row.getBoundingClientRect().top - band.top;
+			setPinned(false);
+		}
 	};
 
 	const followHold = () => {
@@ -627,6 +639,7 @@ export const MessageList = <T extends GroupableMessage>(
 			key,
 			anchor: row.getBoundingClientRect().top - visibleBand(element).top,
 			until: performance.now() + HOLD_START_MS,
+			bottom: followsBottom(),
 		};
 
 		viewHold = hold;

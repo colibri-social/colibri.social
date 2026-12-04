@@ -608,6 +608,7 @@ export const MessageItem = (props: MessageItemProps) => {
 	const renderReactionEmoji = reactionEmojiAt(16);
 	const renderToolbarEmoji = reactionEmojiAt(18);
 	const renderQuickReactionEmoji = reactionEmojiAt(24);
+	const renderTooltipReactionEmoji = reactionEmojiAt(40);
 
 	const reactions = createMemo(() =>
 		toReactions(view()?.reactions, chat.members(), resolveReactionEmoji),
@@ -1496,6 +1497,7 @@ export const MessageItem = (props: MessageItemProps) => {
 						<ReactionBar
 							reactions={reactions()}
 							renderEmoji={renderReactionEmoji}
+							renderTooltipEmoji={renderTooltipReactionEmoji}
 							disabled={!reactable()}
 							onToggle={(emoji, mine) => react(emoji, !mine)}
 							onShowReactors={openReactors}
@@ -1772,10 +1774,7 @@ export const MessageItem = (props: MessageItemProps) => {
 							? (reaction, anchor) => openReactionEmoji(reaction.emoji, anchor)
 							: undefined
 					}
-					onOpenProfile={(reactor) => {
-						setReactorsEmoji(undefined);
-						chat.onOpenProfile(reactor.id);
-					}}
+					onOpenProfile={(reactor) => chat.onOpenProfile(reactor.id)}
 				/>
 			</Show>
 		</>

@@ -217,7 +217,7 @@ const chooseOwnAccount = async (canvasElement: HTMLElement) => {
 		canvas.getByRole("button", { name: "Change who hosts this Space" }),
 	);
 
-	await userEvent.click(await screen.findByText("Use an account I own"));
+	await userEvent.click(await screen.findByText("Use a separate account"));
 
 	await waitFor(() =>
 		expect(canvas.getByRole("textbox", { name: "Account" })).toBeVisible(),
@@ -245,7 +245,7 @@ export const CreateWithOwnAccount: StoryObj<CreateArgs> = {
 		await chooseOwnAccount(canvasElement);
 
 		await expect(
-			canvas.getByText("Hosted on an account you own"),
+			canvas.getByText("Hosted on a separate account"),
 		).toBeVisible();
 
 		await userEvent.click(

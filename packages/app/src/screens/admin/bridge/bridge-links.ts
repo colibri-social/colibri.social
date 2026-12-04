@@ -116,10 +116,48 @@ export const createBridgeLinks = (
 		return community ? admin.data.space(community).channels.value() : undefined;
 	});
 
+	const allCategories = createMemo(() => {
+		const community = admin.community();
+
+		return community
+			? (admin.data.space(community).categories.value() ?? [])
+			: [];
+	});
+
 	const textChannels = createMemo(() => {
 		return (
 			allChannels()?.filter((channel) => channel.type === TEXT_CHANNEL) ?? []
 		);
+	});
+
+	const groupedChannels = createMemo(() => {
+		const text = new Map(
+			textChannels().map((channel) => [
+				channelIdentity(channel.space),
+				channel,
+			]),
+		);
+
+		const placed = new Set<string>();
+
+		const grouped = allCategories().flatMap((category) =>
+			category.channels.flatMap((entry) => {
+				const id = channelIdentity(entry.space);
+				const channel = text.get(id);
+
+				if (!channel || placed.has(id)) return [];
+
+				placed.add(id);
+
+				return [{ channel, category: category.name }];
+			}),
+		);
+
+		const loose = textChannels()
+			.filter((channel) => !placed.has(channelIdentity(channel.space)))
+			.map((channel) => ({ channel, category: undefined }));
+
+		return [...loose, ...grouped];
 	});
 
 	const exists = createMemo(() => {
@@ -218,7 +256,7 @@ export const createBridgeLinks = (
 	const channels = createMemo((): BridgeLinkChannel[] => {
 		const statuses = registration()?.backfills ?? [];
 
-		return textChannels().map((channel) => {
+		return groupedChannels().map(({ channel, category }) => {
 			const link = linkOf(channel.space);
 			const saved = link ? savedImport(link, statuses) : undefined;
 			const history = picks()[channel.space];
@@ -227,6 +265,7 @@ export const createBridgeLinks = (
 				id: channel.space,
 				name: channel.name,
 				room: roomOf(channel.space),
+				...(category ? { category } : {}),
 				...(history ? { history } : {}),
 				...(saved ? { saved } : {}),
 			};

@@ -920,38 +920,25 @@ export const ReplyHoldsRowInView: Story = {
 			shell.style.height = `${HELD_SHELL_PX}px`;
 			await frames(2);
 			handle.scrollToBottom({ smooth: false });
-			await frames(3);
+			await sleep(200);
 		};
-
-		await step("Shell resizes keep the held row in place", async () => {
-			const row = heldRowNearTop(canvasElement, scroller);
-
-			await expect(handle.holdInView(row.dataset.messageKey as string)).toBe(
-				true,
-			);
-
-			const before = row.getBoundingClientRect().top;
-
-			for (let index = 1; index <= 10; index++) {
-				shell.style.height = `${HELD_SHELL_PX - index * 30}px`;
-				await frames(1);
-
-				await expect(
-					Math.abs(row.getBoundingClientRect().top - before),
-				).toBeLessThan(1);
-			}
-
-			await expectNoLayoutIssues(shell);
-			await reset();
-		});
 
 		await step(
 			"A row the keyboard would cover is clamped into view",
 			async () => {
-				const row = articlesOf(canvasElement).at(-1) as HTMLElement;
-
 				await scrollTo(scroller, scroller.scrollTop - 200);
-				handle.holdInView(row.dataset.messageKey as string);
+
+				const view = scroller.getBoundingClientRect();
+
+				const row = articlesOf(canvasElement)
+					.filter((article) => {
+						return article.getBoundingClientRect().bottom < view.bottom;
+					})
+					.at(-1) as HTMLElement;
+
+				await expect(handle.holdInView(row.dataset.messageKey as string)).toBe(
+					true,
+				);
 
 				for (let index = 1; index <= 10; index++) {
 					shell.style.height = `${HELD_SHELL_PX - index * 30}px`;
@@ -971,6 +958,8 @@ export const ReplyHoldsRowInView: Story = {
 		await step(
 			"The Android transform phase keeps the row in place",
 			async () => {
+				await scrollTo(scroller, scroller.scrollTop - 400);
+
 				const row = heldRowNearTop(canvasElement, scroller);
 
 				handle.holdInView(row.dataset.messageKey as string);
@@ -1035,6 +1024,96 @@ export const ReplyHoldsRowInView: Story = {
 			await expect(before - row.getBoundingClientRect().top).toBeGreaterThan(
 				150,
 			);
+
+			await reset();
+		});
+
+		await step("Shell resizes keep the held row in place", async () => {
+			await scrollTo(scroller, scroller.scrollTop - 400);
+
+			const row = heldRowNearTop(canvasElement, scroller);
+
+			await expect(handle.holdInView(row.dataset.messageKey as string)).toBe(
+				true,
+			);
+
+			const before = row.getBoundingClientRect().top;
+
+			for (let index = 1; index <= 10; index++) {
+				shell.style.height = `${HELD_SHELL_PX - index * 30}px`;
+				await frames(1);
+
+				await expect(
+					Math.abs(row.getBoundingClientRect().top - before),
+				).toBeLessThan(1);
+			}
+
+			await expectNoLayoutIssues(shell);
+			await reset();
+		});
+
+		await step("A pinned hold follows the bottom", async () => {
+			const row = articlesOf(canvasElement).at(-3) as HTMLElement;
+
+			await expect(handle.holdInView(row.dataset.messageKey as string)).toBe(
+				true,
+			);
+
+			for (let index = 1; index <= 10; index++) {
+				shell.style.height = `${HELD_SHELL_PX - index * 4}px`;
+				await frames(2);
+
+				await expect(distanceOf(scroller)).toBeLessThan(1);
+			}
+
+			await expect(handle.isAtBottom()).toBe(true);
+			await reset();
+		});
+
+		await step("A pinned hold stops at the held row", async () => {
+			const row = heldRowNearTop(canvasElement, scroller);
+
+			handle.holdInView(row.dataset.messageKey as string);
+
+			for (let index = 1; index <= 10; index++) {
+				shell.style.height = `${HELD_SHELL_PX - index * 30}px`;
+				await frames(1);
+
+				await expect(row.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+					scroller.getBoundingClientRect().top + 7,
+				);
+			}
+
+			await expect(handle.isAtBottom()).toBe(false);
+			await reset();
+		});
+
+		await step("Growing back after a pinned hold never jumps up", async () => {
+			const row = articlesOf(canvasElement).at(-3) as HTMLElement;
+
+			handle.holdInView(row.dataset.messageKey as string);
+
+			for (let index = 1; index <= 10; index++) {
+				shell.style.height = `${HELD_SHELL_PX - index * 4}px`;
+				await frames(1);
+			}
+
+			handle.releaseHold();
+
+			const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+
+			let previous = last.getBoundingClientRect().bottom;
+
+			for (let index = 9; index >= 0; index--) {
+				shell.style.height = `${HELD_SHELL_PX - index * 4}px`;
+				await frames(1);
+
+				const bottom = last.getBoundingClientRect().bottom;
+
+				await expect(bottom).toBeGreaterThanOrEqual(previous - 0.5);
+
+				previous = bottom;
+			}
 
 			await reset();
 		});

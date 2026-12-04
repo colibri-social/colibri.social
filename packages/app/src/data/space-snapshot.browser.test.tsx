@@ -247,3 +247,54 @@ it("forgets a Space that was left", async () => {
 	expect(next?.communities?.some((entry) => entry.did === left)).toBe(false);
 	expect(next?.spaces[left]).toBeUndefined();
 });
+
+it("drops a cached preview for a channel that has no messages anymore", async () => {
+	const kv = memoryKv();
+	const { general } = await warmUp(kv);
+
+	setLatency(0);
+
+	const spaces = createSpaceCache({ namespace: NAMESPACE, kv });
+
+	await spaces.load();
+
+	const base = createMockSource({ live: false });
+	let summarized = false;
+
+	const store = createDataStore(
+		{
+			...base,
+			listChannelSummaries: (community) =>
+				base.listChannelSummaries(community).then((list) => {
+					summarized = true;
+
+					return list.filter((entry) => entry.channel !== general.space);
+				}),
+		},
+		{ spaces },
+	);
+
+	stores.push(store);
+	expect(store.lastMessage(general.space)).toBeDefined();
+
+	const home = store.communities
+		.value()
+		?.find((community) =>
+			general.space.startsWith(`at:space/${community.did}/`),
+		);
+
+	if (!home) throw new Error("no Space for general");
+
+	store.space(home);
+	await until(() => summarized);
+	await until(() => store.lastMessage(general.space) === undefined);
+	await spaces.flush();
+
+	const next = await createSpaceCache({ namespace: NAMESPACE, kv }).load();
+
+	expect(
+		next?.spaces[home.did]?.summaries?.some(
+			(entry) => entry.channel === general.space,
+		),
+	).toBe(false);
+});

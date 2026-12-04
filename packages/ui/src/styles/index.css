@@ -32,6 +32,18 @@
 		"Geist Mono", "Geist Mono Fallback", "Colibri Emoji", monospace;
 }
 
+@supports (font: -apple-system-body) {
+	:root {
+		--font-display-stack:
+			Stardom, "Stardom Fallback", "Colibri Emoji Bitmap", serif;
+		--font-sans-stack:
+			"Hanken Grotesk", "Hanken Grotesk Fallback", "Colibri Emoji Bitmap",
+			sans-serif;
+		--font-mono-stack:
+			"Geist Mono", "Geist Mono Fallback", "Colibri Emoji Bitmap", monospace;
+	}
+}
+
 :root,
 [data-theme="dark"] {
 	--background: #080808;

@@ -2614,6 +2614,46 @@ describe("catch-up on resume", () => {
 		store.setViewing(undefined);
 	});
 
+	it("keeps a channel read when the server status still has the older cursor", async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const statusLoads = { count: 0 };
+
+		const source: DataSource = {
+			...base,
+			markRead: async () => {},
+			listUnreadStatus: (...args: Parameters<typeof base.listUnreadStatus>) => {
+				statusLoads.count += 1;
+
+				return base.listUnreadStatus(...args);
+			},
+		};
+
+		const { store, hq } = await setup({ source });
+		const space = store.space(hq);
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready() && space.unread("general").hasUnread);
+		await until(() => feed.confirmed());
+		store.setViewing(general.space);
+		feed.markRead();
+		expect(space.unread("general").hasUnread).toBe(false);
+		store.setViewing(undefined);
+
+		const before = statusLoads.count;
+
+		store.catchUp();
+		await until(() => statusLoads.count > before);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(space.unread("general").hasUnread).toBe(false);
+		store.dispose();
+	});
+
 	it("never marks the channel on screen as unread", async () => {
 		const { base, store, space, ref } = await setupQuiet();
 		const general = store.channel(ref("general"));

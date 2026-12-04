@@ -44,14 +44,23 @@ export type ProfileAnchor = {
 	placement?: ProfilePopoverPlacement;
 };
 
+type OpenProfile = {
+	did: string;
+	anchor: HTMLElement;
+};
+
 type ProfileSheetApi = {
 	open: (did: string, space?: string, anchor?: ProfileAnchor) => void;
+	shown: () => OpenProfile | undefined;
 };
 
 const ANCHOR_SELECTOR =
 	'button, a, [role="button"], [data-member-row], [data-profile-anchor]';
 
-const ProfileSheetContext = createContext<ProfileSheetApi>({ open: () => {} });
+const ProfileSheetContext = createContext<ProfileSheetApi>({
+	open: () => {},
+	shown: () => undefined,
+});
 
 export const useProfileSheet = () => {
 	return useContext(ProfileSheetContext);
@@ -77,6 +86,10 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 			return space ? data.spaceByKey(space)?.did : undefined;
 		},
 	});
+
+	const popoverOpen = () => {
+		return open() && !!anchor();
+	};
 
 	let lastPointer: HTMLElement | undefined;
 
@@ -283,10 +296,6 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 			return open() && !profile();
 		};
 
-		const popoverOpen = () => {
-			return open() && !!anchor();
-		};
-
 		return (
 			<Show
 				when={platform() === "desktop"}
@@ -330,6 +339,14 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 			setPlacement(at?.placement);
 			setTarget({ did, space });
 			setOpen(true);
+		},
+		shown: () => {
+			const did = target()?.did;
+			const element = anchor();
+
+			if (!popoverOpen() || !did || !element) return undefined;
+
+			return { did, anchor: element };
 		},
 	};
 

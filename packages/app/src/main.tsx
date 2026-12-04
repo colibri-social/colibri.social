@@ -1,5 +1,6 @@
 import "./app.css";
 import { configureLogger } from "@colibri-social/lib";
+import { preloadEmojiFont } from "@colibri-social/ui";
 import { render } from "solid-js/web";
 import { App } from "./App";
 import { captureHostReturn } from "./data/host-return";
@@ -25,6 +26,7 @@ if (import.meta.env.PROD) {
 }
 
 configureLogger({ dev: import.meta.env.DEV, breadcrumb: logBreadcrumb });
+void preloadEmojiFont();
 installChunkReload();
 captureWebLinkOutcome();
 captureHostReturn();

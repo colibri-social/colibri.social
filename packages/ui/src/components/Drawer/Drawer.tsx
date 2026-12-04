@@ -286,6 +286,7 @@ export const Drawer = (props: DrawerProps) => {
 				open={open()}
 				onOpenChange={onOpenChange}
 				modal={props.modal ?? true}
+				noOutsidePointerEvents={false}
 				side="bottom"
 				closeOnOutsidePointerStrategy="pointerdown"
 				closeOnOutsideFocus={false}

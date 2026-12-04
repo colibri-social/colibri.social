@@ -44,6 +44,7 @@ export type BridgeLinkChannel = {
 	id: string;
 	name: string;
 	room: string;
+	category?: string;
 	history?: BridgeHistoryDepth;
 	saved?: BridgeHistoryImport;
 };
@@ -108,6 +109,33 @@ const historyOptions: SelectOption[] = BRIDGE_HISTORY_DEPTHS.map((depth) => ({
 	label: depth.label,
 }));
 
+const channelPlace = (channel: BridgeLinkChannel) => {
+	return channel.category
+		? `${channel.name} in ${channel.category}`
+		: channel.name;
+};
+
+type ChannelGroup = {
+	category?: string;
+	channels: BridgeLinkChannel[];
+};
+
+const groupChannels = (channels: readonly BridgeLinkChannel[]) => {
+	const groups: ChannelGroup[] = [];
+
+	for (const channel of channels) {
+		const last = groups.at(-1);
+
+		if (last && last.category === channel.category) {
+			last.channels.push(channel);
+		} else {
+			groups.push({ category: channel.category, channels: [channel] });
+		}
+	}
+
+	return groups;
+};
+
 const linkedToRoom = (channel: BridgeLinkChannel) => {
 	return channel.room !== BRIDGE_UNLINKED && channel.room !== BRIDGE_OPEN;
 };
@@ -165,7 +193,7 @@ const ChannelRow = (props: {
 			<Select
 				platform={props.platform}
 				label={`#${props.channel.name}`}
-				aria-label={`Room linked to ${props.channel.name}`}
+				aria-label={`Room linked to ${channelPlace(props.channel)}`}
 				options={props.roomOptions}
 				value={props.channel.room}
 				onChange={(room) => props.onRoomChange?.(props.channel.id, room)}
@@ -174,7 +202,7 @@ const ChannelRow = (props: {
 			<Show when={linkedToRoom(props.channel)}>
 				<Select
 					platform={props.platform}
-					aria-label={`Import earlier messages into ${props.channel.name}`}
+					aria-label={`Import earlier messages into ${channelPlace(props.channel)}`}
 					options={historyOptions}
 					value={historyValue()}
 					reselect={!!props.channel.saved}
@@ -197,6 +225,32 @@ const ChannelRow = (props: {
 					</Match>
 				</Switch>
 			</Show>
+		</div>
+	);
+};
+
+const CategoryGroup = (props: {
+	name: string;
+	headingLevel: 3 | 4;
+	children: JSX.Element;
+}) => {
+	const headingId = createUniqueId();
+
+	return (
+		<div
+			role="group"
+			aria-labelledby={headingId}
+			data-bridge-category=""
+			class="flex min-w-0 flex-col gap-4"
+		>
+			<Dynamic
+				component={props.headingLevel === 4 ? "h4" : "h3"}
+				id={headingId}
+				class="m-0 text-sm font-medium text-muted-foreground"
+			>
+				{props.name}
+			</Dynamic>
+			{props.children}
 		</div>
 	);
 };
@@ -232,6 +286,23 @@ export const BridgeLinks = (props: BridgeLinksProps) => {
 				label: roomLabel(room),
 			})),
 		];
+	};
+
+	const rows = (channels: readonly BridgeLinkChannel[]) => {
+		return (
+			<For each={channels}>
+				{(channel) => (
+					<ChannelRow
+						channel={channel}
+						platform={props.platform}
+						roomOptions={roomOptions()}
+						disabled={props.disabled}
+						onRoomChange={props.onRoomChange}
+						onHistoryChange={props.onHistoryChange}
+					/>
+				)}
+			</For>
+		);
 	};
 
 	return (
@@ -271,17 +342,26 @@ export const BridgeLinks = (props: BridgeLinksProps) => {
 							description="This usually takes a moment. Until then, you can let the bridge read and reply in a channel, or leave it unlinked."
 						/>
 					</Show>
-					<div class="flex flex-col gap-4">
-						<For each={props.channels}>
-							{(channel) => (
-								<ChannelRow
-									channel={channel}
-									platform={props.platform}
-									roomOptions={roomOptions()}
-									disabled={props.disabled}
-									onRoomChange={props.onRoomChange}
-									onHistoryChange={props.onHistoryChange}
-								/>
+					<div class="flex flex-col gap-6">
+						<For each={groupChannels(props.channels)}>
+							{(group) => (
+								<Show
+									when={group.category}
+									fallback={
+										<div class="flex flex-col gap-4">
+											{rows(group.channels)}
+										</div>
+									}
+								>
+									{(category) => (
+										<CategoryGroup
+											name={category()}
+											headingLevel={props.headingLevel === 3 ? 4 : 3}
+										>
+											{rows(group.channels)}
+										</CategoryGroup>
+									)}
+								</Show>
 							)}
 						</For>
 					</div>

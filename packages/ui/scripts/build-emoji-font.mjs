@@ -13,7 +13,19 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FAMILY = "Colibri Emoji";
+const FONTS = [
+	{
+		family: "Colibri Emoji",
+		file: "ColibriEmoji",
+		format: ["glyf_colr_0"],
+	},
+	{
+		family: "Colibri Emoji Bitmap",
+		file: "ColibriEmojiBitmap",
+		format: ["sbix", "--bitmap_resolution", "160"],
+	},
+];
+
 const UPEM = 2048;
 const ADVANCE = 2560;
 const ASCENDER = 1997;
@@ -49,7 +61,7 @@ const python = join(venv, "bin", "python");
 const svgDir = join(work, "svg");
 const stageDir = join(work, "stage");
 const buildDir = join(work, "build");
-const fontOut = join(root, "src", "fonts", "ColibriEmoji.woff2");
+const fontsDir = join(root, "src", "fonts");
 const cssOut = join(root, "src", "styles", "emoji-font.css");
 const unsupportedOut = join(root, "src", "utils", "emoji-unsupported.json");
 
@@ -200,35 +212,6 @@ for (const [key, name] of staged) {
 	stagedNames.push(target);
 }
 
-await rm(buildDir, { recursive: true, force: true });
-
-run(
-	join(venv, "bin", "nanoemoji"),
-	[
-		"--color_format",
-		"glyf_colr_0",
-		"--family",
-		FAMILY,
-		"--upem",
-		String(UPEM),
-		"--width",
-		String(ADVANCE),
-		"--ascender",
-		String(ASCENDER),
-		"--descender",
-		String(DESCENDER),
-		"--output_file",
-		"ColibriEmoji.ttf",
-		"--build_dir",
-		buildDir,
-		...stagedNames,
-	],
-	{
-		cwd: stageDir,
-		env: { ...process.env, PATH: `${join(venv, "bin")}:${process.env.PATH}` },
-	},
-);
-
 const finish = `
 import json, sys
 from fontTools.ttLib import TTFont
@@ -238,21 +221,71 @@ font.save(sys.argv[2])
 print(json.dumps(sorted(font.getBestCmap().keys())))
 `;
 
-const result = spawnSync(
-	python,
-	["-c", finish, join(buildDir, "ColibriEmoji.ttf"), fontOut],
-	{ encoding: "utf8" },
-);
+const buildFont = async (font) => {
+	const fontBuildDir = join(buildDir, font.file);
+	const output = join(fontsDir, `${font.file}.woff2`);
 
-if (result.status !== 0) {
-	console.error(result.stderr);
+	await rm(fontBuildDir, { recursive: true, force: true });
+
+	run(
+		join(venv, "bin", "nanoemoji"),
+		[
+			"--color_format",
+			...font.format,
+			"--family",
+			font.family,
+			"--upem",
+			String(UPEM),
+			"--width",
+			String(ADVANCE),
+			"--ascender",
+			String(ASCENDER),
+			"--descender",
+			String(DESCENDER),
+			"--output_file",
+			`${font.file}.ttf`,
+			"--build_dir",
+			fontBuildDir,
+			...stagedNames,
+		],
+		{
+			cwd: stageDir,
+			env: { ...process.env, PATH: `${join(venv, "bin")}:${process.env.PATH}` },
+		},
+	);
+
+	const result = spawnSync(
+		python,
+		["-c", finish, join(fontBuildDir, `${font.file}.ttf`), output],
+		{ encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+	);
+
+	if (result.status !== 0) {
+		console.error(result.stderr);
+		process.exit(1);
+	}
+
+	const { size } = await stat(output);
+
+	console.log(
+		`Built ${font.family} from Twemoji ${version}: ${stagedNames.length} sequences, ${(size / 1024).toFixed(0)} KB`,
+	);
+
+	return JSON.parse(result.stdout);
+};
+
+const cmaps = [];
+
+for (const font of FONTS) cmaps.push(await buildFont(font));
+
+const [cmap] = cmaps;
+
+if (cmaps.some((other) => other.join() !== cmap.join())) {
+	console.error("The emoji font builds cover different codepoints.");
 	process.exit(1);
 }
 
-const codepoints = JSON.parse(result.stdout).filter(
-	(point) => !EXCLUDED_FROM_RANGE.has(point),
-);
-
+const codepoints = cmap.filter((point) => !EXCLUDED_FROM_RANGE.has(point));
 const ranges = [];
 
 for (const point of codepoints) {
@@ -272,21 +305,16 @@ const unicodeRange = ranges
 	)
 	.join(", ");
 
-await writeFile(
-	cssOut,
-	`@font-face {
-	font-family: "${FAMILY}";
-	src: url("../fonts/ColibriEmoji.woff2") format("woff2");
+const fontFace = (font) => {
+	return `@font-face {
+	font-family: "${font.family}";
+	src: url("../fonts/${font.file}.woff2") format("woff2");
 	font-display: swap;
 	font-weight: 100 900;
 	font-style: normal;
 	unicode-range: ${unicodeRange};
 }
-`,
-);
+`;
+};
 
-const { size } = await stat(fontOut);
-
-console.log(
-	`Built ${FAMILY} from Twemoji ${version}: ${stagedNames.length} sequences, ${(size / 1024).toFixed(0)} KB`,
-);
+await writeFile(cssOut, FONTS.map(fontFace).join("\n"));
