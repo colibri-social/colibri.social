@@ -3,6 +3,7 @@ import {
 	CustomEmojiImage,
 	copyMessageToClipboard,
 	copyText,
+	DEFAULT_QUICK_REACTIONS,
 	Emoji,
 	type EmojiPick,
 	EmojiPickerPopover,
@@ -144,8 +145,6 @@ const reuseInviteLinks = (links: InviteLink[], previous?: InviteLink[]) => {
 
 	return unchanged && previous ? previous : reused;
 };
-
-const DEFAULT_QUICK_REACTIONS = ["👍", "❤️", "😂", "😮"];
 
 const EMPTY_SPLIT: SplitAttachments = { media: [], audio: [], files: [] };
 
@@ -677,6 +676,12 @@ export const MessageItem = (props: MessageItemProps) => {
 		return !frozen() && chat.canReact?.() !== false;
 	};
 
+	const quickReactions = () => {
+		return reactable()
+			? (chat.quickReactions?.() ?? DEFAULT_QUICK_REACTIONS)
+			: [];
+	};
+
 	const writableOwn = () => {
 		return own() && !anchor() && !frozen();
 	};
@@ -1087,7 +1092,21 @@ export const MessageItem = (props: MessageItemProps) => {
 		};
 	};
 
+	let messageRow: HTMLElement | undefined;
+	let contextOffset: { x: number; y: number } | undefined;
+
+	const rememberContextPoint = (event: MouseEvent) => {
+		const rect = messageRow?.getBoundingClientRect();
+
+		contextOffset = rect && {
+			x: Math.min(rect.width, Math.max(0, event.clientX - rect.x)),
+			y: Math.min(rect.height, Math.max(0, event.clientY - rect.y)),
+		};
+	};
+
 	const captureContextLink = (event: MouseEvent) => {
+		rememberContextPoint(event);
+
 		if (pressedSelection) {
 			undoPressSelection(pressedSelection.ranges);
 			setContextSelection(pressedSelection.value);
@@ -1110,6 +1129,8 @@ export const MessageItem = (props: MessageItemProps) => {
 
 	const capturePressedImage = (event: PointerEvent) => {
 		if (event.pointerType === "mouse") return;
+
+		rememberContextPoint(event);
 
 		const target = event.target;
 
@@ -1445,6 +1466,9 @@ export const MessageItem = (props: MessageItemProps) => {
 	const row = () => {
 		return (
 			<MessageRow
+				ref={(element) => {
+					messageRow = element;
+				}}
 				platform={platform()}
 				author={author()}
 				badge={bridged() ? undefined : <PrimaryBadge profile={profile()} />}
@@ -1609,9 +1633,15 @@ export const MessageItem = (props: MessageItemProps) => {
 						if (!open) setContextSelection(undefined);
 					});
 				}}
+				quickReactions={quickReactions()}
+				renderEmoji={renderQuickReactionEmoji}
+				onReact={toggleQuick}
 				onCopySelection={copySelectionAction()}
 				link={linkActions()}
 				image={imageActions()}
+				onAddReaction={
+					reactable() ? () => setPickerAnchor(messageRow) : undefined
+				}
 				onEdit={editAction()}
 				onReply={replyAction()}
 				onForward={forwardAction()}
@@ -1701,7 +1731,12 @@ export const MessageItem = (props: MessageItemProps) => {
 							if (!open) setPickerAnchor(undefined);
 						}}
 						anchorElement={anchorElement()}
-						placement="bottom-end"
+						anchorOffset={
+							anchorElement() === messageRow ? contextOffset : undefined
+						}
+						placement={
+							anchorElement() === messageRow ? "bottom-start" : "bottom-end"
+						}
 						label="Add a reaction"
 						usage={session.usage()}
 						skinTone={session.skinTone()}
@@ -1717,11 +1752,7 @@ export const MessageItem = (props: MessageItemProps) => {
 				<MessageActionsDrawer
 					open={drawerOpen()}
 					onOpenChange={setDrawerOpen}
-					quickReactions={
-						reactable()
-							? (chat.quickReactions?.() ?? DEFAULT_QUICK_REACTIONS)
-							: []
-					}
+					quickReactions={quickReactions()}
 					onReact={reactable() ? toggleQuick : undefined}
 					emojiPicker={{
 						packs: chat.emojiPacks?.(),

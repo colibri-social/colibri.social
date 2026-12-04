@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { DEFAULT_COMPOSER } from "../../data/preferences/types";
 import {
 	articleWithText,
@@ -347,7 +347,84 @@ describe("message menu extras", () => {
 		expect(dialogWith("Debug information")).toBeUndefined();
 	});
 
-	it("leaves developer mode and replies off for a message from before the move to Spaces", async () => {
+	it("reacts directly from the four shortcuts above Add Reaction", async () => {
+		await mount();
+
+		const article = await send("Quick reaction target");
+		const key = article.getAttribute("data-message-key");
+
+		rightClick(article);
+
+		const menu = page.getByRole("menu", { name: "Message options" });
+		const items = menu.getByRole("menuitem");
+
+		const quick = menu
+			.getByRole("group", { name: "Quick reactions" })
+			.getByRole("menuitem");
+
+		await expect.element(items.nth(4)).toHaveTextContent("Add Reaction");
+		expect(quick.elements()).toHaveLength(4);
+
+		const emoji = quick
+			.first()
+			.element()
+			.getAttribute("aria-label")
+			?.replace("React with ", "");
+
+		await quick.first().click();
+
+		await expect
+			.poll(() => byKey(key)?.querySelector(`[data-reaction="${emoji}"]`))
+			.toBeTruthy();
+
+		await expect.element(menu).not.toBeInTheDocument();
+
+		expect(
+			page.getByRole("dialog", { name: "Add a reaction" }).query(),
+		).toBeNull();
+	});
+
+	it("adds a reaction to a fresh message from its context menu", async () => {
+		await mount();
+
+		const article = await send("React to this message");
+		const key = article.getAttribute("data-message-key");
+
+		expect(article.querySelector("[data-reaction]")).toBeNull();
+
+		const rect = article.getBoundingClientRect();
+		const x = 120;
+
+		await userEvent.click(article, { button: "right", position: { x, y: 10 } });
+
+		await page
+			.getByRole("menuitem", { name: "Add Reaction", exact: true })
+			.click();
+
+		const picker = page.getByRole("dialog", { name: "Add a reaction" });
+
+		const search = picker.getByLabelText("Search emoji");
+
+		await expect.element(search).toHaveFocus();
+		expect(document.querySelector('[role="menu"]')).toBeNull();
+
+		await expect
+			.poll(() =>
+				Math.abs(
+					picker.element().getBoundingClientRect().left - (rect.left + x),
+				),
+			)
+			.toBeLessThan(3);
+
+		await userEvent.keyboard("fire");
+		await picker.getByRole("button", { name: "fire", exact: true }).click();
+
+		await expect
+			.poll(() => byKey(key)?.querySelector('[data-reaction="🔥"]'))
+			.toBeTruthy();
+	});
+
+	it("omits developer mode, replies and reactions for a message from before the move to Spaces", async () => {
 		const { store, source } = await mount();
 
 		store.setControls({ developerMode: true });
@@ -372,6 +449,12 @@ describe("message menu extras", () => {
 		await openMenu(article, "Copy text");
 		expect(menuItem("Developer mode")).toBeUndefined();
 		expect(menuItem("Reply")).toBeUndefined();
+		expect(menuItem("Add Reaction")).toBeUndefined();
+
+		expect(
+			page.getByRole("group", { name: "Quick reactions" }).query(),
+		).toBeNull();
+
 		await closeMenu();
 	});
 

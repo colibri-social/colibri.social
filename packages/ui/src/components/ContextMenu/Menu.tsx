@@ -173,6 +173,7 @@ export type ContextMenuProps = ParentProps<{
 	disabled?: boolean;
 	clickThrough?: boolean;
 	onOpenChange?: (open: boolean) => void;
+	onCloseAutoFocus?: (event: Event) => void;
 	class?: string;
 	contentClass?: string;
 	"aria-label"?: string;
@@ -186,6 +187,7 @@ export const ContextMenu = (props: ContextMenuProps) => {
 		"disabled",
 		"clickThrough",
 		"onOpenChange",
+		"onCloseAutoFocus",
 		"class",
 		"contentClass",
 		"children",
@@ -342,6 +344,7 @@ export const ContextMenu = (props: ContextMenuProps) => {
 								{...rest}
 								onCloseAutoFocus={(event: Event) => {
 									if (hasActiveMenu()) event.preventDefault();
+									else local.onCloseAutoFocus?.(event);
 								}}
 								class={cx(
 									menuContentClass,
