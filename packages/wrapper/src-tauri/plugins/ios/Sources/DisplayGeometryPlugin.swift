@@ -32,36 +32,6 @@ class DisplayGeometryPlugin: Plugin {
       window.__colibriDisplayGeometryLast = geometry;
       window.dispatchEvent(new CustomEvent('colibri-display-geometry', { detail: geometry }));
     };
-    window.__colibriResizeCount = 0;
-    window.__colibriViewportResizeCount = 0;
-    window.addEventListener('resize', function () { window.__colibriResizeCount += 1; });
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', function () { window.__colibriViewportResizeCount += 1; });
-    }
-    """
-
-  private static let probeSource = """
-    (function () {
-      var probe = document.getElementById('__colibri-geometry-probe');
-      if (!probe) {
-        probe = document.createElement('div');
-        probe.id = '__colibri-geometry-probe';
-        probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
-        document.documentElement.appendChild(probe);
-      }
-      var style = getComputedStyle(probe);
-      var root = getComputedStyle(document.documentElement);
-      return JSON.stringify({
-        inner: [window.innerWidth, window.innerHeight],
-        client: [document.documentElement.clientWidth, document.documentElement.clientHeight],
-        visual: window.visualViewport ? [window.visualViewport.width, window.visualViewport.height] : null,
-        resizes: window.__colibriResizeCount,
-        viewportResizes: window.__colibriViewportResizeCount,
-        env: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
-        vars: ['--safe-area-top', '--safe-area-right', '--safe-area-bottom', '--safe-area-left'].map(function (name) { return root.getPropertyValue(name).trim(); }),
-        agent: navigator.userAgent
-      });
-    })();
     """
 
   override func load(webview: WKWebView) {
@@ -178,7 +148,7 @@ class DisplayGeometryPlugin: Plugin {
 
     let insets = webview.safeAreaInsets
     let bounds = webview.bounds
-    var geometry: [String: Any] = [
+    let geometry: [String: Any] = [
       "width": Double(bounds.width),
       "height": Double(bounds.height),
       "safeArea": [
@@ -189,10 +159,9 @@ class DisplayGeometryPlugin: Plugin {
       ],
       "creases": creases(in: webview),
       "corners": corners(),
+      "occlusions": occlusions(in: webview),
       "regularWidth": webview.traitCollection.horizontalSizeClass == .regular,
     ]
-
-    geometry["occlusions"] = occlusions(in: webview)
 
     guard let data = try? JSONSerialization.data(withJSONObject: geometry, options: [.sortedKeys]),
       let payload = String(data: data, encoding: .utf8)
@@ -201,17 +170,9 @@ class DisplayGeometryPlugin: Plugin {
     if payload == lastPayload { return }
     lastPayload = payload
 
-    NSLog("[colibri-geometry] native %@", payload)
-
     webview.evaluateJavaScript(
       "window.__colibriDisplayGeometry && window.__colibriDisplayGeometry(\(payload));"
-    ) { _, _ in
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-        webview.evaluateJavaScript(Self.probeSource) { result, _ in
-          NSLog("[colibri-geometry] web %@", (result as? String) ?? "unavailable")
-        }
-      }
-    }
+    )
   }
 }
 
