@@ -272,7 +272,11 @@ export const createConversation = (options: ConversationOptions) => {
 
 			if (!current) return;
 
-			pinWhile(() => void current.send(gifMessage(gif)));
+			const parent = replyTo()?.rkey;
+
+			setReplyTo(undefined);
+
+			pinWhile(() => void current.send({ ...gifMessage(gif), parent }));
 		},
 	});
 

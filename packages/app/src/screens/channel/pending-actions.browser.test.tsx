@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { setLatency } from "../../data/mock/source";
 import {
@@ -350,6 +350,43 @@ it("keeps the reply target across channel switches and remounts", async () => {
 	await mount();
 	await wait(200);
 	expect(replyBar()).toBeNull();
+});
+
+it("sends a GIF as a reply and closes the reply bar", async () => {
+	const { source } = await mount();
+	const sendMessage = vi.spyOn(source, "sendMessage");
+
+	const replyBar = () => {
+		return main().querySelector<HTMLElement>(
+			"[data-composer-bar='reply'][data-open]",
+		);
+	};
+
+	const articles = main().querySelectorAll<HTMLElement>(
+		"article[data-message-key]",
+	);
+
+	rightClick(articles[Math.max(0, articles.length - 3)] as HTMLElement);
+	await until(() => !!menuItem("Reply"));
+	await userEvent.click(menuItem("Reply") as HTMLElement);
+	await until(() => !!replyBar());
+
+	const gifButton = main().querySelector<HTMLButtonElement>(
+		"button[aria-label='Send a GIF']",
+	);
+
+	await userEvent.click(gifButton as HTMLElement);
+
+	const tile = () => {
+		return document.querySelector<HTMLButtonElement>("[data-gif-pick]");
+	};
+
+	await until(() => !!tile());
+	(tile() as HTMLButtonElement).click();
+	await until(() => sendMessage.mock.calls.length > 0);
+
+	expect(sendMessage.mock.calls[0]?.[0].parent).toBeTruthy();
+	await until(() => !replyBar());
 });
 
 it("keeps a link preview lightbox open when the message view is replaced", async () => {
