@@ -10,7 +10,7 @@ const tileActionClass =
 
 const downloadButtonClass = cx(
 	tileActionClass,
-	"opacity-0 group-hover/tile:opacity-100",
+	"opacity-0 group-hover/tile:opacity-100 pointer-coarse:hidden",
 );
 
 export const MediaTileActions = (props: {
