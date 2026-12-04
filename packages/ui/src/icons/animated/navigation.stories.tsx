@@ -7,6 +7,7 @@ import {
 	AnimatedCaretIcon,
 	AnimatedDownloadIcon,
 	AnimatedMaximizeIcon,
+	AnimatedMinimizeIcon,
 	AnimatedTransferHorizontalIcon,
 	AnimatedTransferVerticalIcon,
 	AnimatedUploadIcon,
@@ -24,6 +25,7 @@ const icons: { label: string; icon: () => JSX.Element }[] = [
 	{ label: "Caret", icon: () => <AnimatedCaretIcon /> },
 	{ label: "Add", icon: () => <AnimatedAddIcon /> },
 	{ label: "Maximize", icon: () => <AnimatedMaximizeIcon /> },
+	{ label: "Minimize", icon: () => <AnimatedMinimizeIcon /> },
 	{
 		label: "Transfer horizontal",
 		icon: () => <AnimatedTransferHorizontalIcon />,

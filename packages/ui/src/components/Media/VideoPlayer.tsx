@@ -16,7 +16,10 @@ import {
 	AnimatedVolumeIcon,
 	type VolumeLevel,
 } from "../../icons/animated/media";
-import { AnimatedMaximizeIcon } from "../../icons/animated/navigation";
+import {
+	AnimatedMaximizeIcon,
+	AnimatedMinimizeIcon,
+} from "../../icons/animated/navigation";
 import { cx } from "../../utils/cx";
 import { keyboardFocusWithin } from "../../utils/keyboard-modality";
 import { motionScale } from "../../utils/motion";
@@ -719,7 +722,9 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 							class={controlButton}
 							onClick={() => void toggleFullscreen()}
 						>
-							<AnimatedMaximizeIcon />
+							<Show when={fullscreen()} fallback={<AnimatedMaximizeIcon />}>
+								<AnimatedMinimizeIcon />
+							</Show>
 						</button>
 					</div>
 				</div>
