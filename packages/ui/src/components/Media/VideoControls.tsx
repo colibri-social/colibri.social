@@ -16,22 +16,24 @@ import { Scrubber } from "./Scrubber";
 export type VideoControlsProps = {
 	label: string;
 	visible: boolean;
-	fullscreen: boolean;
 	playing: boolean;
-	time: number;
-	duration: number;
-	buffered: [number, number][];
 	muted: boolean;
 	volume: number;
 	volumeLevel: VolumeLevel;
-	onSeekStart: () => void;
-	onSeek: (time: number) => void;
-	onSeekEnd: (time: number) => void;
+	fullscreen: boolean;
+	time: number;
+	duration: number;
+	buffered: [number, number][];
 	onToggle: () => void;
-	onVolume: (volume: number) => void;
 	onToggleMute: () => void;
 	onToggleFullscreen: () => void;
+	onVolume: (next: number) => void;
+	onSeekStart: () => void;
+	onSeek: (next: number) => void;
+	onSeekEnd: (next: number) => void;
 };
+
+export const COMPACT_WIDTH = 200;
 
 const fadeClass =
 	"transition-opacity duration-[calc(160ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none";
@@ -56,10 +58,10 @@ export const VideoControls = (props: VideoControlsProps) => {
 			data-video-controls=""
 			inert={!props.visible}
 			class={cx(
-				"@container absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-linear-to-t from-black/75 via-black/40 to-transparent px-2 pt-8 pb-1.5",
+				"@container pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-linear-to-t from-black/75 via-black/40 to-transparent px-2 pt-8 pb-1.5",
 				props.fullscreen && "px-safe-offset-3 pb-safe-offset-2",
 				fadeClass,
-				props.visible ? "opacity-100" : "pointer-events-none opacity-0",
+				props.visible ? "opacity-100" : "opacity-0",
 			)}
 		>
 			<Scrubber
@@ -68,18 +70,24 @@ export const VideoControls = (props: VideoControlsProps) => {
 				value={props.time}
 				max={props.duration}
 				buffered={props.buffered}
-				class="mx-1"
-				onSeekStart={() => props.onSeekStart()}
-				onSeek={(next) => props.onSeek(next)}
-				onSeekEnd={(next) => props.onSeekEnd(next)}
+				class={cx("mx-1", props.visible && "pointer-events-auto")}
+				onSeekStart={props.onSeekStart}
+				onSeek={props.onSeek}
+				onSeekEnd={props.onSeekEnd}
 			/>
-			<div class="flex items-center gap-1">
+			<div
+				class={cx(
+					"flex items-center gap-1",
+					props.visible &&
+						"[&>[data-video-volume-group]]:pointer-events-auto [&>button]:pointer-events-auto",
+				)}
+			>
 				<button
 					type="button"
 					data-icon-host=""
 					aria-pressed={props.playing}
 					aria-label={props.playing ? "Pause" : "Play"}
-					class={controlButton}
+					class={cx(controlButton, "@max-[200px]:hidden")}
 					onClick={() => props.onToggle()}
 				>
 					<AnimatedPlayPauseIcon playing={props.playing} />
@@ -93,7 +101,8 @@ export const VideoControls = (props: VideoControlsProps) => {
 				</span>
 				<span class="flex-1" />
 				<div
-					class="group/volume flex min-w-0 items-center"
+					data-video-volume-group=""
+					class="group/volume flex min-w-0 items-center @max-[200px]:hidden"
 					data-hover={volumeHover() ? "" : undefined}
 					onPointerEnter={(event) => {
 						if (event.pointerType === "mouse") setVolumeHover(true);
@@ -120,7 +129,7 @@ export const VideoControls = (props: VideoControlsProps) => {
 								formatTime={(value) => `${Math.round(value * 100)}%`}
 								valueText={(value) => `${Math.round(value * 100)}%`}
 								class="mx-1.5"
-								onSeek={(next) => props.onVolume(next)}
+								onSeek={props.onVolume}
 							/>
 						</div>
 					</Show>

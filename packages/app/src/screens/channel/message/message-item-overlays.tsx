@@ -72,6 +72,10 @@ export const renderMessageOverlays = (
 		developer,
 	} = item.actions;
 
+	const anchoredToRow = () => {
+		return !!pickerAnchor() && pickerAnchor() === targets.messageRow();
+	};
+
 	return (
 		<>
 			<Show when={own()}>
@@ -118,16 +122,8 @@ export const renderMessageOverlays = (
 							if (!open) setPickerAnchor(undefined);
 						}}
 						anchorElement={anchorElement}
-						anchorOffset={
-							anchorElement === targets.messageRow()
-								? targets.contextOffset()
-								: undefined
-						}
-						placement={
-							anchorElement === targets.messageRow()
-								? "bottom-start"
-								: "bottom-end"
-						}
+						anchorOffset={anchoredToRow() ? targets.contextOffset() : undefined}
+						placement={anchoredToRow() ? "bottom-start" : "bottom-end"}
 						label="Add a reaction"
 						usage={session.usage()}
 						skinTone={session.skinTone()}

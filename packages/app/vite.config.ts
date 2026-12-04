@@ -124,6 +124,8 @@ export default defineConfig({
 	envPrefix: ["VITE_", "PUBLIC_VAPID_KEY"],
 	resolve: { dedupe: ["solid-js"], alias: sentryStub },
 	server: { port: 5173, strictPort: true, host: true },
+	optimizeDeps: { exclude: ["@jsquash/webp"] },
+	worker: { format: "es" },
 	build: {
 		target: "es2022",
 		sourcemap: sentryUpload.length > 0,

@@ -13,7 +13,21 @@ import {
 	Show,
 } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
+import { throttleToFrames } from "../../../../auth/upload-progress";
+import {
+	cancelOptimizing,
+	startOptimizing,
+} from "../../../../data/optimize/jobs";
+import { isOptimizable } from "../../../../data/optimize/rules";
+import { OUTBOX_MAX_QUEUED_BYTES } from "../../../../data/outbox/outbox";
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../../../../data/source";
+import {
+	asPlainFile,
+	IMAGE_PREVIEW,
+	needsReencode,
+	reencodeAsJpeg,
+	videoThumbnail,
+} from "./attachment-prepare";
 
 export type DraftItem = {
 	id: string;
@@ -21,6 +35,9 @@ export type DraftItem = {
 	previewSrc?: string;
 	spoiler?: boolean;
 	alt?: string;
+	ready?: File;
+	progress?: number;
+	failed?: boolean;
 };
 
 export type DraftFile = Pick<
@@ -36,22 +53,7 @@ export type AttachmentDraftOptions = {
 	reencode?: (file: File) => Promise<File>;
 };
 
-const SERVABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
-	"image/jpeg",
-	"image/png",
-	"image/gif",
-	"image/webp",
-	"image/avif",
-]);
-
 const log = createLogger("attachment-draft");
-
-const IMAGE_PREVIEW = /^image\//;
-const JPEG_QUALITY = 0.9;
-
-const needsReencode = (file: File) => {
-	return IMAGE_PREVIEW.test(file.type) && !SERVABLE_IMAGE_TYPES.has(file.type);
-};
 
 export const tooManyMessage = (max: number) => {
 	return `You can attach up to ${max} files per message.`;
@@ -63,106 +65,6 @@ export const tooLargeMessage = (name: string, maxBytes: number) => {
 
 export const attachedAsFileMessage = (name: string) => {
 	return `"${name}" couldn't be turned into a picture, so it will be sent as a file.`;
-};
-
-const jpegName = (name: string) => {
-	const dot = name.lastIndexOf(".");
-
-	return `${dot > 0 ? name.slice(0, dot) : name}.jpg`;
-};
-
-const decodeImage = async (file: File) => {
-	const source = URL.createObjectURL(file);
-
-	try {
-		const image = new Image();
-
-		image.src = source;
-		await image.decode();
-
-		return image;
-	} finally {
-		URL.revokeObjectURL(source);
-	}
-};
-
-export const reencodeAsJpeg = async (file: File): Promise<File> => {
-	const image = await decodeImage(file);
-	const width = image.naturalWidth;
-	const height = image.naturalHeight;
-
-	if (!width || !height) throw new Error("image has no size");
-
-	const canvas = document.createElement("canvas");
-
-	canvas.width = width;
-	canvas.height = height;
-
-	const context = canvas.getContext("2d");
-
-	if (!context) throw new Error("canvas is unavailable");
-
-	context.fillStyle = "#ffffff";
-	context.fillRect(0, 0, width, height);
-	context.drawImage(image, 0, 0);
-
-	const blob = await new Promise<Blob | null>((resolve) =>
-		canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
-	);
-
-	if (!blob) throw new Error("image could not be encoded");
-
-	return new File([blob], jpegName(file.name), {
-		type: "image/jpeg",
-		lastModified: file.lastModified,
-	});
-};
-
-const asPlainFile = (file: File) => {
-	return new File([file], file.name, {
-		type: "application/octet-stream",
-		lastModified: file.lastModified,
-	});
-};
-
-const videoThumbnail = (file: File) => {
-	return new Promise<string | undefined>((resolve) => {
-		const source = URL.createObjectURL(file);
-		const video = document.createElement("video");
-
-		video.muted = true;
-		video.playsInline = true;
-		video.preload = "metadata";
-
-		const done = (value: string | undefined) => {
-			URL.revokeObjectURL(source);
-			resolve(value);
-		};
-
-		video.onloadeddata = () => {
-			const canvas = document.createElement("canvas");
-
-			canvas.width = video.videoWidth;
-			canvas.height = video.videoHeight;
-
-			const context = canvas.getContext("2d");
-
-			if (!context || !canvas.width) {
-				done(undefined);
-
-				return;
-			}
-
-			context.drawImage(video, 0, 0);
-
-			canvas.toBlob((blob) =>
-				done(blob ? URL.createObjectURL(blob) : undefined),
-			);
-		};
-
-		video.onerror = () => done(undefined);
-		video.src = source;
-	});
 };
 
 const spoileredFiles = new WeakSet<File>();
@@ -212,15 +114,65 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 		return prepared;
 	};
 
+	const update = (id: string, next: Partial<DraftItem>) => {
+		setItems((list) =>
+			list.map((entry) => (entry.id === id ? { ...entry, ...next } : entry)),
+		);
+	};
+
+	const track = (item: DraftItem) => {
+		const job = startOptimizing(item.file);
+
+		const progress = throttleToFrames((fraction) =>
+			update(item.id, { progress: fraction }),
+		);
+
+		const stop = job.listen(progress.report);
+
+		const settle = () => {
+			stop();
+			progress.stop();
+		};
+
+		job.result.then(
+			(ready) => {
+				settle();
+
+				if (disposed || !items().some((entry) => entry.id === item.id)) {
+					return;
+				}
+
+				const limit = maxBytes();
+
+				if (ready.size > limit) {
+					notify(tooLargeMessage(item.file.name, limit));
+					update(item.id, { progress: undefined, failed: true });
+
+					return;
+				}
+
+				update(item.id, { ready, progress: undefined });
+			},
+			() => {
+				settle();
+
+				if (!disposed) update(item.id, { progress: undefined });
+			},
+		);
+	};
+
 	const accept = (incoming: File[]) => {
 		const room = max - items().length;
 
 		if (incoming.length > room) notify(tooManyMessage(max));
 
 		const accepted: DraftItem[] = [];
-		const limit = maxBytes();
 
 		for (const file of incoming.slice(0, Math.max(0, room))) {
+			const limit = isOptimizable(file.type)
+				? OUTBOX_MAX_QUEUED_BYTES
+				: maxBytes();
+
 			if (file.size > limit) {
 				notify(tooLargeMessage(file.name, limit));
 
@@ -235,12 +187,17 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 					: undefined,
 				...(spoileredFiles.has(file) ? { spoiler: true } : {}),
 				...(describedFiles.has(file) ? { alt: describedFiles.get(file) } : {}),
+				...(isOptimizable(file.type) ? { progress: 0 } : {}),
 			});
 		}
 
 		if (accepted.length === 0) return;
 
 		setItems((list) => [...list, ...accepted]);
+
+		for (const item of accepted) {
+			if (isOptimizable(item.file.type)) track(item);
+		}
 
 		for (const item of accepted) {
 			if (!item.file.type.startsWith("video/")) continue;
@@ -287,6 +244,7 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 		if (!item) return;
 
 		revoke(item.previewSrc);
+		cancelOptimizing(item.file);
 		spoileredFiles.delete(item.file);
 		describedFiles.delete(item.file);
 		setItems((list) => list.filter((entry) => entry.id !== id));
@@ -323,20 +281,23 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 	};
 
 	const clear = () => {
-		for (const item of items()) revoke(item.previewSrc);
+		for (const item of items()) {
+			revoke(item.previewSrc);
+			cancelOptimizing(item.file);
+		}
 
 		setItems([]);
 	};
 
 	const take = (): DraftFile[] => {
-		const taken = items().map(({ file, previewSrc, spoiler, alt }) => ({
-			file,
+		const taken = items().map(({ file, ready, previewSrc, spoiler, alt }) => ({
+			file: ready ?? file,
 			previewSrc,
 			...(spoiler ? { spoiler: true } : {}),
 			...(alt ? { alt } : {}),
 		}));
 
-		for (const { file } of taken) {
+		for (const { file } of items()) {
 			spoileredFiles.delete(file);
 			describedFiles.delete(file);
 		}
@@ -381,8 +342,10 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 			reconcile(
 				items().map((item) => ({
 					id: item.id,
-					name: item.file.name,
-					size: item.file.size,
+					name: item.ready?.name ?? item.file.name,
+					size: (item.ready ?? item.file).size,
+					progress: item.progress,
+					failed: item.failed,
 					previewSrc: item.previewSrc,
 					spoiler: item.spoiler,
 					alt: item.alt,
