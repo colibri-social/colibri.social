@@ -612,6 +612,41 @@ describe("bridges", () => {
 		expect(kept?.backfill).toEqual(before);
 	});
 
+	it("groups same-named channels under their categories", async () => {
+		const { root } = await mount(async (mock) => {
+			const seeded = await seededBridge(mock);
+
+			await mock.createChannel({
+				community: HQ,
+				name: "announcements",
+				type: TEXT_CHANNEL,
+				category: "talk",
+			});
+
+			return `/app/c/${HQ}/manage/bridge/${seeded.id}`;
+		});
+
+		await until(() => !!page(root, "bridge"));
+
+		const view = page(root, "bridge") as HTMLElement;
+
+		const group = (name: string) => {
+			return Array.from(
+				view.querySelectorAll<HTMLElement>("[data-bridge-category]"),
+			).find((element) => element.querySelector("h3")?.textContent === name);
+		};
+
+		await until(() => !!group("Info") && !!group("Talk"));
+
+		for (const name of ["Info", "Talk"]) {
+			expect(
+				selectNamed(group(name) as HTMLElement, /^#announcements /),
+			).toBeDefined();
+		}
+
+		expect(layoutIssues(view)).toEqual([]);
+	});
+
 	it("leaves a deleted channel out of the bridge list", async () => {
 		const { root } = await mount(async (mock) => {
 			await withDeletedChannel(mock);

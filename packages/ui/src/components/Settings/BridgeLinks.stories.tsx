@@ -115,6 +115,28 @@ const failedChannels: BridgeLinkChannel[] = [
 	},
 ];
 
+const categorizedChannels: BridgeLinkChannel[] = [
+	{ id: "general", name: "general", room: BRIDGE_OPEN },
+	{
+		id: "mc-general",
+		name: "general",
+		category: "Minecraft",
+		room: BRIDGE_UNLINKED,
+	},
+	{
+		id: "mc-builds",
+		name: "builds",
+		category: "Minecraft",
+		room: BRIDGE_UNLINKED,
+	},
+	{
+		id: "dev-general",
+		name: "general",
+		category: "Development",
+		room: BRIDGE_UNLINKED,
+	},
+];
+
 const onHistoryChange = fn();
 const onRoomChange = fn();
 
@@ -377,6 +399,77 @@ export const NoRoomsYet: Story = {
 		).toHaveTextContent("Not linked");
 
 		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+const expectCategoryGroups = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+
+	await expect(
+		canvas
+			.getAllByRole("heading", { level: 3 })
+			.map((heading) => heading.textContent),
+	).toEqual(["Minecraft", "Development"]);
+
+	const minecraft = canvas.getByRole("group", { name: "Minecraft" });
+	const development = canvas.getByRole("group", { name: "Development" });
+
+	await expect(within(minecraft).getAllByRole("button")).toHaveLength(2);
+	await expect(within(development).getAllByRole("button")).toHaveLength(1);
+
+	await expect(within(development).getByRole("button")).toHaveTextContent(
+		"Not linked",
+	);
+
+	await expect(
+		canvas.getAllByRole("button", { name: /general/ })[0],
+	).toHaveTextContent("Let the bridge read and reply");
+
+	await expectNoLayoutIssues(canvasElement);
+};
+
+const expectCategoryNames = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+
+	await expect(
+		canvas.getByRole("button", {
+			name: /Room linked to general Let the bridge/,
+		}),
+	).toBeInTheDocument();
+
+	await expect(
+		canvas.getByRole("button", {
+			name: /Room linked to general in Minecraft/,
+		}),
+	).toBeInTheDocument();
+
+	await expect(
+		canvas.getByRole("button", {
+			name: /Room linked to general in Development/,
+		}),
+	).toBeInTheDocument();
+};
+
+export const Categories: Story = {
+	parameters: desktop,
+	args: { channels: categorizedChannels, rooms },
+	render: () => (
+		<Stateful platform="desktop" channels={categorizedChannels} rooms={rooms} />
+	),
+	play: async ({ canvasElement }) => {
+		await expectCategoryGroups(canvasElement);
+		await expectCategoryNames(canvasElement);
+	},
+};
+
+export const CategoriesMobile: Story = {
+	name: "Categories mobile",
+	args: { channels: categorizedChannels, rooms },
+	render: () => (
+		<Stateful platform="mobile" channels={categorizedChannels} rooms={rooms} />
+	),
+	play: async ({ canvasElement }) => {
+		await expectCategoryGroups(canvasElement);
 	},
 };
 
