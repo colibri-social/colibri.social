@@ -9,6 +9,7 @@ import { installQuitGuard } from "./native/quit-guard";
 import { installSystemTimeFormat } from "./native/time-format";
 import { installUpdater } from "./native/updater";
 import { initSentry, logBreadcrumb } from "./sentry/init";
+import { installChunkReload } from "./shell/chunk-load-error";
 import {
 	markChromeMode,
 	restoreSystemWindowControls,
@@ -24,6 +25,7 @@ if (import.meta.env.PROD) {
 }
 
 configureLogger({ dev: import.meta.env.DEV, breadcrumb: logBreadcrumb });
+installChunkReload();
 captureWebLinkOutcome();
 captureHostReturn();
 installExternalLinkInterceptor();

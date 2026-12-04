@@ -4,6 +4,7 @@ import {
 	redactText,
 } from "@colibri-social/lib";
 import * as Sentry from "@sentry/solid";
+import { CHUNK_LOAD_MESSAGES } from "../shell/chunk-load-error";
 import { isDeclinedByUser } from "./filter";
 import { TRACE_PROPAGATION_TARGETS } from "./trace-targets";
 
@@ -46,8 +47,7 @@ const IGNORED_MESSAGES = [
 	"Non-Error promise rejection captured",
 	"The play() request was interrupted",
 	"AbortError: The operation was aborted",
-	"dynamically imported module",
-	"Importing a module script failed",
+	...CHUNK_LOAD_MESSAGES,
 	"queue stopped",
 ];
 

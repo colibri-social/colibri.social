@@ -576,7 +576,7 @@ jobs:
 
       - name: Install App Store Connect CLI
         if: steps.validate.outputs.validated == 'true'
-        run: pip install --disable-pip-version-check codemagic-cli-tools==0.69.0
+        run: pip install --disable-pip-version-check codemagic-cli-tools==0.73.2
 
       - name: Upload to TestFlight
         if: steps.validate.outputs.validated == 'true' && inputs.channel == 'spaces'
@@ -808,7 +808,7 @@ jobs:
 
       - name: Install App Store Connect CLI
         if: steps.validate.outputs.validated == 'true'
-        run: pip install --disable-pip-version-check codemagic-cli-tools==0.69.0
+        run: pip install --disable-pip-version-check codemagic-cli-tools==0.73.2
 
       - name: Upload to TestFlight
         if: steps.validate.outputs.validated == 'true' && inputs.channel == 'spaces'
