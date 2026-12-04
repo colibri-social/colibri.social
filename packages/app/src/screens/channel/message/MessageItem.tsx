@@ -1772,10 +1772,7 @@ export const MessageItem = (props: MessageItemProps) => {
 							? (reaction, anchor) => openReactionEmoji(reaction.emoji, anchor)
 							: undefined
 					}
-					onOpenProfile={(reactor) => {
-						setReactorsEmoji(undefined);
-						chat.onOpenProfile(reactor.id);
-					}}
+					onOpenProfile={(reactor) => chat.onOpenProfile(reactor.id)}
 				/>
 			</Show>
 		</>
