@@ -20,6 +20,7 @@ import { Button } from "../Button/Button";
 import { MarkReadIcon } from "../ContextMenu/menu-entries";
 import { DeveloperModeCard } from "../DeveloperMode/DeveloperModeCard";
 import { DestructiveRow } from "../List/List";
+import { Modal, ModalClose, ModalContent } from "../Modal/Modal";
 import { TextField } from "../TextField/TextField";
 import { Drawer, DrawerContent, DrawerTrigger } from "./Drawer";
 
@@ -901,5 +902,173 @@ export const KeepsKeyboard: Story = {
 		});
 
 		await expect(blur.blurredTo).toBe(search);
+	},
+};
+
+const BodyProbe = () => {
+	const [clicks, setClicks] = createSignal(0);
+
+	return (
+		<Button variant="secondary" onClick={() => setClicks(clicks() + 1)}>
+			Behind clicks: {clicks()}
+		</Button>
+	);
+};
+
+const expectBodyInteractive = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+
+	await waitFor(() => expect(document.body.style.pointerEvents).toBe(""), {
+		timeout: 3000,
+	});
+
+	await userEvent.click(
+		canvas.getByRole("button", { name: "Behind clicks: 0" }),
+	);
+
+	await expect(
+		canvas.getByRole("button", { name: "Behind clicks: 1" }),
+	).toBeInTheDocument();
+};
+
+const DrawerThenModalDemo = () => {
+	const [drawer, setDrawer] = createSignal(false);
+	const [modal, setModal] = createSignal(false);
+
+	return (
+		<div class="flex flex-col gap-2 p-4">
+			<BodyProbe />
+			<Button variant="secondary" onClick={() => setDrawer(true)}>
+				Open options
+			</Button>
+			<Drawer open={drawer()} onOpenChange={setDrawer}>
+				<DrawerContent title="Message options">
+					<Button
+						variant="destructive"
+						onClick={() => {
+							setDrawer(false);
+							setModal(true);
+						}}
+					>
+						Delete
+					</Button>
+				</DrawerContent>
+			</Drawer>
+			<Modal open={modal()} onOpenChange={setModal}>
+				<ModalContent
+					title="Delete message?"
+					footer={<ModalClose>Cancel</ModalClose>}
+				/>
+			</Modal>
+		</div>
+	);
+};
+
+export const ModalFromClosingDrawer: Story = {
+	render: () => <DrawerThenModalDemo />,
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Open options" }),
+		);
+
+		const drawer = await findSettledDrawer("Message options");
+
+		await userEvent.click(
+			within(drawer).getByRole("button", { name: "Delete" }),
+		);
+
+		const modal = await screen.findByRole("dialog", {
+			name: "Delete message?",
+		});
+
+		await waitFor(
+			() =>
+				expect(
+					screen.queryByRole("dialog", { name: "Message options" }),
+				).toBeNull(),
+			{ timeout: 3000 },
+		);
+
+		await userEvent.click(
+			within(modal).getByRole("button", { name: "Cancel" }),
+		);
+
+		await waitFor(
+			() =>
+				expect(
+					screen.queryByRole("dialog", { name: "Delete message?" }),
+				).toBeNull(),
+			{ timeout: 3000 },
+		);
+
+		await expectBodyInteractive(canvasElement);
+	},
+};
+
+const ModalThenDrawerDemo = () => {
+	const [drawer, setDrawer] = createSignal(false);
+	const [modal, setModal] = createSignal(false);
+
+	return (
+		<div class="flex flex-col gap-2 p-4">
+			<BodyProbe />
+			<Button variant="secondary" onClick={() => setModal(true)}>
+				Open settings
+			</Button>
+			<Modal open={modal()} onOpenChange={setModal}>
+				<ModalContent title="Settings">
+					<Button variant="secondary" onClick={() => setDrawer(true)}>
+						More
+					</Button>
+				</ModalContent>
+			</Modal>
+			<Drawer open={drawer()} onOpenChange={setDrawer}>
+				<DrawerContent title="More settings">
+					<Button variant="secondary" onClick={() => setModal(false)}>
+						Close settings
+					</Button>
+					<Button variant="secondary" onClick={() => setDrawer(false)}>
+						Done
+					</Button>
+				</DrawerContent>
+			</Drawer>
+		</div>
+	);
+};
+
+export const ModalClosesUnderDrawer: Story = {
+	render: () => <ModalThenDrawerDemo />,
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Open settings" }),
+		);
+
+		const modal = await screen.findByRole("dialog", { name: "Settings" });
+
+		await userEvent.click(within(modal).getByRole("button", { name: "More" }));
+
+		const drawer = await findSettledDrawer("More settings");
+
+		await userEvent.click(
+			within(drawer).getByRole("button", { name: "Close settings" }),
+		);
+
+		await waitFor(
+			() =>
+				expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull(),
+			{ timeout: 3000 },
+		);
+
+		await userEvent.click(within(drawer).getByRole("button", { name: "Done" }));
+
+		await waitFor(
+			() =>
+				expect(
+					screen.queryByRole("dialog", { name: "More settings" }),
+				).toBeNull(),
+			{ timeout: 3000 },
+		);
+
+		await expectBodyInteractive(canvasElement);
 	},
 };
