@@ -25,9 +25,9 @@ const summary: Record<HostingMode, { title: string; description: string }> = {
 		description: "We run the account for your Space.",
 	},
 	own: {
-		title: "Hosted on an account you own",
+		title: "Hosted on a separate account",
 		description:
-			"The Space lives on an account and server you own. This account will be unable to chat in the community.",
+			"The Space gets its own account on a server you choose. That account can't chat in the Space, so don't use your personal one.",
 	},
 };
 
@@ -71,9 +71,9 @@ export const HostingPicker = (props: HostingPickerProps) => {
 								},
 								{
 									value: "own",
-									label: "Use an account I own",
+									label: "Use a separate account",
 									description:
-										"Sign in with a separate account that supports spaces.",
+										"An account just for this Space, on a server that supports spaces.",
 								},
 							],
 						},
@@ -89,7 +89,7 @@ export const HostingPicker = (props: HostingPickerProps) => {
 					onChange={(value) => props.onAccountChange?.(value)}
 					error={props.accountError}
 					disabled={props.disabled}
-					description="You'll sign in as this account next. Use an account made for just this Space, or a brand account."
+					description="You'll sign in as this account next. Use one made just for this Space, not the account you're signed in with."
 				/>
 			</Show>
 		</div>

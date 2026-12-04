@@ -158,7 +158,7 @@ const useOwnAccount = async (view: HTMLElement, account: string) => {
 	buttonNamed(view, "Change who hosts this Space")?.click();
 
 	await until(() =>
-		(document.body.textContent ?? "").includes("Use an account I own"),
+		(document.body.textContent ?? "").includes("Use a separate account"),
 	);
 
 	await until(
