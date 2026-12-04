@@ -3303,7 +3303,7 @@ export const MediaPreviewSource: Story = {
 		const full = fixtureImage(1, 2400, 1600).src;
 
 		await expect(image.getAttribute("src")).toBe(preview);
-		await expect(tile.dataset.imageSrc).toBe(full);
+		await expect(tile.dataset.mediaSrc).toBe(full);
 		await expectNoLayoutIssues(host);
 	},
 };

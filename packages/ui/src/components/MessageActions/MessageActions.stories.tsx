@@ -1209,6 +1209,74 @@ export const SwipeReplyArrowCentered: Story = {
 	},
 };
 
+const sliderReply = fn();
+
+export const SwipeReplyIgnoresSlider: Story = {
+	render: () => (
+		<HapticsProvider haptics={haptics}>
+			<div class="min-h-screen bg-background py-4">
+				<SwipeToReply onReply={sliderReply}>
+					<StandInRow text="Dragging the seek bar scrubs the video." />
+					<div
+						role="slider"
+						aria-label="Seek"
+						aria-valuemin={0}
+						aria-valuemax={100}
+						aria-valuenow={0}
+						tabIndex={0}
+						data-testid="slider"
+						class="mx-3 h-6 bg-secondary"
+					/>
+				</SwipeToReply>
+			</div>
+		</HapticsProvider>
+	),
+	parameters: iphone,
+	play: async ({ canvasElement }) => {
+		const slider = canvasElement.querySelector(
+			"[data-testid='slider']",
+		) as HTMLElement;
+
+		const content = canvasElement.querySelector(
+			"[data-swipe-content]",
+		) as HTMLElement;
+
+		const sliderRect = slider.getBoundingClientRect();
+		const sliderY = sliderRect.top + sliderRect.height / 2;
+		const sliderX = sliderRect.left + 300;
+
+		touch("pointerdown", slider, sliderX, sliderY);
+
+		for (const drag of [12, 40, 80]) {
+			touch("pointermove", slider, sliderX - drag, sliderY);
+			await nextFrame();
+		}
+
+		touch("pointerup", slider, sliderX - 80, sliderY);
+		await nextFrame();
+
+		await expect(canvasElement.querySelector("[data-swipe-reveal]")).toBeNull();
+		await expect(content.style.transform).toBe("");
+		await expect(sliderReply).not.toHaveBeenCalled();
+
+		const rowRect = content.getBoundingClientRect();
+		const rowY = rowRect.top + 12;
+		const rowX = rowRect.left + 300;
+
+		touch("pointerdown", content, rowX, rowY);
+		touch("pointermove", content, rowX - 12, rowY);
+		await nextFrame();
+		touch("pointermove", content, rowX - 80, rowY);
+		await nextFrame();
+
+		await waitFor(() =>
+			expect(canvasElement.querySelector("[data-swipe-reveal]")).not.toBeNull(),
+		);
+
+		touch("pointercancel", content, rowX - 80, rowY);
+	},
+};
+
 const BAND_NOW = new Date("2026-11-15T12:00:00Z");
 
 const bandRows = [
@@ -2200,6 +2268,45 @@ export const DrawerFailedMessage: Story = {
 		await expectNoLayoutIssues(dialog);
 		await userEvent.click(retry);
 		await expect(drawerRetry).toHaveBeenCalledTimes(1);
+	},
+};
+
+const drawerDownloadVideo = fn();
+
+export const DrawerVideoDownload: Story = {
+	render: () => (
+		<div class="min-h-screen bg-background py-4">
+			<MessageActionsDrawer
+				open
+				onOpenChange={() => {}}
+				onCopyText={fn()}
+				image={{ kind: "video", onDownload: drawerDownloadVideo }}
+			/>
+		</div>
+	),
+	parameters: iphone,
+	play: async () => {
+		drawerDownloadVideo.mockClear();
+
+		const dialog = await screen.findByRole("dialog", {
+			name: "Message actions",
+		});
+
+		const download = await within(dialog).findByRole("button", {
+			name: "Download video",
+		});
+
+		await waitFor(() => expect(download).toBeVisible());
+
+		await expect(
+			within(dialog)
+				.getAllByRole("button")
+				.map((button) => button.textContent?.trim()),
+		).toEqual(["Download video", "Copy text"]);
+
+		await expectNoLayoutIssues(dialog);
+		await userEvent.click(download);
+		await expect(drawerDownloadVideo).toHaveBeenCalledTimes(1);
 	},
 };
 

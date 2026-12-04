@@ -1,3 +1,4 @@
+import { DropdownMenu as KobalteDropdownMenu } from "@kobalte/core/dropdown-menu";
 import { ChecklistIcon } from "@solar-icons/solid/bold/checklist";
 import { CopyIcon } from "@solar-icons/solid/bold/copy";
 import { CopyAddIcon } from "@solar-icons/solid/bold/copy-add";
@@ -12,11 +13,14 @@ import { LinkRoundIcon } from "@solar-icons/solid/bold/link-round";
 import { PenIcon } from "@solar-icons/solid/bold/pen";
 import { RefreshIcon } from "@solar-icons/solid/bold/refresh";
 import { ReplyIcon } from "@solar-icons/solid/bold/reply";
+import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import { StarIcon } from "@solar-icons/solid/bold/star";
 import { TrashBinTrashIcon } from "@solar-icons/solid/bold/trash-bin-trash";
-import { type JSX, Show } from "solid-js";
+import { For, type JSX, Show } from "solid-js";
 import { ThreadIcon } from "../../icons/custom";
 import { MenuEntryGroups } from "../DropdownMenu/DropdownMenu";
+import { Emoji } from "../Emoji/Emoji";
+import type { RenderEmoji } from "../MessageActions/ReactionBar";
 import { ContextMenu, MenuItem, MenuSeparator } from "./Menu";
 import { type DeveloperMenuActions, developerEntry } from "./menu-entries";
 
@@ -26,8 +30,13 @@ export type MessageMenuLink = {
 };
 
 export type MessageMenuImage = {
+	kind?: "image" | "video";
 	onCopy?: () => void;
 	onDownload?: () => void;
+};
+
+export const downloadMediaLabel = (kind: MessageMenuImage["kind"]) => {
+	return kind === "video" ? "Download video" : "Download image";
 };
 
 export const ImageMenuItems = (props: MessageMenuImage) => {
@@ -43,7 +52,7 @@ export const ImageMenuItems = (props: MessageMenuImage) => {
 			<Show when={props.onDownload}>
 				<MenuItem
 					icon={<GalleryDownloadIcon />}
-					label="Download image"
+					label={downloadMediaLabel(props.kind)}
 					onSelect={props.onDownload}
 				/>
 			</Show>
@@ -63,6 +72,10 @@ export type MessageMenuGif = {
 export type MessageMenuActions = DeveloperMenuActions & {
 	onCopySelection?: () => void;
 	onRetry?: () => void;
+	quickReactions?: string[];
+	renderEmoji?: RenderEmoji;
+	onReact?: (emoji: string) => void;
+	onAddReaction?: () => void;
 	link?: MessageMenuLink;
 	image?: MessageMenuImage;
 	onEdit?: () => void;
@@ -122,6 +135,47 @@ export const MessageMenuItems = (props: MessageMenuActions) => {
 
 	return (
 		<>
+			<Show when={props.onAddReaction}>
+				<Show when={props.quickReactions?.length && props.onReact}>
+					<KobalteDropdownMenu.Group
+						aria-label="Quick reactions"
+						class="flex justify-center gap-1 p-2"
+					>
+						<For each={props.quickReactions?.slice(0, 4)}>
+							{(emoji) => (
+								<KobalteDropdownMenu.Item
+									aria-label={`React with ${emoji}`}
+									onSelect={() => props.onReact?.(emoji)}
+									class="flex size-11 cursor-pointer items-center justify-center rounded-control-sm bg-secondary outline-none select-none data-highlighted:bg-secondary-highlight"
+								>
+									{props.renderEmoji ? (
+										props.renderEmoji(emoji)
+									) : (
+										<Emoji emoji={emoji} size={24} />
+									)}
+								</KobalteDropdownMenu.Item>
+							)}
+						</For>
+					</KobalteDropdownMenu.Group>
+				</Show>
+				<MenuItem
+					icon={<SmileCircleIcon />}
+					label="Add Reaction"
+					onSelect={props.onAddReaction}
+				/>
+				<Show
+					when={
+						props.onCopySelection ||
+						hasLink() ||
+						hasImageActions(props.image) ||
+						hasPrimary() ||
+						hasUtility() ||
+						hasDanger()
+					}
+				>
+					<MenuSeparator />
+				</Show>
+			</Show>
 			<Show when={props.onCopySelection}>
 				<MenuItem
 					icon={<CopyIcon />}
@@ -323,14 +377,38 @@ export const ImageContextMenu = (props: ImageContextMenuProps) => {
 };
 
 export const MessageContextMenu = (props: MessageContextMenuProps) => {
+	let openPickerOnClose = false;
+
 	return (
 		<ContextMenu
 			disabled={props.disabled}
 			clickThrough
-			onOpenChange={props.onOpenChange}
+			onOpenChange={(open) => {
+				if (open) openPickerOnClose = false;
+
+				props.onOpenChange?.(open);
+			}}
+			onCloseAutoFocus={(event) => {
+				if (!openPickerOnClose) return;
+
+				openPickerOnClose = false;
+				event.preventDefault();
+				props.onAddReaction?.();
+			}}
 			class={props.class}
 			aria-label="Message options"
-			menu={<MessageMenuItems {...props} />}
+			menu={
+				<MessageMenuItems
+					{...props}
+					onAddReaction={
+						props.onAddReaction
+							? () => {
+									openPickerOnClose = true;
+								}
+							: undefined
+					}
+				/>
+			}
 		>
 			{props.children}
 		</ContextMenu>

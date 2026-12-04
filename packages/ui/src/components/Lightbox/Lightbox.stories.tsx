@@ -1161,6 +1161,104 @@ export const ImageActionsOnLongPress: Story = {
 	},
 };
 
+const onDownloadVideo = fn();
+
+const VideoActionsViewer = () => {
+	const [open, setOpen] = createSignal(true);
+	const [items, setItems] = createSignal<MediaItem[]>();
+
+	onMount(async () => {
+		const clip = await sharedClip(3);
+
+		setItems([
+			{
+				src: clip?.src ?? "",
+				poster: clip?.poster,
+				kind: "video",
+				width: 640,
+				height: 360,
+				name: "clip.webm",
+			},
+		]);
+	});
+
+	return (
+		<Show when={items()}>
+			{(list) => (
+				<Lightbox
+					items={list()}
+					open={open()}
+					onOpenChange={setOpen}
+					onCopyImage={onCopyImage}
+					onDownloadImage={onDownloadImage}
+					onDownload={onDownloadVideo}
+				/>
+			)}
+		</Show>
+	);
+};
+
+export const VideoActionsOnLongPress: Story = {
+	name: "Video actions drawer on long press",
+	parameters: iphone,
+	render: () => <VideoActionsViewer />,
+	play: async () => {
+		onDownloadVideo.mockClear();
+		onCopyImage.mockClear();
+
+		const viewer = await dialog();
+
+		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+
+		const player = await waitFor(() => {
+			const element = viewer.querySelector<HTMLElement>(
+				'[data-lightbox-slide="0"] [data-video-player]',
+			);
+
+			expect(element).not.toBeNull();
+
+			return element as HTMLElement;
+		});
+
+		const video = player.querySelector("video") as HTMLVideoElement;
+		const box = player.getBoundingClientRect();
+		const x = box.left + box.width / 2;
+		const y = box.top + box.height / 3;
+		const hit = document.elementFromPoint(x, y) as Element;
+
+		await expect(player.contains(hit)).toBe(true);
+
+		touch("pointerdown", hit, x, y);
+		await wait(600);
+		touch("pointerup", hit, x, y);
+
+		const drawer = await findSettledDrawer("Video actions");
+
+		await expectNoLayoutIssues(drawer);
+
+		await expect(
+			within(drawer).queryByRole("button", { name: "Copy image" }),
+		).not.toBeInTheDocument();
+
+		const download = within(drawer).getByRole("button", {
+			name: "Download video",
+		});
+
+		await userEvent.click(download);
+		await expect(onDownloadVideo).toHaveBeenCalledWith(0);
+		await expect(onCopyImage).not.toHaveBeenCalled();
+		await expect(video.paused).toBe(true);
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("dialog", { name: "Video actions" }),
+			).not.toBeInTheDocument(),
+		);
+
+		await expect(viewer).toHaveAttribute("data-phase", "open");
+	},
+};
+
 export const NoImageActionsWhileDragging: Story = {
 	name: "No image actions during swipe or pinch",
 	parameters: iphone,

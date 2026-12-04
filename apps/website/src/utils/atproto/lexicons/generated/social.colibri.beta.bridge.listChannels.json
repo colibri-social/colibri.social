@@ -4,7 +4,7 @@
 	"defs": {
 		"main": {
 			"type": "query",
-			"description": "Lists a community's text channels that every member can read, for the bridge that holds the registration. Each channel's viewer state says whether the registration may read and post in it now.",
+			"description": "Lists the text and voice channels where a member with the default role can read messages. Only the bridge that holds the registration can call this query. Each channel's viewer state says whether the registration may read and post in it now.",
 			"parameters": {
 				"type": "params",
 				"required": [

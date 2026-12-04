@@ -21,6 +21,7 @@ export type AnchoredPickerProps = {
 	platform?: EmojiPickerPlatform;
 	anchor?: JSX.Element;
 	anchorElement?: HTMLElement;
+	anchorOffset?: { x: number; y: number };
 	placement?: PopoverPlacement;
 	label?: string;
 	returnFocusTo?: () => HTMLElement | undefined;
@@ -111,7 +112,14 @@ export const AnchoredPicker = (
 				gutter={8}
 				overflowPadding={overflowPadding()}
 				anchorRef={anchorElement}
-				getAnchorRect={live.rect}
+				getAnchorRect={(element) => {
+					const rect = live.rect(element);
+					const offset = props.anchorOffset;
+
+					return rect && offset
+						? new DOMRect(rect.x + offset.x, rect.y + offset.y, 0, 0)
+						: rect;
+				}}
 			>
 				<Show when={!props.anchorElement}>
 					<span ref={wrapper} class="inline-flex">
@@ -147,6 +155,7 @@ export const EmojiPickerPopover = (props: EmojiPickerPopoverProps) => {
 		"platform",
 		"anchor",
 		"anchorElement",
+		"anchorOffset",
 		"placement",
 		"label",
 		"returnFocusTo",
@@ -169,6 +178,7 @@ export const EmojiPickerPopover = (props: EmojiPickerPopoverProps) => {
 			platform={anchored.platform}
 			anchor={anchored.anchor}
 			anchorElement={anchored.anchorElement}
+			anchorOffset={anchored.anchorOffset}
 			placement={anchored.placement}
 			returnFocusTo={anchored.returnFocusTo}
 			label={anchored.label ?? "Emoji picker"}
