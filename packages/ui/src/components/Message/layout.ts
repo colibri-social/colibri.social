@@ -61,18 +61,36 @@ export const CHAT_LAYOUT: Record<ChatPlatform, ChatLayout> = {
 	}),
 };
 
+const introPadding = (platform: ChatPlatform) => {
+	const layout = CHAT_LAYOUT[platform];
+
+	return platform === "mobile"
+		? layout.composerPadding + layout.composerInset
+		: layout.rowPadding;
+};
+
 const chatTextStart = (platform: ChatPlatform) => {
 	const layout = CHAT_LAYOUT[platform];
 
 	return layout.rowPadding + layout.avatarSize + layout.avatarGap;
 };
 
+const safeStart = (value: number) => {
+	return `calc(${value}px + var(--safe-area-left, 0px))`;
+};
+
+const safeEnd = (value: number) => {
+	return `calc(${value}px + var(--safe-area-right, 0px))`;
+};
+
 export const chatLayoutVars = (platform: ChatPlatform): JSX.CSSProperties => {
 	const layout = CHAT_LAYOUT[platform];
 
 	return {
-		"--chat-row-padding": `${layout.rowPadding}px`,
-		"--chat-row-end-padding": `${layout.rowEndPadding}px`,
+		"--chat-row-padding": safeStart(layout.rowPadding),
+		"--chat-intro-padding": safeStart(introPadding(platform)),
+		"--chat-row-end-padding": safeEnd(layout.rowEndPadding),
+		"--chat-divider-end-padding": safeEnd(layout.rowPadding),
 		"--chat-avatar-gap": `${layout.avatarGap}px`,
 		"--chat-group-gap": `${layout.groupGap}px`,
 		"--chat-text-start": `${chatTextStart(platform)}px`,

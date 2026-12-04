@@ -464,7 +464,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 					heightTransition(element);
 				}}
 				class={cx(
-					"sheet-motion fixed inset-x-0 bottom-(--keyboard-lift,0px) z-50 flex max-h-[min(90dvh,calc(100dvh-var(--overlay-top,0px)-16px-var(--keyboard-lift,0px)))] flex-col pl-safe pr-safe",
+					"sheet-motion fixed inset-x-0 bottom-(--keyboard-lift,0px) z-50 flex max-h-[min(90dvh,calc(100dvh-var(--overlay-top,0px)-16px-var(--keyboard-lift,0px)))] flex-col",
 					"bg-popover text-foreground outline-none",
 					"after:absolute after:inset-x-0 after:top-full after:h-1/2 after:bg-inherit",
 					local.fill
@@ -496,7 +496,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 				<Show when={title.has()}>
 					<div
 						class={cx(
-							"flex shrink-0 items-center gap-2 px-4 pb-6",
+							"flex shrink-0 items-center gap-2 px-safe-offset-4 pb-6",
 							header.has() && "pt-6",
 						)}
 					>
@@ -513,7 +513,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 				<Show when={description.has()}>
 					<CorvuDrawer.Description
 						data-corvu-no-drag={noDrag()}
-						class="-mt-4 shrink-0 px-4 pb-6 text-sm leading-prose text-pretty text-muted-foreground"
+						class="-mt-4 shrink-0 px-safe-offset-4 pb-6 text-sm leading-prose text-pretty text-muted-foreground"
 					>
 						{description()}
 					</CorvuDrawer.Description>
@@ -536,14 +536,17 @@ export const DrawerContent = (props: DrawerContentProps) => {
 						<div
 							data-drawer-header=""
 							data-bleed={local.headerBleed || undefined}
-							class={cx("shrink-0", !local.headerBleed && "px-4 pt-6")}
+							class={cx(
+								"shrink-0",
+								!local.headerBleed && "px-safe-offset-4 pt-6",
+							)}
 						>
 							{header()}
 						</div>
 					</Show>
 					<div
 						class={cx(
-							"flex flex-col gap-6 px-4",
+							"flex flex-col gap-6 px-safe-offset-4",
 							header.has() && "pt-6",
 							local.fill && "min-h-0 flex-1",
 						)}
@@ -555,7 +558,7 @@ export const DrawerContent = (props: DrawerContentProps) => {
 					<div
 						data-drawer-footer=""
 						data-corvu-no-drag={noDrag()}
-						class="relative z-10 shrink-0 bg-popover px-4 pt-2 pb-safe-offset-4"
+						class="relative z-10 shrink-0 bg-popover px-safe-offset-4 pt-2 pb-safe-offset-4"
 					>
 						{footer()}
 					</div>

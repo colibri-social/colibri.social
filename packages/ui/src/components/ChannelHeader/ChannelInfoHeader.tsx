@@ -8,6 +8,7 @@ import {
 import { cx } from "../../utils/cx";
 import { createSlot } from "../../utils/slot";
 import { IconButton } from "../IconButton/IconButton";
+import { SideActionButton, SideActions } from "../IconButton/SideActionButton";
 
 export type ChannelInfoBarProps = {
 	onBack?: () => void;
@@ -38,7 +39,7 @@ export const ChannelInfoBar = (props: ChannelInfoBarProps) => {
 			class={cx(
 				"flex h-11 shrink-0 items-center justify-between gap-2 bg-popover px-3 py-1.5 text-foreground",
 				props.safeTop &&
-					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] pr-safe-offset-3 pl-safe-offset-3",
+					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] px-header-safe-offset-3",
 				props.class,
 			)}
 		>
@@ -52,7 +53,7 @@ export const ChannelInfoBar = (props: ChannelInfoBarProps) => {
 					class="[&_svg]:size-5"
 				/>
 			</Show>
-			<div class="flex shrink-0 items-center gap-2">
+			<div class="flex shrink-0 items-center gap-2 in-data-side-column:hidden">
 				<Show when={props.onMutedChange}>
 					<IconButton
 						variant="ghost"
@@ -76,6 +77,23 @@ export const ChannelInfoBar = (props: ChannelInfoBarProps) => {
 					/>
 				</Show>
 			</div>
+			<SideActions>
+				<Show when={props.onMutedChange}>
+					<SideActionButton
+						label={`${props.muted ? "Unmute" : "Mute"} ${props.muteSubject ?? "channel"}`}
+						pressed={!!props.muted}
+						icon={<AnimatedBellIcon muted={!!props.muted} />}
+						onClick={() => props.onMutedChange?.(!props.muted)}
+					/>
+				</Show>
+				<Show when={props.onOpenSettings}>
+					<SideActionButton
+						label={props.settingsLabel ?? "Channel settings"}
+						icon={<AnimatedSettingsIcon />}
+						onClick={() => props.onOpenSettings?.()}
+					/>
+				</Show>
+			</SideActions>
 		</div>
 	);
 };

@@ -236,9 +236,11 @@ export const Mobile: Story = {
 
 		await userEvent.unhover(members);
 
-		for (const button of header.querySelectorAll<HTMLElement>(
-			"[data-icon-host]",
-		)) {
+		const visibleHosts = Array.from(
+			header.querySelectorAll<HTMLElement>("[data-icon-host]"),
+		).filter((button) => button.checkVisibility());
+
+		for (const button of visibleHosts) {
 			const box = button.getBoundingClientRect();
 
 			await expect(box.width).toBeGreaterThanOrEqual(44);

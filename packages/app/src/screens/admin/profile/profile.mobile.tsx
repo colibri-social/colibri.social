@@ -18,7 +18,7 @@ export default spaceProfile.view({
 					}
 				>
 					<s.Images />
-					<div class="flex flex-1 flex-col gap-6 px-4 pt-4">
+					<div class="flex flex-1 flex-col gap-6 px-safe-offset-4 pt-4">
 						<s.Fields />
 						<s.Access />
 						<s.Bar />

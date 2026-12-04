@@ -4,6 +4,7 @@ import {
 	AnimatedSettingsIcon,
 	AnimatedUsersGroupTwoRoundedIcon,
 	DiscardChangesDialog,
+	SideActionsProvider,
 	TabBar,
 	TabBarItem,
 } from "@colibri-social/ui";
@@ -27,6 +28,7 @@ import { AppLinkHost } from "./AppLinkHost";
 import { claimBlockingDialog } from "./blocking-dialogs";
 import { CallPillHost } from "./CallPillHost";
 import { restoreLastViewed } from "./cold-start";
+import { installDisplayGeometry } from "./display-geometry";
 import { installFlingGuard } from "./fling-guard";
 import { HostReturnHost } from "./HostReturnHost";
 import { installKeyboardInset } from "./keyboard-inset";
@@ -36,6 +38,8 @@ import { LoadErrorState, NotFoundScreen } from "./load-error";
 import { NotificationHost } from "./NotificationHost";
 import { installOverlayBack } from "./overlay-back";
 import { AdminScreen, AppScreen } from "./registry";
+import { SideAction, SideActionsHost } from "./side-actions";
+import { installSplitDetail } from "./split-detail";
 import { createStack } from "./stack";
 import { canSwipeForward, swipeForward } from "./swipe-forward";
 import { installTapGuard } from "./tap-guard";
@@ -103,6 +107,7 @@ export const MobileShell = () => {
 	let shell: HTMLDivElement | undefined;
 
 	onCleanup(installKeyboardInset({ shell: () => shell }));
+	onCleanup(installDisplayGeometry());
 
 	const stack = createStack({
 		canForward: (top) =>
@@ -122,6 +127,45 @@ export const MobileShell = () => {
 	};
 
 	restoreLastViewed(data, stack);
+	installSplitDetail(data, stack);
+
+	const returnToBase = () => {
+		if (!stack.split() && stack.depth() > 0) stack.popTo(0);
+	};
+
+	const selectSideTab = (tab: string) => {
+		returnToBase();
+		selectTab(tab);
+	};
+
+	const TabItems = () => {
+		return (
+			<>
+				<TabBarItem
+					value="spaces"
+					label="Spaces"
+					icon={<AnimatedUsersGroupTwoRoundedIcon trigger="press" />}
+				/>
+				<TabBarItem
+					value="inbox"
+					label="Inbox"
+					icon={<AnimatedInboxIcon trigger="press" />}
+					badge={inboxUnread() > 0 ? "dot" : undefined}
+					badgeLabel={inboxUnread() > 0 ? `${inboxUnread()} unread` : undefined}
+				/>
+				<TabBarItem
+					value="profile"
+					label="Profile"
+					icon={<AnimatedProfileIcon trigger="press" />}
+				/>
+				<TabBarItem
+					value="settings"
+					label="Settings"
+					icon={<AnimatedSettingsIcon trigger="press" />}
+				/>
+			</>
+		);
+	};
 
 	const communitiesFailed = () => {
 		return data.communities.value() ? undefined : data.communities.error();
@@ -168,32 +212,9 @@ export const MobileShell = () => {
 				<TabBar
 					value={stack.root().tab}
 					onChange={selectTab}
-					class="in-data-keyboard-open:invisible"
+					class="in-data-keyboard-open:invisible in-data-side-column:hidden"
 				>
-					<TabBarItem
-						value="spaces"
-						label="Spaces"
-						icon={<AnimatedUsersGroupTwoRoundedIcon trigger="press" />}
-					/>
-					<TabBarItem
-						value="inbox"
-						label="Inbox"
-						icon={<AnimatedInboxIcon trigger="press" />}
-						badge={inboxUnread() > 0 ? "dot" : undefined}
-						badgeLabel={
-							inboxUnread() > 0 ? `${inboxUnread()} unread` : undefined
-						}
-					/>
-					<TabBarItem
-						value="profile"
-						label="Profile"
-						icon={<AnimatedProfileIcon trigger="press" />}
-					/>
-					<TabBarItem
-						value="settings"
-						label="Settings"
-						icon={<AnimatedSettingsIcon trigger="press" />}
-					/>
+					<TabItems />
 				</TabBar>
 			</>
 		);
@@ -314,7 +335,19 @@ export const MobileShell = () => {
 			class="h-[calc(100dvh-var(--shell-keyboard-inset,0px))] w-full bg-background font-sans text-foreground"
 		>
 			<ProfileSheetProvider>
-				<LayerStack stack={stack} base={base()} renderLayer={renderLayer} />
+				<SideActionsProvider value={SideAction}>
+					<LayerStack stack={stack} base={base()} renderLayer={renderLayer} />
+				</SideActionsProvider>
+				<SideActionsHost />
+				<TabBar
+					variant="side"
+					value={stack.root().tab}
+					onChange={selectSideTab}
+					onReselect={returnToBase}
+					class="hidden in-data-keyboard-open:invisible in-data-side-column:block"
+				>
+					<TabItems />
+				</TabBar>
 				<CallPillHost />
 				<NotificationHost stack={stack} />
 				<AppLinkHost stack={stack} />

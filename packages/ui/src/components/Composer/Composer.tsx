@@ -277,7 +277,7 @@ export const Composer = (props: ComposerProps) => {
 				props.safeBottom &&
 					(platform() === "desktop"
 						? "px-safe-offset-4 pb-safe-offset-4"
-						: "px-safe-offset-2 pb-safe-offset-2"),
+						: "px-safe-offset-2 pb-safe-offset-2 in-data-side-column:pr-[calc(var(--side-column-center,24px)-var(--composer-inset,9px)-16px)]"),
 				props.class,
 			)}
 		>

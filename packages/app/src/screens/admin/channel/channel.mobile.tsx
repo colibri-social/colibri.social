@@ -19,7 +19,7 @@ export default adminChannel.view({
 						</Show>
 					}
 				>
-					<div class="flex min-h-full flex-col gap-6 p-4 pb-safe-offset-6">
+					<div class="flex min-h-full flex-col gap-6 pt-4 px-safe-offset-4 pb-safe-offset-6">
 						<Show
 							when={m.creating}
 							fallback={

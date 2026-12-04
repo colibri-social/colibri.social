@@ -17,7 +17,7 @@ export default adminEmojiPack.view({
 						</div>
 					}
 				>
-					<div class="flex min-h-full flex-col gap-6 p-4 pb-safe-offset-6">
+					<div class="flex min-h-full flex-col gap-6 pt-4 px-safe-offset-4 pb-safe-offset-6">
 						<s.Name />
 						<div aria-hidden="true" class="h-px w-full bg-accent" />
 						<s.Search />

@@ -10,7 +10,7 @@ export const MigrationDivider = (props: MigrationDividerProps) => {
 		<div
 			data-migration-divider=""
 			class={cx(
-				"flex min-h-5 items-center gap-2 px-(--chat-row-padding,16px) select-none",
+				"flex min-h-5 items-center gap-2 pr-(--chat-divider-end-padding,16px) pl-(--chat-row-padding,16px) select-none",
 				props.class,
 			)}
 		>

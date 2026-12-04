@@ -9,6 +9,7 @@ import { cx } from "../../utils/cx";
 import { createRipple } from "../../utils/ripple";
 import { createSlot } from "../../utils/slot";
 import { IconButton, iconButtonTouchTarget } from "../IconButton/IconButton";
+import { SideActionButton, SideActions } from "../IconButton/SideActionButton";
 import { Modal, ModalContent, ModalTrigger } from "../Modal/Modal";
 import { SegmentedControl } from "../SegmentedControl/SegmentedControl";
 import { TableText } from "../Table/TableText";
@@ -88,7 +89,7 @@ const MobileChannelHeader = (props: ChannelHeaderProps) => {
 			class={cx(
 				"flex h-11 shrink-0 items-center gap-3 border-b border-border bg-background px-3 py-1.5 text-foreground",
 				props.safeTop &&
-					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] pr-safe-offset-3 pl-safe-offset-3",
+					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] px-header-safe-offset-3",
 				props.class,
 			)}
 		>
@@ -132,25 +133,41 @@ const MobileChannelHeader = (props: ChannelHeaderProps) => {
 				<div class="flex shrink-0 items-center gap-3">{actions()}</div>
 			</Show>
 			<Show when={props.onOpenThreads}>
-				<span class="relative inline-flex shrink-0">
-					<IconButton
-						variant="ghost"
-						size="md"
+				<span class="relative inline-flex shrink-0 in-data-side-column:hidden">
+					<ThreadsButton {...props} />
+				</span>
+				<SideActions>
+					<SideActionButton
 						label={props.threadsUnread ? "Threads, new activity" : "Threads"}
 						icon={<AnimatedThreadIcon />}
+						dot={props.threadsUnread}
 						onClick={() => props.onOpenThreads?.()}
-						class={iconButtonTouchTarget}
 					/>
-					<Show when={props.threadsUnread}>
-						<span
-							aria-hidden="true"
-							data-threads-unread=""
-							class="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-foreground ring-2 ring-background"
-						/>
-					</Show>
-				</span>
+				</SideActions>
 			</Show>
 		</div>
+	);
+};
+
+const ThreadsButton = (props: ChannelHeaderProps) => {
+	return (
+		<>
+			<IconButton
+				variant="ghost"
+				size="md"
+				label={props.threadsUnread ? "Threads, new activity" : "Threads"}
+				icon={<AnimatedThreadIcon />}
+				onClick={() => props.onOpenThreads?.()}
+				class={iconButtonTouchTarget}
+			/>
+			<Show when={props.threadsUnread}>
+				<span
+					aria-hidden="true"
+					data-threads-unread=""
+					class="pointer-events-none absolute top-1 right-1 size-2 rounded-full bg-foreground ring-2 ring-background"
+				/>
+			</Show>
+		</>
 	);
 };
 
@@ -188,7 +205,7 @@ const DesktopChannelHeader = (props: ChannelHeaderProps) => {
 			class={cx(
 				"flex h-12 shrink-0 items-center justify-between gap-4 border-b border-muted bg-card p-2 text-foreground",
 				props.safeTop &&
-					"h-[calc(48px+var(--safe-area-top,0px))] pt-safe-offset-2 pr-safe-offset-2 pl-safe-offset-2",
+					"h-[calc(48px+var(--safe-area-top,0px))] pt-safe-offset-2 px-header-safe-offset-2",
 				props.class,
 			)}
 		>

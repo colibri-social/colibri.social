@@ -18,6 +18,8 @@ import {
 	MarkAllReadIcon,
 	matchesFilter,
 	SegmentedControl,
+	SideActionButton,
+	SideActions,
 	toast,
 } from "@colibri-social/ui";
 import {
@@ -69,6 +71,13 @@ const FILTERS: { value: InboxFilter; label: string; markReadLabel: string }[] =
 			markReadLabel: "Mark replies as read",
 		},
 	];
+
+const markReadLabel = (filter: InboxFilter) => {
+	return (
+		FILTERS.find((entry) => entry.value === filter)?.markReadLabel ??
+		"Mark all as read"
+	);
+};
 
 const GroupExit = (props: { exiting: boolean; children: JSX.Element }) => {
 	let element: HTMLDivElement | undefined;
@@ -335,10 +344,17 @@ export const inbox = defineContract({
 					icon={<MarkAllReadIcon />}
 					data-inbox-mark-filter-read=""
 					onClick={() => m.markFilterRead()}
-					class="h-11 self-end pr-4 pl-3 [&_svg]:size-4"
+					class="h-11 self-end pr-4 pl-3 in-data-side-column:hidden [&_svg]:size-4"
 				>
-					{FILTERS.find((entry) => entry.value === m.filter())?.markReadLabel}
+					{markReadLabel(m.filter())}
 				</Button>
+				<SideActions>
+					<SideActionButton
+						label={markReadLabel(m.filter())}
+						icon={<MarkAllReadIcon />}
+						onClick={() => m.markFilterRead()}
+					/>
+				</SideActions>
 			</Show>
 		)),
 		Filters: slot((m) => (

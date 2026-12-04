@@ -33,7 +33,7 @@ export const ConversationStart = (props: ConversationStartProps) => {
 			data-conversation-start={props.kind}
 			aria-label={conversationStartText(props.kind, props.name)}
 			class={cx(
-				"flex flex-col items-start gap-2 px-(--chat-row-padding,16px) pt-6 pb-4",
+				"flex flex-col items-start gap-2 pr-(--chat-divider-end-padding,16px) pl-(--chat-intro-padding,16px) pt-6 pb-4",
 				props.class,
 			)}
 		>
@@ -73,7 +73,7 @@ export const ThreadStartDivider = (props: ThreadStartDividerProps) => {
 		<div
 			data-thread-start=""
 			class={cx(
-				"flex h-5 items-center gap-2 px-(--chat-row-padding,16px) select-none",
+				"flex h-5 items-center gap-2 pr-(--chat-divider-end-padding,16px) pl-(--chat-row-padding,16px) select-none",
 				props.class,
 			)}
 		>

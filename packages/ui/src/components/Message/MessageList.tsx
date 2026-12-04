@@ -1368,7 +1368,7 @@ export const MessageList = <T extends GroupableMessage>(
 				<Show when={row.entry().unreadStart}>
 					<NewMessagesDivider
 						label={props.unreadLabel}
-						class="mt-(--chat-group-gap) px-(--chat-row-padding)"
+						class="mt-(--chat-group-gap) pr-(--chat-divider-end-padding) pl-(--chat-row-padding)"
 					/>
 				</Show>
 				{props.children(row.entry)}

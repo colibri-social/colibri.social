@@ -6,11 +6,13 @@ import {
 import {
 	batch,
 	createContext,
+	createEffect,
 	createSignal,
 	onCleanup,
 	untrack,
 	useContext,
 } from "solid-js";
+import { foldCrease } from "./display-geometry";
 import { bindPan, type PanDirection } from "./gesture/pan";
 import { projectedTarget } from "./gesture/projection";
 import { bandedValue } from "./gesture/rubber-band";
@@ -69,6 +71,40 @@ const clamp01 = (value: number) => {
 
 const PARKED_CLEARANCE_PX = 1;
 
+const SPLIT_MIN_WIDTH = 720;
+
+const SPLIT_BASE_WIDTH = 360;
+
+const BASE_ORIGIN_MS = 1000;
+
+const SPLIT_VARS = {
+	base: {
+		"--safe-area-right": "0px",
+		"--header-corner-inset-right": "0px",
+	},
+	pane: {
+		"--safe-area-left": "0px",
+		"--header-corner-inset-left": "0px",
+	},
+};
+
+const setVars = (style: CSSStyleDeclaration, vars: Record<string, string>) => {
+	for (const [name, value] of Object.entries(vars)) {
+		style.setProperty(name, value);
+	}
+};
+
+const clearVars = (
+	style: CSSStyleDeclaration,
+	vars: Record<string, string>,
+) => {
+	for (const name of Object.keys(vars)) style.removeProperty(name);
+};
+
+const inBase = (node: EventTarget | null) => {
+	return node instanceof Element && !!node.closest('[data-pane-index="0"]');
+};
+
 const reducedMotion = () => {
 	return prefersReducedMotion() || !(motionScale() > 0);
 };
@@ -88,6 +124,17 @@ export const createStack = (options: StackOptions) => {
 	const [mounted, setMounted] = createSignal<Layer[]>(initial.layers);
 	const [activeDepth, setActiveDepth] = createSignal(initial.layers.length);
 	const [moving, setMoving] = createSignal(false);
+	const [split, setSplit] = createSignal(false);
+
+	const splitColumns = () => {
+		const crease = foldCrease();
+
+		if (!crease) {
+			return { baseWidth: SPLIT_BASE_WIDTH, paneLeft: SPLIT_BASE_WIDTH };
+		}
+
+		return { baseWidth: crease.start, paneLeft: crease.end };
+	};
 
 	let depth = initial.layers.length;
 	let target = depth;
@@ -102,6 +149,7 @@ export const createStack = (options: StackOptions) => {
 	let gesture: { start: number; min: number; max: number } | undefined;
 	let lastProjected: number | undefined;
 	let element: HTMLElement | undefined;
+	let basePressAt = Number.NEGATIVE_INFINITY;
 
 	const frames = new Map<number, Frame>();
 	const staleLayers = new WeakSet<Layer>();
@@ -187,6 +235,16 @@ export const createStack = (options: StackOptions) => {
 		},
 	});
 
+	const paneWidth = () => {
+		return split() ? Math.max(0, width - splitColumns().paneLeft) : width;
+	};
+
+	createEffect(() => {
+		splitColumns();
+
+		if (element) render();
+	});
+
 	const render = () => {
 		const list = mounted();
 		const base = frames.get(0);
@@ -209,11 +267,32 @@ export const createStack = (options: StackOptions) => {
 		covered: number,
 	) => {
 		const style = entry.frame.style;
+		const isSplit = split();
 
 		const sheet =
 			index > 0 && isSheetLayer(mounted()[index - 1]) && sheetAxis === "y";
 
-		const distance = sheet ? height : width;
+		const besideBase = isSplit && index > 0 && !sheet;
+		const distance = sheet ? height : paneWidth();
+
+		if (index === 0) {
+			style.width = isSplit ? `${splitColumns().baseWidth}px` : "";
+			style.contain = isSplit ? "layout" : "";
+
+			if (isSplit) setVars(style, SPLIT_VARS.base);
+			else clearVars(style, SPLIT_VARS.base);
+		} else {
+			style.left = besideBase ? `${splitColumns().paneLeft}px` : "";
+
+			if (besideBase) setVars(style, SPLIT_VARS.pane);
+			else clearVars(style, SPLIT_VARS.pane);
+
+			if (entry.scrim) {
+				entry.scrim.style.left = besideBase
+					? `${splitColumns().paneLeft}px`
+					: "";
+			}
+		}
 
 		const offset =
 			index === 0
@@ -235,7 +314,8 @@ export const createStack = (options: StackOptions) => {
 		const settled = !moving();
 		const underSheet = top > 0 && isSheetLayer(mounted()[top - 1]);
 		const peeking = underTop && (!settled || underSheet);
-		const buried = covered >= 1 && !peeking;
+		const coveredBase = isSplit && index === 0;
+		const buried = covered >= 1 && !peeking && !coveredBase;
 		const offscreen = entered <= 0 && (!parked || settled);
 		const hidden = buried || offscreen;
 
@@ -391,7 +471,12 @@ export const createStack = (options: StackOptions) => {
 			if (current.tab !== next.tab || current.space !== next.space) {
 				for (const layer of mounted()) staleLayers.add(layer);
 
-				if (!moving()) setMounted((list) => list.slice(0, target));
+				if (split() && target > 0) {
+					setMounted([]);
+					jump(0);
+				} else if (!moving()) {
+					setMounted((list) => list.slice(0, target));
+				}
 			}
 
 			setRootSignal(next);
@@ -400,7 +485,22 @@ export const createStack = (options: StackOptions) => {
 		});
 	};
 
+	const pushedFromBase = () => {
+		if (!split() || target === 0) return false;
+		if (inBase(document.activeElement)) return true;
+
+		return performance.now() - basePressAt < BASE_ORIGIN_MS;
+	};
+
 	const push = (layer: Layer) => {
+		if (pushedFromBase()) {
+			basePressAt = Number.NEGATIVE_INFINITY;
+			setMounted([layer]);
+			jump(1);
+
+			return;
+		}
+
 		const list = mounted();
 		const top = list[target - 1];
 
@@ -432,6 +532,11 @@ export const createStack = (options: StackOptions) => {
 		pushRequest = requestAnimationFrame(() => {
 			if (target === next && !gesture) animateTo(next, 0);
 		});
+	};
+
+	const showDetail = (layer: Layer) => {
+		setMounted([layer]);
+		jump(1);
 	};
 
 	const replaceTop = (layer: Layer) => {
@@ -472,8 +577,9 @@ export const createStack = (options: StackOptions) => {
 		return parked && sameLayer(parked, candidate) ? parked : candidate;
 	};
 
-	const allow = (direction: PanDirection) => {
+	const allow = (direction: PanDirection, origin: EventTarget | null) => {
 		if (held && depth !== Math.round(depth)) return true;
+		if (split() && inBase(origin)) return false;
 
 		const top = mounted()[target - 1];
 
@@ -520,7 +626,7 @@ export const createStack = (options: StackOptions) => {
 	const moveGesture = (dx: number) => {
 		if (!gesture) return;
 
-		const raw = gesture.start - dx / width;
+		const raw = gesture.start - dx / paneWidth();
 
 		depth = bandedValue(raw, gesture.min, gesture.max, 0.25);
 
@@ -539,7 +645,7 @@ export const createStack = (options: StackOptions) => {
 	const endGesture = (_dx: number, velocityX: number) => {
 		if (!gesture) return;
 
-		const depthVelocity = -velocityX / width;
+		const depthVelocity = -velocityX / paneWidth();
 
 		const next = projectedTarget({
 			position: depth,
@@ -609,6 +715,7 @@ export const createStack = (options: StackOptions) => {
 
 			width = size.width || width;
 			height = size.height || height;
+			setSplit(width >= SPLIT_MIN_WIDTH);
 		};
 
 		measure();
@@ -633,7 +740,12 @@ export const createStack = (options: StackOptions) => {
 			event.stopPropagation();
 		};
 
+		const notePress = (event: PointerEvent) => {
+			if (inBase(event.target)) basePressAt = performance.now();
+		};
+
 		node.addEventListener("click", swallowInactive, true);
+		node.addEventListener("pointerdown", notePress, true);
 
 		const unbind = bindPan(node, {
 			enabled: () => true,
@@ -660,6 +772,7 @@ export const createStack = (options: StackOptions) => {
 		onCleanup(() => {
 			observer.disconnect();
 			node.removeEventListener("click", swallowInactive, true);
+			node.removeEventListener("pointerdown", notePress, true);
 			unbind();
 			stopLoop();
 			cancelAnimationFrame(pushRequest);
@@ -686,6 +799,9 @@ export const createStack = (options: StackOptions) => {
 		mounted,
 		activeDepth,
 		moving,
+		split,
+		splitColumns,
+		showDetail,
 		push,
 		replaceTop,
 		pop,
