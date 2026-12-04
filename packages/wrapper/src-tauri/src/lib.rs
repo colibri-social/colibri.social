@@ -260,7 +260,8 @@ pub fn run() {
         builder = builder
             .plugin(tauri_plugin_ios_webview_insets::init())
             .plugin(tauri_plugin_keyboard_inset::init())
-            .plugin(tauri_plugin_keyboard_inset::init_save_file());
+            .plugin(tauri_plugin_keyboard_inset::init_save_file())
+            .plugin(tauri_plugin_keyboard_inset::init_call_kit());
     }
 
     // The single-instance plugin must be the first one registered. With the

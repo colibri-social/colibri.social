@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 type SoundsModule = typeof import("./voice-sounds");
+type WebModule = typeof import("./voice-sounds-web");
 
 class FakeAudioContext {
 	static instances: FakeAudioContext[] = [];
@@ -26,6 +27,23 @@ class FakeAudioContext {
 				this.events.push(`sink:${id}`);
 			});
 		}
+	}
+
+	listeners = new Set<() => void>();
+	closed = false;
+
+	addEventListener(_type: string, listener: () => void) {
+		this.listeners.add(listener);
+	}
+
+	enterState(state: AudioContextState | "interrupted") {
+		this.state = state as AudioContextState;
+
+		for (const listener of this.listeners) listener();
+	}
+
+	async close() {
+		this.closed = true;
 	}
 
 	async resume() {}
@@ -55,6 +73,7 @@ class FakeAudioContext {
 }
 
 let sounds: SoundsModule;
+let web: WebModule;
 
 const context = () => {
 	const created = FakeAudioContext.instances[0];
@@ -77,6 +96,7 @@ beforeEach(async () => {
 
 	vi.resetModules();
 	sounds = await import("./voice-sounds");
+	web = await import("./voice-sounds-web");
 });
 
 afterEach(() => {
@@ -164,4 +184,69 @@ it("plays a preview at the given volume even when its group is muted", async () 
 
 	sounds.createSoundPlayer({ ping: "/ping.wav" })("ping", 25);
 	await vi.waitFor(() => expect(context().gains).toEqual([0.25]));
+});
+
+it("drops a sound when the audio context stays stuck instead of playing it late", async () => {
+	const play = sounds.createVoiceSoundPlayer();
+
+	play("join");
+	await vi.waitFor(() => expect(context().events).toContain("start:"));
+
+	let release = () => {};
+
+	context().state = "suspended";
+
+	context().resume = () =>
+		new Promise<void>((resolve) => {
+			release = () => {
+				context().state = "running";
+				resolve();
+			};
+		});
+
+	play("mute");
+	play("unmute");
+
+	await new Promise((resolve) =>
+		setTimeout(resolve, web.RESUME_WINDOW_MS + 50),
+	);
+
+	release();
+	await new Promise((resolve) => setTimeout(resolve, 20));
+
+	expect(context().events.filter((event) => event.startsWith("start"))).toEqual(
+		["start:"],
+	);
+
+	play("mute");
+
+	await vi.waitFor(() =>
+		expect(
+			context().events.filter((event) => event.startsWith("start")),
+		).toEqual(["start:", "start:"]),
+	);
+});
+
+it("replaces an interrupted audio context on the next sound", async () => {
+	const play = sounds.createVoiceSoundPlayer();
+
+	play("join");
+	await vi.waitFor(() => expect(context().events).toContain("start:"));
+
+	const first = context();
+
+	first.enterState("interrupted");
+
+	expect(first.closed).toBe(true);
+
+	play("mute");
+
+	await vi.waitFor(() => {
+		expect(FakeAudioContext.instances).toHaveLength(2);
+		expect(FakeAudioContext.instances[1]?.events).toContain("start:");
+	});
+
+	expect(first.events.filter((event) => event.startsWith("start"))).toEqual([
+		"start:",
+	]);
 });

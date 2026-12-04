@@ -15,6 +15,9 @@ tauri::ios_plugin_binding!(init_plugin_keyboard_inset);
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_save_file);
 
+#[cfg(target_os = "ios")]
+tauri::ios_plugin_binding!(init_plugin_call_kit);
+
 #[derive(Debug, serde::Serialize)]
 pub struct SaveRequest {
   pub path: String,
@@ -56,6 +59,16 @@ pub fn init_save_file<R: Runtime>() -> TauriPlugin<R> {
         let handle = _api.register_ios_plugin(init_plugin_save_file)?;
         _app.manage(SaveFile(handle));
       }
+      Ok(())
+    })
+    .build()
+}
+
+pub fn init_call_kit<R: Runtime>() -> TauriPlugin<R> {
+  Builder::new("call-kit")
+    .setup(|_app, api| {
+      #[cfg(target_os = "ios")]
+      api.register_ios_plugin(init_plugin_call_kit)?;
       Ok(())
     })
     .build()

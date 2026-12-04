@@ -69,7 +69,7 @@ targets:
           - CFBundleURLSchemes: [social.colibri, social.colibri.spaces]
             CFBundleURLName: social.colibri
         NSUserActivityTypes: [INSendMessageIntent]
-        UIBackgroundModes: [remote-notification]
+        UIBackgroundModes: [audio, voip, remote-notification]
     entitlements:
       path: colibri-social_iOS/colibri-social_iOS.entitlements
       properties:

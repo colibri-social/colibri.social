@@ -14,6 +14,7 @@ import { uiPresence } from "./adapters/presence";
 import type { VoiceNoticeKey } from "./error-copy";
 import { createSimulatedConnection } from "./mock/voice-connection";
 import { profileBannerFill } from "./profile-theme";
+import { currentReleasePlatform } from "./release-notes";
 import type { ScreenShareQuality } from "./screen-share";
 import type { DataStore } from "./store";
 import type { Did, SpaceRef } from "./types";
@@ -104,10 +105,17 @@ export type VoiceNotifier = (key: VoiceNoticeKey, retry?: () => void) => void;
 
 export type VoiceMoveNotifier = (move: VoiceMoveNotice | null) => void;
 
+const SYSTEM_TONE_SOUNDS = new Set<VoiceSound>(["mute", "unmute"]);
+
+const callKitPlaysMuteTone = () => {
+	return currentReleasePlatform() === "ios";
+};
+
 export const createVoice = (
 	player: VoiceSoundPlayer = createVoiceSoundPlayer(),
 	monitor: () => VoiceConnectionMonitor = createSimulatedConnection,
 	notifier: VoiceNotifier = () => {},
+	systemMuteTone: () => boolean = callKitPlaysMuteTone,
 ) => {
 	return createRoot(() => {
 		let playSound = player;
@@ -123,6 +131,10 @@ export const createVoice = (
 		const [focusedKey, setFocusedKey] = createSignal<string | null>(null);
 
 		const play = (sound: VoiceSound) => {
+			if (current() && systemMuteTone() && SYSTEM_TONE_SOUNDS.has(sound)) {
+				return;
+			}
+
 			return playSound(sound);
 		};
 
