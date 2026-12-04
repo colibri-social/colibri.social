@@ -1,10 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const invoke = vi.fn();
-const toast = { success: vi.fn(), error: vi.fn() };
 
-vi.mock("@tauri-apps/api/core", () => ({ invoke }));
-vi.mock("@colibri-social/ui", () => ({ toast }));
+const toast = {
+	success: vi.fn(),
+	error: vi.fn(),
+	loading: vi.fn(() => "toast-1"),
+	dismiss: vi.fn(),
+};
+
+class Channel<T> {
+	onmessage: (message: T) => void = () => {
+		return undefined;
+	};
+}
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke, Channel }));
+
+vi.mock("@colibri-social/ui", () => ({
+	toast,
+	formatBytes: (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`,
+}));
 
 vi.mock("../../../shell/desktop/window-chrome", () => ({
 	isNativeShell: () => true,
@@ -17,6 +33,8 @@ describe("downloadMedia in the native shell", () => {
 		invoke.mockReset();
 		toast.success.mockReset();
 		toast.error.mockReset();
+		toast.loading.mockClear();
+		toast.dismiss.mockReset();
 		vi.stubGlobal("location", { href: "https://colibri.social/app/" });
 	});
 
@@ -33,9 +51,63 @@ describe("downloadMedia in the native shell", () => {
 			url: "https://cdn.example.com/blob?id=1",
 			name: "photo.png",
 			type: "image/png",
+			onProgress: expect.any(Channel),
 		});
 
-		expect(toast.success).toHaveBeenCalledWith("Saved photo.png");
+		expect(toast.loading).toHaveBeenCalledWith("Downloading photo.png", {
+			announce: "Downloading photo.png",
+		});
+
+		expect(toast.success).toHaveBeenCalledWith("Saved photo.png", {
+			id: "toast-1",
+			action: undefined,
+		});
+	});
+
+	it("shows the download progress in the loading toast", async () => {
+		invoke.mockImplementation(async (_command, args) => {
+			args.onProgress.onmessage({ received: 45_000_000, total: 180_000_000 });
+			args.onProgress.onmessage({ received: 45_100_000, total: 180_000_000 });
+			args.onProgress.onmessage({ received: 30_000_000, total: null });
+
+			return { name: "clip.mp4", type: "video/mp4" };
+		});
+
+		await downloadMedia({ src: "https://cdn.example.com/clip.mp4" });
+
+		expect(toast.loading.mock.calls.slice(1)).toEqual([
+			[
+				"Downloading clip.mp4",
+				{
+					id: "toast-1",
+					description: "25% of 180 MB",
+					announce: "Downloading clip.mp4",
+				},
+			],
+			[
+				"Downloading clip.mp4",
+				{
+					id: "toast-1",
+					description: "30 MB so far",
+					announce: "Downloading clip.mp4",
+				},
+			],
+		]);
+	});
+
+	it("ignores progress that arrives after the save finished", async () => {
+		let late: ((message: object) => void) | undefined;
+
+		invoke.mockImplementation(async (_command, args) => {
+			late = args.onProgress.onmessage;
+
+			return { name: "clip.mp4", type: "video/mp4" };
+		});
+
+		await downloadMedia({ src: "https://cdn.example.com/clip.mp4" });
+		late?.({ received: 1, total: 2 });
+
+		expect(toast.loading).toHaveBeenCalledTimes(1);
 	});
 
 	it("offers to open the folder of a file saved on desktop", async () => {
@@ -92,6 +164,7 @@ describe("downloadMedia in the native shell", () => {
 			url: "https://colibri.social/media/clip.mp4",
 			name: "clip.mp4",
 			type: undefined,
+			onProgress: expect.any(Channel),
 		});
 	});
 
@@ -104,10 +177,13 @@ describe("downloadMedia in the native shell", () => {
 
 		await downloadMedia({ src: "https://cdn.example.com/clip.mp4" });
 
-		expect(toast.success).toHaveBeenCalledWith("Saved clip.mp4 to Photos");
+		expect(toast.success).toHaveBeenCalledWith("Saved clip.mp4 to Photos", {
+			id: "toast-1",
+			action: undefined,
+		});
 	});
 
-	it("stays quiet when the save dialog is closed", async () => {
+	it("removes the loading toast when the save dialog is closed", async () => {
 		invoke.mockResolvedValue(null);
 
 		await downloadMedia({ src: "https://cdn.example.com/a.png" });
@@ -118,6 +194,8 @@ describe("downloadMedia in the native shell", () => {
 
 		expect(toast.success).not.toHaveBeenCalled();
 		expect(toast.error).not.toHaveBeenCalled();
+		expect(toast.dismiss).toHaveBeenCalledTimes(2);
+		expect(toast.dismiss).toHaveBeenCalledWith("toast-1");
 	});
 
 	it("points to Settings when photo access is off", async () => {
@@ -134,6 +212,7 @@ describe("downloadMedia in the native shell", () => {
 		expect(toast.error).toHaveBeenCalledWith(
 			"Colibri can't save the image to your photos",
 			{
+				id: "toast-1",
 				description:
 					"Turn on photo access for Colibri in the Settings app, then try again.",
 			},
@@ -147,6 +226,7 @@ describe("downloadMedia in the native shell", () => {
 
 		expect(toast.error).toHaveBeenCalledWith(
 			"Saving files doesn't work on this device yet",
+			{ id: "toast-1" },
 		);
 	});
 
@@ -159,6 +239,7 @@ describe("downloadMedia in the native shell", () => {
 		});
 
 		expect(toast.error).toHaveBeenCalledWith("Couldn't save the audio file", {
+			id: "toast-1",
 			description: "Give it another try.",
 		});
 	});

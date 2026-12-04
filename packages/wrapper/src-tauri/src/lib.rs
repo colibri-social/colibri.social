@@ -297,7 +297,7 @@ pub fn run() {
             .plugin(tauri_plugin_dialog::init())
             .manage(titlebar::Titlebar::default())
             .manage(screen_capture::CaptureState::default())
-            .manage(save_file::SavedFiles::default());
+            .manage(save_file::persist::SavedFiles::default());
 
         #[cfg(feature = "updater")]
         {
@@ -344,7 +344,7 @@ pub fn run() {
             #[cfg(desktop)]
             save_file::open_media_url,
             #[cfg(desktop)]
-            save_file::reveal_saved_file,
+            save_file::persist::reveal_saved_file,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             apns::apns_register,
             #[cfg(any(target_os = "macos", target_os = "ios"))]

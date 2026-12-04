@@ -22,16 +22,12 @@ export type ToastOptions = {
 	description?: string;
 	action?: ToastAction;
 	duration?: number;
+	announce?: string;
 	onDismiss?: (id: ToastId) => void;
 	onAutoClose?: (id: ToastId) => void;
 };
 
-export type CustomToastOptions = Omit<
-	ToastOptions,
-	"description" | "action"
-> & {
-	announce?: string;
-};
+export type CustomToastOptions = Omit<ToastOptions, "description" | "action">;
 
 export type ToastRecord = {
 	id: ToastId;

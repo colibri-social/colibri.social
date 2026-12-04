@@ -6,6 +6,7 @@ export * from "./components/Attachments/HiddenMessage";
 export * from "./components/Attachments/LinkEmbed";
 export * from "./components/Attachments/MediaGrid";
 export * from "./components/Attachments/SocialPostEmbed";
+export { formatBytes } from "./components/Attachments/shared";
 export * from "./components/Attachments/TextAttachment";
 export * from "./components/Attachments/TextAttachmentViewer";
 export * from "./components/Avatar/Avatar";
