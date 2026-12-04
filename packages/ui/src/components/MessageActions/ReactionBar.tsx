@@ -2,6 +2,7 @@ import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import {
 	createEffect,
 	createMemo,
+	createSignal,
 	For,
 	type JSX,
 	on,
@@ -30,6 +31,10 @@ const defaultRenderEmoji: RenderEmoji = (emoji) => {
 	return <Emoji emoji={emoji} size={16} />;
 };
 
+const defaultRenderTooltipEmoji: RenderEmoji = (emoji) => {
+	return <Emoji emoji={emoji} size={40} />;
+};
+
 const EMOJI_POP: Keyframe[] = [
 	{ transform: "scale(1)" },
 	{ transform: "scale(1.3)", offset: 0.35 },
@@ -44,26 +49,52 @@ const listNames = (names: string[]) => {
 	return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
 };
 
-const reactedBy = (reactors: string[], count: number, label?: string) => {
-	const shown = reactors.slice(0, 3);
-	const others = count - shown.length;
+type ReactedByProps = {
+	reactors: string[];
+	count: number;
+	label?: string;
+	onShowOthers?: () => void;
+};
 
-	const who =
-		shown.length === 0
-			? `${count} ${count === 1 ? "person" : "people"}`
-			: listNames(
-					others > 0
-						? [...shown, `${others} ${others === 1 ? "other" : "others"}`]
-						: shown,
-				);
+const ReactedBy = (props: ReactedByProps) => {
+	const shown = () => props.reactors.slice(0, 3);
+	const others = () => props.count - shown().length;
 
-	return label ? `${who} reacted with :${label}:` : `${who} reacted`;
+	const othersText = () => {
+		if (shown().length === 0) {
+			return `${props.count} ${props.count === 1 ? "person" : "people"}`;
+		}
+
+		return `${others()} ${others() === 1 ? "other" : "others"}`;
+	};
+
+	const suffix = () => {
+		return props.label ? ` reacted with :${props.label}:` : " reacted";
+	};
+
+	return (
+		<Show when={others() > 0} fallback={`${listNames(shown())}${suffix()}`}>
+			{listNames([...shown(), ""])}
+			<Show when={props.onShowOthers} fallback={othersText()}>
+				<button
+					type="button"
+					data-reaction-others=""
+					onClick={() => props.onShowOthers?.()}
+					class="cursor-pointer rounded-control-xs font-semibold text-primary-highlight underline decoration-primary-highlight/40 underline-offset-2 outline-none hover:decoration-primary-highlight focus-ring"
+				>
+					{othersText()}
+				</button>
+			</Show>
+			{suffix()}
+		</Show>
+	);
 };
 
 export type ReactionChipProps = Reaction & {
 	onToggle?: (emoji: string, mine: boolean) => void;
 	onShowReactors?: (emoji: string) => void;
 	renderEmoji?: RenderEmoji;
+	renderTooltipEmoji?: RenderEmoji;
 	disabled?: boolean;
 	class?: string;
 };
@@ -72,6 +103,7 @@ export const ReactionChip = (props: ReactionChipProps) => {
 	const ripple = createRipple();
 	let emojiElement: HTMLSpanElement | undefined;
 	let countElement: HTMLSpanElement | undefined;
+	const [tooltipOpen, setTooltipOpen] = createSignal(false);
 	const mine = createMemo(() => !!props.mine);
 	const count = createMemo(() => props.count);
 
@@ -118,7 +150,11 @@ export const ReactionChip = (props: ReactionChipProps) => {
 	};
 
 	return (
-		<Tooltip disabled={props.disabled}>
+		<Tooltip
+			disabled={props.disabled}
+			open={tooltipOpen()}
+			onOpenChange={setTooltipOpen}
+		>
 			<TooltipTrigger
 				as="button"
 				ref={attach}
@@ -154,8 +190,29 @@ export const ReactionChip = (props: ReactionChipProps) => {
 					</span>
 				</span>
 			</TooltipTrigger>
-			<TooltipContent>
-				{reactedBy(props.reactors ?? [], props.count, props.label)}
+			<TooltipContent class="flex max-w-80 items-center gap-3 px-3 py-2 text-sm">
+				<span
+					aria-hidden="true"
+					data-reaction-tooltip-emoji=""
+					class="flex size-10 shrink-0 items-center justify-center [&>img]:size-10"
+				>
+					{(props.renderTooltipEmoji ?? defaultRenderTooltipEmoji)(props.emoji)}
+				</span>
+				<span>
+					<ReactedBy
+						reactors={props.reactors ?? []}
+						count={props.count}
+						label={props.label}
+						onShowOthers={
+							props.onShowReactors
+								? () => {
+										setTooltipOpen(false);
+										props.onShowReactors?.(props.emoji);
+									}
+								: undefined
+						}
+					/>
+				</span>
 			</TooltipContent>
 		</Tooltip>
 	);
@@ -203,6 +260,7 @@ export type ReactionBarProps = {
 	onAdd?: (event: MouseEvent) => void;
 	onShowReactors?: (emoji: string) => void;
 	renderEmoji?: RenderEmoji;
+	renderTooltipEmoji?: RenderEmoji;
 	addLabel?: string;
 	disabled?: boolean;
 	class?: string;
@@ -232,6 +290,7 @@ export const ReactionBar = (props: ReactionBarProps) => {
 							onToggle={rest.onToggle}
 							onShowReactors={rest.onShowReactors}
 							renderEmoji={rest.renderEmoji}
+							renderTooltipEmoji={rest.renderTooltipEmoji}
 							disabled={rest.disabled}
 						/>
 					);
