@@ -191,6 +191,7 @@ const ClipPlayer = (props: {
 	broken?: boolean;
 	label?: string;
 	mimeType?: string;
+	tile?: boolean;
 }) => {
 	const clip = createStoryClip(3);
 
@@ -209,10 +210,14 @@ const ClipPlayer = (props: {
 					muted={props.muted}
 					controlsHideDelay={props.hideDelay}
 					label={props.label ?? "A purple dot sliding back and forth"}
+					fit={props.tile ? "cover" : undefined}
+					style={props.tile ? { "aspect-ratio": "auto" } : undefined}
 					class={
-						props.desktop
-							? "w-full max-w-[416px] rounded-control-lg"
-							: "w-full rounded-control-lg"
+						props.tile
+							? "absolute inset-0 size-full"
+							: props.desktop
+								? "w-full max-w-[416px] rounded-control-lg"
+								: "w-full rounded-control-lg"
 					}
 				/>
 			)}
@@ -449,6 +454,77 @@ export const NarrowPlayer: Story = {
 
 		mute.blur();
 		await waitFor(() => expect(width()).toBe(0));
+	},
+};
+
+export const GalleryTile: Story = {
+	render: () => (
+		<Screen desktop>
+			<Section title="A 150px gallery tile keeps only the clock and fullscreen">
+				<div class="relative h-[200px] w-[150px] overflow-hidden rounded-control-lg">
+					<ClipPlayer desktop muted hideDelay={200} tile />
+				</div>
+			</Section>
+		</Screen>
+	),
+	play: async ({ canvasElement }) => {
+		const { root } = await playerIn(canvasElement);
+
+		const play = root.querySelector(
+			'button[aria-label="Play"], button[aria-label="Pause"]',
+		) as HTMLElement;
+
+		const volume = root.querySelector("[data-video-volume]")
+			?.parentElement as HTMLElement;
+
+		await expect(root.getBoundingClientRect().width).toBe(150);
+		await expect(getComputedStyle(play).display).toBe("none");
+		await expect(getComputedStyle(volume).display).toBe("none");
+		await expectControlsInside(root);
+
+		const surface = root.querySelector("[data-video-surface]") as HTMLElement;
+		const video = root.querySelector("video") as HTMLVideoElement;
+
+		const tap = (pointerType: string) => {
+			surface.dispatchEvent(
+				new PointerEvent("click", { bubbles: true, pointerType }),
+			);
+		};
+
+		const box = root.getBoundingClientRect();
+
+		const controlsBox = (
+			root.querySelector("[data-video-controls]") as HTMLElement
+		).getBoundingClientRect();
+
+		const centre = document.elementFromPoint(
+			box.left + box.width / 2,
+			box.top + box.height / 2,
+		) as HTMLElement;
+
+		const gradient = document.elementFromPoint(
+			box.left + box.width / 2,
+			controlsBox.top + 4,
+		) as HTMLElement;
+
+		await expect(centre.closest("[data-video-surface]")).not.toBeNull();
+		await expect(gradient.closest("[data-video-surface]")).not.toBeNull();
+
+		if (video.paused) await userEvent.click(centre);
+
+		await waitFor(() => expect(video.paused).toBe(false));
+
+		await waitFor(
+			() => expect(root).toHaveAttribute("data-controls", "hidden"),
+			{ timeout: 2000 },
+		);
+
+		tap("touch");
+		await waitFor(() => expect(video.paused).toBe(true));
+		tap("touch");
+		await waitFor(() => expect(video.paused).toBe(false));
+		tap("mouse");
+		await waitFor(() => expect(video.paused).toBe(true));
 	},
 };
 

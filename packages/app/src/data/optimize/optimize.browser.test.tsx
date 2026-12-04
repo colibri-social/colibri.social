@@ -1,0 +1,226 @@
+import {
+	ALL_FORMATS,
+	BlobSource,
+	BufferTarget,
+	CanvasSource,
+	Input,
+	Output,
+	Quality,
+	type VideoCodec,
+	WebMOutputFormat,
+} from "mediabunny";
+import { describe, expect, it } from "vitest";
+import { optimizeImage } from "./image";
+import { optimizeMedia } from "./index";
+import { MAX_IMAGE_EDGE, MAX_VIDEO_EDGE } from "./rules";
+import { optimizeVideo } from "./video";
+
+const noisyCanvas = (width: number, height: number) => {
+	const canvas = new OffscreenCanvas(width, height);
+	const context = canvas.getContext("2d");
+
+	if (!context) throw new Error("no canvas");
+
+	for (let step = 0; step < 400; step++) {
+		context.fillStyle = `hsl(${(step * 37) % 360} 70% 50%)`;
+
+		context.fillRect(
+			(step * 97) % width,
+			(step * 61) % height,
+			width / 10,
+			height / 10,
+		);
+	}
+
+	return { canvas, context };
+};
+
+const pngFile = async (width: number, height: number) => {
+	const { canvas } = noisyCanvas(width, height);
+	const blob = await canvas.convertToBlob({ type: "image/png" });
+
+	return new File([blob], "photo.png", { type: "image/png" });
+};
+
+const sizeOf = async (file: File) => {
+	const bitmap = await createImageBitmap(file);
+	const size = { width: bitmap.width, height: bitmap.height };
+
+	bitmap.close();
+
+	return size;
+};
+
+const videoFile = async (
+	codec: VideoCodec,
+	width: number,
+	height: number,
+	quality: Quality,
+) => {
+	const { canvas, context } = noisyCanvas(width, height);
+
+	const output = new Output({
+		format: new WebMOutputFormat(),
+		target: new BufferTarget(),
+	});
+
+	const source = new CanvasSource(canvas, { codec, quality });
+
+	output.addVideoTrack(source, { frameRate: 30 });
+	output.setMetadataTags({ title: "Holiday at home", comment: "52.5,13.4" });
+	await output.start();
+
+	for (let frame = 0; frame < 15; frame++) {
+		context.fillStyle = `hsl(${frame * 24} 80% 50%)`;
+		context.fillRect(frame * 10, frame * 10, width / 4, height / 4);
+		await source.add(frame / 30, 1 / 30);
+	}
+
+	await output.finalize();
+
+	const buffer = output.target.buffer;
+
+	if (!buffer) throw new Error("no video");
+
+	return new File([buffer], "clip.webm", { type: "video/webm" });
+};
+
+const describeVideo = async (file: File) => {
+	const input = new Input({
+		source: new BlobSource(file),
+		formats: ALL_FORMATS,
+	});
+
+	try {
+		const track = await input.getPrimaryVideoTrack();
+
+		return {
+			codec: await track?.getCodec(),
+			width: (await track?.getDisplayWidth()) ?? 0,
+			height: (await track?.getDisplayHeight()) ?? 0,
+			tags: await input.getMetadataTags(),
+		};
+	} finally {
+		input.dispose();
+	}
+};
+
+describe("image optimization", () => {
+	it("re-encodes a large PNG as WebP within the edge bound", async () => {
+		const original = await pngFile(4000, 3000);
+		const optimized = await optimizeImage(original);
+
+		expect(optimized.type).toBe("image/webp");
+		expect(optimized.name).toBe("photo.webp");
+		expect(optimized.size).toBeLessThan(original.size);
+
+		expect(await sizeOf(optimized)).toEqual({
+			width: MAX_IMAGE_EDGE,
+			height: 1920,
+		});
+	});
+
+	it("runs in the worker through optimizeMedia", async () => {
+		const optimized = await optimizeMedia(await pngFile(1200, 900));
+
+		expect(optimized.type).toBe("image/webp");
+		expect(await sizeOf(optimized)).toEqual({ width: 1200, height: 900 });
+	});
+});
+
+describe("video optimization", () => {
+	it("transcodes a large VP8 video to VP9 without its tags", async () => {
+		const original = await videoFile(
+			"vp8",
+			2560,
+			1440,
+			new Quality("very-high"),
+		);
+
+		const progress: number[] = [];
+
+		const optimized = await optimizeVideo(
+			original,
+			new AbortController().signal,
+			(fraction) => progress.push(fraction),
+		);
+
+		const result = await describeVideo(optimized);
+
+		expect(optimized.type).toBe("video/webm");
+		expect(result.codec).toBe("vp9");
+		expect(Math.max(result.width, result.height)).toBe(MAX_VIDEO_EDGE);
+		expect(result.tags.title).toBeUndefined();
+		expect(result.tags.comment).toBeUndefined();
+		expect(progress.length).toBeGreaterThan(0);
+	});
+
+	it("waits between frames while the app reports interaction", async () => {
+		const original = await videoFile(
+			"vp8",
+			1280,
+			720,
+			new Quality("very-high"),
+		);
+
+		let held = true;
+		let waits = 0;
+		let finished = false;
+
+		const pace = async () => {
+			while (held) {
+				waits += 1;
+				await new Promise((resolve) => setTimeout(resolve, 20));
+			}
+		};
+
+		const run = optimizeVideo(
+			original,
+			new AbortController().signal,
+			() => undefined,
+			pace,
+		).then((optimized) => {
+			finished = true;
+
+			return optimized;
+		});
+
+		await new Promise((resolve) => setTimeout(resolve, 300));
+
+		expect(finished).toBe(false);
+		expect(waits).toBeGreaterThan(5);
+
+		held = false;
+
+		expect((await describeVideo(await run)).codec).toBe("vp9");
+	});
+
+	it("keeps a small VP9 video's stream and drops its tags", async () => {
+		const original = await videoFile(
+			"vp9",
+			640,
+			360,
+			new Quality({ bitrate: 500_000 }),
+		);
+
+		const before = await describeVideo(original);
+
+		const optimized = await optimizeVideo(
+			original,
+			new AbortController().signal,
+			() => undefined,
+		);
+
+		const result = await describeVideo(optimized);
+
+		expect(before.tags.title).toBe("Holiday at home");
+		expect(result.codec).toBe("vp9");
+
+		expect({ width: result.width, height: result.height }).toEqual({
+			width: 640,
+			height: 360,
+		});
+
+		expect(result.tags.title).toBeUndefined();
+	});
+});

@@ -1,10 +1,12 @@
 import { type ColibriError, colibri } from "@colibri-social/lib";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	progressCallbackFor,
 	UPLOAD_ID_HEADER,
 } from "../../auth/upload-progress";
 import { linkMessage } from "../adapters/facets";
+import { optimizeMedia } from "../optimize";
+import { setOptimizer } from "../optimize/jobs";
 import { DEFAULT_COMPOSER } from "../preferences/types";
 import {
 	type DataSource,
@@ -118,6 +120,10 @@ const only = (calls: RecordedCall[]) => {
 };
 
 describe("createRemoteSource", () => {
+	beforeEach(() => setOptimizer(async (file) => file));
+
+	afterEach(() => setOptimizer(optimizeMedia));
+
 	it("deletes the joined Space record when deleting a Space", async () => {
 		const { fake, source } = await setup((fake) => {
 			fake.on(colibri.community.delete.main.nsid, json({}));
@@ -504,7 +510,7 @@ describe("createRemoteSource", () => {
 
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
-		expect(progress).toEqual([0, 0.5, 1]);
+		expect(progress).toEqual([0, 0.5, 0.75, 1]);
 	});
 
 	it("attaches uploaded blobs to a sent message", async () => {
@@ -533,7 +539,7 @@ describe("createRemoteSource", () => {
 			attachments: [attachment],
 		});
 
-		expect(progress).toEqual([0, 1]);
+		expect(progress).toEqual([0, 0.5, 1]);
 		expect(attachment.mimeType).toBe("image/png");
 
 		const upload = only(fake.callsTo("com.atproto.repo.uploadBlob"));

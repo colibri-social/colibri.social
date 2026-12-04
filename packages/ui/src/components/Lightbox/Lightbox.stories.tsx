@@ -758,7 +758,9 @@ export const VideoHandoff: Story = {
 			expect(Number.isFinite(inlineVideo.duration)).toBe(true),
 		);
 
-		await userEvent.click(within(inline).getByRole("button", { name: "Play" }));
+		await userEvent.click(
+			inline.querySelector("[data-video-surface]") as HTMLElement,
+		);
 
 		await waitFor(() => expect(inlineVideo.currentTime).toBeGreaterThan(0.6), {
 			timeout: 3000,

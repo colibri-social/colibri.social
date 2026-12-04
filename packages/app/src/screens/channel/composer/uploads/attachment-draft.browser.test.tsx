@@ -1,15 +1,17 @@
 import { createRoot } from "solid-js";
 import { render } from "solid-js/web";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
+import { optimizeMedia } from "../../../../data/optimize";
+import { setOptimizer } from "../../../../data/optimize/jobs";
 import {
 	type AttachmentDraft,
 	attachedAsFileMessage,
 	createAttachmentDraft,
-	reencodeAsJpeg,
 	tooLargeMessage,
 	tooManyMessage,
 } from "./attachment-draft";
+import { reencodeAsJpeg } from "./attachment-prepare";
 
 const file = (name: string, size = 10, type = "text/plain") => {
 	return new File([new Uint8Array(size)], name, { type });
@@ -17,7 +19,12 @@ const file = (name: string, size = 10, type = "text/plain") => {
 
 let dispose: (() => void) | undefined;
 
-afterEach(() => dispose?.());
+beforeEach(() => setOptimizer(async (input) => input));
+
+afterEach(() => {
+	dispose?.();
+	setOptimizer(optimizeMedia);
+});
 
 const setup = (
 	options: {
@@ -190,16 +197,16 @@ describe("attachment draft", () => {
 		const megabyte = 1024 * 1024;
 		let limit = 75 * megabyte;
 		const { draft, notices } = setup({ maxBytes: () => limit });
-		const video = file("clip.mp4", 10, "video/mp4");
+		const archive = file("clip.zip", 10, "application/zip");
 
-		Object.defineProperty(video, "size", { value: 60 * megabyte });
+		Object.defineProperty(archive, "size", { value: 60 * megabyte });
 		limit = 50 * megabyte;
-		draft.addFiles([video]);
+		draft.addFiles([archive]);
 
 		expect(draft.items()).toHaveLength(0);
 
 		expect(notices).toEqual([
-			'"clip.mp4" is too large. Files can be up to 50 MB.',
+			'"clip.zip" is too large. Files can be up to 50 MB.',
 		]);
 	});
 

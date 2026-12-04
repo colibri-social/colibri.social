@@ -323,6 +323,13 @@
 			"ecosystem": "npm"
 		},
 		{
+			"name": "@jsquash/webp",
+			"version": "1.5.0",
+			"license": "Apache-2.0",
+			"href": "https://github.com/jamsinclair/jSquash",
+			"ecosystem": "npm"
+		},
+		{
 			"name": "@kobalte/core",
 			"version": "0.13.14",
 			"license": "MIT",
@@ -666,6 +673,20 @@
 			"ecosystem": "npm"
 		},
 		{
+			"name": "@types/dom-mediacapture-transform",
+			"version": "0.1.12",
+			"license": "MIT",
+			"href": "https://github.com/DefinitelyTyped/DefinitelyTyped",
+			"ecosystem": "npm"
+		},
+		{
+			"name": "@types/dom-webcodecs",
+			"version": "0.1.13",
+			"license": "MIT",
+			"href": "https://github.com/DefinitelyTyped/DefinitelyTyped",
+			"ecosystem": "npm"
+		},
+		{
 			"name": "@types/events",
 			"version": "3.0.3",
 			"license": "MIT",
@@ -999,6 +1020,13 @@
 			"version": "4.0.0",
 			"license": "MIT",
 			"href": "https://github.com/syntax-tree/mdast-util-to-string",
+			"ecosystem": "npm"
+		},
+		{
+			"name": "mediabunny",
+			"version": "1.66.5",
+			"license": "MPL-2.0",
+			"href": "https://github.com/Vanilagy/mediabunny",
 			"ecosystem": "npm"
 		},
 		{
@@ -1552,6 +1580,13 @@
 			"version": "2.2.8",
 			"license": "MIT",
 			"href": "https://github.com/marijnh/w3c-keyname",
+			"ecosystem": "npm"
+		},
+		{
+			"name": "wasm-feature-detect",
+			"version": "1.10.1",
+			"license": "Apache-2.0",
+			"href": "https://github.com/GoogleChromeLabs/wasm-feature-detect",
 			"ecosystem": "npm"
 		},
 		{
