@@ -15,6 +15,8 @@ mod apns;
 mod app_menu;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod appimage_env;
+#[cfg(desktop)]
+mod desktop_settings;
 #[cfg(target_os = "linux")]
 mod linux_cef;
 #[cfg(target_os = "macos")]
@@ -458,6 +460,11 @@ pub fn run() {
             }
 
             #[cfg(desktop)]
+            if let Err(error) = desktop_settings::system_tray(app.handle()) {
+                diag!("failed to register system-tray: {error}");
+            }
+
+            #[cfg(desktop)]
             notifications::setup(app.handle());
 
             #[cfg(target_os = "ios")]
@@ -474,12 +481,17 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|_window, _event| {
-            #[cfg(desktop)]
+            // TODO: Add settings that optionally let the close button do its thing before merging upstream
+            // #[cfg(desktop)]
+            // if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
+            //     if _window.label() == "main" && !quit_guard::released() {
+            //         api.prevent_close();
+            //         quit_guard::hold(_window.app_handle());
+            //     }
+            // }
             if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
-                if _window.label() == "main" && !quit_guard::released() {
-                    api.prevent_close();
-                    quit_guard::hold(_window.app_handle());
-                }
+                api.prevent_close();
+                desktop_settings::hide_window(_window.app_handle()).unwrap();
             }
         })
         .build(tauri::generate_context!());
