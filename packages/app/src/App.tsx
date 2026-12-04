@@ -27,6 +27,7 @@ import { identifyUser } from "./sentry/init";
 import { reportError } from "./sentry/report";
 import { createSignedInSession } from "./session";
 import { ColdStart } from "./shell/boot-gate";
+import { isChunkLoadError, reloadForNewBuild } from "./shell/chunk-load-error";
 import { LaunchScreen } from "./shell/launch/LaunchScreen";
 import { StartupError } from "./shell/launch/StartupError";
 import { MobileShell } from "./shell/MobileShell";
@@ -150,6 +151,10 @@ const RemoteApp = () => {
 };
 
 const AppCrashed = (props: { thrown: unknown }) => {
+	if (isChunkLoadError(props.thrown) && reloadForNewBuild()) {
+		return <LaunchScreen />;
+	}
+
 	const error = reportError(props.thrown, {
 		method: "app.render",
 		stage: "render",
