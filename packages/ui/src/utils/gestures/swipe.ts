@@ -33,8 +33,10 @@ const walkUp = (
 	return false;
 };
 
-const isInMediaPlayer = (target: EventTarget | null, root: HTMLElement) => {
-	return walkUp(target, root, (node) => !!node.tagName?.startsWith("MEDIA-"));
+const SWIPE_EXEMPT = "[role='slider'], [data-video-controls]";
+
+const isOnSlider = (target: EventTarget | null, root: HTMLElement) => {
+	return walkUp(target, root, (node) => !!node.matches?.(SWIPE_EXEMPT));
 };
 
 const blocksSwipeInDirection = (
@@ -113,7 +115,7 @@ export const createSwipe = (element: HTMLElement, options: SwipeOptions) => {
 
 		if (options.enabled && !options.enabled()) return;
 		if (event.pointerType === "mouse") return;
-		if (isInMediaPlayer(event.target, element)) return;
+		if (isOnSlider(event.target, element)) return;
 
 		startX = event.clientX;
 		startY = event.clientY;

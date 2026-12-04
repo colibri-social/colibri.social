@@ -30,8 +30,13 @@ export type MessageMenuLink = {
 };
 
 export type MessageMenuImage = {
+	kind?: "image" | "video";
 	onCopy?: () => void;
 	onDownload?: () => void;
+};
+
+export const downloadMediaLabel = (kind: MessageMenuImage["kind"]) => {
+	return kind === "video" ? "Download video" : "Download image";
 };
 
 export const ImageMenuItems = (props: MessageMenuImage) => {
@@ -47,7 +52,7 @@ export const ImageMenuItems = (props: MessageMenuImage) => {
 			<Show when={props.onDownload}>
 				<MenuItem
 					icon={<GalleryDownloadIcon />}
-					label="Download image"
+					label={downloadMediaLabel(props.kind)}
 					onSelect={props.onDownload}
 				/>
 			</Show>

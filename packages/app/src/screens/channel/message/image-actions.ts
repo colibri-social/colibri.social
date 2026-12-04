@@ -1,68 +1,30 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
 import { toast } from "@colibri-social/ui";
-import { classifyNativeError } from "../../../auth/native";
 import { describeError } from "../../../data/error-copy";
-import { isLinuxApp } from "../../../data/screen-share";
 import { isNativeShell } from "../../../shell/desktop/window-chrome";
+import {
+	groupOf,
+	type ImageTarget,
+	type MediaGroup,
+	type MediaTarget,
+	mediaFileName,
+	NOUNS,
+	webUrlOf,
+} from "./media-names";
+import { downloadNative, openMediaInPlayer } from "./media-native";
+
+export type { ImageTarget, MediaTarget } from "./media-names";
+export { canOpenInPlayer } from "./media-native";
 
 const log = createLogger("image-actions");
 
-export type ImageTarget = { src: string; name?: string };
-
-export type MediaTarget = { src: string; name?: string; mimeType?: string };
-
 type MediaItemTarget = MediaTarget & { downloadHref?: string };
 
-type MediaGroup = "image" | "gif" | "video" | "audio" | "file";
+type MediaAction = "copy" | "download";
+
+export type ContextMedia = MediaTarget & { kind: "image" | "video" };
 
 const FALLBACK_TYPE = "application/octet-stream";
-
-const EXTENSIONS: Record<string, string> = {
-	"image/png": "png",
-	"image/jpeg": "jpg",
-	"image/gif": "gif",
-	"image/webp": "webp",
-	"image/avif": "avif",
-	"video/mp4": "mp4",
-	"video/webm": "webm",
-	"video/quicktime": "mov",
-	"audio/mpeg": "mp3",
-	"audio/mp4": "m4a",
-	"audio/aac": "aac",
-	"audio/ogg": "ogg",
-	"audio/wav": "wav",
-	"audio/flac": "flac",
-	"application/pdf": "pdf",
-	"application/zip": "zip",
-	"text/plain": "txt",
-};
-
-const NOUNS: Record<MediaGroup, string> = {
-	image: "image",
-	gif: "GIF",
-	video: "video",
-	audio: "audio file",
-	file: "file",
-};
-
-const ANDROID_FOLDERS: Record<MediaGroup, string> = {
-	image: "Pictures",
-	gif: "Pictures",
-	video: "Movies",
-	audio: "Music",
-	file: "Downloads",
-};
-
-const groupOf = (type: string | undefined): MediaGroup => {
-	const normalized = type?.toLowerCase() ?? "";
-
-	if (normalized === "image/gif") return "gif";
-	if (normalized.startsWith("image/")) return "image";
-	if (normalized.startsWith("video/")) return "video";
-	if (normalized.startsWith("audio/")) return "audio";
-
-	return "file";
-};
 
 const nativeFetch = async (src: string) => {
 	const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
@@ -99,40 +61,6 @@ export const fetchMedia = async (src: string, fallbackType?: string) => {
 	return type && blob.type !== type ? new Blob([blob], { type }) : blob;
 };
 
-const isAndroid = () => {
-	return (
-		typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent)
-	);
-};
-
-type DownloadProgress = {
-	received: number;
-	total?: number | null;
-};
-
-type SavedFile = {
-	name: string;
-	type: string;
-	destination?: string | null;
-	reveal?: string | null;
-};
-
-const SAVE_COMMAND = "save_url";
-const REVEAL_COMMAND = "reveal_saved_file";
-const PLAYER_COMMAND = "open_media_url";
-
-const webUrlOf = (src: string) => {
-	try {
-		const url = new URL(src, location.href);
-
-		return url.protocol === "https:" || url.protocol === "http:"
-			? url.href
-			: undefined;
-	} catch {
-		return undefined;
-	}
-};
-
 const toPng = async (blob: Blob): Promise<Blob> => {
 	if (blob.type === "image/png") return blob;
 
@@ -151,44 +79,6 @@ const toPng = async (blob: Blob): Promise<Blob> => {
 		),
 	);
 };
-
-const HAS_EXTENSION = /\.[a-z0-9]{2,5}$/i;
-
-const nameFromUrl = (src: string) => {
-	try {
-		const segment = new URL(src, location.href).pathname
-			.split("/")
-			.filter(Boolean)
-			.at(-1);
-
-		return segment && HAS_EXTENSION.test(segment)
-			? decodeURIComponent(segment)
-			: undefined;
-	} catch {
-		return undefined;
-	}
-};
-
-const mediaFileName = (target: MediaTarget, type: string | undefined) => {
-	const extension = EXTENSIONS[type ?? ""];
-	const named = target.name?.trim();
-
-	if (named) {
-		return HAS_EXTENSION.test(named) || !extension
-			? named
-			: `${named}.${extension}`;
-	}
-
-	const fromUrl = nameFromUrl(target.src);
-
-	if (fromUrl) return fromUrl;
-
-	const base = `${groupOf(type)}-${Date.now()}`;
-
-	return extension ? `${base}.${extension}` : base;
-};
-
-type MediaAction = "copy" | "download";
 
 const blockedCopy = (action: MediaAction, group: MediaGroup) => {
 	const noun = NOUNS[group];
@@ -269,99 +159,6 @@ const saveInBrowser = (blob: Blob, name: string) => {
 	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
-const nativeFileName = (target: MediaTarget) => {
-	if (target.name?.trim() || target.mimeType) {
-		return mediaFileName(target, target.mimeType);
-	}
-
-	return nameFromUrl(target.src);
-};
-
-const savedMessage = (saved: SavedFile) => {
-	if (saved.destination === "photos") return `Saved ${saved.name} to Photos`;
-
-	if (isAndroid()) {
-		return `Saved ${saved.name} to ${ANDROID_FOLDERS[groupOf(saved.type)]}`;
-	}
-
-	return `Saved ${saved.name}`;
-};
-
-const nativeFailure = (group: MediaGroup, thrown: unknown) => {
-	const error = classifyNativeError(thrown, SAVE_COMMAND);
-
-	log.warn("media.download failed", { code: error.code });
-
-	if (error.code === "NativeCancelled") return;
-
-	if (error.code === "NativeUnavailable") {
-		toast.error("Saving files doesn't work on this device yet");
-
-		return;
-	}
-
-	if (error.code === "DevicePermissionDenied") {
-		toast.error(`Colibri can't save the ${NOUNS[group]} to your photos`, {
-			description:
-				"Turn on photo access for Colibri in the Settings app, then try again.",
-		});
-
-		return;
-	}
-
-	toast.error(`Couldn't save the ${NOUNS[group]}`, {
-		description: "Give it another try.",
-	});
-};
-
-const revealSaved = async (id: string) => {
-	const { invoke } = await import("@tauri-apps/api/core");
-
-	try {
-		await invoke(REVEAL_COMMAND, { id });
-	} catch (thrown) {
-		const error = classifyNativeError(thrown, REVEAL_COMMAND);
-
-		log.warn("media.reveal failed", { code: error.code });
-
-		toast.error("Couldn't open the folder", {
-			description: "The file may have been moved or deleted.",
-		});
-	}
-};
-
-const revealAction = (saved: SavedFile) => {
-	const id = saved.reveal;
-
-	if (!id) return undefined;
-
-	return {
-		label: "Open folder",
-		onClick: () => void revealSaved(id),
-	};
-};
-
-const downloadNative = async (target: MediaTarget, url: string) => {
-	const { invoke } = await import("@tauri-apps/api/core");
-
-	try {
-		const saved = await invoke<SavedFile | null>(SAVE_COMMAND, {
-			url,
-			name: nativeFileName(target),
-			type: target.mimeType,
-		});
-
-		if (!saved) return;
-
-		const action = revealAction(saved);
-
-		if (action) toast.success(savedMessage(saved), { action });
-		else toast.success(savedMessage(saved));
-	} catch (thrown) {
-		nativeFailure(groupOf(target.mimeType), thrown);
-	}
-};
-
 export const downloadMedia = async (target: MediaTarget) => {
 	const url = isNativeShell() ? webUrlOf(target.src) : undefined;
 
@@ -387,45 +184,6 @@ export const downloadMedia = async (target: MediaTarget) => {
 	toast.success(`Downloaded ${name}`);
 };
 
-export const canOpenInPlayer = () => {
-	return isLinuxApp(
-		typeof navigator === "undefined" ? undefined : navigator.userAgent,
-		isNativeShell(),
-	);
-};
-
-const openMediaInPlayer = async (
-	target: MediaTarget,
-	progress: (fraction: number | undefined) => void,
-) => {
-	const url = webUrlOf(target.src);
-
-	if (!url) return;
-
-	const { Channel, invoke } = await import("@tauri-apps/api/core");
-	const onProgress = new Channel<DownloadProgress>();
-
-	onProgress.onmessage = ({ received, total }) =>
-		progress(total ? Math.min(1, received / total) : undefined);
-
-	try {
-		await invoke(PLAYER_COMMAND, {
-			url,
-			name: nativeFileName(target),
-			type: target.mimeType,
-			onProgress,
-		});
-	} catch (thrown) {
-		const error = classifyNativeError(thrown, PLAYER_COMMAND);
-
-		log.warn("media.open_player failed", { code: error.code });
-
-		toast.error("Couldn't open the video", {
-			description: "Download it instead, then open it from your files.",
-		});
-	}
-};
-
 const targetOfItem = (item: MediaItemTarget): MediaTarget => {
 	return {
 		src: item.downloadHref ?? item.src,
@@ -445,19 +203,24 @@ export const openMediaItemInPlayer = (
 	return openMediaInPlayer(targetOfItem(item), progress);
 };
 
-export const downloadImage = (target: ImageTarget) => {
+const downloadImage = (target: ImageTarget) => {
 	return downloadMedia(target);
 };
 
-export const imageTargetOf = (
+export const mediaTargetOf = (
 	element: Element | null,
-): ImageTarget | undefined => {
-	const host = element?.closest<HTMLElement>("[data-image-src]");
-	const src = host?.dataset.imageSrc;
+): ContextMedia | undefined => {
+	const host = element?.closest<HTMLElement>("[data-media-src]");
+	const src = host?.dataset.mediaSrc;
 
-	if (!src) return undefined;
+	if (!host || !src) return undefined;
 
-	return { src, name: host?.dataset.imageName || undefined };
+	return {
+		src,
+		name: host.dataset.mediaName || undefined,
+		mimeType: host.dataset.mediaType || undefined,
+		kind: host.dataset.mediaKind === "video" ? "video" : "image",
+	};
 };
 
 export const lightboxImageActions = (

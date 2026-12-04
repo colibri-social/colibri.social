@@ -1,10 +1,8 @@
 import { ChecklistIcon } from "@solar-icons/solid/bold/checklist";
 import { CopyIcon } from "@solar-icons/solid/bold/copy";
-import { CopyAddIcon } from "@solar-icons/solid/bold/copy-add";
 import { EyeIcon } from "@solar-icons/solid/bold/eye";
 import { ForbiddenCircleIcon } from "@solar-icons/solid/bold/forbidden-circle";
 import { ForwardIcon } from "@solar-icons/solid/bold/forward";
-import { GalleryDownloadIcon } from "@solar-icons/solid/bold/gallery-download";
 import { HeartIcon } from "@solar-icons/solid/bold/heart";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LinkRoundIcon } from "@solar-icons/solid/bold/link-round";
@@ -19,20 +17,15 @@ import {
 	createEffect,
 	createSignal,
 	For,
-	type JSX,
 	on,
 	onCleanup,
 	onMount,
 	Show,
 } from "solid-js";
 import { ThreadIcon } from "../../icons/custom";
-import { cx } from "../../utils/cx";
-import { createRipple } from "../../utils/ripple";
-import { PendingBadge } from "../Badge/Badge";
-import {
-	hasImageActions,
-	type MessageMenuGif,
-	type MessageMenuImage,
+import type {
+	MessageMenuGif,
+	MessageMenuImage,
 } from "../ContextMenu/MessageMenu";
 import { DeveloperModeCard } from "../DeveloperMode/DeveloperModeCard";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
@@ -43,77 +36,14 @@ import {
 } from "../EmojiPicker/EmojiPicker";
 import { IconButton } from "../IconButton/IconButton";
 import { DestructiveRow, ListGroup } from "../List/List";
+import { ActionRow, QuickReaction } from "./ActionRow";
+import { MediaActionRows } from "./MediaActionRows";
 import type { RenderEmoji } from "./ReactionBar";
+
+export { ActionRow, type ActionRowProps } from "./ActionRow";
 
 const defaultRenderEmoji: RenderEmoji = (emoji) => {
 	return <span class="text-2xl leading-none">{emoji}</span>;
-};
-
-export type ActionRowProps = {
-	label: JSX.Element;
-	icon?: JSX.Element;
-	badge?: number;
-	badgeLabel?: string;
-	onClick?: (event: MouseEvent) => void;
-	disabled?: boolean;
-	class?: string;
-};
-
-export const ActionRow = (props: ActionRowProps) => {
-	const ripple = createRipple();
-
-	return (
-		<button
-			ref={ripple}
-			type="button"
-			disabled={props.disabled}
-			onClick={(event) => props.onClick?.(event)}
-			class={cx(
-				"ripple flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground outline-none",
-				"hover:bg-secondary-highlight focus-ring-inset",
-				"disabled:cursor-not-allowed disabled:opacity-50",
-				props.class,
-			)}
-		>
-			<Show when={props.icon}>
-				<span class="flex size-6 shrink-0 items-center justify-center [&>svg]:size-6">
-					{props.icon}
-				</span>
-			</Show>
-			<span class="min-w-0 flex-1 truncate text-sm font-semibold">
-				{props.label}
-			</span>
-			<PendingBadge count={props.badge} label={props.badgeLabel} />
-		</button>
-	);
-};
-
-const QuickReaction = (props: {
-	label: string;
-	onClick: () => void;
-	children: JSX.Element;
-}) => {
-	const ripple = createRipple();
-
-	return (
-		<button
-			ref={ripple}
-			type="button"
-			aria-label={props.label}
-			onClick={() => props.onClick()}
-			class={cx(
-				"ripple flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-control-lg bg-secondary text-muted-foreground outline-none",
-				"hover:bg-secondary-highlight focus-ring-inset",
-			)}
-		>
-			<span
-				data-quick-reaction-glyph=""
-				class="flex items-center justify-center [&>img]:size-6 [&>svg]:size-6"
-			>
-				{props.children}
-			</span>
-		</button>
-	);
 };
 
 export type MessageActionsDrawerProps = {
@@ -366,28 +296,7 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 							</Show>
 						</ListGroup>
 					</Show>
-					<Show when={hasImageActions(props.image)}>
-						<ListGroup>
-							<Show when={props.image?.onCopy}>
-								{(onCopy) => (
-									<ActionRow
-										icon={<CopyAddIcon />}
-										label="Copy image"
-										onClick={run(onCopy())}
-									/>
-								)}
-							</Show>
-							<Show when={props.image?.onDownload}>
-								{(onDownload) => (
-									<ActionRow
-										icon={<GalleryDownloadIcon />}
-										label="Download image"
-										onClick={run(onDownload())}
-									/>
-								)}
-							</Show>
-						</ListGroup>
-					</Show>
+					<MediaActionRows image={props.image} run={run} />
 					<Show when={hasUtility()}>
 						<ListGroup>
 							<Show when={props.onCopyText}>
