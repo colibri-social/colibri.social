@@ -800,23 +800,44 @@ const renderBlockRange = (
 			: undefined;
 	};
 
+	const pushBlankLines = (breaks: number) => {
+		for (let blank = 1; blank < breaks; blank++) {
+			result.push(
+				<span data-blank-line="" aria-hidden="true" class="block h-lh" />,
+			);
+		}
+	};
+
 	const emitInline = (start: number, end: number, beforeBlock = false) => {
 		let from = start;
 		let to = end;
-		let breaks = 0;
+		let trailingBreaks = 0;
 
 		while (beforeBlock && to > start && GAP_BYTES.has(bytes[to - 1])) {
-			if (bytes[to - 1] === 0x0a) breaks++;
+			if (bytes[to - 1] === 0x0a) trailingBreaks++;
 
 			to--;
 		}
 
-		if (lastWasBlock && from < to && bytes[from] === 0x0a) from++;
+		if (lastWasBlock && from < to) {
+			let leadingBreaks = 0;
+			let scan = from;
+
+			while (scan < to && GAP_BYTES.has(bytes[scan])) {
+				if (bytes[scan] === 0x0a) leadingBreaks++;
+
+				scan++;
+			}
+
+			if (leadingBreaks > 0) {
+				pushBlankLines(leadingBreaks);
+				from = scan;
+			}
+		}
+
 		if (from < to) result.push(...inline(from, to));
 
-		for (let blank = 1; blank < breaks; blank++) {
-			result.push(<br data-blank-line="" />);
-		}
+		pushBlankLines(trailingBreaks);
 	};
 
 	for (let index = 0; index < blockFacets.length; ) {
