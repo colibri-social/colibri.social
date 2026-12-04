@@ -262,6 +262,13 @@ export const members = defineContract({
 			openProfile: (did: string, anchor?: ProfileAnchor) =>
 				profileSheet.open(did, args.space, anchor),
 			openMemberMenu: (did: string) => memberMenu.open(did, args.space),
+			activeProfile: () => {
+				const shown = profileSheet.shown();
+
+				return shown?.anchor.closest("[data-member-list]")
+					? shown.did
+					: undefined;
+			},
 			memberContextMenu: (did: string, row: JSX.Element) =>
 				memberMenu.contextMenu(did, args.space, row),
 			badgeOf: (member: Member) => {
@@ -396,6 +403,7 @@ export const members = defineContract({
 									m.memberContextMenu(member.id, row)
 								}
 								badgeOf={m.badgeOf}
+								activeMemberId={m.activeProfile()}
 							/>
 						</Show>
 					)}

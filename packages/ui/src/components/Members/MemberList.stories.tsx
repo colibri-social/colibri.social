@@ -457,6 +457,7 @@ export const PopoverOnVirtualRow: Story = {
 							setAnchor(event.currentTarget as HTMLElement);
 							setMember(next);
 						}}
+						activeMemberId={member()?.id}
 					/>
 				</div>
 				<ProfilePopover
@@ -509,6 +510,13 @@ export const PopoverOnVirtualRow: Story = {
 			).toBe(true),
 		);
 
+		await userEvent.hover(popover);
+		await expect(row).toHaveAttribute("data-active");
+
+		await expect(getComputedStyle(row).backgroundColor).not.toBe(
+			"rgba(0, 0, 0, 0)",
+		);
+
 		const rowBefore = row.getBoundingClientRect().top;
 		const popoverBefore = popover.getBoundingClientRect().top;
 
@@ -523,6 +531,7 @@ export const PopoverOnVirtualRow: Story = {
 		await scrollTo(scroller, 12_000);
 		await expect(row.isConnected).toBe(true);
 		await waitFor(() => expect(popover).toHaveAttribute("data-closed"));
+		await expect(row).not.toHaveAttribute("data-active");
 		await expect(popover.isConnected).toBe(true);
 		await expect(popover).toHaveAccessibleName(`${name}'s profile`);
 		await expect(popover).toHaveTextContent(name);

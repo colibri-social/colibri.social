@@ -275,6 +275,7 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 				onMemberMenu={props.onMemberMenu}
 				wrapMember={props.wrapMember}
 				badgeOf={props.badgeOf}
+				activeMemberId={props.activeMemberId}
 			/>
 		);
 	};

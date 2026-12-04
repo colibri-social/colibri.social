@@ -30,6 +30,7 @@ export type MemberRowProps = {
 	owner?: boolean;
 	badge?: JSX.Element;
 	offline?: boolean;
+	active?: boolean;
 	variant?: MemberRowVariant;
 	onOpen?: JSX.EventHandler<HTMLElement, MouseEvent>;
 	onContextMenu?: JSX.EventHandler<HTMLElement, MouseEvent>;
@@ -70,6 +71,7 @@ export const MemberRow = (props: MemberRowProps) => {
 		"owner",
 		"badge",
 		"offline",
+		"active",
 		"variant",
 		"onOpen",
 		"onMenu",
@@ -125,6 +127,7 @@ export const MemberRow = (props: MemberRowProps) => {
 			data-media-play-host=""
 			data-member-menu={local.onMenu ? "" : undefined}
 			data-offline={local.offline || undefined}
+			data-active={local.active || undefined}
 			class={cx(
 				memberRowBase,
 				memberRowShape[variant()],
@@ -132,7 +135,9 @@ export const MemberRow = (props: MemberRowProps) => {
 				interactive() &&
 					cx(
 						"ripple cursor-pointer outline-none focus-ring-inset",
-						variant() === "mobile" ? "hover:bg-secondary" : "hover:bg-popover",
+						variant() === "mobile"
+							? "hover:bg-secondary data-active:bg-secondary"
+							: "hover:bg-popover data-active:bg-popover",
 					),
 				local.class,
 			)}
