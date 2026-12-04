@@ -36,6 +36,7 @@ import { LoadErrorState, NotFoundScreen } from "./load-error";
 import { NotificationHost } from "./NotificationHost";
 import { installOverlayBack } from "./overlay-back";
 import { AdminScreen, AppScreen } from "./registry";
+import { followRemovedSpaces } from "./removed-space";
 import { createStack } from "./stack";
 import { canSwipeForward, swipeForward } from "./swipe-forward";
 import { installTapGuard } from "./tap-guard";
@@ -122,6 +123,7 @@ export const MobileShell = () => {
 	};
 
 	restoreLastViewed(data, stack);
+	followRemovedSpaces(data, stack);
 
 	const communitiesFailed = () => {
 		return data.communities.value() ? undefined : data.communities.error();

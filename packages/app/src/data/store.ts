@@ -2626,19 +2626,21 @@ export const createDataStore = (
 		};
 
 		const dropCommunity = (community: Did) => {
-			cache?.forgetCommunity(community);
-			forgetLive((ref) => communityOfRef(ref) === community);
+			batch(() => {
+				communities.update((list) =>
+					list.filter((entry) => entry.did !== community),
+				);
 
-			for (const key of [...readStates.keys()]) {
-				if (key.startsWith(`${community} `)) readStates.delete(key);
-			}
+				cache?.forgetCommunity(community);
+				forgetLive((ref) => communityOfRef(ref) === community);
 
-			unreadLoads.delete(community);
-			spaceCache?.forgetCommunity(community);
+				for (const key of [...readStates.keys()]) {
+					if (key.startsWith(`${community} `)) readStates.delete(key);
+				}
 
-			communities.update((list) =>
-				list.filter((entry) => entry.did !== community),
-			);
+				unreadLoads.delete(community);
+				spaceCache?.forgetCommunity(community);
+			});
 
 			const ids = unseenInCommunity(community);
 
