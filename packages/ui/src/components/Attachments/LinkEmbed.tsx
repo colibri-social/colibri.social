@@ -391,7 +391,7 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 					<Show
 						when={props.onOpenImage}
 						fallback={
-							<span data-image-src={imageProps.image.src} class="contents">
+							<span data-media-src={imageProps.image.src} class="contents">
 								<AnimatedImage
 									playback={playback()}
 									playOnDemand={playOnDemand()}
@@ -412,7 +412,7 @@ export const LinkEmbed = (props: LinkEmbedProps) => {
 							type="button"
 							data-media-tile=""
 							data-index={0}
-							data-image-src={imageProps.image.src}
+							data-media-src={imageProps.image.src}
 							aria-label={`Open image from ${label()}`}
 							onClick={() => props.onOpenImage?.()}
 							style={frameStyle()}

@@ -15,14 +15,21 @@ import android.content.ActivityNotFoundException
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.*
 import android.widget.EditText
+import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -35,26 +42,55 @@ class RustWebChromeClient(private val activity: WryActivity, private val webView
     const val PERMISSION_REQUEST_DENY = 2
   }
 
-  /**
-   * Render web content in `view`.
-   *
-   * Both this method and [.onHideCustomView] are required for
-   * rendering web content in full screen.
-   *
-   * @see [](https://developer.android.com/reference/android/webkit/WebChromeClient.onShowCustomView
-  ) */
-  override fun onShowCustomView(view: View, callback: CustomViewCallback) {
-    callback.onCustomViewHidden()
-    super.onShowCustomView(view, callback)
+  private var customView: View? = null
+  private var customViewCallback: CustomViewCallback? = null
+
+  private val exitFullscreenOnBack = object : OnBackPressedCallback(false) {
+    override fun handleOnBackPressed() {
+      customViewCallback?.onCustomViewHidden()
+    }
   }
 
-  /**
-   * Render web content in the original Web View again.
-   *
-   * Do not remove this method--@see #onShowCustomView(View, CustomViewCallback).
-   */
+  init {
+    activity.onBackPressedDispatcher.addCallback(activity, exitFullscreenOnBack)
+  }
+
+  override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+    if (customView != null) {
+      callback.onCustomViewHidden()
+      return
+    }
+
+    customView = view
+    customViewCallback = callback
+    view.setBackgroundColor(Color.BLACK)
+
+    val decor = activity.window.decorView as FrameLayout
+    decor.addView(
+      view,
+      FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    )
+
+    val insets = WindowCompat.getInsetsController(activity.window, decor)
+    insets.systemBarsBehavior =
+      WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    insets.hide(WindowInsetsCompat.Type.systemBars())
+    exitFullscreenOnBack.isEnabled = true
+  }
+
   override fun onHideCustomView() {
-    super.onHideCustomView()
+    val view = customView ?: return
+    val decor = activity.window.decorView as FrameLayout
+
+    customView = null
+    customViewCallback = null
+    exitFullscreenOnBack.isEnabled = false
+    decor.removeView(view)
+    WindowCompat.getInsetsController(activity.window, decor)
+      .show(WindowInsetsCompat.Type.systemBars())
   }
 
   override fun onPermissionRequest(request: PermissionRequest) {

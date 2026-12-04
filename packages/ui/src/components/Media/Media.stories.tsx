@@ -507,8 +507,13 @@ export const GalleryTile: Story = {
 			controlsBox.top + 4,
 		) as HTMLElement;
 
-		await expect(centre.closest("[data-video-surface]")).not.toBeNull();
-		await expect(gradient.closest("[data-video-surface]")).not.toBeNull();
+		await expect(
+			centre.closest("[data-video-surface], [data-video-badge]"),
+		).not.toBeNull();
+
+		await expect(
+			gradient.closest("[data-video-surface], [data-video-badge]"),
+		).not.toBeNull();
 
 		if (video.paused) await userEvent.click(centre);
 
@@ -525,6 +530,56 @@ export const GalleryTile: Story = {
 		await waitFor(() => expect(video.paused).toBe(false));
 		tap("mouse");
 		await waitFor(() => expect(video.paused).toBe(true));
+	},
+};
+
+const tapAt = (x: number, y: number) => {
+	const target = document.elementFromPoint(x, y);
+
+	if (!target) throw new Error("Nothing at the tap point");
+
+	target.dispatchEvent(
+		new MouseEvent("click", {
+			bubbles: true,
+			clientX: x,
+			clientY: y,
+		}),
+	);
+
+	return target;
+};
+
+export const ShortPlayerTap: Story = {
+	parameters: iphone,
+	render: () => (
+		<Screen>
+			<Section title="Tapping the play badge on a short player plays it">
+				<div class="w-[220px]">
+					<ClipPlayer muted />
+				</div>
+			</Section>
+		</Screen>
+	),
+	play: async ({ canvasElement }) => {
+		const { root, video } = await playerIn(canvasElement);
+		const badge = root.querySelector("[data-video-badge] > span") as Element;
+		const rect = badge.getBoundingClientRect();
+		const x = rect.left + rect.width / 2;
+		const y = rect.top + rect.height / 2;
+
+		await expect(root.getBoundingClientRect().height).toBeLessThan(160);
+
+		const target = tapAt(x, y);
+
+		await expect(target.closest("[data-video-badge]")).not.toBeNull();
+		await waitFor(() => expect(video.paused).toBe(false), { timeout: 4000 });
+
+		const player = within(root);
+
+		await userEvent.click(player.getByRole("button", { name: "Pause" }));
+		await waitFor(() => expect(video.paused).toBe(true));
+		await expect(video.muted).toBe(true);
+		await expect(player.getByRole("button", { name: "Play" })).toBeVisible();
 	},
 };
 

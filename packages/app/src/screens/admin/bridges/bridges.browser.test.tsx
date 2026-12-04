@@ -2,6 +2,7 @@ import "../../../app.css";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { layoutIssues } from "../../../../../ui/src/foundations/layout-test";
+import { spaceRef } from "../../../data/mock/refs";
 import {
 	createMockSource,
 	type MockSource,
@@ -268,7 +269,7 @@ describe("bridges", () => {
 			"true",
 		);
 
-		await pick(step, /^#/, "1189432076187713601");
+		await pick(step, /^#Lounge Not linked$/, "1189432076187713601");
 		await pick(step, /^Import earlier messages into /, "week");
 		expect(step.textContent).not.toContain("A new import starts");
 		buttonNamed(step, "Save")?.click();
@@ -278,6 +279,7 @@ describe("bridges", () => {
 		const id = location.pathname.split("/").at(-1);
 		const link = bridges.find(id as string)?.links[0];
 
+		expect(link?.channel).toBe(spaceRef(HQ, "voice", "lounge"));
 		expect(link?.remoteRoom).toBe("1189432076187713601");
 
 		const since = Date.parse(link?.backfill?.since ?? "");

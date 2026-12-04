@@ -16,7 +16,7 @@ import type {
 	BridgeLink,
 	SpaceRef,
 } from "../../../data/types";
-import { TEXT_CHANNEL } from "../../../data/types";
+import { TEXT_CHANNEL, VOICE_CHANNEL } from "../../../data/types";
 import {
 	historyDepth,
 	historyPercent,
@@ -124,15 +124,18 @@ export const createBridgeLinks = (
 			: [];
 	});
 
-	const textChannels = createMemo(() => {
+	const localChannels = createMemo(() => {
 		return (
-			allChannels()?.filter((channel) => channel.type === TEXT_CHANNEL) ?? []
+			allChannels()?.filter(
+				(channel) =>
+					channel.type === TEXT_CHANNEL || channel.type === VOICE_CHANNEL,
+			) ?? []
 		);
 	});
 
 	const groupedChannels = createMemo(() => {
-		const text = new Map(
-			textChannels().map((channel) => [
+		const byId = new Map(
+			localChannels().map((channel) => [
 				channelIdentity(channel.space),
 				channel,
 			]),
@@ -143,7 +146,7 @@ export const createBridgeLinks = (
 		const grouped = allCategories().flatMap((category) =>
 			category.channels.flatMap((entry) => {
 				const id = channelIdentity(entry.space);
-				const channel = text.get(id);
+				const channel = byId.get(id);
 
 				if (!channel || placed.has(id)) return [];
 
@@ -153,7 +156,7 @@ export const createBridgeLinks = (
 			}),
 		);
 
-		const loose = textChannels()
+		const loose = localChannels()
 			.filter((channel) => !placed.has(channelIdentity(channel.space)))
 			.map((channel) => ({ channel, category: undefined }));
 
