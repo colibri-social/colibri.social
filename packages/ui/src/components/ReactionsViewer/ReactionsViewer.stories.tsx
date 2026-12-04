@@ -232,6 +232,13 @@ const CustomEmojiHarness = () => {
 						count: 1,
 						reactors: reactor("dee"),
 					},
+					{
+						emoji: ":PawThumbsUp:",
+						custom: true,
+						unavailable: true,
+						count: 1,
+						reactors: reactor("eli"),
+					},
 				]}
 				onEmojiError={async (emoji, src) => {
 					brokenEmojiRefresh(emoji, src);
@@ -298,7 +305,17 @@ export const CustomEmojiPlaceholders: Story = {
 
 		await expect(glyph("removed")).not.toHaveAttribute("data-skeleton");
 
-		for (const name of ["owl", "deleted", "loading", "removed"]) {
+		await expect(glyph("PawThumbsUp")).toHaveAttribute(
+			"data-custom-emoji-unavailable",
+		);
+
+		for (const name of [
+			"owl",
+			"deleted",
+			"loading",
+			"removed",
+			"PawThumbsUp",
+		]) {
 			const box = glyph(name)?.getBoundingClientRect();
 
 			await expect(Math.round(box?.width ?? 0)).toBe(20);

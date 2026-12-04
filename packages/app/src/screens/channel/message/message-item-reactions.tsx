@@ -7,6 +7,7 @@ import {
 import { createMemo, createSignal, untrack } from "solid-js";
 import {
 	customReactionResolver,
+	foreignReactionEmoji,
 	type ReactionEmoji,
 	reactionFor,
 	reactionShortcode,
@@ -43,7 +44,8 @@ export const createMessageReactions = (
 		return (
 			!!reactionShortcode(reaction.emoji) &&
 			!resolveReactionEmoji(reaction) &&
-			!!chat.customEmojiUnavailable?.(reaction)
+			(foreignReactionEmoji(reaction) ||
+				!!chat.customEmojiUnavailable?.(reaction))
 		);
 	};
 
