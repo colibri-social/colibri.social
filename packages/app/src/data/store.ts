@@ -792,6 +792,14 @@ export const createDataStore = (
 			}
 		};
 
+		const summariesIn = (community: Did) => {
+			return Object.entries(lastMessages).flatMap(([channel, summary]) =>
+				summary && communityOfRef(channel as SpaceRef) === community
+					? [[channel, summary.rkey] as const]
+					: [],
+			);
+		};
+
 		const anchorSummary = (summary: ChannelSummary, epoch?: string) => {
 			const ref = summary.channel;
 
@@ -803,6 +811,7 @@ export const createDataStore = (
 
 		const loadSummaries = (community: Did, only?: SpaceRef): Promise<void> => {
 			const epoch = currentEpoch();
+			const before = only ? [] : untrack(() => summariesIn(community));
 
 			return source.listChannelSummaries(community).then(
 				(list) => {
@@ -822,6 +831,14 @@ export const createDataStore = (
 					}
 
 					if (only && !seen.has(only)) summaries.remove(only);
+
+					for (const [channel, rkey] of before) {
+						if (seen.has(channel)) continue;
+
+						if (untrack(() => lastMessages[channel]?.rkey) === rkey) {
+							summaries.remove(channel);
+						}
+					}
 				},
 				(thrown: unknown) =>
 					log.warn("channel summaries failed", {
@@ -1748,15 +1765,17 @@ export const createDataStore = (
 			});
 
 			persist(() => {
-				const summaries = (channelList.value() ?? []).flatMap((channel) => {
+				const list = channelList.value();
+
+				if (!list) return;
+
+				const summaries = list.flatMap((channel) => {
 					const summary = lastMessages[channel.space];
 
 					return summary ? [summary] : [];
 				});
 
-				if (summaries.length > 0) {
-					spaceCache?.offerSpace(community.did, { summaries });
-				}
+				spaceCache?.offerSpace(community.did, { summaries });
 			});
 
 			return data;

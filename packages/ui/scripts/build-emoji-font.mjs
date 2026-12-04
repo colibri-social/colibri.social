@@ -25,6 +25,7 @@ const FONTS = [
 		format: ["sbix", "--bitmap_resolution", "160"],
 	},
 ];
+
 const UPEM = 2048;
 const ADVANCE = 2560;
 const ASCENDER = 1997;

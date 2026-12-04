@@ -245,6 +245,7 @@ export const ReactionTooltip: Story = {
 
 		await expect(emoji?.offsetWidth).toBe(40);
 		await expect(emoji?.offsetHeight).toBe(40);
+
 		await expect(text?.offsetLeft).toBeGreaterThanOrEqual(
 			(emoji?.offsetLeft ?? 0) + 40,
 		);
@@ -278,6 +279,7 @@ export const ReactionTooltip: Story = {
 		await waitFor(() =>
 			expect(dialog.querySelector("[data-reactor='dee']")).toBeVisible(),
 		);
+
 		await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 
 		await userEvent.keyboard("{Escape}");

@@ -57,8 +57,13 @@ type ReactedByProps = {
 };
 
 const ReactedBy = (props: ReactedByProps) => {
-	const shown = () => props.reactors.slice(0, 3);
-	const others = () => props.count - shown().length;
+	const shown = () => {
+		return props.reactors.slice(0, 3);
+	};
+
+	const others = () => {
+		return props.count - shown().length;
+	};
 
 	const othersText = () => {
 		if (shown().length === 0) {

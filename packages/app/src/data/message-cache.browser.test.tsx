@@ -195,6 +195,30 @@ describe("message cache", () => {
 		);
 	});
 
+	it("stores an emptied channel so a restart paints nothing", async () => {
+		const world = createWorld();
+		const namespace = cacheNamespace("did:web:appview", "did:plc:viewer");
+		const before = createMessageCache({ namespace });
+		const first = await world.open(before);
+		const feed = first.store.channel(first.general);
+
+		await until(() => feed.ready());
+		await before.flush();
+
+		expect(
+			await createMessageCache({ namespace }).read(first.general),
+		).toBeDefined();
+
+		before.offer(first.general, [], { hasMore: false });
+		await before.flush();
+
+		expect(before.recall(first.general)).toBeUndefined();
+
+		expect(
+			await createMessageCache({ namespace }).read(first.general),
+		).toBeUndefined();
+	});
+
 	it("forgets everything on sign-out and on an account switch", async () => {
 		const world = createWorld();
 		const owner = cacheNamespace("did:web:appview", "did:plc:viewer");
