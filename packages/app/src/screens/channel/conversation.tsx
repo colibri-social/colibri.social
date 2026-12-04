@@ -63,8 +63,11 @@ import { isPingNotification } from "../../data/notification-alerts";
 import {
 	createComposerDraft,
 	editDraftKey,
+	type ReplyDraft,
 	readEditDraft,
+	readReplyDraft,
 	writeEditDraft,
+	writeReplyDraft,
 } from "../../data/persist-drafts";
 import { isMentionableRole } from "../../data/role-flags";
 import { type ChannelData, useData } from "../../data/store";
@@ -368,7 +371,27 @@ export const createConversation = (options: ConversationOptions) => {
 		if (ref) onCleanup(data.holdChannel(ref));
 	});
 
-	const [replyTo, setReplyTo] = createSignal<ChatMessage>();
+	const [replyDraft, setReplyDraft] = createSignal<ReplyDraft>();
+
+	createEffect(
+		on(
+			() => feed()?.channel,
+			(channel) => setReplyDraft(channel ? readReplyDraft(channel) : undefined),
+		),
+	);
+
+	const setReplyTo = (message: ChatMessage | undefined) => {
+		const channel = untrack(feed)?.channel;
+
+		const draft = message?.rkey
+			? { rkey: message.rkey, author: message.author }
+			: undefined;
+
+		if (channel) writeReplyDraft(channel, draft);
+
+		setReplyDraft(draft);
+	};
+
 	const [editing, setEditingTarget] = createSignal<ChatMessage>();
 	const [editFocusRequest, setEditFocusRequest] = createSignal(0);
 
@@ -398,7 +421,7 @@ export const createConversation = (options: ConversationOptions) => {
 
 	createEffect(
 		on(
-			replyTo,
+			replyDraft,
 			(reply) => {
 				if (!reply) list?.releaseHold();
 			},
@@ -994,6 +1017,26 @@ export const createConversation = (options: ConversationOptions) => {
 		});
 
 		return [...sent, ...pending];
+	});
+
+	const replyTo = createMemo<ChatMessage | undefined>(() => {
+		const draft = replyDraft();
+
+		if (!draft) return undefined;
+
+		const loaded = items().find((message) => message.rkey === draft.rkey);
+
+		if (loaded) return loaded;
+
+		return {
+			key: data.nonceFor(draft.rkey) ?? draft.rkey,
+			rkey: draft.rkey,
+			author: draft.author,
+			timestamp: new Date().toISOString(),
+			state: "sent",
+			text: "",
+			facets: [],
+		};
 	});
 
 	const hideOwnerBadge = createMemo(() => community()?.hideOwnerBadge ?? false);
@@ -1757,7 +1800,6 @@ export const createConversation = (options: ConversationOptions) => {
 		on(
 			() => options.channel,
 			() => {
-				setReplyTo(undefined);
 				setEditing(undefined);
 				attachments.clear();
 			},

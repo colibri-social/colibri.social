@@ -21,8 +21,14 @@ const DRAFT_PREFIX = "colibri:draft:";
 const EDIT_PREFIX = "colibri:edit:";
 const THREAD_NAME_PREFIX = "colibri:thread-name:";
 const LINK_PREVIEWS_PREFIX = "colibri:link-previews:";
+const REPLY_PREFIX = "colibri:reply:";
 const SAVE_DELAY_MS = 300;
 const READY_FRAMES = 30;
+
+export type ReplyDraft = {
+	rkey: string;
+	author: string;
+};
 
 export const threadStartDraftKey = (channel: string, anchor?: string) => {
 	return `${channel}#new-thread${anchor ? `:${anchor}` : ""}`;
@@ -46,6 +52,15 @@ const isRichText = (value: unknown): value is RichText => {
 		typeof value === "object" &&
 		typeof (value as { text?: unknown }).text === "string" &&
 		Array.isArray((value as { facets?: unknown }).facets)
+	);
+};
+
+const isReplyDraft = (value: unknown): value is ReplyDraft => {
+	return (
+		!!value &&
+		typeof value === "object" &&
+		typeof (value as { rkey?: unknown }).rkey === "string" &&
+		typeof (value as { author?: unknown }).author === "string"
 	);
 };
 
@@ -93,6 +108,14 @@ export const writeLinkPreviewsDraft = (
 		LINK_PREVIEWS_PREFIX + key,
 		show === undefined ? undefined : show ? "on" : "off",
 	);
+};
+
+export const readReplyDraft = (key: string) => {
+	return readStoredJSON(REPLY_PREFIX + key, isReplyDraft);
+};
+
+export const writeReplyDraft = (key: string, value: ReplyDraft | undefined) => {
+	return writeStoredJSON(REPLY_PREFIX + key, value);
 };
 
 const attachmentDrafts = new Map<string, File[]>();
@@ -226,6 +249,7 @@ export const createComposerDraft = (options: ComposerDraftOptions) => {
 		if (key) {
 			writeComposerDraft(key, undefined);
 			writeAttachmentDraft(key, []);
+			writeReplyDraft(key, undefined);
 			forgetLinkPreviews(key);
 		}
 	};
