@@ -1,0 +1,509 @@
+name: Test release
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: test-release-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+env:
+  TESTFLIGHT_GROUP: External
+  PLAY_EXTERNAL_TRACK: beta
+  STATUS_MARKER: "<!-- test-release -->"
+
+jobs:
+  command:
+    name: Read command
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/test-release')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    outputs:
+      ios: ${{ steps.parse.outputs.ios }}
+      android: ${{ steps.parse.outputs.android }}
+      audience: ${{ steps.parse.outputs.audience }}
+      sha: ${{ steps.pr.outputs.sha }}
+      title: ${{ steps.pr.outputs.title }}
+      build-number: ${{ steps.version.outputs.build-number }}
+      version: ${{ steps.version.outputs.version }}
+      comment-id: ${{ steps.status.outputs.comment-id }}
+    steps:
+      - name: Check permission
+        env:
+          ASSOCIATION: ${{ github.event.comment.author_association }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR) exit 0 ;;
+          esac
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" \
+            --body "Only maintainers can start a test release."
+          exit 1
+
+      - name: Parse command
+        id: parse
+        env:
+          BODY: ${{ github.event.comment.body }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          LINE=$(printf '%s\n' "$BODY" | head -n 1 | tr '[:upper:]' '[:lower:]' | tr -d '\r')
+          PLATFORM=""
+          AUDIENCE=""
+          ERROR=""
+          set -f
+          for TOKEN in ${LINE#/test-release}; do
+            case "$TOKEN" in
+              android|ios)
+                if [ -n "$PLATFORM" ]; then ERROR="Name at most one platform: android or ios."; fi
+                PLATFORM="$TOKEN" ;;
+              internal|external)
+                if [ -n "$AUDIENCE" ]; then ERROR="Name exactly one of internal or external."; fi
+                AUDIENCE="$TOKEN" ;;
+              *)
+                ERROR="\`$TOKEN\` isn't an option. Use android, ios, internal or external." ;;
+            esac
+          done
+          set +f
+          if [ -z "$ERROR" ] && [ "$PLATFORM" != "ios" ] && [ -z "$AUDIENCE" ]; then
+            ERROR="Android builds need internal or external."
+          fi
+          if [ -n "$ERROR" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$ERROR
+
+          Usage: \`/test-release [android|ios] (internal|external)\`. Leave out the platform to build both. iOS builds always go to the External TestFlight group, so \`/test-release ios\` needs no audience."
+            exit 1
+          fi
+          IOS=false
+          ANDROID=false
+          if [ "$PLATFORM" != "android" ]; then IOS=true; fi
+          if [ "$PLATFORM" != "ios" ]; then ANDROID=true; fi
+          {
+            echo "ios=$IOS"
+            echo "android=$ANDROID"
+            echo "audience=$AUDIENCE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Resolve the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          DATA=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          HEAD_REPO=$(echo "$DATA" | jq -r '.head.repo.full_name')
+          STATE=$(echo "$DATA" | jq -r '.state')
+          if [ "$STATE" != "open" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Test releases only run on open pull requests."
+            exit 1
+          fi
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" \
+              --body "Test releases only run for branches in this repository, because the build uses the signing keys. Push the branch here to test it."
+            exit 1
+          fi
+          echo "sha=$(echo "$DATA" | jq -r '.head.sha')" >> "$GITHUB_OUTPUT"
+          TITLE=$(echo "$DATA" | jq -r '.title' | tr -d '\r\n' | cut -c1-120)
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            packages/wrapper/package.json
+            packages/wrapper/scripts
+
+      - name: Pick version and build number
+        id: version
+        run: |
+          set -euo pipefail
+          CURRENT=$(node -p "require('./packages/wrapper/package.json').version")
+          RELEASED=$(node packages/wrapper/scripts/appstore-version.mjs "$CURRENT")
+          NEXT=$(echo "$RELEASED" | awk -F. '{ printf "%d.%d.%d", $1, $2, $3 + 1 }')
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "build-number=$(( ($(date -u +%s) - 1767225600) / 60 ))" >> "$GITHUB_OUTPUT"
+
+      - name: Post status comment
+        id: status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+          IOS: ${{ steps.parse.outputs.ios }}
+          ANDROID: ${{ steps.parse.outputs.android }}
+          AUDIENCE: ${{ steps.parse.outputs.audience }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TARGETS=""
+          if [ "$IOS" = "true" ]; then TARGETS="iOS (TestFlight $TESTFLIGHT_GROUP)"; fi
+          if [ "$ANDROID" = "true" ]; then
+            TARGETS="${TARGETS:+$TARGETS and }Android ($AUDIENCE)"
+          fi
+          BODY="$STATUS_MARKER
+          Building a test release of ${SHA:0:7} for $TARGETS. [Follow the run]($RUN_URL)."
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$STATUS_MARKER\"))][-1].id // empty")
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -f body="$BODY" > /dev/null
+          else
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --jq '.id')
+          fi
+          echo "comment-id=$ID" >> "$GITHUB_OUTPUT"
+
+  ios:
+    name: iOS (TestFlight)
+    needs: command
+    if: needs.command.outputs.ios == 'true'
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.command.outputs.sha }}
+          persist-credentials: false
+
+      - name: setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: "pnpm"
+
+      - name: install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache twemoji assets
+        uses: actions/cache@v4
+        with:
+          path: packages/assets/files/twemoji
+          key: twemoji-${{ runner.os }}-${{ hashFiles('packages/assets/scripts/fetch-emoji-assets.mjs', 'packages/assets/package.json') }}
+          restore-keys: twemoji-${{ runner.os }}-
+
+      - name: Fetch twemoji assets
+        run: pnpm --filter @colibri-social/assets fetch-emoji
+
+      - name: Build frontend dependencies
+        run: pnpm --filter "@colibri-social/wrapper^..." build
+
+      - name: Select Xcode 27.2
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "27.2"
+
+      - name: install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          targets: aarch64-apple-ios
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "packages/wrapper/src-tauri -> target"
+          shared-key: ios
+          save-if: false
+
+      - name: install App Store Connect API key
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${APPLE_API_KEY}.p8"
+          echo "$APPLE_API_KEY_P8" > "$KEY_PATH"
+          echo "APPLE_API_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Set version
+        env:
+          VERSION: ${{ needs.command.outputs.version }}
+          BUILD_NUMBER: ${{ needs.command.outputs.build-number }}
+        run: node packages/wrapper/scripts/set-version.mjs "$VERSION" --bundle-version="$BUILD_NUMBER"
+
+      - name: install iOS signing certificate and profiles
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONPROFILE: ${{ secrets.IOS_PROVISIONPROFILE }}
+          IOS_NSE_PROVISIONPROFILE: ${{ secrets.IOS_NSE_PROVISIONPROFILE }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/colibri-ios.keychain-db"
+          KEYCHAIN_PASSWORD=$(uuidgen)
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          echo "$IOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/distribution.p12"
+          security import "$RUNNER_TEMP/distribution.p12" -k "$KEYCHAIN" \
+            -P "$IOS_CERTIFICATE_PASSWORD" -A
+          rm -f "$RUNNER_TEMP/distribution.p12"
+
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+
+          EXISTING=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
+          security list-keychains -d user -s "$KEYCHAIN" $EXISTING
+          security default-keychain -s "$KEYCHAIN"
+          security find-identity -v -p codesigning "$KEYCHAIN" | grep -qF "Apple Distribution"
+
+          echo "$IOS_PROVISIONPROFILE" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          echo "$IOS_NSE_PROVISIONPROFILE" | base64 --decode > "$RUNNER_TEMP/nse.mobileprovision"
+          test -s "$RUNNER_TEMP/app.mobileprovision"
+          test -s "$RUNNER_TEMP/nse.mobileprovision"
+          echo "IOS_APP_PROFILE=$RUNNER_TEMP/app.mobileprovision" >> "$GITHUB_ENV"
+          echo "IOS_NSE_PROFILE=$RUNNER_TEMP/nse.mobileprovision" >> "$GITHUB_ENV"
+
+      - name: Build and sign IPA
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_DEVELOPMENT_TEAM: "8V8SWK3942"
+          VITE_SENTRY_DSN: ${{ secrets.WRAPPER_SENTRY_DSN }}
+          SENTRY_DSN: ${{ secrets.NATIVE_SENTRY_DSN }}
+        run: pnpm --filter @colibri-social/wrapper build:ios:appstore
+
+      - name: Locate IPA
+        run: |
+          set -euo pipefail
+          IPA=$(ls packages/wrapper/src-tauri/gen/apple/build/*/*.ipa | head -1)
+          test -s "$IPA"
+          echo "IPA_PATH=$IPA" >> "$GITHUB_ENV"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install App Store Connect CLI
+        run: pip install --disable-pip-version-check codemagic-cli-tools==0.69.0
+
+      - name: Upload to TestFlight
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APPLE_API_KEY }}
+          PR: ${{ github.event.issue.number }}
+          TITLE: ${{ needs.command.outputs.title }}
+          SHA: ${{ needs.command.outputs.sha }}
+        run: |
+          set -euo pipefail
+          app-store-connect publish \
+            --path "$IPA_PATH" \
+            --testflight \
+            --expire-build-submitted-for-review \
+            --beta-group "$TESTFLIGHT_GROUP" \
+            --whats-new "Test release of #$PR: $TITLE (${SHA:0:7})" \
+            --max-build-processing-wait 45 \
+            --max-find-build-wait 30
+
+  android:
+    name: Android (${{ needs.command.outputs.audience }})
+    needs: command
+    if: needs.command.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      link: ${{ steps.share.outputs.link }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.command.outputs.sha }}
+          persist-credentials: false
+
+      - name: setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: "pnpm"
+
+      - name: install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache twemoji assets
+        uses: actions/cache@v4
+        with:
+          path: packages/assets/files/twemoji
+          key: twemoji-${{ runner.os }}-${{ hashFiles('packages/assets/scripts/fetch-emoji-assets.mjs', 'packages/assets/package.json') }}
+          restore-keys: twemoji-${{ runner.os }}-
+
+      - name: Fetch twemoji assets
+        run: pnpm --filter @colibri-social/assets fetch-emoji
+
+      - name: Build frontend dependencies
+        run: pnpm --filter "@colibri-social/wrapper^..." build
+
+      - name: set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+
+      - name: setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "packages/wrapper/src-tauri -> target"
+          shared-key: tauri-ubuntu-latest-android
+          save-if: false
+
+      - name: Setup Android signing
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          cd packages/wrapper/src-tauri/gen/android
+          mkdir -p "$RUNNER_TEMP/keystore"
+          echo "$ANDROID_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/keystore/release.jks"
+          {
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "password=$ANDROID_KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/keystore/release.jks"
+          } > keystore.properties
+
+      - name: Alias NDK binutils for openssl-src
+        run: |
+          set -eu
+          NDK="${ANDROID_NDK_ROOT:-${ANDROID_NDK_LATEST_HOME:-${NDK_HOME:-}}}"
+          test -n "$NDK"
+          BIN=$(echo "$NDK"/toolchains/llvm/prebuilt/*/bin)
+          for prefix in aarch64-linux-android arm-linux-androideabi armv7a-linux-androideabi i686-linux-android x86_64-linux-android; do
+            ln -sf "$BIN/llvm-ranlib" "$BIN/${prefix}-ranlib"
+            ln -sf "$BIN/llvm-ar" "$BIN/${prefix}-ar"
+          done
+          echo "$BIN" >> "$GITHUB_PATH"
+
+      - name: Set version
+        env:
+          VERSION: ${{ needs.command.outputs.version }}
+          BUILD_NUMBER: ${{ needs.command.outputs.build-number }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          node packages/wrapper/scripts/set-version.mjs "$VERSION-pr$PR" "$BUILD_NUMBER"
+          echo "ANDROID_VERSION_CODE=$BUILD_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Build AAB
+        env:
+          VITE_SENTRY_DSN: ${{ secrets.WRAPPER_SENTRY_DSN }}
+          SENTRY_DSN: ${{ secrets.NATIVE_SENTRY_DSN }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @colibri-social/wrapper tauri android build --aab
+          AAB=$(find packages/wrapper/src-tauri/gen/android/app/build/outputs/bundle -name "*.aab" | head -1)
+          test -s "$AAB"
+          echo "AAB_PATH=$AAB" >> "$GITHUB_ENV"
+
+      - name: Share internally
+        id: share
+        if: needs.command.outputs.audience == 'internal'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          node --experimental-strip-types scripts/play-internal-share.ts \
+            --aab="$AAB_PATH" --out="$RUNNER_TEMP/share-url"
+          echo "link=$(cat "$RUNNER_TEMP/share-url")" >> "$GITHUB_OUTPUT"
+
+      - name: Write release notes
+        if: needs.command.outputs.audience == 'external'
+        env:
+          PR: ${{ github.event.issue.number }}
+          TITLE: ${{ needs.command.outputs.title }}
+          SHA: ${{ needs.command.outputs.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p whatsnew
+          printf 'Test release of #%s: %s (%s)' "$PR" "$TITLE" "${SHA:0:7}" | cut -c1-500 > whatsnew/whatsnew-en-US
+
+      - name: Upload to the beta track
+        if: needs.command.outputs.audience == 'external'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: social.colibri.app
+          releaseFiles: ${{ env.AAB_PATH }}
+          track: ${{ env.PLAY_EXTERNAL_TRACK }}
+          status: completed
+          whatsNewDirectory: whatsnew
+
+  report:
+    name: Report
+    needs: [command, ios, android]
+    if: always() && needs.command.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Update status comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT_ID: ${{ needs.command.outputs.comment-id }}
+          SHA: ${{ needs.command.outputs.sha }}
+          VERSION: ${{ needs.command.outputs.version }}
+          BUILD_NUMBER: ${{ needs.command.outputs.build-number }}
+          AUDIENCE: ${{ needs.command.outputs.audience }}
+          IOS_RESULT: ${{ needs.ios.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          ANDROID_LINK: ${{ needs.android.outputs.link }}
+          PR: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          LINES=""
+          case "$IOS_RESULT" in
+            success) LINES="$LINES
+          - **iOS:** $VERSION ($BUILD_NUMBER) is in the $TESTFLIGHT_GROUP TestFlight group. Testers get it once Beta App Review approves it." ;;
+            skipped) ;;
+            *) LINES="$LINES
+          - **iOS:** the build failed ($IOS_RESULT). Check the run." ;;
+          esac
+          case "$ANDROID_RESULT" in
+            success)
+              if [ "$AUDIENCE" = "internal" ]; then
+                LINES="$LINES
+          - **Android:** [install $VERSION-pr$PR ($BUILD_NUMBER)]($ANDROID_LINK) through internal app sharing."
+              else
+                LINES="$LINES
+          - **Android:** $VERSION-pr$PR ($BUILD_NUMBER) is on the $PLAY_EXTERNAL_TRACK track. Testers get it as an update once Play finishes processing."
+              fi ;;
+            skipped) ;;
+            *) LINES="$LINES
+          - **Android:** the build failed ($ANDROID_RESULT). Check the run." ;;
+          esac
+          BODY="$STATUS_MARKER
+          Test release of ${SHA:0:7}:
+          $LINES
+
+          [Workflow run]($RUN_URL)"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" -f body="$BODY" > /dev/null

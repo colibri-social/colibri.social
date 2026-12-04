@@ -87,16 +87,12 @@ it("shows seeded voice participants and updates the row live", async () => {
 	expect(first).toBeDefined();
 
 	const did = first as Did;
-	const presence = source.world.people.presenceOf(did);
 
 	source.emit({
-		$type: "presenceEvent",
+		$type: "voiceStateEvent",
 		did,
-		presence: {
-			onlineState: "online",
-			...presence,
-			voice: { channel: lounge, deafened: true },
-		},
+		channel: lounge,
+		voice: { channel: lounge, deafened: true },
 	});
 
 	await until(
@@ -118,11 +114,7 @@ it("shows seeded voice participants and updates the row live", async () => {
 
 	voice.leave();
 
-	source.emit({
-		$type: "presenceEvent",
-		did,
-		presence: { onlineState: "online" },
-	});
+	source.emit({ $type: "voiceStateEvent", did, channel: lounge });
 
 	await until(() => participantNames().length === 2);
 	expect(loungeRow()?.querySelector("[data-speaking]")).toBeNull();

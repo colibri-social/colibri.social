@@ -68,7 +68,12 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       desktop: ${{ steps.desktop.outputs.include }}
+      build-number: ${{ steps.build-number.outputs.value }}
     steps:
+      - name: Pick the build number
+        id: build-number
+        run: echo "value=$(( ($(date -u +%s) - 1767225600) / 60 ))" >> "$GITHUB_OUTPUT"
+
       - name: Pick the desktop and Android builds
         id: desktop
         env:
@@ -298,17 +303,20 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           IS_ANDROID: ${{ matrix.is-android }}
+          BUILD_NUMBER: ${{ needs.channel.outputs.build-number }}
         run: |
           set -euo pipefail
           SYNC_VERSION="$VERSION"
           if [ "${IS_ANDROID:-}" = "true" ]; then
             SYNC_VERSION=$(node packages/wrapper/scripts/appstore-version.mjs "$VERSION")
           fi
-          node packages/wrapper/scripts/set-version.mjs "$SYNC_VERSION" "$GITHUB_RUN_NUMBER"
+          node packages/wrapper/scripts/set-version.mjs "$SYNC_VERSION" "$BUILD_NUMBER"
 
       - name: Compute Android version code (Android only)
         if: matrix.is-android
-        run: echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        env:
+          BUILD_NUMBER: ${{ needs.channel.outputs.build-number }}
+        run: echo "ANDROID_VERSION_CODE=$BUILD_NUMBER" >> "$GITHUB_ENV"
 
       - uses: tauri-apps/tauri-action@v1
         env:
@@ -699,11 +707,13 @@ jobs:
           echo "APPLE_API_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
       - name: Sync App Store version
+        env:
+          BUILD_NUMBER: ${{ needs.channel.outputs.build-number }}
         run: |
           set -euo pipefail
           IOS_VERSION=$(node packages/wrapper/scripts/appstore-version.mjs "${{ inputs.version }}")
-          echo "App Store marketing version: $IOS_VERSION (build $GITHUB_RUN_NUMBER)"
-          node packages/wrapper/scripts/set-version.mjs "$IOS_VERSION" --bundle-version="$GITHUB_RUN_NUMBER"
+          echo "App Store marketing version: $IOS_VERSION (build $BUILD_NUMBER)"
+          node packages/wrapper/scripts/set-version.mjs "$IOS_VERSION" --bundle-version="$BUILD_NUMBER"
           echo "IOS_VERSION=$IOS_VERSION" >> "$GITHUB_ENV"
 
       - name: install iOS signing certificate and profiles
@@ -879,7 +889,7 @@ jobs:
     secrets: inherit
 
   play:
-    needs: publish-tauri
+    needs: [channel, publish-tauri]
     if: ${{ !inputs.macos_only }}
     runs-on: ubuntu-latest
     steps:
@@ -956,6 +966,7 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           SOURCE_TRACK: ${{ inputs.play_track }}
+          BUILD_NUMBER: ${{ needs.channel.outputs.build-number }}
         run: |
           set -euo pipefail
           TARGETS=""
@@ -967,7 +978,7 @@ jobs:
           test -n "$TARGETS"
           node --experimental-strip-types scripts/play-mirror.ts \
             --from="$SOURCE_TRACK" --to="$TARGETS" \
-            --version-code="$((1000 + GITHUB_RUN_NUMBER))" \
+            --version-code="$BUILD_NUMBER" \
             --notes=whatsnew/whatsnew-en-US
 
   msstore-build:

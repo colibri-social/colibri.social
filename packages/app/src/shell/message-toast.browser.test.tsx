@@ -41,6 +41,8 @@ const mount = () => {
 	const store = createDataStore(source);
 	const host = document.createElement("div");
 
+	store.spaceNotifications.setLevel(HQ, "all");
+
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
 	document.body.append(host);
 
@@ -223,6 +225,8 @@ it("shows the Space name when the message comes from another Space", async () =>
 	const other = store.communities.value()?.find((space) => space.did !== HQ);
 
 	if (!other) throw new Error("needs a second Space");
+
+	store.spaceNotifications.setLevel(other.did, "all");
 
 	const channel = store.space(other);
 
