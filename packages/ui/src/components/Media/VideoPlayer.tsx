@@ -11,7 +11,7 @@ import { cx } from "../../utils/cx";
 import { motionScale } from "../../utils/motion";
 import { claimPlayback, releasePlayback } from "./handoff";
 import { Video } from "./Video";
-import { VideoControls } from "./VideoControls";
+import { COMPACT_WIDTH, VideoControls } from "./VideoControls";
 import { VideoSource } from "./VideoSource";
 import { VideoStatus } from "./VideoStatus";
 import { createVideoPlayback } from "./video-playback";
@@ -161,7 +161,9 @@ export const VideoPlayer = (props: VideoPlayerProps) => {
 			(event as PointerEvent).pointerType === "touch" ||
 			(event as PointerEvent).pointerType === "pen";
 
-		if (touch && playback.playing() && !controls()) {
+		const compact = (root?.clientWidth ?? Infinity) <= COMPACT_WIDTH;
+
+		if (touch && playback.playing() && !controls() && !compact) {
 			reveal();
 
 			return;

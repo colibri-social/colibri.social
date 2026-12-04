@@ -26,6 +26,8 @@ export default defineConfig({
 			{
 				plugins: [solid(), tailwindcss()],
 				resolve: { dedupe: ["solid-js"] },
+				optimizeDeps: { exclude: ["@jsquash/webp"] },
+				worker: { format: "es" },
 				test: {
 					name: "browser",
 					retry: process.env.CI ? 2 : 0,

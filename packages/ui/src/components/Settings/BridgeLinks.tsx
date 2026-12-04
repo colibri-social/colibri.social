@@ -240,7 +240,7 @@ const CategoryGroup = (props: {
 		<fieldset
 			aria-labelledby={headingId}
 			data-bridge-category=""
-			class="flex min-w-0 flex-col gap-4"
+			class="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
 		>
 			<Dynamic
 				component={props.headingLevel === 4 ? "h4" : "h3"}

@@ -2,57 +2,34 @@ import {
 	buildMessageRecord,
 	buildReactionRecord,
 	ColibriError,
-	classifyThrown,
-	colibri,
 	createLogger,
 	nextTid,
 	sameSpaceRecordRef,
-	spaceAuthority,
-	spaceRecordUri,
-	spaceSkey,
 } from "@colibri-social/lib";
-import { throttleToFrames } from "../../auth/upload-progress";
-import { withoutNegativeDiscardPadding } from "../discard-padding";
-import { measureMedia } from "../media-size";
 import type {
 	EmbedSuppressionInput,
-	ForwardInput,
-	LiveEvent,
 	ReactInput,
 	SendMessageInput,
 } from "../source";
-import { MESSAGE_COLLECTION, type UploadOptions } from "../source";
+import { MESSAGE_COLLECTION } from "../source";
 import {
-	type AttachmentView,
 	type Datetime,
-	type Did,
 	EMBEDS_SUPPRESSED_LABEL,
 	type Facet,
 	type MessageView,
 	type ProfileView,
 	type SpaceRef,
 } from "../types";
-import type { BlobRef, Records } from "./records";
+import { createMessageForward } from "./message-forward";
+import type { MessageIndex } from "./message-index";
+import { createMessageLabels } from "./message-labels";
+import { createMarkRead } from "./message-read";
+import { type MessageViewInput, messageViewOf } from "./message-view";
+import type { Records } from "./records";
 import type { Transport } from "./transport";
+import { createBlobUpload, type Uploads } from "./uploads";
 
 const log = createLogger("remote/messages");
-
-const latestOrNone = async (
-	fetchLatest: () => Promise<string | undefined>,
-): Promise<string | undefined> => {
-	try {
-		return await fetchLatest();
-	} catch (thrown) {
-		const method = "channel.listMessages";
-
-		log.warn("read cursor lookup failed", {
-			method,
-			code: classifyThrown(thrown, { method }).code,
-		});
-
-		return undefined;
-	}
-};
 
 const recordRefOf = (
 	value: unknown,
@@ -67,122 +44,9 @@ const recordRefOf = (
 const REACTION_COLLECTION = "social.colibri.beta.reaction";
 const HIDDEN_LABEL = "hidden";
 
-type Label = MessageView["labels"][number];
-
-type Attached = {
-	blob: BlobRef;
-	name?: string;
-	width?: number;
-	height?: number;
-	spoiler?: boolean;
-	alt?: string;
-};
-
-const keyOf = (channel: string, rkey: string) => {
-	return `${channel}\n${rkey}`;
-};
-
 const messageNotFound = (method: string) => {
 	return new ColibriError({ code: "MessageNotFound", method });
 };
-
-export const createMessageIndex = () => {
-	const messages = new Map<string, MessageView>();
-	const latest = new Map<string, string>();
-	const homes = new Map<string, Set<string>>();
-
-	const put = (message: MessageView) => {
-		messages.set(keyOf(message.channel, message.rkey), message);
-
-		const known = homes.get(message.rkey);
-
-		if (known) known.add(message.channel);
-		else homes.set(message.rkey, new Set([message.channel]));
-
-		const current = latest.get(message.channel);
-
-		if (!current || message.rkey > current) {
-			latest.set(message.channel, message.rkey);
-		}
-	};
-
-	const forget = (channel: string, rkey: string) => {
-		messages.delete(keyOf(channel, rkey));
-
-		const known = homes.get(rkey);
-
-		known?.delete(channel);
-
-		if (known?.size === 0) homes.delete(rkey);
-	};
-
-	const find = (channel: string, rkey: string) => {
-		const direct = messages.get(keyOf(channel, rkey));
-
-		if (direct) return direct;
-
-		for (const home of homes.get(rkey) ?? []) {
-			const found = messages.get(keyOf(home, rkey));
-
-			if (found) return found;
-		}
-
-		return undefined;
-	};
-
-	return {
-		put,
-		get: (channel: string, rkey: string) => messages.get(keyOf(channel, rkey)),
-		find,
-		remove: (channel: string, rkey: string) => {
-			forget(channel, rkey);
-
-			if (latest.get(channel) === rkey) latest.delete(channel);
-		},
-		latest: (channel: string) => latest.get(channel),
-		observe: (event: LiveEvent) => {
-			if (event.$type !== "messageEvent") return;
-
-			if (event.event === "delete" && event.rkey) {
-				forget(event.channel, event.rkey);
-
-				return;
-			}
-
-			if (event.message) put(event.message);
-		},
-	};
-};
-
-export type MessageIndex = ReturnType<typeof createMessageIndex>;
-
-export const createUploads = () => {
-	const byUrl = new Map<string, Attached>();
-
-	return {
-		remember: (url: string, attached: Attached) => byUrl.set(url, attached),
-		resolve: (attachments: readonly AttachmentView[] | undefined) =>
-			(attachments ?? []).map((attachment) => {
-				const known = byUrl.get(attachment.url);
-
-				if (!known) {
-					throw new ColibriError({
-						code: "UploadFailed",
-						method: "message.attachments",
-					});
-				}
-
-				return {
-					...known,
-					...(attachment.spoiler ? { spoiler: true } : {}),
-					...(attachment.alt ? { alt: attachment.alt } : {}),
-				};
-			}),
-		blobFor: (url: string) => byUrl.get(url)?.blob,
-	};
-};
-
-export type Uploads = ReturnType<typeof createUploads>;
 
 export const createMessageWrites = (deps: {
 	transport: Transport;
@@ -193,6 +57,7 @@ export const createMessageWrites = (deps: {
 	uploadLimit: () => number;
 }) => {
 	const { transport, records, index, uploads } = deps;
+	const uploadBlob = createBlobUpload(deps);
 	const reactionKeys = new Map<string, string>();
 
 	const require = (channel: string, rkey: string, method: string) => {
@@ -211,49 +76,10 @@ export const createMessageWrites = (deps: {
 		return merged;
 	};
 
-	const viewOf = (input: {
-		channel: SpaceRef;
-		rkey: string;
-		text: string;
-		facets?: Facet[];
-		createdAt: string;
-		attachments?: AttachmentView[];
-		parent?: MessageView;
-		forward?: MessageView["forward"];
-	}): MessageView => {
-		const author = deps.viewer();
+	const { label, unlabel } = createMessageLabels(transport);
 
-		const view: MessageView = {
-			uri: (spaceRecordUri(
-				input.channel,
-				author.did,
-				MESSAGE_COLLECTION,
-				input.rkey,
-			) ??
-				`at://${author.did}/${MESSAGE_COLLECTION}/${input.rkey}`) as MessageView["uri"],
-			rkey: input.rkey,
-			channel: input.channel,
-			author,
-			text: input.text,
-			createdAt: input.createdAt as Datetime,
-			attachments: input.attachments ?? [],
-			reactions: [],
-			labels: [],
-		};
-
-		if (input.facets?.length) view.facets = input.facets;
-		if (input.forward) view.forward = input.forward;
-
-		if (input.parent) {
-			const { parent: _nested, ...rest } = input.parent;
-
-			view.parent = {
-				...rest,
-				$type: "social.colibri.beta.channel.defs#messageView",
-			} as never;
-		}
-
-		return view;
+	const viewOf = (input: MessageViewInput) => {
+		return messageViewOf(deps.viewer(), input);
 	};
 
 	const readOwn = async (channel: SpaceRef, rkey: string) => {
@@ -266,115 +92,8 @@ export const createMessageWrites = (deps: {
 		return (stored.value ?? {}) as Record<string, unknown>;
 	};
 
-	const label = async (
-		message: MessageView,
-		val: string,
-		scope?: string[],
-	): Promise<Label> => {
-		const result = await transport.procedure(
-			colibri.community.applyLabel.main,
-			{
-				body: {
-					space: message.channel,
-					subject: {
-						did: message.author.did,
-						collection: MESSAGE_COLLECTION,
-						rkey: message.rkey,
-					},
-					val,
-					...(scope ? { scope } : {}),
-				},
-			},
-		);
-
-		return result.label as Label;
-	};
-
-	const unlabel = async (message: MessageView, val: string) => {
-		try {
-			await transport.procedure(colibri.community.negateLabel.main, {
-				body: {
-					space: message.channel,
-					subject: {
-						did: message.author.did,
-						collection: MESSAGE_COLLECTION,
-						rkey: message.rkey,
-					},
-					val,
-				},
-			});
-		} catch (error) {
-			if (error instanceof ColibriError && error.code === "LabelNotFound") {
-				return;
-			}
-
-			throw error;
-		}
-	};
-
-	const download = async (attachment: AttachmentView, position: number) => {
-		const response = await fetch(attachment.url);
-
-		if (!response.ok) {
-			throw new ColibriError({
-				code: "UploadFailed",
-				method: "forward.download",
-				status: response.status,
-			});
-		}
-
-		const body = await response.blob();
-		const name = attachment.name ?? `attachment-${position + 1}`;
-
-		return new File([body], name, {
-			type: attachment.mimeType || body.type,
-		});
-	};
-
 	return {
-		uploadBlob: async (
-			picked: File,
-			options?: UploadOptions,
-		): Promise<AttachmentView> => {
-			if (picked.size > deps.uploadLimit()) {
-				throw new ColibriError({
-					code: "FileTooLarge",
-					method: "repo.uploadBlob",
-				});
-			}
-
-			const file = await withoutNegativeDiscardPadding(picked);
-			const progress = throttleToFrames(options?.onProgress);
-
-			options?.onProgress?.(0);
-
-			const upload =
-				options?.destination === "repo"
-					? records.uploadBlob
-					: records.uploadSpaceBlob;
-
-			const blob = await upload(file, {
-				space: options?.space,
-				signal: options?.signal,
-				onProgress: progress.report,
-			}).finally(progress.stop);
-
-			options?.onProgress?.(1);
-
-			const url = URL.createObjectURL(file);
-			const mimeType = blob.mimeType || file.type;
-			const dimensions = await measureMedia(file, url, mimeType);
-
-			uploads.remember(url, { blob, name: file.name, ...dimensions });
-
-			return {
-				url: url as AttachmentView["url"],
-				name: file.name,
-				mimeType,
-				size: blob.size ?? file.size,
-				...dimensions,
-			};
-		},
+		uploadBlob,
 
 		sendMessage: async (input: SendMessageInput) => {
 			const rkey = input.rkey ?? nextTid();
@@ -643,115 +362,8 @@ export const createMessageWrites = (deps: {
 			return patch(message, { labels: [...others, applied] });
 		},
 
-		forwardMessage: async (input: ForwardInput) => {
-			const message =
-				index.get(input.from, input.rkey) ??
-				input.message ??
-				require(input.from, input.rkey, "message.forward");
+		forwardMessage: createMessageForward({ records, index, require, viewOf }),
 
-			const carried = message.forward;
-
-			const snapshot = carried
-				? {
-						source: carried.source,
-						createdAt: carried.createdAt,
-						text: carried.text,
-						facets: carried.facets,
-						attachments: carried.attachments,
-					}
-				: {
-						source: {
-							space: input.from,
-							did: message.author.did,
-							rkey: message.rkey,
-						},
-						createdAt: message.createdAt,
-						text: message.text,
-						facets: message.facets,
-						attachments: message.attachments,
-					};
-
-			const files = await Promise.all(snapshot.attachments.map(download));
-
-			const blobs = await Promise.all(
-				files.map(async (file, position): Promise<Attached> => {
-					const original = snapshot.attachments[position] as
-						| AttachmentView
-						| undefined;
-
-					return {
-						blob: await records.uploadSpaceBlob(file),
-						name: file.name,
-						...(original?.width && original.height
-							? { width: original.width, height: original.height }
-							: {}),
-						...(original?.spoiler ? { spoiler: true } : {}),
-						...(original?.alt ? { alt: original.alt } : {}),
-					};
-				}),
-			);
-
-			const rkey = input.forwardRkey ?? nextTid();
-			const createdAt = new Date().toISOString();
-			const text = input.text ?? "";
-			const facets = input.facets?.length ? input.facets : undefined;
-
-			const record = buildMessageRecord({
-				text,
-				facets: facets as never,
-				createdAt,
-				forward: {
-					source: snapshot.source,
-					createdAt: snapshot.createdAt,
-					text: snapshot.text,
-					...(snapshot.facets?.length ? { facets: snapshot.facets } : {}),
-					attachments: blobs,
-				} as never,
-			});
-
-			await records.createInSpace(
-				{ space: input.to, collection: MESSAGE_COLLECTION, rkey },
-				record as unknown as Record<string, unknown>,
-			);
-
-			const view = viewOf({
-				channel: input.to,
-				rkey,
-				text,
-				facets,
-				createdAt,
-				forward: {
-					source: snapshot.source,
-					sourceCommunity: spaceAuthority(input.from) as Did,
-					createdAt: snapshot.createdAt,
-					text: snapshot.text,
-					facets: snapshot.facets,
-					attachments: snapshot.attachments,
-				} as MessageView["forward"],
-			});
-
-			index.put(view);
-
-			return view;
-		},
-
-		markRead: async (
-			channel: SpaceRef,
-			fetchLatest: () => Promise<string | undefined>,
-			record: (community: string, channel: string, cursor: string) => void,
-			through?: string,
-		) => {
-			const community = spaceAuthority(channel);
-			const skey = spaceSkey(channel);
-
-			if (!community || !skey) return;
-
-			const cursor =
-				through ?? index.latest(channel) ?? (await latestOrNone(fetchLatest));
-
-			if (!cursor) return;
-
-			record(community, skey, cursor);
-		},
+		markRead: createMarkRead(index),
 	};
 };

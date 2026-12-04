@@ -65,15 +65,13 @@ import { fetchBlueskyPost } from "./bluesky";
 import { createDeletion } from "./deletion";
 import { appViewOrigin, createRemoteEmoji, emojiBlobLocator } from "./emoji";
 import { createFederation } from "./federation";
-import {
-	createMessageIndex,
-	createMessageWrites,
-	createUploads,
-} from "./messages";
+import { createMessageIndex } from "./message-index";
+import { createMessageWrites } from "./messages";
 import { createReadCursorWriter } from "./read-cursors";
 import { type BlobRef, createRecords } from "./records";
 import { createTransferOwnership } from "./transfer";
 import { createTransport, type RemoteSession } from "./transport";
+import { createUploads } from "./uploads";
 
 const log = createLogger("remote/source");
 

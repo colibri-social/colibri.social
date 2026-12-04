@@ -1,13 +1,13 @@
 import { afterEach, expect, it } from "vitest";
 import {
+	articleWithText,
 	cleanupMounted,
-	HQ,
 	main,
 	menuItem,
 	mount,
-	TEXT,
 	until,
 } from "./desktop-test-kit";
+import { devFeed, videoFile } from "./video-test-kit";
 
 afterEach(() => {
 	cleanupMounted();
@@ -82,11 +82,16 @@ it("leaves the image group out when the message is right-clicked on its text", a
 });
 
 it("offers a video download and no copy for a video tile", async () => {
-	await mount(`/app/c/${HQ}/${TEXT}/design`);
+	const { store } = await mount();
+	const file = await videoFile();
+
+	await devFeed(store).send({ text: "Menu clip", files: [{ file }] });
 
 	const videoTile = () => {
-		return main().querySelector<HTMLElement>(
-			"[data-media-tile][data-media-kind='video']",
+		const row = articleWithText(main(), "Menu clip");
+
+		return row?.querySelector<HTMLElement>(
+			"[data-media-tile][data-media-kind='video'][data-media-src]",
 		);
 	};
 
