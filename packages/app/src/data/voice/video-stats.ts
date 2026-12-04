@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import type { CodecProbe } from "./video-codec";
 
 export const VIDEO_STATS_INTERVAL_MS = 2_000;
 
@@ -17,6 +18,8 @@ export type VideoStatsSample = {
 	fps?: number;
 	captureFps?: number;
 	trackFps?: number;
+	targetFps?: number;
+	codecProbes?: readonly CodecProbe[];
 	bitrate?: number;
 	limitation?: string;
 	limitationShares?: Record<string, number>;
@@ -271,6 +274,25 @@ const shareText = (value: Record<string, number> | undefined) => {
 		: undefined;
 };
 
+const probeText = (
+	probes: readonly CodecProbe[] | undefined,
+): string | undefined => {
+	if (!probes || probes.length === 0) return undefined;
+
+	const verdict = (probe: CodecProbe) => {
+		if (probe.supported === undefined) return "?";
+		if (!probe.supported) return "no";
+
+		return probe.powerEfficient ? "hw" : "sw";
+	};
+
+	const entries = probes.map(
+		(probe) => `${probe.mimeType.replace(/^video\//i, "")} ${verdict(probe)}`,
+	);
+
+	return `probe ${entries.join(", ")}`;
+};
+
 const networkText = (sample: VideoStatsSample): string | undefined => {
 	if (
 		sample.protocol === undefined &&
@@ -307,6 +329,10 @@ export const formatVideoSample = (sample: VideoStatsSample): string => {
 		parts.push(
 			`capture ${round(sample.captureFps)} fps (track ${round(sample.trackFps)})`,
 		);
+
+		if (sample.targetFps !== undefined) {
+			parts.push(`target ${round(sample.targetFps)} fps`);
+		}
 	}
 
 	parts.push(mbps(sample.bitrate));
@@ -319,6 +345,10 @@ export const formatVideoSample = (sample: VideoStatsSample): string => {
 		);
 
 		if (sample.scalabilityMode) parts.push(sample.scalabilityMode);
+
+		const probes = probeText(sample.codecProbes);
+
+		if (probes) parts.push(probes);
 
 		const network = networkText(sample);
 

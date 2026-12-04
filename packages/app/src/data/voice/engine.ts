@@ -96,6 +96,7 @@ import {
 import { createProducerRegistry } from "./producer-registry";
 import {
 	ENCODER_STALL_POLLS,
+	framerateCapOf,
 	INITIAL_SENDER_LOAD,
 	type SenderLoad,
 	stepEncoderStall,
@@ -121,6 +122,7 @@ import {
 } from "./types";
 import {
 	browserEncodingProbe,
+	type CodecProbe,
 	pickScreenCodec,
 	SCREEN_SCALABILITY_MODE,
 	SCREEN_SVC_SCALABILITY_MODE,
@@ -614,6 +616,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		let screenAudioProducer: types.Producer | null = null;
 		let screenCapture: ScreenCapture | null = null;
 		let screenQuality: ScreenShareQuality | null = null;
+		let screenCodecProbes: readonly CodecProbe[] = [];
 		let screenVp8Only = false;
 		let screenMimeType: string | null = null;
 		let screenEndedListener: (() => void) | null = null;
@@ -646,6 +649,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		const tunedSenders = new Map<string, TunedSender>();
 		const tileViews = new Map<string, TileView>();
 		const sentPreferences = new Map<string, ConsumerPreference>();
+		const receivedHeights = new Map<string, number>();
 		let preferenceTimer: ReturnType<typeof setTimeout> | null = null;
 		let preferencesSupported = true;
 
@@ -891,6 +895,20 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 		};
 
+		const withScreenDetails = (
+			sample: VideoStatsSample | undefined,
+		): VideoStatsSample | undefined => {
+			if (!sample) return sample;
+
+			return {
+				...sample,
+				...(screenQuality ? { targetFps: screenQuality.framerate } : {}),
+				...(screenCodecProbes.length > 0
+					? { codecProbes: screenCodecProbes }
+					: {}),
+			};
+		};
+
 		const sampleVideo = async (): Promise<VideoStatsSample[]> => {
 			const jobs: Promise<VideoStatsSample | undefined>[] = [];
 			const transport = sendTransport;
@@ -903,21 +921,23 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			for (const [producer, source] of own) {
 				if (!producer || producer.closed) continue;
 
+				const sample = readVideoSample(
+					async () =>
+						withTransportStats(
+							await producer.getStats(),
+							transport ? () => transport.getStats() : undefined,
+						),
+					{
+						id: producer.id,
+						direction: "send",
+						source,
+						did: viewer,
+						trackFps: trackSettings(producer.track).frameRate,
+					},
+				);
+
 				jobs.push(
-					readVideoSample(
-						async () =>
-							withTransportStats(
-								await producer.getStats(),
-								transport ? () => transport.getStats() : undefined,
-							),
-						{
-							id: producer.id,
-							direction: "send",
-							source,
-							did: viewer,
-							trackFps: trackSettings(producer.track).frameRate,
-						},
-					),
+					source === "screen" ? sample.then(withScreenDetails) : sample,
 				);
 			}
 
@@ -1032,7 +1052,18 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					}
 				}
 
-				const next = stepSenderLoad(tuned.load, sample, tuned.base.length);
+				const applied = tunedEncodings(
+					tuned.base,
+					tuningFor(tuned.load.level, tuned.base.length),
+				);
+
+				const next = stepSenderLoad(
+					tuned.load,
+					sample,
+					tuned.base.length,
+					framerateCapOf(applied),
+				);
+
 				const moved = next.level !== tuned.load.level;
 
 				tuned.load = next;
@@ -1148,6 +1179,10 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 				if (!view) continue;
 
+				const sent = sentPreferences.get(consumer.id);
+				const height = receivedHeights.get(consumer.id);
+				const fresh = !sent?.paused;
+
 				const preference = preferredLayers(view, {
 					source,
 					spatialLayers: spatialLayersOf(
@@ -1156,9 +1191,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					),
 					documentHidden: hidden,
 					pixelRatio: ratio,
+					...(fresh && height ? { receivedHeight: height } : {}),
+					...(sent && fresh ? { receivedLayer: sent.spatialLayer } : {}),
 				});
 
-				if (samePreference(sentPreferences.get(consumer.id), preference)) {
+				if (samePreference(sent, preference)) {
 					continue;
 				}
 
@@ -1197,6 +1234,24 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			schedulePreferences();
 		};
 
+		const adoptReceivedHeights = (samples: readonly VideoStatsSample[]) => {
+			let changed = false;
+
+			for (const id of receivedHeights.keys()) {
+				if (!consumers.has(id)) receivedHeights.delete(id);
+			}
+
+			for (const sample of samples) {
+				if (sample.direction !== "recv" || !sample.height) continue;
+				if (receivedHeights.get(sample.id) === sample.height) continue;
+
+				receivedHeights.set(sample.id, sample.height);
+				changed = true;
+			}
+
+			if (changed) schedulePreferences();
+		};
+
 		const stopVideoStats = () => {
 			videoStatsGen += 1;
 
@@ -1204,6 +1259,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 			videoStatsTimer = null;
 			videoByteMarks.clear();
+			receivedHeights.clear();
 			publishVideoStats([]);
 		};
 
@@ -1221,6 +1277,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 				publishVideoStats(samples);
 				tuneSenders(samples);
+				adoptReceivedHeights(samples);
 
 				if (isVerboseLogging()) {
 					for (const sample of samples) log.debug("video stats", sample);
@@ -1302,6 +1359,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 			screenCapture = null;
 			screenQuality = null;
+			screenCodecProbes = [];
 
 			if (capture && screenEndedListener) {
 				capture.video.removeEventListener("ended", screenEndedListener);
@@ -2620,7 +2678,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 			const settings = trackSettings(track);
 
-			return pickScreenCodec({
+			const choice = await pickScreenCodec({
 				codecs: sendableVideoCodecs(loaded),
 				handlerName: loaded.handlerName,
 				target: screenEncodingTarget(quality, settings),
@@ -2628,6 +2686,10 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				detail: screenContentHint(quality) === "detail",
 				...(screenVp8Only ? { candidates: ["video/vp8"] } : {}),
 			});
+
+			screenCodecProbes = choice.probes ?? [];
+
+			return choice;
 		};
 
 		const produceScreen = (

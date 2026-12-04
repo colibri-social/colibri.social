@@ -43,11 +43,18 @@ export type VideoEncodingProbe = (
 	scalabilityMode: string | undefined,
 ) => Promise<VideoEncodingSupport | undefined>;
 
+export type CodecProbe = {
+	mimeType: string;
+	supported?: boolean;
+	powerEfficient?: boolean;
+};
+
 export type ScreenCodecChoice = {
 	codec?: types.RtpCodecCapability;
 	mimeType: string;
 	scalabilityMode?: string;
 	powerEfficient?: boolean;
+	probes?: readonly CodecProbe[];
 };
 
 type MediaCapabilitiesLike = {
@@ -180,19 +187,36 @@ export const pickScreenCodec = async (input: {
 		})),
 	);
 
+	const probes = probed.map(({ codec, support }) => ({
+		mimeType: mimeOf(codec),
+		...(support
+			? {
+					supported: support.supported,
+					powerEfficient: support.powerEfficient,
+				}
+			: {}),
+	}));
+
 	const efficient = probed.find(
 		(entry) => entry.support?.supported && entry.support.powerEfficient,
 	);
 
-	if (efficient) return choose(efficient.codec, true);
+	if (efficient) return { ...choose(efficient.codec, true), probes };
+
+	const supported = (mimeType: string) => {
+		return probed.find(
+			(entry) => mimeOf(entry.codec) === mimeType && entry.support?.supported,
+		);
+	};
 
 	const fallback =
-		probed.find(
-			(entry) =>
-				mimeOf(entry.codec) === "video/vp9" && entry.support?.supported,
-		) ??
+		supported("video/h264") ??
+		supported("video/vp9") ??
 		probed.find((entry) => mimeOf(entry.codec) === "video/vp8") ??
 		probed[0];
 
-	return choose(fallback?.codec, fallback?.support?.powerEfficient);
+	return {
+		...choose(fallback?.codec, fallback?.support?.powerEfficient),
+		probes,
+	};
 };

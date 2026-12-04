@@ -99,6 +99,42 @@ describe("readVideoStats", () => {
 		);
 	});
 
+	it("adds the target frame rate and the codec probe for a screen", () => {
+		const { sample } = readVideoStats(
+			new Map([
+				[
+					"out",
+					{
+						id: "out",
+						type: "outbound-rtp",
+						kind: "video",
+						frameWidth: 960,
+						frameHeight: 540,
+						framesPerSecond: 22,
+						scalabilityMode: "L2T3_KEY",
+					},
+				],
+			]),
+			{ id: "s-1", direction: "send", source: "screen" },
+			undefined,
+		);
+
+		const detailed = {
+			...sample,
+			targetFps: 60,
+			codecProbes: [
+				{ mimeType: "video/vp9", supported: true, powerEfficient: false },
+				{ mimeType: "video/h264", supported: true, powerEfficient: true },
+				{ mimeType: "video/av1", supported: false, powerEfficient: false },
+				{ mimeType: "video/vp8" },
+			],
+		};
+
+		expect(formatVideoSample(detailed)).toBe(
+			"screen send | ? | 960x540 | 22 fps | capture ? fps (track ?) | target 60 fps | ? | limit ? | L2T3_KEY | probe vp9 sw, h264 hw, av1 no, vp8 ? | encoder ? hw ? | nack ? pli ? lost ?",
+		);
+	});
+
 	it("adds the selected route, round trip and send estimate", () => {
 		const stats = [
 			{
