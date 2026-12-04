@@ -1344,14 +1344,26 @@ export const createDataStore = (
 
 					for (const status of statuses) {
 						const slug = skeyOf(status.channel);
+						const key = readKey(community, slug);
+						const local = readStates.get(key);
+						const cursor = newerCursor(status.cursor, local?.cursor);
+						const newest = lastMessages[status.channel]?.rkey;
 
-						if (status.cursor) {
-							feedControls.get(status.channel)?.adoptReadCursor(status.cursor);
+						const readLocally =
+							!!local &&
+							!local.hasUnread &&
+							cursor !== undefined &&
+							cursor === local.cursor &&
+							cursor !== status.cursor &&
+							(newest === undefined || newest <= cursor);
+
+						if (cursor) {
+							feedControls.get(status.channel)?.adoptReadCursor(cursor);
 						}
 
-						readStates.set(readKey(community, slug), {
-							...(status.cursor ? { cursor: status.cursor } : {}),
-							hasUnread: status.hasUnread,
+						readStates.set(key, {
+							...(cursor ? { cursor } : {}),
+							hasUnread: readLocally ? false : status.hasUnread,
 						});
 
 						entries[slug] = onScreen(status.channel)
@@ -1359,10 +1371,12 @@ export const createDataStore = (
 									hasUnread: false,
 									mentions: unread[community]?.[slug]?.mentions ?? 0,
 								}
-							: {
-									hasUnread: status.hasUnread,
-									mentions: status.unreadMentions,
-								};
+							: readLocally
+								? { hasUnread: false, mentions: 0 }
+								: {
+										hasUnread: status.hasUnread,
+										mentions: status.unreadMentions,
+									};
 					}
 
 					unreadStates.put(community, entries);
@@ -3136,7 +3150,7 @@ export const createDataStore = (
 					items: withoutDiscarded(fetched.items) as MessageView[],
 				};
 
-				readThrough = knownReadState(ref)?.cursor ?? readThrough;
+				readThrough = newerCursor(knownReadState(ref)?.cursor, readThrough);
 				provisionalFrom = undefined;
 
 				const replaces =

@@ -74,9 +74,11 @@ const openReactions = async (article: HTMLElement) => {
 
 	await until(() => !!menuItemNamed("View reactions"));
 	await userEvent.click(menuItemNamed("View reactions") as HTMLElement);
+
 	await until(
 		() => !!reactionsDialog()?.querySelector("[data-reactor] button"),
 	);
+
 	await wait(300);
 };
 
