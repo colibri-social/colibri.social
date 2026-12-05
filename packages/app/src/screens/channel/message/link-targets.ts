@@ -18,10 +18,15 @@ import { routeFromLink } from "../../../native/deep-links";
 import { channelPath, type Layer, packPath } from "../../../shell/layers";
 
 const MOJI_BLUE_HOSTS = new Set(["moji.blue", "www.moji.blue"]);
+const TILE_COLLECTION = "ing.dasl.masl";
 
 type PackSummary = { name?: string };
 
 export type PackLinkTarget = { did: string; rkey: string };
+export type WebtileUri = `at://${string}/ing.dasl.masl/${string}`;
+
+const tileUri = (repo: string, rkey: string): WebtileUri =>
+	`at://${repo}/${TILE_COLLECTION}/${rkey}`;
 
 export type LinkTargetContext = {
 	space: string;
@@ -101,6 +106,23 @@ const routePack = (uri: string): PackLinkTarget | undefined => {
 	return layer?.kind === "pack"
 		? { did: layer.did, rkey: layer.rkey }
 		: undefined;
+};
+
+const atUriTileTarget = (uri: string): WebtileUri | undefined => {
+	if (!isAtUri(uri)) return undefined;
+
+	const [repo, collection, rkey] = uri.slice(5).split("/");
+	if (collection !== TILE_COLLECTION || !rkey) return undefined;
+
+	return tileUri(repo, rkey);
+};
+
+const appmosphereTileTarget = (uri: string): WebtileUri | undefined => {
+	return undefined;
+};
+
+export const webtileLinkOf = (uri: string): WebtileUri | undefined => {
+	return atUriTileTarget(uri) ?? appmosphereTileTarget(uri);
 };
 
 export const packLinkTarget = (uri: string): PackLinkTarget | undefined => {

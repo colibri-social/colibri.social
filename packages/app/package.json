@@ -23,6 +23,7 @@
 		"@colibri-social/assets": "workspace:*",
 		"@colibri-social/lib": "workspace:*",
 		"@colibri-social/ui": "workspace:*",
+		"@dasl/tile-loader": "^5.1.0",
 		"@sentry/solid": "^10.63.0",
 		"@solar-icons/solid": "^2.3.2",
 		"@solid-primitives/media": "^2.3.3",

@@ -56,7 +56,9 @@ import {
 	openMediaInPlayer,
 } from "./image-actions";
 import { InviteEmbed } from "./invite-embed";
+import type { WebtileUri } from "./link-targets";
 import { PackEmbed } from "./pack-embed";
+import { WebtileEmbed } from "./webtile-embed";
 
 type MessageFile = SplitAttachments["files"][number];
 
@@ -188,6 +190,7 @@ export const hasAttachmentContent = (
 	blueskyLinks: readonly string[] = [],
 	inviteLinks: readonly InviteLink[] = [],
 	packLinks: readonly string[] = [],
+	webtileLinks: readonly WebtileUri[] = [],
 ) => {
 	return (
 		split.media.length > 0 ||
@@ -196,7 +199,8 @@ export const hasAttachmentContent = (
 		embeds.length > 0 ||
 		blueskyLinks.length > 0 ||
 		inviteLinks.length > 0 ||
-		packLinks.length > 0
+		packLinks.length > 0 ||
+		webtileLinks.length > 0
 	);
 };
 
@@ -474,6 +478,7 @@ export const MessageAttachments = (props: {
 	inviteLinks?: readonly InviteLink[];
 	onOpenSpace?: (community: CommunityView) => void;
 	packLinks?: readonly string[];
+	webtileLinks?: readonly WebtileUri[];
 	platform?: "mobile" | "desktop";
 	onRemoveEmbed?: RemoveEmbed;
 	author?: LightboxAuthor;
@@ -615,6 +620,14 @@ export const MessageAttachments = (props: {
 			<For each={props.packLinks ?? []}>
 				{(url) => (
 					<PackEmbed url={url} platform={props.platform ?? "desktop"} />
+				)}
+			</For>
+			<For each={props.webtileLinks ?? []}>
+				{(uri) => (
+					<WebtileEmbed
+						uri={uri}
+						onExternalLink={props.onExternalLink}
+					/>
 				)}
 			</For>
 		</div>

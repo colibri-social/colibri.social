@@ -73,6 +73,7 @@ export type RichTextLinkTarget =
 export type RichTextExternalLink = {
 	label: string;
 	disguised: boolean;
+	fromTile?: boolean;
 };
 
 export type RichTextHighlighter = (

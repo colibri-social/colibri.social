@@ -120,12 +120,14 @@ import {
 	isHiddenMessage,
 	isVisibleParent,
 } from "./types";
+import { webtileLinkOf, WebtileUri } from "./link-targets";
 
 type ForwardLinks = {
 	embeds: LinkEmbed[];
 	blueskyLinks: string[];
 	inviteLinks: InviteLink[];
 	packLinks: string[];
+	webtileLinks: string[];
 };
 
 const reuseInviteLinks = (links: InviteLink[], previous?: InviteLink[]) => {
@@ -372,11 +374,28 @@ export const MessageItem = (props: MessageItemProps) => {
 		return links;
 	});
 
+	const webtileLinks = createMemo(() => {
+		const links: WebtileUri[] = [];
+
+		for (const url of linkUris(message().facets)) {
+			if (spoileredLinks().has(url)) continue;
+
+			const atUri = webtileLinkOf(url);
+
+			if (atUri && !links.some((link) => link === atUri)) {
+				links.push(atUri);
+			}
+		}
+
+		return links;
+	});
+
 	const cardUrls = createMemo(
 		() =>
 			new Set([
 				...inviteLinks().map((link) => link.url),
 				...packLinks().map((link) => link.url),
+				...webtileLinks().map((link) => link),
 			]),
 	);
 
@@ -452,6 +471,7 @@ export const MessageItem = (props: MessageItemProps) => {
 			blueskyLinks(),
 			inviteLinks(),
 			packLinks().map((link) => link.share),
+			webtileLinks(),
 		);
 	};
 
@@ -484,6 +504,7 @@ export const MessageItem = (props: MessageItemProps) => {
 		const value = view()?.forward;
 		const found: InviteLink[] = [];
 		const packLinks: string[] = [];
+		const webtileLinks: WebtileUri[] = [];
 		const cards = new Set<string>();
 
 		if (!value) {
@@ -492,6 +513,7 @@ export const MessageItem = (props: MessageItemProps) => {
 				blueskyLinks: [],
 				inviteLinks: found,
 				packLinks,
+				webtileLinks,
 			};
 		}
 
@@ -501,20 +523,30 @@ export const MessageItem = (props: MessageItemProps) => {
 		for (const url of links) {
 			const invite = inviteOf(url);
 			const share = packLinkOf(url);
+			const webtileUri = webtileLinkOf(url);
 
-			if (invite || share) cards.add(url);
+			if (invite || share || webtileUri) cards.add(url);
 
 			if (invite && !found.some((link) => link.code === invite.code)) {
 				found.push({ url, ...invite });
 			}
 
 			if (share && !packLinks.includes(share)) packLinks.push(share);
+
+			if (webtileUri && !webtileLinks.includes(webtileUri))
+				webtileLinks.push(webtileUri);
 		}
 
 		const inviteLinks = reuseInviteLinks(found, previous?.inviteLinks);
 
 		if (!embedsOn()) {
-			return { embeds: [], blueskyLinks: [], inviteLinks, packLinks };
+			return {
+				embeds: [],
+				blueskyLinks: [],
+				inviteLinks,
+				packLinks,
+				webtileLinks,
+			};
 		}
 
 		const resolved = value.embeds ?? [];
@@ -534,7 +566,7 @@ export const MessageItem = (props: MessageItemProps) => {
 				)
 			: [];
 
-		return { embeds, blueskyLinks, inviteLinks, packLinks };
+		return { embeds, blueskyLinks, inviteLinks, packLinks, webtileLinks };
 	});
 
 	const forwardHasLinks = () => {
@@ -544,7 +576,8 @@ export const MessageItem = (props: MessageItemProps) => {
 			links.embeds.length > 0 ||
 			links.blueskyLinks.length > 0 ||
 			links.inviteLinks.length > 0 ||
-			links.packLinks.length > 0
+			links.packLinks.length > 0 ||
+			links.webtileLinks.length > 0
 		);
 	};
 
@@ -821,6 +854,7 @@ export const MessageItem = (props: MessageItemProps) => {
 									inviteLinks={forwardLinks().inviteLinks}
 									onOpenSpace={chat.onOpenSpace}
 									packLinks={forwardLinks().packLinks}
+									webtileLinks={webtileLinks()}
 									platform={chat.platform?.()}
 									timestamp={value().display.createdAt}
 									locale={chat.locale}
@@ -1418,6 +1452,7 @@ export const MessageItem = (props: MessageItemProps) => {
 				inviteLinks={inviteLinks()}
 				onOpenSpace={chat.onOpenSpace}
 				packLinks={packLinks().map((link) => link.share)}
+				webtileLinks={webtileLinks()}
 				platform={chat.platform?.()}
 				onRemoveEmbed={removeEmbed()}
 				author={author()}
