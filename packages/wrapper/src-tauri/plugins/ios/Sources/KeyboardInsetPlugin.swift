@@ -10,6 +10,7 @@ class KeyboardInsetPlugin: Plugin {
   private var lastDispatchedInset: CGFloat = -1
   private var isResettingScroll = false
   private var oneWayLatency: CFTimeInterval = 0.004
+  private var lastKeyboardFrame: CGRect?
 
   private static let bridgeSource = """
     window.__colibriKeyboardInset = function (inset, duration, mass, stiffness, damping, velocity, latency) {
@@ -35,6 +36,7 @@ class KeyboardInsetPlugin: Plugin {
     trackedScrollView = webview.scrollView
     webview.scrollView.addObserver(
       self, forKeyPath: #keyPath(UIScrollView.contentOffset), options: [.new], context: nil)
+    webview.addObserver(self, forKeyPath: #keyPath(UIView.bounds), options: [.new], context: nil)
 
     probeView.isUserInteractionEnabled = false
     probeView.backgroundColor = .clear
@@ -53,17 +55,30 @@ class KeyboardInsetPlugin: Plugin {
       name: UIResponder.keyboardWillChangeFrameNotification,
       object: nil
     )
+
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleKeyboardFrameSettled(_:)),
+      name: UIResponder.keyboardDidChangeFrameNotification,
+      object: nil
+    )
   }
 
   deinit {
     NotificationCenter.default.removeObserver(self)
     trackedScrollView?.removeObserver(self, forKeyPath: #keyPath(UIScrollView.contentOffset))
+    trackedWebView?.removeObserver(self, forKeyPath: #keyPath(UIView.bounds))
   }
 
   override func observeValue(
     forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?,
     context: UnsafeMutableRawPointer?
   ) {
+    if keyPath == #keyPath(UIView.bounds), object as? WKWebView === trackedWebView {
+      resyncAfterResize()
+      return
+    }
+
     guard !isResettingScroll,
       keyPath == #keyPath(UIScrollView.contentOffset),
       let scrollView = object as? UIScrollView,
@@ -74,28 +89,56 @@ class KeyboardInsetPlugin: Plugin {
     isResettingScroll = false
   }
 
-  @objc private func handleKeyboardFrameChange(_ notification: Notification) {
+  private func overlap(for endFrame: CGRect) -> CGFloat? {
     guard let webView = trackedWebView,
       let superview = webView.superview,
-      webView.window != nil,
-      let userInfo = notification.userInfo,
-      let endFrameValue = userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
-    else { return }
+      webView.window != nil
+    else { return nil }
 
     let fullBounds = superview.bounds
-    let endFrame = endFrameValue.cgRectValue
     let keyboardFrameInSuperview =
       webView.window?.windowScene.map { superview.convert(endFrame, from: $0.screen.coordinateSpace) }
       ?? superview.convert(endFrame, from: nil)
     let overlayOwnsKeyboard = webView.window?.rootViewController?.presentedViewController != nil
 
-    let overlap =
-      overlayOwnsKeyboard || endFrame.height <= 0
+    return overlayOwnsKeyboard || endFrame.height <= 0
       ? 0
       : min(
         fullBounds.height,
         max(0, fullBounds.maxY - keyboardFrameInSuperview.minY)
       )
+  }
+
+  private func resyncAfterResize() {
+    guard let frame = lastKeyboardFrame else { return }
+
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, let overlap = self.overlap(for: frame) else { return }
+
+      self.dispatch(overlap, duration: 0, mass: 0, stiffness: 0, damping: 0, velocity: 0)
+    }
+  }
+
+  @objc private func handleKeyboardFrameSettled(_ notification: Notification) {
+    guard let endFrameValue = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
+    else { return }
+
+    lastKeyboardFrame = endFrameValue.cgRectValue
+    resyncAfterResize()
+  }
+
+  @objc private func handleKeyboardFrameChange(_ notification: Notification) {
+    guard let webView = trackedWebView,
+      let superview = webView.superview,
+      let userInfo = notification.userInfo,
+      let endFrameValue = userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
+    else { return }
+
+    let endFrame = endFrameValue.cgRectValue
+
+    lastKeyboardFrame = endFrame
+
+    guard let overlap = overlap(for: endFrame) else { return }
 
     if probeView.superview !== superview {
       probeView.removeFromSuperview()

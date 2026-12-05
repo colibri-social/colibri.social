@@ -102,7 +102,10 @@ export const NavHeader = (props: NavHeaderProps) => {
 					label={local.navigateLabel ?? (kind() === "close" ? "Close" : "Back")}
 					icon={kind() === "close" ? <CloseIcon /> : <ArrowLeftIcon />}
 					onClick={() => local.onNavigate?.()}
-					class={iconButtonTouchTarget}
+					class={cx(
+						iconButtonTouchTarget,
+						kind() === "back" && "in-data-side-column:hidden",
+					)}
 				/>
 			</Show>
 			<Show when={title.has()} fallback={<span class="flex-1" />}>
@@ -111,6 +114,7 @@ export const NavHeader = (props: NavHeaderProps) => {
 					class={cx(
 						"m-0 min-w-0 flex-1 truncate text-base leading-5 font-bold",
 						!local.onNavigate && "pl-2",
+						local.onNavigate && kind() === "back" && "in-data-side-column:pl-2",
 					)}
 				>
 					{title()}
@@ -136,6 +140,17 @@ export const NavHeader = (props: NavHeaderProps) => {
 							icon={action().icon}
 							disabled={action().disabled}
 							onClick={() => action().onClick?.()}
+						/>
+					</SideActions>
+				)}
+			</Show>
+			<Show when={kind() === "back" ? local.onNavigate : undefined}>
+				{(navigate) => (
+					<SideActions placement="start">
+						<SideActionButton
+							label={local.navigateLabel ?? "Back"}
+							icon={<ArrowLeftIcon />}
+							onClick={() => navigate()()}
 						/>
 					</SideActions>
 				)}

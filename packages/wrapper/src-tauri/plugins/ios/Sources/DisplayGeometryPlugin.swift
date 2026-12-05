@@ -26,6 +26,7 @@ class DisplayGeometryPlugin: Plugin {
   private let observerView = GeometryObserverView(frame: .zero)
   private var lastPayload = ""
   private var pending = false
+  private var hingePartiallyOpen: Bool?
 
   private static let bridgeSource = """
     window.__colibriDisplayGeometry = function (geometry) {
@@ -66,8 +67,8 @@ class DisplayGeometryPlugin: Plugin {
     if #available(iOS 27.1, *) {
       MainActor.assumeIsolated {
         observerView.addInteraction(
-          UIHingeInteraction { [weak self] _, _ in
-            self?.schedule()
+          UIHingeInteraction { [weak self] _, update in
+            self?.hingeChanged(update.hinge?.status)
           })
       }
     }
@@ -89,6 +90,26 @@ class DisplayGeometryPlugin: Plugin {
     schedule()
   }
 
+  @available(iOS 27.1, *)
+  private func hingeChanged(_ status: UIHinge.Status?) {
+    switch status {
+    case .partiallyOpen:
+      hingePartiallyOpen = true
+    case .closed, .fullyOpen:
+      hingePartiallyOpen = false
+    default:
+      hingePartiallyOpen = nil
+    }
+
+    schedule()
+
+    for delay in [0.3, 1.0] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        self?.schedule()
+      }
+    }
+  }
+
   private func schedule() {
     if pending { return }
     pending = true
@@ -103,8 +124,12 @@ class DisplayGeometryPlugin: Plugin {
   private func creases(in webview: WKWebView) -> [[String: Double]] {
     guard #available(iOS 27.1, *) else { return [] }
 
+    let partiallyOpen = hingePartiallyOpen
+
     return MainActor.assumeIsolated {
-      webview.reservedRegions(kind: .division).filter { $0.isActive }.map { region in
+      webview.reservedRegions(kind: .division, options: .includeInactive).filter { region in
+        partiallyOpen ?? region.isActive
+      }.map { region in
         return [
           "x": Double(region.frame.minX),
           "y": Double(region.frame.minY),

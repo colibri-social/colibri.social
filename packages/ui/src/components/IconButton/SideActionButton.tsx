@@ -11,18 +11,25 @@ export type SideActionButtonProps = {
 	disabled?: boolean;
 };
 
-type SideActionsRenderer = (props: { children: JSX.Element }) => JSX.Element;
+export type SideActionsPlacement = "start" | "end";
+
+type SideActionsProps = {
+	children: JSX.Element;
+	placement?: SideActionsPlacement;
+};
+
+type SideActionsRenderer = (props: SideActionsProps) => JSX.Element;
 
 const SideActionsContext = createContext<SideActionsRenderer>();
 
 export const SideActionsProvider = SideActionsContext.Provider;
 
-export const SideActions = (props: { children: JSX.Element }) => {
+export const SideActions = (props: SideActionsProps) => {
 	const Renderer = useContext(SideActionsContext);
 
 	if (!Renderer) return null;
 
-	return <Renderer>{props.children}</Renderer>;
+	return <Renderer placement={props.placement}>{props.children}</Renderer>;
 };
 
 const sideActionClass = cx(iconButtonTouchTarget, "m-0 size-11 [&_svg]:size-6");

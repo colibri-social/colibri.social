@@ -39,6 +39,7 @@ import {
 	sameLayer,
 } from "./layers";
 import { createLeaveGuard } from "./leave-guard";
+import { slideSplitPanes } from "./split-slide";
 
 const SCRIM_OPACITY = 0.42;
 const MAX_FRAME_SECONDS = 1 / 30;
@@ -239,10 +240,48 @@ export const createStack = (options: StackOptions) => {
 		return split() ? Math.max(0, width - splitColumns().paneLeft) : width;
 	};
 
-	createEffect(() => {
-		splitColumns();
+	let shownColumns: ReturnType<typeof splitColumns> | undefined;
+	let heldBaseWidth = 0;
 
-		if (element) render();
+	const slideColumns = (
+		from: ReturnType<typeof splitColumns>,
+		to: ReturnType<typeof splitColumns>,
+	) => {
+		if (from.paneLeft === to.paneLeft && from.baseWidth === to.baseWidth) {
+			return;
+		}
+
+		const panes = [...frames.entries()]
+			.filter(([index, entry]) => index > 0 && entry.frame.style.left !== "")
+			.flatMap(([, entry]) =>
+				entry.scrim ? [entry.frame, entry.scrim] : [entry.frame],
+			);
+
+		const empty = element?.querySelector<HTMLElement>("[data-split-empty]");
+
+		if (empty) panes.push(empty);
+
+		heldBaseWidth = to.baseWidth < from.baseWidth ? from.baseWidth : 0;
+
+		void slideSplitPanes(panes, from.paneLeft - to.paneLeft).then((done) => {
+			if (!done) return;
+
+			heldBaseWidth = 0;
+			render();
+		});
+	};
+
+	createEffect(() => {
+		const next = splitColumns();
+		const previous = shownColumns;
+
+		shownColumns = next;
+
+		if (!element) return;
+
+		if (previous && untrack(split)) slideColumns(previous, next);
+
+		render();
 	});
 
 	const render = () => {
@@ -276,7 +315,10 @@ export const createStack = (options: StackOptions) => {
 		const distance = sheet ? height : paneWidth();
 
 		if (index === 0) {
-			style.width = isSplit ? `${splitColumns().baseWidth}px` : "";
+			style.width = isSplit
+				? `${Math.max(splitColumns().baseWidth, heldBaseWidth)}px`
+				: "";
+
 			style.contain = isSplit ? "layout" : "";
 
 			if (isSplit) setVars(style, SPLIT_VARS.base);

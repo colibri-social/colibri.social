@@ -50,7 +50,7 @@ export const ChannelInfoBar = (props: ChannelInfoBarProps) => {
 					label={props.backLabel ?? "Back"}
 					icon={<ArrowLeftIcon />}
 					onClick={() => props.onBack?.()}
-					class="[&_svg]:size-5"
+					class="in-data-side-column:hidden [&_svg]:size-5"
 				/>
 			</Show>
 			<div class="flex shrink-0 items-center gap-2 in-data-side-column:hidden">
@@ -94,6 +94,15 @@ export const ChannelInfoBar = (props: ChannelInfoBarProps) => {
 					/>
 				</Show>
 			</SideActions>
+			<Show when={props.onBack}>
+				<SideActions placement="start">
+					<SideActionButton
+						label={props.backLabel ?? "Back"}
+						icon={<ArrowLeftIcon />}
+						onClick={() => props.onBack?.()}
+					/>
+				</SideActions>
+			</Show>
 		</div>
 	);
 };

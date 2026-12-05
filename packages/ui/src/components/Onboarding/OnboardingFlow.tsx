@@ -153,7 +153,7 @@ export const OnboardingFlow = (props: OnboardingFlowProps) => {
 					props.class,
 				)}
 			>
-				<div class="flex flex-1 flex-col items-center justify-center px-6 py-8">
+				<div class="flex flex-1 flex-col items-center justify-center px-safe-offset-6 py-8">
 					<div class="flex w-full max-w-[402px] flex-col items-center">
 						{props.children}
 					</div>

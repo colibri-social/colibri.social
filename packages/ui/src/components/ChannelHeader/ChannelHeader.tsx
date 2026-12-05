@@ -100,7 +100,7 @@ const MobileChannelHeader = (props: ChannelHeaderProps) => {
 					label={props.backLabel ?? "Back"}
 					icon={<ArrowLeftIcon />}
 					onClick={() => props.onBack?.()}
-					class={iconButtonTouchTarget}
+					class={cx(iconButtonTouchTarget, "in-data-side-column:hidden")}
 				/>
 			</Show>
 			<h1 class="m-0 flex h-full min-w-0 flex-1">
@@ -142,6 +142,15 @@ const MobileChannelHeader = (props: ChannelHeaderProps) => {
 						icon={<AnimatedThreadIcon />}
 						dot={props.threadsUnread}
 						onClick={() => props.onOpenThreads?.()}
+					/>
+				</SideActions>
+			</Show>
+			<Show when={props.onBack}>
+				<SideActions placement="start">
+					<SideActionButton
+						label={props.backLabel ?? "Back"}
+						icon={<ArrowLeftIcon />}
+						onClick={() => props.onBack?.()}
 					/>
 				</SideActions>
 			</Show>

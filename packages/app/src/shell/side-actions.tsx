@@ -1,3 +1,4 @@
+import type { SideActionsPlacement } from "@colibri-social/ui";
 import { createSignal, type JSX, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { usePane } from "./pane";
@@ -14,8 +15,15 @@ export const SideActionsHost = () => {
 	);
 };
 
-export const SideAction = (props: { children: JSX.Element }) => {
+export const SideAction = (props: {
+	children: JSX.Element;
+	placement?: SideActionsPlacement;
+}) => {
 	const pane = usePane();
+
+	const order = () => {
+		return props.placement === "start" ? 0 : pane.index + 1;
+	};
 
 	return (
 		<Show when={pane.visible() && host()}>
@@ -23,7 +31,7 @@ export const SideAction = (props: { children: JSX.Element }) => {
 				<Portal mount={mount()}>
 					<div
 						class="pointer-events-auto flex flex-col items-center gap-2"
-						style={{ order: pane.index }}
+						style={{ order: order() }}
 					>
 						{props.children}
 					</div>
