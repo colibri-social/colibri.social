@@ -421,6 +421,25 @@ describe("space record routing", () => {
 		).toBe("image/png");
 	});
 
+	it("uploads attachments for a space that moved mid-migration to the provider", async () => {
+		const { fake, host, records } = setup();
+
+		fake.on(colibri.polyfill.getStatus.main.nsid, status("migrating", true));
+
+		fake.on(
+			"com.atproto.repo.uploadBlob",
+			json({ blob: { $type: "blob", ref: { $link: "x" } } }),
+		);
+
+		await host.refresh();
+		host.markMoved(SPACE);
+
+		await records.uploadSpaceBlob(new Blob(["a"]), { space: SPACE });
+
+		expect(fake.callsTo("com.atproto.repo.uploadBlob")).toHaveLength(1);
+		expect(fake.callsTo(colibri.polyfill.uploadBlob.main.nsid)).toHaveLength(0);
+	});
+
 	it("keeps public uploads on the provider", async () => {
 		const { fake, records } = setup();
 

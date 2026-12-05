@@ -1,11 +1,12 @@
 import { type Accessor, batch, createRoot, createSignal } from "solid-js";
-import type {
-	ApplicationView,
-	BannedActorView,
-	CreateInvitationInput,
-	InvitationPreview,
-	InvitationView,
-	JoinResult,
+import {
+	AccessError,
+	type ApplicationView,
+	type BannedActorView,
+	type CreateInvitationInput,
+	type InvitationPreview,
+	type InvitationView,
+	type JoinResult,
 } from "./access";
 import type { DataSource } from "./source";
 import type { Did, MemberView } from "./types";
@@ -20,6 +21,11 @@ export type AccessList<T> = {
 
 type MemberLoad = {
 	update: (change: (list: MemberView[]) => MemberView[]) => void;
+	refresh: () => Promise<void>;
+};
+
+const isGone = (failure: unknown, codes: readonly AccessError["code"][]) => {
+	return failure instanceof AccessError && codes.includes(failure.code);
 };
 
 const createAccessList = <T>(fetch: () => Promise<T[]>): AccessList<T> => {
@@ -144,18 +150,49 @@ export const createAccessStore = (options: {
 		}
 	};
 
-	const setDismissed = (community: Did, subject: Did, dismissed: boolean) => {
-		return optimistic(
-			applicationLists.get(community),
-			(items) =>
-				items.map((entry) =>
-					entry.actor.did === subject ? { ...entry, dismissed } : entry,
-				),
-			() =>
-				dismissed
-					? source.dismissApplication({ community, subject })
-					: source.undismissApplication({ community, subject }),
+	const settleGoneApplication = (community: Did, subject: Did) => {
+		const list = applicationLists.get(community);
+
+		list?.update((items) =>
+			items.filter((entry) => entry.actor.did !== subject),
 		);
+
+		void list?.refresh();
+		void memberLoads.get(community)?.refresh();
+	};
+
+	const setDismissed = async (
+		community: Did,
+		subject: Did,
+		dismissed: boolean,
+	) => {
+		try {
+			await optimistic(
+				applicationLists.get(community),
+				(items) =>
+					items.map((entry) =>
+						entry.actor.did === subject ? { ...entry, dismissed } : entry,
+					),
+				() =>
+					dismissed
+						? source.dismissApplication({ community, subject })
+						: source.undismissApplication({ community, subject }),
+			);
+		} catch (failure) {
+			if (!isGone(failure, ["ApplicationNotFound"])) throw failure;
+
+			settleGoneApplication(community, subject);
+		}
+	};
+
+	const resume = async () => {
+		const lists = [
+			...applicationLists.values(),
+			...banLists.values(),
+			...invitationLists.values(),
+		];
+
+		await Promise.all(lists.map((list) => list.refresh()));
 	};
 
 	return {
@@ -163,16 +200,27 @@ export const createAccessStore = (options: {
 		pendingApplications,
 		bans,
 		invitations,
+		resume,
 		approve: async (community: Did, subject: Did) => {
 			let member: MemberView | undefined;
 
-			await optimistic(
-				applicationLists.get(community),
-				(items) => items.filter((entry) => entry.actor.did !== subject),
-				async () => {
-					member = await source.approveApplication({ community, subject });
-				},
-			);
+			try {
+				await optimistic(
+					applicationLists.get(community),
+					(items) => items.filter((entry) => entry.actor.did !== subject),
+					async () => {
+						member = await source.approveApplication({ community, subject });
+					},
+				);
+			} catch (failure) {
+				if (!isGone(failure, ["ApplicationNotFound", "AlreadyMember"])) {
+					throw failure;
+				}
+
+				settleGoneApplication(community, subject);
+
+				return;
+			}
 
 			const admitted = member;
 

@@ -16,6 +16,10 @@ const signed = (cid: string, exp: number) => {
 	return `https://appview.test/xrpc/social.colibri.beta.blob.get?did=did%3Aplc%3Aauthor&cid=${cid}&space=x&viewer=did%3Aplc%3Aviewer&exp=${exp}&sig=s${exp}`;
 };
 
+const onNode = (url: string) => {
+	return url.replace("https://appview.test", "https://node.appview.test");
+};
+
 const message = (rkey: string, urls: string[], forward: string[] = []) => {
 	return {
 		rkey,
@@ -59,6 +63,12 @@ describe("mediaLinkTarget", () => {
 		expect(target).toBe(mediaLinkTarget(signed("bafy1", 200)));
 		expect(target).not.toContain("sig=");
 		expect(target).toContain("cid=bafy1");
+	});
+
+	it("matches the same blob served from another origin", () => {
+		expect(mediaLinkTarget(onNode(signed("bafy1", 100)))).toBe(
+			mediaLinkTarget(signed("bafy1", 200)),
+		);
 	});
 
 	it("passes unparseable links through", () => {
@@ -109,6 +119,33 @@ describe("createMediaLinkRefresher", () => {
 		expect(messages()[0]?.attachments[0]?.url).toBe(fresh);
 
 		await expect(links.refresh(fresh)).resolves.toBe(false);
+		expect(listMessages).toHaveBeenCalledTimes(1);
+	});
+
+	it("refreshes a link rewritten to the node origin", async () => {
+		const stale = signed("one", 100);
+		const fresh = signed("one", 200);
+		const { feed, messages } = feedOf([message("a", [stale])]);
+		const listMessages = vi.fn(async () => page([message("a", [fresh])]));
+
+		const links = createMediaLinkRefresher({
+			feed: () => feed,
+			listMessages,
+			now: () => 150_000,
+		});
+
+		await expect(links.refresh(onNode(stale))).resolves.toBe(true);
+		expect(listMessages).toHaveBeenCalledTimes(1);
+		expect(messages()[0]?.attachments[0]?.url).toBe(fresh);
+	});
+
+	it("reports no change for a node origin link the server signs the same", async () => {
+		const link = signed("one", 100);
+		const { feed } = feedOf([message("a", [link])]);
+		const listMessages = vi.fn(async () => page([message("a", [link])]));
+		const links = createMediaLinkRefresher({ feed: () => feed, listMessages });
+
+		await expect(links.refresh(onNode(link))).resolves.toBe(false);
 		expect(listMessages).toHaveBeenCalledTimes(1);
 	});
 

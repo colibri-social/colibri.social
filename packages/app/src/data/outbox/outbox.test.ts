@@ -377,6 +377,23 @@ describe("outbox", () => {
 		expect(calls).toEqual(["upload:one.png", "upload:two.png", "send:a:pair"]);
 	});
 
+	it("uploads files again once when the server can't find their blobs", async () => {
+		const { outbox, calls, source } = make();
+		const files = [new File(["1"], "one.png", { type: "image/png" })];
+		const missing = new ColibriError({ code: "BlobNotFound" });
+
+		vi.mocked(source.sendMessage)
+			.mockRejectedValueOnce(missing)
+			.mockRejectedValueOnce(missing);
+
+		outbox.enqueue(send("a", "pic", files));
+		await settle();
+
+		expect(calls).toEqual(["upload:one.png", "upload:one.png"]);
+		expect(source.sendMessage).toHaveBeenCalledTimes(2);
+		expect(outbox.entries()[0]?.failed).toBe(true);
+	});
+
 	it("uploads a file again once its blob ref is older than ten minutes", async () => {
 		let clock = 1_000_000;
 		const { outbox, calls, failures } = make({ now: () => clock });

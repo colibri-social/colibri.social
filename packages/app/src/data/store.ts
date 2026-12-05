@@ -59,6 +59,7 @@ import {
 import { createOutbox } from "./outbox/outbox";
 import { withQueuedWrites } from "./outbox/overlay";
 import type { OutboxEvent, OutboxOp, OutboxQueue } from "./outbox/types";
+import { createPendingChannels } from "./pending-channels";
 import { readStored, writeStored } from "./persist";
 import { orderCommunities } from "./preferences/order";
 import type { MuteSubject } from "./preferences/types";
@@ -1118,6 +1119,7 @@ export const createDataStore = (
 
 		const [viewing, setViewing] = createSignal<SpaceRef>();
 		const clock = options.now ?? Date.now;
+		const pendingChannels = createPendingChannels(clock);
 		const threadOpenedAt = createRecordStore<number>();
 		const holds = new Map<SpaceRef, { count: number; release: () => void }>();
 
@@ -1540,14 +1542,22 @@ export const createDataStore = (
 
 			const categories = createLoad(
 				whenSeeded(cached?.categories, () =>
-					source.listCategories(community.did),
+					source
+						.listCategories(community.did)
+						.then((list) =>
+							pendingChannels.overCategories(community.did, list),
+						),
 				),
 				"category.list",
 				cached?.categories,
 			);
 
 			const channelList = createLoad(
-				whenSeeded(cached?.channels, () => source.listChannels(community.did)),
+				whenSeeded(cached?.channels, () =>
+					source
+						.listChannels(community.did)
+						.then((list) => pendingChannels.overChannels(community.did, list)),
+				),
 				"channel.list",
 				cached?.channels,
 			);
@@ -2562,6 +2572,7 @@ export const createDataStore = (
 			}
 
 			if (event.$type === "channelRemovedEvent") {
+				pendingChannels.forget(event.community, event.channel);
 				dropChannel(event.community, event.channel);
 
 				return;
@@ -2581,6 +2592,10 @@ export const createDataStore = (
 				return;
 			}
 
+			if (event.event !== "create") {
+				pendingChannels.forget(event.community, event.channel.space);
+			}
+
 			withChannel(event.community, event.channel, event.event === "create");
 		});
 
@@ -2589,7 +2604,7 @@ export const createDataStore = (
 				const community = communityOfRef(view.space);
 				const base = view.name.slice(0, 27);
 
-				return source.createChannel({
+				const created = await source.createChannel({
 					community,
 					type: view.type,
 					name: `${base}-copy`,
@@ -2599,15 +2614,22 @@ export const createDataStore = (
 						? { permissionOverrides: view.permissionOverrides }
 						: {}),
 				});
+
+				pendingChannels.remember(community, created.space, created);
+				withChannel(community, created, true);
+
+				return created;
 			},
 			remove: async (view: ChannelView) => {
 				const community = communityOfRef(view.space);
 
+				pendingChannels.remember(community, view.space, undefined);
 				withChannel(community, view, false);
 
 				try {
 					await source.deleteChannel({ channel: view.space });
 				} catch (error) {
+					pendingChannels.forget(community, view.space);
 					withChannel(community, view, true);
 
 					throw error;
@@ -2616,14 +2638,17 @@ export const createDataStore = (
 			create: async (input: CreateChannelInput) => {
 				const view = await source.createChannel(input);
 
+				pendingChannels.remember(input.community, view.space, view);
 				withChannel(input.community, view, true);
 
 				return view;
 			},
 			update: async (input: UpdateChannelInput) => {
 				const view = await source.updateChannel(input);
+				const community = communityOfRef(view.space);
 
-				patchChannel(communityOfRef(view.space), view);
+				pendingChannels.remember(community, view.space, view);
+				patchChannel(community, view);
 
 				return view;
 			},
@@ -5142,6 +5167,8 @@ export const createDataStore = (
 			}
 
 			for (const members of memberLoads.values()) queued.push(members.refresh);
+
+			queued.push(accessStore.resume);
 
 			void backfill.run(queued);
 		};

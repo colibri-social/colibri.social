@@ -451,7 +451,7 @@ export const createRecords = (
 		uploadBlob: pdsUpload,
 		uploadSpaceBlob: (file: Blob, options: UploadOptions = {}) =>
 			routed(
-				{},
+				{ space: options.space },
 				() => pdsUpload(file, options),
 				() => hostedUpload(file, options),
 			),

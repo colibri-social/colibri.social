@@ -6,12 +6,12 @@ import {
 	type JSX,
 	Match,
 	on,
-	onCleanup,
 	Show,
 	Switch,
 	splitProps,
 } from "solid-js";
 import { cx } from "../../utils/cx";
+import { createImageRetry } from "../../utils/image-retry";
 import { isStaticSource } from "../../utils/playback";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import {
@@ -144,8 +144,6 @@ export type AvatarProps = Omit<
 	play?: boolean;
 };
 
-const IMAGE_RETRY_MS = [1_500, 5_000];
-
 const initialsOf = (name: string) => {
 	return name
 		.trim()
@@ -185,45 +183,12 @@ export const Avatar = (props: AvatarProps) => {
 	]);
 
 	const [loaded, setLoaded] = createSignal(wasShown(local.src));
-	const [failed, setFailed] = createSignal(false);
-	const [attempt, setAttempt] = createSignal(0);
-	let retry: ReturnType<typeof setTimeout> | undefined;
-
-	const stopRetry = () => {
-		clearTimeout(retry);
-		retry = undefined;
-	};
-
-	onCleanup(stopRetry);
-
 	const source = createMemo(() => local.src);
+	const { failed, attempt, fail } = createImageRetry(source);
 
 	createEffect(
-		on(
-			source,
-			() => {
-				stopRetry();
-				setLoaded(wasShown(local.src));
-				setFailed(false);
-				setAttempt(0);
-			},
-			{ defer: true },
-		),
+		on(source, () => setLoaded(wasShown(local.src)), { defer: true }),
 	);
-
-	const fail = () => {
-		setFailed(true);
-
-		const delay = IMAGE_RETRY_MS[attempt()];
-
-		if (delay === undefined || retry) return;
-
-		retry = setTimeout(() => {
-			retry = undefined;
-			setAttempt((count) => count + 1);
-			setFailed(false);
-		}, delay);
-	};
 
 	const pixels = () => {
 		return SIZES[local.size ?? "md"];

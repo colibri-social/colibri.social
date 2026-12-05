@@ -28,6 +28,9 @@ export const createAnchorLinkRefresher = (options: {
 			if (live) return live.refresh(url);
 			if (tried.has(url)) return false;
 
+			const target = mediaLinkTarget(url);
+			const before = linkIn(options.current(), target);
+
 			tried.add(url);
 
 			try {
@@ -40,9 +43,9 @@ export const createAnchorLinkRefresher = (options: {
 				return false;
 			}
 
-			const next = linkIn(options.current(), mediaLinkTarget(url));
+			const next = linkIn(options.current(), target);
 
-			return next !== undefined && next !== url;
+			return next !== undefined && next !== before;
 		},
 		retry: (url) => {
 			tried.delete(url);
