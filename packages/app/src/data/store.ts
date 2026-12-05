@@ -1569,6 +1569,7 @@ export const createDataStore = (
 				whenSeeded(cached?.roles, () => source.listRoles(community.did)),
 				"role.list",
 				cached?.roles,
+				{ replay: true },
 			);
 
 			roleLoads.set(community.did, roles);
