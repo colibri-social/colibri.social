@@ -122,6 +122,7 @@ pub fn bootstrap() -> Launch {
                         | PermissionKind::ScreenCapture
                         | PermissionKind::Notifications
                         | PermissionKind::ClipboardRead
+                        | PermissionKind::LocalNetwork
                 ) {
                     Verdict::Allow
                 } else {
