@@ -267,7 +267,7 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 					translate: `0 calc(${height()}px - var(${SHELL_KEYBOARD_INSET_VAR}, ${height()}px))`,
 				}}
 				class={cx(
-					"fixed inset-x-0 bottom-0 z-40 flex flex-col border-t border-border bg-popover",
+					"fixed inset-x-0 bottom-0 z-40 flex flex-col border-t border-border bg-popover in-data-side-column:[--safe-area-right:0px]",
 					"px-safe-offset-3 pb-[env(safe-area-inset-bottom,0px)] data-searching:pt-2",
 					props.class,
 				)}

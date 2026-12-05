@@ -344,7 +344,7 @@ const DesktopHeader = (props: ChannelListHeaderProps) => {
 						hero = node;
 					}}
 					data-space-hero=""
-					class="relative -mt-11"
+					class="relative -mt-11 overflow-hidden in-data-pane:in-data-side-column:rounded-tr-sheet"
 				>
 					<Banner
 						ratio="space"

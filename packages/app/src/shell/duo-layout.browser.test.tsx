@@ -2,6 +2,7 @@ import "../app.css";
 import { clearToasts } from "@colibri-social/ui";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import { createMockSource, setLatency } from "../data/mock/source";
 import { createDataStore, DataContext } from "../data/store";
 import { Providers } from "../providers";
@@ -33,6 +34,19 @@ const geometry = (width: number, height: number, overrides: object = {}) => {
 	};
 };
 
+const surfaceColor = (className: string) => {
+	const probe = document.createElement("div");
+
+	probe.className = className;
+	document.body.append(probe);
+
+	const color = getComputedStyle(probe).backgroundColor;
+
+	probe.remove();
+
+	return color;
+};
+
 const sendGeometry = (detail: object) => {
 	window.dispatchEvent(new CustomEvent(DISPLAY_GEOMETRY_EVENT, { detail }));
 };
@@ -40,6 +54,7 @@ const sendGeometry = (detail: object) => {
 let dispose: (() => void) | undefined;
 
 afterEach(() => {
+	document.documentElement.style.removeProperty("--safe-area-right");
 	sendGeometry(geometry(402, 874));
 	dispose?.();
 	dispose = undefined;
@@ -170,4 +185,166 @@ it("pins the back button to the top of the side column", async () => {
 
 	expect(columnLabels.length).toBeGreaterThan(1);
 	expect(columnLabels[0]?.startsWith("Back")).toBe(true);
+});
+
+const sideColumnGeometry = () => {
+	return geometry(402, 874, {
+		safeArea: { top: 0, right: 84, bottom: 0, left: 0 },
+		occlusions: [{ x: 318, y: 0, width: 84, height: 124 }],
+	});
+};
+
+it("keeps pane content out of the side column", async () => {
+	document.documentElement.style.setProperty("--safe-area-right", "84px");
+
+	const { store, channel } = mount(402, 874);
+
+	sendGeometry(sideColumnGeometry());
+
+	await until(() => document.documentElement.hasAttribute("data-side-column"));
+	await until(() => !!store.communities.value());
+	await openChannel(channel.name);
+	await until(() => pane(1)?.style.transform === "");
+
+	for (const index of [0, 1]) {
+		const box = pane(index)?.querySelector<HTMLElement>(
+			":scope > div:last-child",
+		);
+
+		const content = box?.firstElementChild as HTMLElement;
+
+		expect(getComputedStyle(box as HTMLElement).paddingRight).toBe("84px");
+		expect(Math.round(content.getBoundingClientRect().right)).toBe(318);
+
+		expect(
+			getComputedStyle(content).getPropertyValue("--safe-area-right"),
+		).toBe("0px");
+	}
+});
+
+it("carries the member list surface under the side column", async () => {
+	await page.viewport(402, 874);
+	document.documentElement.style.setProperty("--safe-area-right", "84px");
+
+	const { store, channel } = mount(402, 874);
+
+	sendGeometry(sideColumnGeometry());
+
+	await until(() => document.documentElement.hasAttribute("data-side-column"));
+	await until(() => !!store.communities.value());
+	await openChannel(channel.name);
+	await until(() => pane(1)?.style.transform === "");
+
+	const popover = surfaceColor("bg-popover");
+	const filledWhileSliding: boolean[] = [];
+	const host = document.querySelector<HTMLElement>("[data-side-actions]");
+	const trackedPanels: string[] = [];
+
+	const backingObserver = new MutationObserver(() => {
+		const shift = host?.style.getPropertyValue("--side-backing-shift") ?? "";
+
+		if (!shift.endsWith("px")) return;
+
+		trackedPanels.push(
+			host?.style.getPropertyValue("--side-backing-panel") ?? "",
+		);
+	});
+
+	if (host) backingObserver.observe(host, { attributeFilter: ["style"] });
+
+	const observer = new MutationObserver((records) => {
+		for (const record of records) {
+			const surface = record.target as HTMLElement;
+
+			if (surface.style.backgroundColor !== popover) continue;
+
+			const frame = surface.closest<HTMLElement>("[data-pane-index]");
+
+			filledWhileSliding.push(frame?.style.transform !== "");
+		}
+	});
+
+	observer.observe(document.body, {
+		subtree: true,
+		attributeFilter: ["style"],
+	});
+
+	Array.from(document.querySelectorAll<HTMLElement>("button"))
+		.find((button) => button.ariaLabel?.endsWith("show members"))
+		?.click();
+
+	await until(() => pane(2)?.style.transform === "");
+
+	observer.disconnect();
+
+	const surface = pane(2)?.querySelector<HTMLElement>(
+		":scope > [data-pane-surface]",
+	);
+
+	const rect = surface?.getBoundingClientRect();
+
+	expect(popover).not.toBe(surfaceColor("bg-background"));
+	expect(surface?.style.backgroundColor).toBe(popover);
+	expect(filledWhileSliding).toContain(true);
+	expect(Math.round(rect?.right ?? 0)).toBe(402);
+	expect(getComputedStyle(surface as HTMLElement).paddingRight).toBe("84px");
+
+	backingObserver.disconnect();
+
+	expect(trackedPanels).toContain(popover);
+	expect(host?.style.getPropertyValue("--side-backing")).toBe(popover);
+	expect(host?.style.getPropertyValue("--side-backing-shift")).toBe("200vw");
+
+	const backing = host?.querySelector<HTMLElement>("[data-side-backing]");
+	const button = backing?.nextElementSibling as HTMLElement;
+
+	expect(backing?.getBoundingClientRect().width).toBe(44);
+	expect(getComputedStyle(backing as HTMLElement).borderRadius).not.toBe("0px");
+	expect(button.getBoundingClientRect().width).toBe(44);
+});
+
+it("carries the channel list surface under the side column", async () => {
+	await page.viewport(402, 874);
+	document.documentElement.style.setProperty("--safe-area-right", "84px");
+
+	const { store } = mount(402, 874);
+
+	sendGeometry(sideColumnGeometry());
+
+	await until(() => document.documentElement.hasAttribute("data-side-column"));
+	await until(() => !!store.communities.value());
+
+	const surface = pane(0)?.querySelector<HTMLElement>(
+		":scope > [data-pane-surface]",
+	);
+
+	await until(() => !!surface?.style.backgroundColor);
+
+	const rect = surface?.getBoundingClientRect();
+
+	const edge = document.elementFromPoint(
+		(rect?.right ?? 0) - 84 - 1,
+		(rect?.top ?? 0) + (rect?.height ?? 0) / 2,
+	);
+
+	let owner = edge as HTMLElement | null;
+
+	while (
+		owner &&
+		getComputedStyle(owner).backgroundColor === "rgba(0, 0, 0, 0)"
+	) {
+		owner = owner.parentElement;
+	}
+
+	expect(surface?.style.backgroundColor).toBe(
+		owner ? getComputedStyle(owner).backgroundColor : "",
+	);
+
+	const host = document.querySelector<HTMLElement>("[data-side-actions]");
+
+	await until(
+		() =>
+			host?.style.getPropertyValue("--side-backing") ===
+			surface?.style.backgroundColor,
+	);
 });

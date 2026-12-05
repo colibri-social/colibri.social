@@ -29,7 +29,7 @@ export const LightboxNav = (props: LightboxNavProps) => {
 			</div>
 			<div
 				data-lightbox-chrome=""
-				class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-safe-offset-4"
+				class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-safe-offset-4 in-data-side-column:pr-[calc(var(--side-column-center,22px)+38px)]"
 				style={{ opacity: props.opacity }}
 			>
 				<IconButton

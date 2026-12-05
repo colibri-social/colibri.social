@@ -64,6 +64,10 @@ const CORNER_MARGIN = 4;
 
 const STATUS_CENTER_INSET = 48;
 
+export const CREASE_SETTLE_MS = 350;
+
+export const SIDE_COLUMN_SETTLE_MS = 300;
+
 const [crease, setCrease] = createSignal<FoldCrease | undefined>();
 
 export const foldCrease: Accessor<FoldCrease | undefined> = crease;
@@ -129,19 +133,17 @@ const applyCorners = (root: HTMLElement, geometry?: NativeGeometry) => {
 };
 
 const applySideColumn = (root: HTMLElement, next?: SideColumn) => {
-	setColumn(next);
-
-	if (!next) {
+	if (next) {
+		root.style.setProperty(SIDE_COLUMN_CENTER_VAR, `${next.center}px`);
+		root.style.setProperty(SIDE_COLUMN_TOP_VAR, `${next.top}px`);
+		root.dataset.sideColumn = "";
+	} else {
 		root.style.removeProperty(SIDE_COLUMN_CENTER_VAR);
 		root.style.removeProperty(SIDE_COLUMN_TOP_VAR);
 		delete root.dataset.sideColumn;
-
-		return;
 	}
 
-	root.style.setProperty(SIDE_COLUMN_CENTER_VAR, `${next.center}px`);
-	root.style.setProperty(SIDE_COLUMN_TOP_VAR, `${next.top}px`);
-	root.dataset.sideColumn = "";
+	setColumn(next);
 };
 
 const apply = (root: HTMLElement, next: FoldCrease | undefined) => {
@@ -160,24 +162,67 @@ const apply = (root: HTMLElement, next: FoldCrease | undefined) => {
 	root.dataset.foldCrease = "";
 };
 
+const sameColumn = (left?: SideColumn, right?: SideColumn) => {
+	return left?.center === right?.center && left?.top === right?.top;
+};
+
 export const installDisplayGeometry = (
 	root: HTMLElement = document.documentElement,
 ) => {
-	const update = (geometry: NativeGeometry | undefined) => {
-		apply(root, creaseFrom(geometry));
+	let creaseTimer: ReturnType<typeof setTimeout> | undefined;
+	let columnTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const updateCrease = (next: FoldCrease | undefined, initial: boolean) => {
+		clearTimeout(creaseTimer);
+		creaseTimer = undefined;
+
+		if (initial || !next || crease()) {
+			apply(root, next);
+
+			return;
+		}
+
+		creaseTimer = setTimeout(() => {
+			creaseTimer = undefined;
+			apply(root, next);
+		}, CREASE_SETTLE_MS);
+	};
+
+	const updateColumn = (next: SideColumn | undefined, initial: boolean) => {
+		clearTimeout(columnTimer);
+		columnTimer = undefined;
+
+		if (sameColumn(column(), next)) return;
+
+		if (initial) {
+			applySideColumn(root, next);
+
+			return;
+		}
+
+		columnTimer = setTimeout(() => {
+			columnTimer = undefined;
+			applySideColumn(root, next);
+		}, SIDE_COLUMN_SETTLE_MS);
+	};
+
+	const update = (geometry: NativeGeometry | undefined, initial = false) => {
+		updateCrease(creaseFrom(geometry), initial);
 		applyCorners(root, geometry);
-		applySideColumn(root, sideColumnFrom(geometry));
+		updateColumn(sideColumnFrom(geometry), initial);
 	};
 
 	const onGeometry = (event: Event) => {
 		update((event as CustomEvent<NativeGeometry>).detail);
 	};
 
-	update(window.__colibriDisplayGeometryLast);
+	update(window.__colibriDisplayGeometryLast, true);
 	window.addEventListener(DISPLAY_GEOMETRY_EVENT, onGeometry);
 
 	return () => {
 		window.removeEventListener(DISPLAY_GEOMETRY_EVENT, onGeometry);
+		clearTimeout(creaseTimer);
+		clearTimeout(columnTimer);
 		apply(root, undefined);
 		applySideColumn(root, undefined);
 		root.style.removeProperty(HEADER_CORNER_LEFT_VAR);

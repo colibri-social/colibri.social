@@ -13,6 +13,7 @@ import { createLongPress } from "../../utils/gestures";
 import { useHaptics } from "../../utils/haptics";
 import { createRipple } from "../../utils/ripple";
 import { createSlot } from "../../utils/slot";
+import { SideBacking } from "../IconButton/SideBacking";
 
 export type TabBarBadge = "dot";
 
@@ -211,13 +212,16 @@ export const TabBarItem = (props: TabBarItemProps) => {
 			data-icon-host=""
 			class={cx(
 				"focus-ring-inset ripple flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-control p-1 text-muted-foreground",
-				side() && "size-11 flex-none",
+				side() && "size-11 flex-none rounded-full",
 				"touch-manipulation select-none data-active:text-foreground",
 				"[transition:color_calc(var(--duration-color)*var(--motion-scale))_var(--ease-out-quick)]",
 				"disabled:cursor-not-allowed disabled:opacity-50",
 				local.class,
 			)}
 		>
+			<Show when={side()}>
+				<SideBacking class="z-[-1]" />
+			</Show>
 			<span
 				aria-hidden="true"
 				data-tab-bar-pill=""

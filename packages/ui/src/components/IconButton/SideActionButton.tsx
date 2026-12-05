@@ -1,6 +1,7 @@
 import { createContext, type JSX, Show, useContext } from "solid-js";
 import { cx } from "../../utils/cx";
 import { IconButton, iconButtonTouchTarget } from "./IconButton";
+import { SideBacking } from "./SideBacking";
 
 export type SideActionButtonProps = {
 	label: string;
@@ -32,11 +33,15 @@ export const SideActions = (props: SideActionsProps) => {
 	return <Renderer placement={props.placement}>{props.children}</Renderer>;
 };
 
-const sideActionClass = cx(iconButtonTouchTarget, "m-0 size-11 [&_svg]:size-6");
+const sideActionClass = cx(
+	iconButtonTouchTarget,
+	"m-0 size-11 rounded-full before:inset-0 before:rounded-full focus-visible:outline-offset-0 [&_svg]:size-6",
+);
 
 export const SideActionButton = (props: SideActionButtonProps) => {
 	return (
 		<span data-side-action="" class="relative inline-flex">
+			<SideBacking />
 			<IconButton
 				variant="ghost"
 				size="md"

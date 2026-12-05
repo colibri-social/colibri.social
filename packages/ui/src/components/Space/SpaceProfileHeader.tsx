@@ -45,6 +45,7 @@ export const SpaceProfileHeader = (props: SpaceProfileHeaderProps) => {
 					src={props.bannerSrc}
 					tintFrom={props.iconSrc}
 					color={props.bannerColor}
+					class="in-data-pane:in-data-side-column:rounded-tr-sheet"
 				/>
 			</Show>
 			<div

@@ -116,3 +116,25 @@
 		var(--header-corner-inset-right, 0px)
 	);
 }
+
+@utility side-column-clear {
+	:root[data-side-column] & {
+		padding-right: var(--safe-area-right, 0px);
+	}
+
+	:root[data-side-column] & > * {
+		--safe-area-right: 0px;
+		--header-corner-inset-right: 0px;
+	}
+}
+
+@utility side-column-inset {
+	:root[data-side-column] & {
+		right: var(--safe-area-right, 0px);
+	}
+
+	:root[data-side-column] & > * {
+		--safe-area-right: 0px;
+		--header-corner-inset-right: 0px;
+	}
+}

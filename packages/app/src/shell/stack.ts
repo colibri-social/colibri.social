@@ -8,12 +8,13 @@ import {
 	createContext,
 	createEffect,
 	createSignal,
+	on,
 	onCleanup,
 	untrack,
 	useContext,
 } from "solid-js";
 import { registerSystemBack } from "../native/system-back";
-import { foldCrease } from "./display-geometry";
+import { foldCrease, sideColumn } from "./display-geometry";
 import { bindPan, type PanDirection } from "./gesture/pan";
 import { projectedTarget } from "./gesture/projection";
 import { bandedValue } from "./gesture/rubber-band";
@@ -40,6 +41,8 @@ import {
 	sameLayer,
 } from "./layers";
 import { createLeaveGuard } from "./leave-guard";
+import { fillPaneSurface } from "./pane-surface";
+import { paintSideBacking } from "./side-actions";
 import { slideSplitPanes } from "./split-slide";
 
 const SCRIM_OPACITY = 0.42;
@@ -285,6 +288,17 @@ export const createStack = (options: StackOptions) => {
 		render();
 	});
 
+	createEffect(on(sideColumn, () => render(), { defer: true }));
+
+	const themeObserver = new MutationObserver(() => render());
+
+	themeObserver.observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ["data-theme"],
+	});
+
+	onCleanup(() => themeObserver.disconnect());
+
 	const render = () => {
 		const list = mounted();
 		const base = frames.get(0);
@@ -297,6 +311,61 @@ export const createStack = (options: StackOptions) => {
 			if (!entry) continue;
 
 			paint(entry, index, clamp01(depth - (index - 1)), clamp01(depth - index));
+		}
+
+		fillSurfaces();
+		paintSideBacking(backingFrame());
+	};
+
+	const surfaceAt = (index: number) => {
+		if (index === 0 && split()) {
+			return (
+				element?.querySelector<HTMLElement>("[data-split-empty]") ?? undefined
+			);
+		}
+
+		return (
+			frames
+				.get(index)
+				?.frame.querySelector<HTMLElement>(":scope > [data-pane-surface]") ??
+			undefined
+		);
+	};
+
+	const backingFrame = () => {
+		const list = mounted();
+
+		for (let index = list.length; index >= 1; index--) {
+			const entered = clamp01(depth - (index - 1));
+
+			if (entered <= 0) continue;
+			if (entered >= 1) return { under: surfaceAt(index) };
+
+			if (isSheetLayer(list[index - 1]) && sheetAxis === "y") {
+				return { under: surfaceAt(index - 1) };
+			}
+
+			const surface = surfaceAt(index);
+			const left = split() ? splitColumns().paneLeft : 0;
+
+			return {
+				under: surfaceAt(index - 1),
+				slide: surface && {
+					surface,
+					scrim: SCRIM_OPACITY * entered,
+					edge: left + (1 - entered) * paneWidth(),
+				},
+			};
+		}
+
+		return { under: surfaceAt(0) };
+	};
+
+	const fillSurfaces = (settled = Number.isInteger(depth)) => {
+		for (const [index, entry] of frames) {
+			if (index === 0 || depth > index - 1) {
+				fillPaneSurface(entry.frame, settled);
+			}
 		}
 	};
 
@@ -769,6 +838,27 @@ export const createStack = (options: StackOptions) => {
 		});
 
 		observer.observe(node);
+
+		let surfaceFrame = 0;
+
+		const refreshSurfaces = () => {
+			surfaceFrame = 0;
+			fillSurfaces(false);
+			paintSideBacking(backingFrame());
+		};
+
+		const surfaceObserver = new MutationObserver(() => {
+			if (surfaceFrame || !untrack(sideColumn)) return;
+
+			surfaceFrame = requestAnimationFrame(refreshSurfaces);
+		});
+
+		surfaceObserver.observe(node, { childList: true, subtree: true });
+
+		onCleanup(() => {
+			surfaceObserver.disconnect();
+			cancelAnimationFrame(surfaceFrame);
+		});
 
 		const swallowInactive = (event: MouseEvent) => {
 			if (!moving()) return;

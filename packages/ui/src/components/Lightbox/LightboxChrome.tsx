@@ -45,6 +45,7 @@ const COPIED_MS = 1500;
 const chromeButton = cx(
 	iconButtonVariants({ variant: "ghost", size: "lg" }),
 	"border-transparent text-white not-aria-disabled:hover:bg-white/10 hover:bg-white/10 data-pressed:bg-white/15",
+	"in-data-side-column:size-11 in-data-side-column:rounded-full in-data-side-column:bg-black/40",
 );
 
 export const createLightboxShare = (
@@ -145,7 +146,10 @@ export const LightboxChrome = (props: LightboxChromeProps) => {
 					{props.index + 1} / {props.count}
 				</span>
 			</Show>
-			<div class="pointer-events-auto flex shrink-0 items-center gap-1">
+			<div
+				data-lightbox-actions=""
+				class="pointer-events-auto flex shrink-0 items-center gap-1 in-data-side-column:absolute in-data-side-column:top-(--side-column-top,0px) in-data-side-column:right-[calc(var(--side-column-center,22px)-22px)] in-data-side-column:w-11 in-data-side-column:flex-col in-data-side-column:gap-2"
+			>
 				<Show when={props.onCopyImage && !isVideo(props.item)}>
 					<Tooltip placement="bottom">
 						<TooltipTrigger
@@ -232,7 +236,7 @@ export const LightboxChrome = (props: LightboxChromeProps) => {
 					<span
 						role="status"
 						class={cx(
-							"text-xs font-semibold transition-opacity",
+							"text-xs font-semibold transition-opacity in-data-side-column:sr-only",
 							props.copied ? "opacity-100" : "w-0 overflow-hidden opacity-0",
 						)}
 					>
@@ -245,7 +249,7 @@ export const LightboxChrome = (props: LightboxChromeProps) => {
 						ref={props.closeRef}
 						type="button"
 						aria-label="Close"
-						class={chromeButton}
+						class={cx(chromeButton, "in-data-side-column:order-first")}
 						onClick={props.onClose}
 					>
 						<CloseIcon />

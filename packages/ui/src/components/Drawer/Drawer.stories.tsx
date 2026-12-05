@@ -4,7 +4,7 @@ import { DocumentsIcon } from "@solar-icons/solid/bold/documents";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { SettingsIcon } from "@solar-icons/solid/bold/settings";
 import { TrashBinTrashIcon } from "@solar-icons/solid/bold/trash-bin-trash";
-import { createSignal, For, type JSX, Show } from "solid-js";
+import { createSignal, For, type JSX, onCleanup, Show } from "solid-js";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { findSettledDrawer } from "../../foundations/drawer-test";
@@ -1070,5 +1070,76 @@ export const ModalClosesUnderDrawer: Story = {
 		);
 
 		await expectBodyInteractive(canvasElement);
+	},
+};
+
+const SIDE_COLUMN_WIDTH = 84;
+
+const SideColumn = (props: { children: JSX.Element }) => {
+	const root = document.documentElement;
+
+	root.dataset.sideColumn = "";
+	root.style.setProperty("--safe-area-right", `${SIDE_COLUMN_WIDTH}px`);
+
+	onCleanup(() => {
+		delete root.dataset.sideColumn;
+		root.style.removeProperty("--safe-area-right");
+	});
+
+	return props.children;
+};
+
+export const SideColumnInset: Story = {
+	name: "Inset beside the side column",
+	render: () => (
+		<SideColumn>
+			<Drawer initialOpen>
+				<DrawerContent title="Invite people to Awesome Space">
+					<p class="text-sm text-muted-foreground">
+						The sheet ends at the side column, with both top corners rounded.
+					</p>
+				</DrawerContent>
+			</Drawer>
+		</SideColumn>
+	),
+	play: async () => {
+		const drawer = await findSettledDrawer("Invite people to Awesome Space");
+		const rect = drawer.getBoundingClientRect();
+		const style = getComputedStyle(drawer);
+
+		await expect(Math.round(rect.right)).toBe(
+			window.innerWidth - SIDE_COLUMN_WIDTH,
+		);
+
+		await expect(Math.round(rect.left)).toBe(0);
+		await expect(style.borderTopRightRadius).toBe(style.borderTopLeftRadius);
+		await expect(style.paddingRight).toBe("0px");
+		await expectNoLayoutIssues(drawer);
+	},
+};
+
+export const SideColumnFill: Story = {
+	name: "Full height under the side column",
+	render: () => (
+		<SideColumn>
+			<Drawer initialOpen>
+				<DrawerContent fill title="Edit profile">
+					<p class="text-sm text-muted-foreground">
+						Full-height sheets run under the side column and pad their content.
+					</p>
+				</DrawerContent>
+			</Drawer>
+		</SideColumn>
+	),
+	play: async () => {
+		const drawer = await findSettledDrawer("Edit profile");
+
+		await expect(Math.round(drawer.getBoundingClientRect().right)).toBe(
+			window.innerWidth,
+		);
+
+		await expect(getComputedStyle(drawer).paddingRight).toBe(
+			`${SIDE_COLUMN_WIDTH}px`,
+		);
 	},
 };

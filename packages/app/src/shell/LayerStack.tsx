@@ -1,3 +1,4 @@
+import { cx } from "@colibri-social/ui";
 import { For, type JSX, onCleanup, onMount, Show } from "solid-js";
 import { isSheetLayer, type Layer } from "./layers";
 import { PaneProvider } from "./pane";
@@ -90,11 +91,12 @@ const LayerFrame = (props: {
 					/>
 				</Show>
 				<div
-					class={
-						index === 0
-							? "absolute inset-0 flex flex-col overflow-hidden bg-background in-data-split:border-r in-data-split:border-border"
-							: "absolute inset-0 flex flex-col overflow-hidden bg-background"
-					}
+					data-pane-surface=""
+					class={cx(
+						"absolute inset-0 flex flex-col overflow-hidden bg-background",
+						"side-column-clear",
+						index === 0 && "in-data-split:border-r in-data-split:border-border",
+					)}
 				>
 					<PaneProvider
 						value={{

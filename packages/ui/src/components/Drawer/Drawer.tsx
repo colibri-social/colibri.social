@@ -469,8 +469,8 @@ export const DrawerContent = (props: DrawerContentProps) => {
 					"bg-popover text-foreground outline-none",
 					"after:absolute after:inset-x-0 after:top-full after:h-1/2 after:bg-inherit",
 					local.fill
-						? "h-[calc(100dvh-var(--keyboard-lift,0px))] max-h-none rounded-none pt-overlay"
-						: "rounded-t-sheet",
+						? "side-column-clear h-[calc(100dvh-var(--keyboard-lift,0px))] max-h-none rounded-none pt-overlay"
+						: "side-column-inset rounded-t-sheet",
 					local.class,
 				)}
 				data-fill={local.fill ? "" : undefined}

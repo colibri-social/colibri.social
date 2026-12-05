@@ -97,7 +97,15 @@ class DisplayGeometryPlugin: Plugin {
     webview.isOpaque = false
     webview.backgroundColor = color
     webview.scrollView.backgroundColor = color
-    webview.superview?.backgroundColor = color
+
+    var ancestor = webview.superview
+
+    while let view = ancestor {
+      view.backgroundColor = color
+      ancestor = view.superview
+    }
+
+    webview.window?.backgroundColor = color
   }
 
   @available(iOS 27.1, *)
