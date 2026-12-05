@@ -298,7 +298,15 @@ export const HoldsSmallScrollUp: Story = {
 		scroller.scrollTop -= 20;
 		await frames(3);
 
-		const before = scroller.scrollTop;
+		const viewportTop = scroller.getBoundingClientRect().top;
+
+		const anchor = Array.from(
+			scroller.querySelectorAll<HTMLElement>("[data-index]"),
+		).find((row) => row.getBoundingClientRect().bottom > viewportTop + 50);
+
+		if (!anchor) throw new Error("no visible row");
+
+		const before = anchor.getBoundingClientRect().top;
 		const receive = canvas.getByRole("button", { name: "Receive message" });
 
 		for (let index = 0; index < 3; index++) {
@@ -307,7 +315,12 @@ export const HoldsSmallScrollUp: Story = {
 		}
 
 		await sleep(1200);
-		await expect(Math.abs(scroller.scrollTop - before)).toBeLessThanOrEqual(1);
+		await expect(anchor.isConnected).toBe(true);
+
+		await expect(
+			Math.abs(anchor.getBoundingClientRect().top - before),
+		).toBeLessThanOrEqual(1);
+
 		await expect(distanceOf(scroller)).toBeGreaterThan(20);
 
 		scroller.dispatchEvent(

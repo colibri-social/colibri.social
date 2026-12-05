@@ -42,7 +42,6 @@
 	);
 	background-size: 200vw 100%;
 	background-repeat: no-repeat;
-	background-attachment: fixed;
 	background-position-x: -200vw;
 	animation: ui-skeleton-sweep calc(var(--skeleton-sweep) * var(--motion-scale))
 		cubic-bezier(0.4, 0, 0.6, 1) infinite;

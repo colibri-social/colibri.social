@@ -15,6 +15,11 @@
 	}
 }
 
+[inert] [data-spinner],
+[data-offscreen] [data-spinner] {
+	animation-play-state: paused;
+}
+
 @keyframes ui-pulse {
 	50% {
 		opacity: 0.5;

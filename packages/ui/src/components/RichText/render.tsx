@@ -19,6 +19,8 @@ import {
 	SyncedAnimationCanvas,
 } from "../Emoji/SyncedAnimation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
+import { ChannelChip } from "./ChannelChip";
+import { CodeBlock } from "./CodeBlock";
 import type {
 	RichTextCustomEmoji,
 	RichTextForeignFeature,
@@ -27,15 +29,13 @@ import type {
 } from "./context";
 import {
 	BridgedMentionFacet,
-	ChannelChip,
-	CodeBlock,
-	LinkFacet,
 	MentionFacet,
 	RoleFacet,
 	Spoiler,
 	type SpoilerReveal,
 	Timestamp,
 } from "./facets";
+import { LinkFacet } from "./LinkFacet";
 
 type Feature = ColibriRichTextFacet["features"][number];
 

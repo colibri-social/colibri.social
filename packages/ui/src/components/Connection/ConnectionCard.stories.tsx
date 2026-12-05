@@ -464,5 +464,11 @@ export const Hidden: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
 		await waitFor(() => expect(getComputedStyle(slot).opacity).toBe("0"));
 		await expect(slot).toHaveAttribute("inert");
+
+		const running = slot
+			.getAnimations({ subtree: true })
+			.filter((animation) => animation.playState === "running");
+
+		await expect(running).toHaveLength(0);
 	},
 };

@@ -26,6 +26,7 @@ import {
 	useContext,
 } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
+import { markStartup } from "../startup-timing";
 import { createAccessStore } from "./access-store";
 import { mentionedDids } from "./adapters/facets";
 import { createArrivalOrder, withArrivalOrder } from "./arrival-order";
@@ -125,6 +126,7 @@ const SPACE_SETUP_WAIT_MS = 20_000;
 const SPACE_SETUP_POLL_MS = 2_000;
 const SPACE_SETUP_GIVE_UP_MS = 120_000;
 export const BOOT_CAP_MS = 4_000;
+const CACHED_REFRESH_DELAY_MS = 2_000;
 
 const LEAVE_LOCALLY_CODES = new Set<string>([
 	"UpstreamFailure",
@@ -1455,21 +1457,97 @@ export const createDataStore = (
 			return Object.keys(reads).length > 0 ? reads : undefined;
 		};
 
+		let firstFeedShown: Promise<void> | undefined;
+		let releaseFirstFeed: (() => void) | undefined;
+
+		onCleanup(() => releaseFirstFeed?.());
+
+		const afterFirstFeed = () => {
+			if (firstFeedShown) return firstFeedShown;
+
+			firstFeedShown = new Promise<void>((resolve) => {
+				const timer = setTimeout(
+					() => releaseFirstFeed?.(),
+					CACHED_REFRESH_DELAY_MS,
+				);
+
+				createRoot((dispose) => {
+					releaseFirstFeed = () => {
+						releaseFirstFeed = undefined;
+						clearTimeout(timer);
+						dispose();
+						resolve();
+					};
+
+					createEffect(() => {
+						const ref = viewing();
+						const feed = ref ? channels.get(ref) : undefined;
+
+						if (feed?.ready()) releaseFirstFeed?.();
+					});
+				});
+			});
+
+			return firstFeedShown;
+		};
+
+		const foregroundWaits = new Map<Did, () => void>();
+
+		createEffect(() => {
+			const ref = viewing();
+
+			if (!ref) return;
+
+			const community = communityOfRef(ref);
+			const wake = foregroundWaits.get(community);
+
+			foregroundWaits.delete(community);
+			wake?.();
+		});
+
+		const viewingCommunity = () => {
+			const ref = untrack(viewing);
+
+			return ref ? communityOfRef(ref) : undefined;
+		};
+
+		const backgroundGate = (community: Did) => {
+			const foreground = new Promise<void>((resolve) => {
+				foregroundWaits.set(community, resolve);
+			});
+
+			return Promise.race([foreground, afterFirstFeed()]);
+		};
+
 		const space = (community: CommunityView): SpaceData => {
 			const existing = spaces.get(community.did);
 
 			if (existing) return existing;
 
 			const cached = snapshot?.spaces[community.did];
+			const background = viewingCommunity() !== community.did;
+			let gate: Promise<void> | undefined;
+
+			const whenSeeded = <T>(seed: unknown, fetch: () => Promise<T>) => {
+				if (!background || seed === undefined) return fetch;
+
+				return () => {
+					gate ??= backgroundGate(community.did);
+
+					return gate.then(fetch);
+				};
+			};
 
 			const categories = createLoad(
-				() => source.listCategories(community.did),
+				whenSeeded(cached?.categories, () =>
+					source.listCategories(community.did),
+				),
 				"category.list",
 				cached?.categories,
 			);
 
 			const channelList = createLoad(
-				() => source.listChannels(community.did),
+				whenSeeded(cached?.channels, () => source.listChannels(community.did)),
 				"channel.list",
 				cached?.channels,
 			);
@@ -1480,13 +1558,15 @@ export const createDataStore = (
 				cachedReads.set(readKey(community.did, slug), read);
 			}
 
-			const summariesLoaded = loadSummaries(community.did);
+			const summariesLoaded = whenSeeded(cached?.summaries, () =>
+				loadSummaries(community.did),
+			)();
 
 			categoryLoads.set(community.did, categories);
 			channelLoads.set(community.did, channelList);
 
 			const roles = createLoad(
-				() => source.listRoles(community.did),
+				whenSeeded(cached?.roles, () => source.listRoles(community.did)),
 				"role.list",
 				cached?.roles,
 			);
@@ -1538,7 +1618,11 @@ export const createDataStore = (
 			memberLoads.set(community.did, members);
 			memberStarts.set(community.did, members.start);
 
-			const unreadLoaded = loadUnread(community.did);
+			const unreadLoaded = whenSeeded(
+				cached?.reads,
+				() => unreadLoads.get(community.did) ?? loadUnread(community.did),
+			)();
+
 			const [extrasReady, setExtrasReady] = createSignal(!!cached?.channels);
 
 			void Promise.all([summariesLoaded, unreadLoaded]).then(() =>
@@ -5086,6 +5170,10 @@ export const createDataStore = (
 			const feed = ref ? channels.get(ref) : undefined;
 
 			return !feed || feed.ready();
+		});
+
+		createEffect(() => {
+			if (bootReady()) markStartup("store-ready");
 		});
 
 		const [bootCapped, setBootCapped] = createSignal(false);

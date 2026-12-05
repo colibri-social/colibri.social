@@ -1,10 +1,8 @@
 import {
 	type Accessor,
-	batch,
 	createEffect,
 	createMemo,
 	createSignal,
-	For,
 	type JSX,
 	on,
 	onCleanup,
@@ -12,17 +10,12 @@ import {
 	Show,
 	untrack,
 } from "solid-js";
-import {
-	type CustomContainerComponentProps,
-	type CustomItemComponentProps,
-	Virtualizer,
-	type VirtualizerHandle,
-} from "virtua/solid";
+import { Virtualizer, type VirtualizerHandle } from "virtua/solid";
 import { cx } from "../../utils/cx";
-import { createFocusRetention } from "../../utils/focus-retention";
 import { createAnchorHolds } from "../../utils/live-anchor";
 import type { GroupableMessage } from "../../utils/message-groups";
 import { prefersReducedMotion } from "../../utils/motion";
+import { scrollBufferPx } from "../../utils/scroll-buffer";
 import { createSlot } from "../../utils/slot";
 import type { TimeInput } from "../../utils/time";
 import {
@@ -30,59 +23,49 @@ import {
 	resolveVirtualAnchor,
 	type VirtualAnchor,
 } from "../../utils/virtual-anchor";
-import { NewMessagesDivider } from "../Thread/Thread";
-import { DayDivider } from "./DayDivider";
 import { JumpCard, type JumpCardMode } from "./JumpCard";
 import { type ChatPlatform, chatLayoutVars } from "./layout";
-import { MessageRowSkeleton } from "./MessageSkeletons";
-import { MigrationDivider } from "./MigrationDivider";
+import { MessageListSkeleton } from "./MessageListSkeleton";
+import { createArrivalAnnouncer } from "./message-list-announce";
+import { createAutoScroll } from "./message-list-autoscroll";
 import {
-	MessageListItemContext,
-	type MessageListItemState,
-} from "./message-list-context";
+	BUFFER_VIEWPORTS,
+	INITIAL_TAIL,
+	JUMP_WINDOW,
+	KEYBOARD_OFFSET_EVENT,
+	MIN_BUFFER_PX,
+	OLDER_PREFETCH_VIEWPORTS,
+	PIN_THRESHOLD_PX,
+	PREFETCH_MIN_PX,
+	REPIN_PX,
+	SCROLL_QUIET_MS,
+	SETTLE_MAX_FRAMES,
+	SMOOTH_MAX_VIEWPORTS,
+} from "./message-list-constants";
+import { createFeedParts } from "./message-list-feed";
+import { createFeedFocus } from "./message-list-focus";
+import { createListGeometry } from "./message-list-geometry";
 import { createViewHold } from "./message-list-hold";
+import { createScrollInput } from "./message-list-input";
 import {
 	createJumpControl,
 	type MessageListJumpOptions,
 	OPEN_AT_UNREAD,
 } from "./message-list-jump";
-import {
-	appendedCount,
-	buildMessageEntries,
-	classifyChange,
-	createEntryCell,
-	describeArrivals,
-	type ListChange,
-	type MessageListEntry,
-} from "./message-list-model";
+import { appendedCount, type MessageListEntry } from "./message-list-model";
+import { createListModel, type ListChangeDetails } from "./message-list-rows";
 
-export const PIN_THRESHOLD_PX = 80;
-export const REPIN_PX = 2;
-const USER_SCROLL_MS = 400;
-
-const SCROLL_KEYS = new Set([
-	"ArrowUp",
-	"ArrowDown",
-	"PageUp",
-	"PageDown",
-	"Home",
-	"End",
-	" ",
-]);
-
-export const JUMP_SHOW_VIEWPORTS = 5;
-export const JUMP_HIDE_VIEWPORTS = 1.5;
-export const PREFETCH_MIN_PX = 400;
-export const OLDER_PREFETCH_VIEWPORTS = 2;
-export const SKELETON_ROWS = 12;
-const INITIAL_TAIL = 40;
-const JUMP_WINDOW = 20;
-const BUFFER_PX = 600;
-const SETTLE_MAX_FRAMES = 30;
-const SMOOTH_MAX_VIEWPORTS = 3;
-const SCROLL_QUIET_MS = 150;
-const SCROLL_START_MS = 300;
-export const KEYBOARD_OFFSET_EVENT = "colibri-keyboard-offset";
+export {
+	ANNOUNCE_INTERVAL_MS,
+	JUMP_HIDE_VIEWPORTS,
+	JUMP_SHOW_VIEWPORTS,
+	KEYBOARD_OFFSET_EVENT,
+	OLDER_PREFETCH_VIEWPORTS,
+	PIN_THRESHOLD_PX,
+	PREFETCH_MIN_PX,
+	REPIN_PX,
+	SKELETON_ROWS,
+} from "./message-list-constants";
 
 export type { MessageListJumpOptions } from "./message-list-jump";
 
@@ -128,80 +111,6 @@ export type MessageListProps<T extends GroupableMessage> = {
 	class?: string;
 };
 
-type Row<T extends GroupableMessage> = {
-	key: string;
-	entry: Accessor<MessageListEntry<T>>;
-	write: (entry: MessageListEntry<T>) => void;
-};
-
-type Model<T extends GroupableMessage> = {
-	rows: Row<T>[];
-	keys: string[];
-	indexOf: Map<string, number>;
-	shift: boolean;
-	firstUnread?: string;
-};
-
-const skeletonPattern = [
-	{ lines: 1 },
-	{ lines: 1, continuation: true },
-	{ lines: 2 },
-	{ lines: 1, reply: true },
-	{ lines: 1, continuation: true },
-	{ lines: 3 },
-];
-
-const SkeletonBlock = (props: {
-	platform: ChatPlatform;
-	position: "top" | "bottom";
-}) => {
-	let block: HTMLDivElement | undefined;
-
-	onMount(() => {
-		if (!block || typeof IntersectionObserver === "undefined") return;
-
-		const element = block;
-
-		const observer = new IntersectionObserver((entries) => {
-			const entry = entries.at(-1);
-
-			if (!entry) return;
-
-			element.toggleAttribute("data-offscreen", !entry.isIntersecting);
-		});
-
-		observer.observe(element);
-		onCleanup(() => observer.disconnect());
-	});
-
-	return (
-		<div
-			ref={block}
-			aria-hidden="true"
-			data-message-list-skeleton={props.position}
-			class="flex flex-col"
-		>
-			<For each={Array.from({ length: SKELETON_ROWS }, (_, index) => index)}>
-				{(index) => {
-					const shape = skeletonPattern[index % skeletonPattern.length];
-
-					return (
-						<MessageRowSkeleton
-							platform={props.platform}
-							lines={shape?.lines}
-							continuation={shape?.continuation}
-							reply={shape?.reply}
-							nameWidth={64 + ((index * 37) % 60)}
-						/>
-					);
-				}}
-			</For>
-		</div>
-	);
-};
-
-export const ANNOUNCE_INTERVAL_MS = 3000;
-
 export const MessageList = <T extends GroupableMessage>(
 	props: MessageListProps<T>,
 ) => {
@@ -222,15 +131,9 @@ export const MessageList = <T extends GroupableMessage>(
 	const [jumpVisible, setJumpVisible] = createSignal(false);
 	const [unseen, setUnseen] = createSignal(0);
 	const [startMargin, setStartMargin] = createSignal(0);
-	const [focusedKey, setFocusedKey] = createSignal<string>();
-	const [touchedKey, setTouchedKey] = createSignal<string>();
-	const [activeKey, setActiveKey] = createSignal<string>();
 	const [settling, setSettling] = createSignal(true);
 
 	let distance = 0;
-	let autoScroll = false;
-	let autoScrollDone: ((interrupted: boolean) => void) | undefined;
-	let autoScrollTimer: ReturnType<typeof setTimeout> | undefined;
 	let olderRequested = false;
 	let newerRequested = false;
 	let lastClientHeight = 0;
@@ -239,12 +142,59 @@ export const MessageList = <T extends GroupableMessage>(
 	let pinOnArrival = false;
 	let awaitingUnread = false;
 	let openAtTop = false;
-	let touching = false;
-	let announceQueue: (string | undefined)[] = [];
-	let announceTimer: ReturnType<typeof setTimeout> | undefined;
-	let announceCooling = false;
-	const [announcement, setAnnouncement] = createSignal("");
 	const [pillsAnimate, setPillsAnimate] = createSignal(false);
+	const announcer = createArrivalAnnouncer();
+
+	const geometry = createListGeometry({
+		scroller,
+		content: () => content,
+		feed: () => feed,
+		startMargin,
+		setStartMargin,
+	});
+
+	const {
+		measureDistance,
+		stickToBottom,
+		bottomPadding,
+		refreshStartMargin,
+		jumpThresholds,
+	} = geometry;
+
+	const autoScroll = createAutoScroll((interrupted, done) => {
+		distance = measureDistance();
+		setPinned(!props.hasNewer && distance <= PIN_THRESHOLD_PX);
+		done?.(interrupted);
+		updateJumpVisibility();
+		maybeLoad();
+	});
+
+	const focus = createFeedFocus({
+		scroller,
+		feed: () => feed,
+		handle: () => handle,
+		startMargin,
+		keys: () => model().keys,
+		indexOf: () => model().indexOf,
+		interrupt: () => interrupt(),
+		loadMore: () => maybeLoad(),
+	});
+
+	const { elementFor, focusKey } = focus;
+
+	const input = createScrollInput({
+		release: () => hold.release(),
+		interrupt: () => interrupt(),
+		touchStart: () => {
+			const moving = autoScroll.active();
+
+			interrupt();
+
+			const element = scroller();
+
+			if (moving && element && handle) handle.scrollTo(element.scrollTop);
+		},
+	});
 
 	const setPinned = (value: boolean) => {
 		setPinnedSignal(value);
@@ -261,11 +211,9 @@ export const MessageList = <T extends GroupableMessage>(
 		measureDistance: () => measureDistance(),
 		repinDistance: REPIN_PX,
 		unpin: () => setPinned(false),
-		settleScroll: (top) => {
-			observedTop = top;
-		},
+		settleScroll: geometry.setObservedTop,
 		beforeHold: () => {
-			if (autoScroll) finishAutoScroll(true);
+			autoScroll.finish(true);
 
 			jump.queue(undefined);
 		},
@@ -281,10 +229,10 @@ export const MessageList = <T extends GroupableMessage>(
 		startMargin: () => untrack(startMargin),
 		bottomPadding: () => bottomPadding(),
 		unpin: () => setPinned(false),
-		activate: (key) => setActiveKey(key),
+		activate: (key) => focus.setActiveKey(key),
 		focus: (key) => focusKey(key),
 		releaseHold: () => hold.release(),
-		startAutoScroll: (done) => startAutoScroll(done),
+		startAutoScroll: (done) => autoScroll.start(done),
 	});
 
 	const loadedJump = () => {
@@ -293,67 +241,12 @@ export const MessageList = <T extends GroupableMessage>(
 		return request && model().indexOf.has(request.key) ? request : undefined;
 	};
 
-	const rowsByKey = new Map<string, Row<T>>();
-	let keys: string[] = [];
-
-	const model = createMemo<Model<T>>(() => {
-		const entries = buildMessageEntries(
-			props.messages,
-			props.getKey,
-			props.unreadAfter,
-			undefined,
-			props.seamAfter,
-		);
-
-		const nextKeys = entries.map((entry) => entry.key);
-		const change = classifyChange(keys, nextKeys);
-		const previous = keys;
-		const indexOf = new Map(nextKeys.map((key, index) => [key, index]));
-		const unreadIndex = entries.findIndex((entry) => entry.unreadStart);
-		const firstUnread = entries[unreadIndex]?.key;
-
-		const appended =
-			change === "append" ? props.messages.slice(previous.length) : [];
-
-		untrack(() =>
-			prepareChange(change, previous, nextKeys, indexOf, firstUnread, appended),
-		);
-
-		const rows = entries.map((entry) => {
-			const existing = rowsByKey.get(entry.key);
-
-			if (existing) {
-				existing.write(entry);
-
-				return existing;
-			}
-
-			const cell = createEntryCell(entry);
-
-			const row: Row<T> = {
-				key: entry.key,
-				entry: () => cell.entry,
-				write: cell.write,
-			};
-
-			rowsByKey.set(entry.key, row);
-
-			return row;
-		});
-
-		for (const key of rowsByKey.keys()) {
-			if (!indexOf.has(key)) rowsByKey.delete(key);
-		}
-
-		keys = nextKeys;
-
-		return {
-			rows,
-			keys: nextKeys,
-			indexOf,
-			shift: change === "prepend",
-			firstUnread,
-		};
+	const model = createListModel<T>({
+		messages: () => props.messages,
+		getKey: props.getKey,
+		unreadAfter: () => props.unreadAfter,
+		seamAfter: () => props.seamAfter,
+		onChange: (details) => prepareChange(details),
 	});
 
 	const lastKey = () => {
@@ -363,7 +256,7 @@ export const MessageList = <T extends GroupableMessage>(
 	};
 
 	const activeResolved = createMemo(() => {
-		const key = activeKey();
+		const key = focus.activeKey();
 
 		if (key !== undefined && model().indexOf.has(key)) return key;
 
@@ -384,8 +277,8 @@ export const MessageList = <T extends GroupableMessage>(
 		const indexes = new Set<number>();
 
 		const wanted = [
-			focusedKey(),
-			touchedKey(),
+			focus.focusedKey(),
+			focus.touchedKey(),
 			jump.jumpKey(),
 			hold.heldKey(),
 			...holds.held(),
@@ -419,54 +312,6 @@ export const MessageList = <T extends GroupableMessage>(
 
 		return [...indexes].sort((a, b) => a - b);
 	});
-
-	const measureDistance = () => {
-		const element = scroller();
-
-		if (!element) return 0;
-
-		return Math.max(
-			0,
-			element.scrollHeight - element.scrollTop - element.clientHeight,
-		);
-	};
-
-	let observedTop = 0;
-
-	const stickToBottom = () => {
-		const element = scroller();
-
-		if (!element) return;
-
-		const max = element.scrollHeight - element.clientHeight;
-
-		if (element.scrollTop < max - 0.5) element.scrollTop = max;
-
-		observedTop = element.scrollTop;
-	};
-
-	const bottomPadding = () => {
-		if (!content || !feed) return 0;
-
-		return content.offsetHeight - feed.offsetTop - feed.offsetHeight;
-	};
-
-	const refreshStartMargin = () => {
-		if (!feed) return;
-
-		const margin = feed.offsetTop;
-
-		if (margin !== untrack(startMargin)) setStartMargin(margin);
-	};
-
-	const jumpThresholds = () => {
-		const height = untrack(scroller)?.clientHeight ?? 0;
-
-		return {
-			show: height * JUMP_SHOW_VIEWPORTS,
-			hide: Math.max(PIN_THRESHOLD_PX, height * JUMP_HIDE_VIEWPORTS),
-		};
-	};
 
 	const updateJumpVisibility = () => {
 		setJumpVisible((visible) => {
@@ -516,43 +361,6 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 	};
 
-	const finishAutoScroll = (interrupted = false) => {
-		if (!autoScroll) return;
-
-		autoScroll = false;
-		clearTimeout(autoScrollTimer);
-
-		const done = autoScrollDone;
-
-		autoScrollDone = undefined;
-		distance = measureDistance();
-		setPinned(!props.hasNewer && distance <= PIN_THRESHOLD_PX);
-		done?.(interrupted);
-		updateJumpVisibility();
-		maybeLoad();
-	};
-
-	const armAutoScroll = (delay: number) => {
-		clearTimeout(autoScrollTimer);
-		autoScrollTimer = setTimeout(() => finishAutoScroll(), delay);
-	};
-
-	const startAutoScroll = (done?: (interrupted: boolean) => void) => {
-		if (autoScroll) finishAutoScroll(true);
-
-		autoScroll = true;
-		autoScrollDone = done;
-		armAutoScroll(SCROLL_START_MS);
-	};
-
-	const elementFor = (key: string) => {
-		return (
-			feed?.querySelector<HTMLElement>(
-				`[data-message-key="${CSS.escape(key)}"]`,
-			) ?? undefined
-		);
-	};
-
 	const onKeyboardOffset = (event: Event) => {
 		const element = scroller();
 		const source = event.target;
@@ -562,26 +370,6 @@ export const MessageList = <T extends GroupableMessage>(
 		if (!(source instanceof Node) || !source.contains(element)) return;
 
 		hold.setKeyboardOffset(offset);
-	};
-
-	const focusKey = (key: string) => {
-		const index = model().indexOf.get(key);
-
-		if (index === undefined) return false;
-
-		batch(() => {
-			setActiveKey(key);
-			setFocusedKey(key);
-		});
-
-		const element = elementFor(key);
-
-		if (!element) return false;
-
-		element.focus({ preventScroll: true });
-		handle?.scrollToIndex(index, { align: "nearest" });
-
-		return true;
 	};
 
 	const scrollToBottom = (options: { smooth?: boolean } = {}) => {
@@ -595,7 +383,7 @@ export const MessageList = <T extends GroupableMessage>(
 		hold.release();
 
 		if (props.hasNewer) {
-			if (autoScroll) finishAutoScroll(true);
+			autoScroll.finish(true);
 
 			handle?.scrollTo(Number.MAX_SAFE_INTEGER);
 			pinOnArrival = true;
@@ -614,7 +402,7 @@ export const MessageList = <T extends GroupableMessage>(
 				measureDistance() < element.clientHeight * SMOOTH_MAX_VIEWPORTS);
 
 		if (!smooth || last < 0 || !handle) {
-			if (autoScroll) finishAutoScroll(true);
+			autoScroll.finish(true);
 
 			stickToBottom();
 
@@ -625,7 +413,7 @@ export const MessageList = <T extends GroupableMessage>(
 			return;
 		}
 
-		startAutoScroll((interrupted) => {
+		autoScroll.start((interrupted) => {
 			if (interrupted) return;
 
 			setPinned(true);
@@ -737,27 +525,14 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 	};
 
-	const restoreFocusNear = (index: number) => {
-		const active = document.activeElement;
-
-		if (active && active !== document.body && active.isConnected) return;
-
-		const all = model().keys;
-		const key = all[Math.min(index, all.length - 1)];
-
-		setFocusedKey(undefined);
-
-		if (key !== undefined) focusKey(key);
-	};
-
-	function prepareChange(
-		change: ListChange,
-		previous: string[],
-		next: string[],
-		indexOf: Map<string, number>,
-		firstUnread: string | undefined,
-		appended: readonly T[],
-	) {
+	function prepareChange({
+		change,
+		previous,
+		next,
+		indexOf,
+		firstUnread,
+		appended,
+	}: ListChangeDetails<T>) {
 		if (change === "none") return;
 
 		if (awaitingUnread && firstUnread !== undefined) {
@@ -768,12 +543,12 @@ export const MessageList = <T extends GroupableMessage>(
 		olderRequested = false;
 		newerRequested = false;
 
-		const focused = focusedKey();
+		const focused = focus.focusedKey();
 
 		if (focused !== undefined && !indexOf.has(focused)) {
 			const oldIndex = previous.indexOf(focused);
 
-			queueMicrotask(() => restoreFocusNear(oldIndex));
+			queueMicrotask(() => focus.restoreFocusNear(oldIndex));
 		}
 
 		const element = scroller();
@@ -849,43 +624,21 @@ export const MessageList = <T extends GroupableMessage>(
 		if (anchor) queueMicrotask(() => restoreAnchor(anchor));
 	}
 
-	const flushAnnouncements = () => {
-		announceTimer = undefined;
-
-		if (announceQueue.length === 0) {
-			announceCooling = false;
-
-			return;
-		}
-
-		const text = describeArrivals(announceQueue);
-
-		announceQueue = [];
-		setAnnouncement("");
-		requestAnimationFrame(() => setAnnouncement(text));
-		announceCooling = true;
-		announceTimer = setTimeout(flushAnnouncements, ANNOUNCE_INTERVAL_MS);
-	};
-
 	function queueArrivals(messages: readonly T[]) {
-		const others = messages.filter((message) => !props.isOwnMessage?.(message));
-
-		if (others.length === 0) return;
-
-		for (const message of others) {
-			announceQueue.push(props.getAuthorName?.(message));
-		}
-
-		if (!announceCooling) flushAnnouncements();
+		announcer.announce(
+			messages
+				.filter((message) => !props.isOwnMessage?.(message))
+				.map((message) => props.getAuthorName?.(message)),
+		);
 	}
 
 	const onScroll = () => {
-		observedTop = scroller()?.scrollTop ?? observedTop;
+		geometry.setObservedTop(scroller()?.scrollTop ?? geometry.observedTop());
 		distance = measureDistance();
 
-		if (autoScroll) armAutoScroll(SCROLL_QUIET_MS);
+		if (autoScroll.active()) autoScroll.arm(SCROLL_QUIET_MS);
 		else if (props.hasNewer) setPinned(false);
-		else if (userScrolling()) setPinned(distance <= REPIN_PX);
+		else if (input.userScrolling()) setPinned(distance <= REPIN_PX);
 		else if (distance <= REPIN_PX) setPinned(true);
 		else if (distance > PIN_THRESHOLD_PX) setPinned(false);
 
@@ -895,97 +648,21 @@ export const MessageList = <T extends GroupableMessage>(
 
 	const interrupt = () => {
 		awaitingUnread = false;
-
-		if (autoScroll) finishAutoScroll(true);
-	};
-
-	let userScrollAt = Number.NEGATIVE_INFINITY;
-	let pointerHeld = false;
-
-	const markUserScroll = () => {
-		userScrollAt = performance.now();
-	};
-
-	const userScrolling = () => {
-		return (
-			touching ||
-			pointerHeld ||
-			performance.now() - userScrollAt < USER_SCROLL_MS
-		);
-	};
-
-	const onWheel = () => {
-		markUserScroll();
-		hold.release();
-		interrupt();
-	};
-
-	const onScrollKey = (event: KeyboardEvent) => {
-		if (!SCROLL_KEYS.has(event.key)) return;
-
-		markUserScroll();
-		hold.release();
-	};
-
-	const onScrollerPointerDown = (event: PointerEvent) => {
-		if (event.pointerType !== "mouse") return;
-
-		pointerHeld = true;
-		markUserScroll();
-		hold.release();
-
-		const release = () => {
-			pointerHeld = false;
-			markUserScroll();
-			window.removeEventListener("pointerup", release, true);
-			window.removeEventListener("pointercancel", release, true);
-		};
-
-		window.addEventListener("pointerup", release, true);
-		window.addEventListener("pointercancel", release, true);
+		autoScroll.finish(true);
 	};
 
 	const catchUpScrolledUp = () => {
 		const element = scroller();
 
-		if (element && element.scrollTop < observedTop - 0.5) onScroll();
+		if (element && element.scrollTop < geometry.observedTop() - 0.5) {
+			onScroll();
+		}
 	};
 
 	const followsBottom = () => {
 		catchUpScrolledUp();
 
-		return untrack(pinned) && !autoScroll && !touching;
-	};
-
-	const dropStrayCaret = () => {
-		const selection = window.getSelection();
-
-		if (selection?.type !== "Caret") return;
-
-		const node = selection.anchorNode;
-		const element = node instanceof HTMLElement ? node : node?.parentElement;
-
-		if (element?.isContentEditable) return;
-
-		selection.removeAllRanges();
-	};
-
-	const onTouchStart = () => {
-		touching = true;
-		dropStrayCaret();
-		hold.release();
-
-		const moving = autoScroll;
-
-		interrupt();
-
-		const element = scroller();
-
-		if (moving && element && handle) handle.scrollTo(element.scrollTop);
-	};
-
-	const onTouchEnd = () => {
-		touching = false;
+		return untrack(pinned) && !autoScroll.active() && !input.touching();
 	};
 
 	const onScrollerResize = () => {
@@ -1000,8 +677,8 @@ export const MessageList = <T extends GroupableMessage>(
 
 			const held = hold.follow();
 
-			if (!held && untrack(pinned) && !autoScroll) stickToBottom();
-			else if (!held && !untrack(settling) && !autoScroll) {
+			if (!held && untrack(pinned) && !autoScroll.active()) stickToBottom();
+			else if (!held && !untrack(settling) && !autoScroll.active()) {
 				element.scrollTop += lastClientHeight - height;
 			}
 		}
@@ -1029,7 +706,9 @@ export const MessageList = <T extends GroupableMessage>(
 			return;
 		}
 
-		if (!untrack(settling) && !autoScroll) element.scrollTop += delta;
+		if (!untrack(settling) && !autoScroll.active()) {
+			element.scrollTop += delta;
+		}
 	};
 
 	const onFeedHeightChange = () => {
@@ -1039,184 +718,37 @@ export const MessageList = <T extends GroupableMessage>(
 		if (followsBottom()) stickToBottom();
 	};
 
-	const pageFrom = (index: number, direction: 1 | -1) => {
-		const element = scroller();
+	const { FeedContainer, FeedItem, renderRow } = createFeedParts<T>({
+		label: () => props.label,
+		busy: () => !!(props.loadingOlder || props.loadingNewer),
+		setFeed: (element) => {
+			feed = element;
+			holds.attach(element);
+		},
+		onKeyDown: focus.onKeyDown,
+		onFocusIn: focus.onFocusIn,
+		onFocusOut: focus.onFocusOut,
+		onTouch: focus.onTouch,
+		setSize,
+		active: (key) => activeResolved() === key,
+		jumped: (key) => jump.jumpedKey() === key,
+		now: () => props.now,
+		locale: () => props.locale,
+		unreadLabel: () => props.unreadLabel,
+		seamLabel: () => props.seamLabel,
+		children: (entry) => props.children(entry),
+	});
 
-		if (!element || !handle) return index + direction;
+	const onVisibilityChange = () => {
+		if (document.visibilityState !== "visible") return;
 
-		const target = handle.findItemIndex(
-			untrack(startMargin) +
-				handle.getItemOffset(index) +
-				direction * element.clientHeight * 0.9,
-		);
+		onScrollerResize();
 
-		return target === index ? index + direction : target;
-	};
+		if (!hold.follow() && followsBottom()) stickToBottom();
 
-	const onFeedKeyDown = (event: KeyboardEvent) => {
-		const target = event.target as HTMLElement | null;
-		const key = target?.dataset?.messageKey;
-
-		if (key === undefined || !target?.matches("[data-message]")) return;
-
-		const index = model().indexOf.get(key);
-
-		if (index === undefined) return;
-
-		let next: number;
-
-		switch (event.key) {
-			case "ArrowUp":
-				next = index - 1;
-
-				break;
-			case "ArrowDown":
-				next = index + 1;
-
-				break;
-			case "PageUp":
-				next = pageFrom(index, -1);
-
-				break;
-			case "PageDown":
-				next = pageFrom(index, 1);
-
-				break;
-			case "Home":
-				next = 0;
-
-				break;
-			case "End":
-				next = model().keys.length - 1;
-
-				break;
-			default:
-				return;
-		}
-
-		event.preventDefault();
-		interrupt();
-
-		const clamped = Math.max(0, Math.min(model().keys.length - 1, next));
-
-		if (clamped === index) {
-			if (next < 0) maybeLoad();
-
-			return;
-		}
-
-		const nextKey = model().keys[clamped];
-
-		if (nextKey !== undefined) focusKey(nextKey);
-	};
-
-	const keyFromEvent = (event: Event) => {
-		return (event.target as Element | null)?.closest?.<HTMLElement>(
-			"[data-message-key]",
-		)?.dataset.messageKey;
-	};
-
-	const onFocusIn = (event: FocusEvent) => {
-		const key = keyFromEvent(event);
-
-		if (key === undefined) return;
-
-		batch(() => {
-			setFocusedKey(key);
-			setTouchedKey(key);
-			setActiveKey(key);
-		});
-	};
-
-	const retainFocus = createFocusRetention();
-
-	const onFocusOut = (event: FocusEvent) => {
-		if (retainFocus(event)) return;
-
-		const next = event.relatedTarget as Node | null;
-
-		if (next && feed?.contains(next)) return;
-
-		setFocusedKey(undefined);
-	};
-
-	const onTouch = (event: Event) => {
-		const key = keyFromEvent(event);
-
-		if (key !== undefined) setTouchedKey(key);
-	};
-
-	const FeedContainer = (container: CustomContainerComponentProps) => {
-		return (
-			<div
-				ref={(element: HTMLDivElement) => {
-					feed = element;
-					holds.attach(element);
-
-					if (typeof container.ref === "function") container.ref(element);
-				}}
-				style={container.style}
-				role="feed"
-				aria-label={props.label}
-				aria-busy={props.loadingOlder || props.loadingNewer || undefined}
-				data-message-feed=""
-				onKeyDown={onFeedKeyDown}
-				onFocusIn={onFocusIn}
-				onFocusOut={onFocusOut}
-				onPointerDown={onTouch}
-				onContextMenu={onTouch}
-			>
-				{container.children}
-			</div>
-		);
-	};
-
-	const FeedItem = (item: CustomItemComponentProps) => {
-		return (
-			<div
-				ref={item.ref}
-				style={item.style}
-				data-message-list-item=""
-				data-index={item.index}
-			>
-				{item.children}
-			</div>
-		);
-	};
-
-	const renderRow = (row: Row<T>) => {
-		const state: MessageListItemState = {
-			key: row.key,
-			position: () => row.entry().position,
-			setSize,
-			active: () => activeResolved() === row.key,
-			jumped: () => jump.jumpedKey() === row.key,
-		};
-
-		return (
-			<MessageListItemContext.Provider value={state}>
-				<Show when={row.entry().newDay}>
-					<DayDivider
-						date={row.entry().message.timestamp}
-						now={props.now}
-						locale={props.locale}
-						class="mt-(--chat-group-gap)"
-					/>
-				</Show>
-				<Show when={row.entry().unreadStart}>
-					<NewMessagesDivider
-						label={props.unreadLabel}
-						class="mt-(--chat-group-gap) px-(--chat-row-padding)"
-					/>
-				</Show>
-				{props.children(row.entry)}
-				<Show when={row.entry().seamEnd && props.seamLabel}>
-					{(label) => (
-						<MigrationDivider label={label()} class="mt-(--chat-group-gap)" />
-					)}
-				</Show>
-			</MessageListItemContext.Provider>
-		);
+		distance = measureDistance();
+		updateJumpVisibility();
+		maybeLoad();
 	};
 
 	const api: MessageListHandle = {
@@ -1244,7 +776,10 @@ export const MessageList = <T extends GroupableMessage>(
 			() => props.hasNewer,
 			(hasNewer) => {
 				if (hasNewer) setPinned(false);
-				else if (!autoScroll && measureDistance() <= PIN_THRESHOLD_PX) {
+				else if (
+					!autoScroll.active() &&
+					measureDistance() <= PIN_THRESHOLD_PX
+				) {
 					setPinned(true);
 				}
 
@@ -1271,7 +806,7 @@ export const MessageList = <T extends GroupableMessage>(
 		on(pinned, (value) => {
 			props.onAtBottomChange?.(value);
 
-			if (!value) announceQueue = [];
+			if (!value) announcer.clear();
 		}),
 	);
 
@@ -1309,15 +844,11 @@ export const MessageList = <T extends GroupableMessage>(
 
 		if (feed) mutations.observe(feed, { attributeFilter: ["style"] });
 
+		const detachInput = input.attach(element);
+
 		element.addEventListener("scroll", onScroll, { passive: true });
-		element.addEventListener("wheel", onWheel, { passive: true });
-		element.addEventListener("keydown", onScrollKey);
-		element.addEventListener("pointerdown", onScrollerPointerDown);
-		element.addEventListener("touchmove", markUserScroll, { passive: true });
-		element.addEventListener("touchstart", onTouchStart, { passive: true });
-		element.addEventListener("touchend", onTouchEnd, { passive: true });
-		element.addEventListener("touchcancel", onTouchEnd, { passive: true });
 		window.addEventListener(KEYBOARD_OFFSET_EVENT, onKeyboardOffset);
+		document.addEventListener("visibilitychange", onVisibilityChange);
 
 		queueMicrotask(() => {
 			refreshStartMargin();
@@ -1328,19 +859,12 @@ export const MessageList = <T extends GroupableMessage>(
 		onCleanup(() => {
 			resize.disconnect();
 			mutations.disconnect();
+			detachInput();
 			element.removeEventListener("scroll", onScroll);
-			element.removeEventListener("wheel", onWheel);
-			element.removeEventListener("keydown", onScrollKey);
-			element.removeEventListener("pointerdown", onScrollerPointerDown);
-			element.removeEventListener("touchmove", markUserScroll);
-			element.removeEventListener("touchstart", onTouchStart);
-			element.removeEventListener("touchend", onTouchEnd);
-			element.removeEventListener("touchcancel", onTouchEnd);
 			window.removeEventListener(KEYBOARD_OFFSET_EVENT, onKeyboardOffset);
+			document.removeEventListener("visibilitychange", onVisibilityChange);
 			cancelAnimationFrame(settleFrame);
-			clearTimeout(autoScrollTimer);
 			jump.dispose();
-			clearTimeout(announceTimer);
 			hold.dispose();
 		});
 	});
@@ -1388,7 +912,7 @@ export const MessageList = <T extends GroupableMessage>(
 								</>
 							}
 						>
-							<SkeletonBlock platform={platform()} position="top" />
+							<MessageListSkeleton platform={platform()} position="top" />
 						</Show>
 					</div>
 					<Virtualizer
@@ -1399,7 +923,7 @@ export const MessageList = <T extends GroupableMessage>(
 						shift={model().shift}
 						scrollRef={scroller()}
 						startMargin={startMargin()}
-						bufferSize={BUFFER_PX}
+						bufferSize={scrollBufferPx(BUFFER_VIEWPORTS, MIN_BUFFER_PX)}
 						keepMounted={keepMounted()}
 						as={FeedContainer}
 						item={FeedItem}
@@ -1417,7 +941,7 @@ export const MessageList = <T extends GroupableMessage>(
 						}
 					>
 						<Show when={props.hasNewer}>
-							<SkeletonBlock platform={platform()} position="bottom" />
+							<MessageListSkeleton platform={platform()} position="bottom" />
 						</Show>
 					</div>
 				</div>
@@ -1435,7 +959,7 @@ export const MessageList = <T extends GroupableMessage>(
 				}}
 			/>
 			<div role="status" class="sr-only" data-message-list-announcer="">
-				{announcement()}
+				{announcer.announcement()}
 			</div>
 		</div>
 	);

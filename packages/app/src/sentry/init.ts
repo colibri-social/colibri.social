@@ -105,7 +105,15 @@ export function initSentry(options: InitSentryOptions): void {
 		release: options.release,
 		dist: options.dist,
 		sendDefaultPii: false,
-		integrations: [Sentry.browserTracingIntegration()],
+		integrations: [
+			Sentry.browserTracingIntegration({
+				enableLongAnimationFrame: false,
+				enableLongTask: false,
+			}),
+			Sentry.browserApiErrorsIntegration({
+				eventTarget: false,
+			}),
+		],
 		tracesSampleRate: options.tracesSampleRate ?? 0.2,
 		tracePropagationTargets: TRACE_PROPAGATION_TARGETS,
 		ignoreErrors: IGNORED_MESSAGES,

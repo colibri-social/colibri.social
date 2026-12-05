@@ -1,11 +1,12 @@
 import type { OnboardingPlatform } from "@colibri-social/ui";
 import { createEffect, type JSX, Match, onMount, Show, Switch } from "solid-js";
-import type { Auth } from "../../auth/auth";
+import type { Auth } from "../../auth/auth-types";
 import type { AccountSuggestion } from "../../auth/identity";
 import { WindowChrome } from "../../shell/desktop/TitleBar";
 import { GateShell } from "../../shell/gate-shell";
 import { LaunchScreen } from "../../shell/launch/LaunchScreen";
 import { StartupError } from "../../shell/launch/StartupError";
+import { markStartup } from "../../startup-timing";
 import { ScopeNotice } from "./ScopeNotice";
 import { ReapproveScreen, SignInFlow, SigningInScreen } from "./SignIn";
 
@@ -32,10 +33,15 @@ export const AuthGate = (props: AuthGateProps) => {
 	const inApp = () => {
 		return (
 			props.auth.status() === "offline" ||
+			props.auth.status() === "resuming" ||
 			(props.auth.status() === "signedIn" &&
 				props.auth.missingScopes().length === 0)
 		);
 	};
+
+	createEffect(() => {
+		if (inApp()) markStartup("shell");
+	});
 
 	return (
 		<>
@@ -98,7 +104,8 @@ export const AuthGate = (props: AuthGateProps) => {
 				<Match
 					when={
 						props.auth.status() === "signedIn" ||
-						props.auth.status() === "offline"
+						props.auth.status() === "offline" ||
+						props.auth.status() === "resuming"
 					}
 				>
 					{props.children}

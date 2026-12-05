@@ -19,6 +19,12 @@ type Story = StoryObj<typeof meta>;
 
 const haptics = { impact: fn(), selection: fn(), notification: fn() };
 
+const nextFrame = () => {
+	return new Promise<void>((resolve) => {
+		requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+	});
+};
+
 const Surface = (props: {
 	label: string;
 	pointerTypes?: RipplePointerType[];
@@ -88,7 +94,11 @@ export const Showcase: Story = {
 
 		for (const host of [row, tab]) {
 			touch(host, "pointerdown");
-			await expect(host.querySelector("[data-ripple-wave]")).not.toBeNull();
+
+			await waitFor(() =>
+				expect(host.querySelector("[data-ripple-wave]")).not.toBeNull(),
+			);
+
 			touch(host, "pointerup");
 
 			await waitFor(
@@ -127,9 +137,9 @@ export const TouchLifecycle: Story = {
 			clientY: rect.top + 20,
 		});
 
-		const wave = surface.querySelector("[data-ripple-wave]");
-
-		await expect(wave).not.toBeNull();
+		await waitFor(() =>
+			expect(surface.querySelector("[data-ripple-wave]")).not.toBeNull(),
+		);
 
 		await expect(surface.querySelector("[data-ripple-layer]")).toHaveAttribute(
 			"aria-hidden",
@@ -157,6 +167,7 @@ export const MouseSkipsByDefault: Story = {
 		});
 
 		touch(surface, "pointerdown", { pointerType: "mouse" });
+		await nextFrame();
 		await expect(surface.querySelector("[data-ripple-wave]")).toBeNull();
 		touch(surface, "pointerup", { pointerType: "mouse" });
 	},
@@ -180,5 +191,30 @@ export const HapticOptIn: Story = {
 		touch(surface, "pointerdown");
 		await expect(haptics.impact).toHaveBeenCalledWith("light");
 		touch(surface, "pointerup");
+	},
+};
+
+export const QuickTap: Story = {
+	render: () => (
+		<div class="w-full">
+			<Surface label="Quick tap" />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const surface = within(canvasElement).getByRole("button", {
+			name: "Quick tap",
+		});
+
+		touch(surface, "pointerdown");
+		touch(surface, "pointerup");
+
+		await waitFor(() =>
+			expect(surface.querySelector("[data-ripple-wave]")).not.toBeNull(),
+		);
+
+		await waitFor(
+			() => expect(surface.querySelector("[data-ripple-wave]")).toBeNull(),
+			{ timeout: 3000 },
+		);
 	},
 };

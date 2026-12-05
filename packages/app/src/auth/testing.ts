@@ -6,7 +6,11 @@ import {
 	WILDCARD_RPC,
 } from "@colibri-social/lib";
 import { appViewDid } from "./appview";
-import type { AuthOptions, LoadOAuthClient, OAuthClientLike } from "./auth";
+import type {
+	AuthOptions,
+	LoadOAuthClient,
+	OAuthClientLike,
+} from "./auth-types";
 
 export const FULL_SCOPE = buildScopes(appViewDid()).join(" ");
 

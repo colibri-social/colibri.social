@@ -14,9 +14,11 @@ import { Virtualizer, WindowVirtualizer } from "virtua/solid";
 import { cx } from "../../utils/cx";
 import { createFocusRetention } from "../../utils/focus-retention";
 import { LiveWindow } from "../../utils/live-window";
+import { scrollBufferPx } from "../../utils/scroll-buffer";
 import { findScrollParent } from "../../utils/virtual-anchor";
 
-const BUFFER_PX = 400;
+const BUFFER_VIEWPORTS = 2;
+const MIN_BUFFER_PX = 400;
 
 type ScrollTarget = { element: HTMLElement } | { element: null };
 
@@ -147,7 +149,7 @@ export const VirtualRows = <T,>(props: VirtualRowsProps<T>) => {
 							data={props.data}
 							scrollRef={element()}
 							startMargin={startMargin()}
-							bufferSize={BUFFER_PX}
+							bufferSize={scrollBufferPx(BUFFER_VIEWPORTS, MIN_BUFFER_PX)}
 							itemSize={props.itemSize}
 							keepMounted={keepMounted()}
 						>
@@ -159,7 +161,7 @@ export const VirtualRows = <T,>(props: VirtualRowsProps<T>) => {
 					<LiveWindow>
 						<WindowVirtualizer
 							data={props.data}
-							bufferSize={BUFFER_PX}
+							bufferSize={scrollBufferPx(BUFFER_VIEWPORTS, MIN_BUFFER_PX)}
 							itemSize={props.itemSize}
 						>
 							{renderRow}

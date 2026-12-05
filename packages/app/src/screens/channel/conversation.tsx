@@ -91,6 +91,7 @@ import { usePlatform } from "../../screen/platform";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { isCovered } from "../../shell/desktop/desktop-route";
 import { useStack } from "../../shell/stack";
+import { markStartup } from "../../startup-timing";
 import { uiPresence } from "../members/member-adapter";
 import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
@@ -663,6 +664,10 @@ export const createConversation = (options: ConversationOptions) => {
 		);
 
 		onCleanup(() => cancelAnimationFrame(frame));
+	});
+
+	createEffect(() => {
+		if (revealed()) markStartup("first-channel-paint");
 	});
 
 	const [atBottom, setAtBottom] = createSignal(false);

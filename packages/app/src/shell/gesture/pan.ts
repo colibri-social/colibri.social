@@ -34,6 +34,21 @@ const inMediaPlayer = (target: EventTarget | null, root: HTMLElement) => {
 	return false;
 };
 
+const horizontalScrollers = new WeakMap<Element, boolean>();
+
+const isHorizontalScroller = (node: HTMLElement) => {
+	const known = horizontalScrollers.get(node);
+
+	if (known !== undefined) return known;
+
+	const overflow = getComputedStyle(node).overflowX;
+	const scroller = overflow === "auto" || overflow === "scroll";
+
+	horizontalScrollers.set(node, scroller);
+
+	return scroller;
+};
+
 const scrollsHorizontally = (
 	target: EventTarget | null,
 	root: HTMLElement,
@@ -42,17 +57,14 @@ const scrollsHorizontally = (
 	let node = target as HTMLElement | null;
 
 	while (node && node !== root) {
-		const range = node.scrollWidth - node.clientWidth;
+		if (isHorizontalScroller(node)) {
+			const range = node.scrollWidth - node.clientWidth;
 
-		if (range > 1) {
-			const overflow = getComputedStyle(node).overflowX;
+			const canScroll =
+				range > 1 &&
+				(dx < 0 ? node.scrollLeft < range - 1 : node.scrollLeft > 1);
 
-			if (overflow === "auto" || overflow === "scroll") {
-				const canScroll =
-					dx < 0 ? node.scrollLeft < range - 1 : node.scrollLeft > 1;
-
-				if (canScroll) return true;
-			}
+			if (canScroll) return true;
 		}
 
 		node = node.parentElement;

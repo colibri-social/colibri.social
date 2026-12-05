@@ -3,14 +3,13 @@ import { ColibriError } from "@colibri-social/lib";
 import { createComputed, createRoot } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResumeEnvironment } from "../data/resume";
+import { createAuth } from "./auth";
 import {
-	type AuthOptions,
-	createAuth,
 	GRANT_REFRESH_AFTER_MS,
-	type LoadOAuthClient,
 	NEAR_EXPIRY_MS,
 	REFRESH_LEAD_MS,
-} from "./auth";
+} from "./auth-helpers";
+import type { AuthOptions, LoadOAuthClient } from "./auth-types";
 import {
 	expandedScope,
 	type FakeClientState,
@@ -344,17 +343,22 @@ describe("createAuth", () => {
 		expect(onSignedOut).toHaveBeenCalled();
 	});
 
-	it("signs out of a saved account after a failed startup", async () => {
+	it("signs out of a saved account while startup hangs", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
 		const storage = memoryStorage({ sub: DID });
 
 		const { auth, navigate } = setup(
 			{},
-			{ loadClient: hangingOnce(fake), startupTimeoutMs: 50, storage },
+			{
+				loadClient: hangingOnce(fake),
+				startupTimeoutMs: 50,
+				reconnectBaseMs: 10_000,
+				storage,
+			},
 		);
 
 		await auth.init();
-		expect(auth.status()).toBe("failed");
+		expect(auth.status()).toBe("offline");
 		expect(auth.hasStoredAccount()).toBe(true);
 
 		await auth.signOut();
@@ -417,7 +421,7 @@ const hangingOnce = (state: FakeClientState, settle?: () => Promise<never>) => {
 };
 
 describe("startup", () => {
-	it("lands on a failure that can be retried when restoring hangs", async () => {
+	it("stays in the app offline when restoring hangs, then reconnects", async () => {
 		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
 
 		const { auth } = setup(
@@ -425,16 +429,16 @@ describe("startup", () => {
 			{
 				loadClient: hangingOnce(fake),
 				startupTimeoutMs: 50,
+				reconnectBaseMs: 20,
 				storage: memoryStorage({ sub: DID }),
 			},
 		);
 
 		await auth.init();
-		expect(auth.status()).toBe("failed");
-		expect(auth.startupError()?.code).toBe("Timeout");
-		await auth.retryInit();
-		expect(auth.status()).toBe("signedIn");
+		expect(auth.status()).toBe("offline");
 		expect(auth.startupError()).toBeUndefined();
+		expect(auth.did()).toBe(DID);
+		await expect.poll(() => auth.status()).toBe("signedIn");
 		expect(auth.did()).toBe(DID);
 	});
 
@@ -452,15 +456,48 @@ describe("startup", () => {
 			{
 				loadClient: hangingOnce(fake, late),
 				startupTimeoutMs: 40,
+				reconnectBaseMs: 10_000,
 				storage: memoryStorage({ sub: DID }),
 			},
 		);
 
 		await auth.init();
-		expect(auth.status()).toBe("failed");
+		expect(auth.status()).toBe("offline");
 		await new Promise((resolve) => setTimeout(resolve, 200));
-		expect(auth.status()).toBe("failed");
+		expect(auth.status()).toBe("offline");
 		expect(fake.calls.some((call) => call.method === "restore")).toBe(false);
+	});
+
+	it("holds requests until the saved sign-in restores", async () => {
+		const fake: FakeClientState = { calls: [], stored: fakeSession(DID) };
+		const { client } = fakeClient(fake);
+		let finishInit = () => {};
+
+		const { auth } = setup(
+			{},
+			{
+				loadClient: async () => ({
+					...client,
+					init: () =>
+						new Promise<undefined>((resolve) => {
+							finishInit = () => resolve(undefined);
+						}),
+				}),
+				storage: memoryStorage({ sub: DID }),
+			},
+		);
+
+		const starting = auth.init();
+
+		await expect.poll(() => auth.status()).toBe("resuming");
+
+		const held = auth.agent();
+
+		expect(held?.did).toBe(DID);
+		finishInit();
+		await starting;
+		expect(auth.status()).toBe("signedIn");
+		expect(auth.agent()).toBe(held);
 	});
 
 	it("turns an unexpected startup error into a failure", async () => {

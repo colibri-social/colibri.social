@@ -4,12 +4,8 @@ import { createRoot } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import {
-	type Auth,
-	type AuthOptions,
-	createAuth,
-	type LoadOAuthClient,
-} from "../../auth/auth";
+import { createAuth } from "../../auth/auth";
+import type { Auth, AuthOptions, LoadOAuthClient } from "../../auth/auth-types";
 import {
 	expandedScope,
 	type FakeClientState,
@@ -268,7 +264,7 @@ describe("sign-in", () => {
 
 			if (attempts > 1) return client;
 
-			return { ...client, init: () => new Promise<never>(() => {}) };
+			return new Promise<never>(() => {});
 		};
 
 		const mounting = mount(
@@ -289,6 +285,36 @@ describe("sign-in", () => {
 			.toBeVisible();
 
 		await userEvent.click(page.getByRole("button", { name: "Try again" }));
+		await expect.element(page.getByTestId("signed-in")).toMatchTextContent(DID);
+	});
+
+	it("opens a saved account while its sign-in is still restoring", async () => {
+		const { client } = fakeClient({ calls: [], stored: fakeSession(DID) });
+		let finishInit = () => {};
+
+		const loadClient: LoadOAuthClient = async () => {
+			return {
+				...client,
+				init: () =>
+					new Promise<undefined>((resolve) => {
+						finishInit = () => resolve(undefined);
+					}),
+			};
+		};
+
+		const mounting = mount(
+			{},
+			{ loadClient, storage: memoryStorage({ sub: DID }) },
+		);
+
+		await expect.element(page.getByTestId("signed-in")).toMatchTextContent(DID);
+		expect(document.querySelector("[data-launch-screen]")).toBeNull();
+
+		finishInit();
+
+		const { auth } = await mounting;
+
+		expect(auth.status()).toBe("signedIn");
 		await expect.element(page.getByTestId("signed-in")).toMatchTextContent(DID);
 	});
 

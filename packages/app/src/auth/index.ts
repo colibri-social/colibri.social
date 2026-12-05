@@ -4,7 +4,5 @@ export {
 	appViewServiceRef,
 	appViewUrl,
 } from "./appview";
-export {
-	type Auth,
-	createAuth,
-} from "./auth";
+export { createAuth } from "./auth";
+export type { Auth } from "./auth-types";

@@ -11,6 +11,7 @@ import {
 } from "solid-js";
 import {
 	freshAnimationUrl,
+	knownAnimation,
 	sniffAnimation,
 	sniffLoopDuration,
 } from "../../utils/animation-sniff";
@@ -20,6 +21,7 @@ import {
 	isAnimatedSource,
 	reducedMotionActive,
 } from "../../utils/playback";
+import { drawFrame } from "./animated-frame";
 
 export type PlayOnDemand = "hover" | "none";
 
@@ -37,8 +39,6 @@ export type AnimatedImageProps = JSX.ImgHTMLAttributes<HTMLImageElement> & {
 	onLoopsEnd?: () => void;
 	ref?: (element: HTMLImageElement) => void;
 };
-
-const MAX_FRAME_EDGE = 2048;
 
 const IMAGE_ONLY_PROPS = [
 	"src",
@@ -65,61 +65,6 @@ const hideStyle = (
 	if (typeof style === "string") return `${style};display:none`;
 
 	return { ...style, display: "none" };
-};
-
-const pixelRatio = () => {
-	return typeof devicePixelRatio === "number"
-		? Math.max(1, devicePixelRatio)
-		: 1;
-};
-
-const drawFrame = (
-	canvas: HTMLCanvasElement,
-	image: HTMLImageElement,
-	frameSize?: number,
-) => {
-	const width = Math.max(image.naturalWidth, 1);
-	const height = Math.max(image.naturalHeight, 1);
-
-	const context = () => {
-		const found = canvas.getContext("2d");
-
-		if (found) found.imageSmoothingQuality = "high";
-
-		return found;
-	};
-
-	if (frameSize) {
-		const side = Math.min(width, height);
-
-		const edge = Math.max(
-			1,
-			Math.round(Math.min(side, frameSize * pixelRatio(), MAX_FRAME_EDGE)),
-		);
-
-		canvas.width = edge;
-		canvas.height = edge;
-
-		context()?.drawImage(
-			image,
-			(width - side) / 2,
-			(height - side) / 2,
-			side,
-			side,
-			0,
-			0,
-			edge,
-			edge,
-		);
-
-		return;
-	}
-
-	const scale = Math.min(1, MAX_FRAME_EDGE / Math.max(width, height));
-
-	canvas.width = Math.max(1, Math.round(width * scale));
-	canvas.height = Math.max(1, Math.round(height * scale));
-	context()?.drawImage(image, 0, 0, canvas.width, canvas.height);
 };
 
 const playHostOf = (element: HTMLImageElement, demandOnly: boolean) => {
@@ -171,10 +116,22 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 		});
 	});
 
-	const candidate = () => {
+	const knownStill = (src: string | undefined) => {
 		return (
-			(local.animated ?? isAnimatedSource(imageProps.src)) &&
-			stillSrc() !== imageProps.src
+			!!src &&
+			local.animated === true &&
+			!isAnimatedSource(src) &&
+			knownAnimation(src) === false
+		);
+	};
+
+	const candidate = () => {
+		const src = imageProps.src;
+
+		return (
+			(local.animated ?? isAnimatedSource(src)) &&
+			stillSrc() !== src &&
+			!knownStill(src)
 		);
 	};
 

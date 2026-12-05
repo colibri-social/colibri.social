@@ -82,10 +82,16 @@ export const DiscoveryFeed: Story = {
 			}),
 		);
 
-		const layer = card.querySelector("[data-ripple-layer]");
+		await waitFor(() =>
+			expect(
+				card.querySelector("[data-ripple-layer] [data-ripple-wave]"),
+			).not.toBeNull(),
+		);
 
-		await expect(layer).toHaveAttribute("data-placement", "over");
-		await expect(layer?.querySelector("[data-ripple-wave]")).not.toBeNull();
+		await expect(card.querySelector("[data-ripple-layer]")).toHaveAttribute(
+			"data-placement",
+			"over",
+		);
 
 		card.dispatchEvent(
 			new PointerEvent("pointerup", { bubbles: true, pointerType: "touch" }),
