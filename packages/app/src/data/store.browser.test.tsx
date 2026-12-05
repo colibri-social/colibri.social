@@ -3,6 +3,7 @@ import { setAppActive } from "@colibri-social/ui";
 import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { sidebarThreadsFor } from "../screens/spaces/sidebar-threads";
+import { sameChannel } from "./channel-layout";
 import { channelSlug, isVoiceChannel, skeyOf } from "./ids";
 import type { MessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
@@ -14,7 +15,14 @@ import {
 	type DataStoreOptions,
 	type WriteFailure,
 } from "./store";
-import type { Did, MessageView, RoleView, SpaceRef } from "./types";
+import type {
+	CategoryView,
+	ChannelView,
+	Did,
+	MessageView,
+	RoleView,
+	SpaceRef,
+} from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();
@@ -1104,6 +1112,136 @@ describe("channel layout", () => {
 
 		expect(total()).toBe(before.total);
 		expect(copies()).toEqual(before.copies);
+	});
+
+	const setupLagging = async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const listeners = new Set<(event: LiveEvent) => void>();
+		const staleChannels = new Map<Did, ChannelView[]>();
+		const staleCategories = new Map<Did, CategoryView[]>();
+		let hold: Promise<void> | undefined;
+
+		const source = {
+			...base,
+			subscribe: (listener: (event: LiveEvent) => void) => {
+				listeners.add(listener);
+
+				const stop = base.subscribe(listener);
+
+				return () => {
+					listeners.delete(listener);
+					stop();
+				};
+			},
+			listChannels: async (community: Did) => {
+				const list =
+					staleChannels.get(community) ?? (await base.listChannels(community));
+
+				staleChannels.set(community, list);
+				await hold;
+
+				return list;
+			},
+			listCategories: async (community: Did) => {
+				const list =
+					staleCategories.get(community) ??
+					(await base.listCategories(community));
+
+				staleCategories.set(community, list);
+				await hold;
+
+				return list;
+			},
+		};
+
+		const store = createDataStore(source);
+
+		await until(() => !!store.communities.value());
+
+		const hq = store.communities
+			.value()
+			?.find((entry) => entry.handle.startsWith("hq.")) as NonNullable<
+			ReturnType<typeof store.communities.value>
+		>[number];
+
+		const space = store.space(hq);
+
+		await until(() => !!space.channels.value() && !!space.categories.value());
+
+		const rkey = space.categories.value()?.[0]?.rkey;
+
+		if (!rkey) throw new Error("no category");
+
+		const listed = (ref: string) => {
+			const loose = (space.channels.value() ?? []).some((entry) =>
+				sameChannel(entry.space, ref),
+			);
+
+			const grouped = (space.categories.value() ?? []).some((category) =>
+				category.channels.some((entry) => sameChannel(entry.space, ref)),
+			);
+
+			return { loose, grouped };
+		};
+
+		const emit = (event: LiveEvent) => {
+			for (const listener of listeners) listener(event);
+		};
+
+		const holdLists = () => {
+			let release = () => {};
+
+			hold = new Promise((resolve) => {
+				release = () => {
+					hold = undefined;
+					resolve();
+				};
+			});
+
+			return release;
+		};
+
+		return { store, hq, rkey, listed, emit, holdLists };
+	};
+
+	it("keeps a created channel when a refresh serves a stale list", async () => {
+		const { store, hq, rkey, listed, emit } = await setupLagging();
+
+		const created = await store.channels.create({
+			community: hq.did,
+			type: "social.colibri.beta.channel.text",
+			name: "fresh",
+			category: rkey,
+		});
+
+		emit({ $type: "layoutInvalidatedEvent", community: hq.did });
+		await new Promise((resolve) => setTimeout(resolve, 200));
+
+		expect(listed(created.space)).toEqual({ loose: true, grouped: true });
+		store.dispose();
+	});
+
+	it("keeps a created channel through a list fetch already in flight", async () => {
+		const { store, hq, rkey, listed, emit, holdLists } = await setupLagging();
+		const release = holdLists();
+
+		emit({ $type: "layoutInvalidatedEvent", community: hq.did });
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		const created = await store.channels.create({
+			community: hq.did,
+			type: "social.colibri.beta.channel.text",
+			name: "fresh",
+			category: rkey,
+		});
+
+		release();
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		expect(listed(created.space)).toEqual({ loose: true, grouped: true });
+		store.dispose();
 	});
 });
 
