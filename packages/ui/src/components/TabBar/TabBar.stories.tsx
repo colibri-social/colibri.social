@@ -190,3 +190,89 @@ export const FromItems: Story = {
 		],
 	},
 };
+
+const SideTabs = (props: { onChange?: (value: string) => void }) => {
+	const [tab, setTab] = createSignal("spaces");
+
+	return (
+		<HapticsProvider haptics={haptics}>
+			<div class="h-[480px] [--side-column-center:48px]">
+				<TabBar
+					variant="side"
+					value={tab()}
+					onChange={(value) => {
+						setTab(value);
+						props.onChange?.(value);
+					}}
+				>
+					<TabBarItem
+						value="spaces"
+						label="Spaces"
+						icon={<AnimatedUsersGroupTwoRoundedIcon trigger="press" />}
+					/>
+					<TabBarItem
+						value="inbox"
+						label="Inbox"
+						icon={<AnimatedInboxIcon trigger="press" />}
+						badge="dot"
+					/>
+					<TabBarItem
+						value="profile"
+						label="Profile"
+						icon={<AnimatedProfileIcon trigger="press" />}
+					/>
+					<TabBarItem
+						value="settings"
+						label="Settings"
+						icon={<AnimatedSettingsIcon trigger="press" />}
+					/>
+				</TabBar>
+			</div>
+		</HapticsProvider>
+	);
+};
+
+export const SideHoldForLabel: Story = {
+	render: (args) => <SideTabs onChange={args.onChange} />,
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const inbox = canvas.getByRole("button", { name: /^Inbox/ });
+
+		await expect(canvasElement.querySelector("[data-tab-bar-peek]")).toBeNull();
+
+		inbox.dispatchEvent(
+			new PointerEvent("pointerdown", {
+				bubbles: true,
+				button: 0,
+				pointerId: 1,
+				pointerType: "touch",
+				isPrimary: true,
+			}),
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 500));
+
+		const peek = canvasElement.querySelector("[data-tab-bar-peek]");
+
+		await expect(peek).toHaveTextContent("Inbox");
+
+		const peekBox = (peek as HTMLElement).getBoundingClientRect();
+		const inboxBox = inbox.getBoundingClientRect();
+
+		await expect(peekBox.right).toBeLessThanOrEqual(inboxBox.left);
+
+		inbox.dispatchEvent(
+			new PointerEvent("pointerup", {
+				bubbles: true,
+				pointerId: 1,
+				pointerType: "touch",
+				isPrimary: true,
+			}),
+		);
+
+		await expect(canvasElement.querySelector("[data-tab-bar-peek]")).toBeNull();
+
+		await userEvent.click(canvas.getByRole("button", { name: "Profile" }));
+		await expect(args.onChange).toHaveBeenCalledWith("profile");
+	},
+};

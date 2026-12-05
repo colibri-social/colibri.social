@@ -1,5 +1,5 @@
 import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
-import { createSignal } from "solid-js";
+import { createSignal, onCleanup } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
@@ -361,5 +361,42 @@ export const MobilePanelExpand: Story = {
 
 		await dragHandle(collapsed, handleTop + 8, handleTop + 160);
 		await panelGone();
+	},
+};
+
+const SIDE_COLUMN_WIDTH = 84;
+
+const SideColumnPanelHarness = () => {
+	const root = document.documentElement;
+
+	root.dataset.sideColumn = "";
+	root.style.setProperty("--safe-area-right", `${SIDE_COLUMN_WIDTH}px`);
+
+	onCleanup(() => {
+		delete root.dataset.sideColumn;
+		root.style.removeProperty("--safe-area-right");
+	});
+
+	return <PanelHarness />;
+};
+
+export const MobilePanelSideColumn: Story = {
+	name: "Mobile panel beside the side column",
+	parameters: { layout: "fullscreen", viewport: { defaultViewport: "iphone" } },
+	render: () => <SideColumnPanelHarness />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await userEvent.click(canvas.getByRole("button", { name: "Add an emoji" }));
+
+		const panel = await findPanel();
+		const style = getComputedStyle(panel);
+
+		await expect(Math.round(panel.getBoundingClientRect().right)).toBe(
+			document.documentElement.clientWidth,
+		);
+
+		await expect(style.paddingRight).toBe(style.paddingLeft);
+		await expectNoLayoutIssues(panel);
 	},
 };

@@ -1,5 +1,6 @@
 export const PIN_THRESHOLD_PX = 80;
 export const REPIN_PX = 2;
+export const REFLOW_HOLD_MS = 800;
 export const USER_SCROLL_MS = 400;
 
 export const SCROLL_KEYS = new Set([

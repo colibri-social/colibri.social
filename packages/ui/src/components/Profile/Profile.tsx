@@ -223,6 +223,7 @@ export const ProfileHeader = (props: ProfileHeaderProps) => {
 				alt=""
 				tintFrom={props.avatarSrc}
 				color={props.bannerColor}
+				class="in-data-pane:in-data-side-column:rounded-tr-sheet"
 			/>
 			<Show when={actions.has()}>
 				<div class="absolute top-2 right-2 z-10 flex">{actions()}</div>

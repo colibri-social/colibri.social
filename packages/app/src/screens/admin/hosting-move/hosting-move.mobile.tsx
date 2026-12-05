@@ -19,7 +19,7 @@ export default spaceHostingMove.view({
 				>
 					<div
 						data-admin-hosting-move=""
-						class="flex flex-col gap-4 p-4 pb-safe-offset-6"
+						class="flex flex-col gap-4 pt-4 px-safe-offset-4 pb-safe-offset-6"
 					>
 						<s.Intro />
 						<s.Steps />

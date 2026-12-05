@@ -9,7 +9,7 @@ export default legacySpace.view({
 			<s.Header />
 			<div
 				data-scroll-y=""
-				class="flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain pb-safe-offset-6"
+				class="flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto overscroll-contain px-safe pb-safe-offset-6"
 			>
 				<s.Body />
 			</div>

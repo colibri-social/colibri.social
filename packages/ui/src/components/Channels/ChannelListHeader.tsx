@@ -344,7 +344,7 @@ const DesktopHeader = (props: ChannelListHeaderProps) => {
 						hero = node;
 					}}
 					data-space-hero=""
-					class="relative -mt-11"
+					class="relative -mt-11 overflow-hidden in-data-pane:in-data-side-column:rounded-tr-sheet"
 				>
 					<Banner
 						ratio="space"
@@ -417,7 +417,7 @@ export const ChannelListHeader = (props: ChannelListHeaderProps) => {
 				class={cx(
 					"flex flex-col gap-2",
 					desktop() && !hasSpaceBanner(props) ? "px-4 pt-0 pb-4" : "p-4",
-					desktop()
+					desktop() || !hasSpaceBanner(props)
 						? "border-0 border-b border-solid border-secondary"
 						: "border-0 border-y border-solid border-secondary",
 				)}

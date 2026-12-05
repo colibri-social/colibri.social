@@ -14,6 +14,7 @@ export type BottomLockOptions = {
 export const createBottomLock = (options: BottomLockOptions) => {
 	let frame = 0;
 	let active = false;
+	let frozen = false;
 
 	const cancel = () => {
 		active = false;
@@ -62,14 +63,16 @@ export const createBottomLock = (options: BottomLockOptions) => {
 	const killMomentum = () => {
 		const element = options.scroller();
 
-		if (!element) return;
+		if (!element || frozen) return;
 
 		const previous = element.style.overflowY;
 
+		frozen = true;
 		element.style.overflowY = "hidden";
 
 		requestAnimationFrame(() => {
 			element.style.overflowY = previous;
+			frozen = false;
 		});
 	};
 

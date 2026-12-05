@@ -1,4 +1,4 @@
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import { readWindowChromeTop, setWindowChromeTop } from "../utils/safe-area";
 
 const CONTROL_SELECTOR =
@@ -156,10 +156,20 @@ export const layoutIssues = (
 	return issues;
 };
 
+const HEIGHT_TRANSITION = "[data-height-transition]";
+
+const heightSettled = (container: HTMLElement) => {
+	return (
+		!container.closest(HEIGHT_TRANSITION) &&
+		!container.querySelector(HEIGHT_TRANSITION)
+	);
+};
+
 export const expectNoLayoutIssues = async (
 	container: HTMLElement,
 	options: { inset?: number } = {},
 ) => {
+	await waitFor(() => expect(heightSettled(container)).toBe(true));
 	await expect(layoutIssues(container, options)).toEqual([]);
 };
 

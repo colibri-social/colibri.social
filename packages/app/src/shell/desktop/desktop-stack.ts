@@ -205,7 +205,7 @@ export const createDesktopStack = (
 			if (next.tab !== "spaces") return;
 			if (next.space === current.root.space) return;
 
-			if (current.notFound && !current.root.space) {
+			if (!current.root.space) {
 				apply(layers(), next);
 
 				return;

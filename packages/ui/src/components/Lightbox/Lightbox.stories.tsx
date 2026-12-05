@@ -1,4 +1,4 @@
-import { createSignal, type JSX, onMount, Show } from "solid-js";
+import { createSignal, type JSX, onCleanup, onMount, Show } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { findSettledDrawer } from "../../foundations/drawer-test";
@@ -1299,5 +1299,83 @@ export const NoImageActionsWhileDragging: Story = {
 		if (!toolbar) throw new Error("missing toolbar");
 
 		await expectNoLayoutIssues(toolbar);
+	},
+};
+
+const SIDE_COLUMN_TOP = 174;
+const SIDE_COLUMN_CENTER = 48;
+
+const SideColumn = (props: { children: JSX.Element }) => {
+	const root = document.documentElement;
+
+	root.dataset.sideColumn = "";
+	root.style.setProperty("--side-column-top", `${SIDE_COLUMN_TOP}px`);
+	root.style.setProperty("--side-column-center", `${SIDE_COLUMN_CENTER}px`);
+
+	onCleanup(() => {
+		delete root.dataset.sideColumn;
+		root.style.removeProperty("--side-column-top");
+		root.style.removeProperty("--side-column-center");
+	});
+
+	return props.children;
+};
+
+export const SideColumnActions: Story = {
+	name: "Actions in the side column",
+	parameters: iphone,
+	render: () => {
+		const [open, setOpen] = createSignal(true);
+
+		return (
+			<SideColumn>
+				<Lightbox
+					items={withDownloads(fixtureImages(3))}
+					open={open()}
+					onOpenChange={setOpen}
+					author={{ name: "Lou" }}
+					timestamp={AT}
+					now={NOW}
+					shareUrl={SHARE_URL}
+					onCopyImage={onCopyImage}
+					onDownloadImage={onDownloadImage}
+				/>
+			</SideColumn>
+		);
+	},
+	play: async () => {
+		const close = await screen.findByRole("button", { name: "Close" });
+
+		const actions = Array.from(
+			document.querySelectorAll<HTMLElement>("[data-lightbox-actions] > *"),
+		).filter((element) => element.getBoundingClientRect().width > 1);
+
+		const center = window.innerWidth - SIDE_COLUMN_CENTER;
+		const tops = actions.map((element) => element.getBoundingClientRect().top);
+
+		await expect(close.getBoundingClientRect().top).toBe(SIDE_COLUMN_TOP);
+		await expect(Math.min(...tops)).toBe(SIDE_COLUMN_TOP);
+		await expect(actions.length).toBe(4);
+
+		for (const element of actions) {
+			const rect = element.getBoundingClientRect();
+
+			await expect(rect.left + rect.width / 2).toBe(center);
+			await expect(rect.width).toBe(44);
+		}
+
+		const next = screen.queryByRole("button", { name: "Next" });
+
+		if (next) {
+			const arrow = next.getBoundingClientRect();
+
+			await expect(arrow.right).toBeLessThanOrEqual(center - 22 - 16);
+		}
+
+		const chrome = document.querySelector<HTMLElement>(
+			"[data-lightbox-chrome]",
+		);
+
+		if (chrome) await expectNoLayoutIssues(chrome);
 	},
 };

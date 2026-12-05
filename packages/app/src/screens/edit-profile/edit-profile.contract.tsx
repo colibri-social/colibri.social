@@ -36,6 +36,7 @@ import {
 	useData,
 } from "../../data/store";
 import { defineContract, slot } from "../../screen/define";
+import { useSplitDetailRoot } from "../../shell/pane";
 import { useStack } from "../../shell/stack";
 import { createUnsavedForm, UnsavedBar } from "../settings/unsaved-form";
 import { usePageHost } from "./page-host";
@@ -54,6 +55,7 @@ export const editProfile = defineContract({
 	model: (_args: Record<string, never>) => {
 		const data = useData();
 		const stack = useStack();
+		const splitDetailRoot = useSplitDetailRoot();
 		const host = usePageHost();
 		const viewer = data.viewer;
 		const badges = useBadges();
@@ -237,6 +239,9 @@ export const editProfile = defineContract({
 			descriptionError,
 			save,
 			back: () => stack.pop(),
+			canGoBack: () => {
+				return !(splitDetailRoot() && stack.root().tab === "settings");
+			},
 			dirty,
 			reset,
 			form,
@@ -244,7 +249,12 @@ export const editProfile = defineContract({
 	},
 	slots: {
 		Header: slot((m) => (
-			<NavHeader title="Edit profile" kind="back" onNavigate={m.back} safeTop />
+			<NavHeader
+				title="Edit profile"
+				kind="back"
+				onNavigate={m.canGoBack() ? m.back : undefined}
+				safeTop
+			/>
 		)),
 		Bar: slot((m) => <UnsavedBar form={m.form} />),
 		Images: slot((m, p: Platform) => (

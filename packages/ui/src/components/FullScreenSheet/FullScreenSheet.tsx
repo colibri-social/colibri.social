@@ -341,7 +341,7 @@ export const FullScreenSheet = (props: FullScreenSheetProps) => {
 							}}
 							onInteractOutside={(event: Event) => event.preventDefault()}
 							class={cx(
-								"fixed inset-x-0 top-0 bottom-(--keyboard-lift,0px) z-50 flex flex-col bg-popover pt-overlay text-foreground outline-none",
+								"side-column-clear fixed inset-x-0 top-0 bottom-(--keyboard-lift,0px) z-50 flex flex-col bg-popover pt-overlay text-foreground outline-none",
 								props.class,
 							)}
 						>

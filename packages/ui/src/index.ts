@@ -89,6 +89,8 @@ export * from "./components/Hosting/HostSetup";
 export * from "./components/Hosting/SpaceAttention";
 export * from "./components/Hummingbird/Hummingbird";
 export * from "./components/IconButton/IconButton";
+export * from "./components/IconButton/SideActionButton";
+export * from "./components/IconButton/SideBacking";
 export {
 	CROP_ASPECT,
 	CROP_OUTPUT,

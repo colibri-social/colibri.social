@@ -261,6 +261,7 @@ pub fn run() {
             .plugin(tauri_plugin_ios_webview_insets::init())
             .plugin(tauri_plugin_keyboard_inset::init())
             .plugin(tauri_plugin_keyboard_inset::init_save_file())
+            .plugin(tauri_plugin_keyboard_inset::init_display_geometry())
             .plugin(tauri_plugin_keyboard_inset::init_call_kit());
     }
 

@@ -94,3 +94,48 @@
 @utility bottom-safe-offset-* {
 	bottom: calc(--spacing(--value(integer)) + var(--safe-area-bottom, 0px));
 }
+
+@utility px-safe-even-offset-* {
+	padding-left: calc(
+		--spacing(--value(integer)) +
+		max(var(--safe-area-left, 0px), var(--safe-area-right, 0px))
+	);
+	padding-right: calc(
+		--spacing(--value(integer)) +
+		max(var(--safe-area-left, 0px), var(--safe-area-right, 0px))
+	);
+}
+
+@utility px-header-safe-offset-* {
+	padding-left: max(
+		calc(--spacing(--value(integer)) + var(--safe-area-left, 0px)),
+		var(--header-corner-inset-left, 0px)
+	);
+	padding-right: max(
+		calc(--spacing(--value(integer)) + var(--safe-area-right, 0px)),
+		var(--header-corner-inset-right, 0px)
+	);
+}
+
+@utility side-column-clear {
+	:root[data-side-column] & {
+		--side-column-clearance: var(--safe-area-right, 0px);
+		padding-right: var(--safe-area-right, 0px);
+	}
+
+	:root[data-side-column] & > * {
+		--safe-area-right: 0px;
+		--header-corner-inset-right: 0px;
+	}
+}
+
+@utility side-column-inset {
+	:root[data-side-column] & {
+		right: var(--safe-area-right, 0px);
+	}
+
+	:root[data-side-column] & > * {
+		--safe-area-right: 0px;
+		--header-corner-inset-right: 0px;
+	}
+}

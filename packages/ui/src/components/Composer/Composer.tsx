@@ -270,13 +270,13 @@ export const Composer = (props: ComposerProps) => {
 			data-platform={platform()}
 			style={chatLayoutVars(platform())}
 			class={cx(
-				"relative flex w-full flex-col",
+				"relative flex w-full flex-col in-data-side-column:w-[calc(100%+var(--side-column-clearance,0px))]",
 				"px-(--composer-padding)",
 				platform() === "desktop" ? "pb-4" : "pb-px",
 				props.safeBottom &&
 					(platform() === "desktop"
 						? "px-safe-offset-4 pb-safe-offset-4"
-						: "px-safe-offset-2 pb-safe-offset-2"),
+						: "px-safe-offset-2 pb-safe-offset-2 in-data-side-column:pr-[calc(var(--side-column-center,24px)-var(--composer-inset,9px)-16px)]"),
 				props.class,
 			)}
 		>

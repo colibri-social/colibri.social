@@ -16,6 +16,7 @@ import {
 	useOptionalDesktopShell,
 } from "../../shell/desktop/context";
 import { LoadErrorState } from "../../shell/load-error";
+import { useSplitDetailRoot } from "../../shell/pane";
 import { useStack } from "../../shell/stack";
 import { channelThreadsUnread } from "../spaces/sidebar-threads";
 import { voiceChatAvailable } from "../voice/voice-chat";
@@ -59,6 +60,7 @@ const threadsUnread = (m: ChannelModel) => {
 
 const MobileHeader = (props: { m: ChannelModel }) => {
 	const m = props.m;
+	const splitDetailRoot = useSplitDetailRoot();
 
 	return (
 		<ChannelHeader
@@ -67,7 +69,7 @@ const MobileHeader = (props: { m: ChannelModel }) => {
 			name={m.unavailable() ? "Unavailable" : m.options.label()}
 			icon={channelIcon(m)}
 			description={m.view()?.description}
-			onBack={() => m.stack.pop()}
+			onBack={splitDetailRoot() ? undefined : () => m.stack.pop()}
 			backLabel="Back to channels"
 			muted={m.muted()}
 			onMutedChange={m.unavailable() ? undefined : m.setMuted}

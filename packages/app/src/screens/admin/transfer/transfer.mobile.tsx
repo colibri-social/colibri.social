@@ -17,7 +17,7 @@ export default spaceTransfer.view({
 						</div>
 					}
 				>
-					<div class="flex flex-col gap-4 p-4 pb-safe-offset-6">
+					<div class="flex flex-col gap-4 pt-4 px-safe-offset-4 pb-safe-offset-6">
 						<s.Warning />
 						<s.Picker />
 						<s.Confirm />

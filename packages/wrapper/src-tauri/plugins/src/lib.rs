@@ -16,6 +16,9 @@ tauri::ios_plugin_binding!(init_plugin_keyboard_inset);
 tauri::ios_plugin_binding!(init_plugin_save_file);
 
 #[cfg(target_os = "ios")]
+tauri::ios_plugin_binding!(init_plugin_display_geometry);
+
+#[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_call_kit);
 
 #[derive(Debug, serde::Serialize)]
@@ -46,6 +49,16 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     .setup(|_app, api| {
       #[cfg(target_os = "ios")]
       api.register_ios_plugin(init_plugin_keyboard_inset)?;
+      Ok(())
+    })
+    .build()
+}
+
+pub fn init_display_geometry<R: Runtime>() -> TauriPlugin<R> {
+  Builder::new("display-geometry")
+    .setup(|_app, _api| {
+      #[cfg(target_os = "ios")]
+      _api.register_ios_plugin(init_plugin_display_geometry)?;
       Ok(())
     })
     .build()

@@ -20,7 +20,7 @@ export default bridgeNew.view({
 						</div>
 					}
 				>
-					<div class="flex min-h-full flex-col gap-4 p-4 pb-safe-offset-6">
+					<div class="flex min-h-full flex-col gap-4 pt-4 px-safe-offset-4 pb-safe-offset-6">
 						<s.Featured />
 					</div>
 				</Show>
