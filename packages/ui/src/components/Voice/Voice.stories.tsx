@@ -1565,19 +1565,18 @@ export const StatusPanel: Story = {
 			"status-connecting-unknown",
 			"status-reconnecting-lost",
 		]) {
-			const tile = canvas
-				.getByTestId(id)
-				.querySelector("[data-quality-tile] svg");
-
-			await expect(tile?.getAttribute("class")).toContain("ui-spin");
+			await expect(
+				canvas
+					.getByTestId(id)
+					.querySelector("[data-quality-tile] [data-spinner]"),
+			).toBeVisible();
 		}
 
 		await expect(
 			canvas
 				.getByTestId("status-connected-excellent")
-				.querySelector("[data-quality-tile] svg")
-				?.getAttribute("class") ?? "",
-		).not.toContain("ui-spin");
+				.querySelector("[data-quality-tile] [data-spinner]"),
+		).toBeNull();
 
 		await expect(
 			within(canvas.getByTestId("status-disconnected-lost")).getByRole(
