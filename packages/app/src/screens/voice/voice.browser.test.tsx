@@ -3,8 +3,13 @@ import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { createMockSource, setLatency } from "../../data/mock/source";
+import { createSimulatedConnection } from "../../data/mock/voice-connection";
 import { createDataStore, DataContext } from "../../data/store";
-import { setVoiceSoundPlayer, voice } from "../../data/voice";
+import {
+	setVoiceConnectionMonitor,
+	setVoiceSoundPlayer,
+	voice,
+} from "../../data/voice";
 import {
 	createVoiceSoundPlayer,
 	type VoiceSound,
@@ -29,6 +34,7 @@ let dispose: (() => void) | undefined;
 
 afterEach(() => {
 	voice.leave();
+	setVoiceConnectionMonitor(createSimulatedConnection());
 	setVoiceSoundPlayer(createVoiceSoundPlayer());
 	closeVoicePrompt();
 	dispose?.();
@@ -65,7 +71,11 @@ const mount = async (space = HQ) => {
 
 	await wait(1200);
 
-	return { host, offset: () => nav().currentEntry.index - startIndex };
+	return {
+		host,
+		store,
+		offset: () => nav().currentEntry.index - startIndex,
+	};
 };
 
 const row = (host: HTMLElement, name: string) => {
@@ -230,4 +240,66 @@ it("opens the voice channel chat as a pushed layer", async () => {
 	);
 
 	expect(app.offset()).toBe(1);
+});
+
+it("opens a screen share fullscreen on tap and keeps the call screen open", async () => {
+	const app = await mount();
+	const stream = new MediaStream();
+
+	const sharer = () => {
+		const channel = voice.current()?.channel;
+		const viewer = app.store.viewer.did;
+
+		return channel
+			? app.store.inVoice(channel).find((did) => did !== viewer)
+			: undefined;
+	};
+
+	setVoiceConnectionMonitor({
+		...createSimulatedConnection({ connectMs: 30, tickMs: 60 }),
+		videos: () => {
+			const did = sharer();
+
+			return did ? [{ did, source: "screen", stream }] : [];
+		},
+	});
+
+	await userEvent.click(row(app.host, "Lounge"));
+	await settle();
+
+	await userEvent.click(
+		button(dialog("Join Lounge") as HTMLElement, "Join voice"),
+	);
+
+	await expect
+		.poll(() =>
+			document.querySelector<HTMLElement>(
+				"[data-voice-tile][data-kind='screen']",
+			),
+		)
+		.toBeTruthy();
+
+	const tile = document.querySelector<HTMLElement>(
+		"[data-voice-tile][data-kind='screen']",
+	) as HTMLElement;
+
+	expect(tile.tagName).toBe("BUTTON");
+
+	await userEvent.click(tile);
+
+	await expect
+		.poll(() => document.querySelector("[data-screen-share-viewer]"))
+		.toBeTruthy();
+
+	expect(document.querySelector("[data-voice-drawer]")).toBeTruthy();
+
+	const viewer = document.querySelector<HTMLElement>(
+		"[data-screen-share-viewer]",
+	) as HTMLElement;
+
+	await userEvent.click(button(viewer, "Close"));
+	await settle();
+
+	expect(document.querySelector("[data-screen-share-viewer]")).toBeNull();
+	expect(document.querySelector("[data-voice-drawer]")).toBeTruthy();
 });

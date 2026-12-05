@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -123,7 +122,8 @@ class CallService : Service() {
     val audio = audioManager()
     audio.mode = AudioManager.MODE_IN_COMMUNICATION
     inCall = true
-    routeCallAudio(audio)
+    CallAudioRoutes.apply(audio)
+    CallAudioRoutes.watch(audio)
     startKeepAlive()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -148,6 +148,7 @@ class CallService : Service() {
     inCall = false
     stopKeepAlive()
     val audio = audioManager()
+    CallAudioRoutes.unwatch(audio)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       focusRequest?.let { audio.abandonAudioFocusRequest(it) }
       focusRequest = null
@@ -197,32 +198,6 @@ class CallService : Service() {
       it.release()
     }
     keepAlive = null
-  }
-
-  private fun routeCallAudio(audio: AudioManager) {
-    val preferred = listOf(
-      AudioDeviceInfo.TYPE_BLE_HEADSET,
-      AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-      AudioDeviceInfo.TYPE_WIRED_HEADSET,
-      AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-      AudioDeviceInfo.TYPE_USB_HEADSET,
-      AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
-    )
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      val devices = audio.availableCommunicationDevices
-      val device = preferred.firstNotNullOfOrNull { type -> devices.firstOrNull { it.type == type } }
-      if (device != null) audio.setCommunicationDevice(device)
-      return
-    }
-    val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-    val headset = outputs.any {
-      it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
-        it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-        it.type == AudioDeviceInfo.TYPE_USB_HEADSET
-    }
-    @Suppress("DEPRECATION")
-    audio.isSpeakerphoneOn = !headset
   }
 
   private fun ensureChannel() {

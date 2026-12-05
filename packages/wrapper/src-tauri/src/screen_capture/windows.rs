@@ -14,6 +14,7 @@ mod capture;
 mod encoder;
 mod enumerate;
 mod item;
+mod own_audio;
 mod sessions;
 mod thumbnail;
 
@@ -274,6 +275,15 @@ pub fn start(
     let (handle, target) = resolve(source)?;
     let targets = audio_targets(source.kind, target, audio_apps.as_deref());
     let capture_audio = capture_audio && !targets.is_empty();
+
+    if capture_audio
+        && targets
+            .iter()
+            .any(|target| matches!(target, audio::Target::EverythingExceptColibri))
+    {
+        own_audio::report();
+    }
+
     capture::start(handle, quality, capture_audio, targets, sender)
 }
 

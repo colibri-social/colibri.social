@@ -5,7 +5,11 @@ import WebKit
 class CallKitPlugin: Plugin, WKScriptMessageHandler {
   private weak var trackedWebView: WKWebView?
 
-  private lazy var calls = CallKitController { [weak self] action in
+  private lazy var router = CallAudioRouter { [weak self] json in
+    self?.pushRoutes(json)
+  }
+
+  private lazy var calls = CallKitController(router: router) { [weak self] action in
     self?.dispatch(action)
   }
 
@@ -19,10 +23,18 @@ class CallKitPlugin: Plugin, WKScriptMessageHandler {
         window.webkit.messageHandlers.colibriCall.postMessage(message);
       };
       var stored = new Set();
+      var routes = '[]';
+      window.__colibriCallRoutes = function (json) {
+        routes = json;
+        window.dispatchEvent(new CustomEvent('colibri-call-route'));
+      };
       window.__colibriCall = {
         start: function (json) { post({ kind: 'start', info: json }); },
         update: function (json) { post({ kind: 'update', info: json }); },
         stop: function () { post({ kind: 'stop' }); },
+        routes: function () { return routes; },
+        refreshRoutes: function () { post({ kind: 'routes' }); },
+        setRoute: function (id) { post({ kind: 'setRoute', id: id }); },
         hasSound: function (name) { return stored.has(name); },
         storeSound: function (name, base64) {
           stored.add(name);
@@ -66,6 +78,20 @@ class CallKitPlugin: Plugin, WKScriptMessageHandler {
       return
     }
 
+    if kind == "routes" {
+      pushRoutes(router.routesJson())
+
+      return
+    }
+
+    if kind == "setRoute" {
+      guard let id = body["id"] as? String else { return }
+
+      router.select(id)
+
+      return
+    }
+
     if kind == "storeSound" {
       guard let name = body["name"] as? String, let data = body["data"] as? String
       else { return }
@@ -95,6 +121,16 @@ class CallKitPlugin: Plugin, WKScriptMessageHandler {
     } else if kind == "update" {
       calls.update(info)
     }
+  }
+
+  private func pushRoutes(_ json: String) {
+    guard let data = try? JSONSerialization.data(withJSONObject: [json]),
+      let literal = String(data: data, encoding: .utf8)
+    else { return }
+
+    let script = "window.__colibriCallRoutes && window.__colibriCallRoutes(\(literal)[0]);"
+
+    trackedWebView?.evaluateJavaScript(script, completionHandler: nil)
   }
 
   private func dispatch(_ action: String) {

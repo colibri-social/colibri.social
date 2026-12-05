@@ -14,12 +14,14 @@ final class CallKitController: NSObject, CXProviderDelegate {
   private let provider: CXProvider
   private let controller = CXCallController()
   private let emit: (String) -> Void
+  private let router: CallAudioRouter
   private var callId: UUID?
   private var latest: CallInfo?
   private var webMuted = false
   private var endedByWeb = Set<UUID>()
 
-  init(emit: @escaping (String) -> Void) {
+  init(router: CallAudioRouter, emit: @escaping (String) -> Void) {
+    self.router = router
     self.emit = emit
 
     let configuration = CXProviderConfiguration()
@@ -87,6 +89,7 @@ final class CallKitController: NSObject, CXProviderDelegate {
 
     callId = nil
     latest = nil
+    router.reset()
     endedByWeb.insert(id)
 
     let action = CXEndCallAction(call: id)
@@ -104,11 +107,12 @@ final class CallKitController: NSObject, CXProviderDelegate {
 
     callId = nil
     latest = nil
+    router.reset()
     emit("leave")
   }
 
   func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
-    Self.configureAudioSession()
+    router.configure()
     action.fulfill()
 
     guard action.callUUID == callId, let info = latest else { return }
@@ -141,6 +145,7 @@ final class CallKitController: NSObject, CXProviderDelegate {
 
     callId = nil
     latest = nil
+    router.reset()
     emit("leave")
   }
 
@@ -159,21 +164,5 @@ final class CallKitController: NSObject, CXProviderDelegate {
     update.supportsDTMF = false
 
     return update
-  }
-
-  private static func configureAudioSession() {
-    var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
-
-    if #available(iOS 26.0, *) {
-      options.insert(.allowBluetoothHFP)
-    } else {
-      options.insert(.allowBluetooth)
-    }
-
-    try? AVAudioSession.sharedInstance().setCategory(
-      .playAndRecord,
-      mode: .voiceChat,
-      options: options
-    )
   }
 }

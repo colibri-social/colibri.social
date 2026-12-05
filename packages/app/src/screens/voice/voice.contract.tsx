@@ -35,12 +35,14 @@ import { canInSpace } from "../admin/space-admin";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
 import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
+import { CallOutput } from "./call-output";
 import { streamVolumeMenu } from "./member-voice";
 import {
 	screenShareAvailable,
 	screenShareMenu,
 	toggleScreenShare,
 } from "./screen-share";
+import { createScreenViewer } from "./screen-viewer";
 import { callTiles } from "./tiles";
 import { voiceChatAvailable } from "./voice-chat";
 import { canJoinVoice } from "./voice-click";
@@ -463,26 +465,36 @@ export const voiceScreen = defineContract({
 				chatOpen={m.pinned() ? m.chatOpen() : undefined}
 			/>
 		)),
-		Stage: slot((m, p: { portrait?: boolean; shareFocus?: boolean }) => (
-			<div data-voice-stage="" class="min-h-0 flex-1">
-				<VoiceGrid
-					tiles={m.tiles()}
-					portrait={p.portrait ?? true}
-					focusedKey={sharedFocus(p.shareFocus, voice.focusedKey)}
-					onFocusChange={sharedFocus(p.shareFocus, () => voice.setFocusedKey)}
-					tileMenu={m.tileMenuFor}
-					onTileMenu={
-						m.mobile() ? (tile) => m.openMemberMenu(tile.id) : undefined
-					}
-					stripHeight={m.stripHeight()}
-					onStripHeightChange={m.setStripHeight}
-					onStripHeightCommit={m.commitStripHeight}
-					stripHidden={m.stripHidden()}
-					onStripHiddenChange={m.setStripHidden}
-					onVideoSize={(key, view) => voice.reportTileView(key, view)}
-				/>
-			</div>
-		)),
+		Stage: slot((m, p: { portrait?: boolean; shareFocus?: boolean }) => {
+			const viewer = createScreenViewer({
+				tiles: m.tiles,
+				enabled: m.mobile,
+				report: (key, view) => voice.reportTileView(key, view),
+			});
+
+			return (
+				<div data-voice-stage="" class="min-h-0 flex-1">
+					<VoiceGrid
+						tiles={m.tiles()}
+						portrait={p.portrait ?? true}
+						focusedKey={sharedFocus(p.shareFocus, voice.focusedKey)}
+						onFocusChange={sharedFocus(p.shareFocus, () => voice.setFocusedKey)}
+						tileMenu={m.tileMenuFor}
+						onTileMenu={
+							m.mobile() ? (tile) => m.openMemberMenu(tile.id) : undefined
+						}
+						stripHeight={m.stripHeight()}
+						onStripHeightChange={m.setStripHeight}
+						onStripHeightCommit={m.commitStripHeight}
+						stripHidden={m.stripHidden()}
+						onStripHiddenChange={m.setStripHidden}
+						onOpenScreen={viewer.onOpenScreen()}
+						onVideoSize={viewer.onVideoSize}
+					/>
+					<viewer.View />
+				</div>
+			);
+		}),
 		Controls: slot((m, p: { size?: CallControlSize }) => (
 			<CallControls
 				size={p.size}
@@ -503,6 +515,7 @@ export const voiceScreen = defineContract({
 				screenShareMenu={screenShareAvailable() ? screenShareMenu() : undefined}
 				onToggleMute={voice.toggleMute}
 				onToggleDeafen={voice.toggleDeafen}
+				output={<CallOutput size={p.size} />}
 				onOpenChat={m.openChat}
 				chatAvailable={m.chatAvailable()}
 				chatOpen={m.pinned() ? m.chatOpen() : undefined}
