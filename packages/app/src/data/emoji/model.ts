@@ -103,9 +103,9 @@ export type WrittenRecord = {
 
 const IMAGE_PREFERENCE: readonly EmojiFormat[] = [
 	"webp",
-	"png",
 	"apng",
 	"gif",
+	"png",
 	"other",
 ];
 

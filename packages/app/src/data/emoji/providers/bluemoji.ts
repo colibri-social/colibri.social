@@ -65,11 +65,19 @@ type BluemojiPackItem = {
 
 const FORMATS: readonly { key: FormatKey; format: EmojiFormat }[] = [
 	{ key: "webp_128", format: "webp" },
-	{ key: "png_128", format: "png" },
 	{ key: "apng_128", format: "apng" },
 	{ key: "gif_128", format: "gif" },
+	{ key: "png_128", format: "png" },
 	{ key: "lottie", format: "lottie" },
 ];
+
+const MAY_ANIMATE: ReadonlySet<EmojiFormat> = new Set(["webp", "apng", "gif"]);
+
+const ORIGINAL_FORMATS: Readonly<Record<string, EmojiFormat>> = {
+	"image/webp": "webp",
+	"image/apng": "apng",
+	"image/gif": "gif",
+};
 
 const ANIMATED: ReadonlySet<EmojiFormat> = new Set(["apng", "gif", "lottie"]);
 
@@ -150,6 +158,46 @@ const imagesOf = (
 	return images;
 };
 
+const originalImage = (
+	did: Did,
+	original: BlobRef,
+	cid: string,
+	format: EmojiFormat,
+	locate: BlobLocator,
+): EmojiImage => {
+	return {
+		src: locate({ did, cid, mimeType: original.mimeType }),
+		cid,
+		format,
+		animated: ANIMATED.has(format),
+		mimeType: original.mimeType,
+		size: original.size,
+	};
+};
+
+const withOriginal = (
+	did: Did,
+	images: EmojiImage[],
+	original: BlobRef | undefined,
+	locate: BlobLocator,
+): EmojiImage[] => {
+	const cid = cidOf(original);
+
+	if (!original || !cid) return images;
+
+	if (images.length === 0) {
+		return [originalImage(did, original, cid, "other", locate)];
+	}
+
+	const format = ORIGINAL_FORMATS[original.mimeType];
+
+	if (!format || images.some((image) => MAY_ANIMATE.has(image.format))) {
+		return images;
+	}
+
+	return [originalImage(did, original, cid, format, locate), ...images];
+};
+
 const isItem = (value: unknown): value is BluemojiItem => {
 	return (
 		isObject(value) &&
@@ -167,23 +215,13 @@ const readItem = (
 
 	const item = record.value;
 	const owner = repoOfUri(record.uri);
-	const images = imagesOf(owner, item.formats, locate);
-	const original = cidOf(item.formats.original);
 
-	if (images.length === 0 && original && item.formats.original) {
-		images.push({
-			src: locate({
-				did: owner,
-				cid: original,
-				mimeType: item.formats.original.mimeType,
-			}),
-			cid: original,
-			format: "other",
-			animated: false,
-			mimeType: item.formats.original.mimeType,
-			size: item.formats.original.size,
-		});
-	}
+	const images = withOriginal(
+		owner,
+		imagesOf(owner, item.formats, locate),
+		item.formats.original,
+		locate,
+	);
 
 	const image = bestImage(images);
 
