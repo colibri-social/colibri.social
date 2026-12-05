@@ -1,5 +1,6 @@
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
 import { cx } from "../../utils/cx";
+import { createImageRetry } from "../../utils/image-retry";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 
 export type SpaceIconSize = 20 | 32 | 48 | 64;
@@ -29,7 +30,7 @@ export const spaceInitials = (name: string) => {
 };
 
 export const SpaceIcon = (props: SpaceIconProps) => {
-	const [failed, setFailed] = createSignal(false);
+	const { failed, attempt, fail } = createImageRetry(() => props.src);
 
 	return (
 		<span
@@ -41,16 +42,18 @@ export const SpaceIcon = (props: SpaceIconProps) => {
 			)}
 		>
 			<Show
-				when={props.src && !failed() ? props.src : undefined}
+				when={props.src && !failed() ? attempt() + 1 : undefined}
+				keyed
 				fallback={<span aria-hidden="true">{spaceInitials(props.name)}</span>}
 			>
-				{(src) => (
+				{(key) => (
 					<AnimatedImage
-						src={src()}
+						src={props.src}
+						data-space-icon-attempt={key}
 						alt=""
 						decoding="async"
 						draggable={false}
-						onError={() => setFailed(true)}
+						onError={fail}
 						class="size-full object-cover"
 					/>
 				)}
