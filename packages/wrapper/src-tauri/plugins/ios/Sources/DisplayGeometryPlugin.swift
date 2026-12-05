@@ -87,7 +87,17 @@ class DisplayGeometryPlugin: Plugin {
       lastPayload = ""
     }
 
+    matchBackdrop()
     schedule()
+  }
+
+  private func matchBackdrop() {
+    guard let webview = trackedWebView, let color = webview.underPageBackgroundColor else { return }
+
+    webview.isOpaque = false
+    webview.backgroundColor = color
+    webview.scrollView.backgroundColor = color
+    webview.superview?.backgroundColor = color
   }
 
   @available(iOS 27.1, *)
@@ -170,6 +180,8 @@ class DisplayGeometryPlugin: Plugin {
 
   private func publish() {
     guard let webview = trackedWebView, webview.window != nil else { return }
+
+    matchBackdrop()
 
     let insets = webview.safeAreaInsets
     let bounds = webview.bounds

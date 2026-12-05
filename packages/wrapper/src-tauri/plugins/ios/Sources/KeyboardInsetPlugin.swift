@@ -10,7 +10,8 @@ class KeyboardInsetPlugin: Plugin {
   private var lastDispatchedInset: CGFloat = -1
   private var isResettingScroll = false
   private var oneWayLatency: CFTimeInterval = 0.004
-  private var lastKeyboardFrame: CGRect?
+  private let keyboardTracker = UIView()
+  private var resyncGeneration = 0
 
   private static let bridgeSource = """
     window.__colibriKeyboardInset = function (inset, duration, mass, stiffness, damping, velocity, latency) {
@@ -41,6 +42,7 @@ class KeyboardInsetPlugin: Plugin {
     probeView.isUserInteractionEnabled = false
     probeView.backgroundColor = .clear
     webview.superview?.addSubview(probeView)
+    attachKeyboardTracker()
 
     webview.configuration.userContentController.addUserScript(
       WKUserScript(
@@ -109,22 +111,70 @@ class KeyboardInsetPlugin: Plugin {
       )
   }
 
+  private func attachKeyboardTracker() {
+    guard let superview = trackedWebView?.superview, keyboardTracker.superview !== superview
+    else { return }
+
+    keyboardTracker.removeFromSuperview()
+    keyboardTracker.isUserInteractionEnabled = false
+    keyboardTracker.isHidden = true
+    keyboardTracker.translatesAutoresizingMaskIntoConstraints = false
+    superview.addSubview(keyboardTracker)
+
+    let guide = superview.keyboardLayoutGuide
+
+    if #available(iOS 17.0, *) {
+      guide.usesBottomSafeArea = false
+    }
+
+    NSLayoutConstraint.activate([
+      keyboardTracker.leadingAnchor.constraint(equalTo: superview.leadingAnchor),
+      keyboardTracker.widthAnchor.constraint(equalToConstant: 1),
+      keyboardTracker.heightAnchor.constraint(equalToConstant: 1),
+      keyboardTracker.bottomAnchor.constraint(equalTo: guide.topAnchor),
+    ])
+  }
+
+  private func liveOverlap() -> CGFloat? {
+    guard let webView = trackedWebView,
+      let superview = webView.superview,
+      webView.window != nil
+    else { return nil }
+
+    attachKeyboardTracker()
+
+    if webView.window?.rootViewController?.presentedViewController != nil { return 0 }
+
+    let bounds = superview.bounds
+    let covered = min(bounds.height, max(0, bounds.maxY - keyboardTracker.frame.maxY))
+
+    if #available(iOS 17.0, *) { return covered }
+
+    return covered <= superview.safeAreaInsets.bottom + 1 ? 0 : covered
+  }
+
   private func resyncAfterResize() {
-    guard let frame = lastKeyboardFrame else { return }
+    resyncGeneration += 1
 
-    DispatchQueue.main.async { [weak self] in
-      guard let self = self, let overlap = self.overlap(for: frame) else { return }
+    let generation = resyncGeneration
 
-      self.dispatch(overlap, duration: 0, mass: 0, stiffness: 0, damping: 0, velocity: 0)
+    for delay in [0.3, 1.0] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        guard let self = self,
+          generation == self.resyncGeneration,
+          let overlap = self.liveOverlap()
+        else { return }
+
+        self.dispatch(
+          overlap, duration: 0, mass: 0, stiffness: 0, damping: 0, velocity: 0, force: true)
+      }
     }
   }
 
   @objc private func handleKeyboardFrameSettled(_ notification: Notification) {
-    guard let endFrameValue = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
-    else { return }
+    guard let overlap = liveOverlap() else { return }
 
-    lastKeyboardFrame = endFrameValue.cgRectValue
-    resyncAfterResize()
+    dispatch(overlap, duration: 0, mass: 0, stiffness: 0, damping: 0, velocity: 0)
   }
 
   @objc private func handleKeyboardFrameChange(_ notification: Notification) {
@@ -135,8 +185,6 @@ class KeyboardInsetPlugin: Plugin {
     else { return }
 
     let endFrame = endFrameValue.cgRectValue
-
-    lastKeyboardFrame = endFrame
 
     guard let overlap = overlap(for: endFrame) else { return }
 
@@ -178,10 +226,10 @@ class KeyboardInsetPlugin: Plugin {
 
   private func dispatch(
     _ value: CGFloat, duration: Double, mass: Double, stiffness: Double, damping: Double,
-    velocity: Double
+    velocity: Double, force: Bool = false
   ) {
     let rounded = (value * 100).rounded() / 100
-    if rounded == lastDispatchedInset { return }
+    if rounded == lastDispatchedInset && !force { return }
     lastDispatchedInset = rounded
 
     var script = "window.__colibriKeyboardInset && window.__colibriKeyboardInset("

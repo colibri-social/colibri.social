@@ -454,6 +454,37 @@ export const GrowsWhilePinned: Story = {
 	},
 };
 
+export const StaysPinnedThroughWidthChange: Story = {
+	render: () => {
+		const channel = createChannel({
+			source: createListMessages(200, { images: false }),
+			paging: false,
+		});
+
+		return (
+			<div data-width-shell="" style={{ width: "900px" }}>
+				<ChannelView channel={channel} height="600px" />
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		const shell = canvasElement.querySelector(
+			"[data-width-shell]",
+		) as HTMLElement;
+
+		for (const width of ["340px", "900px", "340px"]) {
+			shell.style.width = width;
+			await sleep(400);
+			await frames(2);
+			await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+		}
+	},
+};
+
 export const ImagesLoadWhilePinned: Story = {
 	render: () => {
 		const channel = createChannel({
