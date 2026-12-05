@@ -1,5 +1,154 @@
 # @colibri-social/app
 
+## 0.3.0
+
+### Minor Changes
+
+- 34e569b: The app runs smoother on phones. It uses the screen's full refresh rate (up to 120 Hz) while you scroll and swipe. It stops redrawing the screen while nothing changes, and messages and member lists scroll with less stutter and no longer pop in during fast scrolling. When you open the app, your Spaces and messages show right away while your sign-in reconnects in the background.
+
+  <!-- whatsnew
+  title: Gotta go fast
+  icon: speedometer-max
+  body: Scrolling is smoother, high refresh rate screens get up to 120 Hz, and your Spaces show up right away when you open the app!
+  platforms: all
+  kind: feature
+  -->
+
+- 310110d: Mention someone by typing or pasting `@` followed by their DID, such as `@did:plc:...`, and the composer turns it into a mention that shows their name or handle. Type `\` before `@`, `#` or `:` and pick from the list to insert the raw ID instead: a member's DID, a role's ID, a bridged user's ID, a channel's address, or an emoji shortcode that stays as text. Pasted or typed links to channels, threads, messages and emoji packs now show as chips in the composer, and badge tooltips open on the first hover.
+- 8ce8f09: Photos and videos are compressed and stripped of location and other metadata as soon as you attach them. Videos are converted to VP9 so they play in the Linux app, and large phone videos now fit under the upload limit. Small video tiles in a gallery show only the clock and the fullscreen button, so the controls no longer overlap, and clicking or tapping anywhere on one pauses or plays it.
+
+  <!-- whatsnew
+  title: Making more space
+  icon: gallery-send
+  body: Colibri now optimizes pictures and videos for faster uploads and better privacy!
+  platforms: all
+  kind: feature
+  -->
+
+### Patch Changes
+
+- 0654f18: Fixes new roles disappearing from the role list right after you create them.
+- 16ba0b0: Animated Bluemoji whose only small rendition is a still PNG play their full-size animation
+- 9747491: A browser tab left open across a Colibri update reloads itself when it opens a screen for the first time, instead of showing a connection error
+- f0f7198: Voice calls stay open and move to another voice node when the node hosting them shuts down or drops, and keep reconnecting for up to two minutes when your connection goes away
+- e777753: Voice channels now appear alongside text channels in the local channel picker for bridges.
+- 430fa8a: You can leave a Space that was deleted on another server. It's removed from your sidebar instead of showing "Couldn't leave the Space".
+- 592f6e4: Show the reacted emoji large in the tooltip of a reaction, and open the full list of reactors from the "others" link in it.
+- 8ec9199: Choose “No category” in channel settings to move a channel out of its category.
+- c65dfd4: When two channels share a name, channel suggestions in the composer show each one's category in front of the name.
+- d22c7c4: While messages are moving, the move dialog keeps showing how many messages you picked.
+- fc762a9: A GIF sent while replying to a message now posts as a reply to that message, and the reply bar closes
+- cd46cce: Creating a Space no longer shows an error when your account's server gives up on a slow request while Colibri is still setting the Space up. The app waits for setup to finish and opens the new Space.
+- a296208: Opening a reply whose original message was deleted shows "That message isn't here anymore" instead of "The message that pinged you was deleted." The ping notice only appears when you open a notification for a deleted message.
+- b94bf94: On mobile, the emoji and GIF panel now has a grab handle. Drag it up, tap it, or scroll the grid to expand the panel to full height, and drag down to shrink or close it. The tab bar no longer disappears in Firefox on Android when the browser toolbar shows, or after the keyboard closes over a dialog in the apps.
+- cb67892: A Space whose name hasn't loaded yet shows as "This Space" in the Space list, its header and the sign-in notice, instead of a blank name
+- 7b6b85f: Haptics work again on Samsung phones and other Android devices that reported touch feedback as off when it was on. The Haptics switch in Appearance settings is always available, and your device's own vibration settings still decide whether Colibri vibrates.
+- bc80c98: Tapping a screen share on mobile opens it fullscreen with pinch to zoom, and the call screen stays open behind it. Calls on Android and iOS get an audio output button to switch between the speaker, the phone earpiece and connected headsets. Screen shares from Chrome and Edge no longer pick up the call's own audio, and the Windows app reports when it can't keep Colibri's audio out of a screen share. Joining a call on Android only asks for the microphone, no longer for notifications
+- 3f0808c: The default role's name color, badge and role chip now show in chat, the member list and on profiles.
+- edc5d2a: A new message in a thread no longer marks that thread as read while you have its parent channel open.
+- c07aff4: A message you move to another channel keeps its thread card, so the thread stays one tap away in the new channel.
+- 81c2124: Switching Spaces now exits channel reorder mode.
+- 46fcd5b: Scrolling up in a channel no longer shows the same message twice. This happened when older messages finished loading after you jumped to a reply, an unread marker, or back to the newest messages.
+- 995d5f1: Fixes deleted messages reappearing in a channel and its preview after restarting the app
+- 52651ce: The bar above the composer shows "Editing message" without the text of the message you are editing
+- 104cf56: A video you just sent shows a loading placeholder until it's ready to play, instead of "Couldn't load this video", and keeps its aspect ratio on iOS
+- bbe2b9b: Channels you just read no longer show as unread again when your unread state refreshes before your read position is saved.
+- 0fdd308: Opening a Space loads every channel's threads with one request. Confirm dialogs opened from inside another dialog keep keyboard focus. Swiping a drawer closed on Android no longer throws an error. The live connection asks you to grant missing access when your sign-in lacks it, and it waits out a stalled browser storage. On Mac, a file picker that can't open no longer closes Colibri. On Linux, Colibri prints why it can't start, and it no longer crashes, when its files are missing.
+- a4cea11: Channel member lists and forward targets now treat a Space's default role without "View channels" as hiding every channel, instead of listing every member as able to read.
+- 097409c: Dialogs move above the on-screen keyboard on phones and tablets, so the alt text field stays visible while you type.
+- 92abe2b: A muted Space now keeps the unread markers and mention counts on its channels and threads. Muting still turns off its notifications and hides its unread dot and mention count in the Space rail.
+- 8246d82: On iOS, calls keep running when you lock the screen or switch apps, show up in the system call controls, and turn your camera off while the app is in the background. Call sounds play right away instead of several arriving at once later, and muting uses the system call tone.
+- ec23c1f: The member list keeps a member highlighted while their profile popover is open
+- 713d7f2: Videos in a format the Linux app can't play, such as videos in Bluesky posts, offer to open in your video player or download, spinners are shown when trying to re-fetch an image
+- c79cfc3: Followed emoji packs show their Copy Pack Link and Remove buttons on a separate row, so the pack name and owner have room on narrow screens.
+- 93e4c67: Screen shares from the desktop app on macOS and Windows keep their sound in step with the picture. Previously viewers heard the sound slightly before they saw it. The call debug panel shows how far the screen sound and picture are apart.
+- 2de44bc: Scrolling through messages is smoother on phones.
+- 1a41ff0: Sign-in suggestions no longer list Bridgy Fed website accounts (handles ending in `.web.brid.gy`), since they can't sign in to Colibri.
+- 84b0894: New accounts start with notifications for mentions and replies only. People who already chose a notification setting keep it.
+- 562ecca: Fixes errors when the open Space is deleted or left on another device. The app now opens the Space below it in the rail, or the one above when it was the last.
+- dc52162: Quick reactions on the message toolbar stay in place after you react, so a second click no longer removes the reaction you just added.
+- 0c69d33: The message menu entry that starts selecting messages is now called "Move messages".
+- eace15d: The desktop app's toast after saving a file has an "Open folder" button that shows the file in Finder, Explorer, or your file manager
+- 5068c20: Adds "Download video" when you long-press a video in chat or in the media viewer, makes fullscreen video work on Android, lets the play button start short videos, and stops the seek bar from triggering swipe to reply
+- eb21cb9: Only use typing indicators when the composer is focused and the user is actively typing
+- 318277d: Screen shares stay sharp for viewers when the sharer's PC lowers its resolution, a sharer whose PC can't keep up drops to a lower frame rate on its own, screen shares use H.264 when the PC has no hardware VP9 encoder, and voice diagnostics show the target frame rate and which video encoders run in hardware
+- eace15d: Voice controls in the member menu only appear when the member is in a voice channel of the Space you're viewing.
+- bb999e1: Clicking someone in the Reactions dialog opens their profile on top of the dialog, which stays open
+- e942e49: Marking many pings as read sends at most four requests at a time and one per message. Pings from a channel or thread that no longer exists drop out of the inbox instead of turning unread again, and when one request fails, only the pings it covered turn unread.
+- 1731d37: Threads have a "Leave thread" option in their menu in place of the "Follow thread" toggle, so you can also leave a thread that was started from your message
+- dc98b80: Moderators can now kick members from Spaces that anyone can join, too.
+- cc97c9f: Bridge channel links are grouped under their categories, so channels with the same name in different categories can be told apart
+- 31c7dec: Reaction tooltips show the shortest name for an emoji, such as `:gasp:` for 🫢, and those shorter names also work as shortcodes in the composer and the emoji picker.
+- 5e15d94: Bridge settings show a history import that waits for another import in the same Space as queued.
+- 1b9ae1b: Save bridge settings after deleting a linked channel. The bridge list no longer shows the deleted channel.
+- 61c523e: A Space you leave or delete leaves the sidebar on every device and stays gone after a reload. A Space you leave right after joining it stays gone too, and a Space someone else deletes or removes you from leaves your sidebar.
+- d28721a: Fixes the Android back gesture closing the app when you use it right after launching into a channel. It now goes back to the Space rail.
+- 947dedc: Moving to another server node during a restart no longer keeps the old connection open when there is nothing to subscribe to or the new node doesn't confirm in time, and a node that closes the connection for a restart is skipped on reconnect.
+- c654af1: Opening a message from a notification lands on that message, and colibri.social links tapped in other apps open in the app on Android and iOS.
+- dc24b1e: Bluemoji reactions with uppercase letters in their name show their image instead of the name spilling out of the reaction and the Reactions list
+- 2f65412: Voice from microphones that don't run at 48 kHz no longer cuts out or sounds sped up, and noise suppression keeps working on them.
+- a2d49b7: Starting a thread on desktop now puts the cursor in the new thread's message box, so the first message no longer goes to the channel composer and no longer shows you as typing in the channel. The message you start the thread from now shows as a regular message.
+- d415cb1: Downloading a file now shows a toast with its progress, which turns into the saved message once the file is done.
+- 0c42ed1: Right-click a desktop message to use one of your top four reactions, or choose Add Reaction to open the emoji picker where you clicked.
+- b3170db: Starting a reply at the bottom of a channel pushes the messages up, and cancelling it no longer jumps them up before they slide back. A reply you started stays in place when you switch channels and after a restart, like your draft text.
+- 078ddca: A Space created on your own account now opens its first channel without an error. The app waits until your membership in the new Space is ready, and a channel that failed to load during setup loads again once it is.
+- cd46cce: The Mac app keeps receiving messages, pings and read positions while its window is in the background. Reading a channel on one device clears its unread line, unread dot and pings on your other devices, and a read position that fails to save is retried.
+- 7a9d0e1: Fixes text next to an emoji sometimes changing on WebKit-based apps
+- acc4abe: You can change your name color while your profile syncs with Bluesky.
+- Updated dependencies [592f6e4]
+- Updated dependencies [34e569b]
+- Updated dependencies [b94bf94]
+- Updated dependencies [7b6b85f]
+- Updated dependencies [bc80c98]
+- Updated dependencies [a8ebfa2]
+- Updated dependencies [cda2456]
+- Updated dependencies [5d916d6]
+- Updated dependencies [52651ce]
+- Updated dependencies [104cf56]
+- Updated dependencies [4c8904e]
+- Updated dependencies [93bfc0e]
+- Updated dependencies [0fdd308]
+- Updated dependencies [097409c]
+- Updated dependencies [ec23c1f]
+- Updated dependencies [4be352c]
+- Updated dependencies [713d7f2]
+- Updated dependencies [c79cfc3]
+- Updated dependencies [63f9ec2]
+- Updated dependencies [b6840b5]
+- Updated dependencies [2de44bc]
+- Updated dependencies [e71046e]
+- Updated dependencies [c0879da]
+- Updated dependencies [d63b2a9]
+- Updated dependencies [7d446c9]
+- Updated dependencies [cda2456]
+- Updated dependencies [1d8f142]
+- Updated dependencies [5068c20]
+- Updated dependencies [eb21cb9]
+- Updated dependencies [8e7a928]
+- Updated dependencies [538bc80]
+- Updated dependencies [1731d37]
+- Updated dependencies [eb3161a]
+- Updated dependencies [cc97c9f]
+- Updated dependencies [39dd4b2]
+- Updated dependencies [31c7dec]
+- Updated dependencies [5e15d94]
+- Updated dependencies [dd581f7]
+- Updated dependencies [c654af1]
+- Updated dependencies [dc24b1e]
+- Updated dependencies [2f65412]
+- Updated dependencies [d415cb1]
+- Updated dependencies [608646f]
+- Updated dependencies [0c42ed1]
+- Updated dependencies [b3170db]
+- Updated dependencies [310110d]
+- Updated dependencies [8ce8f09]
+- Updated dependencies [5a51e7d]
+- Updated dependencies [7a9d0e1]
+- Updated dependencies [acc4abe]
+  - @colibri-social/ui@0.3.0
+  - @colibri-social/lib@0.3.0
+  - @colibri-social/assets@0.0.3
+
 ## 0.2.0
 
 ### Minor Changes
