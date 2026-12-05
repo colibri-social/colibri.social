@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -101,6 +102,7 @@ class MainActivity : TauriActivity() {
       "__colibriNotificationActions"
     )
     ReceiveFiles(this, webView).attach()
+    registerBackHandler(webView)
     registerMotionScript(webView)
     if (pendingOpenCall) {
       pendingOpenCall = false
@@ -159,6 +161,26 @@ class MainActivity : TauriActivity() {
         if (!imeAnimating) dispatchKeyboard(webView, maxOf(lastImeBottom, 0))
       }, delay)
     }
+  }
+
+  private fun registerBackHandler(webView: WebView) {
+    val callback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        if (webView.canGoBack()) {
+          webView.goBack()
+          return
+        }
+        webView.evaluateJavascript(
+          "window.__colibriBack ? window.__colibriBack() : false"
+        ) { handled ->
+          if (handled == "true") return@evaluateJavascript
+          isEnabled = false
+          onBackPressedDispatcher.onBackPressed()
+          isEnabled = true
+        }
+      }
+    }
+    onBackPressedDispatcher.addCallback(this, callback)
   }
 
   private fun px(webView: WebView, value: Int): Float =

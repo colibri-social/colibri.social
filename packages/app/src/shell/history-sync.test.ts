@@ -167,6 +167,42 @@ describe("history sync", () => {
 		expect(history.port.path()).toBe("/app/c/did:plc:hq/manage/roles");
 	});
 
+	it("writes a deep link's back stack and goes back on a system back before any interaction", () => {
+		const history = fakeHistory();
+
+		history.port.whenActivated = () => {};
+
+		const route = parsePath("/app/c/did:plc:hq/manage/role/r1");
+
+		const sync = createHistorySync({
+			port: history.port,
+			route: () => route,
+			onExternal: () => {},
+		});
+
+		sync.seed(route);
+		expect(sync.back()).toBe(true);
+		history.flush();
+		expect(history.entries()).toHaveLength(4);
+		expect(history.port.path()).toBe("/app/c/did:plc:hq/manage/roles");
+	});
+
+	it("leaves a system back at the base entry to the platform", () => {
+		const history = fakeHistory();
+		const route = parsePath("/app/c/did:plc:hq");
+
+		const sync = createHistorySync({
+			port: history.port,
+			route: () => route,
+			onExternal: () => {},
+		});
+
+		sync.seed(route);
+		expect(sync.back()).toBe(false);
+		history.flush();
+		expect(history.index()).toBe(0);
+	});
+
 	it("writes the deep link's back stack before navigating without an interaction", () => {
 		const history = fakeHistory();
 
