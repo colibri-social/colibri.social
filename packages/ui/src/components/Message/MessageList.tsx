@@ -884,7 +884,7 @@ export const MessageList = <T extends GroupableMessage>(
 				ref={setScroller}
 				data-message-list-scroller=""
 				class={cx(
-					"min-h-0 flex-1 overflow-x-clip overscroll-y-contain [overflow-anchor:none]",
+					"min-h-0 flex-1 overflow-x-clip overscroll-y-contain [overflow-anchor:none] [scrollbar-gutter:stable]",
 					model().keys.length === 0 ? "overflow-y-hidden" : "overflow-y-auto",
 				)}
 			>
