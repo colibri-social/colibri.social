@@ -18,7 +18,7 @@ export default members.view({
 					}
 				>
 					<s.Info />
-					<div class="p-4 pb-safe-offset-6">
+					<div class="pt-4 px-safe-offset-4 pb-safe-offset-6">
 						<s.List />
 					</div>
 				</Show>

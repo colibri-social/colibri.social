@@ -119,7 +119,7 @@ export const spaceRailPanelClass =
 	"rail-join relative rounded-tl-sheet border-t border-l border-muted bg-card";
 
 export const spaceRailMobilePanelClass =
-	"rail-join relative rounded-tl-control-sm border-t border-l border-muted bg-card";
+	"rail-join relative rounded-tl-control-sm border-t border-l border-muted bg-card in-data-flush-top:-mt-2 in-data-flush-top:rounded-none in-data-flush-top:border-t-0";
 
 const RAIL_TAB_VARS = [
 	"--rail-tab-offset",
@@ -145,6 +145,7 @@ export type SpaceRailProps = {
 	"aria-label"?: string;
 	platform?: SpaceRailPlatform;
 	paddingTop?: number;
+	paddingBottom?: number;
 	leading?: JSX.Element;
 	onCreate?: () => void;
 	onDiscover?: () => void;
@@ -496,7 +497,7 @@ const RailFrame = (
 				ref={scroller}
 				onScroll={scheduleScrollJoin}
 				data-rail-scroll=""
-				class="absolute inset-y-0 left-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+				class="absolute inset-y-0 left-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none] in-data-flush-top:top-5 [&::-webkit-scrollbar]:hidden"
 				style={{
 					width: `${metrics().width}px`,
 					background:
@@ -512,7 +513,7 @@ const RailFrame = (
 						width: `${metrics().width}px`,
 						gap: `${metrics().gap}px`,
 						"padding-top": `${props.paddingTop ?? metrics().paddingTop}px`,
-						"padding-bottom": `${platform() === "desktop" ? SPACE_RAIL_DESKTOP_FADE : 8}px`,
+						"padding-bottom": `${props.paddingBottom ?? (platform() === "desktop" ? SPACE_RAIL_DESKTOP_FADE : 8)}px`,
 					}}
 				>
 					<ActiveTab

@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           ALL='[
-            {"platform": "macos-latest", "label": "macOS", "args": "--target universal-apple-darwin"},
+            {"platform": "xcode-27", "label": "macOS", "args": "--target universal-apple-darwin"},
             {"platform": "ubuntu-24.04", "label": "Linux x64", "args": "", "sentry-release": true},
             {"platform": "ubuntu-24.04-arm", "label": "Linux arm64", "args": ""},
             {"platform": "windows-latest", "label": "Windows", "args": "--bundles nsis"},
@@ -224,21 +224,21 @@ jobs:
           packages: platform-tools
 
       - name: Verify prebuilt Assets.car (macOS only)
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'xcode-27'
         run: node packages/wrapper/scripts/assets-car.mjs --check
 
-      - name: Select Xcode 26.6 (macOS only)
-        if: matrix.platform == 'macos-latest'
+      - name: Select Xcode 27.2 (macOS only)
+        if: matrix.platform == 'xcode-27'
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.6"
+          xcode-version: "27.2"
 
       - name: install Rust
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.99.1
           targets: |
-            ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+            ${{ matrix.platform == 'xcode-27' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
             ${{ matrix.is-android && 'aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android' || '' }}
 
       - name: Rust cache
@@ -250,7 +250,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: install App Store Connect API key (macOS only)
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'xcode-27'
         env:
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
         run: |
@@ -328,11 +328,11 @@ jobs:
           VITE_SENTRY_DSN: ${{ secrets.WRAPPER_SENTRY_DSN }}
           SENTRY_DSN: ${{ secrets.NATIVE_SENTRY_DSN }}
           # macOS Environment Variables
-          APPLE_CERTIFICATE: ${{ matrix.platform == 'macos-latest' && secrets.APPLE_CERTIFICATE || '' }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ matrix.platform == 'macos-latest' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
-          APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos-latest' && secrets.APPLE_SIGNING_IDENTITY || '' }}
-          APPLE_API_ISSUER: ${{ matrix.platform == 'macos-latest' && secrets.APPLE_API_ISSUER || '' }}
-          APPLE_API_KEY: ${{ matrix.platform == 'macos-latest' && secrets.APPLE_API_KEY || '' }}
+          APPLE_CERTIFICATE: ${{ matrix.platform == 'xcode-27' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ matrix.platform == 'xcode-27' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'xcode-27' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_API_ISSUER: ${{ matrix.platform == 'xcode-27' && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY: ${{ matrix.platform == 'xcode-27' && secrets.APPLE_API_KEY || '' }}
           APPLE_API_KEY_PATH: ${{ env.APPLE_API_KEY_PATH }}
           ANDROID_KEY_ALIAS: ${{ matrix.platform == 'ubuntu-latest' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_BASE64: ${{ matrix.platform == 'ubuntu-latest' && secrets.ANDROID_KEY_BASE64 || '' }}
@@ -353,7 +353,7 @@ jobs:
           done
 
       - name: Verify macOS signing and notarization
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'xcode-27'
         run: |
           set -euo pipefail
           DMG=$(ls packages/wrapper/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)
@@ -408,7 +408,7 @@ jobs:
     name: Mac App Store
     needs: channel
     if: ${{ (inputs.appstore || inputs.appstore_only || inputs.macos_only) && inputs.appstore_platform != 'ios' && !inputs.msstore_only }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     permissions:
       contents: read
     env:
@@ -448,10 +448,10 @@ jobs:
       - name: Verify prebuilt Assets.car
         run: node packages/wrapper/scripts/assets-car.mjs --check
 
-      - name: Select Xcode 26.6
+      - name: Select Xcode 27.2
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.6"
+          xcode-version: "27.2"
 
       - name: install Rust
         uses: dtolnay/rust-toolchain@master
@@ -643,7 +643,7 @@ jobs:
     name: iOS App Store
     needs: channel
     if: ${{ (inputs.appstore || inputs.appstore_only) && inputs.appstore_platform != 'macos' && !inputs.msstore_only && !inputs.macos_only }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     permissions:
       contents: read
     steps:
@@ -676,10 +676,10 @@ jobs:
       - name: Build frontend dependencies
         run: pnpm --filter "@colibri-social/wrapper^..." build
 
-      - name: Select Xcode 26.6
+      - name: Select Xcode 27.2
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.6"
+          xcode-version: "27.2"
 
       - name: install Rust
         uses: dtolnay/rust-toolchain@master

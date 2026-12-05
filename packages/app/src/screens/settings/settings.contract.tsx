@@ -9,6 +9,7 @@ import { useAccountActions } from "../../auth/account-actions";
 import { useData } from "../../data/store";
 import { defineContract, slot } from "../../screen/define";
 import type { Platform } from "../../screen/platform";
+import { useSplitDetailRoot } from "../../shell/pane";
 import { useStack } from "../../shell/stack";
 import {
 	type SettingsNav,
@@ -40,11 +41,13 @@ export const settings = defineContract({
 		const data = useData();
 		const nav = useContext(SettingsNavContext) ?? useMobileNav();
 		const account = useAccountActions();
+		const splitDetailRoot = useSplitDetailRoot();
 
 		return {
 			args,
 			data,
 			nav,
+			canGoBack: () => !splitDetailRoot(),
 			entries: () => settingsEntries(data, nav),
 			logOut: account ? () => void account.signOut() : undefined,
 			simulated: import.meta.env.DEV,
@@ -65,7 +68,7 @@ export const settings = defineContract({
 			<NavHeader
 				title={SETTINGS_PAGES[m.args.page ?? "profile"].title}
 				kind="back"
-				onNavigate={m.nav.back}
+				onNavigate={m.canGoBack() ? m.nav.back : undefined}
 				safeTop
 			/>
 		)),

@@ -129,7 +129,7 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 						class={cx(
 							"absolute top-0 left-4 m-0 h-12 origin-left truncate text-2xl leading-12",
 							local.safeTop &&
-								"top-safe left-[calc(16px+var(--safe-area-left,0px))]",
+								"top-safe left-[max(calc(16px+var(--safe-area-left,0px)),var(--header-corner-inset-left,0px))]",
 						)}
 						style={{
 							"max-width": `min(calc(100% - 32px), calc((100% - 40px - var(--collapse-actions-width, 0px)) / ${COMPACT_SCALE}))`,
@@ -145,7 +145,7 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 							class={cx(
 								"absolute inset-y-0 right-4 flex items-center gap-1",
 								local.safeTop &&
-									"top-safe right-[calc(16px+var(--safe-area-right,0px))]",
+									"top-safe right-[max(calc(16px+var(--safe-area-right,0px)),var(--header-corner-inset-right,0px))]",
 							)}
 							style={{
 								transform: `translateY(calc(${EXPANDED_TITLE_DROP}px * (1 - var(--collapse-progress, 0))))`,

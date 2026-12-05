@@ -10,6 +10,8 @@ class KeyboardInsetPlugin: Plugin {
   private var lastDispatchedInset: CGFloat = -1
   private var isResettingScroll = false
   private var oneWayLatency: CFTimeInterval = 0.004
+  private let keyboardTracker = UIView()
+  private var resyncGeneration = 0
 
   private static let bridgeSource = """
     window.__colibriKeyboardInset = function (inset, duration, mass, stiffness, damping, velocity, latency) {
@@ -35,10 +37,12 @@ class KeyboardInsetPlugin: Plugin {
     trackedScrollView = webview.scrollView
     webview.scrollView.addObserver(
       self, forKeyPath: #keyPath(UIScrollView.contentOffset), options: [.new], context: nil)
+    webview.addObserver(self, forKeyPath: #keyPath(UIView.bounds), options: [.new], context: nil)
 
     probeView.isUserInteractionEnabled = false
     probeView.backgroundColor = .clear
     webview.superview?.addSubview(probeView)
+    attachKeyboardTracker()
 
     webview.configuration.userContentController.addUserScript(
       WKUserScript(
@@ -53,17 +57,30 @@ class KeyboardInsetPlugin: Plugin {
       name: UIResponder.keyboardWillChangeFrameNotification,
       object: nil
     )
+
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(handleKeyboardFrameSettled(_:)),
+      name: UIResponder.keyboardDidChangeFrameNotification,
+      object: nil
+    )
   }
 
   deinit {
     NotificationCenter.default.removeObserver(self)
     trackedScrollView?.removeObserver(self, forKeyPath: #keyPath(UIScrollView.contentOffset))
+    trackedWebView?.removeObserver(self, forKeyPath: #keyPath(UIView.bounds))
   }
 
   override func observeValue(
     forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?,
     context: UnsafeMutableRawPointer?
   ) {
+    if keyPath == #keyPath(UIView.bounds), object as? WKWebView === trackedWebView {
+      resyncAfterResize()
+      return
+    }
+
     guard !isResettingScroll,
       keyPath == #keyPath(UIScrollView.contentOffset),
       let scrollView = object as? UIScrollView,
@@ -74,28 +91,102 @@ class KeyboardInsetPlugin: Plugin {
     isResettingScroll = false
   }
 
-  @objc private func handleKeyboardFrameChange(_ notification: Notification) {
+  private func overlap(for endFrame: CGRect) -> CGFloat? {
     guard let webView = trackedWebView,
       let superview = webView.superview,
-      webView.window != nil,
-      let userInfo = notification.userInfo,
-      let endFrameValue = userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
-    else { return }
+      webView.window != nil
+    else { return nil }
 
     let fullBounds = superview.bounds
-    let endFrame = endFrameValue.cgRectValue
     let keyboardFrameInSuperview =
       webView.window?.windowScene.map { superview.convert(endFrame, from: $0.screen.coordinateSpace) }
       ?? superview.convert(endFrame, from: nil)
     let overlayOwnsKeyboard = webView.window?.rootViewController?.presentedViewController != nil
 
-    let overlap =
-      overlayOwnsKeyboard || endFrame.height <= 0
+    return overlayOwnsKeyboard || endFrame.height <= 0
       ? 0
       : min(
         fullBounds.height,
         max(0, fullBounds.maxY - keyboardFrameInSuperview.minY)
       )
+  }
+
+  private func attachKeyboardTracker() {
+    guard let superview = trackedWebView?.superview, keyboardTracker.superview !== superview
+    else { return }
+
+    keyboardTracker.removeFromSuperview()
+    keyboardTracker.isUserInteractionEnabled = false
+    keyboardTracker.isHidden = true
+    keyboardTracker.translatesAutoresizingMaskIntoConstraints = false
+    superview.addSubview(keyboardTracker)
+
+    let guide = superview.keyboardLayoutGuide
+
+    if #available(iOS 17.0, *) {
+      guide.usesBottomSafeArea = false
+    }
+
+    NSLayoutConstraint.activate([
+      keyboardTracker.leadingAnchor.constraint(equalTo: superview.leadingAnchor),
+      keyboardTracker.widthAnchor.constraint(equalToConstant: 1),
+      keyboardTracker.heightAnchor.constraint(equalToConstant: 1),
+      keyboardTracker.bottomAnchor.constraint(equalTo: guide.topAnchor),
+    ])
+  }
+
+  private func liveOverlap() -> CGFloat? {
+    guard let webView = trackedWebView,
+      let superview = webView.superview,
+      webView.window != nil
+    else { return nil }
+
+    attachKeyboardTracker()
+
+    if webView.window?.rootViewController?.presentedViewController != nil { return 0 }
+
+    let bounds = superview.bounds
+    let covered = min(bounds.height, max(0, bounds.maxY - keyboardTracker.frame.maxY))
+
+    if #available(iOS 17.0, *) { return covered }
+
+    return covered <= superview.safeAreaInsets.bottom + 1 ? 0 : covered
+  }
+
+  private func resyncAfterResize() {
+    resyncGeneration += 1
+
+    let generation = resyncGeneration
+
+    for delay in [0.3, 1.0] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+        guard let self = self,
+          generation == self.resyncGeneration,
+          let overlap = self.liveOverlap()
+        else { return }
+
+        self.dispatch(
+          overlap, duration: 0, mass: 0, stiffness: 0, damping: 0, velocity: 0, force: true)
+      }
+    }
+  }
+
+  @objc private func handleKeyboardFrameSettled(_ notification: Notification) {
+    guard let overlap = liveOverlap() else { return }
+
+    dispatch(overlap, duration: 0, mass: 0, stiffness: 0, damping: 0, velocity: 0)
+  }
+
+  @objc private func handleKeyboardFrameChange(_ notification: Notification) {
+    guard let webView = trackedWebView,
+      let superview = webView.superview,
+      let userInfo = notification.userInfo,
+      let endFrameValue = userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue
+    else { return }
+
+    let endFrame = endFrameValue.cgRectValue
+
+    guard let overlap = overlap(for: endFrame) else { return }
 
     if probeView.superview !== superview {
       probeView.removeFromSuperview()
@@ -135,10 +226,10 @@ class KeyboardInsetPlugin: Plugin {
 
   private func dispatch(
     _ value: CGFloat, duration: Double, mass: Double, stiffness: Double, damping: Double,
-    velocity: Double
+    velocity: Double, force: Bool = false
   ) {
     let rounded = (value * 100).rounded() / 100
-    if rounded == lastDispatchedInset { return }
+    if rounded == lastDispatchedInset && !force { return }
     lastDispatchedInset = rounded
 
     var script = "window.__colibriKeyboardInset && window.__colibriKeyboardInset("

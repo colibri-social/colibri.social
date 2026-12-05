@@ -1,6 +1,31 @@
 import { For, type JSX, onCleanup, onMount, Show } from "solid-js";
 import { isSheetLayer, type Layer } from "./layers";
+import { PaneProvider } from "./pane";
 import { type Stack, StackContext } from "./stack";
+
+const EMPTY_PANE_COPY: Record<string, string> = {
+	spaces: "Pick a channel to read it here.",
+	inbox: "Pick a notification to open it here.",
+};
+
+const EmptyPane = (props: { stack: Stack }) => {
+	const copy = () => {
+		return (
+			EMPTY_PANE_COPY[props.stack.root().tab] ??
+			"Pick something from the list to open it here."
+		);
+	};
+
+	return (
+		<div
+			data-split-empty=""
+			class="absolute inset-y-0 right-0 flex items-center justify-center bg-background px-safe-offset-6 text-sm text-muted-foreground"
+			style={{ left: `${props.stack.splitColumns().paneLeft}px` }}
+		>
+			{copy()}
+		</div>
+	);
+};
 
 const LayerFrame = (props: {
 	stack: Stack;
@@ -24,7 +49,13 @@ const LayerFrame = (props: {
 		if (sheet) onCleanup(props.stack.bindSheet(frame, index));
 	});
 
+	const splitDetailRoot = () => {
+		return index === 1 && props.stack.split();
+	};
+
 	const inactive = () => {
+		if (index === 0 && props.stack.split()) return false;
+
 		return props.stack.activeDepth() !== index;
 	};
 
@@ -58,8 +89,22 @@ const LayerFrame = (props: {
 						style={{ visibility: "hidden" }}
 					/>
 				</Show>
-				<div class="absolute inset-0 flex flex-col overflow-hidden bg-background">
-					{props.children}
+				<div
+					class={
+						index === 0
+							? "absolute inset-0 flex flex-col overflow-hidden bg-background in-data-split:border-r in-data-split:border-border"
+							: "absolute inset-0 flex flex-col overflow-hidden bg-background"
+					}
+				>
+					<PaneProvider
+						value={{
+							index,
+							visible: () => !inactive(),
+							splitDetailRoot,
+						}}
+					>
+						{props.children}
+					</PaneProvider>
 				</div>
 			</div>
 		</>
@@ -76,8 +121,12 @@ export const LayerStack = (props: {
 			<div
 				ref={(node) => props.stack.attach(node)}
 				data-pane-stack=""
+				data-split={props.stack.split() ? "" : undefined}
 				class="relative h-full w-full overflow-hidden overscroll-none"
 			>
+				<Show when={props.stack.split()}>
+					<EmptyPane stack={props.stack} />
+				</Show>
 				<LayerFrame stack={props.stack} index={0}>
 					{props.base}
 				</LayerFrame>

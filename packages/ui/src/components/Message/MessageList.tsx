@@ -38,6 +38,7 @@ import {
 	OLDER_PREFETCH_VIEWPORTS,
 	PIN_THRESHOLD_PX,
 	PREFETCH_MIN_PX,
+	REFLOW_HOLD_MS,
 	REPIN_PX,
 	SCROLL_QUIET_MS,
 	SETTLE_MAX_FRAMES,
@@ -138,6 +139,8 @@ export const MessageList = <T extends GroupableMessage>(
 	let olderRequested = false;
 	let newerRequested = false;
 	let lastClientHeight = 0;
+	let lastClientWidth = 0;
+	let reflowUntil = 0;
 	let lastTopHeight = -1;
 	let settleFrame = 0;
 	let pinOnArrival = false;
@@ -652,7 +655,9 @@ export const MessageList = <T extends GroupableMessage>(
 		else if (lock.active()) setPinned(true);
 		else if (props.hasNewer) setPinned(false);
 		else if (input.userScrolling()) setPinned(distance <= REPIN_PX);
-		else if (distance <= REPIN_PX) setPinned(true);
+		else if (untrack(pinned) && performance.now() < reflowUntil) {
+			stickToBottom();
+		} else if (distance <= REPIN_PX) setPinned(true);
 		else if (distance > PIN_THRESHOLD_PX) setPinned(false);
 
 		updateJumpVisibility();
@@ -685,8 +690,27 @@ export const MessageList = <T extends GroupableMessage>(
 		if (!element) return;
 
 		const height = element.clientHeight;
+		const width = element.clientWidth;
 
-		if (lastClientHeight && height !== lastClientHeight) {
+		const widthChanged = !!lastClientWidth && width !== lastClientWidth;
+		const heightChanged = !!lastClientHeight && height !== lastClientHeight;
+
+		if ((widthChanged || heightChanged) && untrack(pinned)) {
+			reflowUntil = performance.now() + REFLOW_HOLD_MS;
+		}
+
+		if (
+			widthChanged &&
+			untrack(pinned) &&
+			!hold.follow() &&
+			!autoScroll.active()
+		) {
+			stickToBottom();
+		}
+
+		lastClientWidth = width;
+
+		if (heightChanged) {
 			catchUpScrolledUp();
 
 			const held = hold.follow();
@@ -840,6 +864,7 @@ export const MessageList = <T extends GroupableMessage>(
 		if (!element) return;
 
 		lastClientHeight = element.clientHeight;
+		lastClientWidth = element.clientWidth;
 
 		const resize = new ResizeObserver((entries) => {
 			for (const entry of entries) {

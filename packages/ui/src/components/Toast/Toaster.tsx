@@ -259,7 +259,7 @@ export const Toaster = (props: ToasterProps) => {
 				class={cx(
 					"pointer-events-none fixed z-[90]",
 					platform() === "mobile"
-						? "top-overlay-offset-2 left-1/2 w-[min(420px,calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px)))] -translate-x-1/2"
+						? "top-overlay-offset-2 left-[calc(50%+(var(--safe-area-left,0px)-var(--safe-area-right,0px))/2)] w-[min(420px,calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px)))] -translate-x-1/2"
 						: "left-(--toast-left,calc(16px+var(--safe-area-left,0px))) bottom-(--toast-bottom,calc(16px+var(--safe-area-bottom,0px))) w-(--toast-width,min(360px,calc(100vw-32px))) max-w-[calc(100vw-32px)]",
 					props.class,
 				)}

@@ -114,14 +114,14 @@ export const renderMessageOverlays = (
 					onSave={previews.saveEmbeds}
 				/>
 			</Show>
-			<Show when={reactable() && pickerAnchor()}>
+			<Show when={reactable() && pickerAnchor()} keyed>
 				{(anchorElement) => (
 					<EmojiPickerPopover
 						open
 						onOpenChange={(open) => {
 							if (!open) setPickerAnchor(undefined);
 						}}
-						anchorElement={anchorElement()}
+						anchorElement={anchorElement}
 						anchorOffset={anchoredToRow() ? targets.contextOffset() : undefined}
 						placement={anchoredToRow() ? "bottom-start" : "bottom-end"}
 						label="Add a reaction"

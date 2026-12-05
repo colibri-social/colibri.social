@@ -4,7 +4,11 @@ import { inbox } from "./inbox.contract";
 export default inbox.view({
 	omit: ["Popover", "Modal"],
 	render: ({ slots: s }) => (
-		<CollapsingTitleLayout title="Inbox" safeTop contentClass="px-4 pb-28">
+		<CollapsingTitleLayout
+			title="Inbox"
+			safeTop
+			contentClass="px-safe-offset-4 pb-28"
+		>
 			<div class="flex flex-col gap-4">
 				<s.Filters />
 				<s.MarkRead />

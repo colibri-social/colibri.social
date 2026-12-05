@@ -5,6 +5,7 @@ import { cx } from "../../utils/cx";
 import { createSlot } from "../../utils/slot";
 import { Button } from "../Button/Button";
 import { IconButton, iconButtonTouchTarget } from "../IconButton/IconButton";
+import { SideActionButton, SideActions } from "../IconButton/SideActionButton";
 
 export type NavHeaderKind = "back" | "close";
 
@@ -90,7 +91,7 @@ export const NavHeader = (props: NavHeaderProps) => {
 			class={cx(
 				"flex h-11 shrink-0 items-center gap-2 bg-inherit px-2 py-1.5 text-foreground",
 				local.safeTop &&
-					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] pr-safe-offset-2 pl-safe-offset-2",
+					"h-[calc(44px+var(--safe-area-top,0px))] pt-[calc(6px+var(--safe-area-top,0px))] px-header-safe-offset-2",
 				local.class,
 			)}
 		>
@@ -101,7 +102,10 @@ export const NavHeader = (props: NavHeaderProps) => {
 					label={local.navigateLabel ?? (kind() === "close" ? "Close" : "Back")}
 					icon={kind() === "close" ? <CloseIcon /> : <ArrowLeftIcon />}
 					onClick={() => local.onNavigate?.()}
-					class={iconButtonTouchTarget}
+					class={cx(
+						iconButtonTouchTarget,
+						kind() === "back" && "in-data-side-column:hidden",
+					)}
 				/>
 			</Show>
 			<Show when={title.has()} fallback={<span class="flex-1" />}>
@@ -110,13 +114,46 @@ export const NavHeader = (props: NavHeaderProps) => {
 					class={cx(
 						"m-0 min-w-0 flex-1 truncate text-base leading-5 font-bold",
 						!local.onNavigate && "pl-2",
+						local.onNavigate && kind() === "back" && "in-data-side-column:pl-2",
 					)}
 				>
 					{title()}
 				</h1>
 			</Show>
 			<Show when={local.action}>
-				{(action) => <NavHeaderActionButton action={action()} />}
+				{(action) => (
+					<span
+						class={cx(
+							"contents",
+							action().type === "icon" && "in-data-side-column:hidden",
+						)}
+					>
+						<NavHeaderActionButton action={action()} />
+					</span>
+				)}
+			</Show>
+			<Show when={local.action?.type === "icon" ? local.action : undefined}>
+				{(action) => (
+					<SideActions>
+						<SideActionButton
+							label={action().label}
+							icon={action().icon}
+							disabled={action().disabled}
+							onClick={() => action().onClick?.()}
+						/>
+					</SideActions>
+				)}
+			</Show>
+			<Show when={kind() === "back" ? local.onNavigate : undefined}>
+				{(navigate) => (
+					<SideActions placement="start">
+						<SideActionButton
+							label={local.navigateLabel ?? "Back"}
+							icon={<ArrowLeftIcon />}
+							onClick={() => navigate()()}
+						/>
+					</SideActions>
+				)}
 			</Show>
 		</header>
 	);

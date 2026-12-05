@@ -110,7 +110,7 @@ export const createFeedParts = <T extends GroupableMessage>(
 				<Show when={row.entry().unreadStart}>
 					<NewMessagesDivider
 						label={options.unreadLabel()}
-						class="mt-(--chat-group-gap) px-(--chat-row-padding)"
+						class="mt-(--chat-group-gap) pr-(--chat-divider-end-padding) pl-(--chat-row-padding)"
 					/>
 				</Show>
 				{options.children(row.entry)}

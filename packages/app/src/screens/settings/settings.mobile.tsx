@@ -10,7 +10,7 @@ export default settings.view({
 				<CollapsingTitleLayout
 					title="Settings"
 					safeTop
-					contentClass="px-4 pb-28"
+					contentClass="px-safe-offset-4 pb-28"
 				>
 					<div class="flex flex-col gap-6">
 						<s.Index platform="mobile" />
@@ -24,7 +24,7 @@ export default settings.view({
 				<div
 					data-scroll-y=""
 					data-settings-page={args.page}
-					class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-2 pb-safe-offset-6"
+					class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-safe-offset-4 pt-2 pb-safe-offset-6"
 				>
 					<s.Page platform="mobile" />
 				</div>

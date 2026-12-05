@@ -2479,6 +2479,7 @@ export const UnsupportedVideo: Story = {
 		await expect(tile).toHaveTextContent("This video can't play in Colibri");
 		await expect(tile.querySelector("[data-media-retry]")).toBeNull();
 		await expect(tile.querySelector("[data-video-player]")).toBeNull();
+		await expect(tile.dataset.mediaSrc).toBeTruthy();
 
 		await userEvent.click(
 			within(tile).getByRole("button", { name: "Open in video player" }),

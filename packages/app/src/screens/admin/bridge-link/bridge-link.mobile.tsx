@@ -20,7 +20,7 @@ export default bridgeLink.view({
 						</div>
 					}
 				>
-					<div class="flex min-h-full flex-col p-4 pb-safe-offset-6">
+					<div class="flex min-h-full flex-col pt-4 px-safe-offset-4 pb-safe-offset-6">
 						<s.Step />
 					</div>
 				</Show>

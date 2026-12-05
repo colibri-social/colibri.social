@@ -356,7 +356,7 @@ export const MediaTile = (props: MediaTileProps) => {
 			data-index={props.index}
 			data-media-status={status()}
 			data-media-src={
-				props.loading || !working()
+				props.loading || !(working() || status() === "unsupported")
 					? undefined
 					: (props.item.downloadHref ?? props.item.src)
 			}
