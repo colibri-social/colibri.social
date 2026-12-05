@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const bridge = vi.hoisted(() => ({
 	track: { kind: "audio" },
 	push: vi.fn(),
+	hold: vi.fn(),
 	stop: vi.fn(),
 }));
 
@@ -14,8 +15,12 @@ const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: tauri.invoke }));
 
-const { CaptureBridgeError, createNativeAudioTrack, startNativeAudioCapture } =
-	await import("./index");
+const {
+	CaptureBridgeError,
+	createNativeAudioTrack,
+	createNativeCaptureTrack,
+	startNativeAudioCapture,
+} = await import("./index");
 
 class FakeWorker {
 	static last: FakeWorker | undefined;
@@ -52,6 +57,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	FakeWorker.last = undefined;
 	bridge.push.mockReset();
+	bridge.hold.mockReset();
 	bridge.stop.mockReset();
 	tauri.invoke.mockReset();
 });
@@ -107,6 +113,38 @@ describe("createNativeAudioTrack", () => {
 		expect(bridge.stop).toHaveBeenCalledTimes(1);
 	});
 
+	it("measures how far behind capture the sound arrives", async () => {
+		stubWorker();
+
+		const pending = createNativeAudioTrack(SESSION);
+
+		await vi.waitFor(() => expect(FakeWorker.last).toBeDefined());
+
+		const worker = FakeWorker.last as FakeWorker;
+
+		worker.emit({ type: "ready" });
+
+		const sound = await pending;
+		const captured = performance.timeOrigin + performance.now() - 50;
+
+		for (let index = 0; index < 10; index += 1) {
+			worker.emit({
+				type: "audio",
+				frames: 4,
+				planes: [new Float32Array(4)],
+				captured,
+			});
+		}
+
+		const reading = sound.sync();
+
+		expect(reading.videoLagMs).toBe(0);
+		expect(reading.audioLagMs).toBeGreaterThanOrEqual(50);
+		expect(reading.holdMs).toBe(0);
+		expect(bridge.hold).not.toHaveBeenCalled();
+		sound.stop();
+	});
+
 	it("tears the sound bridge down when the connection fails before it starts", async () => {
 		stubWorker();
 
@@ -124,5 +162,41 @@ describe("createNativeAudioTrack", () => {
 
 		expect(error).toBeInstanceOf(CaptureBridgeError);
 		expect(bridge.stop).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("createNativeCaptureTrack with sound", () => {
+	it("holds the sound back by how far the picture trails it", async () => {
+		stubWorker();
+
+		const pending = createNativeCaptureTrack(SESSION, true);
+
+		await vi.waitFor(() => expect(FakeWorker.last).toBeDefined());
+
+		const worker = FakeWorker.last as FakeWorker;
+
+		worker.emit({ type: "track", track: { kind: "video" } });
+
+		const capture = await pending;
+		const captured = performance.timeOrigin + performance.now();
+
+		for (let index = 0; index < 10; index += 1) {
+			worker.emit({ type: "videoLag", lag: 110 });
+
+			worker.emit({
+				type: "audio",
+				frames: 4,
+				planes: [new Float32Array(4)],
+				captured,
+			});
+		}
+
+		const reading = capture.sync();
+
+		expect(reading.videoLagMs).toBe(110);
+		expect(reading.holdMs).toBeGreaterThan(90);
+		expect(reading.holdMs).toBeLessThanOrEqual(110);
+		expect(bridge.hold).toHaveBeenCalledWith(reading.holdMs);
+		capture.stop();
 	});
 });

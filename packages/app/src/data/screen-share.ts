@@ -16,6 +16,7 @@ export type DisplayMediaRequest = {
 	video: MediaTrackConstraints;
 	audio: false | MediaTrackConstraints;
 	systemAudio?: "include" | "exclude";
+	restrictOwnAudio?: boolean;
 	selfBrowserSurface?: "include" | "exclude";
 	surfaceSwitching?: "include" | "exclude";
 };
@@ -231,6 +232,7 @@ export const displayMediaRequest = (
 		video: displayMediaConstraints(options),
 		audio: options.shareAudio ? DISPLAY_AUDIO_CONSTRAINTS : false,
 		systemAudio: options.shareAudio ? "include" : "exclude",
+		restrictOwnAudio: options.shareAudio,
 		selfBrowserSurface: "exclude",
 		surfaceSwitching: "include",
 	};

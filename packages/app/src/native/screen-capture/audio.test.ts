@@ -3,8 +3,10 @@ import { AUDIO_SAMPLE_RATE, WORKLET_SOURCE } from "./audio";
 
 type Chunk = { frames: number; planes: Float32Array[] };
 
+type Message = Chunk | { hold: number };
+
 type Processor = {
-	port: { onmessage: (event: { data: Chunk }) => void };
+	port: { onmessage: (event: { data: Message }) => void };
 	process: (inputs: unknown, outputs: Float32Array[][]) => boolean;
 };
 
@@ -12,7 +14,7 @@ const loadProcessor = (): Processor => {
 	let registered: (new () => Processor) | undefined;
 
 	class AudioWorkletProcessor {
-		port = { onmessage: (_event: { data: Chunk }) => {} };
+		port = { onmessage: (_event: { data: Message }) => {} };
 	}
 
 	new Function("AudioWorkletProcessor", "registerProcessor", WORKLET_SOURCE)(
@@ -76,5 +78,72 @@ describe("capture audio worklet", () => {
 		processor.port.onmessage({ data: chunk(AUDIO_SAMPLE_RATE, 7) });
 
 		expect(render(processor)[0]).toBe(7);
+	});
+
+	it("holds the sound back by the requested number of frames", () => {
+		const processor = loadProcessor();
+
+		processor.port.onmessage({ data: { hold: 256 } });
+		processor.port.onmessage({ data: chunk(512, 3) });
+
+		expect(render(processor)[0]).toBe(0);
+		expect(render(processor)[0]).toBe(0);
+		expect(render(processor)[0]).toBe(3);
+	});
+
+	it("skips ahead when the hold shrinks", () => {
+		const processor = loadProcessor();
+
+		processor.port.onmessage({ data: { hold: 256 } });
+		processor.port.onmessage({ data: chunk(128, 1) });
+		processor.port.onmessage({ data: chunk(128, 2) });
+		processor.port.onmessage({ data: chunk(128, 3) });
+		processor.port.onmessage({ data: { hold: 0 } });
+
+		expect(render(processor)[0]).toBe(1);
+
+		processor.port.onmessage({ data: { hold: 0 } });
+		processor.port.onmessage({ data: { hold: 128 } });
+		processor.port.onmessage({ data: { hold: 0 } });
+
+		expect(render(processor)[0]).toBe(2);
+	});
+
+	it("drops queued sound once the silence it held for has played", () => {
+		const processor = loadProcessor();
+
+		processor.port.onmessage({ data: { hold: 128 } });
+		processor.port.onmessage({ data: chunk(128, 1) });
+		processor.port.onmessage({ data: chunk(128, 2) });
+
+		expect(render(processor)[0]).toBe(0);
+
+		processor.port.onmessage({ data: { hold: 0 } });
+
+		expect(render(processor)[0]).toBe(2);
+	});
+
+	it("keeps up to 100 ms on top of the hold", () => {
+		const processor = loadProcessor();
+		const chunkFrames = 1024;
+		const hold = AUDIO_SAMPLE_RATE / 5;
+
+		processor.port.onmessage({ data: { hold } });
+
+		for (let index = 0; index < 60; index += 1) {
+			processor.port.onmessage({ data: chunk(chunkFrames, index + 1) });
+		}
+
+		let first = 0;
+
+		while (first === 0) first = render(processor, chunkFrames)[0] as number;
+
+		const queuedAhead = (60 - first + 1) * chunkFrames;
+
+		expect(queuedAhead).toBeLessThanOrEqual(
+			hold + AUDIO_SAMPLE_RATE / 10 + chunkFrames,
+		);
+
+		expect(queuedAhead).toBeGreaterThan(AUDIO_SAMPLE_RATE / 10);
 	});
 });

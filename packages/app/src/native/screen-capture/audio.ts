@@ -10,14 +10,57 @@ class ColibriCaptureAudio extends AudioWorkletProcessor {
 		this.queue = [];
 		this.offset = 0;
 		this.queued = 0;
+		this.hold = 0;
+		this.pad = 0;
 		this.port.onmessage = (event) => {
+			if (typeof event.data.hold === "number") {
+				this.retarget(Math.max(0, Math.round(event.data.hold)));
+				return;
+			}
 			this.queue.push(event.data);
 			this.queued += event.data.frames;
-			while (this.queue.length > 1 && this.queued - this.offset > ${MAX_QUEUED_FRAMES}) {
-				this.queued -= this.queue.shift().frames;
-				this.offset = 0;
-			}
+			this.trim();
 		};
+	}
+
+	retarget(hold) {
+		const change = hold - this.hold;
+		this.hold = hold;
+		if (change > 0) {
+			this.pad += change;
+			return;
+		}
+		this.skip(-change);
+	}
+
+	skip(frames) {
+		let remaining = frames;
+		const padded = Math.min(this.pad, remaining);
+		this.pad -= padded;
+		remaining -= padded;
+		while (remaining > 0 && this.queue.length > 0) {
+			const chunk = this.queue[0];
+			const available = chunk.frames - this.offset;
+			if (available > remaining) {
+				this.offset += remaining;
+				return;
+			}
+			remaining -= available;
+			this.queued -= this.queue.shift().frames;
+			this.offset = 0;
+		}
+	}
+
+	trim() {
+		const cap = this.hold + ${MAX_QUEUED_FRAMES};
+		while (this.queue.length > 1 && this.queued - this.offset + this.pad > cap) {
+			if (this.pad > 0) {
+				this.pad = Math.max(0, this.pad - this.queue[0].frames);
+				continue;
+			}
+			this.queued -= this.queue.shift().frames;
+			this.offset = 0;
+		}
 	}
 
 	process(_inputs, outputs) {
@@ -25,7 +68,12 @@ class ColibriCaptureAudio extends AudioWorkletProcessor {
 		if (!output || output.length === 0) return true;
 
 		const needed = output[0].length;
-		let written = 0;
+		let written = Math.min(this.pad, needed);
+
+		for (let channel = 0; channel < output.length; channel += 1) {
+			output[channel].fill(0, 0, written);
+		}
+		this.pad -= written;
 
 		while (written < needed && this.queue.length > 0) {
 			const chunk = this.queue[0];
@@ -68,6 +116,7 @@ interface NativeAudioChunk {
 export interface NativeAudioBridge {
 	track: MediaStreamTrack;
 	push: (chunk: NativeAudioChunk) => void;
+	hold: (holdMs: number) => void;
 	stop: () => void;
 }
 
@@ -110,6 +159,11 @@ export const createNativeAudioBridge = async (): Promise<NativeAudioBridge> => {
 			if (!buffer) return;
 
 			node.port.postMessage(chunk, [buffer]);
+		},
+		hold: (holdMs) => {
+			node.port.postMessage({
+				hold: Math.round((holdMs * AUDIO_SAMPLE_RATE) / 1000),
+			});
 		},
 		stop: () => {
 			node.disconnect();

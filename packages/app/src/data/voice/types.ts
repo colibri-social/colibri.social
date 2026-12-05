@@ -79,9 +79,16 @@ export type VoiceNotice =
 	| "cameraFailed"
 	| "screenFailed";
 
+export type ScreenSyncReading = {
+	videoLagMs: number | null;
+	audioLagMs: number | null;
+	holdMs: number;
+};
+
 export type ScreenCapture = {
 	video: MediaStreamTrack;
 	audio: MediaStreamTrack | null;
+	sync?: () => ScreenSyncReading;
 	release: () => void;
 };
 

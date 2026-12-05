@@ -277,6 +277,18 @@ export const createHistorySync = (options: {
 		});
 	});
 
+	const back = () => {
+		if (disposed) return false;
+
+		flushSeed();
+
+		if (depthOf(port.state()) === 0) return false;
+
+		port.go(-1);
+
+		return true;
+	};
+
 	const dispose = () => {
 		disposed = true;
 		pendingSeed = undefined;
@@ -286,6 +298,7 @@ export const createHistorySync = (options: {
 	return {
 		seed,
 		sync,
+		back,
 		dispose,
 		isPending: () => pendingPop || dirty,
 	};

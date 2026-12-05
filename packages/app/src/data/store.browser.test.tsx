@@ -14,7 +14,7 @@ import {
 	type DataStoreOptions,
 	type WriteFailure,
 } from "./store";
-import type { Did, MessageView, SpaceRef } from "./types";
+import type { Did, MessageView, RoleView, SpaceRef } from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();
@@ -623,6 +623,11 @@ const setupWithEvents = async () => {
 	const activity = { reports: 0 };
 	const calls = { channels: 0, categories: 0, roles: 0 };
 	const forgotten: Did[] = [];
+	let heldRoles: Promise<RoleView[]> | undefined;
+
+	const holdRoles = (pending: Promise<RoleView[]>) => {
+		heldRoles = pending;
+	};
 
 	const source = {
 		...base,
@@ -644,7 +649,11 @@ const setupWithEvents = async () => {
 		listRoles: (community: Did) => {
 			calls.roles += 1;
 
-			return base.listRoles(community);
+			const held = heldRoles;
+
+			heldRoles = undefined;
+
+			return held ?? base.listRoles(community);
 		},
 		subscribe: (listener: (event: LiveEvent) => void) => {
 			listeners.add(listener);
@@ -701,6 +710,7 @@ const setupWithEvents = async () => {
 		calls,
 		forgotten,
 		base,
+		holdRoles,
 	};
 };
 
@@ -771,6 +781,35 @@ describe("key-only structure changes", () => {
 			categories: before.categories + 1,
 			roles: before.roles + 1,
 		});
+	});
+
+	it("keeps a created role when a roles refetch started before it returns", async () => {
+		const { space, hq, emit, calls, base, holdRoles } = await setupWithEvents();
+
+		await until(() => calls.roles > 0 && !!space.roles.value());
+
+		const stale = await base.listRoles(hq.did);
+		let release: (roles: RoleView[]) => void = () => {};
+
+		holdRoles(
+			new Promise((resolve) => {
+				release = resolve;
+			}),
+		);
+
+		const before = calls.roles;
+
+		emit({ $type: "rolesInvalidatedEvent", community: hq.did });
+		await until(() => calls.roles > before);
+
+		const created = await space.createRole({ name: "late", permissions: [] });
+
+		release(stale);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(
+			space.roles.value()?.some((role) => role.rkey === created.rkey),
+		).toBe(true);
 	});
 
 	it("shows a channel created elsewhere from its key alone", async () => {

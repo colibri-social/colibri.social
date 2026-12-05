@@ -61,9 +61,12 @@ import {
 import { DEFAULT_VOICE_SETTINGS, type VoiceSettings } from "../voice-settings";
 import { applyAudioSink, type SinkableMediaElement } from "./audio-sink";
 import {
+	audioAheadMs,
 	readAudioDebug,
+	readPlayoutTimestamp,
 	readTransportDebug,
 	type VoiceDebugAudio,
+	type VoiceDebugScreenPlayout,
 	type VoiceDebugSnapshot,
 	type VoiceDebugTransport,
 } from "./debug-stats";
@@ -3091,6 +3094,63 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 		};
 
+		const readPlayout = async (
+			consumer: types.Consumer,
+		): Promise<number | undefined> => {
+			try {
+				return readPlayoutTimestamp(await consumer.getStats());
+			} catch (error) {
+				log.debug("playout stats unavailable", {
+					code: classifyThrown(error).code,
+				});
+
+				return undefined;
+			}
+		};
+
+		const screenConsumers = () => {
+			const byDid = new Map<
+				string,
+				{ audio?: types.Consumer; video?: types.Consumer }
+			>();
+
+			for (const consumer of consumers.values()) {
+				if (consumer.closed) continue;
+
+				const owner = producers.owner(consumer.producerId);
+
+				if (owner?.source !== "screen") continue;
+
+				const pair = byDid.get(owner.did) ?? {};
+
+				pair[consumer.kind] = consumer;
+				byDid.set(owner.did, pair);
+			}
+
+			return byDid;
+		};
+
+		const readScreenPlayout = (): Promise<VoiceDebugScreenPlayout[]> => {
+			const jobs: Promise<VoiceDebugScreenPlayout>[] = [];
+
+			for (const [did, pair] of screenConsumers()) {
+				const { audio, video } = pair;
+
+				if (!audio || !video) continue;
+
+				jobs.push(
+					Promise.all([readPlayout(audio), readPlayout(video)]).then(
+						([audioPlayout, videoPlayout]) => ({
+							did,
+							audioAheadMs: audioAheadMs(audioPlayout, videoPlayout),
+						}),
+					),
+				);
+			}
+
+			return Promise.all(jobs);
+		};
+
 		const debugSnapshot = async (): Promise<VoiceDebugSnapshot> => {
 			const host = wsHost;
 			const described = host ? server.describeNode?.(hostKey(host)) : undefined;
@@ -3131,12 +3191,13 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				);
 			}
 
-			const [transports, audio] = await Promise.all([
+			const [transports, audio, screenPlayout] = await Promise.all([
 				Promise.all([
 					readTransport(sendTransport, "send"),
 					readTransport(recvTransport, "recv"),
 				]),
 				Promise.all(audioJobs),
+				readScreenPlayout(),
 			]);
 
 			const samples = audio.filter(
@@ -3165,6 +3226,8 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				),
 				audio: samples,
 				video: latestVideoStats(),
+				screenSync: screenCapture?.sync?.() ?? null,
+				screenPlayout,
 			};
 		};
 

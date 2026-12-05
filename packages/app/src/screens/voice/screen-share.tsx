@@ -321,6 +321,7 @@ const shareNative = async (
 			{
 				video: bridge.track,
 				audio: bridge.audioTrack,
+				sync: bridge.audioTrack ? bridge.sync : undefined,
 				release: () => {
 					bridge.stop();
 					releaseNativeCapture(claim);
@@ -394,6 +395,7 @@ const startLinuxSound = async (
 
 		return {
 			track: sound.track,
+			sync: sound.sync,
 			stop: () => {
 				sound.stop();
 				releaseNativeCapture(claim);
@@ -518,6 +520,7 @@ const shareLinux = async (request: LinuxShareRequest) => {
 		{
 			video,
 			audio: sound?.track ?? null,
+			sync: sound?.sync,
 			release: () => {
 				stopStream();
 				sound?.stop();

@@ -1,5 +1,4 @@
 import {
-	Avatar,
 	ChannelHeader,
 	Composer,
 	IconButton,
@@ -10,7 +9,6 @@ import {
 } from "@colibri-social/ui";
 import { CloseIcon } from "@solar-icons/solid/bold/close";
 import { createEffect, createMemo, createSignal, on, Show } from "solid-js";
-import { displayNameOf } from "../../data/adapters/authors";
 import { fromComposerValue } from "../../data/adapters/facets";
 import { skeyOf } from "../../data/ids";
 import {
@@ -26,6 +24,8 @@ import { useStack } from "../../shell/stack";
 import { suppressedLinksFor } from "../channel/composer/link-previews";
 import { createConversation } from "../channel/conversation";
 import { closePane } from "../thread/close-pane";
+import { AnchorMessage } from "./anchor-message";
+import { holdDraftFocus } from "./focus-draft";
 import {
 	chooseThreadName,
 	FALLBACK_THREAD_NAME,
@@ -138,19 +138,6 @@ export const threadDraft = defineContract({
 			return threadNameTooLong(name().trim());
 		};
 
-		const authorName = () => {
-			const message = anchorMessage();
-			const current = community();
-
-			if (!message) return "";
-
-			const member = current
-				? data.space(current).memberByDid(message.author.did)
-				: undefined;
-
-			return displayNameOf(member?.actor ?? message.author, member);
-		};
-
 		const submit = async (value: {
 			text: string;
 			facets: unknown[];
@@ -240,7 +227,6 @@ export const threadDraft = defineContract({
 			stack,
 			parent,
 			anchorMessage,
-			authorName,
 			suggested,
 			conversation,
 			name,
@@ -309,29 +295,10 @@ export const threadDraft = defineContract({
 			/>
 		)),
 		Anchor: slot((m) => (
-			<Show when={m.anchorMessage()}>
-				{(message) => (
-					<div
-						data-thread-anchor=""
-						class="flex min-w-0 flex-col gap-1 overflow-hidden rounded-control bg-secondary px-3 py-2"
-					>
-						<span class="flex min-w-0 items-center gap-2">
-							<Avatar
-								size="xs"
-								src={message().author.avatar}
-								name={m.authorName()}
-								seed={message().author.did}
-							/>
-							<span class="min-w-0 truncate text-sm font-semibold">
-								{m.authorName()}
-							</span>
-						</span>
-						<p class="m-0 line-clamp-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-							{message().text || "Attachment"}
-						</p>
-					</div>
-				)}
-			</Show>
+			<AnchorMessage
+				conversation={m.conversation}
+				message={m.anchorMessage()}
+			/>
 		)),
 		Composer: slot((m, p: { platform?: "mobile" | "desktop" }) => (
 			<>
@@ -368,6 +335,8 @@ export const threadDraft = defineContract({
 					editorRef={(handle) => {
 						m.conversation.setEditor(handle);
 						m.draft.bind(handle);
+
+						if (p.platform === "desktop") holdDraftFocus(handle);
 					}}
 					disabled={m.parent()?.viewer.canPost === false}
 					disabledReason="You can't post in this channel."

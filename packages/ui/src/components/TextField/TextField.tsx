@@ -81,6 +81,10 @@ export type TextFieldProps = FieldBaseProps & {
 	trailingAction?: JSX.Element;
 	inputMode?: JSX.HTMLAttributes<HTMLInputElement>["inputMode"];
 	autocomplete?: string;
+	autocorrect?: "on" | "off";
+	autocapitalize?: JSX.HTMLAutocapitalize;
+	spellcheck?: boolean;
+	writingSuggestions?: boolean;
 	maxLength?: number;
 	ref?: (element: HTMLInputElement) => void;
 	onKeyDown?: JSX.EventHandler<HTMLInputElement, KeyboardEvent>;
@@ -97,18 +101,28 @@ export const TextField = (props: TextFieldProps) => {
 			"trailing",
 			"trailingAction",
 			"class",
+			"writingSuggestions",
 		],
 		[
 			"type",
 			"placeholder",
 			"inputMode",
 			"autocomplete",
+			"autocorrect",
+			"autocapitalize",
+			"spellcheck",
 			"maxLength",
 			"ref",
 			"onKeyDown",
 			"aria-label",
 		],
 	);
+
+	const writingSuggestions = () => {
+		if (local.writingSuggestions === undefined) return {};
+
+		return { writingsuggestions: String(local.writingSuggestions) };
+	};
 
 	const error = createSlot(() => local.error);
 	const leading = createSlot(() => local.leading);
@@ -132,7 +146,11 @@ export const TextField = (props: TextFieldProps) => {
 							{leading()}
 						</span>
 					</Show>
-					<KobalteTextField.Input {...input} class={cx(inputText, "h-full")} />
+					<KobalteTextField.Input
+						{...input}
+						{...writingSuggestions()}
+						class={cx(inputText, "h-full")}
+					/>
 					<Show when={trailing.has()}>
 						<span class="flex shrink-0 items-center text-muted-foreground">
 							{trailing()}
@@ -270,6 +288,10 @@ export const SearchField = (props: SearchFieldProps) => {
 	return (
 		<TextField
 			autocomplete="off"
+			autocorrect="off"
+			autocapitalize="off"
+			spellcheck={false}
+			writingSuggestions={false}
 			{...rest}
 			type="search"
 			value={value()}

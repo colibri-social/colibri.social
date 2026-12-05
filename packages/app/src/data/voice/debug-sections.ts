@@ -2,9 +2,11 @@ import type { DiagnosticsField, DiagnosticsSection } from "@colibri-social/ui";
 import type {
 	VoiceDebugAudio,
 	VoiceDebugCandidate,
+	VoiceDebugScreenPlayout,
 	VoiceDebugSnapshot,
 	VoiceDebugTransport,
 } from "./debug-stats";
+import type { ScreenSyncReading } from "./types";
 import { formatVideoSample } from "./video-stats";
 
 const UNKNOWN = "?";
@@ -61,6 +63,36 @@ const audioText = (audio: VoiceDebugAudio) => {
 	].join(" | ");
 };
 
+const ms = (value: number | null | undefined) => {
+	return value === null || value === undefined
+		? UNKNOWN
+		: `${Math.round(value)} ms`;
+};
+
+const screenSyncText = (sync: ScreenSyncReading) => {
+	return [
+		`picture ${ms(sync.videoLagMs)} behind capture`,
+		`sound ${ms(sync.audioLagMs)} behind capture`,
+		`holding sound ${ms(sync.holdMs)}`,
+	].join(" | ");
+};
+
+const playoutText = (playout: VoiceDebugScreenPlayout) => {
+	return `sound ahead of picture by ${ms(playout.audioAheadMs)}`;
+};
+
+const screenSyncFields = (snapshot: VoiceDebugSnapshot): DiagnosticsField[] => {
+	const fields = snapshot.screenPlayout.map((playout) =>
+		value(playout.did, playoutText(playout)),
+	);
+
+	if (snapshot.screenSync) {
+		fields.unshift(value("You", screenSyncText(snapshot.screenSync)));
+	}
+
+	return fields.length > 0 ? fields : [value("Screen shares", "None")];
+};
+
 export const voiceDebugSections = (
 	snapshot: VoiceDebugSnapshot,
 ): DiagnosticsSection[] => {
@@ -104,6 +136,10 @@ export const voiceDebugSections = (
 							value(audioLabel(audio), audioText(audio)),
 						)
 					: [value("Streams", "None")],
+		},
+		{
+			title: "Screen sound offset",
+			fields: screenSyncFields(snapshot),
 		},
 		{
 			title: "Video",

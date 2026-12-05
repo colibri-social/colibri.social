@@ -101,7 +101,7 @@ export const WhatsNewDialog = (props: WhatsNewDialogProps) => {
 						aria-label={WHATS_NEW_DIALOG_COPY.details}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll the release notes
 						tabIndex={0}
-						class="min-h-0 flex-1 overflow-y-auto rounded-control-sm outline-none focus-ring"
+						class="min-h-0 flex-1 shrink! overflow-y-auto rounded-control-sm outline-none focus-ring"
 					>
 						{body()}
 					</section>

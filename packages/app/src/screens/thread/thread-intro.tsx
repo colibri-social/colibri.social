@@ -39,7 +39,7 @@ const log = createLogger("thread-intro");
 
 type StoredAnchor = ThreadView["anchorMessage"];
 
-const anchorChat = (
+export const anchorChat = (
 	chat: ChatContextValue,
 	react: ChatContextValue["onReact"],
 ): ChatContextValue => {

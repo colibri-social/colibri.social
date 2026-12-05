@@ -14,7 +14,7 @@ use objc2_screen_capture_kit::{
 use super::audio;
 use super::encoder::Encoder;
 use crate::native_error::NativeError;
-use crate::screen_capture::{CaptureQuality, FrameSender};
+use crate::screen_capture::{clock, CaptureQuality, FrameSender};
 
 const QUEUE_DEPTH: isize = 6;
 const PIXEL_FORMAT_420V: u32 = u32::from_be_bytes(*b"420v");
@@ -74,7 +74,7 @@ define_class!(
             };
 
             let pts = unsafe { sample_buffer.presentation_time_stamp() };
-            encoder.encode(&image, pts, ivars.frame_duration);
+            encoder.encode(&image, pts, ivars.frame_duration, clock::now_micros());
         }
     }
 );

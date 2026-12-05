@@ -6,6 +6,7 @@ use tauri::State;
 
 use crate::native_error::NativeError;
 
+pub(crate) mod clock;
 mod server;
 
 #[cfg(target_os = "macos")]
@@ -177,11 +178,13 @@ pub enum CaptureMessage {
     Frame {
         keyframe: bool,
         timestamp_micros: i64,
+        captured_micros: i64,
         data: Vec<u8>,
     },
     Audio {
         channels: u8,
         frames: u32,
+        captured_micros: i64,
         data: Vec<u8>,
     },
 }

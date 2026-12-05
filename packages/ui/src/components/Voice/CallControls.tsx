@@ -254,6 +254,7 @@ export type CallControlsProps = CallMediaState & {
 	onToggleCamera?: () => void;
 	onToggleScreenShare?: () => void;
 	screenShareMenu?: ScreenShareMenuProps;
+	output?: JSX.Element;
 	onOpenChat?: () => void;
 	chatOpen?: boolean;
 	chatAvailable?: boolean;
@@ -319,6 +320,7 @@ export const CallControls = (props: CallControlsProps) => {
 				icon={<AnimatedHeadphonesIcon deafened={deafen.off()} />}
 				onClick={props.onToggleDeafen}
 			/>
+			{props.output}
 			<Show when={props.onToggleScreenShare}>
 				<ScreenShareControl
 					menu={share.disabled() ? undefined : props.screenShareMenu}

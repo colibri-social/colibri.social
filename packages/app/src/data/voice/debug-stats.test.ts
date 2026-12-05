@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { voiceDebugSections } from "./debug-sections";
-import { readAudioDebug, readTransportDebug } from "./debug-stats";
+import {
+	audioAheadMs,
+	readAudioDebug,
+	readPlayoutTimestamp,
+	readTransportDebug,
+} from "./debug-stats";
 
 const report = (stats: Record<string, unknown>[]) => {
 	return {
@@ -159,13 +164,30 @@ describe("voice debug stats", () => {
 				},
 			],
 			video: [],
+			screenSync: { videoLagMs: 92, audioLagMs: 12, holdMs: 80 },
+			screenPlayout: [{ did: "did:plc:sharer", audioAheadMs: 4 }],
 		});
 
 		expect(sections.map((section) => section.title)).toEqual([
 			"Node",
 			"Connection",
 			"Audio",
+			"Screen sound offset",
 			"Video",
+		]);
+
+		expect(sections[3]?.fields).toEqual([
+			{
+				kind: "value",
+				label: "You",
+				value:
+					"picture 92 ms behind capture | sound 12 ms behind capture | holding sound 80 ms",
+			},
+			{
+				kind: "value",
+				label: "did:plc:sharer",
+				value: "sound ahead of picture by 4 ms",
+			},
 		]);
 
 		expect(sections[0]?.fields).toContainEqual({
@@ -187,5 +209,23 @@ describe("voice debug stats", () => {
 			value:
 				"sending | live | opus | 32 kbps | lost 0 | jitter 2 ms | level 0.10",
 		});
+	});
+});
+
+describe("screen playout", () => {
+	it("reads the estimated playout timestamp of the inbound stream", () => {
+		expect(
+			readPlayoutTimestamp(
+				report([{ type: "inbound-rtp", estimatedPlayoutTimestamp: 1_000.5 }]),
+			),
+		).toBe(1_000.5);
+
+		expect(readPlayoutTimestamp(report([]))).toBeUndefined();
+	});
+
+	it("says how far the sound plays ahead of the picture", () => {
+		expect(audioAheadMs(1_120, 1_000)).toBe(120);
+		expect(audioAheadMs(980, 1_000)).toBe(-20);
+		expect(audioAheadMs(undefined, 1_000)).toBeUndefined();
 	});
 });

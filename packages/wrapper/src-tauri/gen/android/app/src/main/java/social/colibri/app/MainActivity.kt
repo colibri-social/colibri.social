@@ -1,8 +1,8 @@
 package social.colibri.app
 
-import android.Manifest
+import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -12,9 +12,8 @@ import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -35,7 +34,6 @@ class MainActivity : TauriActivity() {
   private var imeFrom: Int = 0
   private var barsScriptHandler: ScriptHandler? = null
   private var motionScriptHandler: ScriptHandler? = null
-  private var askedForNotifications = false
   private var pendingOpenCall = false
   @Volatile private var pendingLaunchTap = ""
   private var webView: WebView? = null
@@ -66,6 +64,7 @@ class MainActivity : TauriActivity() {
   override fun onResume() {
     super.onResume()
     NotificationTray.activityResumed = true
+    CallService.refresh(this)
     webView?.let(::registerMotionScript)
     webView?.evaluateJavascript(
       "window.dispatchEvent(new CustomEvent('colibri-mark-read-pending'));",
@@ -92,6 +91,7 @@ class MainActivity : TauriActivity() {
     this.webView = webView
     frameRate.attach(webView)
     CallEvents.attach(webView)
+    CallAudioRoutes.onChange = CallEvents::routesChanged
     webView.addJavascriptInterface(CallBridge(), "__colibriCall")
     webView.addJavascriptInterface(WindowBridge(), "__colibriWindow")
     webView.addJavascriptInterface(HapticsBridge(webView), "__colibriHaptics")
@@ -100,6 +100,7 @@ class MainActivity : TauriActivity() {
       "__colibriNotificationActions"
     )
     ReceiveFiles(this, webView).attach()
+    registerBackHandler(webView)
     registerMotionScript(webView)
     if (pendingOpenCall) {
       pendingOpenCall = false
@@ -158,6 +159,26 @@ class MainActivity : TauriActivity() {
         if (!imeAnimating) dispatchKeyboard(webView, maxOf(lastImeBottom, 0))
       }, delay)
     }
+  }
+
+  private fun registerBackHandler(webView: WebView) {
+    val callback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        if (webView.canGoBack()) {
+          webView.goBack()
+          return
+        }
+        webView.evaluateJavascript(
+          "window.__colibriBack ? window.__colibriBack() : false"
+        ) { handled ->
+          if (handled == "true") return@evaluateJavascript
+          isEnabled = false
+          onBackPressedDispatcher.onBackPressed()
+          isEnabled = true
+        }
+      }
+    }
+    onBackPressedDispatcher.addCallback(this, callback)
   }
 
   private fun px(webView: WebView, value: Int): Float =
@@ -241,20 +262,6 @@ class MainActivity : TauriActivity() {
     webView.evaluateJavascript(script, null)
   }
 
-  private fun requestNotificationsOnce() {
-    if (askedForNotifications || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    askedForNotifications = true
-    if (
-      ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
-        PackageManager.PERMISSION_GRANTED
-    ) return
-    ActivityCompat.requestPermissions(
-      this,
-      arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-      REQUEST_NOTIFICATIONS
-    )
-  }
-
   private fun applyLightBars(light: Boolean) {
     val controller = WindowCompat.getInsetsController(window, window.decorView)
     controller.isAppearanceLightStatusBars = light
@@ -293,13 +300,12 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  private fun audioManager() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
   private inner class CallBridge {
     @JavascriptInterface
     fun start(json: String) {
-      handler.post {
-        requestNotificationsOnce()
-        CallService.start(this@MainActivity, json)
-      }
+      handler.post { CallService.start(this@MainActivity, json) }
     }
 
     @JavascriptInterface
@@ -310,6 +316,20 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun stop() {
       handler.post { CallService.stop(this@MainActivity) }
+    }
+
+    @JavascriptInterface
+    fun routes(): String {
+      if (!CallService.inCall) return "[]"
+
+      return CallAudioRoutes.list(audioManager())
+    }
+
+    @JavascriptInterface
+    fun setRoute(id: String) {
+      handler.post {
+        if (CallService.inCall) CallAudioRoutes.select(audioManager(), id)
+      }
     }
 
     @JavascriptInterface
@@ -329,9 +349,5 @@ class MainActivity : TauriActivity() {
     fun playSoundAt(name: String, volume: Double) {
       handler.post { CallSounds.play(this@MainActivity, name, volume.toFloat()) }
     }
-  }
-
-  companion object {
-    private const val REQUEST_NOTIFICATIONS = 4102
   }
 }

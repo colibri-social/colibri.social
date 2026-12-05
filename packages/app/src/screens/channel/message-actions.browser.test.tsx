@@ -555,6 +555,26 @@ describe("message menu extras", () => {
 		article.dispatchEvent(new PointerEvent("pointerleave"));
 		await until(() => quickLabels()[0] === "React with 🐢");
 	});
+
+	it("drops the keyboard toolbar reveal once the mouse moves", async () => {
+		await mount(DEV_PATH);
+
+		const first = await findArticle("Signals docs");
+		const second = await findArticle("Same link without the card");
+
+		await userEvent.hover(first);
+		await until(() => !!first.querySelector("[data-message-toolbar]"));
+
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		first.focus();
+
+		await until(() => first.hasAttribute("data-keyboard-focus"));
+		await userEvent.hover(second);
+
+		await expect
+			.poll(() => first.hasAttribute("data-keyboard-focus"))
+			.toBe(false);
+	});
 });
 
 describe("message rendering", () => {

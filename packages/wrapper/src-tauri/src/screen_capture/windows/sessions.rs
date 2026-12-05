@@ -285,6 +285,57 @@ fn outermost(chosen: &[u32], table: &ProcessTable, colibri: u32) -> Vec<u32> {
         .collect()
 }
 
+#[cfg(any(feature = "sentry", test))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OwnAudioTree {
+    pub webviews_in_tree: usize,
+    pub sessions_in_tree: usize,
+    pub webview_sessions_outside_tree: usize,
+}
+
+#[cfg(any(feature = "sentry", test))]
+fn is_webview(exe: &str) -> bool {
+    exe.eq_ignore_ascii_case("msedgewebview2.exe")
+}
+
+#[cfg(any(feature = "sentry", test))]
+pub fn own_audio_tree(sessions: &HashSet<u32>, table: &ProcessTable, colibri: u32) -> OwnAudioTree {
+    let webviews_in_tree = table
+        .iter()
+        .filter(|(pid, process)| is_webview(&process.exe) && descends_from(**pid, colibri, table))
+        .count();
+
+    let sessions_in_tree = sessions
+        .iter()
+        .filter(|pid| descends_from(**pid, colibri, table))
+        .count();
+
+    let webview_sessions_outside_tree = sessions
+        .iter()
+        .filter(|pid| {
+            table
+                .get(*pid)
+                .is_some_and(|process| is_webview(&process.exe))
+                && !descends_from(**pid, colibri, table)
+        })
+        .count();
+
+    OwnAudioTree {
+        webviews_in_tree,
+        sessions_in_tree,
+        webview_sessions_outside_tree,
+    }
+}
+
+#[cfg(feature = "sentry")]
+pub fn current_own_audio_tree() -> Option<OwnAudioTree> {
+    let sessions = session_processes().ok()?;
+
+    Some(own_audio_tree(&sessions, &process_table(), unsafe {
+        GetCurrentProcessId()
+    }))
+}
+
 pub fn chosen_processes(ids: &[String]) -> Vec<u32> {
     let chosen: Vec<u32> = ids.iter().flat_map(|id| decode(id)).collect();
     outermost(&chosen, &process_table(), unsafe { GetCurrentProcessId() })
@@ -353,6 +404,45 @@ mod tests {
                 ("chrome.exe", vec![21, 22], false),
                 ("voicemeeter8x64.exe", vec![30], true),
             ]
+        );
+    }
+
+    #[test]
+    fn colibris_webview_and_its_audio_count_as_its_own_tree() {
+        let processes = table(&[
+            (10, 1, "colibri.exe"),
+            (11, 10, "msedgewebview2.exe"),
+            (12, 11, "msedgewebview2.exe"),
+            (20, 1, "chrome.exe"),
+        ]);
+        let sessions: HashSet<u32> = [12, 20].into_iter().collect();
+
+        assert_eq!(
+            own_audio_tree(&sessions, &processes, 10),
+            OwnAudioTree {
+                webviews_in_tree: 2,
+                sessions_in_tree: 1,
+                webview_sessions_outside_tree: 0,
+            }
+        );
+    }
+
+    #[test]
+    fn a_webview_outside_colibris_tree_is_counted_separately() {
+        let processes = table(&[
+            (10, 1, "colibri.exe"),
+            (30, 2, "msedgewebview2.exe"),
+            (31, 30, "msedgewebview2.exe"),
+        ]);
+        let sessions: HashSet<u32> = [31].into_iter().collect();
+
+        assert_eq!(
+            own_audio_tree(&sessions, &processes, 10),
+            OwnAudioTree {
+                webviews_in_tree: 0,
+                sessions_in_tree: 0,
+                webview_sessions_outside_tree: 1,
+            }
         );
     }
 

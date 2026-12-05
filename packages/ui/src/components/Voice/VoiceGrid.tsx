@@ -400,6 +400,7 @@ export type VoiceGridProps = {
 	portrait?: boolean;
 	tileMenu?: (tile: VoiceTileData, element: JSX.Element) => JSX.Element;
 	onTileMenu?: (tile: VoiceTileData) => void;
+	onOpenScreen?: (tile: VoiceTileData) => void;
 	stripHeight?: number;
 	onStripHeightChange?: (height: number) => void;
 	onStripHeightCommit?: (height: number) => void;
@@ -593,6 +594,18 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 		};
 	};
 
+	const openScreen = (tile: () => VoiceTileData | undefined) => {
+		if (!props.onOpenScreen || untrack(tile)?.kind !== "screen") {
+			return undefined;
+		}
+
+		return () => {
+			const current = tile();
+
+			if (current) props.onOpenScreen?.(current);
+		};
+	};
+
 	const wrap = (tile: () => VoiceTileData, element: JSX.Element) => {
 		return untrack(() =>
 			props.tileMenu
@@ -768,8 +781,8 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 				slot={slot()}
 				focused={slot() === "focused"}
 				compact={slot() === "strip"}
-				onSelect={toggle(tile)}
-				onMenu={menuFor(tile)}
+				onSelect={openScreen(tile) ?? toggle(tile)}
+				onMenu={openScreen(tile) ?? menuFor(tile)}
 				class={slot() === "strip" ? "shrink-0" : undefined}
 				style={tileStyle(slot(), key(), index())}
 			/>,

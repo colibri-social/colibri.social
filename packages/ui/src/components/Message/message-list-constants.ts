@@ -28,3 +28,5 @@ export const SCROLL_QUIET_MS = 150;
 export const SCROLL_START_MS = 300;
 export const ANNOUNCE_INTERVAL_MS = 3000;
 export const KEYBOARD_OFFSET_EVENT = "colibri-keyboard-offset";
+export const BOTTOM_LOCK_QUIET_MS = 150;
+export const BOTTOM_LOCK_MAX_MS = 1000;

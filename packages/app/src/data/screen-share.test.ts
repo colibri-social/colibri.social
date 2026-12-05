@@ -213,6 +213,7 @@ describe("displayMediaRequest", () => {
 		});
 
 		expect(request.systemAudio).toBe("include");
+		expect(request.restrictOwnAudio).toBe(true);
 	});
 
 	it("excludes system audio when not sharing sound", () => {
@@ -224,6 +225,7 @@ describe("displayMediaRequest", () => {
 
 		expect(request.audio).toBe(false);
 		expect(request.systemAudio).toBe("exclude");
+		expect(request.restrictOwnAudio).toBe(false);
 	});
 
 	it("asks for 60 per second whatever frame rate was stored", () => {

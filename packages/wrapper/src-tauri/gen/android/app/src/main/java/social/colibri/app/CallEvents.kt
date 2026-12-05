@@ -20,4 +20,14 @@ object CallEvents {
     }
     return true
   }
+
+  fun routesChanged() {
+    val view = webView?.get() ?: return
+    view.post {
+      view.evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('colibri-call-route'));",
+        null
+      )
+    }
+  }
 }

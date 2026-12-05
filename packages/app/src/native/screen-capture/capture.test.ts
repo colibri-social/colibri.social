@@ -14,9 +14,17 @@ type ParsedMessage =
 			kind: "video";
 			type: "key" | "delta";
 			timestamp: number;
+			captured: number | null;
+			sent: number | null;
 			data: Uint8Array;
 	  }
-	| { kind: "audio"; frames: number; planes: Float32Array[] };
+	| {
+			kind: "audio";
+			frames: number;
+			planes: Float32Array[];
+			captured: number | null;
+			sent: number | null;
+	  };
 
 const loadParser = (): ((buffer: ArrayBuffer) => ParsedMessage) => {
 	return new Function(`${WIRE_PARSER_SOURCE}\nreturn parseMessage;`)();
@@ -67,7 +75,100 @@ const audioFrame = (planes: number[][]): ArrayBuffer => {
 	return buffer;
 };
 
+const timedVideoFrame = (
+	timestamp: bigint,
+	captured: bigint,
+	sent: bigint,
+	payload: number[],
+): ArrayBuffer => {
+	const buffer = new ArrayBuffer(26 + payload.length);
+	const view = new DataView(buffer);
+
+	view.setUint8(0, 2);
+	view.setUint8(1, 1);
+	view.setBigInt64(2, timestamp, false);
+	view.setBigInt64(10, captured, false);
+	view.setBigInt64(18, sent, false);
+	new Uint8Array(buffer, 26).set(payload);
+
+	return buffer;
+};
+
+const timedAudioFrame = (
+	planes: number[][],
+	captured: bigint,
+	sent: bigint,
+): ArrayBuffer => {
+	const frames = planes[0].length;
+	const buffer = new ArrayBuffer(22 + planes.length * frames * 4);
+	const view = new DataView(buffer);
+
+	view.setUint8(0, 3);
+	view.setUint8(1, planes.length);
+	view.setUint32(2, frames, false);
+	view.setBigInt64(6, captured, false);
+	view.setBigInt64(14, sent, false);
+
+	const samples = new Float32Array(planes.flat());
+
+	new Uint8Array(buffer, 22).set(new Uint8Array(samples.buffer));
+
+	return buffer;
+};
+
 describe("the worker wire parser", () => {
+	it("reads the capture stamps of a timed frame", () => {
+		const parsed = loadParser()(
+			timedVideoFrame(1_000n, 5_000n, 7_500n, [4, 2]),
+		);
+
+		expect(parsed).toMatchObject({
+			kind: "video",
+			type: "key",
+			timestamp: 1_000,
+			captured: 5_000,
+			sent: 7_500,
+		});
+
+		expect(parsed.kind === "video" && Array.from(parsed.data)).toEqual([4, 2]);
+	});
+
+	it("reads the capture stamps of timed audio", () => {
+		const parsed = loadParser()(
+			timedAudioFrame(
+				[
+					[0.5, -0.5],
+					[1, -1],
+				],
+				-20n,
+				300n,
+			),
+		);
+
+		expect(parsed).toMatchObject({
+			kind: "audio",
+			frames: 2,
+			captured: -20,
+			sent: 300,
+		});
+
+		if (parsed.kind !== "audio") return;
+
+		expect(Array.from(parsed.planes[1] as Float32Array)).toEqual([1, -1]);
+	});
+
+	it("leaves the stamps empty for untimed messages", () => {
+		expect(loadParser()(videoFrame(true, 0n, [1]))).toMatchObject({
+			captured: null,
+			sent: null,
+		});
+
+		expect(loadParser()(audioFrame([[0]]))).toMatchObject({
+			captured: null,
+			sent: null,
+		});
+	});
+
 	it("reads a keyframe with its timestamp and payload", () => {
 		const parsed = loadParser()(videoFrame(true, 1_234_567n, [7, 8, 9]));
 

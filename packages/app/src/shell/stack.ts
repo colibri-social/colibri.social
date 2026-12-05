@@ -12,6 +12,7 @@ import {
 	untrack,
 	useContext,
 } from "solid-js";
+import { registerSystemBack } from "../native/system-back";
 import { foldCrease } from "./display-geometry";
 import { bindPan, type PanDirection } from "./gesture/pan";
 import { projectedTarget } from "./gesture/projection";
@@ -819,7 +820,12 @@ export const createStack = (options: StackOptions) => {
 			stopLoop();
 			cancelAnimationFrame(pushRequest);
 			history.dispose();
+			unregisterBack?.();
 		});
+
+		const unregisterBack = options.history
+			? undefined
+			: registerSystemBack(history.back);
 
 		history.seed(committed());
 		render();
