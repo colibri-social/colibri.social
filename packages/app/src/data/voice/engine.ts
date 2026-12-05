@@ -19,17 +19,14 @@ import {
 	joinFrame,
 	movedAfter,
 	movedChannelView,
-	moveNowFrame,
 	produceFrame,
 	resumeConsumerFrame,
-	rttReportFrame,
 	type ServerVoiceFrame,
 	setConsumerPreferenceFrame,
 	setSelfStateFrame,
 	setSpeakingFrame,
 	type TransportOptionsFrame,
 	VOICE_SIGNAL_LXM,
-	VOICE_SIGNAL_PATH,
 	type VoiceMediaSource,
 	type VoicePermission,
 	voiceFramePermissions,
@@ -51,7 +48,6 @@ import {
 	openMicrophone,
 } from "../media-devices";
 import type { ServiceAuthAgent } from "../remote/live/connection";
-import { socketOrigin } from "../remote/nodes";
 import {
 	type ScreenShareQuality,
 	screenCodecOptions,
@@ -94,6 +90,14 @@ import {
 	type NoiseSuppressorOptions,
 } from "./noise-suppressor";
 import { createProducerRegistry } from "./producer-registry";
+import {
+	answerMigrationProposal,
+	createVoiceRecovery,
+	hostKey,
+	probeRoundTrip,
+	type VoiceServer,
+	voiceSocketUrl,
+} from "./recovery";
 import {
 	ENCODER_STALL_POLLS,
 	framerateCapOf,
@@ -152,7 +156,6 @@ import {
 
 const log = createLogger("voice");
 
-const MAX_RECONNECT_ATTEMPTS = 6;
 const STATS_INTERVAL_MS = 3_000;
 const STATS_FAST_MS = 400;
 const HEARTBEAT_INTERVAL_MS = 20_000;
@@ -179,8 +182,6 @@ const NODE_FAILURE_CODES: ReadonlySet<string> = new Set([
 	"UpstreamFailure",
 ]);
 
-type NodeFailureCause = "socket" | "timeout" | "server" | "ice";
-
 export type VoiceSocket = {
 	readonly readyState: number;
 	send(data: string): void;
@@ -203,13 +204,6 @@ export type AudioOutput = SinkableMediaElement & {
 type VoiceMedia = {
 	getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
 	onDeviceChange?(listener: () => void): () => void;
-};
-
-type VoiceServer = {
-	appViewHost: string;
-	serviceRef: string;
-	pickHost?: (avoid: ReadonlySet<string>) => string | null;
-	describeNode?: (host: string) => { id: string; region: string } | undefined;
 };
 
 export type VoiceEngineOptions = VoiceServer & {
@@ -303,19 +297,6 @@ type FrameOf<T extends string> = Extract<
 	{ $type: `${typeof DEFS}${T}` }
 >;
 
-export const voiceSocketUrl = (host: string): string => {
-	const url = new URL(/^[a-z]+:\/\//i.test(host) ? host : `https://${host}`);
-
-	url.protocol =
-		url.protocol === "http:" || url.protocol === "ws:" ? "ws:" : "wss:";
-
-	url.pathname = VOICE_SIGNAL_PATH;
-	url.search = "";
-	url.hash = "";
-
-	return url.toString();
-};
-
 export const endReasonOf = (reason: string | undefined): VoiceEndReason => {
 	if (
 		reason === "moderator" ||
@@ -327,10 +308,6 @@ export const endReasonOf = (reason: string | undefined): VoiceEndReason => {
 	}
 
 	return "closed";
-};
-
-export const reconnectDelay = (attempt: number) => {
-	return Math.min(1_000 * 2 ** (attempt - 1), 10_000);
 };
 
 const syncGroupFor = (owner: {
@@ -404,34 +381,7 @@ const readRtt = async (
 	}
 };
 
-const PROBE_TIMEOUT_MS = 3_000;
-
 const MAX_ELSEWHERE_HOPS = 2;
-
-const probeRoundTrip = async (url: string): Promise<number | null> => {
-	let best: number | null = null;
-
-	for (let round = 0; round < 2; round += 1) {
-		const started = performance.now();
-
-		try {
-			const response = await fetch(url, {
-				cache: "no-store",
-				signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-			});
-
-			if (!response.ok) return null;
-
-			const elapsed = Math.round(performance.now() - started);
-
-			best = best === null ? elapsed : Math.min(best, elapsed);
-		} catch {
-			return null;
-		}
-	}
-
-	return best;
-};
 
 const toTransportOptions = (
 	frame: TransportOptionsFrame,
@@ -536,11 +486,8 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 		let session: VoiceSession | null = null;
 		let ws: VoiceSocket | null = null;
-		let hostOverride: string | null = null;
 		let wsHost: string | null = null;
 		let server: VoiceServer = options;
-		let shunnedHost: string | null = null;
-		const failedHosts = new Set<string>();
 		let elsewhereHops = 0;
 		let joinedHops = 0;
 		let switching = false;
@@ -549,49 +496,6 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 		const relayOnly = () => {
 			return options.forceRelay?.() ?? false;
-		};
-
-		const hostKey = (host: string) => {
-			return socketOrigin(voiceSocketUrl(host));
-		};
-
-		const pickFrom = (avoid: ReadonlySet<string>) => {
-			return server.pickHost?.(avoid) ?? null;
-		};
-
-		const resolveHost = (): string | null => {
-			if (hostOverride && !failedHosts.has(hostKey(hostOverride))) {
-				return hostOverride;
-			}
-
-			hostOverride = null;
-
-			const avoid = new Set(failedHosts);
-
-			if (shunnedHost) avoid.add(shunnedHost);
-
-			const picked = pickFrom(avoid) ?? pickFrom(failedHosts);
-
-			if (picked) return picked;
-			if (pickFrom(new Set())) return null;
-
-			return failedHosts.has(hostKey(server.appViewHost))
-				? null
-				: server.appViewHost;
-		};
-
-		const shun = (host: string | null) => {
-			if (!host) return;
-
-			shunnedHost = hostKey(host);
-
-			if (hostOverride && hostKey(hostOverride) === shunnedHost) {
-				hostOverride = null;
-			}
-		};
-
-		const isOffline = () => {
-			return typeof navigator !== "undefined" && navigator.onLine === false;
 		};
 
 		const emitMove = (move: VoiceMove | null) => {
@@ -628,8 +532,6 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		let mediaEpoch = 0;
 		let sessionId = 0;
 		let intentionalClose = false;
-		let reconnectAttempts = 0;
-		let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 		let statsTimer: ReturnType<typeof setTimeout> | null = null;
 		let statsGen = 0;
 		let videoStatsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -714,14 +616,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 							if (!session || intentionalClose) return;
 
 							if (!ready) {
-								failNode(wsHost, "timeout");
+								recovery.failNode(wsHost, "timeout");
 
 								return;
 							}
 
-							shun(wsHost);
+							recovery.shun(wsHost);
 							teardownMedia();
-							scheduleReconnect();
+							recovery.scheduleReconnect();
 						}, REPLY_TIMEOUT_MS);
 
 						const waiter: Waiter = {
@@ -1456,9 +1358,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		};
 
 		const teardown = () => {
-			if (reconnectTimer) clearTimeout(reconnectTimer);
-
-			reconnectTimer = null;
+			recovery.cancelReconnect();
 			cameraIntent += 1;
 			setCameraOn(false);
 			screenVp8Only = false;
@@ -1470,7 +1370,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		const finish = (reason: VoiceEndReason) => {
 			intentionalClose = true;
 			session = null;
-			hostOverride = null;
+			recovery.clearOverride();
 			emitMove(null);
 			teardown();
 			setModeration({});
@@ -1791,15 +1691,15 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				label === "sendTransport" ? sendConnected : recvConnected;
 
 			if (!wasConnected) {
-				failNode(wsHost, "ice");
+				recovery.failNode(wsHost, "ice");
 
 				return;
 			}
 
 			log.warn(`${label} lost its media connection`);
-			shun(wsHost);
+			recovery.shun(wsHost);
 			teardownMedia();
-			scheduleReconnect();
+			recovery.scheduleReconnect();
 		};
 
 		const wireTransport = (
@@ -1931,7 +1831,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 
 			ready = true;
-			reconnectAttempts = 0;
+			recovery.recovered();
 			patchConnection({ state: "connected" });
 			sendSelfState();
 			send(setSpeakingFrame(localSpeaking));
@@ -1946,69 +1846,24 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			else if (camera()) loseCamera();
 		};
 
-		const failNode = (
-			host: string | null,
-			cause: NodeFailureCause,
-			code?: string,
-		) => {
-			if (!session) return;
-
-			if (!host || isOffline()) {
-				log.info("voice setup failed while offline", { cause, code });
-				teardownMedia();
-				scheduleReconnect();
-
-				return;
-			}
-
-			const key = hostKey(host);
-
-			failedHosts.add(key);
-			shun(host);
-
-			log.warn("a voice node failed, trying another one", {
-				cause,
-				code,
-				node: key,
-			});
-
-			teardownMedia();
-			abandonSignaling();
-
-			if (reconnectTimer) clearTimeout(reconnectTimer);
-
-			reconnectTimer = null;
-
-			if (!resolveHost()) {
-				log.warn("no voice node is left to try", { cause, code });
-				finish("nodesDown");
-
-				return;
-			}
-
-			if (connection().state === "connected") {
-				patchConnection({
-					state: "reconnecting",
-					quality: "lost",
-					latency: null,
-				});
-			}
-
-			void openSignaling();
-		};
-
 		const failSetup = (error: unknown, host: string) => {
 			if (!session) return;
 
 			const code = classifyThrown(error).code;
 
 			if (NODE_FAILURE_CODES.has(code)) {
-				failNode(host, "server", code);
+				recovery.failNode(host, "server", code);
 
 				return;
 			}
 
-			if (connection().state === "reconnecting") return;
+			if (connection().state === "reconnecting") {
+				log.warn("voice setup failed while reconnecting", { code });
+				teardownMedia();
+				recovery.scheduleReconnect();
+
+				return;
+			}
 
 			log.error("voice setup failed", { code });
 
@@ -2149,6 +2004,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					return;
 				}
 				case `${DEFS}disconnected`:
+					if (frame.reason === "nodeClosed" || frame.reason === "migrated") {
+						leaveNode(
+							frame.reason === "nodeClosed" ? "nodeClosed" : "migrated",
+						);
+
+						return;
+					}
+
 					log.info("the server ended the call", { reason: frame.reason });
 					finish(endReasonOf(frame.reason));
 
@@ -2157,10 +2020,18 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					pendingReplies.shift()?.resolve(frame);
 
 					return;
-				case `${DEFS}migrationProposal`:
-					void answerProposal(frame);
+				case `${DEFS}migrationProposal`: {
+					const socket = ws;
+
+					void answerMigrationProposal(frame, {
+						probe,
+						stillCurrent: () => ws === socket && !!session,
+						send,
+						emitMove,
+					});
 
 					return;
+				}
 				case `${DEFS}migrateTo`:
 					emitMove(null);
 
@@ -2197,20 +2068,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 		};
 
-		const scheduleReconnect = () => {
-			if (reconnectTimer || !session) return;
-
-			abandonSignaling();
-
-			if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-				log.warn("gave up reconnecting to voice");
-				finish("lost");
-
-				return;
-			}
-
-			reconnectAttempts += 1;
-
+		const enterReconnecting = () => {
 			patchConnection({
 				state: "reconnecting",
 				quality: "lost",
@@ -2221,43 +2079,28 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			serverSpeakers = [];
 			localSpeaking = false;
 			setSpeakers(new Set<string>());
-
-			reconnectTimer = setTimeout(() => {
-				reconnectTimer = null;
-				void openSignaling();
-			}, reconnectDelay(reconnectAttempts));
 		};
 
-		const answerProposal = async (
-			frame: FrameOf<"migrationProposal">,
-		): Promise<void> => {
-			const socket = ws;
-			const deadline = Date.parse(frame.deadline);
+		const leaveNode = (reason: "nodeClosed" | "migrated") => {
+			log.info("the voice node let go of this connection", { reason });
 
-			const results = await Promise.all(
-				frame.candidates.map(async (candidate) => {
-					const rttMs = await probe(candidate.probeUrl).catch(() => null);
+			if (reason === "nodeClosed") recovery.markFailed(wsHost);
+			else recovery.shun(wsHost);
 
-					return rttMs === null
-						? { nodeId: candidate.nodeId }
-						: {
-								nodeId: candidate.nodeId,
-								rttMs: Math.max(0, Math.round(rttMs)),
-							};
-				}),
-			);
-
-			if (ws !== socket || !session) return;
-
-			send(rttReportFrame(results));
-
-			emitMove({
-				deadline: Number.isFinite(deadline) ? deadline : Date.now() + 60_000,
-				moveNow: () => {
-					if (ws === socket) send(moveNowFrame());
-				},
-			});
+			teardownMedia();
+			recovery.scheduleReconnect();
 		};
+
+		const recovery = createVoiceRecovery({
+			server: () => server,
+			hasSession: () => !!session,
+			connected: () => connection().state === "connected",
+			teardownMedia: () => teardownMedia(),
+			abandonSignaling: () => abandonSignaling(),
+			enterReconnecting,
+			retry: () => void openSignaling(),
+			giveUp: (reason) => finish(reason),
+		});
 
 		const openSignaling = async (
 			move: { host: string; keepCurrent: boolean } | null = null,
@@ -2270,9 +2113,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				if (switching) return;
 
 				switching = move.keepCurrent;
-				hostOverride = move.host;
+				recovery.overrideWith(move.host);
+			} else if (switching) {
+				log.debug("skipped a reconnect while the call moves");
 
-				if (shunnedHost === hostKey(move.host)) shunnedHost = null;
+				return;
 			}
 
 			const id = sessionId;
@@ -2295,7 +2140,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					code: classifyThrown(error).code,
 				});
 
-				scheduleReconnect();
+				recovery.scheduleReconnect();
 
 				return;
 			}
@@ -2307,12 +2152,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 
 			const keepCurrent = move?.keepCurrent === true && ws !== null;
-			const host = keepCurrent && move ? move.host : resolveHost();
+			const host = keepCurrent && move ? move.host : recovery.resolveHost();
 
 			if (!host) {
 				switching = false;
-				log.warn("no voice node is left to try");
-				finish("nodesDown");
+				recovery.noHostLeft();
 
 				return;
 			}
@@ -2345,6 +2189,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					emitScreenShare(false);
 				}
 
+				recovery.cancelReconnect();
 				abandonSignaling();
 				teardownMedia();
 				patchConnection({ state: "connecting" });
@@ -2373,6 +2218,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					.then((frame) => {
 						if (frame.$type === `${DEFS}callElsewhere`) {
 							const elsewhere = frame as FrameOf<"callElsewhere">;
+
+							if (recovery.hasFailed(elsewhere.signalingUrl)) {
+								log.info("the call still points at a failed node", {
+									node: elsewhere.nodeId,
+								});
+
+								teardownMedia();
+								recovery.scheduleReconnect();
+
+								return;
+							}
 
 							if (elsewhereHops >= MAX_ELSEWHERE_HOPS) {
 								log.warn("the call kept pointing at other nodes");
@@ -2434,11 +2290,13 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					if (keepCurrent && switching) {
 						switching = false;
 
-						if (!opened) failedHosts.add(hostKey(host));
+						if (!opened) recovery.markFailed(host);
 
 						log.warn("couldn't reach the node the call moves to", {
 							code: event.code,
 						});
+
+						if (!ws) recovery.scheduleReconnect();
 					}
 
 					return;
@@ -2447,15 +2305,15 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				if (intentionalClose) return;
 
 				if (!opened) {
-					failNode(host, "socket");
+					recovery.failNode(host, "socket");
 
 					return;
 				}
 
 				log.info("voice signaling socket closed", { code: event.code });
-				shun(host);
+				recovery.shun(host);
 				teardownMedia();
-				scheduleReconnect();
+				recovery.scheduleReconnect();
 			};
 		};
 
@@ -2474,13 +2332,10 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			sessionId += 1;
 			session = { ...next };
 			server = options.serverFor?.(next.channel) ?? options;
-			hostOverride = null;
-			failedHosts.clear();
-			shunnedHost = null;
+			recovery.reset();
 			elsewhereHops = 0;
 			joinedHops = 0;
 			switching = false;
-			reconnectAttempts = 0;
 			setModeration({});
 			setPermissions(ALL_VOICE_PERMISSIONS);
 			setConnection({ state: "connecting", quality: "unknown", latency: null });
@@ -2498,7 +2353,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		const stop = () => {
 			intentionalClose = true;
 			session = null;
-			hostOverride = null;
+			recovery.clearOverride();
 			emitMove(null);
 			sessionId += 1;
 			cameraIntent += 1;
@@ -3304,7 +3159,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 							hops: joinedHops,
 						}
 					: null,
-				failedHosts: [...failedHosts],
+				failedHosts: recovery.failedHosts(),
 				transports: transports.filter(
 					(entry): entry is VoiceDebugTransport => !!entry,
 				),
@@ -3431,7 +3286,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 				return () => moveListeners.delete(listener);
 			},
-			host: () => wsHost ?? hostOverride ?? server.appViewHost,
+			host: () => wsHost ?? recovery.override() ?? server.appViewHost,
 			debugSnapshot,
 			onScreenShare: (listener) => {
 				screenShareListeners.add(listener);

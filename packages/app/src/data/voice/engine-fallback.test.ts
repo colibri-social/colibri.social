@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type VoiceEngine, voiceSocketUrl } from "./engine";
+import type { VoiceEngine } from "./engine";
 import {
 	CHANNEL,
 	connect,
@@ -10,6 +10,7 @@ import {
 	reply,
 	setup,
 } from "./engine-fakes";
+import { voiceSocketUrl } from "./recovery";
 
 const NODE_A = "https://a.nodes.test";
 const NODE_B = "https://b.nodes.test";
@@ -54,8 +55,12 @@ const twoNodes = (overrides: Parameters<typeof setup>[0] = {}) => {
 const socketAt = async (
 	harness: ReturnType<typeof setup>,
 	index: number,
+	timeout = 1_000,
 ): Promise<FakeSocket> => {
-	await vi.waitFor(() => expect(harness.sockets.length).toBeGreaterThan(index));
+	await vi.waitFor(
+		() => expect(harness.sockets.length).toBeGreaterThan(index),
+		{ timeout },
+	);
 
 	const socket = harness.sockets[index];
 
@@ -254,6 +259,65 @@ describe("voice node fallback", () => {
 		});
 
 		expect(harness.sockets[1]?.url).toBe(voiceSocketUrl(NODE_A));
+	});
+
+	it("reconnects to another node when the node hosting the call shuts down", async () => {
+		const harness = twoNodes();
+		const { socket } = await connect(harness);
+
+		socket.serve({ $type: `${DEFS}disconnected`, reason: "nodeClosed" });
+
+		expect(harness.engine.connection().state).toBe("reconnecting");
+
+		const next = await socketAt(harness, 1, 3_000);
+
+		expect(next.url).toBe(voiceSocketUrl(NODE_B));
+		await handshake(harness, next);
+		expect(harness.engine.connection().state).toBe("connected");
+		expect(harness.ended).toEqual([]);
+	});
+
+	it("waits when the call still points at the node that shut down", async () => {
+		const harness = twoNodes();
+		const { socket } = await connect(harness);
+
+		socket.serve({ $type: `${DEFS}disconnected`, reason: "nodeClosed" });
+
+		const second = await socketAt(harness, 1, 3_000);
+
+		second.open();
+
+		await reply(second, "join", {
+			$type: `${DEFS}callElsewhere`,
+			nodeId: "fsn-1",
+			signalingUrl: NODE_A,
+			channel: CHANNEL,
+		});
+
+		await vi.waitFor(() => expect(second.closed).toBe(true));
+		expect(harness.sockets).toHaveLength(2);
+		expect(harness.engine.connection().state).toBe("reconnecting");
+
+		const third = await socketAt(harness, 2, 4_000);
+
+		expect(third.url).toBe(voiceSocketUrl(NODE_B));
+		await handshake(harness, third);
+		expect(harness.ended).toEqual([]);
+	});
+
+	it("keeps reconnecting when every node fails after the call connected", async () => {
+		const harness = twoNodes();
+		const { socket } = await connect(harness);
+
+		socket.drop();
+		(await socketAt(harness, 1, 3_000)).drop();
+		(await socketAt(harness, 2, 3_000)).drop();
+
+		expect(harness.ended).toEqual([]);
+		expect(harness.engine.connection().state).toBe("reconnecting");
+
+		await handshake(harness, await socketAt(harness, 3, 4_000));
+		expect(harness.engine.connection().state).toBe("connected");
 	});
 
 	it("describes the node in the debug snapshot", async () => {

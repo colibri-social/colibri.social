@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type VoiceEngine, type VoiceMove, voiceSocketUrl } from "./engine";
+import type { VoiceEngine, VoiceMove } from "./engine";
 import {
 	CHANNEL,
 	connect,
@@ -11,6 +11,7 @@ import {
 	setup,
 	VIEWER,
 } from "./engine-fakes";
+import { voiceSocketUrl } from "./recovery";
 
 let running: VoiceEngine[] = [];
 
@@ -137,6 +138,60 @@ describe("call moves", () => {
 
 		expect(old.closed).toBe(false);
 		expect(harness.engine.connection().state).toBe("connected");
+	});
+
+	it("finishes the move when the old node lets go before the new one answers", async () => {
+		const harness = track(setup());
+		const { socket: old } = await connect(harness);
+
+		old.serve({
+			$type: `${DEFS}migrateTo`,
+			nodeId: "fsn-1",
+			signalingUrl: "https://fsn-1.nodes.test",
+			channel: CHANNEL,
+			now: true,
+		});
+
+		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
+		old.serve({ $type: `${DEFS}disconnected`, reason: "migrated" });
+
+		const next = harness.sockets[1];
+
+		if (!next) throw new Error("no second socket");
+
+		await handshake(harness, next);
+
+		expect(harness.engine.connection().state).toBe("connected");
+		expect(harness.engine.host()).toBe("https://fsn-1.nodes.test");
+		expect(harness.ended).toEqual([]);
+
+		await new Promise((resolve) => setTimeout(resolve, 1_200));
+
+		expect(harness.sockets).toHaveLength(2);
+		expect(next.closed).toBe(false);
+	});
+
+	it("reconnects when the old node lets go and the new one can't be reached", async () => {
+		const harness = track(setup());
+		const { socket: old } = await connect(harness);
+
+		old.serve({
+			$type: `${DEFS}migrateTo`,
+			nodeId: "fsn-1",
+			signalingUrl: "https://fsn-1.nodes.test",
+			channel: CHANNEL,
+			now: true,
+		});
+
+		await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
+		old.serve({ $type: `${DEFS}disconnected`, reason: "nodeClosed" });
+		harness.sockets[1]?.drop();
+
+		await vi.waitFor(() => expect(harness.sockets).toHaveLength(3), {
+			timeout: 5_000,
+		});
+
+		expect(harness.ended).toEqual([]);
 	});
 
 	it("follows a call that runs on another node", async () => {
