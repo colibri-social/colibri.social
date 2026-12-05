@@ -1,5 +1,11 @@
 # @colibri-social/assets
 
+## 0.0.3
+
+### Patch Changes
+
+- 2f65412: Voice from microphones that don't run at 48 kHz no longer cuts out or sounds sped up, and noise suppression keeps working on them.
+
 ## 0.0.2
 
 ### Patch Changes

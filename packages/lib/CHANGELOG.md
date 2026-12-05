@@ -1,5 +1,16 @@
 # @colibri-social/lib
 
+## 0.3.0
+
+### Minor Changes
+
+- 310110d: Mention someone by typing or pasting `@` followed by their DID, such as `@did:plc:...`, and the composer turns it into a mention that shows their name or handle. Type `\` before `@`, `#` or `:` and pick from the list to insert the raw ID instead: a member's DID, a role's ID, a bridged user's ID, a channel's address, or an emoji shortcode that stays as text. Pasted or typed links to channels, threads, messages and emoji packs now show as chips in the composer, and badge tooltips open on the first hover.
+
+### Patch Changes
+
+- 0fdd308: Opening a Space loads every channel's threads with one request. Confirm dialogs opened from inside another dialog keep keyboard focus. Swiping a drawer closed on Android no longer throws an error. The live connection asks you to grant missing access when your sign-in lacks it, and it waits out a stalled browser storage. On Mac, a file picker that can't open no longer closes Colibri. On Linux, Colibri prints why it can't start, and it no longer crashes, when its files are missing.
+- e71046e: `¯\_(ツ)_/¯` now shows as typed, with its backslash, and no longer turns the text around it italic
+
 ## 0.2.4
 
 ### Patch Changes

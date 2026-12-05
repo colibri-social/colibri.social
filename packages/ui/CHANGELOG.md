@@ -1,5 +1,83 @@
 # @colibri-social/ui
 
+## 0.3.0
+
+### Minor Changes
+
+- 310110d: Mention someone by typing or pasting `@` followed by their DID, such as `@did:plc:...`, and the composer turns it into a mention that shows their name or handle. Type `\` before `@`, `#` or `:` and pick from the list to insert the raw ID instead: a member's DID, a role's ID, a bridged user's ID, a channel's address, or an emoji shortcode that stays as text. Pasted or typed links to channels, threads, messages and emoji packs now show as chips in the composer, and badge tooltips open on the first hover.
+
+### Patch Changes
+
+- 592f6e4: Show the reacted emoji large in the tooltip of a reaction, and open the full list of reactors from the "others" link in it.
+- 34e569b: The app runs smoother on phones. It uses the screen's full refresh rate (up to 120 Hz) while you scroll and swipe. It stops redrawing the screen while nothing changes, and messages and member lists scroll with less stutter and no longer pop in during fast scrolling. When you open the app, your Spaces and messages show right away while your sign-in reconnects in the background.
+
+  <!-- whatsnew
+  title: Gotta go fast
+  icon: speedometer-max
+  body: Scrolling is smoother, high refresh rate screens get up to 120 Hz, and your Spaces show up right away when you open the app!
+  platforms: all
+  kind: feature
+  -->
+
+- b94bf94: On mobile, the emoji and GIF panel now has a grab handle. Drag it up, tap it, or scroll the grid to expand the panel to full height, and drag down to shrink or close it. The tab bar no longer disappears in Firefox on Android when the browser toolbar shows, or after the keyboard closes over a dialog in the apps.
+- 7b6b85f: Haptics work again on Samsung phones and other Android devices that reported touch feedback as off when it was on. The Haptics switch in Appearance settings is always available, and your device's own vibration settings still decide whether Colibri vibrates.
+- bc80c98: Tapping a screen share on mobile opens it fullscreen with pinch to zoom, and the call screen stays open behind it. Calls on Android and iOS get an audio output button to switch between the speaker, the phone earpiece and connected headsets. Screen shares from Chrome and Edge no longer pick up the call's own audio, and the Windows app reports when it can't keep Colibri's audio out of a screen share. Joining a call on Android only asks for the microphone, no longer for notifications
+- a8ebfa2: Thread cards mark their preview as the latest reply, with a reply icon and "last reply 5m ago" in place of the bare age, once a thread has more than one message.
+- cda2456: Emoji in messages and the emoji picker show their shortest name again, such as `:bird:` for 🐦.
+- 5d916d6: On mobile, the color picker sheet stays in place while you drag across the color area or the hue slider. Drag the handle or the title to dismiss it.
+- 52651ce: The bar above the composer shows "Editing message" without the text of the message you are editing
+- 104cf56: A video you just sent shows a loading placeholder until it's ready to play, instead of "Couldn't load this video", and keeps its aspect ratio on iOS
+- 4c8904e: Rewords the "own account" option in Create Space so it asks for a separate account made for the Space, not the one you chat with.
+- 93bfc0e: Fixes emoji search on macOS autocorrecting your query and needing several clicks before a pick goes through. Search fields no longer autocorrect, autocapitalize, spellcheck or suggest text.
+- 0fdd308: Opening a Space loads every channel's threads with one request. Confirm dialogs opened from inside another dialog keep keyboard focus. Swiping a drawer closed on Android no longer throws an error. The live connection asks you to grant missing access when your sign-in lacks it, and it waits out a stalled browser storage. On Mac, a file picker that can't open no longer closes Colibri. On Linux, Colibri prints why it can't start, and it no longer crashes, when its files are missing.
+- 097409c: Dialogs move above the on-screen keyboard on phones and tablets, so the alt text field stays visible while you type.
+- ec23c1f: The member list keeps a member highlighted while their profile popover is open
+- 4be352c: Fixes the app ignoring every tap and scroll outside the tab bar after a bottom sheet and a dialog were open at the same time.
+- 713d7f2: Videos in a format the Linux app can't play, such as videos in Bluesky posts, offer to open in your video player or download, spinners are shown when trying to re-fetch an image
+- c79cfc3: Followed emoji packs show their Copy Pack Link and Remove buttons on a separate row, so the pack name and owner have room on narrow screens.
+- 63f9ec2: The message toolbar hides once its message scrolls out of the list, so it no longer floats over the channel header or the composer while you scroll.
+- b6840b5: A message's action toolbar shown by keyboard focus hides once you move the mouse, so it no longer stays on screen next to the toolbar of the message you hover
+- 2de44bc: Scrolling through messages is smoother on phones.
+- c0879da: Animated WebP images now follow the GIF autoplay and replay settings.
+- d63b2a9: The create Space screen now says Spaces hosted by Colibri are hosted in the EU.
+- 7d446c9: Tapping the jump to bottom button now lands on the newest message on Android, even when a fling is still running or images further down finish loading after the jump.
+- cda2456: Videos you start before they finish loading now play once they're ready. You no longer have to press the pause button to get them going.
+- 1d8f142: When you upload a custom emoji, a preview shows it on a dark and a light background, inline in a message and in a reaction, so you can check it before you name it.
+- 5068c20: Adds "Download video" when you long-press a video in chat or in the media viewer, makes fullscreen video work on Android, lets the play button start short videos, and stops the seek bar from triggering swipe to reply
+- eb21cb9: Only use typing indicators when the composer is focused and the user is actively typing
+- 8e7a928: The eye in speech bubble emoji renders as one Twemoji instead of two separate emoji, and the emoji suggestions in the composer no longer shift sideways while you move through them. Emoji without a Twemoji design are hidden from the picker and suggestions.
+- 538bc80: Blank lines between a quote and the text around it now show up in messages.
+- 1731d37: Threads have a "Leave thread" option in their menu in place of the "Follow thread" toggle, so you can also leave a thread that was started from your message
+- eb3161a: On phones and tablets, the save star on GIFs sits in the top-right corner of the image again.
+- cc97c9f: Bridge channel links are grouped under their categories, so channels with the same name in different categories can be told apart
+- 39dd4b2: Videos that reload while playing now keep playing from where they were. Before, they stopped on the first frame while the button still showed pause.
+- 31c7dec: Reaction tooltips show the shortest name for an emoji, such as `:gasp:` for 🫢, and those shorter names also work as shortcodes in the composer and the emoji picker.
+- 5e15d94: Bridge settings show a history import that waits for another import in the same Space as queued.
+- dd581f7: Shows a minimize icon on the video fullscreen button while the video is in fullscreen.
+- c654af1: Opening a message from a notification lands on that message, and colibri.social links tapped in other apps open in the app on Android and iOS.
+- dc24b1e: Bluemoji reactions with uppercase letters in their name show their image instead of the name spilling out of the reaction and the Reactions list
+- d415cb1: Downloading a file now shows a toast with its progress, which turns into the saved message once the file is done.
+- 608646f: The chat no longer shifts sideways when its scrollbar appears.
+- 0c42ed1: Right-click a desktop message to use one of your top four reactions, or choose Add Reaction to open the emoji picker where you clicked.
+- b3170db: Starting a reply at the bottom of a channel pushes the messages up, and cancelling it no longer jumps them up before they slide back. A reply you started stays in place when you switch channels and after a restart, like your draft text.
+- 8ce8f09: Photos and videos are compressed and stripped of location and other metadata as soon as you attach them. Videos are converted to VP9 so they play in the Linux app, and large phone videos now fit under the upload limit. Small video tiles in a gallery show only the clock and the fullscreen button, so the controls no longer overlap, and clicking or tapping anywhere on one pauses or plays it.
+
+  <!-- whatsnew
+  title: Making more space
+  icon: gallery-send
+  body: Colibri now optimizes pictures and videos for faster uploads and better privacy!
+  platforms: all
+  kind: feature
+  -->
+
+- 5a51e7d: The emoji category bar now scrolls sideways with a mouse wheel, and it keeps the category you're browsing in view.
+- 7a9d0e1: Fixes text next to an emoji sometimes changing on WebKit-based apps
+- acc4abe: You can change your name color while your profile syncs with Bluesky.
+- Updated dependencies [0fdd308]
+- Updated dependencies [e71046e]
+- Updated dependencies [310110d]
+  - @colibri-social/lib@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
