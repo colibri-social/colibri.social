@@ -119,6 +119,7 @@
 
 @utility side-column-clear {
 	:root[data-side-column] & {
+		--side-column-clearance: var(--safe-area-right, 0px);
 		padding-right: var(--safe-area-right, 0px);
 	}
 

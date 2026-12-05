@@ -270,7 +270,7 @@ export const Composer = (props: ComposerProps) => {
 			data-platform={platform()}
 			style={chatLayoutVars(platform())}
 			class={cx(
-				"relative flex w-full flex-col",
+				"relative flex w-full flex-col in-data-side-column:w-[calc(100%+var(--side-column-clearance,0px))]",
 				"px-(--composer-padding)",
 				platform() === "desktop" ? "pb-4" : "pb-px",
 				props.safeBottom &&

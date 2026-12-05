@@ -222,6 +222,50 @@ it("keeps pane content out of the side column", async () => {
 	}
 });
 
+it("runs the composer under the side column to the screen edge", async () => {
+	document.documentElement.style.setProperty("--safe-area-right", "84px");
+
+	const { store, channel } = mount(402, 874);
+
+	sendGeometry(sideColumnGeometry());
+
+	await until(() => document.documentElement.hasAttribute("data-side-column"));
+	await until(() => !!store.communities.value());
+	await openChannel(channel.name);
+	await until(() => pane(1)?.style.transform === "");
+
+	const composer = pane(1)?.querySelector<HTMLElement>("[data-composer]");
+	const box = composer?.querySelector<HTMLElement>("[data-composer-box]");
+
+	await until(() => !!box);
+
+	const right = box?.getBoundingClientRect().right ?? 0;
+	const left = box?.getBoundingClientRect().left ?? 0;
+
+	expect(Math.round(composer?.getBoundingClientRect().right ?? 0)).toBe(402);
+
+	const send = composer?.querySelector<HTMLElement>(
+		"button[aria-label='Send message']",
+	);
+
+	await until(() => !!send);
+
+	const column = getComputedStyle(document.documentElement).getPropertyValue(
+		"--side-column-center",
+	);
+
+	const rect = send?.getBoundingClientRect();
+	const center = rect ? rect.left + rect.width / 2 : 0;
+
+	expect(Math.round(center)).toBe(402 - Number.parseFloat(column));
+	expect(left).toBeGreaterThan(0);
+
+	const top = box?.getBoundingClientRect().top ?? 0;
+	const hit = document.elementFromPoint(right - 4, top + 4);
+
+	expect(box?.contains(hit)).toBe(true);
+});
+
 it("carries the member list surface under the side column", async () => {
 	await page.viewport(402, 874);
 	document.documentElement.style.setProperty("--safe-area-right", "84px");

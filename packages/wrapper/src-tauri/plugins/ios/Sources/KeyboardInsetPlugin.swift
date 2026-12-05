@@ -43,6 +43,7 @@ class KeyboardInsetPlugin: Plugin {
     probeView.backgroundColor = .clear
     webview.superview?.addSubview(probeView)
     attachKeyboardTracker()
+    hideAccessoryBar(in: webview)
 
     webview.configuration.userContentController.addUserScript(
       WKUserScript(
@@ -64,6 +65,37 @@ class KeyboardInsetPlugin: Plugin {
       name: UIResponder.keyboardDidChangeFrameNotification,
       object: nil
     )
+  }
+
+  private func hideAccessoryBar(in webview: WKWebView) {
+    guard
+      let content = webview.scrollView.subviews.first(where: {
+        NSStringFromClass(type(of: $0)).hasPrefix("WKContent")
+      })
+    else { return }
+
+    let base: AnyClass = type(of: content)
+    let name = "\(NSStringFromClass(base))_ColibriNoAccessory"
+
+    if let existing = NSClassFromString(name) {
+      object_setClass(content, existing)
+
+      return
+    }
+
+    let selector = #selector(getter: UIResponder.inputAccessoryView)
+    let block: @convention(block) (AnyObject) -> UIView? = { _ in nil }
+
+    guard let method = class_getInstanceMethod(UIView.self, selector),
+      let subclass = objc_allocateClassPair(base, name, 0)
+    else { return }
+
+    class_addMethod(
+      subclass, selector, imp_implementationWithBlock(block),
+      method_getTypeEncoding(method))
+
+    objc_registerClassPair(subclass)
+    object_setClass(content, subclass)
   }
 
   deinit {
