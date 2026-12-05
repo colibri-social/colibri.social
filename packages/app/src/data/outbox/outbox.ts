@@ -174,6 +174,7 @@ export const createOutbox = (options: OutboxOptions) => {
 	let lastSeq = 0;
 	let inFlight: number | undefined;
 	const abandoned = new Set<number>();
+	const reuploaded = new Set<number>();
 	let running = false;
 	let again = false;
 	let disposed = false;
@@ -205,6 +206,7 @@ export const createOutbox = (options: OutboxOptions) => {
 	};
 
 	const remove = (seq: number) => {
+		reuploaded.delete(seq);
 		setEntries((list) => list.filter((item) => item.seq !== seq));
 		void queue.remove(seq).catch(() => undefined);
 		changed();
@@ -550,6 +552,19 @@ export const createOutbox = (options: OutboxOptions) => {
 			}
 
 			if (held() || !online() || isOffline()) return "wait";
+
+			if (
+				error.code === "BlobNotFound" &&
+				current.op.t === "send" &&
+				!reuploaded.has(current.seq)
+			) {
+				const files = withoutUploads(current.op.files);
+
+				reuploaded.add(current.seq);
+				replace({ ...current, op: { ...current.op, files } });
+
+				return "done";
+			}
 
 			const attempts = current.attempts + 1;
 

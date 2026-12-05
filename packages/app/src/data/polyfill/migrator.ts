@@ -109,6 +109,10 @@ const isMissingRepo = (error: unknown) => {
 	);
 };
 
+const spaceKind = (space: string) => {
+	return space.split("/")[2] ?? "unknown";
+};
+
 const defaultWait = (ms: number) => {
 	return new Promise<void>((resolve) => setTimeout(resolve, ms));
 };
@@ -253,11 +257,25 @@ export const createMigrator = (deps: MigratorDeps) => {
 				{ body: { space } },
 			);
 
-			return output.mode !== "polyfill" && !output.missing?.length;
-		} catch (error) {
-			if (unknownCodeOf(error) === "VerificationFailed") return false;
+			const matched = output.mode !== "polyfill" && !output.missing?.length;
 
-			throw error;
+			if (!matched) {
+				log.warn("the provider's copy of a space differs", {
+					space: spaceKind(space),
+					missing: output.missing?.length ?? 0,
+				});
+			}
+
+			return matched;
+		} catch (error) {
+			if (unknownCodeOf(error) !== "VerificationFailed") throw error;
+
+			log.warn("the provider's copy of a space could not be checked", {
+				space: spaceKind(space),
+				reason: (error as ColibriError).serverMessage,
+			});
+
+			return false;
 		}
 	};
 
