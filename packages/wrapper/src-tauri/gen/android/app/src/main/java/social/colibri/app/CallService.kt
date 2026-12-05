@@ -1,11 +1,13 @@
 package social.colibri.app
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
@@ -27,10 +29,18 @@ class CallService : Service() {
   private var audioActive = false
   private var keepAlive: AudioTrack? = null
   private var foreground = false
+  private var foregroundTypes = 0
+  private var lastInfo: CallInfo? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_REFRESH) {
+      refreshTypes()
+
+      return START_NOT_STICKY
+    }
+
     val info = CallInfo.from(intent?.getStringExtra(EXTRA_INFO))
     if (info == null) {
       stopSelf()
@@ -39,31 +49,70 @@ class CallService : Service() {
     ensureChannel()
 
     if (foreground) {
+      lastInfo = info
       NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, buildNotification(info))
 
       return START_NOT_STICKY
     }
 
-    ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(info), serviceTypes())
+    val types = serviceTypes()
+
+    if (!promote(buildNotification(info), types)) {
+      stopSelf()
+
+      return START_NOT_STICKY
+    }
+
     foreground = true
+    foregroundTypes = types
+    lastInfo = info
     enterCallAudio()
+
     return START_NOT_STICKY
+  }
+
+  private fun promote(notification: android.app.Notification, types: Int): Boolean {
+    return try {
+      ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
+      true
+    } catch (_: SecurityException) {
+      false
+    } catch (_: IllegalStateException) {
+      false
+    }
+  }
+
+  private fun refreshTypes() {
+    val info = lastInfo ?: return
+    val types = serviceTypes()
+
+    if (!foreground || (types and foregroundTypes.inv()) == 0) return
+
+    if (promote(buildNotification(info), types)) foregroundTypes = types
   }
 
   override fun onDestroy() {
     foreground = false
+    foregroundTypes = 0
+    lastInfo = null
     leaveCallAudio()
     ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     super.onDestroy()
   }
 
+  private fun micGranted(): Boolean {
+    return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+      PackageManager.PERMISSION_GRANTED
+  }
+
   private fun serviceTypes(): Int {
-    return when {
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-      else -> 0
-    }
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+
+    val call = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || !micGranted()) return call
+
+    return call or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
   }
 
   private fun audioManager() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -274,6 +323,7 @@ class CallService : Service() {
     var inCall = false
       private set
     const val ACTION_OPEN_CALL = "social.colibri.app.OPEN_CALL"
+    private const val ACTION_REFRESH = "social.colibri.app.REFRESH_CALL"
     private const val EXTRA_INFO = "social.colibri.app.CALL_INFO"
     private const val CHANNEL_ID = "voice-call"
     private const val NOTIFICATION_ID = 4101
@@ -294,6 +344,12 @@ class CallService : Service() {
       }
 
       context.startService(Intent(context, CallService::class.java).putExtra(EXTRA_INFO, json))
+    }
+
+    fun refresh(context: Context) {
+      if (!inCall) return
+
+      context.startService(Intent(context, CallService::class.java).setAction(ACTION_REFRESH))
     }
 
     fun stop(context: Context) {

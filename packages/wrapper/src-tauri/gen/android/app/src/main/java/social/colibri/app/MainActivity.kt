@@ -66,6 +66,7 @@ class MainActivity : TauriActivity() {
   override fun onResume() {
     super.onResume()
     NotificationTray.activityResumed = true
+    CallService.refresh(this)
     webView?.let(::registerMotionScript)
     webView?.evaluateJavascript(
       "window.dispatchEvent(new CustomEvent('colibri-mark-read-pending'));",
