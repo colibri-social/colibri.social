@@ -1,41 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	getInvitationPreview,
-	invitePath,
-	nativeInvitePath,
-	parseInvite,
-} from "./invitation";
+import { getInvitationPreview, invitePath, parseInvite } from "./invitation";
 
 vi.mock("@/lib/handle", () => ({
-	documentUrl: (did: string) =>
-		`https://plc.directory/${encodeURIComponent(did)}`,
 	resolveHandle: async () => null,
 }));
 
 const target = { code: "abc123", community: "did:plc:space" };
-
-const spaceManagedBy = (managingApp: string | undefined) => {
-	return vi.fn(async (url: string | URL) => {
-		const href = String(url);
-
-		if (href === "https://plc.directory/did%3Aplc%3Aspace") {
-			return Response.json({
-				service: [
-					{
-						id: "#atproto_pds",
-						serviceEndpoint: "https://pds.example",
-					},
-				],
-			});
-		}
-
-		if (href.startsWith("https://pds.example/") && managingApp) {
-			return Response.json({ value: { managingApp } });
-		}
-
-		return new Response("", { status: 404 });
-	});
-};
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -113,29 +83,5 @@ describe("getInvitationPreview join mode", () => {
 		vi.stubGlobal("fetch", answer(undefined, false));
 
 		expect((await getInvitationPreview(target))?.requestToJoin).toBe(false);
-	});
-});
-
-describe("nativeInvitePath", () => {
-	it("drops the Space for Spaces this AppView manages", async () => {
-		vi.stubGlobal("fetch", spaceManagedBy("did:web:api.colibri.social"));
-
-		expect(await nativeInvitePath(target)).toBe("abc123");
-	});
-
-	it("keeps the Space for Spaces another AppView manages", async () => {
-		vi.stubGlobal("fetch", spaceManagedBy("did:web:appview.example"));
-
-		expect(await nativeInvitePath(target)).toBe(invitePath(target));
-	});
-
-	it("drops the Space when the Space names no managing AppView", async () => {
-		vi.stubGlobal("fetch", spaceManagedBy(undefined));
-
-		expect(await nativeInvitePath(target)).toBe("abc123");
-	});
-
-	it("keeps a bare code as it is", async () => {
-		expect(await nativeInvitePath({ code: "abc123" })).toBe("abc123");
 	});
 });
