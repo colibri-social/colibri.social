@@ -22,7 +22,7 @@ export const mediaLinkTarget = (url: string): string => {
 
 	for (const param of SIGNATURE_PARAMS) parsed.searchParams.delete(param);
 
-	return parsed.toString();
+	return `${parsed.pathname}${parsed.search}`;
 };
 
 export const expiresAt = (url: string): number | undefined => {
@@ -154,6 +154,8 @@ export const createMediaLinkRefresher = (options: {
 
 			if (!holder) return false;
 
+			const before = linkFor(holder, target);
+
 			tried.set(target, url);
 			await reload(feed, holder.rkey);
 
@@ -163,7 +165,7 @@ export const createMediaLinkRefresher = (options: {
 
 			const next = updated ? linkFor(updated, target) : undefined;
 
-			return next !== undefined && next !== url;
+			return next !== undefined && next !== before;
 		},
 		retry: (url) => {
 			tried.delete(mediaLinkTarget(url));
