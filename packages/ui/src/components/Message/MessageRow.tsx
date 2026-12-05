@@ -525,6 +525,28 @@ export const MessageRow = (props: MessageRowProps) => {
 	);
 
 	createEffect(() => {
+		if (!keyboardFocus()) return;
+
+		const dropOnMouseMove = (event: PointerEvent) => {
+			if (event.pointerType !== "mouse") return;
+			if (!event.movementX && !event.movementY) return;
+
+			setKeyboardFocus(false);
+		};
+
+		document.addEventListener("pointermove", dropOnMouseMove, {
+			capture: true,
+			passive: true,
+		});
+
+		onCleanup(() => {
+			document.removeEventListener("pointermove", dropOnMouseMove, {
+				capture: true,
+			});
+		});
+	});
+
+	createEffect(() => {
 		const row = root;
 
 		if (!showToolbar() || !toolbarActive() || !row?.isConnected) {
