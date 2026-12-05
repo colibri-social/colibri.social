@@ -12,16 +12,19 @@ import { CheckCircleIcon } from "@solar-icons/solid/bold/check-circle";
 import { CloseCircleIcon } from "@solar-icons/solid/bold/close-circle";
 import { RestartIcon } from "@solar-icons/solid/bold/restart";
 import {
+	createEffect,
 	createMemo,
 	createSignal,
 	For,
 	type JSX,
 	Match,
+	on,
 	type ParentProps,
 	Show,
 	Switch,
 } from "solid-js";
 import type { ApplicationView, BannedActorView } from "../../../data/access";
+import type { AccessList } from "../../../data/access-store";
 import { displayNameOf } from "../../../data/adapters/authors";
 import { displayRoleIdentity, rolesOf } from "../../../data/roles";
 import type { Did, MemberView } from "../../../data/types";
@@ -103,6 +106,15 @@ export const members = defineContract({
 
 			return current && canUnban() ? data.access.bans(current.did) : undefined;
 		});
+
+		const refreshCached = (
+			list: Pick<AccessList<unknown>, "value" | "refresh"> | undefined,
+		) => {
+			if (list?.value()) void list.refresh();
+		};
+
+		createEffect(on(applications, refreshCached));
+		createEffect(on(bans, refreshCached));
 
 		const pending = () => {
 			return (applications()?.value() ?? []).filter(

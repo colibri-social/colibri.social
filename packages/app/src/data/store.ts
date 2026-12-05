@@ -5143,6 +5143,8 @@ export const createDataStore = (
 
 			for (const members of memberLoads.values()) queued.push(members.refresh);
 
+			queued.push(accessStore.resume);
+
 			void backfill.run(queued);
 		};
 
