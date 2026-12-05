@@ -6,6 +6,13 @@ import {
 	screenMaxBitrate,
 } from "../../data/screen-share";
 import { createNativeAudioBridge, type NativeAudioBridge } from "./audio";
+import {
+	type AvSync,
+	type AvSyncReading,
+	createBridgeSync,
+	NO_SYNC,
+	sharedNow,
+} from "./av-sync";
 import { workerSource } from "./worker";
 
 export type NativeSourceKind = "display" | "window" | "application";
@@ -51,6 +58,7 @@ export type NativeAudioApp = {
 export type NativeCaptureTrack = {
 	track: MediaStreamTrack;
 	audioTrack: MediaStreamTrack | null;
+	sync: () => AvSyncReading;
 	stop: () => void;
 };
 
@@ -263,8 +271,14 @@ export class CaptureBridgeError extends Error {
 type WorkerMessage =
 	| { type: "ready" }
 	| { type: "track"; track: MediaStreamTrack }
-	| { type: "frame"; frame: VideoFrame }
-	| { type: "audio"; frames: number; planes: Float32Array[] }
+	| { type: "frame"; frame: VideoFrame; captured: number | null }
+	| { type: "videoLag"; lag: number }
+	| {
+			type: "audio";
+			frames: number;
+			planes: Float32Array[];
+			captured: number | null;
+	  }
 	| { type: "error"; stage: CaptureFailureStage; message: string }
 	| { type: "ended" };
 
@@ -280,6 +294,7 @@ const connectBridge = (
 	mode: BridgeMode,
 	audio: NativeAudioBridge | null,
 	sink: TrackSink | null,
+	sync: AvSync | null,
 	onFailure?: (stage: CaptureFailureStage) => void,
 ): Promise<BridgeConnection> => {
 	return new Promise<BridgeConnection>((resolve, reject) => {
@@ -312,7 +327,17 @@ const connectBridge = (
 			const data = event.data;
 
 			if (data.type === "audio") {
+				if (data.captured !== null && data.captured !== undefined) {
+					sync?.audio(sharedNow() - data.captured);
+				}
+
 				audio?.push({ frames: data.frames, planes: data.planes });
+
+				return;
+			}
+
+			if (data.type === "videoLag") {
+				sync?.video(data.lag);
 
 				return;
 			}
@@ -322,6 +347,10 @@ const connectBridge = (
 					data.frame.close();
 
 					return;
+				}
+
+				if (data.captured !== null && data.captured !== undefined) {
+					sync?.video(sharedNow() - data.captured);
 				}
 
 				writer
@@ -391,12 +420,14 @@ export const createNativeCaptureTrack = async (
 ): Promise<NativeCaptureTrack> => {
 	const audio = withAudio ? await createNativeAudioBridge() : null;
 	const sink = createMainThreadSink();
+	const sync = audio ? createBridgeSync(audio) : null;
 
 	const connection = await connectBridge(
 		session,
 		sink ? "main" : "worker",
 		audio,
 		sink,
+		sync,
 		onFailure,
 	);
 
@@ -409,12 +440,14 @@ export const createNativeCaptureTrack = async (
 	return {
 		track: connection.track,
 		audioTrack: audio?.track ?? null,
+		sync: () => sync?.reading() ?? NO_SYNC,
 		stop: connection.stop,
 	};
 };
 
 export type NativeAudioTrack = {
 	track: MediaStreamTrack;
+	sync: () => AvSyncReading;
 	stop: () => void;
 };
 
@@ -423,14 +456,20 @@ export const createNativeAudioTrack = async (
 	onFailure?: (stage: CaptureFailureStage) => void,
 ): Promise<NativeAudioTrack> => {
 	const audio = await createNativeAudioBridge();
+	const sync = createBridgeSync(audio, 0);
 
 	const connection = await connectBridge(
 		session,
 		"audio",
 		audio,
 		null,
+		sync,
 		onFailure,
 	);
 
-	return { track: audio.track, stop: connection.stop };
+	return {
+		track: audio.track,
+		sync: sync.reading,
+		stop: connection.stop,
+	};
 };

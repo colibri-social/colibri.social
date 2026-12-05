@@ -39,7 +39,7 @@ use super::audio;
 use super::border;
 use super::encoder::Encoder;
 use crate::native_error::NativeError;
-use crate::screen_capture::{CaptureQuality, FrameSender};
+use crate::screen_capture::{clock, CaptureQuality, FrameSender};
 
 const FRAME_POOL_BUFFERS: i32 = 2;
 const MICROS_PER_SECOND: i64 = 1_000_000;
@@ -435,6 +435,7 @@ impl Pipeline {
         let Ok(frame) = pool.TryGetNextFrame() else {
             return;
         };
+        let captured_micros = clock::now_micros();
 
         let content = frame.ContentSize().unwrap_or_default();
         let matches = self
@@ -484,7 +485,7 @@ impl Pipeline {
         drop(converter);
 
         self.encoder
-            .encode(&nv12, timestamp, self.interval_micros());
+            .encode(&nv12, timestamp, self.interval_micros(), captured_micros);
     }
 }
 

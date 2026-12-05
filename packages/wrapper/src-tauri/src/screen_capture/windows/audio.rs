@@ -28,7 +28,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::Variant::VT_BLOB;
 
 use crate::native_error::NativeError;
-use crate::screen_capture::{CaptureMessage, FrameSender};
+use crate::screen_capture::{clock, CaptureMessage, FrameSender};
 
 pub const MAX_CHANNELS: u16 = 2;
 const WAVE_FORMAT_PCM: u16 = 1;
@@ -195,6 +195,7 @@ fn planar_message(samples: &[f32]) -> Option<CaptureMessage> {
     Some(CaptureMessage::Audio {
         channels: MAX_CHANNELS as u8,
         frames: count as u32,
+        captured_micros: clock::audio_start_micros(count as u32),
         data,
     })
 }
@@ -207,6 +208,7 @@ fn silence(frames: u32) -> CaptureMessage {
     CaptureMessage::Audio {
         channels: MAX_CHANNELS as u8,
         frames,
+        captured_micros: clock::audio_start_micros(frames),
         data: vec![0u8; frames as usize * usize::from(MAX_CHANNELS) * 4],
     }
 }
@@ -389,6 +391,23 @@ fn frames_due(elapsed: Duration) -> u64 {
     (delayed.as_micros() * u128::from(SAMPLE_RATE) / 1_000_000) as u64
 }
 
+fn mixed_stamp(message: CaptureMessage) -> CaptureMessage {
+    match message {
+        CaptureMessage::Audio {
+            channels,
+            frames,
+            data,
+            ..
+        } => CaptureMessage::Audio {
+            channels,
+            frames,
+            captured_micros: clock::micros_before(MIX_DELAY) - clock::audio_duration_micros(frames),
+            data,
+        },
+        other => other,
+    }
+}
+
 fn run_mixer(mixer: &Mixer, sender: &FrameSender, running: &AtomicBool) {
     let started = Instant::now();
     let mut emitted = 0u64;
@@ -400,7 +419,7 @@ fn run_mixer(mixer: &Mixer, sender: &FrameSender, running: &AtomicBool) {
         }
         let frames = (due - emitted) as usize;
         emitted = due;
-        if let Some(message) = planar_message(&mixer.take(frames)) {
+        if let Some(message) = planar_message(&mixer.take(frames)).map(mixed_stamp) {
             if sender.send(message).is_err() {
                 return;
             }

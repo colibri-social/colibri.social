@@ -22,6 +22,7 @@ use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Variant::VARIANT;
 
 use crate::native_error::NativeError;
+use crate::screen_capture::clock::{self, StampQueue};
 use crate::screen_capture::{CaptureMessage, CaptureQuality, EncodedConfig, FrameSender};
 
 const NAL_SPS: u8 = 7;
@@ -285,6 +286,7 @@ pub struct Encoder {
     config_sent: AtomicBool,
     coded_width: u32,
     coded_height: u32,
+    stamps: Mutex<StampQueue>,
 }
 
 unsafe impl Send for Encoder {}
@@ -326,13 +328,24 @@ impl Encoder {
             config_sent: AtomicBool::new(false),
             coded_width: quality.width,
             coded_height: quality.height,
+            stamps: Mutex::default(),
         })
     }
 
-    pub fn encode(&self, nv12: &[u8], timestamp_micros: i64, duration_micros: i64) {
+    pub fn encode(
+        &self,
+        nv12: &[u8],
+        timestamp_micros: i64,
+        duration_micros: i64,
+        captured_micros: i64,
+    ) {
         let Ok(inner) = self.inner.lock() else {
             return;
         };
+
+        if let Ok(mut stamps) = self.stamps.lock() {
+            stamps.push(timestamp_micros, captured_micros);
+        }
 
         let Ok(sample) = (unsafe { MFCreateSample() }) else {
             return;
@@ -467,6 +480,12 @@ impl Encoder {
             .map(|time| time / HUNDRED_NANOS_PER_MICRO)
             .unwrap_or(0);
 
+        let captured_micros = self
+            .stamps
+            .lock()
+            .map(|mut stamps| stamps.take(timestamp_micros))
+            .unwrap_or_else(|_| clock::now_micros());
+
         if !is_annex_b(&encoded) {
             if !self.announce(None) {
                 return;
@@ -474,6 +493,7 @@ impl Encoder {
             let _ = self.sender.send(CaptureMessage::Frame {
                 keyframe: true,
                 timestamp_micros,
+                captured_micros,
                 data: encoded,
             });
             return;
@@ -489,6 +509,7 @@ impl Encoder {
         let _ = self.sender.send(CaptureMessage::Frame {
             keyframe,
             timestamp_micros,
+            captured_micros,
             data: to_avcc(&units),
         });
     }

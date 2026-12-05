@@ -128,7 +128,7 @@ struct EncoderState {
 }
 
 impl EncoderState {
-    fn emit(&self, sample: &CMSampleBuffer) {
+    fn emit(&self, sample: &CMSampleBuffer, captured_micros: i64) {
         if !self.config_sent.load(Ordering::Acquire) {
             if let Some(description) = unsafe { sample.format_description() } {
                 let sps = parameter_set(&description, 0);
@@ -165,6 +165,7 @@ impl EncoderState {
         let _ = self.sender.send(CaptureMessage::Frame {
             keyframe: is_keyframe(sample),
             timestamp_micros,
+            captured_micros,
             data,
         });
     }
@@ -277,14 +278,20 @@ impl Encoder {
         })
     }
 
-    pub fn encode(&self, image: &CVImageBuffer, pts: CMTime, duration: CMTime) {
+    pub fn encode(
+        &self,
+        image: &CVImageBuffer,
+        pts: CMTime,
+        duration: CMTime,
+        captured_micros: i64,
+    ) {
         let state = self.state.clone();
         let handler = RcBlock::new(
             move |status: OSStatus, _flags: VTEncodeInfoFlags, sample: *mut CMSampleBuffer| {
                 if status != 0 || sample.is_null() {
                     return;
                 }
-                state.emit(unsafe { &*sample });
+                state.emit(unsafe { &*sample }, captured_micros);
             },
         );
 

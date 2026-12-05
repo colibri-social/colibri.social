@@ -13,6 +13,8 @@ const EMPTY_SNAPSHOT: VoiceDebugSnapshot = {
 	transports: [],
 	audio: [],
 	video: [],
+	screenSync: null,
+	screenPlayout: [],
 };
 
 export const CallDebugHost = (props: {

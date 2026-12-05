@@ -1,3 +1,4 @@
+import type { ScreenSyncReading } from "./types";
 import type { ByteMark, StatsLike, VideoStatsSample } from "./video-stats";
 
 type Stat = { type?: string; id?: string } & Record<string, unknown>;
@@ -38,12 +39,19 @@ type VoiceDebugNode = {
 	hops: number;
 };
 
+export type VoiceDebugScreenPlayout = {
+	did: string;
+	audioAheadMs?: number;
+};
+
 export type VoiceDebugSnapshot = {
 	node: VoiceDebugNode | null;
 	failedHosts: string[];
 	transports: VoiceDebugTransport[];
 	audio: VoiceDebugAudio[];
 	video: readonly VideoStatsSample[];
+	screenSync: ScreenSyncReading | null;
+	screenPlayout: VoiceDebugScreenPlayout[];
 };
 
 const num = (value: unknown): number | undefined => {
@@ -179,4 +187,22 @@ export const readAudioDebug = (
 		}),
 		mark,
 	};
+};
+
+export const readPlayoutTimestamp = (report: StatsLike): number | undefined => {
+	const { all } = collect(report);
+	const rtp = all.find((stat) => stat.type === "inbound-rtp");
+
+	return num(rtp?.estimatedPlayoutTimestamp);
+};
+
+export const audioAheadMs = (
+	audioPlayout: number | undefined,
+	videoPlayout: number | undefined,
+): number | undefined => {
+	if (audioPlayout === undefined || videoPlayout === undefined) {
+		return undefined;
+	}
+
+	return Math.round(audioPlayout - videoPlayout);
 };

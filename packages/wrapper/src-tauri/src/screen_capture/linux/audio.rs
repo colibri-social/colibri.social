@@ -6,7 +6,9 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 
 use crate::native_error::NativeError;
-use crate::screen_capture::{matches_router, AudioApp, CaptureMessage, FrameSender, SourceKind};
+use crate::screen_capture::{
+    clock, matches_router, AudioApp, CaptureMessage, FrameSender, SourceKind,
+};
 use pipewire as pw;
 use pw::properties::properties;
 use pw::spa;
@@ -375,6 +377,7 @@ fn planar(interleaved: &[u8]) -> Option<CaptureMessage> {
     Some(CaptureMessage::Audio {
         channels: MAX_CHANNELS as u8,
         frames: frames as u32,
+        captured_micros: clock::audio_start_micros(frames as u32),
         data,
     })
 }

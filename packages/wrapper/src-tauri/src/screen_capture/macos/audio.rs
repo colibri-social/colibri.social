@@ -6,7 +6,7 @@ use objc2_core_media::{
     kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment, CMBlockBuffer, CMSampleBuffer,
 };
 
-use crate::screen_capture::CaptureMessage;
+use crate::screen_capture::{clock, CaptureMessage};
 
 pub const MAX_CHANNELS: usize = 2;
 
@@ -93,6 +93,7 @@ pub fn pcm_message(sample: &CMSampleBuffer) -> Option<CaptureMessage> {
     Some(CaptureMessage::Audio {
         channels: planes.len() as u8,
         frames,
+        captured_micros: clock::audio_start_micros(frames),
         data,
     })
 }
