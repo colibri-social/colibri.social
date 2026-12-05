@@ -1461,7 +1461,7 @@ export const MemberMenuBlock: Story = {
 };
 
 const threadSpy = {
-	follow: fn(),
+	leave: fn(),
 	rename: fn(),
 	move: fn(),
 	close: fn(),
@@ -1477,8 +1477,7 @@ export const ThreadMenu: Story = {
 		<div class="min-h-screen bg-background p-8">
 			<ThreadContextMenu
 				name={LONG_THREAD_NAME}
-				following={false}
-				onFollowingChange={threadSpy.follow}
+				onLeave={threadSpy.leave}
 				muted={false}
 				onMutedChange={() => {}}
 				onMarkAsRead={() => {}}
@@ -1515,12 +1514,9 @@ export const ThreadMenu: Story = {
 			"Move to channel",
 			"Close thread",
 			"Lock thread",
+			"Leave thread",
 			"Delete thread",
 		]);
-
-		await expect(
-			within(menu).getByRole("menuitemcheckbox", { name: /Follow thread/ }),
-		).toBeInTheDocument();
 
 		await userEvent.click(
 			within(menu).getByRole("menuitem", { name: "Delete thread" }),
@@ -1535,8 +1531,7 @@ export const ClosedLockedThreadMenu: Story = {
 		<div class="min-h-screen bg-background p-8">
 			<ThreadContextMenu
 				name={LONG_THREAD_NAME}
-				following={false}
-				onFollowingChange={threadSpy.follow}
+				onLeave={threadSpy.leave}
 				onCopyLink={() => {}}
 				closed
 				onClosedChange={threadSpy.close}
@@ -1563,6 +1558,7 @@ export const ClosedLockedThreadMenu: Story = {
 			"Copy thread link",
 			"Reopen thread",
 			"Unlock thread",
+			"Leave thread",
 		]);
 
 		await userEvent.click(
@@ -1747,7 +1743,6 @@ export const OneMenuAtATime: Story = {
 				</MessageContextMenu>
 				<ThreadContextMenu
 					name={LONG_THREAD_NAME}
-					following={false}
 					muted={false}
 					onMarkAsRead={() => {}}
 					onCopyLink={() => {}}

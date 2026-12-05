@@ -18,7 +18,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const spy = {
-	follow: fn(),
+	leave: fn(),
 	mute: fn(),
 	markRead: fn(),
 	copyLink: fn(),
@@ -74,7 +74,6 @@ const ThreadDrawerDemo = (props: {
 }) => {
 	const [open, setOpen] = createSignal(false);
 	const [name, setName] = createSignal(props.name ?? "Crow whispering");
-	const [following, setFollowing] = createSignal(false);
 	const [muted, setMuted] = createSignal(false);
 	const [confirming, setConfirming] = createSignal(false);
 	const [closed, setClosed] = createSignal(!!props.closed);
@@ -94,11 +93,7 @@ const ThreadDrawerDemo = (props: {
 				onOpenChange={setOpen}
 				name={name()}
 				channelName={LONG_CHANNEL}
-				following={following()}
-				onFollowingChange={(next) => {
-					spy.follow(next);
-					setFollowing(next);
-				}}
+				onLeave={spy.leave}
 				muted={muted()}
 				onMutedChange={(next) => {
 					spy.mute(next);
@@ -219,12 +214,9 @@ export const Member: Story = {
 			).toBeNull();
 		}
 
-		await userEvent.click(
-			within(dialog).getByRole("switch", { name: /Follow thread/ }),
-		);
-
-		await expect(spy.follow).toHaveBeenCalledWith(true);
-		await expect(screen.queryByRole("dialog")).not.toBeNull();
+		await expect(
+			within(dialog).getByRole("button", { name: "Leave thread" }),
+		).toBeInTheDocument();
 
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Copy thread link" }),

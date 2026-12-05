@@ -1,11 +1,11 @@
 import { ArchiveDownMinimalisticIcon } from "@solar-icons/solid/bold/archive-down-minimalistic";
 import { ArchiveUpMinimalisticIcon } from "@solar-icons/solid/bold/archive-up-minimalistic";
 import { BellOffIcon } from "@solar-icons/solid/bold/bell-off";
-import { EyeIcon } from "@solar-icons/solid/bold/eye";
 import { ForwardIcon } from "@solar-icons/solid/bold/forward";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LockIcon } from "@solar-icons/solid/bold/lock";
 import { LockUnlockedIcon } from "@solar-icons/solid/bold/lock-unlocked";
+import { Logout2Icon } from "@solar-icons/solid/bold/logout-2";
 import { PenIcon } from "@solar-icons/solid/bold/pen";
 import { TrashBinTrashIcon } from "@solar-icons/solid/bold/trash-bin-trash";
 import { ArrowLeftIcon } from "@solar-icons/solid/linear/arrow-left";
@@ -190,11 +190,7 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 	};
 
 	const hasNotifications = () => {
-		return !!(
-			props.onFollowingChange ||
-			props.onMarkAsRead ||
-			props.onMutedChange
-		);
+		return !!(props.onMarkAsRead || props.onMutedChange);
 	};
 
 	const hasManage = () => {
@@ -333,14 +329,6 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 					<Match when={view() === "actions"}>
 						<Show when={hasNotifications()}>
 							<ListGroup>
-								<Show when={props.onFollowingChange}>
-									<ToggleRow
-										icon={<EyeIcon />}
-										title="Follow thread"
-										checked={!!props.following}
-										onChange={(checked) => props.onFollowingChange?.(checked)}
-									/>
-								</Show>
 								<Show when={props.onMarkAsRead}>
 									<NavRow
 										icon={<Dynamic component={markReadIcon("single")} />}
@@ -405,13 +393,22 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 								</Show>
 							</ListGroup>
 						</Show>
-						<Show when={props.onDelete}>
+						<Show when={props.onLeave || props.onDelete}>
 							<ListGroup>
-								<DestructiveRow
-									icon={<TrashBinTrashIcon />}
-									label="Delete thread"
-									onClick={run(props.onDelete)}
-								/>
+								<Show when={props.onLeave}>
+									<DestructiveRow
+										icon={<Logout2Icon />}
+										label="Leave thread"
+										onClick={run(props.onLeave)}
+									/>
+								</Show>
+								<Show when={props.onDelete}>
+									<DestructiveRow
+										icon={<TrashBinTrashIcon />}
+										label="Delete thread"
+										onClick={run(props.onDelete)}
+									/>
+								</Show>
 							</ListGroup>
 						</Show>
 						<Show when={props.developerMode && props.developer}>

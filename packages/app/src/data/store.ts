@@ -2197,6 +2197,8 @@ export const createDataStore = (
 
 				void source.preferences.setLeft(thread.space, !follow);
 
+				if (!follow && !thread.viewer.following) return;
+
 				try {
 					await patchThread(
 						thread,

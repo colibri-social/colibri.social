@@ -61,9 +61,11 @@ const anchorAuthorOf = (thread: ThreadView): string | undefined => {
 	return thread.anchor?.did;
 };
 
-const isRelevantThread = (thread: ThreadView, relevance: ThreadRelevance) => {
+export const isJoinedThread = (
+	thread: ThreadView,
+	relevance: ThreadRelevance,
+) => {
 	if (relevance.left && !thread.viewer.following) return false;
-	if (thread.closedAt) return false;
 
 	return (
 		!!thread.viewer.following ||
@@ -71,6 +73,10 @@ const isRelevantThread = (thread: ThreadView, relevance: ThreadRelevance) => {
 		relevance.repliedTo ||
 		(!!relevance.viewer && anchorAuthorOf(thread) === relevance.viewer)
 	);
+};
+
+const isRelevantThread = (thread: ThreadView, relevance: ThreadRelevance) => {
+	return !thread.closedAt && isJoinedThread(thread, relevance);
 };
 
 export const belongsInSidebar = (
@@ -148,6 +154,54 @@ export type SidebarThreadState = {
 
 type ThreadState = SidebarThreadState & { relevance: ThreadRelevance };
 
+const relevanceOf = (
+	data: DataStore,
+	thread: ThreadView,
+	notifications: readonly NotificationView[],
+	unseen: readonly NotificationView[],
+	replied: ReadonlySet<string>,
+) => {
+	const leftAt = data.threads.leftAt(thread.space);
+
+	const sinceLeft =
+		leftAt === undefined
+			? undefined
+			: threadPingsAfter(notifications, thread.space, leftAt);
+
+	const mentions = sinceLeft
+		? sinceLeft.filter((entry) => !entry.seenAt).length
+		: Math.max(
+				thread.viewer.unreadMentions ?? 0,
+				unseen.filter((entry) => entry.thread === thread.space).length,
+			);
+
+	const relevance: ThreadRelevance = {
+		mentions,
+		repliedTo: sinceLeft
+			? sinceLeft.some((entry) => entry.kind === "reply")
+			: replied.has(thread.space),
+		viewer: data.viewer.did,
+		left: sinceLeft !== undefined && sinceLeft.length === 0,
+	};
+
+	return relevance;
+};
+
+export const joinedThread = (data: DataStore, thread: ThreadView) => {
+	const notifications = data.notifications.items();
+
+	return isJoinedThread(
+		thread,
+		relevanceOf(
+			data,
+			thread,
+			notifications,
+			unseenThreadPings(notifications),
+			repliedThreads(notifications),
+		),
+	);
+};
+
 const threadStatesFor = (
 	data: DataStore,
 	space: SpaceData | undefined,
@@ -159,32 +213,14 @@ const threadStatesFor = (
 
 	return sidebarThreads(data, channel).map((thread) => {
 		const live = space?.unread(skeyOf(thread.space));
-		const leftAt = data.threads.leftAt(thread.space);
 
-		const sinceLeft =
-			leftAt === undefined
-				? undefined
-				: threadPingsAfter(notifications, thread.space, leftAt);
-
-		const mentions = sinceLeft
-			? sinceLeft.filter((entry) => !entry.seenAt).length
-			: Math.max(
-					thread.viewer.unreadMentions ?? 0,
-					unseen.filter((entry) => entry.thread === thread.space).length,
-				);
+		const relevance = relevanceOf(data, thread, notifications, unseen, replied);
 
 		return {
 			thread,
 			unread: thread.viewer.hasUnread || !!live?.hasUnread,
-			mentions,
-			relevance: {
-				mentions,
-				repliedTo: sinceLeft
-					? sinceLeft.some((entry) => entry.kind === "reply")
-					: replied.has(thread.space),
-				viewer: data.viewer.did,
-				left: sinceLeft !== undefined && sinceLeft.length === 0,
-			},
+			mentions: relevance.mentions,
+			relevance,
 		};
 	});
 };
