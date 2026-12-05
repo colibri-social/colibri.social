@@ -187,9 +187,15 @@ it("selects messages from the right-click menu with Shift ranges", async () => {
 
 	expect(third).toBeTruthy();
 
-	await userEvent.click(toggleOf("Select three"), {
-		modifiers: ["Shift"],
-	} as never);
+	await until(() => !!toggleOf("Select three"));
+
+	toggleOf("Select three").dispatchEvent(
+		new MouseEvent("click", {
+			bubbles: true,
+			cancelable: true,
+			shiftKey: true,
+		}),
+	);
 
 	await until(
 		() =>
