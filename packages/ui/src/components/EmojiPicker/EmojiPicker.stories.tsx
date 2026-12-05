@@ -88,6 +88,11 @@ export const Desktop: Story = {
 		await step("search and pick with Enter", async () => {
 			const search = canvas.getByRole("searchbox", { name: "Search emoji" });
 
+			await expect(search).toHaveAttribute("autocorrect", "off");
+			await expect(search).toHaveAttribute("autocapitalize", "off");
+			await expect(search).toHaveAttribute("spellcheck", "false");
+			await expect(search).toHaveAttribute("writingsuggestions", "false");
+
 			await userEvent.type(search, "salute");
 
 			await waitFor(() =>
