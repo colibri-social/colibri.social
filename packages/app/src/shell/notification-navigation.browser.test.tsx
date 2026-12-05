@@ -177,7 +177,12 @@ describe("opening a notification on mobile", () => {
 		await wait(60);
 		expect(stack.mounted().slice(0, stack.depth())).toEqual([thread]);
 		expect(stack.root()).toEqual({ tab: "spaces", space: HQ });
-		expect(requestJump).toHaveBeenCalledWith({ channel: THREAD, rkey: "m1" });
+
+		expect(requestJump).toHaveBeenCalledWith({
+			channel: THREAD,
+			rkey: "m1",
+			via: "notification",
+		});
 
 		expect(history.path()).toBe(
 			pathAt({ root: stack.root(), layers: [thread] }, 1),

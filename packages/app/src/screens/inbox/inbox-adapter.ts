@@ -203,7 +203,11 @@ export const openNotificationTarget = (
 
 	const jump = () => {
 		if (target.rkey) {
-			requestJump({ channel: target.jumpChannel, rkey: target.rkey });
+			requestJump({
+				channel: target.jumpChannel,
+				rkey: target.rkey,
+				via: "notification",
+			});
 		}
 	};
 

@@ -96,6 +96,7 @@ it("shows a banner when the pinged message no longer exists", async () => {
 	store.jumps.request({
 		channel: welcome?.space as SpaceRef,
 		rkey: "2zzzzzzzzzzzz",
+		via: "notification",
 	});
 
 	channelButton("welcome")?.click();
