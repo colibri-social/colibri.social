@@ -36,9 +36,14 @@ import {
 } from "./media-tile-parts";
 import { createPressRipple, pressSurfaceInset } from "./shared";
 
-type MediaStatus = "ok" | "refreshing" | "broken" | "unsupported";
+type MediaStatus = "ok" | "refreshing" | "waiting" | "broken" | "unsupported";
 
 const RETRY_MIN_MS = 600;
+const LOCAL_SOURCE_WAIT_MS = 30_000;
+
+const isLocalSource = (src: string | undefined) => {
+	return !!src?.startsWith("blob:");
+};
 
 const isVideoMime = (mimeType: string | undefined) => {
 	return !!mimeType?.startsWith("video/");
@@ -56,6 +61,7 @@ export const MediaTile = (props: MediaTileProps) => {
 	const [retrying, setRetrying] = createSignal(false);
 	let retryStartedAt = 0;
 	let retryTimer: ReturnType<typeof setTimeout> | undefined;
+	let waitTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const tileSrc = () => {
 		return props.item.kind === "video"
@@ -82,6 +88,11 @@ export const MediaTile = (props: MediaTileProps) => {
 				if (replace || !sameMediaSource(heldPoster(), poster)) {
 					setHeldPoster(poster);
 				}
+
+				if (status() === "waiting") {
+					setLoaded(false);
+					setStatus("ok");
+				}
 			},
 			{ defer: true },
 		),
@@ -102,6 +113,26 @@ export const MediaTile = (props: MediaTileProps) => {
 		),
 	);
 
+	const brokenStatus = (): MediaStatus => {
+		return props.item.kind === "video" && missingVideoCodec(props.item.mimeType)
+			? "unsupported"
+			: "broken";
+	};
+
+	const waitForServerSource = () => {
+		const waitingSrc = heldSrc();
+
+		clearTimeout(waitTimer);
+		setLoaded(false);
+		setStatus("waiting");
+
+		waitTimer = setTimeout(() => {
+			if (status() === "waiting" && heldSrc() === waitingSrc) {
+				setStatus(brokenStatus());
+			}
+		}, LOCAL_SOURCE_WAIT_MS);
+	};
+
 	const failMedia = async () => {
 		if (props.loading || status() !== "ok") return;
 
@@ -109,6 +140,12 @@ export const MediaTile = (props: MediaTileProps) => {
 			adoptLatest();
 			setLoaded(false);
 			setAttempt((value) => value + 1);
+
+			return;
+		}
+
+		if (isLocalSource(heldSrc())) {
+			waitForServerSource();
 
 			return;
 		}
@@ -127,11 +164,7 @@ export const MediaTile = (props: MediaTileProps) => {
 			attempt() === failedAttempt &&
 			status() === "refreshing"
 		) {
-			setStatus(
-				props.item.kind === "video" && missingVideoCodec(props.item.mimeType)
-					? "unsupported"
-					: "broken",
-			);
+			setStatus(brokenStatus());
 		}
 	};
 
@@ -144,7 +177,10 @@ export const MediaTile = (props: MediaTileProps) => {
 		else retryTimer = setTimeout(() => setRetrying(false), wait);
 	};
 
-	onCleanup(() => clearTimeout(retryTimer));
+	onCleanup(() => {
+		clearTimeout(retryTimer);
+		clearTimeout(waitTimer);
+	});
 
 	const retry = () => {
 		clearTimeout(retryTimer);

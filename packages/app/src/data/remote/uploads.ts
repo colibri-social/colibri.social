@@ -3,7 +3,7 @@ import { throttleToFrames } from "../../auth/upload-progress";
 import { withoutNegativeDiscardPadding } from "../discard-padding";
 import { measureMedia } from "../media-size";
 import { optimized } from "../optimize/jobs";
-import { isOptimizable } from "../optimize/rules";
+import { fitWithin, isOptimizable, MAX_VIDEO_EDGE } from "../optimize/rules";
 import type { UploadOptions } from "../source";
 import type { AttachmentView } from "../types";
 import type { BlobRef, Records } from "./records";
@@ -69,6 +69,29 @@ export const downloadAttachment = async (
 
 const OPTIMIZE_SHARE = 0.5;
 
+const measureUpload = async (
+	picked: File,
+	file: File,
+	url: string,
+	mimeType: string,
+) => {
+	const measured = await measureMedia(file, url, mimeType);
+
+	if (measured || file === picked || !mimeType.startsWith("video/")) {
+		return measured;
+	}
+
+	const originalUrl = URL.createObjectURL(picked);
+
+	try {
+		const original = await measureMedia(picked, originalUrl, picked.type);
+
+		return original && fitWithin(original, MAX_VIDEO_EDGE);
+	} finally {
+		URL.revokeObjectURL(originalUrl);
+	}
+};
+
 const forwardOnly = (onProgress: (fraction: number) => void) => {
 	let last = -1;
 
@@ -131,7 +154,7 @@ export const createBlobUpload = (deps: {
 
 		const url = URL.createObjectURL(file);
 		const mimeType = blob.mimeType || file.type;
-		const dimensions = await measureMedia(file, url, mimeType);
+		const dimensions = await measureUpload(picked, file, url, mimeType);
 
 		deps.uploads.remember(url, { blob, name: file.name, ...dimensions });
 
