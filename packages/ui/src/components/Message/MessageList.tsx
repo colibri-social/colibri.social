@@ -28,6 +28,7 @@ import { type ChatPlatform, chatLayoutVars } from "./layout";
 import { MessageListSkeleton } from "./MessageListSkeleton";
 import { createArrivalAnnouncer } from "./message-list-announce";
 import { createAutoScroll } from "./message-list-autoscroll";
+import { createBottomLock } from "./message-list-bottom-lock";
 import {
 	BUFFER_VIEWPORTS,
 	INITIAL_TAIL,
@@ -169,6 +170,12 @@ export const MessageList = <T extends GroupableMessage>(
 		maybeLoad();
 	});
 
+	const lock = createBottomLock({
+		scroller,
+		stickToBottom: () => stickToBottom(),
+		measureDistance: () => measureDistance(),
+	});
+
 	const focus = createFeedFocus({
 		scroller,
 		feed: () => feed,
@@ -213,6 +220,7 @@ export const MessageList = <T extends GroupableMessage>(
 		unpin: () => setPinned(false),
 		settleScroll: geometry.setObservedTop,
 		beforeHold: () => {
+			lock.cancel();
 			autoScroll.finish(true);
 
 			jump.queue(undefined);
@@ -403,12 +411,15 @@ export const MessageList = <T extends GroupableMessage>(
 
 		if (!smooth || last < 0 || !handle) {
 			autoScroll.finish(true);
+			lock.killMomentum();
 
 			stickToBottom();
 
 			if (handle && last >= 0) {
 				handle.scrollToIndex(last, { align: "end", offset: bottomPadding() });
 			}
+
+			lock.start();
 
 			return;
 		}
@@ -418,6 +429,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 			setPinned(true);
 			stickToBottom();
+			lock.start();
 		});
 
 		handle.scrollToIndex(last, {
@@ -637,6 +649,7 @@ export const MessageList = <T extends GroupableMessage>(
 		distance = measureDistance();
 
 		if (autoScroll.active()) autoScroll.arm(SCROLL_QUIET_MS);
+		else if (lock.active()) setPinned(true);
 		else if (props.hasNewer) setPinned(false);
 		else if (input.userScrolling()) setPinned(distance <= REPIN_PX);
 		else if (distance <= REPIN_PX) setPinned(true);
@@ -648,6 +661,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 	const interrupt = () => {
 		awaitingUnread = false;
+		lock.cancel();
 		autoScroll.finish(true);
 	};
 
@@ -754,6 +768,8 @@ export const MessageList = <T extends GroupableMessage>(
 	const api: MessageListHandle = {
 		scrollToBottom,
 		jumpTo: (key, options = {}) => {
+			lock.cancel();
+
 			if (untrack(settling) && !model().indexOf.has(key)) {
 				jump.queue({ key, options });
 
@@ -864,6 +880,7 @@ export const MessageList = <T extends GroupableMessage>(
 			window.removeEventListener(KEYBOARD_OFFSET_EVENT, onKeyboardOffset);
 			document.removeEventListener("visibilitychange", onVisibilityChange);
 			cancelAnimationFrame(settleFrame);
+			lock.cancel();
 			jump.dispose();
 			hold.dispose();
 		});

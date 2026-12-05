@@ -269,6 +269,57 @@ export const PinnedOnAppend: Story = {
 	},
 };
 
+const growingTail = createListMessages(400, { images: false }).map(
+	(message, index) =>
+		index < 340
+			? message
+			: {
+					...message,
+					image: { width: 320, height: 220, delay: 120 + (index % 5) * 40 },
+				},
+);
+
+export const JumpToBottomGrowingRows: Story = {
+	name: "Jump to bottom with growing rows",
+	render: () => {
+		const channel = createChannel({ source: growingTail, paging: false });
+
+		return <ChannelView channel={channel} height="700px" />;
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await sleep(600);
+		await scrollTo(scroller, scroller.scrollHeight * 0.1);
+		await sleep(300);
+
+		const jump = await waitFor(() =>
+			canvas.getByRole("button", { name: "Jump to bottom" }),
+		);
+
+		await userEvent.click(jump);
+
+		for (let step = 0; step < 20; step++) {
+			scroller.scrollTop -= 30;
+			await frames(1);
+		}
+
+		await sleep(1500);
+
+		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+
+		const last = canvasElement.querySelector(
+			"[data-message-key='m399']",
+		) as HTMLElement;
+
+		await expect(inView(last, scroller)).toBe(true);
+	},
+};
+
 export const HoldsSmallScrollUp: Story = {
 	name: "Holds a small scroll up",
 	render: () => {
