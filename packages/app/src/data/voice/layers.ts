@@ -10,6 +10,8 @@ export type LayerContext = {
 	spatialLayers: number;
 	documentHidden: boolean;
 	pixelRatio: number;
+	receivedHeight?: number;
+	receivedLayer?: number;
 };
 
 export type ConsumerPreference = {
@@ -58,12 +60,33 @@ export const spatialLayersOf = (
 		: DEFAULT_SPATIAL_LAYERS[source];
 };
 
+const heightBelowTop = (
+	layer: number,
+	spatialLayers: number,
+	topHeight: number,
+): number => {
+	return topHeight / 2 ** (spatialLayers - 1 - layer);
+};
+
 export const layerHeight = (
 	layer: number,
 	spatialLayers: number,
 	source: VoiceVideoSource,
 ): number => {
-	return TOP_LAYER_HEIGHT[source] / 2 ** (spatialLayers - 1 - layer);
+	return heightBelowTop(layer, spatialLayers, TOP_LAYER_HEIGHT[source]);
+};
+
+const encodedTopHeight = (context: LayerContext): number => {
+	const top = Math.max(0, context.spatialLayers - 1);
+	const received = context.receivedHeight;
+
+	if (received === undefined || received <= 0) {
+		return TOP_LAYER_HEIGHT[context.source];
+	}
+
+	const layer = Math.min(top, Math.max(0, context.receivedLayer ?? top));
+
+	return received * 2 ** (top - layer);
 };
 
 export const preferredLayers = (
@@ -78,10 +101,11 @@ export const preferredLayers = (
 
 	const pixels = view.height * Math.max(1, context.pixelRatio);
 	const tolerance = UPSCALE_TOLERANCE[context.source];
+	const topHeight = encodedTopHeight(context);
 	let spatialLayer = top;
 
 	for (let layer = 0; layer < top; layer += 1) {
-		const height = layerHeight(layer, context.spatialLayers, context.source);
+		const height = heightBelowTop(layer, context.spatialLayers, topHeight);
 
 		if (height * tolerance >= pixels) {
 			spatialLayer = layer;

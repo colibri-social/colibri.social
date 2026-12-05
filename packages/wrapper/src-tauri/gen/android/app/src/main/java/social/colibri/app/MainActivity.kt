@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -38,10 +39,11 @@ class MainActivity : TauriActivity() {
   private var pendingOpenCall = false
   @Volatile private var pendingLaunchTap = ""
   private var webView: WebView? = null
+  private val frameRate by lazy { FrameRateBoost(this, handler) }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
-    WebView.setWebContentsDebuggingEnabled(true)
+    WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
     super.onCreate(savedInstanceState)
     pendingOpenCall = intent?.action == CallService.ACTION_OPEN_CALL
     pendingLaunchTap = intent?.let(::launchTapOf) ?: ""
@@ -81,8 +83,14 @@ class MainActivity : TauriActivity() {
     if (intent.action == CallService.ACTION_OPEN_CALL) CallEvents.dispatch("open")
   }
 
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    frameRate.onTouch(event)
+    return super.dispatchTouchEvent(event)
+  }
+
   override fun onWebViewCreate(webView: WebView) {
     this.webView = webView
+    frameRate.attach(webView)
     CallEvents.attach(webView)
     webView.addJavascriptInterface(CallBridge(), "__colibriCall")
     webView.addJavascriptInterface(WindowBridge(), "__colibriWindow")

@@ -1,8 +1,9 @@
 import { createLogger } from "@colibri-social/lib";
-import { toast } from "@colibri-social/ui";
+import { type ToastId, toast } from "@colibri-social/ui";
 import { classifyNativeError } from "../../../auth/native";
 import { isLinuxApp } from "../../../data/screen-share";
 import { isNativeShell } from "../../../shell/desktop/window-chrome";
+import { progressToast } from "./download-progress";
 import {
 	ANDROID_FOLDERS,
 	groupOf,
@@ -42,21 +43,26 @@ const savedMessage = (saved: SavedFile) => {
 	return `Saved ${saved.name}`;
 };
 
-const nativeFailure = (group: MediaGroup, thrown: unknown) => {
+const nativeFailure = (group: MediaGroup, thrown: unknown, id: ToastId) => {
 	const error = classifyNativeError(thrown, SAVE_COMMAND);
 
 	log.warn("media.download failed", { code: error.code });
 
-	if (error.code === "NativeCancelled") return;
+	if (error.code === "NativeCancelled") {
+		toast.dismiss(id);
+
+		return;
+	}
 
 	if (error.code === "NativeUnavailable") {
-		toast.error("Saving files doesn't work on this device yet");
+		toast.error("Saving files doesn't work on this device yet", { id });
 
 		return;
 	}
 
 	if (error.code === "DevicePermissionDenied") {
 		toast.error(`Colibri can't save the ${NOUNS[group]} to your photos`, {
+			id,
 			description:
 				"Turn on photo access for Colibri in the Settings app, then try again.",
 		});
@@ -65,6 +71,7 @@ const nativeFailure = (group: MediaGroup, thrown: unknown) => {
 	}
 
 	toast.error(`Couldn't save the ${NOUNS[group]}`, {
+		id,
 		description: "Give it another try.",
 	});
 };
@@ -97,24 +104,43 @@ const revealAction = (saved: SavedFile) => {
 };
 
 export const downloadNative = async (target: MediaTarget, url: string) => {
-	const { invoke } = await import("@tauri-apps/api/core");
+	const { Channel, invoke } = await import("@tauri-apps/api/core");
+	const name = nativeFileName(target);
+	const group = groupOf(target.mimeType);
+	const progress = progressToast(name ?? NOUNS[group]);
+	const onProgress = new Channel<DownloadProgress>();
+
+	onProgress.onmessage = ({ received, total }) =>
+		progress.update(received, total);
+
+	let saved: SavedFile | null;
 
 	try {
-		const saved = await invoke<SavedFile | null>(SAVE_COMMAND, {
+		saved = await invoke<SavedFile | null>(SAVE_COMMAND, {
 			url,
-			name: nativeFileName(target),
+			name,
 			type: target.mimeType,
+			onProgress,
 		});
-
-		if (!saved) return;
-
-		const action = revealAction(saved);
-
-		if (action) toast.success(savedMessage(saved), { action });
-		else toast.success(savedMessage(saved));
 	} catch (thrown) {
-		nativeFailure(groupOf(target.mimeType), thrown);
+		progress.stop();
+		nativeFailure(group, thrown, progress.id);
+
+		return;
 	}
+
+	progress.stop();
+
+	if (!saved) {
+		toast.dismiss(progress.id);
+
+		return;
+	}
+
+	toast.success(savedMessage(saved), {
+		id: progress.id,
+		action: revealAction(saved),
+	});
 };
 
 export const canOpenInPlayer = () => {

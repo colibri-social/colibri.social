@@ -3,6 +3,7 @@ import type { NotificationView, SpaceRef, ThreadView } from "../../data/types";
 import {
 	belongsInSidebar,
 	capKeepingPinned,
+	isJoinedThread,
 	lightsThreadsDot,
 	repliedThreads,
 	SIDEBAR_STALE_MS,
@@ -166,6 +167,30 @@ describe("sidebar threads", () => {
 		);
 
 		expect(belongsInSidebar(left, at({ left: false, mentions: 1 }))).toBe(true);
+	});
+
+	it("counts a thread as joined until you leave it, closed or not", () => {
+		const anchor = {
+			space:
+				"at://did:plc:space/space/social.colibri.beta.channel.text/general",
+			did: VIEWER,
+			rkey: "3kanchor",
+		};
+
+		const mine = withViewer(threadAt("mine", DAY), {}, {
+			anchor,
+			closedAt,
+		} as Partial<ThreadView>);
+
+		expect(isJoinedThread(mine, at())).toBe(true);
+		expect(isJoinedThread(mine, at({ left: true }))).toBe(false);
+		expect(isJoinedThread(mine, at({ viewer: "did:plc:other" }))).toBe(false);
+
+		const followed = withViewer(threadAt("followed", DAY), {
+			following: true,
+		});
+
+		expect(isJoinedThread(followed, at({ left: true }))).toBe(true);
 	});
 
 	it("keeps an unfollowed thread opened from your message", () => {

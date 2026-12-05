@@ -143,22 +143,13 @@ export const ReplyBar = (props: ReplyBarProps) => {
 
 export type EditBarProps = {
 	open: boolean;
-	preview?: JSX.Element;
 	onCancel?: () => void;
 	class?: string;
 };
 
 export const EditBar = (props: EditBarProps) => {
-	const shown = createExitHold(
-		() => props.preview,
-		() => props.open,
-	);
-
-	const preview = createSlot(() => shown.value());
-
 	return (
 		<ComposerBar
-			ref={shown.settle}
 			open={props.open}
 			tone="primary"
 			kind="edit"
@@ -170,9 +161,6 @@ export const EditBar = (props: EditBarProps) => {
 			<span data-edit-bar="" class="text-foreground">
 				Editing message
 			</span>
-			<Show when={preview.has()}>
-				<span class="text-muted-foreground"> · {preview()}</span>
-			</Show>
 		</ComposerBar>
 	);
 };

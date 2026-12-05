@@ -126,17 +126,31 @@ export const readableUserColor = (
 	return toHex(shift(rgb, amount), light ? Math.floor : Math.ceil);
 };
 
-export type ThemedColor = { dark: string; light: string };
+export type ThemedColor = Readonly<{ dark: string; light: string }>;
 
-export const themedColor = (color: string | undefined) => {
-	if (!color) return undefined;
+const THEMED_CACHE_LIMIT = 512;
+const themedCache = new Map<string, ThemedColor | undefined>();
 
+const computeThemedColor = (color: string) => {
 	const dark = readableUserColor(color, "dark");
 	const light = readableUserColor(color, "light");
 
 	if (!dark || !light) return undefined;
 
 	return { dark, light } satisfies ThemedColor;
+};
+
+export const themedColor = (color: string | undefined) => {
+	if (!color) return undefined;
+	if (themedCache.has(color)) return themedCache.get(color);
+
+	const themed = computeThemedColor(color);
+
+	if (themedCache.size >= THEMED_CACHE_LIMIT) themedCache.clear();
+
+	themedCache.set(color, themed);
+
+	return themed;
 };
 
 export const themedColorStyle = (

@@ -2,6 +2,7 @@ import { createEffect, createRoot, on, onCleanup } from "solid-js";
 import { skeyOf } from "../data/ids";
 import type { DataStore } from "../data/store";
 import { voice as defaultVoice, type VoiceController } from "../data/voice";
+import { installBackgroundCamera } from "./call-camera";
 
 export type NativeCallInfo = {
 	title: string;
@@ -20,7 +21,7 @@ export type NativeCallPort = {
 	onAction: (listener: (action: NativeCallAction) => void) => () => void;
 };
 
-type AndroidCallBridge = {
+type CallBridge = {
 	start: (json: string) => void;
 	update: (json: string) => void;
 	stop: () => void;
@@ -32,10 +33,10 @@ const isAction = (value: unknown): value is NativeCallAction => {
 	return value === "mute" || value === "leave" || value === "open";
 };
 
-const androidCallPort = (): NativeCallPort | undefined => {
+const bridgeCallPort = (): NativeCallPort | undefined => {
 	if (typeof window === "undefined") return undefined;
 
-	const bridge = (window as unknown as { __colibriCall?: AndroidCallBridge })
+	const bridge = (window as unknown as { __colibriCall?: CallBridge })
 		.__colibriCall;
 
 	if (!bridge) return undefined;
@@ -64,10 +65,12 @@ const FALLBACK_TITLE = "Voice call";
 
 export const installNativeCall = (
 	data: CallStore,
-	port: NativeCallPort | undefined = androidCallPort(),
+	port: NativeCallPort | undefined = bridgeCallPort(),
 	voice: VoiceController = defaultVoice,
 ) => {
-	if (!port) return () => {};
+	const releaseCamera = installBackgroundCamera(voice);
+
+	if (!port) return releaseCamera;
 
 	return createRoot((dispose) => {
 		const describe = (): NativeCallInfo | undefined => {
@@ -117,6 +120,7 @@ export const installNativeCall = (
 
 		onCleanup(() => {
 			release();
+			releaseCamera();
 
 			if (running) port.stop();
 		});

@@ -98,6 +98,38 @@ describe("preferredLayers", () => {
 		expect([300, 540, 541, 900].map(layer)).toEqual([0, 0, 1, 1]);
 	});
 
+	it("scales layer heights to the resolution the sender encodes", () => {
+		const layer = (receivedHeight: number, receivedLayer: number) => {
+			return preferredLayers(
+				{ height: 460, visible: true },
+				{ ...screen, receivedHeight, receivedLayer },
+			).spatialLayer;
+		};
+
+		expect(layer(270, 0)).toBe(1);
+		expect(layer(540, 1)).toBe(1);
+		expect(layer(540, 0)).toBe(0);
+		expect(layer(1080, 1)).toBe(0);
+	});
+
+	it("assumes the top layer arrives when no layer was requested yet", () => {
+		expect(
+			preferredLayers(
+				{ height: 460, visible: true },
+				{ ...screen, receivedHeight: 540 },
+			).spatialLayer,
+		).toBe(1);
+	});
+
+	it("keeps the nominal heights until a frame arrives", () => {
+		expect(
+			preferredLayers(
+				{ height: 460, visible: true },
+				{ ...screen, receivedHeight: 0 },
+			).spatialLayer,
+		).toBe(0);
+	});
+
 	it("drops the frame rate for strip thumbnails", () => {
 		expect(preferredLayers({ height: 88, visible: true }, screen)).toEqual({
 			spatialLayer: 0,

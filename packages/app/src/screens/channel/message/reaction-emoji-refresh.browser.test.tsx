@@ -138,7 +138,7 @@ const mount = async (serve: Serve) => {
 
 	await until(() => !!glyph());
 
-	return { served, target, shortcode, chip, glyph };
+	return { served, target, shortcode, chip, glyph, channel, rkey, article };
 };
 
 it("shows a placeholder for a broken reaction emoji and swaps in a refetched link", async () => {
@@ -242,4 +242,25 @@ it("uses the same placeholder in the reactors sheet", async () => {
 
 	expect(sheetGlyph?.hasAttribute("data-custom-emoji-unavailable")).toBe(true);
 	expect(tabs?.textContent).not.toContain(shortcode);
+});
+
+it("shows a placeholder for a mixed-case reaction from another platform", async () => {
+	const { channel, rkey, article } = await mount((catalog) => catalog);
+	const foreign = ":PawThumbsUp:";
+
+	await channel.react(rkey, foreign, true);
+
+	const chip = () => {
+		return article()?.querySelector<HTMLElement>(
+			`[data-reaction="${foreign}"]`,
+		);
+	};
+
+	await until(() => !!chip());
+
+	const glyph = chip()?.querySelector<HTMLElement>("[data-custom-emoji-image]");
+
+	expect(glyph?.hasAttribute("data-custom-emoji-unavailable")).toBe(true);
+	expect(chip()?.textContent).not.toContain(foreign);
+	expect(chip()?.getAttribute("aria-label")).toContain("PawThumbsUp");
 });

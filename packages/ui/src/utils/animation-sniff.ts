@@ -217,12 +217,24 @@ export const animationLoopMs = (bytes: Uint8Array): number | undefined => {
 
 type Inspection = { animated: boolean; loopMs?: number };
 
+const INSPECTION_LIMIT = 1000;
 const inspected = new Map<string, Promise<Inspection | undefined>>();
+const settled = new Map<string, Inspection | undefined>();
+
+const forgetOldest = () => {
+	const oldest = inspected.keys().next().value;
+
+	if (oldest === undefined) return;
+
+	inspected.delete(oldest);
+	settled.delete(oldest);
+};
 
 const inspect = (src: string): Promise<Inspection | undefined> => {
 	const existing = inspected.get(src);
 
 	if (existing) return existing;
+	if (inspected.size >= INSPECTION_LIMIT) forgetOldest();
 
 	const pending = fetch(src)
 		.then((response) =>
@@ -236,11 +248,20 @@ const inspect = (src: string): Promise<Inspection | undefined> => {
 				loopMs: animationLoopMs(bytes),
 			};
 		})
-		.catch(() => undefined);
+		.catch(() => undefined)
+		.then((result) => {
+			if (inspected.has(src)) settled.set(src, result);
+
+			return result;
+		});
 
 	inspected.set(src, pending);
 
 	return pending;
+};
+
+export const knownAnimation = (src: string): boolean | undefined => {
+	return settled.get(src)?.animated;
 };
 
 export const sniffAnimation = (src: string): Promise<boolean | undefined> => {

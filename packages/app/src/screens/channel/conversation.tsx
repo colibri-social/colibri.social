@@ -90,8 +90,8 @@ import { messageLinkUrl } from "../../native/deep-links";
 import { usePlatform } from "../../screen/platform";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { isCovered } from "../../shell/desktop/desktop-route";
-import { pendingMessageJump, takeMessageJump } from "../../shell/message-jump";
 import { useStack } from "../../shell/stack";
+import { markStartup } from "../../startup-timing";
 import { uiPresence } from "../members/member-adapter";
 import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
@@ -107,6 +107,7 @@ import {
 import { createMediaSession } from "./composer/media/session";
 import { rankMembers, recentSenders } from "./composer/mention-candidates";
 import { createAttachmentDraft } from "./composer/uploads/attachment-draft";
+import { createConversationJumps } from "./conversation-jumps";
 import { createForwardPicker } from "./forward/ForwardPicker";
 import {
 	ChatContextProvider,
@@ -141,12 +142,7 @@ export type ConversationOptions = {
 	locked?: () => boolean;
 };
 
-const JUMP_FRAMES = 12;
-
 export const DELETED_PING_COPY = "The message that pinged you was deleted.";
-
-export const MISSING_LINKED_MESSAGE_COPY =
-	"That message isn't here anymore. It may have been deleted.";
 
 const FOCUS_FRAMES = 30;
 
@@ -670,6 +666,10 @@ export const createConversation = (options: ConversationOptions) => {
 		onCleanup(() => cancelAnimationFrame(frame));
 	});
 
+	createEffect(() => {
+		if (revealed()) markStartup("first-channel-paint");
+	});
+
 	const [atBottom, setAtBottom] = createSignal(false);
 
 	createEffect(() => {
@@ -692,103 +692,30 @@ export const createConversation = (options: ConversationOptions) => {
 		untrack(() => current.markRead());
 	});
 
-	const nextFrame = () => {
-		return new Promise<void>((resolve) =>
-			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-		);
-	};
-
-	const jumpWhenLoaded = async (rkey: string, via?: "link") => {
-		setJumping((count) => count + 1);
-
-		try {
-			await jumpTo(rkey, via);
-		} finally {
-			setJumping((count) => count - 1);
-		}
-	};
-
-	const missingLinkedMessage = () => {
-		feed()?.jumpToLatest();
-		requestAnimationFrame(() => list?.scrollToBottom({ smooth: false }));
-		toast.info(MISSING_LINKED_MESSAGE_COPY);
-	};
-
-	const jumpTo = async (rkey: string, via?: "link") => {
-		await nextFrame();
-
-		if (list?.jumpTo(keyFor(rkey))) return;
-
-		const current = feed();
-
-		if (!current) return;
-
-		let found: boolean;
-
-		try {
-			found = await current.loadAround(rkey);
-		} catch (thrown) {
-			log.warn("jumping to a message failed", {
-				code: classifyThrown(thrown, { method: "channel.listMessages" }).code,
-			});
-
-			toast.error(
-				"Couldn't open that message. Check your connection and try again.",
-			);
-
-			return;
-		}
-
-		if (!found) {
-			if (via === "link") missingLinkedMessage();
-			else setDeletedPing(true);
-
-			return;
-		}
-
-		for (let attempt = 0; attempt < JUMP_FRAMES; attempt++) {
-			await nextFrame();
-
-			if (list?.jumpTo(keyFor(rkey))) return;
-		}
-
-		toast.info("That message is not loaded");
-	};
-
-	createEffect(() => {
-		const ref = options.target();
-		const request = data.jumps.pending();
-
-		if (!ref || !revealed() || request?.channel !== ref) return;
-
-		const via = request.via;
-		const rkey = data.jumps.take(ref);
-
-		if (rkey && !list?.jumpTo(keyFor(rkey))) void jumpWhenLoaded(rkey, via);
-	});
-
 	const threadSlug = () => {
 		const ref = options.target();
 
 		return options.thread && ref ? skeyOf(ref) : undefined;
 	};
 
-	createEffect(() => {
-		const ref = options.target();
+	const jumps = createConversationJumps({
+		list: () => list,
+		feed,
+		target: options.target,
+		revealed,
+		jumps: data.jumps,
+		scope: () => {
+			const thread = threadSlug();
 
-		if (!ref || !pendingMessageJump()) return;
-
-		const thread = threadSlug();
-
-		const rkey = takeMessageJump({
-			space: options.space,
-			channel: options.channel,
-			...(thread ? { thread } : {}),
-		});
-
-		if (rkey) {
-			untrack(() => data.jumps.request({ channel: ref, rkey, via: "link" }));
-		}
+			return {
+				space: options.space,
+				channel: options.channel,
+				...(thread ? { thread } : {}),
+			};
+		},
+		keyFor: (rkey) => keyFor(rkey),
+		setJumping,
+		showDeletedPing: () => setDeletedPing(true),
 	});
 
 	const focusMoved = (before: Element | null) => {
@@ -1572,9 +1499,7 @@ export const createConversation = (options: ConversationOptions) => {
 			}
 		},
 		onRetry: (message) => void feed()?.retry(message.key),
-		onJumpTo: (rkey) => {
-			if (!list?.jumpTo(keyFor(rkey))) void jumpWhenLoaded(rkey);
-		},
+		onJumpTo: (rkey) => jumps.open(rkey),
 		onOpenThread: (thread, open) =>
 			stack.push({
 				kind: "thread",
@@ -2145,7 +2070,6 @@ export const ConversationComposer = (props: {
 
 		return {
 			value: editValueOf(target),
-			preview: target.text,
 			onSave: async (value: Parameters<typeof m.saveEdit>[0]) => {
 				const saved = await m.saveEdit(value);
 

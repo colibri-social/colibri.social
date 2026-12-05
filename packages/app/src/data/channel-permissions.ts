@@ -103,7 +103,7 @@ const holdsBase = (
 	if (held.some((role) => role.permissions?.includes(permission))) return true;
 	if (!BASELINE_PERMISSIONS.includes(permission)) return false;
 
-	return !roles.some((role) => role.permissions?.includes("channel.view"));
+	return !roles.some((role) => role.default);
 };
 
 const isPrivileged = (holder: PermissionHolder, held: readonly RoleView[]) => {

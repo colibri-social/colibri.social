@@ -132,7 +132,10 @@ export const createSignedInSession = (
 			const did = agent?.did;
 			const status = untrack(auth.status);
 
-			if (!agent || !did || (status !== "signedIn" && status !== "offline")) {
+			const usable =
+				status === "signedIn" || status === "offline" || status === "resuming";
+
+			if (!agent || !did || !usable) {
 				setState({ kind: "idle" });
 
 				return;

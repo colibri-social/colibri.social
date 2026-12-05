@@ -20,7 +20,7 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import type { Auth } from "../../auth/auth";
+import type { Auth } from "../../auth/auth-types";
 import {
 	type AccountSuggestion,
 	cachedAccounts,

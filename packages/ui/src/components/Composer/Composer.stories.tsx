@@ -573,7 +573,6 @@ export const Editing: Story = {
 				onSend={onSend}
 				editing={{
 					value: { text: "The heron left at dawn", facets: [] },
-					preview: "The heron left at dawn",
 					onSave: (value) => {
 						onEditSave(value);
 
@@ -616,7 +615,7 @@ export const Editing: Story = {
 	},
 };
 
-export const EditingCancelHoldsPreview: Story = {
+export const EditingCancelAnimatesOut: Story = {
 	render: () => {
 		const [editing, setEditing] = createSignal(true);
 
@@ -635,7 +634,6 @@ export const EditingCancelHoldsPreview: Story = {
 						editing()
 							? {
 									value: { text: "The heron left at dawn", facets: [] },
-									preview: "The heron left at dawn",
 									onSave: () => true,
 									onCancel: () => setEditing(false),
 								}
@@ -663,7 +661,7 @@ export const EditingCancelHoldsPreview: Story = {
 		const closes = async () => {
 			await expect(bar).toHaveAttribute("data-open");
 			await waitFor(() => expect(running()).toBe(false), { timeout: 3000 });
-			await expect(bar).toHaveTextContent("The heron left at dawn");
+			await expect(bar).toHaveTextContent(/^Editing message$/);
 
 			await userEvent.click(
 				canvas.getByRole("button", { name: "Cancel editing" }),
@@ -671,12 +669,7 @@ export const EditingCancelHoldsPreview: Story = {
 
 			await expect(bar).not.toHaveAttribute("data-open");
 			await expect(running()).toBe(true);
-			await expect(bar).toHaveTextContent("The heron left at dawn");
-
-			await waitFor(
-				() => expect(bar).not.toHaveTextContent("The heron left at dawn"),
-				{ timeout: 3000 },
-			);
+			await expect(bar).toHaveTextContent(/^Editing message$/);
 		};
 
 		await closes();

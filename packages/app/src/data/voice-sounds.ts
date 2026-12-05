@@ -1,4 +1,3 @@
-import { classifyThrown, createLogger } from "@colibri-social/lib";
 import camOffUrl from "../../../assets/files/sounds/cam-off.wav";
 import camOnUrl from "../../../assets/files/sounds/cam-on.wav";
 import deafenUrl from "../../../assets/files/sounds/deafen.wav";
@@ -15,13 +14,7 @@ import {
 	type SoundGroup,
 	type SoundVolumes,
 } from "./preferences/types";
-import {
-	applyAudioSink,
-	DEFAULT_CONTEXT_SINK_ID,
-	type SinkableOutput,
-} from "./voice/audio-sink";
-
-const log = createLogger("voice/sounds");
+import { createWebSoundPlayer } from "./voice-sounds-web";
 
 export const VOICE_SOUNDS = {
 	join: joinUrl,
@@ -60,8 +53,6 @@ export type SoundPlayer<Sound extends GroupedSound> = (
 	sound: Sound,
 	volume?: number,
 ) => void;
-
-const UNLOCK_EVENTS = ["pointerdown", "keydown", "touchend"] as const;
 
 type NativeSoundBridge = {
 	hasSound: (name: string) => boolean;
@@ -207,121 +198,16 @@ export const createSoundPlayer = <Sound extends GroupedSound>(
 
 	if (native) return createNativeSoundPlayer(native, sounds);
 
-	let context: AudioContext | undefined;
-	let unlockBound = false;
-	let routing: Promise<void> = Promise.resolve();
-	const buffers = new Map<Sound, Promise<AudioBuffer | undefined>>();
+	return createWebSoundPlayer({
+		sounds,
+		gainFor,
+		sink: soundEffectsSink,
+		onSinkChange: (listener) => {
+			sinkListeners.add(listener);
 
-	const route = (ctx: AudioContext, force: boolean) => {
-		routing = routing
-			.then(() =>
-				applyAudioSink(ctx as AudioContext & SinkableOutput, effectsSink, {
-					force,
-					defaultId: DEFAULT_CONTEXT_SINK_ID,
-				}),
-			)
-			.then(
-				() => undefined,
-				(error: unknown) => {
-					log.warn("could not route sounds to the selected speaker", {
-						code: classifyThrown(error).code,
-					});
-				},
-			);
-	};
-
-	const ensureContext = () => {
-		if (context) return context;
-		if (typeof AudioContext === "undefined") return undefined;
-
-		const created = new AudioContext({ latencyHint: "interactive" });
-
-		context = created;
-		route(created, true);
-		sinkListeners.add((force) => route(created, force));
-
-		return created;
-	};
-
-	const bindUnlock = (ctx: AudioContext) => {
-		if (unlockBound || typeof window === "undefined") return;
-
-		unlockBound = true;
-
-		const unlock = () => {
-			if (ctx.state !== "running") void ctx.resume().catch(() => {});
-		};
-
-		for (const name of UNLOCK_EVENTS) {
-			window.addEventListener(name, unlock, { capture: true, passive: true });
-		}
-	};
-
-	const load = (ctx: AudioContext, sound: Sound) => {
-		const cached = buffers.get(sound);
-
-		if (cached) return cached;
-
-		const pending = fetch(sounds[sound])
-			.then((response) => {
-				if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-				return response.arrayBuffer();
-			})
-			.then((data) => ctx.decodeAudioData(data))
-			.catch(() => {
-				buffers.delete(sound);
-
-				return undefined;
-			});
-
-		buffers.set(sound, pending);
-
-		return pending;
-	};
-
-	return (sound, volume) => {
-		if (gainFor(sound, volume) <= 0) return;
-
-		const ctx = ensureContext();
-
-		if (!ctx) return;
-
-		bindUnlock(ctx);
-
-		void (async () => {
-			const resumed =
-				ctx.state === "running" ||
-				(await ctx.resume().then(
-					() => (ctx.state as AudioContextState) === "running",
-					() => false,
-				));
-
-			const buffer = await load(ctx, sound);
-
-			await routing;
-
-			const gain = gainFor(sound, volume);
-
-			if (!buffer || !resumed || gain <= 0) return;
-
-			const source = ctx.createBufferSource();
-
-			source.buffer = buffer;
-
-			const output = ctx.createGain();
-
-			output.gain.value = gain;
-			source.connect(output);
-			output.connect(ctx.destination);
-
-			source.addEventListener("ended", () => output.disconnect(), {
-				once: true,
-			});
-
-			source.start();
-		})();
-	};
+			return () => sinkListeners.delete(listener);
+		},
+	});
 };
 
 export const createVoiceSoundPlayer = (): VoiceSoundPlayer => {

@@ -79,6 +79,12 @@
 						"social.colibri",
 						"social.colibri.spaces"
 					]
+				},
+				{
+					"scheme": ["https"],
+					"host": "colibri.social",
+					"pathPrefix": ["/app", "/invite", "/emoji"],
+					"appLink": true
 				}
 			],
 			"desktop": {

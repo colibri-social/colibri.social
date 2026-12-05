@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	BASE_RECOVERY_POLLS,
+	framerateCapOf,
 	INITIAL_SENDER_LOAD,
 	MAX_RECOVERY_POLLS,
 	type SenderLoad,
@@ -11,7 +12,11 @@ import {
 } from "./sender-load";
 import { readVideoStats, type StatsLike } from "./video-stats";
 
-const outbound = (qualityLimitationReason: string) => {
+const outbound = (
+	qualityLimitationReason: string,
+	framesPerSecond = 28,
+	captureFps = 30,
+) => {
 	const stats: StatsLike = new Map(
 		[
 			{
@@ -20,12 +25,17 @@ const outbound = (qualityLimitationReason: string) => {
 				kind: "video",
 				frameWidth: 1280,
 				frameHeight: 720,
-				framesPerSecond: 12,
+				framesPerSecond,
 				bytesSent: 1_000,
 				timestamp: 1,
 				qualityLimitationReason,
 			},
-			{ id: "src", type: "media-source", kind: "video", framesPerSecond: 30 },
+			{
+				id: "src",
+				type: "media-source",
+				kind: "video",
+				framesPerSecond: captureFps,
+			},
 		].map((stat) => [stat.id, stat]),
 	);
 
@@ -73,6 +83,38 @@ describe("stepSenderLoad", () => {
 		const loaded = run([CPU, CPU]);
 
 		expect(stepSenderLoad(loaded, undefined, 3)).toBe(loaded);
+	});
+
+	it("treats a sender that delivers few of its captured frames as loaded", () => {
+		const behind = {
+			...outbound("bandwidth", 22, 58),
+			bitrate: 1_430_000,
+			availableBitrate: 8_360_000,
+		};
+
+		expect(run([behind, behind]).level).toBe(1);
+
+		expect(
+			run([outbound("none", 22, 58), outbound("none", 22, 58)]).level,
+		).toBe(1);
+	});
+
+	it("leaves dropped frames to the network when the link is full", () => {
+		const full = {
+			...outbound("bandwidth", 10, 30),
+			bitrate: 900_000,
+			availableBitrate: 1_000_000,
+		};
+
+		expect(run([full, full, full]).level).toBe(0);
+	});
+
+	it("measures delivered frames against the reduced frame rate", () => {
+		const halved = outbound("none", 14, 30);
+		const loaded = run([CPU, CPU]);
+
+		expect(stepSenderLoad(loaded, halved, 3, 15).cpuStreak).toBe(0);
+		expect(stepSenderLoad(loaded, halved, 3).cpuStreak).toBe(1);
 	});
 
 	it("steps back up one level after the recovery window", () => {
@@ -151,5 +193,21 @@ describe("tunedEncodings", () => {
 				(encoding) => encoding.active,
 			),
 		).toEqual([true]);
+	});
+});
+
+describe("framerateCapOf", () => {
+	it("reads the highest frame rate among active layers", () => {
+		expect(
+			framerateCapOf([
+				{ maxFramerate: 15, active: true },
+				{ maxFramerate: 60, active: false },
+				{ maxFramerate: 30 },
+			]),
+		).toBe(30);
+	});
+
+	it("has no cap when no layer sets one", () => {
+		expect(framerateCapOf([{ maxBitrate: 1_000 }])).toBeUndefined();
 	});
 });

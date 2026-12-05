@@ -7,7 +7,7 @@ import { createDataStore, DataContext, type DataStore } from "../data/store";
 import { messageLinkUrl, openAppLink } from "../native/deep-links";
 import { Providers } from "../providers";
 import { usePlatform } from "../screen/platform";
-import { MISSING_LINKED_MESSAGE_COPY } from "../screens/channel/conversation";
+import { MISSING_LINKED_MESSAGE_COPY } from "../screens/channel/conversation-jumps";
 import { DesktopShell } from "./desktop/DesktopShell";
 import { MobileShell } from "./MobileShell";
 

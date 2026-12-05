@@ -1,7 +1,11 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import { toast } from "@colibri-social/ui";
+import { type ToastId, toast } from "@colibri-social/ui";
 import { describeError } from "../../../data/error-copy";
 import { isNativeShell } from "../../../shell/desktop/window-chrome";
+import {
+	type DownloadProgressHandler,
+	progressToast,
+} from "./download-progress";
 import {
 	groupOf,
 	type ImageTarget,
@@ -42,7 +46,38 @@ const fetchResponse = async (src: string) => {
 	}
 };
 
-export const fetchMedia = async (src: string, fallbackType?: string) => {
+const readBody = async (
+	response: Response,
+	onProgress: DownloadProgressHandler,
+) => {
+	const reader = response.body?.getReader();
+
+	if (!reader) return response.blob();
+
+	const total = Number(response.headers.get("content-length")) || undefined;
+	const chunks: Uint8Array<ArrayBuffer>[] = [];
+	let received = 0;
+
+	for (;;) {
+		const { done, value } = await reader.read();
+
+		if (done) break;
+
+		chunks.push(value);
+		received += value.byteLength;
+		onProgress(received, total);
+	}
+
+	return new Blob(chunks, {
+		type: response.headers.get("content-type") ?? "",
+	});
+};
+
+export const fetchMedia = async (
+	src: string,
+	fallbackType?: string,
+	onProgress?: DownloadProgressHandler,
+) => {
 	const response = await fetchResponse(src);
 
 	if (!response.ok) throw new Error(`media request failed: ${response.status}`);
@@ -56,7 +91,9 @@ export const fetchMedia = async (src: string, fallbackType?: string) => {
 	const type =
 		header && header !== FALLBACK_TYPE ? header : (fallbackType ?? header);
 
-	const blob = await response.blob();
+	const blob = onProgress
+		? await readBody(response, onProgress)
+		: await response.blob();
 
 	return type && blob.type !== type ? new Blob([blob], { type }) : blob;
 };
@@ -110,7 +147,12 @@ const isBlocked = (thrown: unknown) => {
 	return thrown instanceof DOMException && thrown.name === "SecurityError";
 };
 
-const failure = (action: MediaAction, group: MediaGroup, thrown: unknown) => {
+const failure = (
+	action: MediaAction,
+	group: MediaGroup,
+	thrown: unknown,
+	id?: ToastId,
+) => {
 	const method = `media.${action}`;
 
 	if (isBlocked(thrown)) {
@@ -118,7 +160,7 @@ const failure = (action: MediaAction, group: MediaGroup, thrown: unknown) => {
 
 		const copy = blockedCopy(action, group);
 
-		toast.error(copy.title, { description: copy.description });
+		toast.error(copy.title, { id, description: copy.description });
 
 		return;
 	}
@@ -131,6 +173,7 @@ const failure = (action: MediaAction, group: MediaGroup, thrown: unknown) => {
 	const verb = action === "copy" ? "copy" : "download";
 
 	toast.error(`Couldn't ${verb} the ${NOUNS[group]}`, {
+		id,
 		description: copy.description ?? "Give it another try.",
 	});
 };
@@ -168,20 +211,25 @@ export const downloadMedia = async (target: MediaTarget) => {
 		return;
 	}
 
+	const group = groupOf(target.mimeType);
+	const progress = progressToast(target.name?.trim() || NOUNS[group]);
 	let blob: Blob;
 
 	try {
-		blob = await fetchMedia(target.src, target.mimeType);
+		blob = await fetchMedia(target.src, target.mimeType, progress.update);
 	} catch (thrown) {
-		failure("download", groupOf(target.mimeType), thrown);
+		progress.stop();
+		failure("download", group, thrown, progress.id);
 
 		return;
 	}
 
+	progress.stop();
+
 	const name = mediaFileName(target, blob.type || target.mimeType);
 
 	saveInBrowser(blob, name);
-	toast.success(`Downloaded ${name}`);
+	toast.success(`Downloaded ${name}`, { id: progress.id });
 };
 
 const targetOfItem = (item: MediaItemTarget): MediaTarget => {

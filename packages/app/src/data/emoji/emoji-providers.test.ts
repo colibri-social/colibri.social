@@ -99,6 +99,73 @@ describe("Bluemoji adapter", () => {
 		expect(legacy?.images.map((image) => image.format)).toEqual(["png"]);
 	});
 
+	const blob = (cid: string, mimeType: string) => {
+		return { $type: "blob", ref: { $link: cid }, mimeType, size: 1000 };
+	};
+
+	const readFormats = (formats: Record<string, unknown>) => {
+		return bluemojiProvider.readItem(
+			{
+				uri: `at://${OWNER}/${BLUEMOJI.item}/party`,
+				value: { name: ":party:", createdAt: CREATED, formats },
+			},
+			locate,
+		) as EmojiView;
+	};
+
+	it("uses an animated original when only a static PNG rendition exists", () => {
+		const emoji = readFormats({
+			original: blob("bafkreioriginal", "image/webp"),
+			png_128: blob("bafkreipng", "image/png"),
+		});
+
+		expect(emoji.image).toBe(`https://blobs.test/${OWNER}/bafkreioriginal`);
+
+		expect(emoji.images.map((image) => image.format)).toEqual(["webp", "png"]);
+	});
+
+	it("uses a GIF original over a static PNG rendition", () => {
+		const emoji = readFormats({
+			original: blob("bafkreioriginal", "image/gif"),
+			png_128: blob("bafkreipng", "image/png"),
+		});
+
+		expect(emoji.image).toBe(`https://blobs.test/${OWNER}/bafkreioriginal`);
+	});
+
+	it("keeps the 128 px WebP rendition when Bluemoji made one", () => {
+		const emoji = readFormats({
+			original: blob("bafkreioriginal", "image/webp"),
+			webp_128: blob("bafkreiwebp", "image/webp"),
+			png_128: blob("bafkreipng", "image/png"),
+		});
+
+		expect(emoji.image).toBe(`https://blobs.test/${OWNER}/bafkreiwebp`);
+
+		expect(emoji.images.map((image) => image.cid)).not.toContain(
+			"bafkreioriginal",
+		);
+	});
+
+	it("prefers a GIF rendition over a PNG rendition", () => {
+		const emoji = readFormats({
+			original: blob("bafkreioriginal", "image/gif"),
+			gif_128: blob("bafkreigif", "image/gif"),
+			png_128: blob("bafkreipng", "image/png"),
+		});
+
+		expect(emoji.image).toBe(`https://blobs.test/${OWNER}/bafkreigif`);
+	});
+
+	it("keeps the PNG rendition for a PNG original", () => {
+		const emoji = readFormats({
+			original: blob("bafkreioriginal", "image/png"),
+			png_128: blob("bafkreipng", "image/png"),
+		});
+
+		expect(emoji.image).toBe(`https://blobs.test/${OWNER}/bafkreipng`);
+	});
+
 	it("uses the Unicode fallback under the facet when the item has one", () => {
 		const withFallback = bluemojiProvider.writeItem({
 			owner: OWNER,

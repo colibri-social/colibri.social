@@ -7,6 +7,7 @@ import {
 	expectClearOfWindowChrome,
 	expectNoLayoutIssues,
 } from "../../foundations/layout-test";
+import { formatBytes } from "../Attachments/shared";
 import { Button } from "../Button/Button";
 import {
 	MessageToast,
@@ -98,6 +99,33 @@ const drag = async (
 	);
 };
 
+const DOWNLOAD_BYTES = 180 * 1024 * 1024;
+
+const simulateDownload = () => {
+	const title = "Downloading clip.mp4";
+	const id = toast.loading(title, { announce: title });
+	let received = 0;
+
+	const timer = setInterval(() => {
+		received = Math.min(DOWNLOAD_BYTES, received + DOWNLOAD_BYTES / 40);
+
+		if (received >= DOWNLOAD_BYTES) {
+			clearInterval(timer);
+			toast.success("Saved clip.mp4", { id });
+
+			return;
+		}
+
+		const percent = Math.floor((received / DOWNLOAD_BYTES) * 100);
+
+		toast.loading(title, {
+			id,
+			description: `${percent}% of ${formatBytes(DOWNLOAD_BYTES)}`,
+			announce: title,
+		});
+	}, 150);
+};
+
 const Playground = () => {
 	let loadingId: ToastId | undefined;
 
@@ -151,6 +179,9 @@ const Playground = () => {
 				}}
 			>
 				Loading then success
+			</Button>
+			<Button variant="secondary" onClick={simulateDownload}>
+				Download
 			</Button>
 			<Button
 				variant="secondary"
@@ -363,6 +394,61 @@ export const UpdateById: Story = {
 				"AppView verified. Requests now go to appview.example.",
 			),
 		);
+	},
+};
+
+export const ProgressAnnouncesOnce: Story = {
+	render: () => <Playground />,
+	play: async () => {
+		const region = await waitFor(() => {
+			const status = document.querySelector("[role='status']");
+
+			if (!status) throw new Error("no status region");
+
+			return status;
+		});
+
+		const spoken: string[] = [];
+
+		const observer = new MutationObserver(() => {
+			const text = region.textContent ?? "";
+
+			if (text) spoken.push(text);
+		});
+
+		observer.observe(region, {
+			childList: true,
+			characterData: true,
+			subtree: true,
+		});
+
+		const announce = "Downloading clip.mp4";
+
+		const id = toast.loading(announce, {
+			description: "0% of 180 MB",
+			announce,
+		});
+
+		for (const percent of [25, 50, 75]) {
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			toast.loading(announce, {
+				id,
+				description: `${percent}% of 180 MB`,
+				announce,
+			});
+		}
+
+		await waitFor(() =>
+			expect(activeItems()[0]).toHaveTextContent("75% of 180 MB"),
+		);
+
+		toast.success("Saved clip.mp4", { id });
+
+		await waitFor(() => expect(spoken).toContain("Saved clip.mp4"));
+		observer.disconnect();
+
+		await expect(spoken.filter((text) => text === announce)).toHaveLength(1);
 	},
 };
 

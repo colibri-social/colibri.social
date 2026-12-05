@@ -1,6 +1,9 @@
 import { type OnboardingPlatform, PermissionNotice } from "@colibri-social/ui";
 import { createMemo } from "solid-js";
-import type { Auth, ScopeNotice as ScopeNoticeState } from "../../auth/auth";
+import type {
+	Auth,
+	ScopeNotice as ScopeNoticeState,
+} from "../../auth/auth-types";
 import { UNATTRIBUTED_REJECTION } from "../../auth/session-health";
 import { describeError } from "../../data/error-copy";
 import { claimBlockingDialog } from "../../shell/blocking-dialogs";

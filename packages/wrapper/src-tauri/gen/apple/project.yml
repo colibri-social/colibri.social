@@ -48,6 +48,7 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]
+        CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -69,7 +70,7 @@ targets:
           - CFBundleURLSchemes: [social.colibri, social.colibri.spaces]
             CFBundleURLName: social.colibri
         NSUserActivityTypes: [INSendMessageIntent]
-        UIBackgroundModes: [remote-notification]
+        UIBackgroundModes: [audio, voip, remote-notification]
     entitlements:
       path: colibri-social_iOS/colibri-social_iOS.entitlements
       properties:

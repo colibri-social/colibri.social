@@ -1,10 +1,10 @@
 import { ArchiveDownMinimalisticIcon } from "@solar-icons/solid/bold/archive-down-minimalistic";
 import { ArchiveUpMinimalisticIcon } from "@solar-icons/solid/bold/archive-up-minimalistic";
-import { EyeIcon } from "@solar-icons/solid/bold/eye";
 import { ForwardIcon } from "@solar-icons/solid/bold/forward";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LockIcon } from "@solar-icons/solid/bold/lock";
 import { LockUnlockedIcon } from "@solar-icons/solid/bold/lock-unlocked";
+import { Logout2Icon } from "@solar-icons/solid/bold/logout-2";
 import { PenIcon } from "@solar-icons/solid/bold/pen";
 import { TrashBinTrashIcon } from "@solar-icons/solid/bold/trash-bin-trash";
 import type { DropdownMenuEntry } from "../DropdownMenu/DropdownMenu";
@@ -19,8 +19,6 @@ import {
 } from "./menu-entries";
 
 export type ThreadMenuActions = DeveloperMenuActions & {
-	following?: boolean;
-	onFollowingChange?: (following: boolean) => void;
 	muted?: boolean;
 	onMutedChange?: (muted: boolean) => void;
 	onMarkAsRead?: () => void;
@@ -31,6 +29,7 @@ export type ThreadMenuActions = DeveloperMenuActions & {
 	onClosedChange?: (closed: boolean) => void;
 	locked?: boolean;
 	onLockedChange?: (locked: boolean) => void;
+	onLeave?: () => void;
 	onDelete?: () => void;
 };
 
@@ -41,17 +40,6 @@ export const threadMenuEntries = (
 		{
 			label: "Notifications",
 			items: [
-				actions.onFollowingChange && {
-					kind: "checkbox",
-					label: "Follow thread",
-					get icon() {
-						return <EyeIcon />;
-					},
-					get checked() {
-						return !!actions.following;
-					},
-					onChange: (checked: boolean) => actions.onFollowingChange?.(checked),
-				},
 				actions.onMarkAsRead && markAsReadEntry("single", actions.onMarkAsRead),
 				actions.onMutedChange && muteEntry("thread", actions),
 			],
@@ -122,6 +110,14 @@ export const threadMenuEntries = (
 		{ items: [developerEntry(actions)] },
 		{
 			items: [
+				actions.onLeave && {
+					label: "Leave thread",
+					get icon() {
+						return <Logout2Icon />;
+					},
+					tone: "destructive" as const,
+					onSelect: actions.onLeave,
+				},
 				actions.onDelete && {
 					label: "Delete thread",
 					get icon() {

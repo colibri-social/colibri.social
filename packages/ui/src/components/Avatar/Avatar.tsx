@@ -155,6 +155,20 @@ const initialsOf = (name: string) => {
 		.join("");
 };
 
+const SHOWN_LIMIT = 2000;
+const shownSources = new Set<string>();
+
+const wasShown = (src: string | undefined) => {
+	return !!src && shownSources.has(src);
+};
+
+const rememberShown = (src: string | undefined) => {
+	if (!src || shownSources.has(src)) return;
+	if (shownSources.size >= SHOWN_LIMIT) shownSources.clear();
+
+	shownSources.add(src);
+};
+
 export const Avatar = (props: AvatarProps) => {
 	const [local, rest] = splitProps(props, [
 		"src",
@@ -170,7 +184,7 @@ export const Avatar = (props: AvatarProps) => {
 		"play",
 	]);
 
-	const [loaded, setLoaded] = createSignal(false);
+	const [loaded, setLoaded] = createSignal(wasShown(local.src));
 	const [failed, setFailed] = createSignal(false);
 	const [attempt, setAttempt] = createSignal(0);
 	let retry: ReturnType<typeof setTimeout> | undefined;
@@ -189,7 +203,7 @@ export const Avatar = (props: AvatarProps) => {
 			source,
 			() => {
 				stopRetry();
-				setLoaded(false);
+				setLoaded(wasShown(local.src));
 				setFailed(false);
 				setAttempt(0);
 			},
@@ -303,7 +317,10 @@ export const Avatar = (props: AvatarProps) => {
 								playback="demand"
 								play={local.play}
 								frameSize={pixels()}
-								onLoad={() => setLoaded(true)}
+								onLoad={() => {
+									rememberShown(local.src);
+									setLoaded(true);
+								}}
 								onError={fail}
 								class={cx(
 									"absolute inset-0 size-full object-cover outline-1 -outline-offset-1 outline-white/8 light:outline-black/8",

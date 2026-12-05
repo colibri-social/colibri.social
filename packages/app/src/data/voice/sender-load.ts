@@ -23,6 +23,12 @@ const REDUCED_FRAMERATE_SCALE = 0.5;
 
 const MIN_REDUCED_FRAMERATE = 8;
 
+const DELIVERED_FRAMERATE_FLOOR = 0.6;
+
+const MIN_OVERLOAD_CAPTURE_FPS = 10;
+
+const UNUSED_BANDWIDTH_SHARE = 0.5;
+
 export const INITIAL_SENDER_LOAD: SenderLoad = {
 	level: 0,
 	cpuStreak: 0,
@@ -35,16 +41,53 @@ const maxLoadLevel = (spatialLayers: number): number => {
 	return spatialLayers > 1 ? 2 : 1;
 };
 
+type LoadSample = Pick<
+	VideoStatsSample,
+	"limitation" | "fps" | "captureFps" | "bitrate" | "availableBitrate"
+>;
+
+const bandwidthBound = (sample: LoadSample): boolean => {
+	if (sample.limitation !== "bandwidth") return false;
+
+	const { bitrate, availableBitrate } = sample;
+
+	return (
+		bitrate === undefined ||
+		availableBitrate === undefined ||
+		bitrate >= availableBitrate * UNUSED_BANDWIDTH_SHARE
+	);
+};
+
+const overloaded = (
+	sample: LoadSample,
+	framerateCap: number | undefined,
+): boolean => {
+	if (sample.limitation === "cpu") return true;
+
+	const { fps, captureFps } = sample;
+
+	if (fps === undefined || captureFps === undefined) return false;
+	if (bandwidthBound(sample)) return false;
+
+	const expected = Math.min(captureFps, framerateCap ?? captureFps);
+
+	return (
+		expected >= MIN_OVERLOAD_CAPTURE_FPS &&
+		fps < expected * DELIVERED_FRAMERATE_FLOOR
+	);
+};
+
 export const stepSenderLoad = (
 	load: SenderLoad,
-	sample: Pick<VideoStatsSample, "limitation"> | undefined,
+	sample: LoadSample | undefined,
 	spatialLayers: number,
+	framerateCap?: number,
 ): SenderLoad => {
 	if (!sample) return load;
 
 	const ceiling = maxLoadLevel(spatialLayers);
 
-	if (sample.limitation === "cpu") {
+	if (overloaded(sample, framerateCap)) {
 		const cpuStreak = load.cpuStreak + 1;
 
 		if (cpuStreak < CPU_STREAK_TO_STEP_DOWN || load.level >= ceiling) {
@@ -107,6 +150,17 @@ export const tuningFor = (
 		framerateScale: level >= 1 ? REDUCED_FRAMERATE_SCALE : 1,
 		maxSpatialLayer: level >= 2 && top > 0 ? top - 1 : top,
 	};
+};
+
+export const framerateCapOf = (
+	encodings: readonly RTCRtpEncodingParameters[],
+): number | undefined => {
+	const caps = encodings
+		.filter((encoding) => encoding.active !== false)
+		.map((encoding) => encoding.maxFramerate)
+		.filter((framerate): framerate is number => framerate !== undefined);
+
+	return caps.length > 0 ? Math.max(...caps) : undefined;
 };
 
 export const tunedEncodings = (

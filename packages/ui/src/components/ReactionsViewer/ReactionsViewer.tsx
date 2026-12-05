@@ -62,7 +62,10 @@ const ReactionGlyph = (props: {
 		<Show
 			when={isCustomReaction(props.reaction)}
 			fallback={
-				<span aria-hidden="true" class={cx("leading-none", props.class)}>
+				<span
+					aria-hidden="true"
+					class={cx("min-w-0 truncate leading-none", props.class)}
+				>
 					{props.reaction.emoji}
 				</span>
 			}

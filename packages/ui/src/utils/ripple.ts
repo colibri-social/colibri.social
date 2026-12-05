@@ -109,6 +109,8 @@ export const attachRipple = (
 
 	const waves = new Set<Wave>();
 	const timers = new Set<ReturnType<typeof setTimeout>>();
+	let pendingFrame = 0;
+	let releasedEarly = false;
 
 	const isDisabled = () => {
 		return !!options.disabled?.() || host.matches(DISABLED_SELECTOR);
@@ -159,7 +161,9 @@ export const attachRipple = (
 		);
 
 		waves.add({ node, startedAt: performance.now(), fading: false });
+	};
 
+	const buzz = () => {
 		if (options.haptic) options.haptics?.impact(options.haptic);
 	};
 
@@ -206,6 +210,12 @@ export const attachRipple = (
 		}
 	};
 
+	const cancelPending = () => {
+		cancelAnimationFrame(pendingFrame);
+		pendingFrame = 0;
+		releasedEarly = false;
+	};
+
 	const onPointerDown = (event: PointerEvent) => {
 		if (event.button !== 0 || isDisabled()) return;
 		if (!pointerTypes.includes(event.pointerType as RipplePointerType)) return;
@@ -214,9 +224,34 @@ export const attachRipple = (
 
 		if (options.ignore && target?.closest?.(options.ignore)) return;
 
-		const rect = layerFor(host).getBoundingClientRect();
+		const { clientX, clientY } = event;
 
-		spawn(event.clientX - rect.left, event.clientY - rect.top);
+		buzz();
+		cancelPending();
+
+		pendingFrame = requestAnimationFrame(() => {
+			const released = releasedEarly;
+
+			pendingFrame = 0;
+			releasedEarly = false;
+
+			const rect = layerFor(host).getBoundingClientRect();
+
+			spawn(clientX - rect.left, clientY - rect.top);
+
+			if (released) release();
+		});
+	};
+
+	const onPointerUp = () => {
+		if (pendingFrame) releasedEarly = true;
+
+		release();
+	};
+
+	const onPointerCancel = () => {
+		cancelPending();
+		release();
 	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
@@ -226,6 +261,7 @@ export const attachRipple = (
 		const rect = layerFor(host).getBoundingClientRect();
 
 		spawn(rect.width / 2, rect.height / 2);
+		buzz();
 	};
 
 	const onKeyUp = (event: KeyboardEvent) => {
@@ -233,21 +269,23 @@ export const attachRipple = (
 	};
 
 	host.addEventListener("pointerdown", onPointerDown);
-	host.addEventListener("pointerup", release);
-	host.addEventListener("pointercancel", release);
-	host.addEventListener("pointerleave", release);
+	host.addEventListener("pointerup", onPointerUp);
+	host.addEventListener("pointercancel", onPointerCancel);
+	host.addEventListener("pointerleave", onPointerUp);
 	host.addEventListener("keydown", onKeyDown);
 	host.addEventListener("keyup", onKeyUp);
 	host.addEventListener("blur", release);
 
 	return () => {
 		host.removeEventListener("pointerdown", onPointerDown);
-		host.removeEventListener("pointerup", release);
-		host.removeEventListener("pointercancel", release);
-		host.removeEventListener("pointerleave", release);
+		host.removeEventListener("pointerup", onPointerUp);
+		host.removeEventListener("pointercancel", onPointerCancel);
+		host.removeEventListener("pointerleave", onPointerUp);
 		host.removeEventListener("keydown", onKeyDown);
 		host.removeEventListener("keyup", onKeyUp);
 		host.removeEventListener("blur", release);
+
+		cancelPending();
 
 		for (const timer of timers) clearTimeout(timer);
 		for (const wave of waves) wave.node.remove();

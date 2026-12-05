@@ -1,28 +1,22 @@
 import { Agent } from "@atproto/api";
-import {
-	type AuthorizeOptions,
-	BrowserOAuthClient,
-	type OAuthSession,
+import type {
+	AuthorizeOptions,
+	OAuthSession,
 } from "@atproto/oauth-client-browser";
 import {
 	buildScopes,
 	ColibriError,
-	type ColibriErrorCode,
 	classifyOAuthError,
 	classifyOAuthParams,
 	classifyThrown,
 	configureXrpc,
-	createLogger,
 	getMissingScopeMethods,
 	getMissingScopeSets,
-	isColibriError,
-	isRequestedScopeResource,
 	isSignInDenial,
 	isStorageFailure,
 	scopeFeatureLabel,
 } from "@colibri-social/lib";
 import {
-	type Accessor,
 	batch,
 	createMemo,
 	createSignal,
@@ -30,37 +24,65 @@ import {
 	onCleanup,
 	untrack,
 } from "solid-js";
-import {
-	isHidden,
-	type ResumeEnvironment,
-	watchResume,
-	watchWake,
-	whenVisible,
-} from "../data/resume";
+import { isHidden, watchResume, watchWake, whenVisible } from "../data/resume";
 import { openAppLink } from "../native/deep-links";
 import { openNotificationLink } from "../native/push/activation";
 import { reportError } from "../sentry/report";
 import { rememberLaunchPath } from "../shell/message-jump";
+import { markStartup } from "../startup-timing";
 import { appViewDid } from "./appview";
+import {
+	asSignInError,
+	BEFORE_SIGN_OUT_TIMEOUT_MS,
+	type DatabaseOptions,
+	defaultLoadClient,
+	expiresSoon,
+	FALLBACK_DATABASE,
+	FALLBACK_FLAG_KEY,
+	GRANT_REFRESH_AFTER_MS,
+	HANDLED_LINK_KEY,
+	hostOf,
+	isNearExpiry,
+	isReturnablePath,
+	LAST_HANDLE_KEY,
+	log,
+	METADATA_RETRY_MS,
+	PRIMARY_DATABASE,
+	RECONNECT_BASE_MS,
+	RECONNECT_MAX_MS,
+	RETURN_KEY,
+	readField,
+	readStringList,
+	refreshPending,
+	SCOPE_PAUSED_KEY,
+	SCOPE_REAPPROVAL_KEY,
+	SIGN_IN_TIMEOUT_MS,
+	STARTUP_TIMEOUT_MS,
+	SUB_KEY,
+	safeStorage,
+	scopeNoticeKey,
+	withTimeout,
+} from "./auth-helpers";
+import type {
+	Auth,
+	AuthOptions,
+	AuthStatus,
+	BoundAgent,
+	OAuthClientLike,
+	ScopeNotice,
+	SignInOptions,
+	SignInPhase,
+	SignOutOptions,
+} from "./auth-types";
 import {
 	callbackParamsFrom,
 	classifyCallback,
 	nativeCallbackParams,
 	SIGN_IN_PATH,
 } from "./callback";
-import {
-	type ClientMetadata,
-	makeClientId,
-	makeClientMetadata,
-} from "./client-id";
+import { makeClientId, makeClientMetadata } from "./client-id";
 import { withDeadline } from "./deadline";
-import { createOAuthFetch } from "./fetch";
-import {
-	handleResolver,
-	normalizeHandle,
-	plcDirectoryUrl,
-	resolveHandleToDid,
-} from "./identity";
+import { normalizeHandle, resolveHandleToDid } from "./identity";
 import {
 	classifyNativeError,
 	currentDeepLinks,
@@ -69,266 +91,7 @@ import {
 	listenForDeepLinks,
 	startWebAuth,
 } from "./native";
-import {
-	createSessionHealth,
-	type SessionHealth,
-	UNATTRIBUTED_REJECTION,
-} from "./session-health";
-
-const log = createLogger("auth");
-
-const SUB_KEY = "sub";
-const RETURN_KEY = "colibri:return-to";
-const HANDLED_LINK_KEY = "colibri:handled-deep-link";
-const FALLBACK_FLAG_KEY = "colibri:oauth-storage-fallback";
-const SCOPE_PAUSED_KEY = "colibri:scope-prompt-paused";
-const SCOPE_REAPPROVAL_KEY = "colibri:scope-reapproval";
-const LAST_HANDLE_KEY = "colibri:last-handle";
-const METADATA_RETRY_MS = 2_000;
-export const GRANT_REFRESH_AFTER_MS = 15 * 60_000;
-export const NEAR_EXPIRY_MS = 5 * 60_000;
-export const REFRESH_LEAD_MS = 60_000;
-const SIGN_IN_TIMEOUT_MS = 75_000;
-const STARTUP_TIMEOUT_MS = 30_000;
-const BEFORE_SIGN_OUT_TIMEOUT_MS = 3_000;
-const RECONNECT_BASE_MS = 5_000;
-const RECONNECT_MAX_MS = 60_000;
-
-type SignOutOptions = {
-	beforeSignOut?: () => Promise<unknown>;
-};
-
-type SignInOptions = {
-	create?: boolean;
-	handle?: string;
-};
-
-const PRIMARY_DATABASE = {
-	durability: "strict",
-	cleanupInterval: 300_000,
-} as const;
-
-const FALLBACK_DATABASE = {
-	backend: "localstorage",
-	name: "@atproto-oauth-client-fallback",
-	cleanupInterval: 300_000,
-} as const;
-
-type DatabaseOptions = typeof PRIMARY_DATABASE | typeof FALLBACK_DATABASE;
-
-export type OAuthClientLike = Pick<
-	BrowserOAuthClient,
-	"init" | "restore" | "revoke" | "callback" | "authorize" | "signIn"
-> & { clientMetadata: { redirect_uris: readonly string[] } };
-
-export type LoadOAuthClient = (options: {
-	clientId: string;
-	clientMetadata?: ClientMetadata;
-	database: DatabaseOptions;
-	onSessionDeleted: (sub: string, cause: unknown) => void;
-}) => Promise<OAuthClientLike>;
-
-type AuthStatus =
-	| "loading"
-	| "failed"
-	| "signedOut"
-	| "completing"
-	| "signedIn"
-	| "offline"
-	| "expired";
-
-type SignInPhase = "checking" | "redirecting" | "browser";
-
-type BoundAgent = {
-	agent: Agent;
-	bind: (oauth: OAuthSession) => void;
-};
-
-export type ScopeNotice = {
-	methods: string[];
-	features: string[];
-};
-
-export type AuthOptions = {
-	native?: boolean;
-	loadClient?: LoadOAuthClient;
-	storage?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
-	session?: Pick<Storage, "getItem" | "setItem" | "removeItem">;
-	location?: Pick<
-		Location,
-		"hostname" | "host" | "port" | "pathname" | "search" | "hash"
-	>;
-	navigate?: (path: string) => void;
-	openBrowser?: (url: string) => void;
-	webAuth?: (url: string, scheme: string) => Promise<string>;
-	onSignedOut?: () => void | Promise<void>;
-	startupTimeoutMs?: number;
-	beforeSignOutTimeoutMs?: number;
-	appVersion?: string;
-	resumeEnvironment?: ResumeEnvironment | null;
-	reconnectBaseMs?: number;
-};
-
-export type Auth = {
-	status: Accessor<AuthStatus>;
-	agent: Accessor<Agent | undefined>;
-	did: Accessor<string | undefined>;
-	accountHost: Accessor<string | undefined>;
-	accountIssuer: Accessor<string | undefined>;
-	phase: Accessor<SignInPhase | undefined>;
-	error: Accessor<ColibriError | undefined>;
-	startupError: Accessor<ColibriError | undefined>;
-	missingScopes: Accessor<string[]>;
-	scopeNotice: Accessor<ScopeNotice | undefined>;
-	dismissScopeNotice: () => void;
-	expiredCode: Accessor<ColibriErrorCode | undefined>;
-	health: SessionHealth;
-	init: () => Promise<void>;
-	retryInit: () => Promise<void>;
-	signIn: (handle: string, options?: SignInOptions) => Promise<void>;
-	reauthorize: () => Promise<void>;
-	signOut: (options?: SignOutOptions) => Promise<void>;
-	hasStoredAccount: () => boolean;
-	lastHandle: () => string | undefined;
-	completeCallback: (params: URLSearchParams) => Promise<boolean>;
-	cancelSignIn: () => void;
-	retrySignIn: () => Promise<void>;
-	redirectToSignIn: () => void;
-	clearError: () => void;
-	onAuthFailure: (code: ColibriErrorCode) => void;
-};
-
-const defaultLoadClient: LoadOAuthClient = async (options) => {
-	const shared = {
-		handleResolver,
-		plcDirectoryUrl: plcDirectoryUrl(),
-		fetch: createOAuthFetch(),
-		databaseOptions: options.database,
-		onSessionDeleted: options.onSessionDeleted,
-	};
-
-	if (options.clientMetadata) {
-		return new BrowserOAuthClient({
-			...shared,
-			clientMetadata: options.clientMetadata,
-		});
-	}
-
-	return BrowserOAuthClient.load({ ...shared, clientId: options.clientId });
-};
-
-const safeStorage = (
-	pick: () => Pick<Storage, "getItem" | "setItem" | "removeItem">,
-) => {
-	return {
-		get: (key: string): string | null => {
-			try {
-				return pick().getItem(key);
-			} catch {
-				return null;
-			}
-		},
-		set: (key: string, value: string) => {
-			try {
-				pick().setItem(key, value);
-			} catch {}
-		},
-		remove: (key: string) => {
-			try {
-				pick().removeItem(key);
-			} catch {}
-		},
-	};
-};
-
-const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
-	return withDeadline(
-		promise,
-		ms,
-		() => new DOMException("Sign-in timed out", "TimeoutError"),
-	);
-};
-
-const hostOf = (url: string): string | undefined => {
-	try {
-		return new URL(url).host;
-	} catch {
-		return undefined;
-	}
-};
-
-const asSignInError = (err: unknown): ColibriError => {
-	if (isColibriError(err)) return err;
-
-	const fromProvider = classifyOAuthError(err);
-
-	if (fromProvider) return fromProvider;
-
-	if (isStorageFailure(err)) {
-		return new ColibriError({ code: "StorageStalled", cause: err });
-	}
-
-	return classifyThrown(err);
-};
-
-const isNearExpiry = (expiresAt: Date | undefined) => {
-	const at = expiresAt?.getTime();
-
-	return at !== undefined && at - Date.now() <= NEAR_EXPIRY_MS;
-};
-
-const expiresSoon = async (oauth: OAuthSession) => {
-	try {
-		return isNearExpiry((await oauth.getTokenInfo(false)).expiresAt);
-	} catch {
-		return false;
-	}
-};
-
-const refreshPending = async (oauth: OAuthSession) => {
-	try {
-		const at = (await oauth.getTokenInfo(false)).expiresAt?.getTime();
-
-		return at !== undefined && at - Date.now() <= REFRESH_LEAD_MS;
-	} catch {
-		return false;
-	}
-};
-
-const isReturnablePath = (path: string) => {
-	return path.startsWith("/app") && !path.startsWith(SIGN_IN_PATH);
-};
-
-const readStringList = (raw: string | null, field: string): string[] => {
-	if (!raw) return [];
-
-	try {
-		const parsed = JSON.parse(raw) as Record<string, unknown>;
-		const list = parsed[field];
-
-		return Array.isArray(list)
-			? list.filter((item): item is string => typeof item === "string")
-			: [];
-	} catch {
-		return [];
-	}
-};
-
-const readField = (raw: string | null, field: string): unknown => {
-	if (!raw) return undefined;
-
-	try {
-		return (JSON.parse(raw) as Record<string, unknown>)[field];
-	} catch {
-		return undefined;
-	}
-};
-
-const scopeNoticeKey = (method: string) => {
-	return method === UNATTRIBUTED_REJECTION || isRequestedScopeResource(method)
-		? method
-		: UNATTRIBUTED_REJECTION;
-};
+import { createSessionHealth } from "./session-health";
 
 export const createAuth = (options: AuthOptions = {}): Auth => {
 	const native = options.native ?? isNativeShell();
@@ -517,21 +280,35 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const boundAgent = (did: string): BoundAgent => {
 		let bound: OAuthSession | undefined;
+		let waiting: { promise: Promise<void>; resolve: () => void } | undefined;
+
+		const send = (url: string, init: RequestInit) => {
+			if (!bound) {
+				return Promise.reject(
+					new ColibriError({ code: "Offline", method: url }),
+				);
+			}
+
+			const pending = isHidden(options.resumeEnvironment)
+				? sendWhenRefreshable(bound, url, init)
+				: bound.fetchHandler(url, init);
+
+			return health.observe(url, pending);
+		};
+
+		const release = () => {
+			waiting?.resolve();
+			waiting = undefined;
+		};
 
 		const next = new Agent({
 			did,
 			fetchHandler: (url, init) => {
-				if (!bound) {
-					return Promise.reject(
-						new ColibriError({ code: "Offline", method: url }),
-					);
+				if (!bound && waiting) {
+					return waiting.promise.then(() => send(url, init));
 				}
 
-				const pending = isHidden(options.resumeEnvironment)
-					? sendWhenRefreshable(bound, url, init)
-					: bound.fetchHandler(url, init);
-
-				return health.observe(url, pending);
+				return send(url, init);
 			},
 		});
 
@@ -539,7 +316,20 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			agent: next,
 			bind: (oauth) => {
 				bound = oauth;
+				release();
 			},
+			hold: () => {
+				if (bound || waiting) return;
+
+				let resolve = () => {};
+
+				const promise = new Promise<void>((done) => {
+					resolve = done;
+				});
+
+				waiting = { promise, resolve };
+			},
+			release,
 		};
 	};
 
@@ -562,6 +352,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		stopWakeWatch?.();
 		stopWakeWatch = undefined;
 		stopReconnecting();
+		offlineAgent?.release();
 		offlineAgent = undefined;
 		activeOAuth = undefined;
 
@@ -643,6 +434,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		const next = bound.agent;
 
 		bound.bind(oauth);
+		offlineAgent?.release();
 		offlineAgent = undefined;
 		stopReconnecting();
 
@@ -799,9 +591,14 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	};
 
 	const goOffline = (did: string) => {
-		if (offlineAgent?.agent.did !== did) offlineAgent = boundAgent(did);
+		if (offlineAgent?.agent.did !== did) {
+			offlineAgent?.release();
+			offlineAgent = boundAgent(did);
+		}
 
 		const pending = offlineAgent;
+
+		pending.release();
 
 		batch(() => {
 			setAgent(pending.agent);
@@ -918,6 +715,28 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		}
 	};
 
+	const showStoredAccount = (did: string) => {
+		const pending = boundAgent(did);
+
+		pending.hold();
+		offlineAgent = pending;
+
+		batch(() => {
+			setAgent(pending.agent);
+			setBase("resuming");
+		});
+	};
+
+	const dropStoredAccount = () => {
+		offlineAgent?.release();
+		offlineAgent = undefined;
+
+		batch(() => {
+			setAgent(undefined);
+			setBase("loading");
+		});
+	};
+
 	const watchDeepLinks = async () => {
 		const handle = (urls: string[]) => {
 			for (const url of urls) {
@@ -949,6 +768,8 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	const boot = async (current: () => boolean) => {
 		let loaded: OAuthClientLike;
 
+		markStartup("auth-start");
+
 		try {
 			loaded = await load(usingFallback ? FALLBACK_DATABASE : PRIMARY_DATABASE);
 		} catch (err) {
@@ -973,9 +794,14 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			if (await completeCallback(params)) return;
 		}
 
+		const stored = local.get(SUB_KEY);
+
+		if (stored && base() === "loading") showStoredAccount(stored);
+
 		await restore(loaded, current);
 
 		if (!current()) return;
+		if (base() === "resuming") dropStoredAccount();
 		if (base() === "loading") setBase(restingStatus());
 		if (native && !stopDeepLinks) void watchDeepLinks();
 	};
@@ -994,6 +820,22 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				() => new ColibriError({ code: "Timeout", method: "auth.init" }),
 			);
 		} catch (err) {
+			const resuming = local.get(SUB_KEY);
+
+			if (current() && base() === "resuming" && resuming) {
+				startup += 1;
+
+				log.warn("the saved sign-in is slow to load at launch", {
+					code: classifyThrown(err, { method: "auth.init" }).code,
+				});
+
+				goOffline(resuming);
+
+				if (native && !stopDeepLinks) void watchDeepLinks();
+
+				return;
+			}
+
 			if (!current() || (base() !== "loading" && base() !== "completing")) {
 				return;
 			}

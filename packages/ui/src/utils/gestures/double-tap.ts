@@ -12,6 +12,7 @@ const CLICK_SUPPRESS_MS = 500;
 const TAP_SLOP = 32;
 
 const PASSIVE_CAPTURE = { capture: true, passive: true } as const;
+const CAPTURE = { capture: true } as const;
 
 export const createDoubleTap = (
 	element: HTMLElement,
@@ -34,18 +35,28 @@ export const createDoubleTap = (
 	let lastTapAt = Number.NEGATIVE_INFINITY;
 	let lastTapX = 0;
 	let lastTapY = 0;
-	let suppressClickUntil = 0;
+	let suppressTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const stopSuppressing = () => {
+		clearTimeout(suppressTimer);
+		suppressTimer = undefined;
+		document.removeEventListener("click", onClickCapture, CAPTURE);
+	};
 
 	const onClickCapture = (event: MouseEvent) => {
-		if (performance.now() > suppressClickUntil) return;
-
 		const target = event.target as Node | null;
 
 		if (!target || !element.contains(target)) return;
 
 		event.stopPropagation();
 		event.preventDefault();
-		suppressClickUntil = 0;
+		stopSuppressing();
+	};
+
+	const suppressNextClick = () => {
+		stopSuppressing();
+		document.addEventListener("click", onClickCapture, CAPTURE);
+		suppressTimer = setTimeout(stopSuppressing, CLICK_SUPPRESS_MS);
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -93,7 +104,7 @@ export const createDoubleTap = (
 
 		if (gap >= 0 && gap <= delay && nearPrevious) {
 			lastTapAt = Number.NEGATIVE_INFINITY;
-			suppressClickUntil = now + CLICK_SUPPRESS_MS;
+			suppressNextClick();
 			options.onDoubleTap(event);
 
 			return;
@@ -155,11 +166,10 @@ export const createDoubleTap = (
 	};
 
 	element.addEventListener("pointerdown", onPointerDown, { passive: true });
-	document.addEventListener("click", onClickCapture, { capture: true });
 
 	onCleanup(() => {
 		element.removeEventListener("pointerdown", onPointerDown);
 		unlisten();
-		document.removeEventListener("click", onClickCapture, { capture: true });
+		stopSuppressing();
 	});
 };

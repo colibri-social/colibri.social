@@ -103,7 +103,7 @@ export const connectionCardDescription = (
 };
 
 const motion =
-	"transition-[opacity,translate,filter] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))] not-data-[visible]:blur-[4px]";
+	"transition-[opacity,translate] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))]";
 
 const createSecondsLeft = (
 	retryAt: () => number | undefined,

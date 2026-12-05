@@ -296,28 +296,23 @@ describe("thread list", () => {
 		expect(drawer.querySelector("[data-developer-mode]")).toBeNull();
 	});
 
-	it("follows and leaves a thread", async () => {
+	it("leaves a thread from its drawer", async () => {
 		const { store, root } = await mount(DEV_THREADS);
 		const drawer = await openListMenu(root, "Spring tuning");
-
-		const toggle = drawer.querySelector<HTMLInputElement>(
-			'input[type="checkbox"]',
-		);
-
-		expect(toggle?.checked).toBe(true);
-		toggle?.click();
-
 		const ref = DEV_CHANNEL as never;
+		const thread = store.channel(ref).threads.value()?.[0];
+
+		buttonNamed(drawer, "Leave thread")?.click();
 
 		await until(
 			() => store.channel(ref).threads.value()?.[0]?.viewer.following === false,
 		);
 
-		await wait(50);
+		expect(thread && store.threads.leftAt(thread.space)).toBeDefined();
 
-		expect(store.channel(ref).threads.value()?.[0]?.viewer.following).toBe(
-			false,
-		);
+		const reopened = await openListMenu(root, "Spring tuning");
+
+		expect(buttonNamed(reopened, "Leave thread")).toBeUndefined();
 	});
 
 	it("closes a thread into the Closed section and reopens it when someone posts", async () => {

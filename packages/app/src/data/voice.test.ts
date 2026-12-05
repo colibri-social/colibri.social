@@ -21,7 +21,7 @@ const SPACE = "did:plc:space";
 const LOUNGE = `at://${SPACE}/space/social.colibri.beta.channel.voice/lounge`;
 const STANDUP = `at://${SPACE}/space/social.colibri.beta.channel.voice/standup`;
 
-const setup = (theme?: ProfileTheme) => {
+const setup = (theme?: ProfileTheme, systemMuteTone = false) => {
 	const sent: (VoiceState | undefined)[] = [];
 	const presence = new Map<string, Presence>();
 	const [version, setVersion] = createSignal(0);
@@ -44,7 +44,13 @@ const setup = (theme?: ProfileTheme) => {
 	});
 
 	const played: VoiceSound[] = [];
-	const { controller, connect } = createVoice((sound) => played.push(sound));
+
+	const { controller, connect } = createVoice(
+		(sound) => played.push(sound),
+		undefined,
+		undefined,
+		() => systemMuteTone,
+	);
 
 	connect({
 		communities: { value: () => [], loading: () => false },
@@ -256,6 +262,21 @@ describe("voice", () => {
 			"camOff",
 			"leave",
 		]);
+	});
+
+	it("leaves in-call mute feedback to the system tone where CallKit plays one", () => {
+		const { voice, played } = setup(undefined, true);
+
+		voice.toggleMute();
+		expect(played).toEqual(["mute"]);
+		played.length = 0;
+		voice.join({ space: SPACE, channel: LOUNGE });
+		voice.toggleMute();
+		voice.toggleMute();
+		voice.toggleDeafen();
+		voice.leave();
+
+		expect(played).toEqual(["join", "deafen", "leave"]);
 	});
 
 	it("plays mute and deafen sounds without a call and publishes nothing", () => {

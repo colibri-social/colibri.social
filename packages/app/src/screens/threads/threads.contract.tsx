@@ -30,6 +30,7 @@ import type { ThreadView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useStack } from "../../shell/stack";
 import { ConversationUnavailable } from "../channel/conversation";
+import { joinedThread } from "../spaces/sidebar-threads";
 import { createThreadMenu } from "./thread-menu";
 import { threadPreview } from "./thread-preview";
 
@@ -47,9 +48,13 @@ const FILTERS: { value: ThreadFilter; label: string }[] = [
 	{ value: "following", label: "Following" },
 ];
 
-const matchesThreadFilter = (thread: ThreadView, filter: ThreadFilter) => {
+const matchesThreadFilter = (
+	thread: ThreadView,
+	filter: ThreadFilter,
+	following: (thread: ThreadView) => boolean,
+) => {
 	if (filter === "unread") return !!thread.viewer.hasUnread;
-	if (filter === "following") return !!thread.viewer.following;
+	if (filter === "following") return following(thread);
 
 	return true;
 };
@@ -156,7 +161,11 @@ export const threads = defineContract({
 		const all = createMemo(() => newestActivityFirst(load()?.value() ?? []));
 
 		const visible = createMemo(() =>
-			all().filter((thread) => matchesThreadFilter(thread, filter())),
+			all().filter((thread) =>
+				matchesThreadFilter(thread, filter(), (entry) =>
+					joinedThread(data, entry),
+				),
+			),
 		);
 
 		const openThreads = createMemo(() =>

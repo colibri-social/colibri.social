@@ -31,6 +31,7 @@ import { TEXT_CHANNEL } from "../../data/types";
 import { openInRecordExplorer } from "../../native/open-in-explorer";
 import { layerPath } from "../../shell/layers";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
+import { joinedThread } from "../spaces/sidebar-threads";
 
 export type ThreadMenuOptions = {
 	space: string;
@@ -128,14 +129,15 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 		);
 	};
 
-	const follow = (view: ThreadView, next: boolean) => {
+	const leave = (view: ThreadView) => {
 		return void data.threads
-			.follow(view, next)
-			.catch(() =>
-				toast.error(
-					next ? "Couldn't follow the thread" : "Couldn't leave the thread",
-				),
-			);
+			.follow(view, false)
+			.then(() => toast.success(`Left ${view.name}`))
+			.catch(() => toast.error("Couldn't leave the thread"));
+	};
+
+	const leaveAction = (view: ThreadView) => {
+		return joinedThread(data, view) ? () => leave(view) : undefined;
 	};
 
 	const markRead = (view: ThreadView) => {
@@ -392,8 +394,6 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 		return (
 			<ThreadContextMenu
 				name={view().name}
-				following={!!view().viewer.following}
-				onFollowingChange={(next) => follow(view(), next)}
 				muted={data.isMuted(view().space)}
 				onMutedChange={(muted) => data.setMuted(view().space, muted)}
 				onMarkAsRead={
@@ -425,6 +425,7 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 						? (locked) => setLocked(view(), locked)
 						: undefined
 				}
+				onLeave={leaveAction(view())}
 				onDelete={
 					view().viewer.canDelete
 						? () => {
@@ -460,18 +461,6 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 								onOpenChange={setOpen}
 								name={view().name}
 								channelName={channelName()}
-								following={!!view().viewer.following}
-								onFollowingChange={(follow) =>
-									void data.threads
-										.follow(view(), follow)
-										.catch(() =>
-											toast.error(
-												follow
-													? "Couldn't follow the thread"
-													: "Couldn't leave the thread",
-											),
-										)
-								}
 								muted={data.isMuted(view().space)}
 								onMutedChange={(muted) => data.setMuted(view().space, muted)}
 								onMarkAsRead={
@@ -523,6 +512,7 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 										? (locked) => setLocked(view(), locked)
 										: undefined
 								}
+								onLeave={leaveAction(view())}
 								onDelete={
 									view().viewer.canDelete
 										? () => {

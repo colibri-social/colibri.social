@@ -457,6 +457,33 @@ describe("leaving a thread", () => {
 		store.dispose();
 	});
 
+	it("leaves a thread without a follow record by marking it left", async () => {
+		const base = createMockSource({ live: false });
+		const calls: boolean[] = [];
+
+		const source: DataSource = {
+			...base,
+			followThread: (input) => {
+				calls.push(input.follow);
+
+				return base.followThread(input);
+			},
+		};
+
+		const { store } = await setup({ source });
+		const { hands } = await critiqueOf(store);
+
+		const unfollowed = {
+			...hands,
+			viewer: { ...hands.viewer, following: false },
+		};
+
+		await store.threads.follow(unfollowed, false);
+		expect(store.threads.leftAt(hands.space)).toBeDefined();
+		expect(calls).toEqual([]);
+		store.dispose();
+	});
+
 	it("takes you back into a left thread when someone pings you in it", async () => {
 		setLatency(0);
 

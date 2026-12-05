@@ -23,6 +23,7 @@ import { cx } from "../../utils/cx";
 import { createFocusRetention } from "../../utils/focus-retention";
 import { createAnchorHolds } from "../../utils/live-anchor";
 import { LiveWindow } from "../../utils/live-window";
+import { scrollBufferPx } from "../../utils/scroll-buffer";
 import {
 	captureVirtualAnchor,
 	findScrollParent,
@@ -38,7 +39,8 @@ import {
 	sameKeys,
 } from "./member-list-model";
 
-const BUFFER_PX = 400;
+const BUFFER_VIEWPORTS = 2;
+const MIN_BUFFER_PX = 400;
 
 type ScrollTarget = { element: HTMLElement } | { element: null };
 
@@ -302,7 +304,7 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 							data={model().rows}
 							scrollRef={element()}
 							startMargin={startMargin()}
-							bufferSize={BUFFER_PX}
+							bufferSize={scrollBufferPx(BUFFER_VIEWPORTS, MIN_BUFFER_PX)}
 							itemSize={rowHeight[props.variant]}
 							keepMounted={keepMounted()}
 							item={MemberItem}
@@ -318,7 +320,7 @@ export const VirtualMemberList = (props: VirtualMemberListProps) => {
 								handle = value;
 							}}
 							data={model().rows}
-							bufferSize={BUFFER_PX}
+							bufferSize={scrollBufferPx(BUFFER_VIEWPORTS, MIN_BUFFER_PX)}
 							itemSize={rowHeight[props.variant]}
 						>
 							{renderRow}

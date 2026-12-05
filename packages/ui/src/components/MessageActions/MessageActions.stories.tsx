@@ -162,7 +162,11 @@ export const Reactions: Story = {
 		const rect = fire.getBoundingClientRect();
 
 		touch("pointerdown", fire, rect.left + 8, rect.top + 8);
-		await expect(fire.querySelector("[data-ripple-wave]")).not.toBeNull();
+
+		await waitFor(() =>
+			expect(fire.querySelector("[data-ripple-wave]")).not.toBeNull(),
+		);
+
 		await new Promise((resolve) => setTimeout(resolve, 500));
 		touch("pointerup", fire, rect.left + 8, rect.top + 8);
 		await expect(onShowReactors).toHaveBeenCalledWith("🔥");
@@ -1434,7 +1438,10 @@ export const LongPressDrawer: Story = {
 
 		const host = row.closest("[data-message-gestures]") as HTMLElement;
 
-		await expect(host.querySelector("[data-ripple-wave]")).not.toBeNull();
+		await waitFor(() =>
+			expect(host.querySelector("[data-ripple-wave]")).not.toBeNull(),
+		);
+
 		await new Promise((resolve) => setTimeout(resolve, 500));
 		await expect(haptics.impact).toHaveBeenCalledWith("medium");
 
@@ -2381,7 +2388,11 @@ export const DrawerQuickReactionRerender: Story = {
 		};
 
 		press("pointerdown");
-		await expect(bird.querySelector("[data-ripple-layer]")).not.toBeNull();
+
+		await waitFor(() =>
+			expect(bird.querySelector("[data-ripple-layer]")).not.toBeNull(),
+		);
+
 		press("pointerup");
 
 		const swap = canvasElement.querySelector<HTMLElement>(

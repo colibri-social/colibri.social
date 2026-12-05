@@ -261,7 +261,8 @@ pub fn run() {
             .plugin(tauri_plugin_ios_webview_insets::init())
             .plugin(tauri_plugin_keyboard_inset::init())
             .plugin(tauri_plugin_keyboard_inset::init_save_file())
-            .plugin(tauri_plugin_keyboard_inset::init_display_geometry());
+            .plugin(tauri_plugin_keyboard_inset::init_display_geometry())
+            .plugin(tauri_plugin_keyboard_inset::init_call_kit());
     }
 
     // The single-instance plugin must be the first one registered. With the
@@ -298,7 +299,7 @@ pub fn run() {
             .plugin(tauri_plugin_dialog::init())
             .manage(titlebar::Titlebar::default())
             .manage(screen_capture::CaptureState::default())
-            .manage(save_file::SavedFiles::default());
+            .manage(save_file::persist::SavedFiles::default());
 
         #[cfg(feature = "updater")]
         {
@@ -345,7 +346,7 @@ pub fn run() {
             #[cfg(desktop)]
             save_file::open_media_url,
             #[cfg(desktop)]
-            save_file::reveal_saved_file,
+            save_file::persist::reveal_saved_file,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             apns::apns_register,
             #[cfg(any(target_os = "macos", target_os = "ios"))]

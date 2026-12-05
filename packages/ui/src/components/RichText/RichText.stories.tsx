@@ -955,10 +955,71 @@ export const BlankLines: Story = {
 		await expect(blanks[3]?.nextElementSibling?.tagName).toBe("UL");
 		await expect(root?.textContent).toContain("One\n\n\n\nTwo");
 
-		const blank = blanks[0] as HTMLElement | undefined;
-		const height = blank?.getBoundingClientRect().height ?? 0;
+		for (const blank of blanks) {
+			await expect(blank.getBoundingClientRect().height).toBeGreaterThan(0);
+		}
+	},
+};
 
-		await expect(height).toBeGreaterThan(0);
+const QUOTE_BLANK_LINES = build([
+	{ block: [f.quote], parts: ["Quoted feedback"] },
+	"\n\nA reply\n\n",
+	{ block: [f.quote], parts: ["More feedback"] },
+	"\n\nAnother reply",
+]);
+
+const QUOTE_SINGLE_LINES = build([
+	{ block: [f.quote], parts: ["Quoted feedback"] },
+	"\nA reply\n",
+	{ block: [f.quote], parts: ["More feedback"] },
+	"\nAnother reply",
+]);
+
+const quoteGaps = (canvasElement: HTMLElement) => {
+	const [first, second] = [...canvasElement.querySelectorAll("blockquote")];
+	const range = document.createRange();
+
+	const reply = [...canvasElement.querySelectorAll("[data-rich-text]")]
+		.flatMap((root) => [...root.childNodes])
+		.find((node) => node.textContent?.includes("A reply"));
+
+	if (!first || !second || !reply) return undefined;
+
+	range.selectNodeContents(reply);
+
+	const text = range.getBoundingClientRect();
+
+	return {
+		afterQuote: text.top - first.getBoundingClientRect().bottom,
+		beforeQuote: second.getBoundingClientRect().top - text.bottom,
+	};
+};
+
+export const QuoteBlankLines: Story = {
+	render: () => <Frame value={QUOTE_BLANK_LINES} />,
+	play: async ({ canvasElement }) => {
+		const blanks = canvasElement.querySelectorAll("[data-blank-line]");
+
+		await expect(blanks.length).toBe(3);
+
+		const gaps = quoteGaps(canvasElement);
+
+		await expect(gaps?.afterQuote).toBeGreaterThanOrEqual(24);
+		await expect(gaps?.beforeQuote).toBeGreaterThanOrEqual(24);
+	},
+};
+
+export const QuoteSingleLines: Story = {
+	render: () => <Frame value={QUOTE_SINGLE_LINES} />,
+	play: async ({ canvasElement }) => {
+		await expect(
+			canvasElement.querySelectorAll("[data-blank-line]").length,
+		).toBe(0);
+
+		const gaps = quoteGaps(canvasElement);
+
+		await expect(gaps?.afterQuote).toBeLessThan(24);
+		await expect(gaps?.beforeQuote).toBeLessThan(24);
 	},
 };
 

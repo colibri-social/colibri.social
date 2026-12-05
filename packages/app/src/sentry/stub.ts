@@ -16,7 +16,15 @@ const stubScope: StubScope = {
 
 export function init(): void {}
 
-export function browserTracingIntegration(): Record<string, never> {
+export function browserTracingIntegration(
+	_options?: unknown,
+): Record<string, never> {
+	return {};
+}
+
+export function browserApiErrorsIntegration(
+	_options?: unknown,
+): Record<string, never> {
 	return {};
 }
 

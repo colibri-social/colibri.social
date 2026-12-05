@@ -2,12 +2,7 @@ import { AUTH_SUBPROTOCOL, VOICE_SIGNAL_LXM } from "@colibri-social/lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SCREEN_SHARE } from "../screen-share";
 import { DEFAULT_VOICE_SETTINGS } from "../voice-settings";
-import {
-	endReasonOf,
-	reconnectDelay,
-	type VoiceEngine,
-	voiceSocketUrl,
-} from "./engine";
+import { endReasonOf, type VoiceEngine } from "./engine";
 import {
 	CHANNEL,
 	connect,
@@ -62,27 +57,11 @@ const track = (harness: ReturnType<typeof setup>) => {
 };
 
 describe("voice engine helpers", () => {
-	it("builds the signaling URL on the AppView host", () => {
-		expect(voiceSocketUrl("wss://appview.test")).toBe(
-			`wss://appview.test/xrpc/${VOICE_SIGNAL_LXM}`,
-		);
-
-		expect(voiceSocketUrl("http://localhost:3000")).toBe(
-			`ws://localhost:3000/xrpc/${VOICE_SIGNAL_LXM}`,
-		);
-	});
-
 	it("maps server disconnect reasons", () => {
 		expect(endReasonOf("moderator")).toBe("moderator");
 		expect(endReasonOf("superseded")).toBe("superseded");
 		expect(endReasonOf("something-new")).toBe("closed");
 		expect(endReasonOf(undefined)).toBe("closed");
-	});
-
-	it("backs off between reconnect attempts up to ten seconds", () => {
-		expect([1, 2, 3, 4, 5, 6].map(reconnectDelay)).toEqual([
-			1_000, 2_000, 4_000, 8_000, 10_000, 10_000,
-		]);
 	});
 });
 

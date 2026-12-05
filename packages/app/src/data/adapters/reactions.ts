@@ -22,10 +22,17 @@ export type ResolveReactionEmoji = (
 	reaction: ReactionEmoji,
 ) => CustomReactionEmoji | undefined;
 
-const SHORTCODE = /^:([a-z0-9_]{2,32}):$/;
+const SHORTCODE = /^:([A-Za-z0-9_-]{1,64}):$/;
+const LOCAL_NAME = /^[a-z0-9_]{2,32}$/;
 
 export const reactionShortcode = (emoji: string) => {
 	return SHORTCODE.exec(emoji)?.[1];
+};
+
+export const foreignReactionEmoji = (reaction: ReactionEmoji) => {
+	const name = reactionShortcode(reaction.emoji);
+
+	return !!name && !reaction.customEmoji && !LOCAL_NAME.test(name);
 };
 
 export const customReactionResolver = (
@@ -138,7 +145,10 @@ export const toReactionGroups = (
 				src: custom?.src,
 				name: custom?.name,
 				custom: reactionShortcode(reaction.emoji) !== undefined || undefined,
-				unavailable: (!custom && unavailable?.(reaction)) || undefined,
+				unavailable:
+					(!custom &&
+						(foreignReactionEmoji(reaction) || unavailable?.(reaction))) ||
+					undefined,
 				count: reaction.count,
 				reactors: [...local, ...bridged],
 			};
