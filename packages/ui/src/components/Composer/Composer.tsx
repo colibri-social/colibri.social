@@ -32,7 +32,6 @@ export type ComposerPlatform = "mobile" | "desktop";
 
 export type ComposerEditing = {
 	value: RichText | string;
-	preview?: JSX.Element;
 	onSave: (
 		value: RichText,
 	) => boolean | undefined | Promise<boolean | undefined>;
@@ -305,11 +304,7 @@ export const Composer = (props: ComposerProps) => {
 						"has-[[contenteditable=true]:focus]:border-control-border",
 					)}
 				>
-					<EditBar
-						open={!!editing()}
-						preview={editing()?.preview}
-						onCancel={() => editing()?.onCancel()}
-					/>
+					<EditBar open={!!editing()} onCancel={() => editing()?.onCancel()} />
 					<Show when={top.has() && !editing()}>{top()}</Show>
 					<Show
 						when={!props.disabled}

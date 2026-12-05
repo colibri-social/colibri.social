@@ -1159,7 +1159,6 @@ const EditableMessage = (props: {
 										...(editState() as NonNullable<
 											ReturnType<typeof editState>
 										>),
-										preview: value().text,
 									}
 								: undefined
 						}

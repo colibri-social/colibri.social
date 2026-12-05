@@ -2065,7 +2065,6 @@ export const ConversationComposer = (props: {
 
 		return {
 			value: editValueOf(target),
-			preview: target.text,
 			onSave: async (value: Parameters<typeof m.saveEdit>[0]) => {
 				const saved = await m.saveEdit(value);
 
