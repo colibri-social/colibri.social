@@ -1,3 +1,4 @@
+import { classifyThrown, createLogger } from "@colibri-social/lib";
 import {
 	AnimatedImage,
 	Button,
@@ -26,6 +27,7 @@ import {
 	Show,
 	untrack,
 } from "solid-js";
+import { describeError } from "../../../data/error-copy";
 import {
 	COMMUNITY_DESCRIPTION_MAX,
 	COMMUNITY_NAME_MAX,
@@ -39,6 +41,8 @@ import { useStack } from "../../../shell/stack";
 import { createUnsavedForm, UnsavedBar } from "../../settings/unsaved-form";
 import { AdminNavHeader } from "../desktop/page-header";
 import { useAdminSpace } from "../space-admin";
+
+const log = createLogger("admin-profile");
 
 const spaceNameError = (name: string) => {
 	const trimmed = name.trim();
@@ -217,21 +221,18 @@ export const spaceProfile = defineContract({
 			setProgress({});
 
 			try {
-				const pending: Promise<unknown>[] = [];
 				const nextPicture = pictureFile();
 				const nextBanner = bannerFile();
 
 				if (nextPicture !== undefined) {
-					pending.push(uploadImage("picture", nextPicture));
+					await uploadImage("picture", nextPicture);
+					setPictureFile(undefined);
 				}
 
 				if (nextBanner !== undefined) {
-					pending.push(uploadImage("banner", nextBanner));
+					await uploadImage("banner", nextBanner);
+					setBannerFile(undefined);
 				}
-
-				await Promise.all(pending);
-				setPictureFile(undefined);
-				setBannerFile(undefined);
 
 				const patch = changes();
 
@@ -247,8 +248,14 @@ export const spaceProfile = defineContract({
 
 				setAttempted(false);
 				toast.success("Space profile saved");
-			} catch {
-				toast.error("Couldn't save the Space profile");
+			} catch (error) {
+				log.warn("saving the Space profile failed", {
+					code: classifyThrown(error).code,
+				});
+
+				toast.error("Couldn't save the Space profile", {
+					description: describeError(error).description,
+				});
 			} finally {
 				setSaving(false);
 			}
