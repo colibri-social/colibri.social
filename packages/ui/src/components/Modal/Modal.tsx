@@ -30,6 +30,7 @@ import {
 	NestedLayerContext,
 	useParentLayers,
 } from "../../utils/nested-layers";
+import { keyboardLiftAttrs } from "../../utils/safe-area";
 import { createSlot } from "../../utils/slot";
 import { Button, type ButtonProps } from "../Button/Button";
 import { IconButton } from "../IconButton/IconButton";
@@ -304,13 +305,20 @@ const ModalContentBody = (props: ModalContentProps) => {
 	return (
 		<>
 			<Overlay />
-			<div class="fixed inset-0 z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-10 pb-safe-offset-4 md:pt-overlay-offset-4">
+			<div
+				{...keyboardLiftAttrs}
+				class="fixed inset-x-0 top-0 bottom-(--keyboard-lift,0px) z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-10 pb-safe-offset-4 md:pt-overlay-offset-4"
+			>
 				<WindowChromeStrip />
 				<Dialog.Content
 					{...rest}
 					{...guards}
 					ref={heightTransition}
-					class={cx(surface, "w-full gap-4 p-4 md:w-[440px]", local.class)}
+					class={cx(
+						surface,
+						"max-h-full w-full gap-4 overflow-x-hidden overflow-y-auto overscroll-contain p-4 *:shrink-0 md:w-[440px]",
+						local.class,
+					)}
 				>
 					<div class="flex min-h-6 items-start justify-between gap-3">
 						<Dialog.Title class="pt-px text-xl leading-tight font-semibold text-balance">
@@ -384,7 +392,10 @@ const LargeModalContentBody = (props: LargeModalContentProps) => {
 	return (
 		<>
 			<Overlay />
-			<div class="fixed inset-0 z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-4 pb-safe-offset-4">
+			<div
+				{...keyboardLiftAttrs}
+				class="fixed inset-x-0 top-0 bottom-(--keyboard-lift,0px) z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-4 pb-safe-offset-4"
+			>
 				<WindowChromeStrip />
 				<Dialog.Content
 					{...rest}
