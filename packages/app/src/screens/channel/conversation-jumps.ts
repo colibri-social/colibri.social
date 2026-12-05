@@ -56,7 +56,7 @@ export const createConversationJumps = (options: ConversationJumpOptions) => {
 		toast.info(MISSING_LINKED_MESSAGE_COPY);
 	};
 
-	const jumpTo = async (rkey: string, via?: "link") => {
+	const jumpTo = async (rkey: string, via?: JumpRequest["via"]) => {
 		await nextFrame();
 
 		if (listJump(rkey)) return;
@@ -82,8 +82,8 @@ export const createConversationJumps = (options: ConversationJumpOptions) => {
 		}
 
 		if (!found) {
-			if (via === "link") missingLinkedMessage();
-			else options.showDeletedPing();
+			if (via === "notification") options.showDeletedPing();
+			else missingLinkedMessage();
 
 			return;
 		}
@@ -97,7 +97,7 @@ export const createConversationJumps = (options: ConversationJumpOptions) => {
 		toast.info("That message is not loaded");
 	};
 
-	const jumpWhenLoaded = async (rkey: string, via?: "link") => {
+	const jumpWhenLoaded = async (rkey: string, via?: JumpRequest["via"]) => {
 		options.setJumping((count) => count + 1);
 
 		try {

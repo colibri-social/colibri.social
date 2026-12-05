@@ -2377,6 +2377,88 @@ const UnsupportedVideoCases = () => {
 	);
 };
 
+const unreadableLocalVideo = () => {
+	return URL.createObjectURL(
+		new Blob([new Uint8Array(32)], { type: "video/webm" }),
+	);
+};
+
+const SentVideoAwaitingServer = () => {
+	const clip = createStoryClip(2);
+	const [local] = createSignal(unreadableLocalVideo());
+	const [arrived, setArrived] = createSignal(false);
+
+	onCleanup(() => URL.revokeObjectURL(local()));
+
+	return (
+		<>
+			<MediaGrid
+				items={[
+					fixtureImage(5, 640, 360, {
+						kind: "video",
+						mimeType: "video/webm",
+						src: arrived() ? (clip()?.src ?? local()) : local(),
+						name: "sent.webm",
+					}),
+				]}
+				onMediaError={(index) => mediaError(index)}
+			/>
+			<button type="button" onClick={() => setArrived(true)}>
+				Server link arrives
+			</button>
+		</>
+	);
+};
+
+export const SentVideoWaitsForServer: Story = {
+	parameters: mobile,
+	render: () => (
+		<Screen>
+			<Message
+				text="Just sent, the server link is on its way"
+				attachments={<SentVideoAwaitingServer />}
+			/>
+		</Screen>
+	),
+	play: async ({ canvasElement }) => {
+		mediaError.mockClear();
+
+		const canvas = within(canvasElement);
+
+		const tile = await waitFor(
+			() => {
+				const found = canvasElement.querySelector(
+					"[data-media-tile][data-media-status='waiting']",
+				);
+
+				expect(found).not.toBeNull();
+
+				return found as HTMLElement;
+			},
+			{ timeout: 3000 },
+		);
+
+		await expect(tile.querySelector("[data-skeleton]")).not.toBeNull();
+		await expect(tile.querySelector("[data-media-error]")).toBeNull();
+		await expect(tile).not.toHaveTextContent("Couldn't load this video");
+		await expect(mediaError).not.toHaveBeenCalled();
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Server link arrives" }),
+		);
+
+		await waitFor(
+			() => {
+				expect(tile).toHaveAttribute("data-media-status", "ok");
+				expect(tile.querySelector("[data-video-player]")).not.toBeNull();
+			},
+			{ timeout: 8000 },
+		);
+
+		await expect(tile.querySelector("[data-media-error]")).toBeNull();
+	},
+};
+
 export const UnsupportedVideo: Story = {
 	parameters: mobile,
 	beforeEach: withH264(false),
