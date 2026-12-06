@@ -17,7 +17,6 @@ import { HostSignInError, prepareExternalTab } from "../../../data/hosting";
 import { spaceNameOf } from "../../../data/space-name";
 import { openExternalUrl } from "../../../native/open-external";
 import { defineContract, slot } from "../../../screen/define";
-import { HOST_MOVE_ENABLED } from "../../../shell/features";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";
 import { AdminNavHeader } from "../desktop/page-header";
@@ -35,7 +34,7 @@ export const spaceHostingMove = defineContract({
 		const hosting = communityHostingFor(data.source);
 
 		const allowed = () => {
-			return HOST_MOVE_ENABLED && !!community()?.viewer.isOwner;
+			return !!community()?.viewer.isOwner;
 		};
 
 		const view = createMemo(() => {
@@ -215,8 +214,8 @@ export const spaceHostingMove = defineContract({
 					<StatusScreen
 						tone="neutral"
 						icon={<DangerTriangleIcon />}
-						title="Moving Spaces isn't available yet"
-						description="Your Space stays where it is for now."
+						title="Only the owner can move this Space"
+						description="Ask the owner of the Space to move it."
 					/>
 				}
 			>
@@ -256,7 +255,7 @@ export const spaceHostingMove = defineContract({
 				onMoved={m.moved}
 				reconnectBusy={m.reconnecting()}
 				onReconnect={() => void m.reconnect()}
-				restoreAvailable={false}
+				restoreAvailable
 				onBackToHosting={m.back}
 			/>
 		)),

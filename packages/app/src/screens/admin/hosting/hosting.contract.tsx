@@ -11,7 +11,6 @@ import { communityHostingFor } from "../../../data/community-hosting";
 import type { HostingView } from "../../../data/hosting";
 import { spaceNameOf } from "../../../data/space-name";
 import { defineContract, slot } from "../../../screen/define";
-import { HOST_MOVE_ENABLED } from "../../../shell/features";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";
 import { AdminNavHeader } from "../desktop/page-header";
@@ -76,7 +75,7 @@ export const spaceHosting = defineContract({
 			view,
 			busy: host.busy,
 			signIn,
-			canMove: () => HOST_MOVE_ENABLED && view()?.kind === "colibri",
+			canMove: () => view()?.kind === "colibri",
 			move: () =>
 				stack.push({ kind: "admin", space: args.space, page: "hosting-move" }),
 			connectedBy: () => {

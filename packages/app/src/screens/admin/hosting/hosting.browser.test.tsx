@@ -106,7 +106,7 @@ describe("Space hosting", () => {
 
 		expect(view.textContent).toContain("Hosted by Colibri");
 		expect(view.textContent).toContain("spaces-alpha.colibri.social");
-		expect(buttonNamed(view, "Move to another server")).toBeUndefined();
+		expect(buttonNamed(view, "Move to another server")).toBeDefined();
 		await expectNoLayoutIssues(view);
 	});
 
