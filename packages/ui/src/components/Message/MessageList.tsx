@@ -905,7 +905,7 @@ export const MessageList = <T extends GroupableMessage>(
 			window.removeEventListener(KEYBOARD_OFFSET_EVENT, onKeyboardOffset);
 			document.removeEventListener("visibilitychange", onVisibilityChange);
 			cancelAnimationFrame(settleFrame);
-			lock.cancel();
+			lock.dispose();
 			jump.dispose();
 			hold.dispose();
 		});

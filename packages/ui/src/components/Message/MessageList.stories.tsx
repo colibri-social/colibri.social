@@ -269,6 +269,50 @@ export const PinnedOnAppend: Story = {
 	},
 };
 
+export const ScrollsAfterSend: Story = {
+	name: "Scrolls after sending",
+	render: () => {
+		const channel = createChannel({ paging: false });
+
+		return (
+			<ChannelView
+				channel={channel}
+				height="700px"
+				toolbar={(handle) => (
+					<Button
+						variant="secondary"
+						onClick={() => {
+							handle()?.scrollToBottom({ smooth: false });
+							channel.receive(0);
+							handle()?.scrollToBottom({ smooth: false });
+						}}
+					>
+						Send message
+					</Button>
+				)}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await userEvent.click(canvas.getByRole("button", { name: "Send message" }));
+		await sleep(1500);
+
+		await expect(getComputedStyle(scroller).overflowY).toBe("auto");
+
+		const before = scroller.scrollTop;
+
+		await scrollTo(scroller, before - 400);
+
+		await expect(scroller.scrollTop).toBeLessThan(before);
+	},
+};
+
 const growingTail = createListMessages(400, { images: false }).map(
 	(message, index) =>
 		index < 340
