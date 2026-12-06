@@ -123,6 +123,8 @@
 						"social.colibri.beta.community.getHostAuthorization",
 						"social.colibri.beta.community.getHosting",
 						"social.colibri.beta.community.handOverHost",
+						"social.colibri.beta.community.setHostRateLimitKey",
+						"social.colibri.beta.community.deleteHostRateLimitKey",
 						"social.colibri.beta.community.setMemberRoles",
 						"social.colibri.beta.community.transferOwnership",
 						"social.colibri.beta.community.reorderCategories",

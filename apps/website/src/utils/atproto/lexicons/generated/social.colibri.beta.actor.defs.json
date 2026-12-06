@@ -542,6 +542,10 @@
 					"type": "boolean",
 					"description": "Whether opening a link to another site asks for confirmation first."
 				},
+				"quietLargeSpaces": {
+					"type": "boolean",
+					"description": "Whether joining a Space with more than 75 members sets its notifications to mentions and replies. Absent means it does."
+				},
 				"blueskyClient": {
 					"type": "string",
 					"maxLength": 64,
@@ -570,6 +574,10 @@
 						"modal"
 					],
 					"description": "How the inbox opens on desktop. popover anchors it to the inbox button, modal opens it in a large dialog."
+				},
+				"errorReports": {
+					"type": "boolean",
+					"description": "Whether the client sends crash and error reports. Absent means it does."
 				},
 				"developerMode": {
 					"type": "boolean",
@@ -644,6 +652,11 @@
 					"maxLength": 64,
 					"maxGraphemes": 1,
 					"description": "The emoji a double tap reacts with."
+				},
+				"doubleTapReactionCustomEmoji": {
+					"type": "string",
+					"format": "at-uri",
+					"description": "The custom emoji a double tap reacts with. A client falls back to doubleTapReactionEmoji where the custom emoji can't be used."
 				}
 			}
 		},

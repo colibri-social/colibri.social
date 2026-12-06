@@ -369,7 +369,7 @@ export const toLiveEvents = (
 	}
 
 	if (frameIs(frame, "communityEvent")) {
-		const event = known(frame.event, ["update", "delete"] as const);
+		const event = known(frame.event, ["create", "update", "delete"] as const);
 
 		if (event === "delete" && !frame.view) {
 			return [
@@ -378,6 +378,7 @@ export const toLiveEvents = (
 		}
 
 		if (!event) return [];
+		if (event === "create" && !frame.view) return [];
 
 		if (!frame.view) {
 			return [

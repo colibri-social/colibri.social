@@ -43,6 +43,7 @@
 						"state": {
 							"type": "string",
 							"knownValues": [
+								"queued",
 								"running",
 								"done",
 								"failed"

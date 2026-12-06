@@ -1,0 +1,79 @@
+{
+	"lexicon": 1,
+	"id": "social.colibri.beta.community.setHostRateLimitKey",
+	"defs": {
+		"main": {
+			"type": "procedure",
+			"description": "Stores the rate limit bypass key (PDS_RATE_LIMIT_BYPASS_KEY) of the server a community's own account lives on. The AppView checks the key against the server first. It then sends the key in the x-ratelimit-bypass header on its calls for this community, and only to that server. Replaces an earlier key. Only administrators of the community can call it.",
+			"input": {
+				"encoding": "application/json",
+				"schema": {
+					"type": "object",
+					"required": [
+						"community",
+						"key"
+					],
+					"properties": {
+						"community": {
+							"type": "string",
+							"format": "did",
+							"description": "The community."
+						},
+						"key": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 512,
+							"description": "The server's bypass key."
+						}
+					}
+				}
+			},
+			"output": {
+				"encoding": "application/json",
+				"schema": {
+					"type": "object",
+					"required": [
+						"rateLimitKey"
+					],
+					"properties": {
+						"rateLimitKey": {
+							"type": "ref",
+							"ref": "social.colibri.beta.community.getHosting#rateLimitKeyView",
+							"description": "The stored key's state."
+						}
+					}
+				}
+			},
+			"errors": [
+				{
+					"name": "AuthRequired",
+					"description": "The request is missing, malformed, or unverifiable service auth."
+				},
+				{
+					"name": "Forbidden",
+					"description": "The requesting user lacks permission for this community."
+				},
+				{
+					"name": "CommunityNotFound",
+					"description": "No community exists at that identifier."
+				},
+				{
+					"name": "HostedByColibri",
+					"description": "The community's account lives on this AppView's server, which needs no key."
+				},
+				{
+					"name": "KeyRejected",
+					"description": "The server still applied its rate limits to a request carrying the key."
+				},
+				{
+					"name": "RateLimitsOff",
+					"description": "The server applies no rate limits, so there is nothing to bypass."
+				},
+				{
+					"name": "HostUnreachable",
+					"description": "The AppView could not reach the server to check the key."
+				}
+			]
+		}
+	}
+}

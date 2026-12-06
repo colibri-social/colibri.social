@@ -98,9 +98,48 @@
 					"type": "string",
 					"format": "datetime",
 					"description": "When the password from handOverHost stops working, while a hand-over is active."
+				},
+				"rateLimitKey": {
+					"type": "ref",
+					"ref": "#rateLimitKeyView",
+					"description": "The rate limit bypass key the owner gave for the community's server, for kind own. Absent when there is none."
 				}
 			},
 			"description": "Where a community's account lives and whether the AppView can act for it."
+		},
+		"rateLimitKeyView": {
+			"type": "object",
+			"required": [
+				"status",
+				"setBy",
+				"setAt"
+			],
+			"properties": {
+				"status": {
+					"type": "string",
+					"knownValues": [
+						"active",
+						"rejected"
+					],
+					"description": "active while the server accepts the key. rejected once the server refused it, for example after its key changed. The AppView stops sending a rejected key."
+				},
+				"setBy": {
+					"type": "string",
+					"format": "did",
+					"description": "The user who gave the key."
+				},
+				"setAt": {
+					"type": "string",
+					"format": "datetime",
+					"description": "When the key was given."
+				},
+				"rejectedAt": {
+					"type": "string",
+					"format": "datetime",
+					"description": "When the server refused the key, for status rejected."
+				}
+			},
+			"description": "A rate limit bypass key the AppView sends to the community's server on calls for this community. The key itself is never returned."
 		}
 	}
 }

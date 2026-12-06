@@ -497,7 +497,7 @@
 		},
 		"communityEvent": {
 			"type": "object",
-			"description": "A community's profile or settings changed.",
+			"description": "A community was created, or its profile or settings changed. Creation goes to the creator only.",
 			"required": [
 				"event",
 				"community"
@@ -507,6 +507,7 @@
 					"type": "string",
 					"description": "What happened.",
 					"knownValues": [
+						"create",
 						"update",
 						"delete"
 					]

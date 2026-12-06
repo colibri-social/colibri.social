@@ -61,6 +61,16 @@
 						"default": "all",
 						"description": "Which custom emoji render in this community. all allows custom emoji from any source, local only the community's own emoji, none disables custom emoji. Disallowed emoji show their fallback text. Defaults to all."
 					},
+					"handleChip": {
+						"type": "string",
+						"knownValues": [
+							"owner",
+							"host",
+							"none"
+						],
+						"default": "owner",
+						"description": "Which handle the community header shows below its banner. owner shows the community owner's handle, host the handle of the account hosting the community, none shows no handle. Defaults to owner."
+					},
 					"labelers": {
 						"type": "array",
 						"items": {

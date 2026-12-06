@@ -1,0 +1,47 @@
+{
+	"lexicon": 1,
+	"id": "social.colibri.beta.community.deleteHostRateLimitKey",
+	"defs": {
+		"main": {
+			"type": "procedure",
+			"description": "Removes the rate limit bypass key stored for a community. Idempotent: removing a key that was never set succeeds. Only administrators of the community can call it.",
+			"input": {
+				"encoding": "application/json",
+				"schema": {
+					"type": "object",
+					"required": [
+						"community"
+					],
+					"properties": {
+						"community": {
+							"type": "string",
+							"format": "did",
+							"description": "The community."
+						}
+					}
+				}
+			},
+			"output": {
+				"encoding": "application/json",
+				"schema": {
+					"type": "object",
+					"properties": {}
+				}
+			},
+			"errors": [
+				{
+					"name": "AuthRequired",
+					"description": "The request is missing, malformed, or unverifiable service auth."
+				},
+				{
+					"name": "Forbidden",
+					"description": "The requesting user lacks permission for this community."
+				},
+				{
+					"name": "CommunityNotFound",
+					"description": "No community exists at that identifier."
+				}
+			]
+		}
+	}
+}

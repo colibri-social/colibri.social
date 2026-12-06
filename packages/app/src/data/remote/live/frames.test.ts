@@ -427,6 +427,32 @@ describe("toLiveEvents", () => {
 
 		expect(
 			toLiveEvents(
+				frame("communityEvent", { event: "rename", community: COMMUNITY }),
+			),
+		).toEqual([]);
+	});
+
+	it("adds a created Space from its view", () => {
+		const view = {
+			did: COMMUNITY,
+			name: "Night Owls",
+			viewer: { isMember: true },
+		};
+
+		expect(
+			toLiveEvents(
+				frame("communityEvent", {
+					event: "create",
+					community: COMMUNITY,
+					view,
+				}),
+			),
+		).toEqual([{ $type: "communityEvent", event: "create", community: view }]);
+	});
+
+	it("drops a created Space that arrives without its view", () => {
+		expect(
+			toLiveEvents(
 				frame("communityEvent", { event: "create", community: COMMUNITY }),
 			),
 		).toEqual([]);
