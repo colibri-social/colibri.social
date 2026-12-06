@@ -104,6 +104,7 @@ import {
 } from "./image-actions";
 import { inviteOf } from "./invite-embed";
 import { LinkPreviewsDialog } from "./link-previews";
+import { type WebtileUri, webtileLinkOf } from "./link-targets";
 import {
 	hasAttachmentContent,
 	type InviteLink,
@@ -120,14 +121,13 @@ import {
 	isHiddenMessage,
 	isVisibleParent,
 } from "./types";
-import { webtileLinkOf, WebtileUri } from "./link-targets";
 
 type ForwardLinks = {
 	embeds: LinkEmbed[];
 	blueskyLinks: string[];
 	inviteLinks: InviteLink[];
 	packLinks: string[];
-	webtileLinks: string[];
+	webtileLinks: WebtileUri[];
 };
 
 const reuseInviteLinks = (links: InviteLink[], previous?: InviteLink[]) => {
@@ -375,27 +375,29 @@ export const MessageItem = (props: MessageItemProps) => {
 	});
 
 	const webtileLinks = createMemo(() => {
-		const links: WebtileUri[] = [];
+		const links: { url: string; uri: WebtileUri }[] = [];
 
 		for (const url of linkUris(message().facets)) {
 			if (spoileredLinks().has(url)) continue;
 
-			const atUri = webtileLinkOf(url);
+			const uri = webtileLinkOf(url);
 
-			if (atUri && !links.some((link) => link === atUri)) {
-				links.push(atUri);
-			}
+			if (uri) links.push({ url, uri });
 		}
 
 		return links;
 	});
+
+	const webtileUris = createMemo(() => [
+		...new Set(webtileLinks().map((link) => link.uri)),
+	]);
 
 	const cardUrls = createMemo(
 		() =>
 			new Set([
 				...inviteLinks().map((link) => link.url),
 				...packLinks().map((link) => link.url),
-				...webtileLinks().map((link) => link),
+				...webtileLinks().map((link) => link.url),
 			]),
 	);
 
@@ -471,7 +473,7 @@ export const MessageItem = (props: MessageItemProps) => {
 			blueskyLinks(),
 			inviteLinks(),
 			packLinks().map((link) => link.share),
-			webtileLinks(),
+			webtileUris(),
 		);
 	};
 
@@ -854,7 +856,7 @@ export const MessageItem = (props: MessageItemProps) => {
 									inviteLinks={forwardLinks().inviteLinks}
 									onOpenSpace={chat.onOpenSpace}
 									packLinks={forwardLinks().packLinks}
-									webtileLinks={webtileLinks()}
+									webtileLinks={forwardLinks().webtileLinks}
 									platform={chat.platform?.()}
 									timestamp={value().display.createdAt}
 									locale={chat.locale}
@@ -1452,7 +1454,7 @@ export const MessageItem = (props: MessageItemProps) => {
 				inviteLinks={inviteLinks()}
 				onOpenSpace={chat.onOpenSpace}
 				packLinks={packLinks().map((link) => link.share)}
-				webtileLinks={webtileLinks()}
+				webtileLinks={webtileUris()}
 				platform={chat.platform?.()}
 				onRemoveEmbed={removeEmbed()}
 				author={author()}

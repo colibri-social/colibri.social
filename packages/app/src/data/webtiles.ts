@@ -1,5 +1,6 @@
 import { type Tile, TileLoadError, TileMothership } from "@dasl/tile-loader";
 import { ATTileLoader } from "@dasl/tile-loader/at";
+import { createStore } from "solid-js/store";
 
 let tl: TileMothership | undefined;
 
@@ -48,6 +49,10 @@ type WebtileEntry = {
 const MAX_TILES = 10;
 const cache = new Map<string, WebtileEntry>();
 
+const [names, setNames] = createStore<Record<string, string>>({});
+
+export const webtileName = (uri: string): string | undefined => names[uri];
+
 const loadImages = async (tile: Tile | false): Promise<WebtileImages> => {
 	if (!tile) return {};
 
@@ -93,6 +98,9 @@ export const getWebtile = (uri: string): WebtileEntry => {
 	tile.then(
 		(loaded) => {
 			entry.loadedTile = loaded;
+
+			const name = loaded ? loaded.manifest.name?.trim() : undefined;
+			if (name) setNames(uri, name);
 		},
 		(error: unknown) => {
 			entry.failure = failureOf(error);

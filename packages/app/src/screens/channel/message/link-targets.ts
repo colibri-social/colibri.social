@@ -14,11 +14,17 @@ import {
 import { emojiRegistry } from "../../../data/emoji";
 import { skeyOf } from "../../../data/ids";
 import { MESSAGE_COLLECTION } from "../../../data/source";
+import { webtileName } from "../../../data/webtiles";
 import { routeFromLink } from "../../../native/deep-links";
 import { channelPath, type Layer, packPath } from "../../../shell/layers";
 
 const MOJI_BLUE_HOSTS = new Set(["moji.blue", "www.moji.blue"]);
 const TILE_COLLECTION = "ing.dasl.masl";
+const APPMOSPHERE_HOST = "appmosphe.re";
+const APPMOSPHERE_HOSTS = new Set([
+	APPMOSPHERE_HOST,
+	`www.${APPMOSPHERE_HOST}`,
+]);
 
 type PackSummary = { name?: string };
 
@@ -111,14 +117,44 @@ const routePack = (uri: string): PackLinkTarget | undefined => {
 const atUriTileTarget = (uri: string): WebtileUri | undefined => {
 	if (!isAtUri(uri)) return undefined;
 
-	const [repo, collection, rkey] = uri.slice(5).split("/");
-	if (collection !== TILE_COLLECTION || !rkey) return undefined;
+	const [repo, collection, rkey, ...rest] = uri.slice(5).split("/");
+	if (!repo || collection !== TILE_COLLECTION || !rkey || rest.length > 0) {
+		return undefined;
+	}
 
 	return tileUri(repo, rkey);
 };
 
 const appmosphereTileTarget = (uri: string): WebtileUri | undefined => {
-	return undefined;
+	let url: URL;
+
+	try {
+		url = new URL(uri);
+	} catch {
+		return undefined;
+	}
+
+	if (url.protocol !== "https:" || !APPMOSPHERE_HOSTS.has(url.hostname)) {
+		return undefined;
+	}
+
+	const [actor, rkey, ...rest] = url.pathname.split("/").filter(Boolean);
+	const decodedActor = decode(actor);
+	const decodedRkey = decode(rkey);
+
+	if (!decodedActor?.startsWith("@") || !decodedRkey || rest.length > 0) {
+		return undefined;
+	}
+
+	const repo = decodedActor.slice(1);
+
+	return repo ? tileUri(repo, decodedRkey) : undefined;
+};
+
+const appmosphereHref = (tile: WebtileUri): string => {
+	const [repo, , rkey] = tile.slice(5).split("/");
+
+	return `https://${APPMOSPHERE_HOST}/@${repo}/${encodeURIComponent(rkey)}`;
 };
 
 export const webtileLinkOf = (uri: string): WebtileUri | undefined => {
@@ -288,6 +324,19 @@ const packTarget = (
 	return target;
 };
 
+const webtileTarget = (tile: WebtileUri): RichTextLinkTarget => {
+	const target: RichTextLinkTarget = {
+		kind: "webtile",
+		uri: tile,
+		href: appmosphereHref(tile),
+	};
+
+	const name = webtileName(tile);
+	if (name) target.name = name;
+
+	return target;
+};
+
 export const linkTargetFor = (
 	uri: string,
 	context: LinkTargetContext,
@@ -295,6 +344,9 @@ export const linkTargetFor = (
 	const pack = packLinkTarget(uri);
 
 	if (pack) return packTarget(pack, context);
+
+	const tile = webtileLinkOf(uri);
+	if (tile) return webtileTarget(tile);
 
 	if (isAtUri(uri)) {
 		const record = atUriRecord(uri, context);

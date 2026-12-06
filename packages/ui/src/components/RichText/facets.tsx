@@ -3,6 +3,7 @@ import { AltArrowRightIcon } from "@solar-icons/solid/bold/alt-arrow-right";
 import { ChatRoundLineIcon } from "@solar-icons/solid/bold/chat-round-line";
 import { CheckIcon } from "@solar-icons/solid/bold/check";
 import { CopyIcon } from "@solar-icons/solid/bold/copy";
+import { GamepadIcon } from "@solar-icons/solid/bold/gamepad";
 import { LockKeyholeMinimalisticIcon } from "@solar-icons/solid/bold/lock-keyhole-minimalistic";
 import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import {
@@ -34,8 +35,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 import type { RichTextLinkTarget, RichTextResolvers } from "./context";
 
 type PackLinkTarget = Extract<RichTextLinkTarget, { kind: "pack" }>;
+type WebtileLinkTarget = Extract<RichTextLinkTarget, { kind: "webtile" }>;
 
 const PACK_CHIP_FALLBACK_LABEL = "Emoji pack";
+const WEBTILE_CHIP_FALLBACK_LABEL = "Webtile";
 const MESSAGE_CHIP_LABEL = "Message";
 
 const LINK_CLASS =
@@ -479,6 +482,39 @@ const PackChip = (props: {
 	);
 };
 
+const WebtileChip = (props: {
+	target: WebtileLinkTarget;
+	label: string;
+	ctx: RichTextResolvers;
+}) => {
+	const open = (event: MouseEvent) => {
+		const confirm = props.ctx.onExternalLink;
+
+		if (!confirm) return;
+
+		event.preventDefault();
+		confirm(props.target.href, { label: props.label, disguised: false });
+	};
+
+	return (
+		<a
+			data-facet-type="webtile"
+			data-chip=""
+			data-uri={props.target.uri}
+			data-loading={props.target.name ? undefined : ""}
+			href={props.target.href}
+			target="_blank"
+			rel="noreferrer noopener"
+			draggable={false}
+			class={CHANNEL_CLASS}
+			onClick={open}
+		>
+			<GamepadIcon size="1em" class={CHIP_GLYPH_CLASS} aria-hidden="true" />
+			{props.target.name || WEBTILE_CHIP_FALLBACK_LABEL}
+		</a>
+	);
+};
+
 export const LinkFacet = (props: {
 	uri: string;
 	label: string;
@@ -624,6 +660,17 @@ export const LinkFacet = (props: {
 				})()}
 			>
 				{(pack) => <PackChip target={pack()} ctx={props.ctx} />}
+			</Match>
+			<Match
+				when={(() => {
+					const value = target();
+
+					return value?.kind === "webtile" ? value : undefined;
+				})()}
+			>
+				{(tile) => (
+					<WebtileChip target={tile()} label={props.label} ctx={props.ctx} />
+				)}
 			</Match>
 			<Match
 				when={(() => {
