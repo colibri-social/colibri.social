@@ -571,6 +571,18 @@ describe("client preferences", () => {
 		expect(memory.state().client).toEqual({ recordExplorer: "atprotoAt" });
 	});
 
+	it("sends error reports until the user turns them off", async () => {
+		const memory = createMemoryPreferenceBackend();
+		const store = create(memory.backend);
+
+		expect(store.client().errorReports).toBe(true);
+
+		await store.setClient({ errorReports: false });
+
+		expect(store.client().errorReports).toBe(false);
+		expect(memory.state().client).toEqual({ errorReports: false });
+	});
+
 	it("falls back for values this client does not know", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
 

@@ -212,6 +212,8 @@ export type AdvancedSettingsProps = {
 	customExplorerTemplate?: string;
 	onCustomExplorerTemplateSave?: (template: string) => void;
 	platform?: SelectPlatform;
+	errorReports?: boolean;
+	onErrorReportsChange?: (enabled: boolean) => void;
 	includeAccountInReports?: boolean;
 	onIncludeAccountInReportsChange?: (enabled: boolean) => void;
 	systemWindowControls?: boolean;
@@ -273,16 +275,24 @@ export const AdvancedSettings = (props: AdvancedSettingsProps) => {
 					</p>
 				</section>
 			</Show>
-			<Show when={props.includeAccountInReports !== undefined}>
+			<Show when={props.errorReports !== undefined}>
 				<ListGroup label="Error reports">
 					<ToggleRow
-						title="Include my account in error reports"
-						description="Adds your account to automatic error reports, so we can see how many people a problem affects and follow up with you. Reports are still sent without it."
-						checked={props.includeAccountInReports}
-						onChange={(checked) =>
-							props.onIncludeAccountInReportsChange?.(checked)
-						}
+						title="Send error reports"
+						description="Sends crash and error details to the Colibri team so problems get fixed. This setting applies on all your devices."
+						checked={props.errorReports}
+						onChange={(checked) => props.onErrorReportsChange?.(checked)}
 					/>
+					<Show when={props.errorReports}>
+						<ToggleRow
+							title="Include my account in error reports"
+							description="Adds your account to automatic error reports, so we can see how many people a problem affects and follow up with you. Reports are still sent without it."
+							checked={props.includeAccountInReports ?? false}
+							onChange={(checked) =>
+								props.onIncludeAccountInReportsChange?.(checked)
+							}
+						/>
+					</Show>
 				</ListGroup>
 			</Show>
 			<Show when={props.systemWindowControls !== undefined}>

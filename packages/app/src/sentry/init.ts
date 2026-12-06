@@ -19,6 +19,8 @@ export interface InitSentryOptions {
 
 type GlobalHandlerKey = "onerror" | "onunhandledrejection";
 
+let reportsEnabled = true;
+
 function dropUnreachableHandler(key: GlobalHandlerKey): void {
 	if (typeof window === "undefined") return;
 
@@ -85,7 +87,11 @@ export function logBreadcrumb(entry: LogEntry): void {
 }
 
 export function sentryActive(): boolean {
-	return Sentry.getClient() !== undefined;
+	return reportsEnabled && Sentry.getClient() !== undefined;
+}
+
+export function setReportsEnabled(enabled: boolean): void {
+	reportsEnabled = enabled;
 }
 
 export function identifyUser(did: string | undefined): void {
@@ -118,6 +124,8 @@ export function initSentry(options: InitSentryOptions): void {
 		tracePropagationTargets: TRACE_PROPAGATION_TARGETS,
 		ignoreErrors: IGNORED_MESSAGES,
 		beforeBreadcrumb: (breadcrumb) => {
+			if (!reportsEnabled) return null;
+
 			if (
 				breadcrumb.category &&
 				NOISY_BREADCRUMB_CATEGORIES.includes(breadcrumb.category)
@@ -131,7 +139,9 @@ export function initSentry(options: InitSentryOptions): void {
 
 			return breadcrumb;
 		},
-		beforeSend: (event) => (isDeclinedByUser(event) ? null : scrubEvent(event)),
+		beforeSend: (event) =>
+			!reportsEnabled || isDeclinedByUser(event) ? null : scrubEvent(event),
+		beforeSendTransaction: (event) => (reportsEnabled ? event : null),
 	});
 
 	Sentry.getClient()?.on("afterSendEvent", (event, response) => {

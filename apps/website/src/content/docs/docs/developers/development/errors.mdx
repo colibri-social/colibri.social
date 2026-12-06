@@ -125,6 +125,14 @@ The root boundary reports the failure with `reportError` at severity `fatal`, th
 const error = reportError(thrown, { method: "app.render", stage: "render", severity: "fatal" });
 ```
 
+### Opting out
+
+The `errorReports` field of the synced client preferences controls whether a client sends anything to Sentry. It's on when the field is absent, and users turn it off with **Send error reports** on the **Advanced** settings page.
+
+`ErrorReportsSync` in `packages/app/src/shell/error-reports-sync.tsx` applies the synced value once preferences load. It copies the value to the `colibri:error-reports` device key, which `startSentry` in `packages/app/src/sentry/opt-out.ts` reads at startup, so a device that opted out never starts the Sentry client. While reports are off, `beforeSend`, `beforeSendTransaction` and `beforeBreadcrumb` drop everything, and `reportError` still returns the `ColibriError`.
+
+The native shell gets the same value through the `set_error_reports` command in `packages/wrapper/src-tauri/src/telemetry.rs`. Turning reports off writes an `error-reports-off` file to the app config directory. On desktop the Rust Sentry client checks that file before it starts. On iOS and Android the file is read during app setup, so events from before setup are still sent.
+
 ## Ignoring a failure
 
 Swallowing a failure is sometimes right. Make the decision visible in the code, add a comment stating why, and rethrow everything else so a failed read is never mistaken for an absent record:

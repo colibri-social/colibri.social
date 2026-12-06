@@ -9,7 +9,8 @@ import { installExternalLinkInterceptor } from "./native/open-external";
 import { installQuitGuard } from "./native/quit-guard";
 import { installSystemTimeFormat } from "./native/time-format";
 import { installUpdater } from "./native/updater";
-import { initSentry, logBreadcrumb } from "./sentry/init";
+import { logBreadcrumb } from "./sentry/init";
+import { startSentry } from "./sentry/opt-out";
 import { installChunkReload } from "./shell/chunk-load-error";
 import {
 	markChromeMode,
@@ -18,12 +19,7 @@ import {
 } from "./shell/desktop/window-chrome";
 import { dismissDocumentLaunchScreen } from "./shell/launch/LaunchScreen";
 
-if (import.meta.env.PROD) {
-	initSentry({
-		dsn: import.meta.env.VITE_SENTRY_DSN,
-		release: import.meta.env.VITE_APP_VERSION,
-	});
-}
+startSentry();
 
 configureLogger({ dev: import.meta.env.DEV, breadcrumb: logBreadcrumb });
 void preloadEmojiFont();

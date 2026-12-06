@@ -25,6 +25,7 @@ export type ResolvedClient = {
 	blueskyClient: BlueskyClient | undefined;
 	customBlueskyClientBase: string;
 	developerMode: boolean;
+	errorReports: boolean;
 	recordExplorer: RecordExplorer;
 	hideModeratedMessages: boolean;
 	inboxPresentation: InboxPresentation;
@@ -94,6 +95,7 @@ export const resolveClient = (
 			: undefined,
 		customBlueskyClientBase: client.customBlueskyClientBase ?? "",
 		developerMode: client.developerMode ?? defaults.developerMode,
+		errorReports: client.errorReports ?? true,
 		recordExplorer: oneOf(RECORD_EXPLORERS, client.recordExplorer, "pdsls"),
 		hideModeratedMessages: client.hideModeratedMessages ?? false,
 		inboxPresentation: oneOf(

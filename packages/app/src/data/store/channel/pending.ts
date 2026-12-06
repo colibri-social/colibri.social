@@ -18,6 +18,7 @@ export const createFeedPending = (
 ) => {
 	const { ref, pending, setPending, discardedSends } = state;
 	const { writes, summaries, ownReactions } = deps;
+
 	const viewerDid = () => {
 		return deps.core.viewer.did;
 	};

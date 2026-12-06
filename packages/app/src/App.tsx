@@ -28,6 +28,7 @@ import { reportError } from "./sentry/report";
 import { createSignedInSession } from "./session";
 import { ColdStart } from "./shell/boot-gate";
 import { isChunkLoadError, reloadForNewBuild } from "./shell/chunk-load-error";
+import { ErrorReportsSync } from "./shell/error-reports-sync";
 import { LaunchScreen } from "./shell/launch/LaunchScreen";
 import { StartupError } from "./shell/launch/StartupError";
 import { MobileShell } from "./shell/MobileShell";
@@ -51,6 +52,7 @@ const Shells = (props: { store: DataStore }) => {
 		<DataContext.Provider value={props.store}>
 			<ThemeSync />
 			<RecordExplorerSync />
+			<ErrorReportsSync />
 			<Show when={platform() === "desktop"} fallback={<MobileShell />}>
 				<Suspense fallback={<LaunchScreen />}>
 					<DesktopShell />

@@ -34,6 +34,7 @@ mod save_file;
     allow(dead_code)
 )]
 mod screen_capture;
+mod telemetry;
 mod time_format;
 #[cfg(desktop)]
 mod titlebar;
@@ -204,34 +205,6 @@ mod web_auth {
     }
 }
 
-/// Initialize the native Sentry client. The DSN is read at runtime from
-/// `SENTRY_DSN`, falling back to a value baked in at build time. When neither
-/// is set, the guard is `None` and no events are sent. The returned guard must
-/// be held for the lifetime of the process, so it lives in `run`.
-///
-/// Compiled out entirely when the `sentry` feature is disabled.
-#[cfg(feature = "sentry")]
-fn init_sentry() -> Option<sentry::ClientInitGuard> {
-    let dsn = std::env::var("SENTRY_DSN")
-        .ok()
-        .or_else(|| option_env!("SENTRY_DSN").map(str::to_owned))?;
-
-    let environment = if cfg!(debug_assertions) {
-        "development"
-    } else {
-        "production"
-    };
-
-    Some(sentry::init((
-        dsn,
-        sentry::ClientOptions {
-            release: sentry::release_name!(),
-            environment: Some(environment.into()),
-            ..Default::default()
-        },
-    )))
-}
-
 #[cfg(all(desktop, feature = "updater"))]
 fn updater_disabled() -> bool {
     std::env::var("COLIBRI_DISABLE_UPDATER").is_ok_and(|value| value == "1")
@@ -245,8 +218,12 @@ pub fn run() {
         return;
     }
 
+    let context = tauri::generate_context!();
+
+    telemetry::load_early(&context.config().identifier);
+
     #[cfg(feature = "sentry")]
-    let _sentry = init_sentry();
+    let _sentry = telemetry::init_sentry();
 
     #[cfg(windows)]
     if !webview2_check::ensure_runtime() {
@@ -343,6 +320,7 @@ pub fn run() {
             save_file::save_url,
             open_external::open_external_url,
             time_format::system_time_format,
+            telemetry::set_error_reports,
             #[cfg(desktop)]
             save_file::open_media_url,
             #[cfg(desktop)]
@@ -437,6 +415,8 @@ pub fn run() {
             not_found()
         })
         .setup(|app| {
+            telemetry::setup(app.handle());
+
             // On Linux and Windows deep-link schemes aren't registered by an
             // installer during development, so register them at runtime.
             #[cfg(any(target_os = "linux", windows))]
@@ -471,8 +451,6 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             quit_guard::install_terminate_guard(app.handle());
 
-            #[cfg(not(any(target_os = "linux", windows, desktop)))]
-            let _ = app;
             Ok(())
         })
         .on_window_event(|_window, _event| {
@@ -484,7 +462,7 @@ pub fn run() {
                 }
             }
         })
-        .build(tauri::generate_context!());
+        .build(context);
 
     let app = match app {
         Ok(app) => app,

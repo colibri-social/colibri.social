@@ -18,6 +18,7 @@ export const DEVICE_KEYS = {
 	voiceStripHeight: "colibri:voice-strip-height",
 	voiceStripHidden: "colibri:voice-strip-hidden",
 	reportAttribution: "colibri:report-attribution",
+	errorReports: "colibri:error-reports",
 	systemWindowControls: "colibri:system-window-controls",
 	haptics: "colibri:haptics",
 	nativeNotifications: "colibri:native-notifications",

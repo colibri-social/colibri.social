@@ -22,7 +22,7 @@ import {
 	updateState,
 } from "../../../native/updater";
 import type { Platform } from "../../../screen/platform";
-import { sentryActive } from "../../../sentry/init";
+import { sentryAvailable } from "../../../sentry/opt-out";
 import {
 	fixedFrame,
 	nativeWindow,
@@ -122,7 +122,13 @@ export default function AdvancedPage(props: { platform: Platform }) {
 				setCustomExplorer({ ...customExplorer(), template })
 			}
 			platform={props.platform}
-			includeAccountInReports={sentryActive() ? includeAccount() : undefined}
+			errorReports={
+				sentryAvailable() ? data.preferences.client().errorReports : undefined
+			}
+			onErrorReportsChange={(enabled) =>
+				void data.preferences.setClient({ errorReports: enabled })
+			}
+			includeAccountInReports={includeAccount()}
 			onIncludeAccountInReportsChange={setIncludeAccount}
 			systemWindowControls={
 				resolveChromeMode() === "none" || fixedFrame()

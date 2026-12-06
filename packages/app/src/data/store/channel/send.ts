@@ -17,6 +17,7 @@ export const createFeedSend = (
 	const { writes, summaries } = deps;
 	const { outbox } = writes;
 	const { upsert, replaceSummary, patchPending, dropPending } = pending;
+
 	const viewerDid = () => {
 		return deps.core.viewer.did;
 	};
