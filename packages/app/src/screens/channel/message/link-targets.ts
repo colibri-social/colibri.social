@@ -38,6 +38,7 @@ export type LinkTargetContext = {
 	space: string;
 	threadChannel?: (thread: string) => string | undefined;
 	pack?: (target: PackLinkTarget) => PackSummary | undefined;
+	webtiles?: boolean;
 };
 
 type ChannelRecord = {
@@ -345,7 +346,7 @@ export const linkTargetFor = (
 
 	if (pack) return packTarget(pack, context);
 
-	const tile = webtileLinkOf(uri);
+	const tile = context.webtiles ? webtileLinkOf(uri) : undefined;
 	if (tile) return webtileTarget(tile);
 
 	if (isAtUri(uri)) {

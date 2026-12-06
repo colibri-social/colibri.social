@@ -53,6 +53,7 @@ import {
 import { viewerCan, viewerCanReact } from "../../data/channel-permissions";
 import { sharedPackIn } from "../../data/emoji/shared-pack";
 import { describeError, VOICE_CHAT_UNAVAILABLE } from "../../data/error-copy";
+import { isExperimentOn, WEBTILES_EXPERIMENT } from "../../data/experiments";
 import { channelSlug, skeyOf, spaceKey } from "../../data/ids";
 import {
 	createMediaLinkRefresher,
@@ -1727,6 +1728,7 @@ export const createConversation = (options: ConversationOptions) => {
 				space: community()?.did ?? "",
 				threadChannel: (space) => threadBySpace(space)?.channel,
 				pack: packSummaryOf,
+				webtiles: isExperimentOn(data.preferences, WEBTILES_EXPERIMENT),
 				channelName: (channel) => channelMap().get(channel)?.name,
 				foreignChannel: foreignChannelOf,
 				threadName: (channel, thread) => chat.threadNameIn?.(channel, thread),

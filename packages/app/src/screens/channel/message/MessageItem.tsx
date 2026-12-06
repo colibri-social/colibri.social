@@ -86,6 +86,7 @@ import {
 	blueskyClientOf,
 	blueskyUrlRewriter,
 } from "../../../data/bluesky-client";
+import { isExperimentOn, WEBTILES_EXPERIMENT } from "../../../data/experiments";
 import { useData } from "../../../data/store";
 import type { LinkEmbed, ProfileView } from "../../../data/types";
 import { routeFromLink } from "../../../native/deep-links";
@@ -334,6 +335,10 @@ export const MessageItem = (props: MessageItemProps) => {
 		return chat.linkEmbedsEnabled?.() !== false;
 	};
 
+	const webtilesOn = () => {
+		return isExperimentOn(data.preferences, WEBTILES_EXPERIMENT);
+	};
+
 	const spoileredLinks = createMemo(() => spoileredLinkUris(message().facets));
 
 	const unspoileredEmbeds = () => {
@@ -376,6 +381,8 @@ export const MessageItem = (props: MessageItemProps) => {
 
 	const webtileLinks = createMemo(() => {
 		const links: { url: string; uri: WebtileUri }[] = [];
+
+		if (!webtilesOn()) return links;
 
 		for (const url of linkUris(message().facets)) {
 			if (spoileredLinks().has(url)) continue;
@@ -525,7 +532,7 @@ export const MessageItem = (props: MessageItemProps) => {
 		for (const url of links) {
 			const invite = inviteOf(url);
 			const share = packLinkOf(url);
-			const webtileUri = webtileLinkOf(url);
+			const webtileUri = webtilesOn() ? webtileLinkOf(url) : undefined;
 
 			if (invite || share || webtileUri) cards.add(url);
 

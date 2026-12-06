@@ -31,6 +31,7 @@ import type { ReactionEmoji } from "../../../data/adapters/reactions";
 import type { StatusEmojiLookup } from "../../../data/adapters/status";
 import { blueskyUrlRewriter } from "../../../data/bluesky-client";
 import { sharedPackIn } from "../../../data/emoji/shared-pack";
+import { isExperimentOn, WEBTILES_EXPERIMENT } from "../../../data/experiments";
 import { roleIdentity } from "../../../data/roles";
 import type { ControlsPreferences } from "../../../data/source";
 import { useData } from "../../../data/store";
@@ -203,6 +204,7 @@ export const createChatRichTextResolvers = (
 	chat: ChatContextValue,
 	statusEmoji?: StatusEmojiLookup,
 	pack?: LinkTargetContext["pack"],
+	webtiles?: () => boolean,
 ): RichTextResolvers => {
 	const desktopMenu = () => {
 		return chat.platform?.() === "desktop" ? chat.memberContextMenu : undefined;
@@ -304,6 +306,7 @@ export const createChatRichTextResolvers = (
 				},
 				threadChannel: chat.threadChannel,
 				pack,
+				webtiles: webtiles?.() ?? false,
 			}),
 		onNavigate: (href, event) => {
 			event.preventDefault();
@@ -343,7 +346,12 @@ export const ChatRichTextProvider = (props: ParentProps) => {
 		return shared ? { name: shared.pack.name } : undefined;
 	};
 
-	const resolvers = createChatRichTextResolvers(chat, data.emoji, packSummary);
+	const resolvers = createChatRichTextResolvers(
+		chat,
+		data.emoji,
+		packSummary,
+		() => isExperimentOn(data.preferences, WEBTILES_EXPERIMENT),
+	);
 
 	resolvers.channelIn = (space, skey): RichTextChannel => {
 		const community = data.communities
