@@ -43,7 +43,7 @@ import { MESSAGE_LINE_HEIGHT } from "../../utils/typography";
 import { mentionChipClass, timeChipClass } from "../Badge/Badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 import { codeContextAtPos } from "./block-projection";
-import { readClipboardFacets } from "./clipboard-facets";
+import { pastedLinkMarkdown, readClipboardFacets } from "./clipboard-facets";
 import { useRichEditorSources } from "./context";
 import { customEmojiAttrs } from "./custom-emoji";
 import {
@@ -918,8 +918,27 @@ export const RichEditor = (props: RichEditorProps) => {
 						return true;
 					}
 
+					const insertPlainLine = () => {
+						if (
+							!pastedText ||
+							pastedText.includes("\n") ||
+							!data?.types.includes("text/html")
+						) {
+							return false;
+						}
+
+						view.dispatch(
+							view.state.tr
+								.insertText(pastedText)
+								.setMeta("uiEvent", "paste")
+								.scrollIntoView(),
+						);
+
+						return true;
+					};
+
 					if (codeContextAtPos(view.state.doc, view.state.selection.from)) {
-						return false;
+						return insertPlainLine();
 					}
 
 					dropEmptyListMarker(current, pastedText);
@@ -955,20 +974,23 @@ export const RichEditor = (props: RichEditorProps) => {
 						}
 					}
 
-					if (!pastedText.includes("\n")) {
-						if (!data?.types.includes("text/html") || !pastedText) {
-							return false;
-						}
+					const linkMarkdown =
+						!plain && !/\s/.test(trimmed) && isWebUrl(trimmed)
+							? pastedLinkMarkdown(data?.getData("text/html"), trimmed)
+							: null;
 
+					if (linkMarkdown) {
 						view.dispatch(
 							view.state.tr
-								.insertText(pastedText)
+								.insertText(linkMarkdown)
 								.setMeta("uiEvent", "paste")
 								.scrollIntoView(),
 						);
 
 						return true;
 					}
+
+					if (!pastedText.includes("\n")) return insertPlainLine();
 
 					insertParsedText(current, pastedText);
 

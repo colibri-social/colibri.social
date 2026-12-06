@@ -864,7 +864,31 @@ export const PasteAddressBarUrl: Story = {
 
 		pasteInto(editor, {
 			"text/plain": "https://mu.social/",
-			"text/html": '<a href="https://mu.social/">Following - mu</a>',
+			"text/html": '<a href="https://mu.social/">Following [mu]</a>',
+		});
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe("Following [mu]"),
+		);
+
+		await expect(currentValue(canvasElement).facets).toEqual([
+			expect.objectContaining({
+				features: [expect.objectContaining({ uri: "https://mu.social/" })],
+			}),
+		]);
+	},
+};
+
+export const PasteDisguisedAddressBarUrl: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+
+		pasteInto(editor, {
+			"text/plain": "https://mu.social/",
+			"text/html": '<a href="https://mu.social/">google.com</a>',
 		});
 
 		await waitFor(() =>

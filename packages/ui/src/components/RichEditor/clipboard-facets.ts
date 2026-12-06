@@ -1,6 +1,7 @@
 import { type ColibriRichTextFacet, facetsToSource } from "@colibri-social/lib";
 import { copyText } from "../../utils/clipboard";
 import { escapeHtml } from "../../utils/rich-text/html-escape";
+import { MARKDOWN_LINK_POLICY } from "../../utils/rich-text/link-safety";
 
 const CLIPBOARD_HTML_ATTR = "data-colibri-message";
 
@@ -77,6 +78,48 @@ export const readClipboardFacets = (
 	} catch {
 		return null;
 	}
+};
+
+const sameUrl = (left: string, right: string): boolean => {
+	try {
+		return new URL(left).href === new URL(right).href;
+	} catch {
+		return false;
+	}
+};
+
+export const pastedLinkMarkdown = (
+	html: string | undefined | null,
+	url: string,
+): string | null => {
+	if (!html) return null;
+
+	const body = new DOMParser().parseFromString(html, "text/html").body;
+	const anchors = body.querySelectorAll("a[href]");
+
+	if (anchors.length !== 1) return null;
+
+	const anchor = anchors[0];
+	const label = anchor.textContent?.replace(/\s+/g, " ").trim() ?? "";
+	const href = anchor.getAttribute("href") ?? "";
+
+	if (!label || label === url || !sameUrl(href, url)) return null;
+	if (body.textContent?.trim() !== anchor.textContent?.trim()) return null;
+	if (!MARKDOWN_LINK_POLICY.allowLink(label, url)) return null;
+
+	const { source } = facetsToSource(label, [
+		{
+			index: { byteStart: 0, byteEnd: new TextEncoder().encode(label).length },
+			features: [
+				{
+					$type: "social.colibri.beta.richtext.facet#link",
+					uri: url as `${string}:${string}`,
+				},
+			],
+		},
+	]);
+
+	return source;
 };
 
 export const copyMessageToClipboard = async (
