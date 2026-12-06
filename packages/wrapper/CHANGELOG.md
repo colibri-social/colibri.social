@@ -1,5 +1,159 @@
 # @colibri-social/wrapper
 
+## 0.8.0
+
+### Minor Changes
+
+- 34e569b: The app runs smoother on phones. It uses the screen's full refresh rate (up to 120 Hz) while you scroll and swipe. It stops redrawing the screen while nothing changes, and messages and member lists scroll with less stutter and no longer pop in during fast scrolling. When you open the app, your Spaces and messages show right away while your sign-in reconnects in the background.
+
+  <!-- whatsnew
+  title: Gotta go fast
+  icon: speedometer-max
+  body: Scrolling is smoother, high refresh rate screens get up to 120 Hz, and your Spaces show up right away when you open the app!
+  platforms: all
+  kind: feature
+  -->
+
+- a211fdf: Colibri supports iPhone Duo, and iPads and tablets get the same new and improved wide-screen layout. The iOS and macOS apps are built with Xcode 27.2 and still run on iOS 15 and macOS 15 or later.
+
+  <!-- whatsnew
+  title: We folded.
+  icon: smartphone-rotate-2
+  body: Colibri now supports iPhone Duo, with a first-class custom layout optimized for the device.
+  platforms: ios
+  kind: feature
+  -->
+
+- 5bdc160: Owners of a Space hosted by Colibri can move it to an account on their own server under **Manage Space** > **Hosting** > **Move to another server**. PDS MOOver copies the account, and the Space keeps its members, channels, roles and history.
+
+  <!-- whatsnew
+  title: Pack your bags
+  icon: server-path
+  body: Owners can now move a Space hosted by Colibri to a PDS they control, with all its members, channels and history!
+  platforms: all
+  kind: feature
+  -->
+
+- 8ce8f09: Photos and videos are compressed and stripped of location and other metadata as soon as you attach them. Videos are converted to VP9 so they play in the Linux app, and large phone videos now fit under the upload limit. Small video tiles in a gallery show only the clock and the fullscreen button, so the controls no longer overlap, and clicking or tapping anywhere on one pauses or plays it.
+
+  <!-- whatsnew
+  title: Making more space
+  icon: gallery-send
+  body: Colibri now optimizes pictures and videos for faster uploads and better privacy!
+  platforms: all
+  kind: feature
+  -->
+
+### Patch Changes
+
+- 7b6b85f: Haptics work again on Samsung phones and other Android devices that reported touch feedback as off when it was on. The Haptics switch in Appearance settings is always available, and your device's own vibration settings still decide whether Colibri vibrates.
+- bc80c98: Tapping a screen share on mobile opens it fullscreen with pinch to zoom, and the call screen stays open behind it. Calls on Android and iOS get an audio output button to switch between the speaker, the phone earpiece and connected headsets. Screen shares from Chrome and Edge no longer pick up the call's own audio, and the Windows app reports when it can't keep Colibri's audio out of a screen share. Joining a call on Android only asks for the microphone, no longer for notifications
+- 91dc0e4: On Linux, you can sign in when your account's server is on your local network.
+- 0fdd308: Opening a Space loads every channel's threads with one request. Confirm dialogs opened from inside another dialog keep keyboard focus. Swiping a drawer closed on Android no longer throws an error. The live connection asks you to grant missing access when your sign-in lacks it, and it waits out a stalled browser storage. On Mac, a file picker that can't open no longer closes Colibri. On Linux, Colibri prints why it can't start, and it no longer crashes, when its files are missing.
+- 8246d82: On iOS, calls keep running when you lock the screen or switch apps, show up in the system call controls, and turn your camera off while the app is in the background. Call sounds play right away instead of several arriving at once later, and muting uses the system call tone.
+- 93e4c67: Screen shares from the desktop app on macOS and Windows keep their sound in step with the picture. Previously viewers heard the sound slightly before they saw it. The call debug panel shows how far the screen sound and picture are apart.
+- 8541884: On iOS, the channel view no longer collapses to the header and composer after you attach media, and the composer stays above the keyboard when Colibri runs in a Split View or Stage Manager window on iPad.
+- eace15d: The desktop app's toast after saving a file has an "Open folder" button that shows the file in Finder, Explorer, or your file manager
+- 5068c20: Adds "Download video" when you long-press a video in chat or in the media viewer, makes fullscreen video work on Android, lets the play button start short videos, and stops the seek bar from triggering swipe to reply
+- e558515: Fixes Android closing as soon as you join a voice channel when microphone access has not been granted yet. The microphone prompt now appears and the call continues either way.
+- d28721a: Fixes the Android back gesture closing the app when you use it right after launching into a channel. It now goes back to the Space rail.
+- c654af1: Opening a message from a notification lands on that message, and colibri.social links tapped in other apps open in the app on Android and iOS.
+- d415cb1: Downloading a file now shows a toast with its progress, which turns into the saved message once the file is done.
+- ff82e9b: You can turn off crash and error reports with **Send error reports** in Advanced settings. The choice syncs to every device signed in to your account, and the desktop and mobile apps stop sending native reports too.
+- 09b2fc3: iOS App Store builds carry the build number that CI sets for them.
+- cd46cce: The Mac app keeps receiving messages, pings and read positions while its window is in the background. Reading a channel on one device clears its unread line, unread dot and pings on your other devices, and a read position that fails to save is retried.
+- Updated dependencies [0654f18]
+- Updated dependencies [16ba0b0]
+- Updated dependencies [9747491]
+- Updated dependencies [f0f7198]
+- Updated dependencies [e777753]
+- Updated dependencies [0bc8fbf]
+- Updated dependencies [430fa8a]
+- Updated dependencies [592f6e4]
+- Updated dependencies [8ec9199]
+- Updated dependencies [c65dfd4]
+- Updated dependencies [d22c7c4]
+- Updated dependencies [fc762a9]
+- Updated dependencies [34e569b]
+- Updated dependencies [6f98920]
+- Updated dependencies [cd46cce]
+- Updated dependencies [a296208]
+- Updated dependencies [b94bf94]
+- Updated dependencies [cb67892]
+- Updated dependencies [7b6b85f]
+- Updated dependencies [bc80c98]
+- Updated dependencies [3f0808c]
+- Updated dependencies [edc5d2a]
+- Updated dependencies [c07aff4]
+- Updated dependencies [b0dc503]
+- Updated dependencies [81c2124]
+- Updated dependencies [46fcd5b]
+- Updated dependencies [995d5f1]
+- Updated dependencies [52651ce]
+- Updated dependencies [104cf56]
+- Updated dependencies [d398082]
+- Updated dependencies [323dd3a]
+- Updated dependencies [bbe2b9b]
+- Updated dependencies [0fdd308]
+- Updated dependencies [a211fdf]
+- Updated dependencies [a4cea11]
+- Updated dependencies [097409c]
+- Updated dependencies [92abe2b]
+- Updated dependencies [8246d82]
+- Updated dependencies [ec23c1f]
+- Updated dependencies [713d7f2]
+- Updated dependencies [c79cfc3]
+- Updated dependencies [93e4c67]
+- Updated dependencies [0ff7bde]
+- Updated dependencies [9f5596e]
+- Updated dependencies [2de44bc]
+- Updated dependencies [1a41ff0]
+- Updated dependencies [84b0894]
+- Updated dependencies [ef6227d]
+- Updated dependencies [c09a4c8]
+- Updated dependencies [562ecca]
+- Updated dependencies [dc52162]
+- Updated dependencies [0c69d33]
+- Updated dependencies [eace15d]
+- Updated dependencies [5068c20]
+- Updated dependencies [eb21cb9]
+- Updated dependencies [318277d]
+- Updated dependencies [7648714]
+- Updated dependencies [c6203d2]
+- Updated dependencies [eace15d]
+- Updated dependencies [bb999e1]
+- Updated dependencies [e942e49]
+- Updated dependencies [1731d37]
+- Updated dependencies [dc98b80]
+- Updated dependencies [cc97c9f]
+- Updated dependencies [31c7dec]
+- Updated dependencies [5e15d94]
+- Updated dependencies [5bdc160]
+- Updated dependencies [1b9ae1b]
+- Updated dependencies [61c523e]
+- Updated dependencies [d28721a]
+- Updated dependencies [947dedc]
+- Updated dependencies [c654af1]
+- Updated dependencies [c84889b]
+- Updated dependencies [dc24b1e]
+- Updated dependencies [2f65412]
+- Updated dependencies [a2d49b7]
+- Updated dependencies [d415cb1]
+- Updated dependencies [ff82e9b]
+- Updated dependencies [0c42ed1]
+- Updated dependencies [4fa51d9]
+- Updated dependencies [b3170db]
+- Updated dependencies [078ddca]
+- Updated dependencies [83c9b21]
+- Updated dependencies [310110d]
+- Updated dependencies [8ce8f09]
+- Updated dependencies [cd46cce]
+- Updated dependencies [7a9d0e1]
+- Updated dependencies [acc4abe]
+- Updated dependencies [c09f727]
+- Updated dependencies [a211fdf]
+  - @colibri-social/app@0.3.0
+
 ## 0.7.6
 
 ### Patch Changes

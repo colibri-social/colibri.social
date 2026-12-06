@@ -276,7 +276,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/app
       '@colibri-social/assets':
-        specifier: workspace:0.0.2
+        specifier: workspace:0.0.3
         version: link:../../packages/assets
       '@colibri-social/lexicons':
         specifier: ^2.51.0
