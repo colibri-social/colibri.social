@@ -105,7 +105,7 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 		description: "Let Colibri host the Space instead.",
 	},
 	HostUnreachable: {
-		title: "Colibri couldn't reach that server",
+		title: "Colibri couldn't reach that Space's host",
 		description: "Try again in a few minutes.",
 	},
 	IdentityMismatch: {
@@ -127,8 +127,8 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 		description: "It may have expired or run out of uses. Ask for a new one.",
 	},
 	KeyRejected: {
-		title: "The server didn't accept that key",
-		description: "Check that it matches the bypass key set on the server.",
+		title: "The Space's host didn't accept that key",
+		description: "Check that it matches the bypass key set on the host.",
 	},
 	LabelNotFound: { title: "That was already undone" },
 	MemberNotFound: { title: "They're not in this Space anymore" },
@@ -206,7 +206,7 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	},
 	NotEnabled: FEATURE_UNAVAILABLE("This feature"),
 	RateLimitsOff: {
-		title: "That server has rate limits turned off",
+		title: "That host has rate limits turned off",
 		description: "The Space doesn't need a key.",
 	},
 	RateLimited: {
