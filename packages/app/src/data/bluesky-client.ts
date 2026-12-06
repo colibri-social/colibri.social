@@ -178,6 +178,8 @@ export const setBlueskyClient = (
 
 const BLUESKY_HOSTS = new Set(BSKY_ALTERNATIVES.map((entry) => entry.base));
 
+const PROFILE_PATH = /^\/profile\/[^/]+(?:\/.*)?$/;
+
 export const rewriteBskyUrl = (
 	uri: string,
 	client: Pick<ResolvedBlueskyClient, "base">,
@@ -195,6 +197,8 @@ export const rewriteBskyUrl = (
 	if (!BLUESKY_HOSTS.has(url.hostname) || url.hostname === client.base) {
 		return uri;
 	}
+
+	if (!PROFILE_PATH.test(url.pathname)) return uri;
 
 	url.hostname = client.base;
 

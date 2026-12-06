@@ -57,6 +57,16 @@ describe("rewriteBskyUrl", () => {
 		expect(rewriteBskyUrl("https://witchsky.app/profile/lou.gg", deer)).toBe(
 			"https://deer.social/profile/lou.gg",
 		);
+
+		for (const path of [
+			"/profile/lou.gg/",
+			"/profile/lou.gg/lists/abc",
+			"/profile/lou.gg/post/3abc/liked-by",
+		]) {
+			expect(rewriteBskyUrl(`https://bsky.app${path}`, deer)).toBe(
+				`https://deer.social${path}`,
+			);
+		}
 	});
 
 	it("leaves other links alone", () => {
@@ -65,6 +75,11 @@ describe("rewriteBskyUrl", () => {
 			"https://deer.social/profile/lou.gg",
 			"not a url",
 			"mailto:hi@bsky.app",
+			"https://bsky.app",
+			"https://bsky.app/",
+			"https://bsky.app/settings",
+			"https://bsky.app/search?q=%23birds",
+			"https://bsky.app/profile",
 		]) {
 			expect(rewriteBskyUrl(uri, deer)).toBe(uri);
 		}
