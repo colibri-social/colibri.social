@@ -32,7 +32,7 @@ export default function ChatPage(props: { platform: Platform }) {
 	const choice = () => {
 		const id = client().blueskyClient;
 
-		return isKnownBlueskyClientID(id) ? id : "bluesky";
+		return isKnownBlueskyClientID(id) ? id : "linked";
 	};
 
 	return (
@@ -49,7 +49,11 @@ export default function ChatPage(props: { platform: Platform }) {
 				blueskyClient={choice()}
 				onBlueskyClientChange={(next) => {
 					setDomainError(undefined);
-					void setBlueskyClient(data.preferences, next);
+
+					void setBlueskyClient(
+						data.preferences,
+						next === "linked" ? undefined : next,
+					);
 				}}
 				customClientDomain={client().customBlueskyClientBase}
 				onCustomClientDomainSave={(domain) => {

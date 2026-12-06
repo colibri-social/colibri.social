@@ -21,7 +21,7 @@ export type ResolvedClient = {
 	messagePreviews: boolean;
 	linkEmbedsByDefault: boolean;
 	warnOnExternalLinks: boolean;
-	blueskyClient: BlueskyClient;
+	blueskyClient: BlueskyClient | undefined;
 	customBlueskyClientBase: string;
 	developerMode: boolean;
 	recordExplorer: RecordExplorer;
@@ -85,7 +85,11 @@ export const resolveClient = (
 		messagePreviews: client.messagePreviews ?? defaults.showMessagePreviews,
 		linkEmbedsByDefault: client.linkEmbedsByDefault ?? true,
 		warnOnExternalLinks: client.warnOnExternalLinks ?? true,
-		blueskyClient: oneOf(BLUESKY_CLIENTS, client.blueskyClient, "bluesky"),
+		blueskyClient: (BLUESKY_CLIENTS as readonly string[]).includes(
+			client.blueskyClient ?? "",
+		)
+			? (client.blueskyClient as BlueskyClient)
+			: undefined,
 		customBlueskyClientBase: client.customBlueskyClientBase ?? "",
 		developerMode: client.developerMode ?? defaults.developerMode,
 		recordExplorer: oneOf(RECORD_EXPLORERS, client.recordExplorer, "pdsls"),

@@ -1,5 +1,6 @@
 import { GamepadIcon } from "@solar-icons/solid/bold/gamepad";
 import { GlobalIcon } from "@solar-icons/solid/bold/global";
+import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { createEffect, createSignal, For, type JSX, on, Show } from "solid-js";
 import { BlueskyClientLogo } from "../../icons/animated/brand";
 import { cx } from "../../utils/cx";
@@ -27,6 +28,7 @@ import type {
 } from "./types";
 
 export const BLUESKY_CLIENT_NAMES: Record<BlueskyClientChoice, string> = {
+	linked: "Where they point",
 	anisota: "Anisota",
 	blacksky: "Blacksky",
 	bluesky: "Bluesky",
@@ -38,6 +40,7 @@ export const BLUESKY_CLIENT_NAMES: Record<BlueskyClientChoice, string> = {
 };
 
 const BLUESKY_CLIENTS: BlueskyClientChoice[] = [
+	"linked",
 	"bluesky",
 	"anisota",
 	"blacksky",
@@ -52,16 +55,18 @@ const isBlueskyClient = (value: string): value is BlueskyClientChoice => {
 	return (BLUESKY_CLIENTS as string[]).includes(value);
 };
 
+const clientIcon = (id: BlueskyClientChoice) => {
+	if (id === "linked") return <LinkIcon />;
+	if (id === "custom") return <GlobalIcon />;
+
+	return <BlueskyClientLogo client={id} class="size-4" />;
+};
+
 const clientOptions = (): SelectOption[] => {
 	return BLUESKY_CLIENTS.map((id) => ({
 		value: id,
 		label: BLUESKY_CLIENT_NAMES[id],
-		icon: () =>
-			id === "custom" ? (
-				<GlobalIcon />
-			) : (
-				<BlueskyClientLogo client={id} class="size-4" />
-			),
+		icon: () => clientIcon(id),
 	}));
 };
 
@@ -181,7 +186,7 @@ export const CHAT_SETTINGS_COPY = {
 	bluesky: "Bluesky",
 	blueskyClient: "Open Bluesky links in",
 	blueskyClientDescription:
-		"Posts and profiles from Bluesky open in the app you pick here.",
+		"Bluesky posts and profiles open where their link points. Pick an app to open them there instead.",
 	customDomain: "Address of the app",
 	customDomainDescription: "For example bsky.app.",
 	customDomainSave: "Save",

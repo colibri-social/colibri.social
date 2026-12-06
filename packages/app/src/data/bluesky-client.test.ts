@@ -97,4 +97,43 @@ describe("rewriteBskyUrl", () => {
 			blueskyUrlRewriter(preferences)("https://bsky.app/profile/lou.gg"),
 		).toBe("https://sky.example.com/profile/lou.gg");
 	});
+
+	it("leaves links as written when no app is picked", () => {
+		const preferences = {
+			client: () => ({
+				blueskyClient: undefined,
+				customBlueskyClientBase: "",
+			}),
+		} as unknown as Pick<PreferenceStore, "client">;
+
+		expect(
+			blueskyUrlRewriter(preferences)("https://deer.social/profile/lou.gg"),
+		).toBe("https://deer.social/profile/lou.gg");
+	});
+
+	it("leaves links as written for another app without an address", () => {
+		const preferences = {
+			client: () => ({
+				blueskyClient: "custom",
+				customBlueskyClientBase: "",
+			}),
+		} as unknown as Pick<PreferenceStore, "client">;
+
+		expect(
+			blueskyUrlRewriter(preferences)("https://witchsky.app/profile/lou.gg"),
+		).toBe("https://witchsky.app/profile/lou.gg");
+	});
+
+	it("rewrites to Bluesky once Bluesky is picked", () => {
+		const preferences = {
+			client: () => ({
+				blueskyClient: "bluesky",
+				customBlueskyClientBase: "",
+			}),
+		} as unknown as Pick<PreferenceStore, "client">;
+
+		expect(
+			blueskyUrlRewriter(preferences)("https://deer.social/profile/lou.gg"),
+		).toBe("https://bsky.app/profile/lou.gg");
+	});
 });

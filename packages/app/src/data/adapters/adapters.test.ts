@@ -1117,7 +1117,7 @@ describe("bluesky posts", () => {
 				images: [{ url: "https://img.test/1.jpg", width: 4, height: 3 }],
 				likeCount: 3,
 			},
-			{ base: "mu.social" },
+			{ base: "mu.social", rewritesLinks: true },
 			new Date("2026-10-14T12:00:00.000Z"),
 		);
 
@@ -1157,7 +1157,7 @@ describe("bluesky posts", () => {
 					images: [{ url: "https://img.test/q.jpg", width: 3, height: 4 }],
 				},
 			},
-			{ base: "mu.social" },
+			{ base: "mu.social", rewritesLinks: true },
 			new Date("2026-10-14T12:00:00.000Z"),
 		);
 
@@ -1260,7 +1260,7 @@ describe("bluesky posts", () => {
 					],
 				},
 			],
-			{ base: "mu.social" },
+			{ base: "mu.social", rewritesLinks: true },
 		);
 
 		expect(segments).toEqual([
@@ -1315,7 +1315,7 @@ describe("bluesky posts", () => {
 					],
 				},
 			],
-			{ base: "mu.social" },
+			{ base: "mu.social", rewritesLinks: true },
 		);
 
 		expect(segments).toEqual([
@@ -1351,7 +1351,7 @@ describe("bluesky posts", () => {
 					],
 				},
 			],
-			{ base: "bsky.app" },
+			{ base: "bsky.app", rewritesLinks: true },
 		);
 
 		expect(segments).toEqual([{ text: "click here and there" }]);
@@ -1371,7 +1371,7 @@ describe("bluesky posts", () => {
 				],
 				createdAt: "2026-10-14T10:00:00.000Z" as never,
 			},
-			{ base: "sky.example.org" },
+			{ base: "sky.example.org", rewritesLinks: true },
 		);
 
 		expect(post.segments).toEqual([
@@ -1382,6 +1382,29 @@ describe("bluesky posts", () => {
 		expect(post.url).toBe(
 			"https://sky.example.org/profile/ana.test/post/3labc",
 		);
+	});
+
+	it("keeps Bluesky links in a post as written when no app is picked", () => {
+		const segments = blueskyTextSegments(
+			"see this",
+			[
+				{
+					index: { byteStart: 4, byteEnd: 8 },
+					features: [
+						{
+							$type: "app.bsky.richtext.facet#link",
+							uri: "https://deer.social/profile/ana.test",
+						},
+					],
+				},
+			],
+			{ base: "bsky.app", rewritesLinks: false },
+		);
+
+		expect(segments).toEqual([
+			{ text: "see " },
+			{ text: "this", href: "https://deer.social/profile/ana.test" },
+		]);
 	});
 });
 

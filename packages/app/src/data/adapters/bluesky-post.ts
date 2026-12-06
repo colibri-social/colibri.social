@@ -59,7 +59,7 @@ const WEB_URL = /^https?:\/\//i;
 
 const facetHref = (
 	facet: BlueskyPostFacet,
-	client: Pick<ResolvedBlueskyClient, "base">,
+	client: Pick<ResolvedBlueskyClient, "base" | "rewritesLinks">,
 ): string | undefined => {
 	for (const feature of facet.features) {
 		switch (feature.$type) {
@@ -85,7 +85,7 @@ const decoder = new TextDecoder();
 export const blueskyTextSegments = (
 	text: string,
 	facets: readonly BlueskyPostFacet[] | undefined,
-	client: Pick<ResolvedBlueskyClient, "base">,
+	client: Pick<ResolvedBlueskyClient, "base" | "rewritesLinks">,
 ): RichTextSpan[] => {
 	if (!facets?.length) return text ? [{ text }] : [];
 
@@ -163,7 +163,7 @@ export const blueskyMediaItems = (view: BlueskyPostView): MediaItem[] => {
 
 export const toBlueskyPost = (
 	view: BlueskyPostView,
-	client: Pick<ResolvedBlueskyClient, "base">,
+	client: Pick<ResolvedBlueskyClient, "base" | "rewritesLinks">,
 	now: Date = new Date(),
 ): BlueskyPost => {
 	const ref = parseBlueskyPostUrl(view.url, client.base);

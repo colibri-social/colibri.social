@@ -61,7 +61,7 @@ const BSKY_CLIENT_OPTIONS: Array<BlueskyAlternative> = [
 ];
 
 export type BlueskyClientPreference = {
-	preferredBlueskyClient: BlueskyClientID;
+	preferredBlueskyClient: BlueskyClientID | undefined;
 	customBlueskyClientBase: string;
 };
 
@@ -70,11 +70,7 @@ export type ResolvedBlueskyClient = {
 	name: string;
 	base: string;
 	accentColor: string;
-};
-
-const DEFAULT_BLUESKY_CLIENT_PREFERENCE: BlueskyClientPreference = {
-	preferredBlueskyClient: "bluesky",
-	customBlueskyClientBase: "",
+	rewritesLinks: boolean;
 };
 
 export const normalizeBskyClientBase = (input: string): string | null => {
@@ -111,14 +107,21 @@ const resolveAlternative = (
 		name: alternative.name,
 		base: alternative.base,
 		accentColor: accentColorOf(alternative.color),
+		rewritesLinks: true,
 	};
 };
 
 const blueskyAlternative = BSKY_ALTERNATIVES.find((x) => x.id === "bluesky");
 
-export const DEFAULT_BLUESKY_CLIENT: ResolvedBlueskyClient = blueskyAlternative
-	? resolveAlternative(blueskyAlternative)
-	: { id: "bluesky", name: "Bluesky", base: "bsky.app", accentColor: "" };
+export const DEFAULT_BLUESKY_CLIENT: ResolvedBlueskyClient = {
+	id: "bluesky",
+	name: "Bluesky",
+	base: "bsky.app",
+	accentColor: blueskyAlternative
+		? accentColorOf(blueskyAlternative.color)
+		: "",
+	rewritesLinks: false,
+};
 
 export const resolveBlueskyClient = (
 	preference: BlueskyClientPreference,
@@ -133,6 +136,7 @@ export const resolveBlueskyClient = (
 			name: base,
 			base,
 			accentColor: accentColorOf(CUSTOM_BLUESKY_CLIENT.color),
+			rewritesLinks: true,
 		};
 	}
 
@@ -158,14 +162,14 @@ export const blueskyClientOf = (
 	return resolveBlueskyClient({
 		preferredBlueskyClient: isKnownBlueskyClientID(client.blueskyClient)
 			? client.blueskyClient
-			: DEFAULT_BLUESKY_CLIENT_PREFERENCE.preferredBlueskyClient,
+			: undefined,
 		customBlueskyClientBase: client.customBlueskyClientBase,
 	});
 };
 
 export const setBlueskyClient = (
 	preferences: Pick<PreferenceStore, "setClient">,
-	client: BlueskyClientID,
+	client: BlueskyClientID | undefined,
 	customBase?: string,
 ) => {
 	return preferences.setClient({
@@ -182,8 +186,10 @@ const PROFILE_PATH = /^\/profile\/[^/]+(?:\/.*)?$/;
 
 export const rewriteBskyUrl = (
 	uri: string,
-	client: Pick<ResolvedBlueskyClient, "base">,
+	client: Pick<ResolvedBlueskyClient, "base" | "rewritesLinks">,
 ): string => {
+	if (!client.rewritesLinks) return uri;
+
 	let url: URL;
 
 	try {

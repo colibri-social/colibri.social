@@ -591,7 +591,7 @@ const ChatStory = (props: {
 	client?: BlueskyClientChoice;
 }) => {
 	const [client, setClient] = createSignal<BlueskyClientChoice>(
-		props.client ?? "bluesky",
+		props.client ?? "linked",
 	);
 
 	const [domain, setDomain] = createSignal("");

@@ -534,7 +534,7 @@ describe("client preferences", () => {
 		expect(store.client()).toMatchObject({
 			theme: "system",
 			warnOnExternalLinks: true,
-			blueskyClient: "bluesky",
+			blueskyClient: undefined,
 			recordExplorer: "pdsls",
 			voiceView: { showOwnCamera: true },
 		});
@@ -585,7 +585,7 @@ describe("client preferences", () => {
 		);
 
 		expect(store.client().theme).toBe("system");
-		expect(store.client().blueskyClient).toBe("bluesky");
+		expect(store.client().blueskyClient).toBeUndefined();
 		expect(store.client().recordExplorer).toBe("pdsls");
 		expect(store.controls().doubleTapAction).toBe("react");
 	});
