@@ -855,6 +855,24 @@ export const PasteWithFacets: Story = {
 	},
 };
 
+export const PasteAddressBarUrl: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+
+		pasteInto(editor, {
+			"text/plain": "https://mu.social/",
+			"text/html": '<a href="https://mu.social/">Following - mu</a>',
+		});
+
+		await waitFor(() =>
+			expect(currentValue(canvasElement).text).toBe("https://mu.social/"),
+		);
+	},
+};
+
 export const PasteMultiline: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {

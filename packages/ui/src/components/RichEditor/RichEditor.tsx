@@ -955,7 +955,20 @@ export const RichEditor = (props: RichEditorProps) => {
 						}
 					}
 
-					if (!pastedText.includes("\n")) return false;
+					if (!pastedText.includes("\n")) {
+						if (!data?.types.includes("text/html") || !pastedText) {
+							return false;
+						}
+
+						view.dispatch(
+							view.state.tr
+								.insertText(pastedText)
+								.setMeta("uiEvent", "paste")
+								.scrollIntoView(),
+						);
+
+						return true;
+					}
 
 					insertParsedText(current, pastedText);
 
