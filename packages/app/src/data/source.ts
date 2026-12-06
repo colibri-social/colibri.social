@@ -23,6 +23,7 @@ import type {
 	Facet,
 	GifCategoryView,
 	GifView,
+	HandleChipPolicy,
 	LegacyCommunityView,
 	MemberView,
 	MessageView,
@@ -419,6 +420,7 @@ export type UpdateCommunityInput = {
 	overrideUserNameColors?: boolean;
 	hideOwnerBadge?: boolean;
 	customEmoji?: CustomEmojiPolicy;
+	handleChip?: HandleChipPolicy;
 };
 
 export type CommunityImageKind = "picture" | "banner";

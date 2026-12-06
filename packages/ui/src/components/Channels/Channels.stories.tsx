@@ -2205,7 +2205,7 @@ export const OwnerChipOpensProfile: Story = {
 	render: () => <OwnerChipDemo />,
 	play: async ({ canvasElement }) => {
 		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Owner @lou.gg" }),
+			within(canvasElement).getByRole("button", { name: "Owner lou.gg" }),
 		);
 
 		const dialog = await screen.findByRole("dialog");
@@ -2217,7 +2217,7 @@ export const OwnerChipOpensProfile: Story = {
 	},
 };
 
-const LONG_OWNER = "bartholomew.the.heron.watcher.bsky.social";
+const LONG_OWNER = "bartholomew.the.great.heron.watcher.bsky.social";
 
 const HeaderChipsDemo = () => {
 	const lou = createOwnerProfile();
@@ -2283,7 +2283,7 @@ export const HeaderChips: Story = {
 			const { root, row, members, owner } = chipsIn(frame);
 
 			await expect(members.textContent?.trim()).toBe("1,240 members");
-			await expect(owner.textContent?.trim()).toBe(`Owner @${LONG_OWNER}`);
+			await expect(owner.textContent?.trim()).toBe(`Owner ${LONG_OWNER}`);
 
 			const first = members.getBoundingClientRect();
 			const second = owner.getBoundingClientRect();
@@ -2325,7 +2325,7 @@ export const HeaderChips: Story = {
 
 		const { root, members, owner } = chipsIn("short");
 
-		await expect(owner.textContent?.trim()).toBe("Owner @lou.gg");
+		await expect(owner.textContent?.trim()).toBe("Owner lou.gg");
 
 		await expect(Math.round(owner.getBoundingClientRect().top)).toBe(
 			Math.round(members.getBoundingClientRect().top),
@@ -2333,6 +2333,35 @@ export const HeaderChips: Story = {
 
 		await expect(owner.textContent).not.toContain("By");
 		await expectNoLayoutIssues(root);
+	},
+};
+
+export const HostHandleChip: Story = {
+	name: "Header chip with the Space host's handle",
+	parameters: desktop,
+	render: () => (
+		<div data-header-frame="host" class="w-72 bg-card text-foreground">
+			<ChannelListHeader
+				platform="desktop"
+				name="Colibri Social Flock"
+				iconSrc={storyImages.violetIcon()}
+				memberCount={99}
+				ownerHandle="flock.colibri.social"
+				handleRole="host"
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const chip = canvasElement.querySelector(
+			"[data-space-chips] [data-handle-chip]",
+		) as HTMLElement;
+
+		await expect(chip).toHaveAttribute("data-role", "host");
+		await expect(chip.textContent?.trim()).toBe("Host flock.colibri.social");
+
+		await expectNoLayoutIssues(
+			canvasElement.querySelector('[data-header-frame="host"]') as HTMLElement,
+		);
 	},
 };
 

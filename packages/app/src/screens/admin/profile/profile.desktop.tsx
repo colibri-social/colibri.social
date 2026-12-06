@@ -14,6 +14,7 @@ export default spaceProfile.view({
 				</div>
 				<s.Fields />
 				<s.Access />
+				<s.HandleChip />
 				<s.Bar />
 			</Show>
 		</>

@@ -16,7 +16,7 @@ import { cx } from "../../utils/cx";
 import { Banner, hasSpaceBanner } from "../Banner/Banner";
 import { Button } from "../Button/Button";
 import { SpaceIcon } from "../Space/SpaceIcon";
-import { MemberCountChip, OwnerChip } from "../Space/SpaceMeta";
+import { HandleChip, MemberCountChip } from "../Space/SpaceMeta";
 import { SpaceProfileHeader } from "../Space/SpaceProfileHeader";
 import { TableText } from "../Table/TableText";
 import {
@@ -249,7 +249,7 @@ export const SpacePreview = (props: SpacePreviewProps) => {
 								label={memberSummary(props.space)}
 							/>
 							<Show when={props.space.ownerHandle}>
-								{(handle) => <OwnerChip handle={handle()} />}
+								{(handle) => <HandleChip handle={handle()} />}
 							</Show>
 						</div>
 					</div>

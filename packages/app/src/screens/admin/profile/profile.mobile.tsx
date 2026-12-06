@@ -21,6 +21,7 @@ export default spaceProfile.view({
 					<div class="flex flex-1 flex-col gap-6 px-safe-offset-4 pt-4">
 						<s.Fields />
 						<s.Access />
+						<s.HandleChip />
 						<s.Bar />
 					</div>
 				</Show>

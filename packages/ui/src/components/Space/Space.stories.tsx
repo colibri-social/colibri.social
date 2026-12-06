@@ -150,7 +150,7 @@ export const SpaceDrawer: Story = {
 			).toBeVisible(),
 		);
 
-		await expect(within(dialog).getByText("By @lou.gg")).toBeInTheDocument();
+		await expect(within(dialog).getByText("By lou.gg")).toBeInTheDocument();
 
 		await expect(
 			within(dialog).getByRole("button", { name: "Join this Space" }),

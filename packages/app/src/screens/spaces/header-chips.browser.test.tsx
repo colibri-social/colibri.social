@@ -61,11 +61,11 @@ it("shows the member count and owner chips in the mobile Space header", async ()
 			() =>
 				document
 					.querySelector(
-						'[data-channel-list-header][data-platform="mobile"] [data-space-chips] [data-owner-chip]',
+						'[data-channel-list-header][data-platform="mobile"] [data-space-chips] [data-handle-chip]',
 					)
 					?.textContent?.trim() ?? "",
 		)
-		.toBe(`Owner @${owner?.actor.handle}`);
+		.toBe(`Owner ${owner?.actor.handle}`);
 
 	const chips = document.querySelector("[data-space-chips]") as HTMLElement;
 	const [members, ownerChip] = Array.from(chips.children) as HTMLElement[];

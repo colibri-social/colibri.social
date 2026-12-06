@@ -25,7 +25,11 @@ import {
 	SpaceAttentionNotice,
 } from "../Hosting/SpaceAttention";
 import { SpaceDrawer, type SpaceDrawerProps } from "../Space/SpaceDrawer";
-import { MemberCountChip, OwnerChip } from "../Space/SpaceMeta";
+import {
+	HandleChip,
+	type HandleChipRole,
+	MemberCountChip,
+} from "../Space/SpaceMeta";
 import type { ChannelPlatform } from "./ChannelRow";
 
 export type ChannelListHeaderProps = {
@@ -36,6 +40,7 @@ export type ChannelListHeaderProps = {
 	memberCount: number;
 	memberLabel?: string;
 	ownerHandle?: string;
+	handleRole?: HandleChipRole;
 	onOwnerClick?: (anchor: HTMLElement) => void;
 	onOpenSpace?: () => void;
 	openLabel?: string;
@@ -382,7 +387,12 @@ export const ChannelListHeader = (props: ChannelListHeaderProps) => {
 				<MemberCountChip count={props.memberCount} label={props.memberLabel} />
 				<Show when={props.ownerHandle}>
 					{(handle) => (
-						<OwnerChip handle={handle()} short onClick={ownerClick()} />
+						<HandleChip
+							handle={handle()}
+							role={props.handleRole}
+							short
+							onClick={ownerClick()}
+						/>
 					)}
 				</Show>
 			</div>
@@ -452,6 +462,9 @@ export const ChannelListHeader = (props: ChannelListHeaderProps) => {
 							},
 							get ownerHandle() {
 								return props.ownerHandle;
+							},
+							get handleRole() {
+								return props.handleRole;
 							},
 							get onOwnerClick() {
 								return props.onOwnerClick;

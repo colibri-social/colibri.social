@@ -423,6 +423,34 @@ describe("space profile", () => {
 		buttonNamed(unsavedBar(root) as HTMLElement, "Save")?.click();
 		await until(() => !!store.spaceByKey(HQ)?.requiresApprovalToJoin);
 	});
+
+	it("shows the Space host's handle in the header once saved", async () => {
+		const { store, root } = await mount(`/app/c/${HQ}/manage/profile`);
+
+		await until(() => !!root.textContent?.includes("Space host's handle"));
+
+		const host = Array.from(
+			root.querySelectorAll<HTMLElement>('[role="radio"], label'),
+		).find((element) =>
+			element.textContent?.trim().startsWith("Space host's handle"),
+		);
+
+		host?.click();
+		await until(() => barShown(root));
+		buttonNamed(unsavedBar(root) as HTMLElement, "Save")?.click();
+		await until(() => store.spaceByKey(HQ)?.handleChip === "host");
+
+		const community = store.spaceByKey(HQ);
+
+		await until(
+			() =>
+				document
+					.querySelector(
+						'[data-space-chips] [data-handle-chip][data-role="host"]',
+					)
+					?.textContent?.includes(community?.handle ?? "?") ?? false,
+		);
+	});
 });
 
 describe("space messages", () => {

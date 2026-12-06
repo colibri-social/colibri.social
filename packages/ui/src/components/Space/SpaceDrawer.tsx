@@ -17,6 +17,7 @@ import {
 } from "../DeveloperMode/DeveloperModeCard";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { DestructiveRow, ListGroup, NavRow, ToggleRow } from "../List/List";
+import type { HandleChipRole } from "./SpaceMeta";
 import { SpaceProfileHeader } from "./SpaceProfileHeader";
 
 export type SpaceDrawerProps = SpaceContextMenuActions & {
@@ -29,6 +30,7 @@ export type SpaceDrawerProps = SpaceContextMenuActions & {
 	memberCount: number;
 	memberLabel?: string;
 	ownerHandle?: string;
+	handleRole?: HandleChipRole;
 	onOwnerClick?: (anchor: HTMLElement) => void;
 	description?: string;
 	developer?: DeveloperModeCardProps;
@@ -104,6 +106,7 @@ export const SpaceDrawer = (props: SpaceDrawerProps) => {
 						memberCount={props.memberCount}
 						memberLabel={props.memberLabel}
 						ownerHandle={props.ownerHandle}
+						handleRole={props.handleRole}
 						onOwnerClick={ownerClick()}
 						description={props.description}
 					/>

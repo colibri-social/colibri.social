@@ -508,15 +508,15 @@ it("shows the member count and owner chips in the desktop header", async () => {
 		.poll(
 			() =>
 				document
-					.querySelector("[data-space-chips] [data-owner-chip]")
+					.querySelector("[data-space-chips] [data-handle-chip]")
 					?.textContent?.trim() ?? "",
 		)
-		.toBe(`Owner @${owner?.actor.handle}`);
+		.toBe(`Owner ${owner?.actor.handle}`);
 
 	const chips = document.querySelector("[data-space-chips]") as HTMLElement;
 
 	expect(chips.children[0]?.textContent).toMatch(/members?$/);
-	expect(chips.textContent).not.toContain("By @");
+	expect(chips.textContent).not.toContain("By ");
 	expect(getComputedStyle(chips).flexWrap).toBe("wrap");
 
 	for (const chip of Array.from(chips.children)) {
@@ -547,11 +547,11 @@ it("opens the owner's profile from the owner chip", async () => {
 	if (!owner) throw new Error("no owner");
 
 	await expect
-		.poll(() => document.querySelector("[data-owner-chip-button]"))
+		.poll(() => document.querySelector("[data-handle-chip-button]"))
 		.not.toBeNull();
 
 	await userEvent.click(
-		document.querySelector("[data-owner-chip-button]") as HTMLElement,
+		document.querySelector("[data-handle-chip-button]") as HTMLElement,
 	);
 
 	await expect

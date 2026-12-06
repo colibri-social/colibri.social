@@ -209,7 +209,7 @@ export const Desktop: Story = {
 		).not.toBeVisible();
 
 		await expect(within(preview).getByText("180 members")).toBeInTheDocument();
-		await expect(within(preview).getByText("By @lou.gg")).toBeInTheDocument();
+		await expect(within(preview).getByText("By lou.gg")).toBeInTheDocument();
 
 		await userEvent.click(
 			within(preview).getByRole("button", { name: "Join this Space" }),

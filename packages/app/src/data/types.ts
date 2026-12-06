@@ -8,11 +8,13 @@ export type VoiceState = social.colibri.beta.actor.defs.VoiceState;
 const CUSTOM_EMOJI_POLICIES = ["all", "local", "none"] as const;
 
 export type CustomEmojiPolicy = (typeof CUSTOM_EMOJI_POLICIES)[number];
+export type HandleChipPolicy = "owner" | "host" | "none";
 export type MigrationInfo = social.colibri.beta.community.defs.MigrationInfo;
 
 export type CommunityView = social.colibri.beta.community.defs.CommunityView & {
 	customEmoji?: CustomEmojiPolicy | (string & {});
 	hideOwnerBadge?: boolean;
+	handleChip?: HandleChipPolicy | (string & {});
 };
 
 export type MigrationProgressView =

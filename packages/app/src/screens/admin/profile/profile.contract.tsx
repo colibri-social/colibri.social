@@ -7,6 +7,8 @@ import {
 	PROFILE_AVATAR_MAX_BYTES,
 	PROFILE_BANNER_MAX_BYTES,
 	ProfileImagePicker,
+	RadioRow,
+	RadioRowGroup,
 	SpaceIcon,
 	StatusScreen,
 	TextArea,
@@ -23,6 +25,7 @@ import {
 	createEffect,
 	createMemo,
 	createSignal,
+	For,
 	on,
 	Show,
 	untrack,
@@ -34,6 +37,7 @@ import {
 	type CommunityImageKind,
 	type UpdateCommunityInput,
 } from "../../../data/source";
+import type { HandleChipPolicy } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";
@@ -41,6 +45,7 @@ import { useStack } from "../../../shell/stack";
 import { createUnsavedForm, UnsavedBar } from "../../settings/unsaved-form";
 import { AdminNavHeader } from "../desktop/page-header";
 import { useAdminSpace } from "../space-admin";
+import { HANDLE_CHIP_COPY, handleChipPolicy } from "./handle-chip";
 
 const log = createLogger("admin-profile");
 
@@ -75,6 +80,7 @@ export const spaceProfile = defineContract({
 			name: string;
 			description: string;
 			requiresApproval: boolean;
+			handleChip: HandleChipPolicy;
 		};
 
 		const baselineOf = (
@@ -85,6 +91,7 @@ export const spaceProfile = defineContract({
 						name: current.name,
 						description: current.description ?? "",
 						requiresApproval: !!current.requiresApprovalToJoin,
+						handleChip: handleChipPolicy(current.handleChip),
 					}
 				: undefined;
 		};
@@ -98,6 +105,10 @@ export const spaceProfile = defineContract({
 
 		const [requiresApproval, setRequiresApproval] = createSignal(
 			!!baseline()?.requiresApproval,
+		);
+
+		const [handleChip, setHandleChip] = createSignal(
+			baseline()?.handleChip ?? "owner",
 		);
 
 		const [pictureFile, setPictureFile] = createSignal<File | null>();
@@ -130,6 +141,8 @@ export const spaceProfile = defineContract({
 				next.requiresApprovalToJoin = requiresApproval();
 			}
 
+			if (handleChip() !== base.handleChip) next.handleChip = handleChip();
+
 			return next;
 		});
 
@@ -146,6 +159,7 @@ export const spaceProfile = defineContract({
 				setName(next.name);
 				setDescription(next.description);
 				setRequiresApproval(next.requiresApproval);
+				setHandleChip(next.handleChip);
 			});
 		};
 
@@ -244,6 +258,7 @@ export const spaceProfile = defineContract({
 					name: name().trim(),
 					description: description().trim(),
 					requiresApproval: requiresApproval(),
+					handleChip: handleChip(),
 				});
 
 				setAttempted(false);
@@ -277,6 +292,8 @@ export const spaceProfile = defineContract({
 			setDescription,
 			requiresApproval,
 			setRequiresApproval,
+			handleChip,
+			setHandleChip,
 			picture,
 			banner,
 			pickPicture: (file: File) => {
@@ -476,6 +493,24 @@ export const spaceProfile = defineContract({
 					disabled={m.saving()}
 				/>
 			</ListGroup>
+		)),
+		HandleChip: slot((m) => (
+			<RadioRowGroup
+				label={HANDLE_CHIP_COPY.label}
+				value={m.handleChip()}
+				onChange={(next) => m.setHandleChip(handleChipPolicy(next))}
+				disabled={m.saving()}
+			>
+				<For each={HANDLE_CHIP_COPY.options}>
+					{(option) => (
+						<RadioRow
+							value={option.value}
+							title={option.title}
+							description={option.description}
+						/>
+					)}
+				</For>
+			</RadioRowGroup>
 		)),
 	},
 });

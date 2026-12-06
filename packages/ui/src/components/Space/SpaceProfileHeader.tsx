@@ -3,7 +3,7 @@ import { cx } from "../../utils/cx";
 import { createSlot } from "../../utils/slot";
 import { Banner, hasSpaceBanner } from "../Banner/Banner";
 import { SpaceIcon } from "./SpaceIcon";
-import { MemberCountChip, OwnerChip } from "./SpaceMeta";
+import { HandleChip, type HandleChipRole, MemberCountChip } from "./SpaceMeta";
 
 export type SpaceProfileHeaderProps = {
 	name: string;
@@ -13,6 +13,7 @@ export type SpaceProfileHeaderProps = {
 	memberCount: number;
 	memberLabel?: string;
 	ownerHandle?: string;
+	handleRole?: HandleChipRole;
 	onOwnerClick?: (anchor: HTMLElement) => void;
 	description?: string;
 	actions?: JSX.Element;
@@ -73,7 +74,11 @@ export const SpaceProfileHeader = (props: SpaceProfileHeaderProps) => {
 						/>
 						<Show when={props.ownerHandle}>
 							{(handle) => (
-								<OwnerChip handle={handle()} onClick={ownerClick()} />
+								<HandleChip
+									handle={handle()}
+									role={props.handleRole}
+									onClick={ownerClick()}
+								/>
 							)}
 						</Show>
 					</div>

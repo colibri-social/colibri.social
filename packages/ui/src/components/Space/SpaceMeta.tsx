@@ -22,35 +22,48 @@ export const MemberCountChip = (props: {
 	);
 };
 
-export const OwnerChip = (props: {
+export type HandleChipRole = "owner" | "host";
+
+const HANDLE_CHIP_COPY = {
+	owner: { label: "Owner", byline: "By" },
+	host: { label: "Host", byline: "Hosted by" },
+} satisfies Record<HandleChipRole, { label: string; byline: string }>;
+
+export const HandleChip = (props: {
 	handle: string;
+	role?: HandleChipRole;
 	short?: boolean;
 	class?: string;
 	onClick?: (event: MouseEvent) => void;
 }) => {
 	const handle = () => {
-		return `@${props.handle.replace(/^@/, "")}`;
+		return props.handle.replace(/^@/, "");
+	};
+
+	const copy = () => {
+		return HANDLE_CHIP_COPY[props.role ?? "owner"];
 	};
 
 	const chip = (interactive: boolean) => {
 		return (
 			<Chip
 				icon={<MentionCircleIcon />}
-				data-owner-chip=""
-				tooltip={props.short ? `Owner ${handle()}` : undefined}
+				data-handle-chip=""
+				data-role={props.role ?? "owner"}
+				tooltip={props.short ? `${copy().label} @${handle()}` : undefined}
 				class={cx(
 					interactive &&
-						"cursor-pointer transition-colors group-hover/owner-chip:bg-accent",
+						"cursor-pointer transition-colors group-hover/handle-chip:bg-accent",
 					!interactive && props.class,
 				)}
 			>
 				{props.short ? (
 					<>
-						<span class="sr-only">Owner </span>
+						<span class="sr-only">{copy().label} </span>
 						{handle()}
 					</>
 				) : (
-					`By ${handle()}`
+					`${copy().byline} ${handle()}`
 				)}
 			</Chip>
 		);
@@ -61,9 +74,9 @@ export const OwnerChip = (props: {
 			{(onClick) => (
 				<button
 					type="button"
-					data-owner-chip-button=""
+					data-handle-chip-button=""
 					class={cx(
-						"group/owner-chip inline-flex max-w-full min-w-0 shrink-0 cursor-pointer rounded-control-xs border-0 bg-transparent p-0 outline-none focus-ring",
+						"group/handle-chip inline-flex max-w-full min-w-0 shrink-0 cursor-pointer rounded-control-xs border-0 bg-transparent p-0 outline-none focus-ring",
 						props.class,
 					)}
 					onClick={(event) => {

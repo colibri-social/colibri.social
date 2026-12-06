@@ -399,8 +399,20 @@ export const spaces = defineContract({
 				?.find((member) => member.roles.includes(ownerRole.rkey))?.actor;
 		};
 
-		const ownerHandle = (target = community()) => {
-			return ownerOf(target)?.handle;
+		const headerHandle = (target = community()) => {
+			if (!target || target.handleChip === "none") return undefined;
+
+			if (target.handleChip === "host") {
+				return target.handle === "handle.invalid"
+					? undefined
+					: { handle: target.handle, role: "host" as const };
+			}
+
+			const owner = ownerOf(target);
+
+			return owner
+				? { handle: owner.handle, role: "owner" as const }
+				: undefined;
 		};
 
 		const openOwner = (target: CommunityView, anchor: HTMLElement) => {
@@ -409,6 +421,12 @@ export const spaces = defineContract({
 			if (!owner) return;
 
 			profileSheet.open(owner.did, spaceKey(target), { element: anchor });
+		};
+
+		const headerHandleClick = (target: CommunityView) => {
+			if (headerHandle(target)?.role !== "owner") return undefined;
+
+			return (anchor: HTMLElement) => openOwner(target, anchor);
 		};
 
 		const authorName = (
@@ -869,8 +887,8 @@ export const spaces = defineContract({
 			data,
 			platform,
 			authorName,
-			ownerHandle,
-			openOwner,
+			headerHandle,
+			headerHandleClick,
 			missing,
 			unavailableSpace,
 			empty: () => hasNoSpaces(data),
@@ -1099,8 +1117,9 @@ export const spaces = defineContract({
 								{...m.spaceMenu(community())}
 								open={m.spaceDrawerOpen()}
 								onOpenChange={m.setSpaceDrawerOpen}
-								ownerHandle={m.ownerHandle(community())}
-								onOwnerClick={(anchor) => m.openOwner(community(), anchor)}
+								ownerHandle={m.headerHandle(community())?.handle}
+								handleRole={m.headerHandle(community())?.role}
+								onOwnerClick={m.headerHandleClick(community())}
 								name={spaceNameOf(community())}
 								iconSrc={community().picture}
 								bannerSrc={community().banner}
@@ -1119,8 +1138,9 @@ export const spaces = defineContract({
 				{(community) => (
 					<ChannelListHeader
 						platform={props.platform ?? "mobile"}
-						ownerHandle={m.ownerHandle()}
-						onOwnerClick={(anchor) => m.openOwner(community(), anchor)}
+						ownerHandle={m.headerHandle()?.handle}
+						handleRole={m.headerHandle()?.role}
+						onOwnerClick={m.headerHandleClick(community())}
 						name={spaceNameOf(community())}
 						iconSrc={community().picture}
 						bannerSrc={community().banner}
