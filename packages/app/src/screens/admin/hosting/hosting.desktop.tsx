@@ -9,6 +9,7 @@ export default spaceHosting.view({
 				<div data-admin-hosting="" class="flex flex-col gap-4">
 					<s.Intro />
 					<s.Status />
+					<s.RateLimitKey />
 				</div>
 			</Show>
 		</>

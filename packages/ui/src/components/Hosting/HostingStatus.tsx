@@ -1,9 +1,10 @@
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { Server2Icon } from "@solar-icons/solid/bold/server-2";
-import { type JSX, Show } from "solid-js";
+import { Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { Button } from "../Button/Button";
 import { CopyField } from "../CopyField/CopyField";
+import { HostingPill, HostingStat } from "./parts";
 
 export type HostingState = "colibri" | "connected" | "needsSignIn";
 
@@ -26,39 +27,6 @@ const title: Record<HostingState, string> = {
 	colibri: "Hosted by Colibri",
 	connected: "Hosted on your own account",
 	needsSignIn: "Hosted on your own account",
-};
-
-const Pill = (props: {
-	tone: "success" | "warning" | "primary";
-	label: string;
-}) => {
-	return (
-		<span
-			data-hosting-pill={props.tone}
-			class={cx(
-				"inline-flex h-6 shrink-0 items-center gap-1.5 rounded-badge px-2 font-semibold text-xs",
-				props.tone === "success" && "bg-success/15 text-success",
-				props.tone === "warning" && "bg-warning/15 text-warning",
-				props.tone === "primary" && "bg-primary/18 text-primary-highlight",
-			)}
-		>
-			<Show when={props.tone !== "primary"}>
-				<span aria-hidden="true" class="size-1.5 rounded-full bg-current" />
-			</Show>
-			{props.label}
-		</span>
-	);
-};
-
-const Stat = (props: { label: string; children: JSX.Element }) => {
-	return (
-		<div class="flex min-w-0 flex-1 basis-32 flex-col gap-1 rounded-control bg-secondary px-4 py-3">
-			<span class="text-muted-foreground text-sm">{props.label}</span>
-			<span class="truncate font-semibold text-foreground text-sm">
-				{props.children}
-			</span>
-		</div>
-	);
 };
 
 export const HostingStatus = (props: HostingStatusProps) => {
@@ -91,13 +59,13 @@ export const HostingStatus = (props: HostingStatusProps) => {
 							{title[props.state]}
 						</h2>
 						<Show when={props.state === "colibri"}>
-							<Pill tone="primary" label="Managed for you" />
+							<HostingPill tone="primary" label="Managed for you" />
 						</Show>
 						<Show when={props.state === "connected"}>
-							<Pill tone="success" label="Connected" />
+							<HostingPill tone="success" label="Connected" />
 						</Show>
 						<Show when={props.state === "needsSignIn"}>
-							<Pill tone="warning" label="Needs sign-in" />
+							<HostingPill tone="warning" label="Needs sign-in" />
 						</Show>
 					</div>
 					<p class="m-0 truncate text-muted-foreground text-sm">
@@ -132,21 +100,23 @@ export const HostingStatus = (props: HostingStatusProps) => {
 			>
 				<div class="flex flex-wrap gap-3">
 					<Show when={props.connectedBy}>
-						<Stat label="Connected by">@{props.connectedBy}</Stat>
+						<HostingStat label="Connected by">@{props.connectedBy}</HostingStat>
 					</Show>
 					<Show when={props.connectedSince}>
-						<Stat label="Since">{props.connectedSince}</Stat>
+						<HostingStat label="Since">{props.connectedSince}</HostingStat>
 					</Show>
 					<Show
 						when={props.state === "needsSignIn"}
 						fallback={
 							<Show when={props.lastCheck}>
-								<Stat label="Last check">{props.lastCheck}</Stat>
+								<HostingStat label="Last check">{props.lastCheck}</HostingStat>
 							</Show>
 						}
 					>
 						<Show when={props.expiredOn}>
-							<Stat label="Access expired">{props.expiredOn}</Stat>
+							<HostingStat label="Access expired">
+								{props.expiredOn}
+							</HostingStat>
 						</Show>
 					</Show>
 				</div>

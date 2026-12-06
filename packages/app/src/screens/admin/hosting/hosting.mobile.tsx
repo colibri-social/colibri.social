@@ -23,6 +23,7 @@ export default spaceHosting.view({
 					>
 						<s.Intro />
 						<s.Status />
+						<s.RateLimitKey />
 					</div>
 				</Show>
 			</div>

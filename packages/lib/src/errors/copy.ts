@@ -73,6 +73,10 @@ const CATALOG: ErrorCopyCatalog = {
 		title: "Colibri can't hand over this account.",
 		description: "It may already live on another server. Check Hosting.",
 	},
+	HostedByColibri: {
+		title: "Colibri hosts this Space.",
+		description: "Spaces hosted by Colibri don't need a rate limit key.",
+	},
 	HostIsSignedInAccount: {
 		title: "That's the account you're signed in with.",
 		description: "Use an account made for just this Space, or a brand account.",
@@ -80,6 +84,10 @@ const CATALOG: ErrorCopyCatalog = {
 	HostSignInUnavailable: {
 		title: "Signing in as another account isn't available here.",
 		description: "Let Colibri host the Space instead.",
+	},
+	HostUnreachable: {
+		title: "Colibri couldn't reach that server.",
+		description: "Try again in a few minutes.",
 	},
 	IdentityMismatch: {
 		title: "Those credentials belong to a different account.",
@@ -104,6 +112,10 @@ const CATALOG: ErrorCopyCatalog = {
 	InvitationNotFound: {
 		title: "That invite doesn't work.",
 		description: "It may have expired or been used up.",
+	},
+	KeyRejected: {
+		title: "The server didn't accept that key.",
+		description: "Check that it matches the bypass key set on the server.",
 	},
 	LabelNotFound: {
 		title: "That was already undone.",
@@ -206,6 +218,10 @@ const CATALOG: ErrorCopyCatalog = {
 	RateLimited: {
 		title: "You're going a bit fast.",
 		description: "Wait a moment and try again.",
+	},
+	RateLimitsOff: {
+		title: "That server has rate limits turned off.",
+		description: "The Space doesn't need a key.",
 	},
 	RequestNotFound: {
 		title: "That sign-in has expired.",

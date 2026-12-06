@@ -1,6 +1,7 @@
 import {
 	type HostingState,
 	HostingStatus,
+	HostRateLimitKey,
 	Skeleton,
 	StatusScreen,
 	systemLocale,
@@ -16,6 +17,7 @@ import { useStack } from "../../../shell/stack";
 import { AdminNavHeader } from "../desktop/page-header";
 import { useAdminSpace } from "../space-admin";
 import { createHostSignIn } from "./host-sign-in";
+import { createRateLimitKey } from "./rate-limit-key";
 
 const formatDate = (value: string | undefined) => {
 	if (!value) return undefined;
@@ -60,6 +62,7 @@ export const spaceHosting = defineContract({
 		});
 
 		const host = createHostSignIn(data);
+		const rateLimitKey = createRateLimitKey(hosting, () => community()?.did);
 
 		const signIn = async () => {
 			const current = community();
@@ -80,6 +83,12 @@ export const spaceHosting = defineContract({
 				stack.push({ kind: "admin", space: args.space, page: "hosting-move" }),
 			connectedBy: () => {
 				const by = view()?.connectedBy;
+
+				return by && by === data.viewer.did ? data.viewer.handle : undefined;
+			},
+			rateLimitKey,
+			rateLimitKeyAddedBy: () => {
+				const by = view()?.rateLimitKey?.setBy;
 
 				return by && by === data.viewer.did ? data.viewer.handle : undefined;
 			},
@@ -136,6 +145,27 @@ export const spaceHosting = defineContract({
 						busy={m.busy()}
 						onSignIn={() => void m.signIn()}
 						onMove={m.canMove() ? m.move : undefined}
+					/>
+				)}
+			</Show>
+		)),
+		RateLimitKey: slot((m) => (
+			<Show when={m.view()?.kind === "own" ? m.view() : undefined}>
+				{(view) => (
+					<HostRateLimitKey
+						state={view().rateLimitKey?.status ?? "none"}
+						spaceName={spaceNameOf(m.community() ?? {})}
+						server={serverName(view().server)}
+						addedBy={m.rateLimitKeyAddedBy()}
+						addedOn={formatDate(view().rateLimitKey?.setAt)}
+						rejectedOn={formatDate(view().rateLimitKey?.rejectedAt)}
+						editing={m.rateLimitKey.editing()}
+						busy={m.rateLimitKey.busy()}
+						failure={m.rateLimitKey.failure()}
+						onEdit={m.rateLimitKey.edit}
+						onCancel={m.rateLimitKey.cancel}
+						onSave={(key) => void m.rateLimitKey.save(key)}
+						onRemove={() => void m.rateLimitKey.remove()}
 					/>
 				)}
 			</Show>

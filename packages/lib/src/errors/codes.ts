@@ -16,14 +16,17 @@ export type AppViewErrorCode =
 	| "Forbidden"
 	| "GifsNotConfigured"
 	| "HandOverUnavailable"
+	| "HostedByColibri"
 	| "HostIsSignedInAccount"
 	| "HostSignInUnavailable"
+	| "HostUnreachable"
 	| "IdentityMismatch"
 	| "ImageTooLarge"
 	| "InsufficientPermissions"
 	| "InvalidDelegationToken"
 	| "InvalidRequest"
 	| "InvitationNotFound"
+	| "KeyRejected"
 	| "LabelNotFound"
 	| "MemberNotFound"
 	| "MessageNotFound"
@@ -37,6 +40,7 @@ export type AppViewErrorCode =
 	| "PdsUnavailable"
 	| "PushNotConfigured"
 	| "RateLimited"
+	| "RateLimitsOff"
 	| "RequestNotFound"
 	| "ReadOnly"
 	| "RoleHierarchy"
@@ -145,14 +149,17 @@ const APPVIEW_CODES = new Set<string>([
 	"Forbidden",
 	"GifsNotConfigured",
 	"HandOverUnavailable",
+	"HostedByColibri",
 	"HostIsSignedInAccount",
 	"HostSignInUnavailable",
+	"HostUnreachable",
 	"IdentityMismatch",
 	"ImageTooLarge",
 	"InsufficientPermissions",
 	"InvalidDelegationToken",
 	"InvalidRequest",
 	"InvitationNotFound",
+	"KeyRejected",
 	"LabelNotFound",
 	"MemberNotFound",
 	"MessageNotFound",
@@ -166,6 +173,7 @@ const APPVIEW_CODES = new Set<string>([
 	"PdsUnavailable",
 	"PushNotConfigured",
 	"RateLimited",
+	"RateLimitsOff",
 	"RequestNotFound",
 	"ReadOnly",
 	"RoleHierarchy",

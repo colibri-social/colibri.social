@@ -50,6 +50,24 @@ You need:
 
 Colibri brings the Space back online on the new server once you've signed in. If the 60 minutes run out before the account moves, Colibri changes the password again and the Space stays with Colibri. Get a new password to start over.
 
+### Lift your server's rate limits
+
+The server behind your Space's account limits how fast that account can write. Bridges and history imports slow down or pause when they reach the limit. If you run that server yourself, give Colibri its bypass key so your Space skips those limits.
+
+<Steps>
+
+1. Find `PDS_RATE_LIMIT_BYPASS_KEY` in your server's environment. If it isn't set, set it to a long random value and restart the server.
+
+2. Open **Manage Space** > **Hosting** and select **Add key** under **Rate limit key**.
+
+3. Paste the key and select **Save key**.
+
+</Steps>
+
+Colibri checks the key with your server before it saves it. It sends the key only to that server, and only for this Space. History imports for the Space also run faster while the key works.
+
+When your server stops accepting the key, for example after you change it, the card reads **Stopped working** and the limits apply again. Select **Add new key** and enter the current one. **Remove key** deletes the key from Colibri.
+
 ## The server behind a Space
 
 A Colibri server delivers messages to your app, sends notifications and connects voice calls. Colibri is open source, so anyone can run such a server!

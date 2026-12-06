@@ -94,6 +94,44 @@ const NEEDS_SIGN_IN: Record<string, Partial<HostingView>> = {
 	},
 };
 
+const OWN: Record<string, Partial<HostingView>> = {
+	[HQ]: {
+		kind: "own",
+		account: "hq.example.com",
+		server: "https://example.com",
+		needsSignIn: false,
+	},
+};
+
+const REJECTED_KEY: Record<string, Partial<HostingView>> = {
+	[HQ]: {
+		...OWN[HQ],
+		rateLimitKey: {
+			status: "rejected",
+			setBy: "did:plc:someoneelse" as Did,
+			setAt: "2026-11-01T00:00:00.000Z",
+			rejectedAt: "2026-11-20T00:00:00.000Z",
+		},
+	},
+};
+
+const keyCard = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-rate-limit-key]");
+};
+
+const submitKey = (root: HTMLElement, key: string) => {
+	const card = keyCard(root) as HTMLElement;
+
+	const field = card.querySelector<HTMLInputElement>(
+		"input[type='password']",
+	) as HTMLInputElement;
+
+	field.focus();
+	field.value = key;
+	field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+	buttonNamed(card, "Save key")?.click();
+};
+
 describe("Space hosting", () => {
 	it("shows where a Space hosted by Colibri lives", async () => {
 		const { root } = await mount(HOSTING);
@@ -141,5 +179,73 @@ describe("Space hosting", () => {
 		);
 
 		expect(root.querySelector("[data-rail-attention]")).not.toBeNull();
+	});
+
+	it("leaves the rate limit key out for Spaces Colibri hosts", async () => {
+		const { root } = await mount(HOSTING);
+
+		await until(() =>
+			(page(root)?.textContent ?? "").includes("Managed for you"),
+		);
+
+		expect(keyCard(root)).toBeNull();
+	});
+
+	it("adds a rate limit key the server accepts", async () => {
+		const { root } = await mount(HOSTING, OWN);
+
+		await until(() => keyCard(root)?.dataset.rateLimitKey === "none");
+
+		buttonNamed(keyCard(root) as HTMLElement, "Add key")?.click();
+
+		await until(() => !!keyCard(root)?.querySelector("input[type='password']"));
+
+		submitKey(root, "the-bypass-key");
+
+		await until(() => keyCard(root)?.dataset.rateLimitKey === "active");
+
+		const card = keyCard(root) as HTMLElement;
+
+		expect(card.textContent).toContain("Active");
+		expect(card.querySelector("input")).toBeNull();
+		expect(buttonNamed(card, "Replace key")).toBeDefined();
+		await expectNoLayoutIssues(page(root) as HTMLElement);
+	});
+
+	it.each([
+		["wrong-key", "didn't accept this key"],
+		["rate-limits-off", "has rate limits turned off"],
+		["unreachable", "couldn't reach example.com"],
+	])("explains why the key %s wasn't saved", async (key, message) => {
+		const { root } = await mount(HOSTING, OWN);
+
+		await until(() => keyCard(root)?.dataset.rateLimitKey === "none");
+
+		buttonNamed(keyCard(root) as HTMLElement, "Add key")?.click();
+
+		await until(() => !!keyCard(root)?.querySelector("input[type='password']"));
+
+		submitKey(root, key);
+
+		await until(() => (keyCard(root)?.textContent ?? "").includes(message));
+
+		expect(keyCard(root)?.dataset.rateLimitKey).toBe("none");
+	});
+
+	it("warns about a key that stopped working and removes it", async () => {
+		const { root } = await mount(HOSTING, REJECTED_KEY);
+
+		await until(() => keyCard(root)?.dataset.rateLimitKey === "rejected");
+
+		const card = keyCard(root) as HTMLElement;
+
+		expect(card.textContent).toContain("Stopped working");
+		expect(card.querySelector("[role='alert']")).not.toBeNull();
+
+		buttonNamed(card, "Remove key")?.click();
+
+		await until(() => keyCard(root)?.dataset.rateLimitKey === "none");
+
+		expect(buttonNamed(keyCard(root) as HTMLElement, "Add key")).toBeDefined();
 	});
 });

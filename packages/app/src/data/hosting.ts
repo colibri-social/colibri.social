@@ -1,3 +1,4 @@
+import { ColibriError } from "@colibri-social/lib";
 import {
 	isNativeErrorEnvelope,
 	startWebAuth as nativeWebAuth,
@@ -5,6 +6,19 @@ import {
 import type { Did } from "./types";
 
 type HostingKind = "colibri" | "own";
+
+export type RateLimitKeyView = {
+	status: "active" | "rejected";
+	setBy: Did;
+	setAt: string;
+	rejectedAt?: string;
+};
+
+export type RateLimitKeyFailure =
+	| "keyRejected"
+	| "rateLimitsOff"
+	| "unreachable"
+	| "failed";
 
 export type HostingView = {
 	kind: HostingKind;
@@ -15,6 +29,7 @@ export type HostingView = {
 	needsSignIn: boolean;
 	needsSignInSince?: string;
 	handOverExpiresAt?: string;
+	rateLimitKey?: RateLimitKeyView;
 };
 
 export type HostSignInFailure =
@@ -60,6 +75,23 @@ export type HostingSource = {
 		community: Did;
 		email: string;
 	}) => Promise<HandOverResult>;
+	setCommunityHostRateLimitKey: (input: {
+		community: Did;
+		key: string;
+	}) => Promise<RateLimitKeyView>;
+	deleteCommunityHostRateLimitKey: (community: Did) => Promise<void>;
+};
+
+const RATE_LIMIT_KEY_FAILURES: Record<string, RateLimitKeyFailure> = {
+	KeyRejected: "keyRejected",
+	RateLimitsOff: "rateLimitsOff",
+	HostUnreachable: "unreachable",
+};
+
+export const rateLimitKeyFailureOf = (error: unknown): RateLimitKeyFailure => {
+	if (!(error instanceof ColibriError)) return "failed";
+
+	return RATE_LIMIT_KEY_FAILURES[error.code] ?? "failed";
 };
 
 const FAILURES = new Set<HostSignInFailure>([

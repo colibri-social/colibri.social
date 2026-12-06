@@ -22,7 +22,11 @@ import type { InvitationPreview, JoinResult } from "../access";
 import { createActivitySourceDetector } from "../activity-source";
 import { createNetworkLabeler } from "../badges/labeler";
 import { summarizeChannel } from "../channel-summary";
-import { type HostingView, toHostAuthorization } from "../hosting";
+import {
+	type HostingView,
+	type RateLimitKeyView,
+	toHostAuthorization,
+} from "../hosting";
 import { createHostMode } from "../polyfill/host-mode";
 import { createMigrator } from "../polyfill/migrator";
 import { createPreferencesGrant } from "../preferences/grant";
@@ -639,6 +643,17 @@ export const createRemoteSource = async (
 			await transport.procedure(colibri.community.handOverHost.main, {
 				body: input,
 			}),
+		setCommunityHostRateLimitKey: async (input) =>
+			(
+				await transport.procedure(colibri.community.setHostRateLimitKey.main, {
+					body: input,
+				})
+			).rateLimitKey as RateLimitKeyView,
+		deleteCommunityHostRateLimitKey: async (community) => {
+			await transport.procedure(colibri.community.deleteHostRateLimitKey.main, {
+				body: { community },
+			});
+		},
 		createCommunity: async (input) =>
 			(
 				await transport.procedure(colibri.community.create.main, {

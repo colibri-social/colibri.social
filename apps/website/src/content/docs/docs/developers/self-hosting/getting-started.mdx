@@ -348,6 +348,8 @@ The AppView reads its configuration from environment variables, parsed in `apps/
 | --- | --- | --- |
 | `BRIDGE_IMPORT_RATE` | `5` | Messages per second a bridge may import into each Space |
 | `BRIDGE_IMPORT_BURST` | `250` | How many messages a bridge may import into a Space in a burst |
+| `BRIDGE_IMPORT_RATE_WITH_KEY` | `25` | Messages per second a bridge may import into a Space whose owner added a rate limit key |
+| `BRIDGE_IMPORT_BURST_WITH_KEY` | `1000` | How many messages a bridge may import in a burst into a Space whose owner added a rate limit key |
 
 ### Database
 

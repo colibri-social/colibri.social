@@ -5,6 +5,7 @@ import {
 	type HostingSource,
 	type HostingView,
 	HostSignInError,
+	type RateLimitKeyView,
 	waitForHostAuthorization,
 } from "./hosting";
 import type { Did } from "./types";
@@ -31,6 +32,11 @@ export type CommunityHosting = {
 		community: Did;
 		email: string;
 	}) => Promise<HandOverResult>;
+	setRateLimitKey: (input: {
+		community: Did;
+		key: string;
+	}) => Promise<RateLimitKeyView>;
+	removeRateLimitKey: (community: Did) => Promise<void>;
 };
 
 const createCommunityHosting = (source: HostingSource): CommunityHosting => {
@@ -77,6 +83,16 @@ const createCommunityHosting = (source: HostingSource): CommunityHosting => {
 		return pending;
 	};
 
+	const withRateLimitKey = (
+		community: Did,
+		rateLimitKey: RateLimitKeyView | undefined,
+	) => {
+		const entry = entryOf(community);
+		const current = entry.value();
+
+		if (current) entry.set({ ...current, rateLimitKey });
+	};
+
 	return {
 		get: (community) => {
 			const entry = entryOf(community);
@@ -113,6 +129,18 @@ const createCommunityHosting = (source: HostingSource): CommunityHosting => {
 			void refresh(input.community);
 
 			return result;
+		},
+		setRateLimitKey: async (input) => {
+			const rateLimitKey = await source.setCommunityHostRateLimitKey(input);
+
+			withRateLimitKey(input.community, rateLimitKey);
+
+			return rateLimitKey;
+		},
+		removeRateLimitKey: async (community) => {
+			await source.deleteCommunityHostRateLimitKey(community);
+
+			withRateLimitKey(community, undefined);
 		},
 	};
 };

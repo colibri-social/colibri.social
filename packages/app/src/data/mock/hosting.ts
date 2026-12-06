@@ -1,10 +1,11 @@
-import { ColibriError } from "@colibri-social/lib";
+import { ColibriError, type ColibriErrorCode } from "@colibri-social/lib";
 import type {
 	AuthorizeHostInput,
 	HandOverResult,
 	HostAuthorization,
 	HostingSource,
 	HostingView,
+	RateLimitKeyView,
 } from "../hosting";
 import type { LiveEvent } from "../source";
 import type { Did } from "../types";
@@ -15,6 +16,12 @@ import type { SpaceRecord, World } from "./world";
 const MOCK_SIGN_IN_MS = 1_500;
 const MOCK_HAND_OVER_MS = 60 * 60 * 1000;
 const MOCK_COLIBRI_SERVER = "https://spaces-alpha.colibri.social";
+
+const RATE_LIMIT_KEY_ERRORS: ReadonlyArray<[RegExp, ColibriErrorCode]> = [
+	[/wrong/i, "KeyRejected"],
+	[/off/i, "RateLimitsOff"],
+	[/unreachable/i, "HostUnreachable"],
+];
 
 const slug = (name: string) => {
 	return (
@@ -141,6 +148,16 @@ export const createMockHosting = (input: {
 		requests.set(request, { status: "done", community: record.did });
 	};
 
+	const ownHostingOf = (community: Did) => {
+		const hosting = hostingOf(community);
+
+		if (hosting.kind === "colibri") {
+			throw new ColibriError({ code: "HostedByColibri", method: "mock" });
+		}
+
+		return hosting;
+	};
+
 	return {
 		authorizeCommunityHost: (auth) =>
 			withLatency(() => {
@@ -191,6 +208,38 @@ export const createMockHosting = (input: {
 					password: "tR8v-qK2m-Wz9p-Lx4c-Hn7d",
 					expiresAt,
 				};
+			}),
+		setCommunityHostRateLimitKey: ({ community, key }) =>
+			withLatency((): RateLimitKeyView => {
+				ownHostingOf(community);
+
+				const failed = RATE_LIMIT_KEY_ERRORS.find(([pattern]) =>
+					pattern.test(key),
+				);
+
+				if (failed) throw new ColibriError({ code: failed[1], method: "mock" });
+
+				const rateLimitKey: RateLimitKeyView = {
+					status: "active",
+					setBy: input.world.viewerDid,
+					setAt: new Date().toISOString(),
+				};
+
+				overrides.set(community, {
+					...overrides.get(community),
+					rateLimitKey,
+				});
+
+				return rateLimitKey;
+			}),
+		deleteCommunityHostRateLimitKey: (community) =>
+			withLatency(() => {
+				hostingOf(community);
+
+				overrides.set(community, {
+					...overrides.get(community),
+					rateLimitKey: undefined,
+				});
 			}),
 	};
 };

@@ -85,6 +85,7 @@ export * from "./components/Hosting/HostConnected";
 export * from "./components/Hosting/HostingPicker";
 export * from "./components/Hosting/HostingStatus";
 export * from "./components/Hosting/HostMove";
+export * from "./components/Hosting/HostRateLimitKey";
 export * from "./components/Hosting/HostSetup";
 export * from "./components/Hosting/SpaceAttention";
 export * from "./components/Hummingbird/Hummingbird";
