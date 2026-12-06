@@ -11,11 +11,10 @@ import { CursorIcon } from "@solar-icons/solid/bold/cursor";
 import { DownloadMinimalisticIcon } from "@solar-icons/solid/bold/download-minimalistic";
 import { FullScreenIcon } from "@solar-icons/solid/bold/full-screen";
 import { GalleryIcon } from "@solar-icons/solid/bold/gallery";
+import { GallerySendIcon } from "@solar-icons/solid/bold/gallery-send";
 import { HashtagIcon } from "@solar-icons/solid/bold/hashtag";
 import { HeartIcon } from "@solar-icons/solid/bold/heart";
-import { KeyIcon } from "@solar-icons/solid/bold/key";
 import { KeyboardIcon } from "@solar-icons/solid/bold/keyboard";
-import { LightbulbIcon } from "@solar-icons/solid/bold/lightbulb";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LinkRoundAngleIcon } from "@solar-icons/solid/bold/link-round-angle";
 import { LockKeyholeIcon } from "@solar-icons/solid/bold/lock-keyhole";
@@ -26,15 +25,14 @@ import { PenIcon } from "@solar-icons/solid/bold/pen";
 import { PlayCircleIcon } from "@solar-icons/solid/bold/play-circle";
 import { RefreshCircleIcon } from "@solar-icons/solid/bold/refresh-circle";
 import { ReplyIcon } from "@solar-icons/solid/bold/reply";
+import { ServerPathIcon } from "@solar-icons/solid/bold/server-path";
 import { SettingsIcon } from "@solar-icons/solid/bold/settings";
 import { ShieldCheckIcon } from "@solar-icons/solid/bold/shield-check";
 import { SidebarCodeIcon } from "@solar-icons/solid/bold/sidebar-code";
-import { SmartphoneIcon } from "@solar-icons/solid/bold/smartphone";
+import { SmartphoneRotate2Icon } from "@solar-icons/solid/bold/smartphone-rotate-2";
 import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
-import { SoundwaveIcon } from "@solar-icons/solid/bold/soundwave";
-import { StarIcon } from "@solar-icons/solid/bold/star";
+import { SpeedometerMaxIcon } from "@solar-icons/solid/bold/speedometer-max";
 import { StarsIcon } from "@solar-icons/solid/bold/stars";
-import { SunIcon } from "@solar-icons/solid/bold/sun";
 import { UserIdIcon } from "@solar-icons/solid/bold/user-id";
 
 export const RELEASE_NOTE_ICONS = {
@@ -49,11 +47,10 @@ export const RELEASE_NOTE_ICONS = {
 	"download-minimalistic": DownloadMinimalisticIcon,
 	"full-screen": FullScreenIcon,
 	gallery: GalleryIcon,
+	"gallery-send": GallerySendIcon,
 	hashtag: HashtagIcon,
 	heart: HeartIcon,
-	key: KeyIcon,
 	keyboard: KeyboardIcon,
-	lightbulb: LightbulbIcon,
 	link: LinkIcon,
 	"link-round-angle": LinkRoundAngleIcon,
 	"lock-keyhole": LockKeyholeIcon,
@@ -64,15 +61,14 @@ export const RELEASE_NOTE_ICONS = {
 	"play-circle": PlayCircleIcon,
 	"refresh-circle": RefreshCircleIcon,
 	reply: ReplyIcon,
+	"server-path": ServerPathIcon,
 	settings: SettingsIcon,
 	"shield-check": ShieldCheckIcon,
 	"sidebar-code": SidebarCodeIcon,
-	smartphone: SmartphoneIcon,
+	"smartphone-rotate-2": SmartphoneRotate2Icon,
 	"smile-circle": SmileCircleIcon,
-	soundwave: SoundwaveIcon,
-	star: StarIcon,
+	"speedometer-max": SpeedometerMaxIcon,
 	stars: StarsIcon,
-	sun: SunIcon,
 	"user-id": UserIdIcon,
 } as const;
 

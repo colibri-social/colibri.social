@@ -2,7 +2,7 @@
 	"name": "@colibri-social/assets",
 	"private": true,
 	"type": "module",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"exports": {
 		".": "./src/index.ts",
 		"./node": "./src/node.js",
