@@ -59,4 +59,24 @@ describe("channel permissions", () => {
 
 		expect(canReadChannel(channel(), undefined, roles, member())).toBe(true);
 	});
+
+	it("lets an administrator past a default role deny", () => {
+		const roles = [
+			role("everyone", 0, {
+				default: true,
+				permissions: ["channel.view", "message.send"],
+			}),
+			role("admins", 10, { permissions: ["community.admin"] }),
+		];
+
+		const hidden = channel([
+			{ role: "everyone", allow: [], deny: ["channel.view", "message.send"] },
+		]);
+
+		const admin = member(["admins"]);
+
+		expect(canReadChannel(hidden, undefined, roles, admin)).toBe(true);
+		expect(holderCan(admin, roles, "message.send", hidden)).toBe(true);
+		expect(canReadChannel(hidden, undefined, roles, member())).toBe(false);
+	});
 });

@@ -50,7 +50,11 @@ import {
 	reactionFor,
 	reactionShortcode,
 } from "../../data/adapters/reactions";
-import { viewerCan, viewerCanReact } from "../../data/channel-permissions";
+import {
+	holderCan,
+	viewerCan,
+	viewerCanReact,
+} from "../../data/channel-permissions";
 import { sharedPackIn } from "../../data/emoji/shared-pack";
 import { describeError, VOICE_CHAT_UNAVAILABLE } from "../../data/error-copy";
 import { channelSlug, skeyOf, spaceKey } from "../../data/ids";
@@ -235,6 +239,7 @@ export const createConversation = (options: ConversationOptions) => {
 				onBlocked: onBack,
 			}),
 		gifs: data.source,
+		allowGifs: () => canAttach(),
 		packs: emojiPacks,
 		customEmoji: (uri) => data.emoji.pickerEmoji(community()?.did, uri),
 		onInsertEmoji: (emoji) => {
@@ -622,6 +627,29 @@ export const createConversation = (options: ConversationOptions) => {
 			),
 	);
 
+	const authorCanAttach = (did: string) => {
+		const channel = view();
+
+		if (!channel || did === community()?.did) return true;
+
+		const category = space()
+			?.categories.value()
+			?.find((entry) => entry.rkey === channel.category);
+
+		const holder = {
+			did: did as Did,
+			roles: memberMap().get(did)?.roles ?? [],
+		};
+
+		return holderCan(
+			holder,
+			[...roleMap().values()],
+			"message.attach",
+			channel,
+			category,
+		);
+	};
+
 	const channelMap = createMemo(
 		() =>
 			new Map<string, ChannelView>(
@@ -804,6 +832,16 @@ export const createConversation = (options: ConversationOptions) => {
 			writable(),
 		);
 	};
+
+	const canAttach = () => {
+		return writable() && viewerCan(community(), view(), "message.attach");
+	};
+
+	createEffect(() => {
+		if (view() && !canAttach() && attachments.hasAttachments()) {
+			attachments.clear();
+		}
+	});
 
 	const [shownBlocked, setShownBlocked] = createSignal<ReadonlySet<string>>(
 		new Set(),
@@ -1353,6 +1391,7 @@ export const createConversation = (options: ConversationOptions) => {
 		locked: () => !!options.thread?.()?.locked && !writable(),
 		developerMode: () => data.controls().developerMode,
 		viewerRoles: () => memberMap().get(data.viewer.did)?.roles ?? [],
+		authorCanAttach,
 		linkEmbedsEnabled: () =>
 			(view()?.linkEmbeds ?? community()?.linkEmbeds) !== false,
 		gifSaved: (gif) => media.favorites().some((entry) => entry.url === gif.url),
@@ -1875,6 +1914,7 @@ export const createConversation = (options: ConversationOptions) => {
 		view,
 		thread: () => options.thread?.(),
 		writable,
+		canAttach,
 		feed,
 		items,
 		seamAfter,
@@ -2169,6 +2209,7 @@ export const ConversationComposer = (props: {
 					onSend={send}
 					onInput={m.onInput}
 					onChange={onChange}
+					canAttach={m.canAttach()}
 					onUpload={() => m.attachments.pick()}
 					onPasteFiles={(files) => m.attachments.addFiles(files)}
 					hasAttachments={m.attachments.hasAttachments()}

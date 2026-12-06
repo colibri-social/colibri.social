@@ -36,9 +36,7 @@ export default channel.view({
 						<AttachmentDropzone
 							scope="zone"
 							channelName={m.options.label()}
-							disabled={
-								m.view()?.viewer.canPost === false || m.selection.active()
-							}
+							disabled={!m.canAttach() || m.selection.active()}
 							onFiles={(files) => m.attachments.addFiles(files)}
 							footer={
 								<div data-chat-footer="">

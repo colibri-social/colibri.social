@@ -705,7 +705,7 @@ export const Permissions: Story = {
 
 		await expect(
 			canvasElement.querySelectorAll('[data-dangerous] [role="img"]').length,
-		).toBe(5);
+		).toBe(6);
 
 		await userEvent.click(canvas.getByRole("switch", { name: /Kick members/ }));
 

@@ -179,6 +179,16 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			);
 		};
 
+		const carriesFiles = () => {
+			const current = request();
+
+			if (!current) return false;
+
+			const found = data.peekMessage(current.channel, current.rkey);
+
+			return (found?.attachments?.length ?? 0) > 0;
+		};
+
 		createEffect(
 			on(query, () => setExpanded(new Map<string, boolean>()), {
 				defer: true,
@@ -212,6 +222,7 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 					};
 				}),
 				request()?.channel,
+				carriesFiles(),
 			),
 		);
 

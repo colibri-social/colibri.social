@@ -308,6 +308,50 @@ export const MobileOverflow: Story = {
 	},
 };
 
+const onPasteFiles = fn();
+
+export const DesktopWithoutAttachments: Story = {
+	render: () => (
+		<DesktopScreen>
+			<Composer
+				platform="desktop"
+				channelName="general"
+				canAttach={false}
+				onPasteFiles={onPasteFiles}
+			/>
+		</DesktopScreen>
+	),
+	play: async ({ canvasElement }) => {
+		onPasteFiles.mockClear();
+
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.queryByRole("button", { name: "Upload a file" }),
+		).toBeNull();
+
+		await expect(
+			canvas.queryByRole("button", { name: "Send a GIF" }),
+		).toBeNull();
+
+		const field = textarea(canvasElement);
+		const data = new DataTransfer();
+
+		data.items.add(new File(["x"], "cat.png", { type: "image/png" }));
+
+		field.dispatchEvent(
+			new ClipboardEvent("paste", {
+				clipboardData: data,
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+
+		await expect(onPasteFiles).not.toHaveBeenCalled();
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
 export const DesktopSend: Story = {
 	render: () => (
 		<DesktopScreen>

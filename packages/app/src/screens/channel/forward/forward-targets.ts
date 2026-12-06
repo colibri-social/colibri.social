@@ -1,3 +1,4 @@
+import { viewerCan } from "../../../data/channel-permissions";
 import { channelSlug, isVoiceChannel } from "../../../data/ids";
 import type {
 	CategoryView,
@@ -44,12 +45,16 @@ export type ForwardSpaceInput = {
 	threads?: (channel: ChannelView) => ForwardThreadList | undefined;
 };
 
-const isForwardable = (channel: ChannelView) => {
-	return (
-		!isVoiceChannel(channel) &&
-		channel.viewer.canRead !== false &&
-		channel.viewer.canPost !== false
-	);
+const isForwardable = (
+	space: CommunityView,
+	channel: ChannelView,
+	carriesFiles: boolean,
+) => {
+	if (isVoiceChannel(channel)) return false;
+	if (channel.viewer.canRead === false) return false;
+	if (channel.viewer.canPost === false) return false;
+
+	return !carriesFiles || viewerCan(space, channel, "message.attach");
 };
 
 const isForwardableThread = (thread: ThreadView) => {
@@ -67,6 +72,7 @@ const byActivity = (a: ThreadView, b: ThreadView) => {
 export const forwardGroups = (
 	spaces: readonly ForwardSpaceInput[],
 	current?: SpaceRef,
+	carriesFiles = false,
 ): ForwardGroup[] => {
 	return spaces
 		.map(({ space, channels, categories, threads }) => {
@@ -76,38 +82,40 @@ export const forwardGroups = (
 
 			return {
 				space,
-				channels: channels.filter(isForwardable).map((channel) => {
-					const target: ForwardTarget = {
-						key: channel.space,
-						space,
-						channel,
-						skey: channelSlug(channel),
-						category: channel.category
-							? categoryName.get(channel.category)
-							: undefined,
-						current: channel.space === current,
-					};
+				channels: channels
+					.filter((channel) => isForwardable(space, channel, carriesFiles))
+					.map((channel) => {
+						const target: ForwardTarget = {
+							key: channel.space,
+							space,
+							channel,
+							skey: channelSlug(channel),
+							category: channel.category
+								? categoryName.get(channel.category)
+								: undefined,
+							current: channel.space === current,
+						};
 
-					const list = threads?.(channel);
+						const list = threads?.(channel);
 
-					return {
-						target,
-						threads: (list?.value ?? [])
-							.filter(isForwardableThread)
-							.slice()
-							.sort(byActivity)
-							.map((thread) => ({
-								...target,
-								key: thread.space,
-								thread,
-								current: thread.space === current,
-							})),
-						loaded: !!list?.value,
-						loading: !!list?.loading && !list.value,
-						failed: !!list?.failed,
-						threadMatch: false,
-					};
-				}),
+						return {
+							target,
+							threads: (list?.value ?? [])
+								.filter(isForwardableThread)
+								.slice()
+								.sort(byActivity)
+								.map((thread) => ({
+									...target,
+									key: thread.space,
+									thread,
+									current: thread.space === current,
+								})),
+							loaded: !!list?.value,
+							loading: !!list?.loading && !list.value,
+							failed: !!list?.failed,
+							threadMatch: false,
+						};
+					}),
 			};
 		})
 		.filter((group) => group.channels.length > 0);

@@ -105,6 +105,7 @@ export type ChatContextValue = {
 	developerMode?: Accessor<boolean>;
 	viewerRoles?: Accessor<readonly string[]>;
 	linkEmbedsEnabled?: Accessor<boolean>;
+	authorCanAttach?: (did: string) => boolean;
 	gifSaved?: (gif: GifView) => boolean;
 	onToggleGif?: (gif: GifView, save: boolean) => void;
 	onSetEmbeds?: (

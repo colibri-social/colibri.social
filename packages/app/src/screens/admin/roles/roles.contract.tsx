@@ -112,8 +112,16 @@ export const adminRoles = defineContract({
 		};
 
 		const reorder = async (ids: string[]) => {
+			const roles = new Map(access.roles().map((role) => [role.rkey, role]));
+
+			const editable = ids.filter((id) => {
+				const role = roles.get(id);
+
+				return !!role && access.editable(role);
+			});
+
 			try {
-				await access.space()?.reorderRoles(ids);
+				await access.space()?.reorderRoles(editable);
 			} catch (error) {
 				toast.error("Couldn't reorder roles");
 

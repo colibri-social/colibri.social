@@ -200,4 +200,32 @@ describe("forward targets", () => {
 			"2 places",
 		);
 	});
+
+	it("leaves out channels that can't take files when the message has them", () => {
+		const withPermissions = (skey: string, permissions: string[]) => {
+			return {
+				...channel(skey, skey),
+				viewer: { canRead: true, canPost: true, permissions },
+			} as unknown as ChannelView;
+		};
+
+		const open = withPermissions("general", ["message.attach"]);
+		const noFiles = withPermissions("quiet", ["message.send"]);
+
+		const member = {
+			...hq,
+			viewer: { isOwner: false, permissions: [] },
+		} as unknown as CommunityView;
+
+		const spaces = [{ space: member, channels: [open, noFiles] }];
+
+		const names = (carriesFiles: boolean) => {
+			return forwardGroups(spaces, undefined, carriesFiles).flatMap((group) =>
+				group.channels.map((entry) => entry.target.channel.name),
+			);
+		};
+
+		expect(names(false)).toEqual(["general", "quiet"]);
+		expect(names(true)).toEqual(["general"]);
+	});
 });

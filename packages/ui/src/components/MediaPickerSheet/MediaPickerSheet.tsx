@@ -58,6 +58,7 @@ export type MediaPickerPanelProps = {
 	onExpandedChange: (expanded: boolean) => void;
 	emoji: EmojiOptions;
 	gif: GifOptions;
+	gifs?: boolean;
 	onEmoji: (pick: EmojiPick, event: MouseEvent) => void;
 	onGif: (gif: Gif, event: MouseEvent) => void;
 	onClose?: () => void;
@@ -291,14 +292,16 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 					onChange={(value) => props.onTabChange(value as MediaPickerKind)}
 					class="min-h-0 flex-1 gap-2"
 				>
-					<TabsList aria-label="Picker" class={cx(searching() && "hidden")}>
-						<TabsTrigger value="emoji" class="flex-1 justify-center">
-							Emoji
-						</TabsTrigger>
-						<TabsTrigger value="gif" class="flex-1 justify-center">
-							GIFs
-						</TabsTrigger>
-					</TabsList>
+					<Show when={props.gifs !== false}>
+						<TabsList aria-label="Picker" class={cx(searching() && "hidden")}>
+							<TabsTrigger value="emoji" class="flex-1 justify-center">
+								Emoji
+							</TabsTrigger>
+							<TabsTrigger value="gif" class="flex-1 justify-center">
+								GIFs
+							</TabsTrigger>
+						</TabsList>
+					</Show>
 					<TabsContent value="emoji">
 						<EmojiPicker
 							{...props.emoji}
@@ -307,14 +310,16 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 							onPick={(pick, event) => props.onEmoji(pick, event)}
 						/>
 					</TabsContent>
-					<TabsContent value="gif">
-						<GifPicker
-							{...props.gif}
-							platform="mobile"
-							class="h-auto min-h-0 flex-1"
-							onPick={(gif, event) => props.onGif(gif, event)}
-						/>
-					</TabsContent>
+					<Show when={props.gifs !== false}>
+						<TabsContent value="gif">
+							<GifPicker
+								{...props.gif}
+								platform="mobile"
+								class="h-auto min-h-0 flex-1"
+								onPick={(gif, event) => props.onGif(gif, event)}
+							/>
+						</TabsContent>
+					</Show>
 				</Tabs>
 			</section>
 		</Portal>
@@ -329,6 +334,7 @@ export type MediaPickersProps = {
 	placement?: PopoverPlacement;
 	emoji: EmojiOptions;
 	gif: GifOptions;
+	gifs?: boolean;
 	onEmoji: (pick: EmojiPick, event: MouseEvent) => void;
 	onGif: (gif: Gif, event: MouseEvent) => void;
 	panelHeight?: number;
@@ -364,8 +370,13 @@ export const MediaPickers = (props: MediaPickersProps) => {
 		),
 	);
 
+	const gifs = () => {
+		return props.gifs !== false;
+	};
+
 	const tab = () => {
 		if (props.open) lastTab = props.open;
+		if (!gifs()) lastTab = "emoji";
 
 		return lastTab;
 	};
@@ -384,6 +395,7 @@ export const MediaPickers = (props: MediaPickersProps) => {
 						onExpandedChange={setExpanded}
 						emoji={props.emoji}
 						gif={props.gif}
+						gifs={gifs()}
 						onEmoji={props.onEmoji}
 						onGif={props.onGif}
 						onClose={() => {
@@ -407,14 +419,16 @@ export const MediaPickers = (props: MediaPickersProps) => {
 				placement={props.placement}
 				onPick={props.onEmoji}
 			/>
-			<GifPickerPopover
-				{...props.gif}
-				open={props.open === "gif"}
-				onOpenChange={(open) => props.onOpenChange(open ? "gif" : null)}
-				anchorElement={props.anchorElement}
-				placement={props.placement}
-				onPick={props.onGif}
-			/>
+			<Show when={gifs()}>
+				<GifPickerPopover
+					{...props.gif}
+					open={props.open === "gif"}
+					onOpenChange={(open) => props.onOpenChange(open ? "gif" : null)}
+					anchorElement={props.anchorElement}
+					placement={props.placement}
+					onPick={props.onGif}
+				/>
+			</Show>
 		</Show>
 	);
 };

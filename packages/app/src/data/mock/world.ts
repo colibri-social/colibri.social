@@ -8,6 +8,7 @@ import {
 	postingPermissions,
 } from "../channel-permissions";
 import { skeyOf } from "../ids";
+import { expandAdministrator } from "../role-store";
 import type {
 	CategoryView,
 	ChannelView,
@@ -502,14 +503,14 @@ export const createWorld = (now: number) => {
 
 		const viewerRoles = sortRoles(seed.memberRoles[VIEWER_KEY] ?? []);
 
-		const viewerPermissions = [
+		const viewerPermissions = expandAdministrator([
 			...new Set([
 				...MEMBER_VOICE_PERMISSIONS,
 				...seed.roles
 					.filter((role) => viewerRoles.includes(role.rkey))
 					.flatMap((role) => role.permissions),
 			]),
-		];
+		]);
 
 		const isOwner = seed.owner === VIEWER_KEY;
 

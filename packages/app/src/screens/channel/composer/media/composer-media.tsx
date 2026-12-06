@@ -27,6 +27,7 @@ export type ComposerMediaOptions = {
 	packs?: () => EmojiPack[];
 	customEmoji?: (uri: string) => CustomEmoji | undefined;
 	onSendGif: (gif: GifView) => void;
+	allowGifs?: () => boolean;
 	platform?: "mobile" | "desktop";
 	anchor?: () => HTMLElement | undefined;
 	focusComposer?: () => void;
@@ -90,6 +91,10 @@ export const createComposerMedia = (
 		return options.platform !== "desktop";
 	};
 
+	const gifsAllowed = () => {
+		return options.allowGifs?.() !== false;
+	};
+
 	let reservation: KeyboardReservation | undefined;
 	let releaseGuard: (() => void) | undefined;
 	let lastToggle = Number.NEGATIVE_INFINITY;
@@ -141,6 +146,8 @@ export const createComposerMedia = (
 	};
 
 	const show = (kind: MediaPickerKind) => {
+		if (kind === "gif" && !gifsAllowed()) return;
+
 		if (mobile()) showPanel(kind);
 		else setOpen(kind);
 	};
@@ -200,6 +207,8 @@ export const createComposerMedia = (
 	};
 
 	const pickGif = (gif: Gif) => {
+		if (!gifsAllowed()) return;
+
 		session.recordGif(gif);
 		options.onSendGif(gif as GifView);
 	};
@@ -214,6 +223,7 @@ export const createComposerMedia = (
 					else close();
 				}}
 				anchorElement={options.anchor?.()}
+				gifs={gifsAllowed()}
 				panelHeight={panelHeight()}
 				panelMounted={panelMounted()}
 				panelExpanded={expanded()}

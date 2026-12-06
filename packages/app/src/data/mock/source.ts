@@ -7,6 +7,7 @@ import { isPingNotification } from "../notification-alerts";
 import { createMemoryPreferenceBackend } from "../preferences/memory";
 import { createPreferenceStore } from "../preferences/store";
 import type { Preferences } from "../preferences/types";
+import { expandAdministrator } from "../role-store";
 import {
 	type CategoryOverrides,
 	type ControlsPreferences,
@@ -16,6 +17,7 @@ import {
 	MAX_ATTACHMENT_BYTES,
 	MAX_MOVE_SUBJECTS,
 	type MessagePage,
+	type SendMessageInput,
 	TransferOwnershipError,
 } from "../source";
 import type {
@@ -324,6 +326,24 @@ export const createMockSource = (
 
 		if (view?.type !== "social.colibri.beta.channel.voice") return;
 		if (view.viewer.permissions?.includes("voice.chat") !== false) return;
+
+		throw new ColibriError({ code: "Forbidden", method: "mock" });
+	};
+
+	const refuseFilesWithoutAttach = (input: SendMessageInput) => {
+		if (!input.attachments?.length) return;
+
+		const record = channelRecord(input.channel);
+
+		const space = world.spaces.find((entry) =>
+			entry.channels.some((channel) => channel === record),
+		);
+
+		if (!record || !space) return;
+
+		const view = world.channelViewIn(space, record.view);
+
+		if (view.viewer.permissions?.includes("message.attach") !== false) return;
 
 		throw new ColibriError({ code: "Forbidden", method: "mock" });
 	};
@@ -825,14 +845,14 @@ export const createMockSource = (
 						...space.view.viewer,
 						isOwner: false,
 						roles: viewerRoles,
-						permissions: [
+						permissions: expandAdministrator([
 							...new Set([
 								...MEMBER_VOICE_PERMISSIONS,
 								...space.roles
 									.filter((role) => viewerRoles.includes(role.rkey))
 									.flatMap((role) => role.permissions),
 							]),
-						],
+						]),
 					},
 				};
 
@@ -1686,6 +1706,7 @@ export const createMockSource = (
 
 				return withLatency(() => {
 					refuseHiddenVoiceChat(input.channel);
+					refuseFilesWithoutAttach(input);
 
 					if (fails) throw new Error("Message could not be sent");
 

@@ -22,6 +22,13 @@ export const ROLE_PERMISSION_GROUPS: readonly RolePermissionGroup[] = [
 		label: "Space",
 		permissions: [
 			{
+				key: "community.admin",
+				name: "Administrator",
+				description:
+					"Every permission except deleting the Space, in every channel regardless of its permissions.",
+				dangerous: true,
+			},
+			{
 				key: "community.manage",
 				name: "Manage Space",
 				description:
@@ -110,6 +117,12 @@ export const ROLE_PERMISSION_GROUPS: readonly RolePermissionGroup[] = [
 				name: "Add reactions",
 				description:
 					"React to messages with emoji, even in read-only channels.",
+			},
+			{
+				key: "message.attach",
+				name: "Attach files",
+				description:
+					"Upload images, videos and files, and send GIFs from the picker.",
 			},
 		],
 	},
@@ -270,6 +283,7 @@ export const CHANNEL_SCOPED_PERMISSIONS: readonly string[] = [
 	"channel.delete",
 	"message.send",
 	"message.react",
+	"message.attach",
 	"thread.create",
 	"thread.manage",
 	"thread.move",

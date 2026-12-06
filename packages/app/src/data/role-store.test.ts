@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	countChange,
+	expandAdministrator,
 	newRolePlacement,
 	reorderedPositions,
 	stripRole,
@@ -32,18 +33,27 @@ describe("role store helpers", () => {
 		).toEqual(["owner", "crew", "mods"]);
 	});
 
-	it("hands out positions below the protected role", () => {
-		expect(reorderedPositions([role("a", 1), role("b", 2)], 5)).toEqual([2, 1]);
+	it("reuses the moved roles' own position slots", () => {
+		expect(reorderedPositions([role("a", 3), role("b", 7)])).toEqual([7, 3]);
 
 		expect(
-			reorderedPositions([role("a", 1), role("b", 2), role("c", 3)], 3),
-		).toEqual([2, 1, 0]);
+			reorderedPositions([role("c", 1), role("a", 5), role("b", 3)]),
+		).toEqual([5, 3, 1]);
 	});
 
-	it("keeps reordered roles above the Members role", () => {
-		expect(reorderedPositions([role("a", 1), role("b", 2)], 1000, -3)).toEqual([
-			-2, -3,
-		]);
+	it("never reaches above the highest moved role", () => {
+		const positions = reorderedPositions([role("a", 4), role("b", 4)]);
+
+		expect(positions).toEqual([4, 3]);
+	});
+
+	it("gives an administrator every permission except owner-only ones", () => {
+		const expanded = expandAdministrator(["community.admin"]);
+
+		expect(expanded).toContain("role.manage");
+		expect(expanded).toContain("message.attach");
+		expect(expanded).not.toContain("community.delete");
+		expect(expandAdministrator(["role.manage"])).toEqual(["role.manage"]);
 	});
 
 	it("places a new role below every other role and above Members", () => {

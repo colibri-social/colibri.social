@@ -310,6 +310,7 @@ export const threadDraft = defineContract({
 					sources={m.conversation.sources}
 					onSend={m.submit}
 					onChange={m.draft.changed}
+					canAttach={m.conversation.canAttach()}
 					onUpload={() => m.conversation.attachments.pick()}
 					onPasteFiles={(files) => m.conversation.attachments.addFiles(files)}
 					hasAttachments={m.conversation.attachments.hasAttachments()}

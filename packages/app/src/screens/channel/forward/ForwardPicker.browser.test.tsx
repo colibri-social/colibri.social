@@ -32,6 +32,7 @@ const community = (did: string, name: string) => {
 		did,
 		name,
 		handle: `${did.slice(8)}.test`,
+		viewer: { isMember: true, isOwner: false, permissions: ["message.attach"] },
 	} as unknown as CommunityView;
 };
 

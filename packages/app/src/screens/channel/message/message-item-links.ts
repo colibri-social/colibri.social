@@ -1,6 +1,7 @@
 import { createMemo } from "solid-js";
 import {
 	embedSuppression,
+	gifOfEmbed,
 	inlineMediaOf,
 	isEmbedSuppressed,
 	type SplitAttachments,
@@ -17,6 +18,7 @@ import {
 	type ForwardDisplay,
 	toForwardDisplay,
 } from "../../../data/adapters/forward";
+import type { LinkEmbed } from "../../../data/types";
 import { routeFromLink } from "../../../native/deep-links";
 import { inviteOf } from "./invite-embed";
 import {
@@ -89,6 +91,16 @@ export const createMessageLinks = (state: MessageItemState) => {
 		return links;
 	});
 
+	const mediaAllowed = () => {
+		if (view()?.author.bridge) return true;
+
+		return chat.authorCanAttach?.(message().author) !== false;
+	};
+
+	const showsAsMedia = (embed: LinkEmbed) => {
+		return !!inlineMediaOf(embed) || !!gifOfEmbed(embed);
+	};
+
 	const cardUrls = createMemo(
 		() =>
 			new Set([
@@ -100,7 +112,10 @@ export const createMessageLinks = (state: MessageItemState) => {
 	const embeds = createMemo(() =>
 		embedsOn()
 			? visibleEmbeds(unspoileredEmbeds(), suppression()).filter(
-					(embed) => !cardUrls().has(embed.uri) && !routeFromLink(embed.uri),
+					(embed) =>
+						!cardUrls().has(embed.uri) &&
+						!routeFromLink(embed.uri) &&
+						(mediaAllowed() || !showsAsMedia(embed)),
 				)
 			: [],
 	);

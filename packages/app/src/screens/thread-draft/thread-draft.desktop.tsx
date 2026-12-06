@@ -11,6 +11,7 @@ export default threadDraft.view({
 			<AttachmentDropzone
 				scope="zone"
 				channelName={m.parent()?.name}
+				disabled={!m.conversation.canAttach()}
 				onFiles={(files) => m.conversation.attachments.addFiles(files)}
 				footer={<s.Composer platform="desktop" />}
 			>

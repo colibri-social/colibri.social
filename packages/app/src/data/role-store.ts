@@ -1,3 +1,4 @@
+import { PERMISSIONS } from "@colibri-social/lexicons";
 import { compareRoles, isDefaultRole } from "./role-flags";
 import type { CreateRoleInput, DataSource, UpdateRoleInput } from "./source";
 import type { CommunityView, Did, MemberView, RoleView } from "./types";
@@ -17,6 +18,9 @@ type Updatable<T> = {
 	value: () => T | undefined;
 	update: (change: (current: T) => T) => void;
 };
+
+const ADMINISTRATOR = "community.admin";
+const OWNER_ONLY: readonly string[] = ["community.delete"];
 
 const sortRoles = (roles: readonly RoleView[]) => {
 	return [...roles].sort(compareRoles);
@@ -44,6 +48,12 @@ export const stripRole = (members: readonly MemberView[], rkey: string) => {
 	);
 };
 
+export const expandAdministrator = (permissions: readonly string[]) => {
+	if (!permissions.includes(ADMINISTRATOR)) return [...permissions];
+
+	return PERMISSIONS.filter((key) => !OWNER_ONLY.includes(key));
+};
+
 export const viewerFrom = (
 	view: CommunityView,
 	roles: readonly RoleView[],
@@ -53,27 +63,33 @@ export const viewerFrom = (
 		roles.some((role) => role.rkey === rkey),
 	);
 
+	const granted = [
+		...new Set(
+			roles
+				.filter((role) => held.includes(role.rkey))
+				.flatMap((role) => role.permissions),
+		),
+	];
+
 	const permissions = view.viewer.isOwner
 		? (view.viewer.permissions ?? [])
-		: [
-				...new Set(
-					roles
-						.filter((role) => held.includes(role.rkey))
-						.flatMap((role) => role.permissions),
-				),
-			];
+		: expandAdministrator(granted);
 
 	return { ...view, viewer: { ...view.viewer, roles: held, permissions } };
 };
 
-export const reorderedPositions = (
-	ordered: readonly RoleView[],
-	ceiling: number,
-	floor = 1,
-) => {
-	const top = Math.min(floor + ordered.length - 1, ceiling - 1);
+export const reorderedPositions = (ordered: readonly RoleView[]) => {
+	const slots = ordered
+		.map((role) => role.position)
+		.sort((left, right) => right - left);
 
-	return ordered.map((_, index) => top - index);
+	return slots.reduce<number[]>((positions, slot, index) => {
+		const above = positions[index - 1];
+
+		positions.push(above === undefined ? slot : Math.min(slot, above - 1));
+
+		return positions;
+	}, []);
 };
 
 export type RolePlacement = {
@@ -230,27 +246,22 @@ export const createRoleActions = (options: {
 					!!role && !role.protected && !isDefaultRole(role),
 			);
 
-		const ceiling = previous
-			.filter((role) => role.protected)
-			.reduce(
-				(max, role) => Math.max(max, role.position),
-				Number.NEGATIVE_INFINITY,
-			);
-
-		const members = previous.find(isDefaultRole);
-		const floor = members ? members.position + 1 : 1;
-
-		const positions = reorderedPositions(
-			ordered,
-			Number.isFinite(ceiling) ? ceiling : floor + ordered.length,
-			floor,
-		);
+		const positions = reorderedPositions(ordered);
 
 		const changes = ordered
 			.map((role, index) => ({ role, position: positions[index] as number }))
 			.filter(({ role, position }) => role.position !== position);
 
 		if (changes.length === 0) return;
+
+		const lowest = Math.min(...positions);
+		const members = previous.find(isDefaultRole);
+
+		if (members && members.position >= lowest) {
+			await updateRole(members.rkey, { position: lowest - 1 });
+		}
+
+		const before = roles.value();
 
 		const moved = new Map(
 			changes.map(({ role, position }) => [role.rkey, position]),
@@ -267,15 +278,17 @@ export const createRoleActions = (options: {
 		);
 
 		try {
-			const saved = await Promise.all(
-				changes.map(({ role, position }) =>
-					source.updateRole({ community, role: role.rkey, position }),
-				),
-			);
+			for (const { role, position } of changes) {
+				const saved = await source.updateRole({
+					community,
+					role: role.rkey,
+					position,
+				});
 
-			roles.update((list) => saved.reduce(upsertRole, list));
+				roles.update((list) => upsertRole(list, saved));
+			}
 		} catch (error) {
-			restore(previous);
+			restore(before);
 
 			throw error;
 		}

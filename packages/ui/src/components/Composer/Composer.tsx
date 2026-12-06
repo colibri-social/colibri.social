@@ -60,6 +60,7 @@ export type ComposerProps = {
 	disabledReason?: JSX.Element;
 	disabledAction?: JSX.Element;
 	hasAttachments?: boolean;
+	canAttach?: boolean;
 	onUpload?: (event: MouseEvent) => void;
 	onEmoji?: (event: MouseEvent) => void;
 	emojiPanelOpen?: boolean;
@@ -124,6 +125,14 @@ export const Composer = (props: ComposerProps) => {
 
 	const max = () => {
 		return props.maxLength ?? CHARACTER_LIMIT;
+	};
+
+	const attachable = () => {
+		return props.canAttach !== false;
+	};
+
+	const pasteFiles = () => {
+		return attachable() ? props.onPasteFiles : undefined;
 	};
 
 	const top = createSlot(() => props.top);
@@ -329,17 +338,20 @@ export const Composer = (props: ComposerProps) => {
 							class={cx(
 								"flex items-end",
 								platform() === "desktop" ? "gap-3 px-3 py-[11px]" : "gap-2 p-2",
+								!attachable() && (platform() === "desktop" ? "pl-4.5" : "pl-4"),
 							)}
 						>
-							<IconButton
-								data-composer-upload=""
-								variant="ghost"
-								label="Upload a file"
-								icon={<AddIcon />}
-								class={toolButtonClass}
-								disabled={!!editing()}
-								onClick={(event) => props.onUpload?.(event)}
-							/>
+							<Show when={attachable()}>
+								<IconButton
+									data-composer-upload=""
+									variant="ghost"
+									label="Upload a file"
+									icon={<AddIcon />}
+									class={toolButtonClass}
+									disabled={!!editing()}
+									onClick={(event) => props.onUpload?.(event)}
+								/>
+							</Show>
 							<div class="flex min-h-8 min-w-0 flex-1 items-center">
 								<RichEditor
 									platform={platform()}
@@ -356,8 +368,8 @@ export const Composer = (props: ComposerProps) => {
 									onUserInput={(value) => props.onInput?.(value.text)}
 									onEscape={handleEscape}
 									onEditLast={props.onEditLast}
-									onPasteFiles={props.onPasteFiles}
-									pasteAsFileOver={props.onPasteFiles ? max() : undefined}
+									onPasteFiles={pasteFiles()}
+									pasteAsFileOver={pasteFiles() ? max() : undefined}
 									sources={props.sources}
 									autofocus={props.autofocus}
 									anchorSuggestionsToParent
@@ -401,7 +413,7 @@ export const Composer = (props: ComposerProps) => {
 									}
 								/>
 							</span>
-							<Show when={platform() === "desktop"}>
+							<Show when={platform() === "desktop" && attachable()}>
 								<IconButton
 									variant="ghost"
 									label="Send a GIF"

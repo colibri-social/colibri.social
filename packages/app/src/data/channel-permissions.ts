@@ -30,8 +30,11 @@ export const BASELINE_PERMISSIONS: readonly string[] = [
 	"channel.view",
 	"message.send",
 	"message.react",
+	"message.attach",
 	"voice.connect",
 ];
+
+const ADMINISTRATOR = "community.admin";
 
 const TEXT_POSTING: readonly ChannelPermission[] = ["message.send"];
 
@@ -107,7 +110,11 @@ const holdsBase = (
 };
 
 const isPrivileged = (holder: PermissionHolder, held: readonly RoleView[]) => {
-	return !!holder.owner || held.some((role) => role.protected);
+	if (holder.owner) return true;
+
+	return held.some(
+		(role) => role.protected || role.permissions?.includes(ADMINISTRATOR),
+	);
 };
 
 export type BasePermission = (permission: string) => boolean;
