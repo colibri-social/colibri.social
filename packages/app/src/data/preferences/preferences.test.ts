@@ -534,6 +534,7 @@ describe("client preferences", () => {
 		expect(store.client()).toMatchObject({
 			theme: "system",
 			warnOnExternalLinks: true,
+			quietLargeSpaces: true,
 			blueskyClient: undefined,
 			recordExplorer: "pdsls",
 			voiceView: { showOwnCamera: true },

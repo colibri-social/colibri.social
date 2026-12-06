@@ -21,6 +21,7 @@ export type ResolvedClient = {
 	messagePreviews: boolean;
 	linkEmbedsByDefault: boolean;
 	warnOnExternalLinks: boolean;
+	quietLargeSpaces: boolean;
 	blueskyClient: BlueskyClient | undefined;
 	customBlueskyClientBase: string;
 	developerMode: boolean;
@@ -85,6 +86,7 @@ export const resolveClient = (
 		messagePreviews: client.messagePreviews ?? defaults.showMessagePreviews,
 		linkEmbedsByDefault: client.linkEmbedsByDefault ?? true,
 		warnOnExternalLinks: client.warnOnExternalLinks ?? true,
+		quietLargeSpaces: client.quietLargeSpaces ?? true,
 		blueskyClient: (BLUESKY_CLIENTS as readonly string[]).includes(
 			client.blueskyClient ?? "",
 		)

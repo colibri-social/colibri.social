@@ -1,0 +1,118 @@
+import {
+	classifyThrown,
+	createLogger,
+	isFutureDated,
+	isThreadSpace,
+} from "@colibri-social/lib";
+import { untrack } from "solid-js";
+import { type ChannelSummary, newerSummary } from "../channel-summary";
+import { createLiveTails } from "../live-tail";
+import { createRecordStore } from "../record-store";
+import type { Did, SpaceRef } from "../types";
+import type { StoreCore } from "./core";
+import { communityOfRef, messageKey } from "./helpers";
+
+const log = createLogger("store");
+
+export const createSummaries = (core: StoreCore) => {
+	const { source, channels, currentEpoch } = core;
+	const summaryAnchors = new Map<SpaceRef, { rkey: string; epoch: string }>();
+
+	const tails = createLiveTails({
+		onEvict: (ref) => summaryAnchors.delete(ref),
+	});
+
+	const summaries = createRecordStore<ChannelSummary>();
+	const lastMessages = summaries.state;
+	const deletedMessages = new Set<string>();
+
+	const isDeletedSummary = (summary: ChannelSummary) => {
+		return deletedMessages.has(messageKey(summary.channel, summary.rkey));
+	};
+
+	const putSummary = (summary: ChannelSummary, own = false) => {
+		if (!own && isFutureDated(summary)) return;
+		if (isDeletedSummary(summary)) return;
+
+		if (newerSummary(lastMessages[summary.channel], summary)) {
+			summaries.put(summary.channel, summary);
+		}
+	};
+
+	const summariesIn = (community: Did) => {
+		return Object.entries(lastMessages).flatMap(([channel, summary]) =>
+			summary && communityOfRef(channel as SpaceRef) === community
+				? [[channel, summary.rkey] as const]
+				: [],
+		);
+	};
+
+	const anchorSummary = (summary: ChannelSummary, epoch?: string) => {
+		const ref = summary.channel;
+
+		if (epoch === undefined || isThreadSpace(ref) || tails.has(ref)) return;
+		if (untrack(() => channels.get(ref)?.ready())) return;
+
+		summaryAnchors.set(ref, { rkey: summary.rkey, epoch });
+	};
+
+	const loadSummaries = (community: Did, only?: SpaceRef): Promise<void> => {
+		const epoch = currentEpoch();
+		const before = only ? [] : untrack(() => summariesIn(community));
+
+		return source.listChannelSummaries(community).then(
+			(list) => {
+				const seen = new Set<string>();
+
+				for (const summary of list) {
+					seen.add(summary.channel);
+
+					if (only && summary.channel !== only) continue;
+					if (isFutureDated(summary)) continue;
+					if (isDeletedSummary(summary)) continue;
+
+					anchorSummary(summary, epoch);
+
+					if (only) summaries.put(summary.channel, summary);
+					else putSummary(summary);
+				}
+
+				if (only && !seen.has(only)) summaries.remove(only);
+
+				for (const [channel, rkey] of before) {
+					if (seen.has(channel)) continue;
+
+					if (untrack(() => lastMessages[channel]?.rkey) === rkey) {
+						summaries.remove(channel);
+					}
+				}
+			},
+			(thrown: unknown) =>
+				log.warn("channel summaries failed", {
+					code: classifyThrown(thrown, { method: "channel.listSummaries" })
+						.code,
+				}),
+		);
+	};
+
+	const forgetLive = (match: (ref: SpaceRef) => boolean) => {
+		tails.dropWhere(match);
+
+		for (const ref of [...summaryAnchors.keys()]) {
+			if (match(ref)) summaryAnchors.delete(ref);
+		}
+	};
+
+	return {
+		summaryAnchors,
+		tails,
+		summaries,
+		lastMessages,
+		deletedMessages,
+		putSummary,
+		loadSummaries,
+		forgetLive,
+	};
+};
+
+export type Summaries = ReturnType<typeof createSummaries>;

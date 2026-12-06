@@ -257,6 +257,7 @@ export const Notifications: Story = {
 		const [level, setLevel] = createSignal<NotificationLevel>("all");
 		const [enabled, setEnabled] = createSignal(true);
 		const [volume, setVolume] = createSignal(100);
+		const [quiet, setQuiet] = createSignal(true);
 
 		return (
 			<Page>
@@ -264,6 +265,7 @@ export const Notifications: Story = {
 					level={level()}
 					onLevelChange={setLevel}
 					device={{ enabled: enabled(), onChange: setEnabled }}
+					largeSpaces={{ checked: quiet(), onChange: setQuiet }}
 					sounds={{
 						groups: [
 							{
@@ -310,6 +312,12 @@ export const Notifications: Story = {
 		await expect(
 			canvas.getByRole("switch", { name: /Notifications on this device/ }),
 		).not.toBeChecked();
+
+		const quiet = canvas.getByRole("switch", { name: /Quieter large Spaces/ });
+
+		await expect(quiet).toBeChecked();
+		await userEvent.click(canvas.getByText("Quieter large Spaces"));
+		await waitFor(() => expect(quiet).not.toBeChecked());
 
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},

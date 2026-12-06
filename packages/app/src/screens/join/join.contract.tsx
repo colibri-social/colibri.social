@@ -172,7 +172,11 @@ export const join = defineContract({
 			setBusy(true);
 
 			try {
-				const result = await data.access.join(community.did, args.code);
+				const result = await data.access.join(
+					community.did,
+					args.code,
+					community.memberCount,
+				);
 
 				if (muteOnJoin()) prefs.setMuted(community.did, true);
 

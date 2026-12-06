@@ -229,7 +229,11 @@ export const InviteEmbed = (props: {
 		setBusy(true);
 
 		try {
-			const result = await data.access.join(community.did, props.code);
+			const result = await data.access.join(
+				community.did,
+				props.code,
+				community.memberCount,
+			);
 
 			forget(invite());
 

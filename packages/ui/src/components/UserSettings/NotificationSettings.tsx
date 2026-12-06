@@ -1,5 +1,6 @@
 import { BellIcon } from "@solar-icons/solid/bold/bell";
 import { PlayIcon } from "@solar-icons/solid/bold/play";
+import { UsersGroupRoundedIcon } from "@solar-icons/solid/bold/users-group-rounded";
 import { createUniqueId, For, Index, Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { IconButton } from "../IconButton/IconButton";
@@ -26,6 +27,11 @@ export type DeviceNotifications = {
 	busy?: boolean;
 };
 
+export type LargeSpacesSetting = {
+	checked: boolean;
+	onChange: (checked: boolean) => void;
+};
+
 export type SoundVolumeGroupId = "ping" | "presence" | "mic" | "video";
 
 export type SoundVolumeGroup = {
@@ -45,6 +51,7 @@ export type NotificationSettingsProps = {
 	level: NotificationLevel;
 	onLevelChange: (level: NotificationLevel) => void;
 	device?: DeviceNotifications;
+	largeSpaces?: LargeSpacesSetting;
 	sounds?: SoundEffectsVolume;
 	class?: string;
 };
@@ -52,6 +59,9 @@ export type NotificationSettingsProps = {
 export const NOTIFICATION_SETTINGS_COPY = {
 	level: "Notify me about",
 	levelNote: "You can pick a different level for a single Space from its menu.",
+	largeSpaces: "Quieter large Spaces",
+	largeSpacesDescription:
+		"When you join a Space with more than 75 members, you only get notified about mentions and replies there. You can change it per Space.",
 	device: "Notifications on this device",
 	deviceDescription:
 		"Shows notifications while Colibri is in the background or closed.",
@@ -183,6 +193,20 @@ export const NotificationSettings = (props: NotificationSettingsProps) => {
 					{NOTIFICATION_SETTINGS_COPY.levelNote}
 				</p>
 			</div>
+			<Show when={props.largeSpaces}>
+				{(largeSpaces) => (
+					<ListGroup>
+						<ToggleRow
+							icon={<UsersGroupRoundedIcon />}
+							title={NOTIFICATION_SETTINGS_COPY.largeSpaces}
+							description={NOTIFICATION_SETTINGS_COPY.largeSpacesDescription}
+							keywords={["mentions", "replies", "members", "join"]}
+							checked={largeSpaces().checked}
+							onChange={largeSpaces().onChange}
+						/>
+					</ListGroup>
+				)}
+			</Show>
 		</div>
 	);
 };

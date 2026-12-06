@@ -115,7 +115,7 @@ it("joins from the card and opens the Space right away", async () => {
 		?.click();
 
 	await until(() => onOpenSpace.mock.calls.length === 1);
-	expect(join).toHaveBeenCalledWith("did:plc:flock", "join-1");
+	expect(join).toHaveBeenCalledWith("did:plc:flock", "join-1", 12);
 
 	expect(onOpenSpace).toHaveBeenCalledWith(
 		expect.objectContaining({ did: "did:plc:flock" }),

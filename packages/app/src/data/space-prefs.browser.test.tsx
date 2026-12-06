@@ -201,6 +201,30 @@ describe("synced preferences in the store", () => {
 		expect(store.spaceNotifications.ownLevel(hq.did)).toBeUndefined();
 	});
 
+	it("sets a large Space to mentions and replies on join", async () => {
+		const { source, store } = await setup();
+		const pixel = "did:plc:pixelgardenspace5n7p9q";
+
+		await store.access.join(pixel, "pixel-garden", 100);
+		await source.preferences.settled();
+
+		expect(store.spaceNotifications.ownLevel(pixel)).toBe("mentionsAndReplies");
+
+		expect(source.preferenceBackend.state().spaceLevels).toMatchObject({
+			[pixel]: "mentionsAndReplies",
+		});
+	});
+
+	it("leaves a large Space alone when the setting is off", async () => {
+		const { source, store } = await setup();
+		const pixel = "did:plc:pixelgardenspace5n7p9q";
+
+		await source.preferences.setClient({ quietLargeSpaces: false });
+		await store.access.join(pixel, "pixel-garden", 100);
+
+		expect(store.spaceNotifications.ownLevel(pixel)).toBeUndefined();
+	});
+
 	it("restores emoji usage from the synced composer state", async () => {
 		const { source, store } = await setup();
 

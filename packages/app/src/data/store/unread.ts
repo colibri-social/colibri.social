@@ -1,0 +1,229 @@
+import { classifyThrown, createLogger } from "@colibri-social/lib";
+import { untrack } from "solid-js";
+import { skeyOf } from "../ids";
+import { isPingNotification } from "../notification-alerts";
+import type { createNotificationStore } from "../notifications";
+import { createRecordStore } from "../record-store";
+import type { Did, MessageView, SpaceRef } from "../types";
+import { appVisible } from "../visibility";
+import type { StoreCore } from "./core";
+import { newerCursor } from "./feed-order";
+import { communityOfRef, readKey, seededUnread } from "./helpers";
+import type { Summaries } from "./summaries";
+import type { ReadState, UnreadState } from "./types";
+
+const log = createLogger("store");
+
+type NotificationStore = ReturnType<typeof createNotificationStore>;
+
+export const createUnread = (
+	core: StoreCore,
+	lastMessages: Summaries["lastMessages"],
+) => {
+	const { source, feedControls, onScreen, viewing, viewer } = core;
+	const readStates = new Map<string, ReadState>();
+	const cachedReads = new Map<string, ReadState>();
+
+	const unreadStates = createRecordStore<Record<string, UnreadState>>(
+		seededUnread(core.snapshot),
+	);
+
+	const unread = unreadStates.state;
+
+	const setUnread = (community: Did, slug: string, state: UnreadState) => {
+		return unreadStates.update(community, (entries) => ({
+			...entries,
+			[slug]: state,
+		}));
+	};
+
+	const unreadLoads = new Map<Did, Promise<void>>();
+
+	const loadUnread = (community: Did): Promise<void> => {
+		const load = source.listUnreadStatus(community).then(
+			(statuses) => {
+				const entries: Record<string, UnreadState> = {};
+
+				for (const status of statuses) {
+					const slug = skeyOf(status.channel);
+					const key = readKey(community, slug);
+					const local = readStates.get(key);
+					const cursor = newerCursor(status.cursor, local?.cursor);
+					const newest = lastMessages[status.channel]?.rkey;
+
+					const readLocally =
+						!!local &&
+						!local.hasUnread &&
+						cursor !== undefined &&
+						cursor === local.cursor &&
+						cursor !== status.cursor &&
+						(newest === undefined || newest <= cursor);
+
+					if (cursor) {
+						feedControls.get(status.channel)?.adoptReadCursor(cursor);
+					}
+
+					readStates.set(key, {
+						...(cursor ? { cursor } : {}),
+						hasUnread: readLocally ? false : status.hasUnread,
+					});
+
+					entries[slug] = onScreen(status.channel)
+						? {
+								hasUnread: false,
+								mentions: unread[community]?.[slug]?.mentions ?? 0,
+							}
+						: readLocally
+							? { hasUnread: false, mentions: 0 }
+							: {
+									hasUnread: status.hasUnread,
+									mentions: status.unreadMentions,
+								};
+				}
+
+				unreadStates.put(community, entries);
+			},
+			(thrown: unknown) =>
+				log.warn("unread status failed", {
+					code: classifyThrown(thrown, { method: "unread.list" }).code,
+				}),
+		);
+
+		unreadLoads.set(community, load);
+
+		return load;
+	};
+
+	const knownReadState = (ref: SpaceRef) => {
+		return readStates.get(readKey(communityOfRef(ref), skeyOf(ref)));
+	};
+
+	const readStateOf = (ref: SpaceRef): Promise<ReadState | undefined> => {
+		const known = knownReadState(ref);
+
+		if (known) return Promise.resolve(known);
+
+		const community = communityOfRef(ref);
+
+		return (unreadLoads.get(community) ?? loadUnread(community)).then(
+			() =>
+				knownReadState(ref) ?? cachedReads.get(readKey(community, skeyOf(ref))),
+		);
+	};
+
+	const noteRead = (ref: SpaceRef, cursor?: string) => {
+		const key = readKey(communityOfRef(ref), skeyOf(ref));
+		const current = readStates.get(key);
+
+		const next =
+			cursor && (!current?.cursor || cursor > current.cursor)
+				? cursor
+				: current?.cursor;
+
+		readStates.set(key, {
+			...(next ? { cursor: next } : {}),
+			hasUnread: false,
+		});
+	};
+
+	const readsOf = (community: Did) => {
+		const prefix = `${community} `;
+		const reads: Record<string, ReadState> = {};
+
+		for (const known of [cachedReads, readStates]) {
+			for (const [key, state] of known) {
+				if (key.startsWith(prefix)) reads[key.slice(prefix.length)] = state;
+			}
+		}
+
+		return Object.keys(reads).length > 0 ? reads : undefined;
+	};
+
+	const markChannelUnread = (ref: SpaceRef, mentions = 0) => {
+		const community = communityOfRef(ref);
+		const slug = skeyOf(ref);
+
+		const current = unread[community]?.[slug] ?? {
+			hasUnread: false,
+			mentions: 0,
+		};
+
+		setUnread(community, slug, {
+			hasUnread: true,
+			mentions: current.mentions + mentions,
+		});
+
+		const key = readKey(community, slug);
+		const known = readStates.get(key);
+
+		if (known) readStates.set(key, { ...known, hasUnread: true });
+	};
+
+	const markUnread = (message: MessageView) => {
+		const ref = message.channel;
+
+		if (viewing() === ref) return;
+		if (message.author.did === viewer.did) return;
+
+		markChannelUnread(ref);
+	};
+
+	const watchNotifications = (notifications: NotificationStore) => {
+		const counted = new Set<string>();
+
+		source.subscribe((event) => {
+			if (event.$type !== "notificationEvent") return;
+
+			const view = event.notification;
+
+			if (view.seenAt || view.author?.did === viewer.did) return;
+			if (view.author && source.preferences.isBlocked(view.author.did)) return;
+			if (counted.has(view.id)) return;
+
+			counted.add(view.id);
+
+			const ref = view.channel as SpaceRef;
+			const mentions = !view.thread && isPingNotification(view) ? 1 : 0;
+			const target = (view.thread as SpaceRef | undefined) ?? ref;
+
+			if (viewing() !== target) {
+				markChannelUnread(target, mentions);
+
+				return;
+			}
+
+			const community = communityOfRef(ref);
+			const slug = skeyOf(ref);
+			const state = unread[community]?.[slug];
+
+			if (mentions) {
+				setUnread(community, slug, {
+					hasUnread: !!state?.hasUnread,
+					mentions: (state?.mentions ?? 0) + mentions,
+				});
+			}
+
+			if (untrack(appVisible)) {
+				void notifications.markRead([view.id]).catch(() => {});
+			}
+		});
+	};
+
+	return {
+		unread,
+		unreadStates,
+		setUnread,
+		readStates,
+		cachedReads,
+		unreadLoads,
+		loadUnread,
+		knownReadState,
+		readStateOf,
+		noteRead,
+		readsOf,
+		markUnread,
+		watchNotifications,
+	};
+};
+
+export type UnreadStore = ReturnType<typeof createUnread>;

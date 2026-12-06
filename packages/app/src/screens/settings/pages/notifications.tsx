@@ -58,6 +58,11 @@ export default function NotificationsPage() {
 			onLevelChange={(level) =>
 				void data.preferences.setNotificationLevel(level)
 			}
+			largeSpaces={{
+				checked: data.preferences.client().quietLargeSpaces,
+				onChange: (quietLargeSpaces) =>
+					void data.preferences.setClient({ quietLargeSpaces }),
+			}}
 			sounds={{ groups: soundGroups() }}
 			device={
 				supported()
