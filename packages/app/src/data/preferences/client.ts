@@ -37,6 +37,7 @@ export type ResolvedClient = {
 		doubleTapEnabled: boolean;
 		doubleTapAction: ControlsPreferences["doubleTapAction"];
 		doubleTapReactionEmoji: string;
+		doubleTapReactionCustomEmoji: string | undefined;
 	};
 	voiceView: {
 		confirmJoin: boolean;
@@ -126,6 +127,8 @@ export const resolveClient = (
 			doubleTapReactionEmoji:
 				client.controls?.doubleTapReactionEmoji ??
 				defaults.doubleTapReactionEmoji,
+			doubleTapReactionCustomEmoji:
+				client.controls?.doubleTapReactionCustomEmoji,
 		},
 		voiceView: {
 			confirmJoin: client.voiceView?.confirmJoin ?? defaults.confirmVoiceJoin,
@@ -145,8 +148,35 @@ export const controlsOf = (client: ResolvedClient): ControlsPreferences => {
 		doubleTapEnabled: client.controls.doubleTapEnabled,
 		doubleTapAction: client.controls.doubleTapAction,
 		doubleTapReactionEmoji: client.controls.doubleTapReactionEmoji,
+		doubleTapReactionCustomEmoji: client.controls.doubleTapReactionCustomEmoji,
 		developerMode: client.developerMode,
 		confirmVoiceJoin: client.voiceView.confirmJoin,
+	};
+};
+
+type CustomEmojiUri = NonNullable<
+	NonNullable<ClientPreferences["controls"]>["doubleTapReactionCustomEmoji"]
+>;
+
+const isCustomEmojiUri = (value: string): value is CustomEmojiUri => {
+	return value.startsWith("at://") || value.startsWith("at:space/");
+};
+
+export const doubleTapReactionChange = (
+	emoji: string,
+	uri?: string,
+): ClientPreferences => {
+	if (uri !== undefined) {
+		return isCustomEmojiUri(uri)
+			? { controls: { doubleTapReactionCustomEmoji: uri } }
+			: {};
+	}
+
+	return {
+		controls: {
+			doubleTapReactionEmoji: emoji,
+			doubleTapReactionCustomEmoji: undefined,
+		},
 	};
 };
 

@@ -244,10 +244,10 @@ export const renderMobileRow = (item: MessageItemParts) => {
 					(controls().doubleTapAction !== "react" || reactable())
 				}
 				doubleTapAction={controls().doubleTapAction}
-				doubleTapEmoji={controls().doubleTapReactionEmoji}
+				doubleTapEmoji={item.reactions.doubleTapReaction().emoji}
 				canEdit={writableOwn()}
 				canReply={canReply()}
-				onReact={reactable() ? item.reactions.toggleQuick : undefined}
+				onReact={reactable() ? item.reactions.reactOnDoubleTap : undefined}
 				onEdit={() => chat.onEdit(message())}
 				onReply={() => chat.onReply(message())}
 			>

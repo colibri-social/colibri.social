@@ -14,6 +14,7 @@ import {
 	toReactions,
 } from "../../../data/adapters/reactions";
 import { whenOverlaysClosed } from "../forward/overlay-wait";
+import { doubleTapReactionOf } from "./double-tap-reaction";
 import type { MessageItemState } from "./message-item-state";
 
 export type MessageReactions = ReturnType<typeof createMessageReactions>;
@@ -132,10 +133,20 @@ export const createMessageReactions = (
 		react(`:${pick.emoji.name}:`, true, pick.emoji.id);
 	};
 
-	const toggleQuick = (emoji: string) => {
+	const toggleQuick = (emoji: string, uri?: string) => {
 		const existing = reactions().find((reaction) => reaction.emoji === emoji);
 
-		react(emoji, !existing?.mine);
+		react(emoji, !existing?.mine, uri);
+	};
+
+	const doubleTapReaction = () => {
+		return doubleTapReactionOf(chat.controls(), chat.customEmojiByUri);
+	};
+
+	const reactOnDoubleTap = () => {
+		const { emoji, uri } = doubleTapReaction();
+
+		toggleQuick(emoji, uri);
 	};
 
 	const [heldQuick, setHeldQuick] = createSignal<string[]>();
@@ -190,6 +201,8 @@ export const createMessageReactions = (
 		react,
 		reactWithPick,
 		toggleQuick,
+		doubleTapReaction,
+		reactOnDoubleTap,
 		quickOrder,
 		toggleToolbarQuick,
 		releaseQuick,

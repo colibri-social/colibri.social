@@ -10,6 +10,7 @@ import {
 	normalizeBskyClientBase,
 	setBlueskyClient,
 } from "../../../data/bluesky-client";
+import { doubleTapReactionChange } from "../../../data/preferences/client";
 import { canSeeHiddenMessages } from "../../../data/preferences/moderation";
 import { useData } from "../../../data/store";
 import type { Platform } from "../../../screen/platform";
@@ -23,7 +24,17 @@ export default function ChatPage(props: { platform: Platform }) {
 	};
 
 	const [domainError, setDomainError] = createSignal<string>();
-	const picker = createReactionPicker();
+
+	const picker = createReactionPicker({
+		packs: () => data.emoji.packs(undefined),
+		customEmoji: (uri) => data.emoji.pickerEmoji(undefined, uri),
+	});
+
+	const reactionCustomEmoji = () => {
+		const uri = client().controls.doubleTapReactionCustomEmoji;
+
+		return uri ? data.emoji.pickerEmoji(undefined, uri) : undefined;
+	};
 
 	const moderatesAnySpace = () => {
 		return (data.communities.value() ?? []).some(canSeeHiddenMessages);
@@ -83,12 +94,13 @@ export default function ChatPage(props: { platform: Platform }) {
 				}
 				onPickReactionEmoji={() =>
 					picker.open(
-						(emoji) =>
-							void data.preferences.setClient({
-								controls: { doubleTapReactionEmoji: emoji },
-							}),
+						(emoji, uri) =>
+							void data.preferences.setClient(
+								doubleTapReactionChange(emoji, uri),
+							),
 					)
 				}
+				reactionCustomEmoji={reactionCustomEmoji()}
 				shareActivity={data.preferences.shareActivity()}
 				onShareActivityChange={(share) =>
 					void data.preferences.setShareActivity(share)

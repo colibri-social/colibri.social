@@ -127,6 +127,7 @@ export type NavRowProps = {
 	keywords?: readonly string[];
 	icon?: JSX.Element;
 	value?: string;
+	valueIcon?: JSX.Element;
 	external?: boolean;
 	href?: string;
 	chevron?: boolean;
@@ -142,6 +143,7 @@ export const NavRow = (props: NavRowProps) => {
 		"label",
 		"icon",
 		"value",
+		"valueIcon",
 		"external",
 		"href",
 		"chevron",
@@ -153,6 +155,7 @@ export const NavRow = (props: NavRowProps) => {
 
 	const icon = createSlot(() => local.icon);
 	const label = createSlot(() => local.label);
+	const valueIcon = createSlot(() => local.valueIcon);
 	const ripple = createRipple();
 	const search = createSearchable(() => local.keywords);
 
@@ -189,6 +192,11 @@ export const NavRow = (props: NavRowProps) => {
 			>
 				{label()}
 			</span>
+			<Show when={valueIcon.has()}>
+				<span class="flex size-4 shrink-0 items-center justify-center">
+					{valueIcon()}
+				</span>
+			</Show>
 			<Show when={local.value}>
 				{(value) => (
 					<TableText

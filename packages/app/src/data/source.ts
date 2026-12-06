@@ -225,6 +225,7 @@ export type ControlsPreferences = {
 	doubleTapEnabled: boolean;
 	doubleTapAction: "react" | "editOrReply";
 	doubleTapReactionEmoji: string;
+	doubleTapReactionCustomEmoji?: string;
 	developerMode: boolean;
 	confirmVoiceJoin: boolean;
 };

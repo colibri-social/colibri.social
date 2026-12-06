@@ -2,6 +2,7 @@ import { ColibriError } from "@colibri-social/lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_REMOTE_CONTROLS } from "../remote/source";
 import type { CommunityView, Did, GifView, SpaceRef } from "../types";
+import { doubleTapReactionChange } from "./client";
 import { createMemoryPreferenceBackend } from "./memory";
 import { orderCommunities } from "./order";
 import { createPreferenceStore, preferencesSnapshotKey } from "./store";
@@ -581,6 +582,36 @@ describe("client preferences", () => {
 
 		expect(store.client().errorReports).toBe(false);
 		expect(memory.state().client).toEqual({ errorReports: false });
+	});
+
+	it("keeps the Unicode reaction under a custom one and clears the custom one on a Unicode pick", async () => {
+		const memory = createMemoryPreferenceBackend();
+		const store = create(memory.backend);
+		const uri = "at://did:plc:viewer/social.colibri.beta.emoji/3lkemoji1";
+
+		await store.setClient(doubleTapReactionChange("🔥"));
+		await store.setClient(doubleTapReactionChange(":kek:", uri));
+
+		expect(store.controls().doubleTapReactionEmoji).toBe("🔥");
+		expect(store.controls().doubleTapReactionCustomEmoji).toBe(uri);
+
+		await store.setClient(doubleTapReactionChange("🎉"));
+
+		expect(store.controls().doubleTapReactionEmoji).toBe("🎉");
+		expect(store.controls().doubleTapReactionCustomEmoji).toBeUndefined();
+	});
+
+	it("ignores a custom reaction that isn't an AT URI", async () => {
+		const memory = createMemoryPreferenceBackend();
+		const store = create(memory.backend);
+
+		await store.setClient(doubleTapReactionChange(":kek:", "kek"));
+
+		expect(store.controls().doubleTapReactionEmoji).toBe(
+			DEFAULT_REMOTE_CONTROLS.doubleTapReactionEmoji,
+		);
+
+		expect(store.controls().doubleTapReactionCustomEmoji).toBeUndefined();
 	});
 
 	it("falls back for values this client does not know", () => {

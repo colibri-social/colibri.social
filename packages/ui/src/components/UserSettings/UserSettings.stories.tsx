@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
+import { fixturePacks } from "../EmojiPicker/fixtures";
 import { AccountSettings } from "./AccountSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ChatSettings } from "./ChatSettings";
@@ -597,6 +598,7 @@ const ChatStory = (props: {
 	platform?: "mobile" | "desktop";
 	gestures?: boolean;
 	client?: BlueskyClientChoice;
+	customReaction?: boolean;
 }) => {
 	const [client, setClient] = createSignal<BlueskyClientChoice>(
 		props.client ?? "linked",
@@ -636,6 +638,9 @@ const ChatStory = (props: {
 					setGestures((current) => ({ ...current, ...change }))
 				}
 				onPickReactionEmoji={fn()}
+				reactionCustomEmoji={
+					props.customReaction ? fixturePacks[0]?.emojis[0] : undefined
+				}
 				shareActivity={share()}
 				onShareActivityChange={setShare}
 				listeningSource={listening()}
@@ -689,6 +694,29 @@ export const Chat: Story = {
 			await expect(share).not.toBeChecked();
 			await expect(listening).toBeDisabled();
 		});
+
+		await expectNoLayoutIssues(pageRoot(canvasElement));
+	},
+};
+
+export const ChatCustomReaction: Story = {
+	render: () => <ChatStory customReaction />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const name = fixturePacks[0]?.emojis[0]?.name ?? "";
+		const reaction = canvas.getByRole("button", { name: /Reaction/ });
+
+		await expect(
+			within(reaction).getByRole("img", { name: `:${name}:` }),
+		).toBeVisible();
+
+		await expect(within(reaction).queryByText("👍")).toBeNull();
+
+		await expect(
+			canvas.getByText(
+				"In Spaces that don't allow this emoji, double tap reacts with 👍.",
+			),
+		).toBeVisible();
 
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},

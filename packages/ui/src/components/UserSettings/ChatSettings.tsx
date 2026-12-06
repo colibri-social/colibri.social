@@ -5,6 +5,8 @@ import { createEffect, createSignal, For, type JSX, on, Show } from "solid-js";
 import { BlueskyClientLogo } from "../../icons/animated/brand";
 import { cx } from "../../utils/cx";
 import { Button } from "../Button/Button";
+import { CustomEmojiImage } from "../Emoji/Emoji";
+import type { CustomEmoji } from "../EmojiPicker/EmojiPicker";
 import {
 	ListGroup,
 	NavRow,
@@ -205,6 +207,8 @@ export const CHAT_SETTINGS_COPY = {
 		"Reacts or replies without opening the long-press menu.",
 	doubleTapAction: "When I double tap",
 	reactionEmoji: "Reaction",
+	reactionFallback: (emoji: string) =>
+		`In Spaces that don't allow this emoji, double tap reacts with ${emoji}.`,
 	activity: "Activity",
 	shareActivity: "Share what I'm doing",
 	shareActivityDescription:
@@ -231,6 +235,7 @@ export type ChatSettingsProps = {
 	gestures?: TouchGestures;
 	onGesturesChange?: (change: Partial<TouchGestures>) => void;
 	onPickReactionEmoji?: () => void;
+	reactionCustomEmoji?: CustomEmoji;
 	shareActivity?: boolean;
 	onShareActivityChange?: (share: boolean) => void;
 	listeningSource?: ListeningSource;
@@ -429,15 +434,37 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 								</For>
 							</RadioRowGroup>
 							<Show when={gestures().doubleTapAction === "react"}>
-								<ListGroup>
-									<NavRow
-										label={CHAT_SETTINGS_COPY.reactionEmoji}
-										keywords={["double tap", "emoji"]}
-										value={gestures().doubleTapReactionEmoji}
-										disabled={!props.onPickReactionEmoji}
-										onClick={() => props.onPickReactionEmoji?.()}
-									/>
-								</ListGroup>
+								<div data-reaction-setting="" class="flex flex-col gap-2">
+									<ListGroup>
+										<NavRow
+											label={CHAT_SETTINGS_COPY.reactionEmoji}
+											keywords={["double tap", "emoji"]}
+											value={
+												props.reactionCustomEmoji
+													? undefined
+													: gestures().doubleTapReactionEmoji
+											}
+											valueIcon={
+												props.reactionCustomEmoji && (
+													<CustomEmojiImage
+														src={props.reactionCustomEmoji.src}
+														name={props.reactionCustomEmoji.name}
+														size={16}
+													/>
+												)
+											}
+											disabled={!props.onPickReactionEmoji}
+											onClick={() => props.onPickReactionEmoji?.()}
+										/>
+									</ListGroup>
+									<Show when={props.reactionCustomEmoji}>
+										<p class="m-0 px-1 text-xs text-pretty text-muted-foreground">
+											{CHAT_SETTINGS_COPY.reactionFallback(
+												gestures().doubleTapReactionEmoji,
+											)}
+										</p>
+									</Show>
+								</div>
 							</Show>
 						</Show>
 					</div>
