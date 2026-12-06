@@ -37,6 +37,7 @@ import { utf8Length } from "../../utils/text-length";
 import {
 	restartNativeTouchKeyboard,
 	swapTouchKeyboardFocus,
+	touchKeyboardHidden,
 } from "../../utils/touch-keyboard";
 import { MESSAGE_LINE_HEIGHT } from "../../utils/typography";
 import { mentionChipClass, timeChipClass } from "../Badge/Badge";
@@ -543,6 +544,7 @@ export const RichEditor = (props: RichEditorProps) => {
 
 	const restartTouchKeyboard = (instance: Editor) => {
 		if (!hasCoarsePointer() || !instance.view.hasFocus()) return;
+		if (touchKeyboardHidden()) return;
 		if (restartNativeTouchKeyboard()) return;
 
 		swapTouchKeyboardFocus(() => instance.view.focus());

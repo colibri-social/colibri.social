@@ -2,6 +2,7 @@ export type NativeTouchKeyboardRestart = () => boolean;
 
 let nativeRestart: NativeTouchKeyboardRestart | undefined;
 let focusDecoy: HTMLTextAreaElement | undefined;
+let reportedVisible: boolean | undefined;
 
 export const setNativeTouchKeyboardRestart = (
 	restart: NativeTouchKeyboardRestart | undefined,
@@ -11,6 +12,14 @@ export const setNativeTouchKeyboardRestart = (
 
 export const restartNativeTouchKeyboard = () => {
 	return nativeRestart?.() ?? false;
+};
+
+export const setTouchKeyboardVisible = (visible: boolean | undefined) => {
+	reportedVisible = visible;
+};
+
+export const touchKeyboardHidden = () => {
+	return reportedVisible === false;
 };
 
 const decoy = () => {

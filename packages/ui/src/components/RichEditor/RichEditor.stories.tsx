@@ -4,7 +4,10 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import { setAppActive } from "../../utils/playback";
-import { setNativeTouchKeyboardRestart } from "../../utils/touch-keyboard";
+import {
+	setNativeTouchKeyboardRestart,
+	setTouchKeyboardVisible,
+} from "../../utils/touch-keyboard";
 import { storyImages } from "../Banner/story-images";
 import { buildClipboardHtml } from "./clipboard-facets";
 import { RichEditorProvider } from "./context";
@@ -1484,6 +1487,42 @@ export const TouchKeyboardResetsAfterSend: Story = {
 
 		await userEvent.keyboard("next");
 		await waitFor(() => expect(currentValue(canvasElement).text).toBe("next"));
+	},
+};
+
+export const HiddenTouchKeyboardStaysClosedAfterSend: Story = {
+	name: "Hidden touch keyboard stays closed after send",
+	render: () => (
+		<Harness
+			platform="mobile"
+			onReady={(handle) => {
+				keyboardHandle = handle;
+			}}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		resetSpies();
+
+		const nativeRestart = fn(() => true);
+
+		setNativeTouchKeyboardRestart(nativeRestart);
+		setTouchKeyboardVisible(false);
+
+		try {
+			await withPointer(true, async () => {
+				const blurs = await submitAndCountBlurs(
+					canvasElement,
+					() => keyboardHandle,
+				);
+
+				await expect(blurs).toBe(0);
+			});
+		} finally {
+			setNativeTouchKeyboardRestart(undefined);
+			setTouchKeyboardVisible(undefined);
+		}
+
+		await expect(nativeRestart).not.toHaveBeenCalled();
 	},
 };
 

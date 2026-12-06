@@ -2,6 +2,7 @@ import {
 	KEYBOARD_LIFT_ATTRIBUTE,
 	KEYBOARD_LIFT_VAR,
 	KEYBOARD_OFFSET_EVENT,
+	touchKeyboardHidden,
 } from "@colibri-social/ui";
 import { afterEach, expect, it } from "vitest";
 import {
@@ -73,6 +74,30 @@ it("coalesces per-frame Android insets into one write per frame", async () => {
 	expect(document.documentElement.hasAttribute("data-keyboard-open")).toBe(
 		false,
 	);
+});
+
+it("reports whether the touch keyboard is hidden", async () => {
+	install();
+	expect(touchKeyboardHidden()).toBe(false);
+	dispatch(240);
+	await frame();
+	expect(touchKeyboardHidden()).toBe(false);
+	dispatch(0);
+	await frame();
+	expect(touchKeyboardHidden()).toBe(true);
+	dispatch(240);
+	await frame();
+
+	window.dispatchEvent(
+		new CustomEvent(KEYBOARD_PROGRESS_EVENT, {
+			detail: { phase: "start", from: 240, to: 0 },
+		}),
+	);
+
+	expect(touchKeyboardHidden()).toBe(true);
+	teardown?.();
+	teardown = undefined;
+	expect(touchKeyboardHidden()).toBe(false);
 });
 
 it("applies an iOS spring once and animates the shell with Web Animations", async () => {

@@ -7,6 +7,7 @@ import {
 	motionScale,
 	prefersReducedMotion,
 	SHELL_KEYBOARD_INSET_VAR,
+	setTouchKeyboardVisible,
 } from "@colibri-social/ui";
 
 export const KEYBOARD_INSET_VAR = "--keyboard-inset";
@@ -223,6 +224,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 
 	const noteKeyboard = (raw: number) => {
 		keyboard = raw;
+		setTouchKeyboardVisible(raw > 0);
 
 		if (rememberTimer) clearTimeout(rememberTimer);
 
@@ -565,6 +567,7 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 			const raw = clampInset(progress.to);
 
 			keyboard = raw;
+			setTouchKeyboardVisible(raw > 0);
 
 			if (releasing && raw > 0 && raw < floor) releaseAt = raw;
 
@@ -837,5 +840,6 @@ export const installKeyboardInset = (options: KeyboardInsetOptions) => {
 		root.style.removeProperty(KEYBOARD_INSET_VAR);
 		root.style.removeProperty(SHELL_INSET_VAR);
 		root.removeAttribute("data-keyboard-open");
+		setTouchKeyboardVisible(undefined);
 	};
 };
