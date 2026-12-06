@@ -237,6 +237,24 @@ describe("createAuth", () => {
 		expect(navigate).toHaveBeenLastCalledWith("/app");
 	});
 
+	it("exchanges a callback code once when it arrives twice", async () => {
+		const { auth, fake } = setup({ callbackSession: fakeSession(DID) });
+
+		await auth.init();
+
+		const params = new URLSearchParams("state=s&code=c&iss=x");
+
+		await Promise.all([
+			auth.completeCallback(params),
+			auth.completeCallback(params),
+		]);
+
+		const exchanges = fake.calls.filter((call) => call.method === "callback");
+
+		expect(exchanges).toHaveLength(1);
+		expect(auth.status()).toBe("signedIn");
+	});
+
 	it("stays quiet when the native sheet is cancelled", async () => {
 		stubResolve(DID);
 

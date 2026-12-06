@@ -261,6 +261,8 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	let offlineAgent: BoundAgent | undefined;
 	let stopReconnect: (() => void) | undefined;
 
+	const claimedStates = new Set<string>();
+
 	const clientInput = () => {
 		return { native, location: location() };
 	};
@@ -514,8 +516,11 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		if (!active) return false;
 
 		const kind = classifyCallback(params);
+		const state = params.get("state");
 
-		if (!kind) return false;
+		if (!kind || !state || claimedStates.has(state)) return false;
+
+		claimedStates.add(state);
 
 		if (kind === "failure") {
 			try {
@@ -759,9 +764,10 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		try {
 			stopDeepLinks = await listenForDeepLinks(handle);
 
+			const launchLinks = await currentDeepLinks();
 			const handled = session.get(HANDLED_LINK_KEY);
 
-			handle((await currentDeepLinks()).filter((url) => url !== handled));
+			handle(launchLinks.filter((url) => url !== handled));
 		} catch {}
 	};
 
