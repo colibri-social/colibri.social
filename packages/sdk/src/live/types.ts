@@ -13,19 +13,12 @@ export type DrainNotice = {
 	host: string;
 };
 
-export type ServiceAuthAgent = {
-	com: {
-		atproto: {
-			server: {
-				getServiceAuth(params: {
-					aud: string;
-					lxm?: string;
-					exp?: number;
-				}): Promise<{ data: { token: string } }>;
-			};
-		};
-	};
+export type ServiceAuthRequest = {
+	aud: string;
+	lxm: string;
 };
+
+export type ServiceAuth = (request: ServiceAuthRequest) => Promise<string>;
 
 export type LiveSocket = Pick<
 	WebSocket,
@@ -36,8 +29,8 @@ export type LiveEnvironment = {
 	onWake: (wake: () => void) => () => void;
 };
 
-export type LiveConnectionOptions = {
-	agent: ServiceAuthAgent;
+export type SocketConnectionOptions = {
+	serviceAuth: ServiceAuth;
 	appViewHost: string;
 	serviceRef: string;
 	emojiBlobUrl?: BlobLocator;
@@ -66,7 +59,7 @@ type LiveStateListener = <K extends keyof LiveState>(
 	listener: (value: LiveState[K]) => void,
 ) => () => void;
 
-export type LiveConnection = {
+export type SocketConnection = {
 	[K in keyof LiveState]: () => LiveState[K];
 } & {
 	on: LiveStateListener;

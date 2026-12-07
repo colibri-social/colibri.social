@@ -8,6 +8,7 @@ import {
 	type RecordedCall,
 	xrpcError,
 } from "@colibri-social/sdk/testing";
+import { Transport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linkMessage } from "../adapters/facets";
 import { optimizeMedia } from "../optimize";
@@ -93,8 +94,11 @@ const setup = async (
 	configure?.(fake);
 
 	const source = await createRemoteSource({
-		session: fake.session,
-		appViewDid: "did:web:api.colibri.social",
+		transport: new Transport({
+			session: fake.session,
+			appViewDid: "did:web:api.colibri.social",
+			nodes: false,
+		}),
 		live: live.live,
 	});
 
@@ -625,8 +629,11 @@ describe("createRemoteSource", () => {
 		);
 
 		const source = await createRemoteSource({
-			session: { ...fake.session, accountHost: () => "pds.example.com" },
-			appViewDid: "did:web:api.colibri.social",
+			transport: new Transport({
+				session: { ...fake.session, accountHost: () => "pds.example.com" },
+				appViewDid: "did:web:api.colibri.social",
+				nodes: false,
+			}),
 			live: createFakeLive().live,
 		});
 
@@ -642,11 +649,14 @@ describe("createRemoteSource", () => {
 		);
 
 		const source = await createRemoteSource({
-			session: {
-				...fake.session,
-				accountIssuer: () => "https://bsky.social",
-			},
-			appViewDid: "did:web:api.colibri.social",
+			transport: new Transport({
+				session: {
+					...fake.session,
+					accountIssuer: () => "https://bsky.social",
+				},
+				appViewDid: "did:web:api.colibri.social",
+				nodes: false,
+			}),
 			live: createFakeLive().live,
 		});
 

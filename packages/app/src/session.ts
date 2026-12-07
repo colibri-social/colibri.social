@@ -7,17 +7,10 @@ import {
 	serviceRefFor,
 	spaceAuthority,
 } from "@colibri-social/lib";
-import {
-	createLiveConnection,
-	createLiveMesh,
-	type LiveMesh,
-} from "@colibri-social/sdk/live";
-import {
-	createNodeDirectory,
-	STORAGE_KEY as NODES_STORAGE_KEY,
-	type NodeDirectory,
-	socketOrigin,
-} from "@colibri-social/sdk/nodes";
+import { appViewOrigin } from "@colibri-social/sdk";
+import { LiveConnection } from "@colibri-social/sdk/live";
+import { NodeDirectory, socketOrigin } from "@colibri-social/sdk/nodes";
+import { Transport } from "@colibri-social/sdk/transport";
 import {
 	type Accessor,
 	createEffect,
@@ -46,7 +39,6 @@ import {
 	createMessageCache,
 } from "./data/message-cache";
 import { createOutboxQueue } from "./data/outbox/queue";
-import { appViewOrigin, emojiBlobLocator } from "./data/remote/emoji";
 import { clearFederationCache } from "./data/remote/federation";
 import { setMediaOrigins } from "./data/remote/media-origin";
 import { createRemoteSource } from "./data/remote/source";
@@ -85,31 +77,11 @@ const nativeFetch: typeof fetch = async (input, init) => {
 	return tauriFetch(input, init);
 };
 
-const MOVE_MIN_GAIN = 0.7;
-
-const betterNode = (
-	nodes: NodeDirectory,
-	currentSocket: string,
-	candidate: string,
-): boolean => {
-	const origin = socketOrigin(currentSocket);
-
-	if (origin === new URL(candidate).origin) return false;
-
-	const current = nodes.nodeAt(origin);
-	const next = nodes.nodeAt(candidate);
-
-	if (!next || next.rttMs === null) return false;
-	if (!current || current.rttMs === null) return true;
-
-	return next.rttMs < current.rttMs * MOVE_MIN_GAIN;
-};
-
 const SIGN_OUT_DRAIN_MS = 2_500;
 
 type SignedInSession = {
 	store: DataStore;
-	live: ReactiveLive<LiveMesh>;
+	live: ReactiveLive<LiveConnection>;
 	node: Accessor<string>;
 	warm: boolean;
 };
@@ -154,112 +126,58 @@ export const createSignedInSession = (
 			let uninstallPush: (() => void) | undefined;
 			let stopHosting: (() => void) | undefined;
 
-			const nodes = createNodeDirectory({
-				mainUrl: appViewUrl(),
-				fetch: isNativeShell() ? nativeFetch : undefined,
-			});
+			const fetch = isNativeShell() ? nativeFetch : undefined;
+			const nodes = new NodeDirectory({ mainUrl: appViewUrl(), fetch });
 
-			const remoteDirectories = new Map<string, NodeDirectory>();
-
-			const remoteNodesFor = (origin: string) => {
-				const known = remoteDirectories.get(origin);
-
-				if (known) return known;
-
-				const directory = createNodeDirectory({
-					mainUrl: origin,
-					fetch: isNativeShell() ? nativeFetch : undefined,
-					storageKey: `${NODES_STORAGE_KEY}:${origin}`,
-				});
-
-				remoteDirectories.set(origin, directory);
-
-				return directory;
-			};
-
-			const connectRemote = (managingApp: string) => {
-				const origin = appViewOrigin(managingApp);
-
-				if (!origin) return undefined;
-
-				const remoteNodes = remoteNodesFor(origin);
-
-				const connection = createLiveConnection({
-					agent,
-					appViewHost: appViewHost("ws", origin),
-					pickHost: (avoid) => remoteNodes.endpointFor("live", avoid),
-					refreshHosts: () => remoteNodes.refresh(),
-					serviceRef: serviceRefFor(managingApp, APPVIEW_FRAGMENT),
-					emojiBlobUrl: emojiBlobLocator(origin),
-					onAuthFailure: (error) => {
-						log.warn("another server rejected the live socket", {
-							code: error.code,
-						});
-					},
-					isSessionDead: () => auth.health.dead(),
-					environment: browserLiveEnvironment(),
-				});
-
-				void remoteNodes.refreshIfStale().then(() => {
-					const best = remoteNodes.endpointFor("live");
-
-					if (best && betterNode(remoteNodes, connection.host(), best)) {
-						connection.moveTo(best);
-					}
-				});
-
-				return connection;
-			};
-
-			const home = createLiveConnection({
-				agent,
-				appViewHost: nodes.endpointFor("live") ?? appViewHost("ws"),
-				pickHost: (avoid) => nodes.endpointFor("live", avoid),
-				refreshHosts: () => nodes.refresh(),
-				serviceRef: appViewServiceRef(),
-				emojiBlobUrl: emojiBlobLocator(appViewOrigin(appViewDid())),
-				onAuthFailure: (error) => {
-					if (error.code === "ScopesMissing") {
-						auth.health.noteScopesRejected(EVENTS_LXM);
-
-						return;
-					}
-
-					if (error.code === "StorageStalled") {
-						log.warn("the live token couldn't be read from storage", {
-							code: error.code,
-						});
-
-						return;
-					}
-
-					if (!endsSession(error.code)) {
-						reportError(error, { stage: "socket" });
-					}
-
-					auth.onAuthFailure(error.code);
+			const transport = new Transport({
+				session: {
+					did,
+					accountHost: auth.accountHost,
+					accountIssuer: auth.accountIssuer,
+					fetchHandler: (path, init) => agent.fetchHandler(path, init),
 				},
-				isSessionDead: () => auth.health.dead(),
-				environment: browserLiveEnvironment(),
+				appView: appViewUrl(),
+				nodes,
+				fetch,
+				onScopesRejected: (method) => auth.health.noteScopesRejected(method),
 			});
 
 			const live = reactiveLive(
-				createLiveMesh({
-					home,
-					homeApp: appViewDid(),
-					connect: connectRemote,
+				new LiveConnection({
+					transport,
+					watch: "none",
+					onAuthFailure: (error) => {
+						if (error.code === "ScopesMissing") {
+							auth.health.noteScopesRejected(EVENTS_LXM);
+
+							return;
+						}
+
+						if (error.code === "StorageStalled") {
+							log.warn("the live token couldn't be read from storage", {
+								code: error.code,
+							});
+
+							return;
+						}
+
+						if (!endsSession(error.code)) {
+							reportError(error, { stage: "socket" });
+						}
+
+						auth.onAuthFailure(error.code);
+					},
+					isSessionDead: () => auth.health.dead(),
+					environment: browserLiveEnvironment(),
 				}),
 			);
 
 			const adoptNodes = () => {
 				setMediaOrigins(appViewUrl(), nodes.endpointFor("api"));
-
-				const best = nodes.endpointFor("live");
-
-				if (best && betterNode(nodes, live.host(), best)) live.moveTo(best);
+				live.rebalance();
 			};
 
-			void nodes.refresh().then(adoptNodes);
+			void transport.ready.then(adoptNodes);
 			setState({ kind: "loading" });
 
 			const namespace = cacheNamespace(appViewDid(), did);
@@ -270,14 +188,7 @@ export const createSignedInSession = (
 				.catch(() => undefined)
 				.then((snapshot) =>
 					createRemoteSource({
-						session: {
-							did,
-							accountHost: auth.accountHost,
-							accountIssuer: auth.accountIssuer,
-							fetchHandler: (path, init) =>
-								agent.fetchHandler(path, init ?? {}),
-						},
-						appViewDid: appViewDid(),
+						transport,
 						live,
 						cachedViewer:
 							snapshot?.viewer?.did === did ? snapshot.viewer : undefined,
@@ -377,10 +288,11 @@ export const createSignedInSession = (
 						serverFor: (channel) => {
 							const app = live.managingApp(spaceAuthority(channel));
 							const origin = appViewOrigin(app);
+							const remoteNodes = transport.nodesFor(app);
 
-							if (app === appViewDid() || !origin) return undefined;
-
-							const remoteNodes = remoteNodesFor(origin);
+							if (app === appViewDid() || !origin || !remoteNodes) {
+								return undefined;
+							}
 
 							void remoteNodes.refreshIfStale();
 

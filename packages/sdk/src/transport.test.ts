@@ -1,11 +1,7 @@
 import { ColibriError, colibri } from "@colibri-social/lib";
 import { describe, expect, it, vi } from "vitest";
 import { createFakeSession, json, xrpcError } from "./testing/fake-session.js";
-import {
-	createTransport,
-	encodeParams,
-	RETRY_AFTER_CAP_MS,
-} from "./transport.js";
+import { encodeParams, RETRY_AFTER_CAP_MS, Transport } from "./transport.js";
 import { progressCallbackFor, UPLOAD_ID_HEADER } from "./upload-progress.js";
 
 const APPVIEW = "did:web:api.colibri.social";
@@ -23,7 +19,8 @@ const rateLimited = (retryAfter: string) => {
 const setup = () => {
 	const fake = createFakeSession();
 
-	const transport = createTransport({
+	const transport = new Transport({
+		nodes: false,
 		session: fake.session,
 		appViewDid: APPVIEW,
 	});
@@ -41,7 +38,7 @@ describe("encodeParams", () => {
 	});
 });
 
-describe("createTransport", () => {
+describe("Transport", () => {
 	it("sends queries through the AppView proxy with encoded params", async () => {
 		const { fake, transport } = setup();
 
@@ -173,7 +170,8 @@ describe("createTransport", () => {
 		const fake = createFakeSession();
 		const onScopesRejected = vi.fn<(method: string) => void>();
 
-		const transport = createTransport({
+		const transport = new Transport({
+			nodes: false,
 			session: fake.session,
 			appViewDid: APPVIEW,
 			onScopesRejected,
@@ -198,7 +196,8 @@ describe("createTransport", () => {
 		const fake = createFakeSession();
 		const onScopesRejected = vi.fn<(method: string) => void>();
 
-		const transport = createTransport({
+		const transport = new Transport({
+			nodes: false,
 			session: fake.session,
 			appViewDid: APPVIEW,
 			onScopesRejected,
@@ -370,5 +369,94 @@ describe("space URI forms", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe("Transport defaults", () => {
+	it("targets the main Colibri AppView without options", () => {
+		const transport = new Transport({
+			session: createFakeSession().session,
+			nodes: false,
+		});
+
+		expect(transport.appView).toBe("https://api.colibri.social");
+		expect(transport.appViewDid).toBe("did:web:api.colibri.social");
+	});
+
+	it("derives the AppView DID from its URL and the URL from its DID", () => {
+		const session = createFakeSession().session;
+
+		expect(
+			new Transport({
+				session,
+				appView: "http://127.0.0.1:3000/",
+				nodes: false,
+			}).appViewDid,
+		).toBe("did:web:localhost%3A3000");
+
+		expect(
+			new Transport({
+				session,
+				appViewDid: "did:web:localhost%3A3000",
+				nodes: false,
+			}).appView,
+		).toBe("http://127.0.0.1:3000");
+	});
+
+	it("refuses a session without a DID", () => {
+		expect(
+			() =>
+				new Transport({
+					session: { fetchHandler: async () => json({}) },
+					nodes: false,
+				}),
+		).toThrow(ColibriError);
+	});
+
+	it("discovers the AppView's nodes as soon as it is created", async () => {
+		const request = vi.fn(async () => json({ nodes: [] }));
+
+		const transport = new Transport({
+			session: createFakeSession().session,
+			appView: "https://api.colibri.test",
+			fetch: request as unknown as typeof fetch,
+		});
+
+		await transport.ready;
+
+		expect(String(request.mock.calls[0]?.[0])).toBe(
+			"https://api.colibri.test/xrpc/social.colibri.beta.server.listNodes",
+		);
+
+		expect(transport.nodes?.main).toBe("https://api.colibri.test");
+	});
+
+	it("keeps one node directory per AppView", () => {
+		const transport = new Transport({
+			session: createFakeSession().session,
+			fetch: (async () => json({ nodes: [] })) as unknown as typeof fetch,
+		});
+
+		const remote = transport.nodesFor("did:web:other.example");
+
+		expect(transport.nodesFor(transport.appViewDid)).toBe(transport.nodes);
+		expect(remote?.main).toBe("https://other.example");
+		expect(transport.nodesFor("did:web:other.example")).toBe(remote);
+		expect(transport.nodesFor("did:plc:notaserver")).toBeNull();
+	});
+
+	it("asks the PDS for service auth without a proxy", async () => {
+		const { fake, transport } = setup();
+
+		fake.on("com.atproto.server.getServiceAuth", json({ token: "token-1" }));
+
+		await expect(
+			transport.serviceAuth({ aud: `${APPVIEW}#colibri_appview`, lxm: "x.y" }),
+		).resolves.toBe("token-1");
+
+		const [call] = fake.callsTo("com.atproto.server.getServiceAuth");
+
+		expect(call?.headers.get("atproto-proxy")).toBeNull();
+		expect(call?.params.get("lxm")).toBe("x.y");
 	});
 });

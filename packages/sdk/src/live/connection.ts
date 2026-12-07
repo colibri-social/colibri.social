@@ -19,9 +19,9 @@ import { createReconnector } from "./reconnect.js";
 import { createConnectionState } from "./state.js";
 import { createSubscriptionQueue } from "./subscriptions.js";
 import type {
-	LiveConnection,
-	LiveConnectionOptions,
 	LiveSocket,
+	SocketConnection,
+	SocketConnectionOptions,
 	WriteMode,
 } from "./types.js";
 import { NOTHING } from "./types.js";
@@ -52,9 +52,9 @@ const isRejection = (code: number): boolean => {
 	return code === 1008 || (code >= 4400 && code <= 4499);
 };
 
-export const createLiveConnection = (
-	options: LiveConnectionOptions,
-): LiveConnection => {
+export const createSocketConnection = (
+	options: SocketConnectionOptions,
+): SocketConnection => {
 	const createSocket =
 		options.createSocket ??
 		((url: string, protocols: string[]) => new WebSocket(url, protocols));
@@ -239,12 +239,10 @@ export const createLiveConnection = (
 
 	const fetchToken = async (): Promise<string | ColibriError> => {
 		try {
-			const { data } = await options.agent.com.atproto.server.getServiceAuth({
+			return await options.serviceAuth({
 				aud: options.serviceRef,
 				lxm: EVENTS_LXM,
 			});
-
-			return data.token;
 		} catch (err) {
 			return classifyThrown(err, {
 				method: "com.atproto.server.getServiceAuth",

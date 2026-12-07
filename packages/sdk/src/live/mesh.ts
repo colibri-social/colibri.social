@@ -8,25 +8,25 @@ import type { LiveEvent } from "../events.js";
 import { ACTIVITY_RESEND_MS } from "./connection.js";
 import { createEventHub } from "./hub.js";
 import type { SubscriptionSets, SubscriptionTarget } from "./ledger.js";
-import type { LiveConnection, LiveState } from "./types.js";
+import type { LiveState, SocketConnection } from "./types.js";
 
 const log = createLogger("live");
 
 const FRAME_PREFIX = "social.colibri.beta.sync.defs#";
 
 export type LiveMeshOptions = {
-	home: LiveConnection;
+	home: SocketConnection;
 	homeApp: string;
-	connect: (managingApp: string) => LiveConnection | undefined;
+	connect: (managingApp: string) => SocketConnection | undefined;
 };
 
-export type LiveMesh = LiveConnection & {
+export type LiveMesh = SocketConnection & {
 	assign: (routes: ReadonlyMap<string, string>) => void;
 	managingApp: (community: string | undefined) => string;
 };
 
 type Remote = {
-	connection: LiveConnection;
+	connection: SocketConnection;
 	pieces: number;
 	stop: () => void;
 };
@@ -63,12 +63,12 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 	const hub = createEventHub();
 	const remotes = new Map<string, Remote>();
 	const watches = new Set<Watch>();
-	const lastEpoch = new Map<LiveConnection, number>();
+	const lastEpoch = new Map<SocketConnection, number>();
 	const derivedListeners = new Set<(key: DerivedKey) => void>();
-	let connections: LiveConnection[] = [home];
+	let connections: SocketConnection[] = [home];
 	let routes: ReadonlyMap<string, string> = new Map();
 	let retired = 0;
-	let viewingOn: LiveConnection | undefined;
+	let viewingOn: SocketConnection | undefined;
 	let viewing: ClientFrame | undefined;
 	let active: { frame: ClientFrame; at: number } | undefined;
 	let closed = false;
@@ -81,7 +81,7 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 		for (const listener of [...derivedListeners]) listener(key);
 	};
 
-	const watchDerived = (connection: LiveConnection) => {
+	const watchDerived = (connection: SocketConnection) => {
 		const stops = DERIVED.map((key) =>
 			connection.on(key, () => notifyDerived(key)),
 		);
@@ -109,7 +109,7 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 		for (const key of DERIVED) notifyDerived(key);
 	};
 
-	const connectionFor = (community: string | undefined): LiveConnection => {
+	const connectionFor = (community: string | undefined): SocketConnection => {
 		const app = appFor(community);
 
 		if (app === homeApp) return home;

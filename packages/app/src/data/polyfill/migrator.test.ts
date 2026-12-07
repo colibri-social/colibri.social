@@ -5,7 +5,7 @@ import {
 	type RecordedCall,
 	xrpcError,
 } from "@colibri-social/sdk/testing";
-import { createTransport } from "@colibri-social/sdk/transport";
+import { Transport } from "@colibri-social/sdk/transport";
 import { describe, expect, it, vi } from "vitest";
 import { createPreferencesSpace } from "../preferences/remote";
 import type { HostMode } from "./host-mode";
@@ -209,7 +209,8 @@ const startMigrator = (
 		return true;
 	},
 ) => {
-	const transport = createTransport({
+	const transport = new Transport({
+		nodes: false,
 		session: world.fake.session,
 		appViewDid: "did:web:appview.test",
 	});
