@@ -304,7 +304,7 @@ struct StartRequest {
 
 #[cfg(target_os = "windows")]
 fn start_backend(
-    webview: &tauri::Webview,
+    webview: &tauri::Webview<crate::AppRuntime>,
     request: StartRequest,
     sender: FrameSender,
 ) -> Result<backend::Capture, NativeError> {
@@ -327,7 +327,7 @@ fn start_backend(
 
 #[cfg(not(target_os = "windows"))]
 fn start_backend(
-    _webview: &tauri::Webview,
+    _webview: &tauri::Webview<crate::AppRuntime>,
     request: StartRequest,
     sender: FrameSender,
 ) -> Result<backend::Capture, NativeError> {
@@ -344,7 +344,7 @@ fn start_backend(
 
 #[tauri::command]
 pub async fn screen_capture_start(
-    webview: tauri::Webview,
+    webview: tauri::Webview<crate::AppRuntime>,
     state: State<'_, CaptureState>,
     source_id: String,
     quality: CaptureQuality,
