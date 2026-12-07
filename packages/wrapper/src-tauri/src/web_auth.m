@@ -69,13 +69,19 @@ void colibri_start_web_auth(const char *cUrl, const char *cScheme, ColibriWebAut
 		}
 
 		colibriContextProvider = [ColibriWebAuthContextProvider new];
-		colibriCurrentSession = [[ASWebAuthenticationSession alloc]
+
+		__block ASWebAuthenticationSession *session = nil;
+
+		session = [[ASWebAuthenticationSession alloc]
 			initWithURL:url
 			callbackURLScheme:scheme
 			completionHandler:^(NSURL *callbackURL, NSError *error) {
 				dispatch_async(dispatch_get_main_queue(), ^{
-					colibriCurrentSession = nil;
-					colibriContextProvider = nil;
+					if (colibriCurrentSession == session) {
+						colibriCurrentSession = nil;
+						colibriContextProvider = nil;
+					}
+					session = nil;
 				});
 				if (callbackURL != nil) {
 					callback(callbackURL.absoluteString.UTF8String, NULL, ctx);
@@ -86,12 +92,22 @@ void colibri_start_web_auth(const char *cUrl, const char *cScheme, ColibriWebAut
 					callback(NULL, message != NULL ? message : "authentication failed", ctx);
 				}
 			}];
+		colibriCurrentSession = session;
 		colibriCurrentSession.presentationContextProvider = colibriContextProvider;
 
 		if (![colibriCurrentSession start]) {
 			colibriCurrentSession = nil;
 			colibriContextProvider = nil;
+			session = nil;
 			callback(NULL, "failed to start authentication session", ctx);
+		}
+	});
+}
+
+void colibri_cancel_web_auth(void) {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		if (colibriCurrentSession != nil) {
+			[colibriCurrentSession cancel];
 		}
 	});
 }

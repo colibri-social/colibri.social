@@ -556,9 +556,24 @@ describe("sign-in", () => {
 		await userEvent.type(page.getByRole("combobox"), "alice.example{Enter}");
 		await expect.poll(screenOf).toBe("browser");
 		expect(openBrowser).toHaveBeenCalledOnce();
-		await userEvent.click(page.getByRole("button", { name: "Try again" }));
+
+		await userEvent.click(
+			page.getByRole("button", { name: "Open in browser" }),
+		);
+
 		await expect.poll(() => openBrowser.mock.calls.length).toBe(2);
+
+		expect(openBrowser).toHaveBeenLastCalledWith(
+			"https://pds.example/authorize",
+		);
+
 		expect(screenOf()).toBe("browser");
+		await userEvent.click(page.getByRole("button", { name: "Copy link" }));
+
+		await expect
+			.element(page.getByRole("button", { name: "Link copied" }))
+			.toBeVisible();
+
 		await userEvent.click(page.getByRole("button", { name: "Back" }));
 		await expect.poll(screenOf).toBe("sign-in");
 	});

@@ -65,6 +65,12 @@ export const startWebAuth = async (url: string, scheme: string) => {
 	return invoke<string>("start_web_auth", { url, scheme });
 };
 
+export const cancelWebAuth = async () => {
+	const { invoke } = await import("@tauri-apps/api/core");
+
+	await invoke("cancel_web_auth");
+};
+
 export const currentDeepLinks = async (): Promise<string[]> => {
 	const { invoke } = await import("@tauri-apps/api/core");
 

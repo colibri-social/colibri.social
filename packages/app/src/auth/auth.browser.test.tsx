@@ -289,6 +289,77 @@ describe("createAuth", () => {
 		expect(auth.error()).toBeUndefined();
 	});
 
+	it("offers the browser while the native sheet is still open", async () => {
+		stubResolve(DID);
+
+		const openBrowser = vi.fn();
+		const cancelWebAuth = vi.fn(async () => {});
+		let cancelSheet = () => {};
+
+		const webAuth = vi.fn(
+			() =>
+				new Promise<string>((_, reject) => {
+					cancelSheet = () => reject({ code: "Cancelled", message: "" });
+				}),
+		);
+
+		const { auth } = setup(
+			{},
+			{ native: true, webAuth, cancelWebAuth, openBrowser },
+		);
+
+		await auth.init();
+		void auth.signIn("alice.example");
+		await vi.waitFor(() => expect(auth.phase()).toBe("browser"));
+		expect(auth.signInUrl()).toBe("https://pds.example/authorize");
+		expect(openBrowser).not.toHaveBeenCalled();
+
+		auth.openSignInInBrowser();
+		expect(cancelWebAuth).toHaveBeenCalledOnce();
+		expect(openBrowser).toHaveBeenCalledWith("https://pds.example/authorize");
+
+		cancelSheet();
+		await Promise.resolve();
+		expect(auth.phase()).toBe("browser");
+		expect(auth.error()).toBeUndefined();
+	});
+
+	it("falls back to the browser when the native sheet fails", async () => {
+		stubResolve(DID);
+
+		const openBrowser = vi.fn();
+
+		const webAuth = vi.fn(async () => {
+			throw { code: "Failed", message: "No active connection" };
+		});
+
+		const { auth } = setup(
+			{},
+			{ native: true, webAuth, openBrowser, cancelWebAuth: async () => {} },
+		);
+
+		await auth.init();
+		await auth.signIn("alice.example");
+		expect(openBrowser).toHaveBeenCalledWith("https://pds.example/authorize");
+		expect(auth.phase()).toBe("browser");
+		expect(auth.error()).toBeUndefined();
+	});
+
+	it("closes the native sheet when sign-in is cancelled", async () => {
+		stubResolve(DID);
+
+		const cancelWebAuth = vi.fn(async () => {});
+		const webAuth = vi.fn(() => new Promise<string>(() => {}));
+		const { auth } = setup({}, { native: true, webAuth, cancelWebAuth });
+
+		await auth.init();
+		void auth.signIn("alice.example");
+		await vi.waitFor(() => expect(auth.phase()).toBe("browser"));
+		auth.cancelSignIn();
+		expect(cancelWebAuth).toHaveBeenCalledOnce();
+		expect(auth.phase()).toBeUndefined();
+	});
+
 	it("expires after a rejected token and recovers on sign-in", async () => {
 		const { auth } = setup(
 			{ stored: fakeSession(DID), callbackSession: fakeSession(DID) },

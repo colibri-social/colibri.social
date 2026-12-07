@@ -84,6 +84,7 @@ import { makeClientId, makeClientMetadata } from "./client-id";
 import { withDeadline } from "./deadline";
 import { normalizeHandle, resolveHandleToDid } from "./identity";
 import {
+	cancelWebAuth as cancelNativeWebAuth,
 	classifyNativeError,
 	currentDeepLinks,
 	isNativeErrorEnvelope,
@@ -116,6 +117,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		});
 
 	const webAuth = options.webAuth ?? startWebAuth;
+	const cancelWebAuth = options.cancelWebAuth ?? cancelNativeWebAuth;
 	const startupTimeoutMs = options.startupTimeoutMs ?? STARTUP_TIMEOUT_MS;
 
 	const beforeSignOutTimeoutMs =
@@ -206,6 +208,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	const [accountHost, setAccountHost] = createSignal<string>();
 	const [accountIssuer, setAccountIssuer] = createSignal<string>();
 	const [phase, setPhase] = createSignal<SignInPhase>();
+	const [signInUrl, setSignInUrl] = createSignal<string>();
 	const [error, setError] = createSignal<ColibriError>();
 	const [startupError, setStartupError] = createSignal<ColibriError>();
 
@@ -256,6 +259,14 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	let initializing: Promise<void> | undefined;
 	let startup = 0;
 	let stopDeepLinks: (() => void) | undefined;
+	let webAuthAttempt = 0;
+
+	const endWebAuth = () => {
+		webAuthAttempt += 1;
+
+		if (native) void cancelWebAuth().catch(() => {});
+	};
+
 	let stopGrantRefresh: (() => void) | undefined;
 	let stopWakeWatch: (() => void) | undefined;
 	let offlineAgent: BoundAgent | undefined;
@@ -752,6 +763,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				const params = nativeCallbackParams(url);
 
 				if (params) {
+					endWebAuth();
 					void completeCallback(params);
 
 					return;
@@ -894,11 +906,20 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 		const redirectUri = active.clientMetadata.redirect_uris[0] ?? "";
 		const scheme = redirectUri.split(":")[0] ?? "";
-		let callbackUrl: string | undefined;
+		const attempt = ++webAuthAttempt;
+
+		batch(() => {
+			setSignInUrl(url.toString());
+			setPhase("browser");
+		});
+
+		let callbackUrl: string;
 
 		try {
 			callbackUrl = await webAuth(url.toString(), scheme);
 		} catch (err) {
+			if (attempt !== webAuthAttempt) return;
+
 			if (isNativeErrorEnvelope(err) && err.code === "Cancelled") {
 				setPhase(undefined);
 
@@ -906,21 +927,22 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			}
 
 			if (!isNativeErrorEnvelope(err) || err.code !== "Unsupported") {
-				throw classifyNativeError(err, "start_web_auth");
+				const { code } = classifyNativeError(err, "start_web_auth");
+
+				log.warn("the sign-in window failed, opening the browser", { code });
 			}
-		}
 
-		if (callbackUrl !== undefined) {
-			const params = nativeCallbackParams(callbackUrl);
-
-			if (params) await completeCallback(params);
-			else setPhase(undefined);
+			openBrowser(url.toString());
 
 			return;
 		}
 
-		openBrowser(url.toString());
-		setPhase("browser");
+		if (attempt !== webAuthAttempt) return;
+
+		const params = nativeCallbackParams(callbackUrl);
+
+		if (params) await completeCallback(params);
+		else setPhase(undefined);
 	};
 
 	const authorize = async (
@@ -1102,6 +1124,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		accountHost,
 		accountIssuer,
 		phase,
+		signInUrl,
 		error,
 		startupError,
 		missingScopes,
@@ -1121,10 +1144,22 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		hasStoredAccount: () => !!local.get(SUB_KEY),
 		lastHandle: () => local.get(LAST_HANDLE_KEY) ?? undefined,
 		completeCallback,
-		cancelSignIn: () => setPhase(undefined),
+		cancelSignIn: () => {
+			endWebAuth();
+			setPhase(undefined);
+		},
+		openSignInInBrowser: () => {
+			const url = untrack(signInUrl);
+
+			if (!url) return;
+
+			endWebAuth();
+			openBrowser(url);
+		},
 		retrySignIn: async () => {
 			const last = lastSignIn;
 
+			endWebAuth();
 			setPhase(undefined);
 
 			if (last) await signIn(last.handle, { create: last.create });

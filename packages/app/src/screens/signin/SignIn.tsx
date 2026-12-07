@@ -1,6 +1,7 @@
 import type { ColibriError, ErrorCopy } from "@colibri-social/lib";
 import {
 	CreateAccountScreen,
+	copyText,
 	EntranceText,
 	type HandleSuggestion,
 	OnboardingActions,
@@ -141,6 +142,7 @@ export const SignInFlow = (props: SignInFlowProps) => {
 
 	const [checkingSignup, setCheckingSignup] = createSignal(false);
 	const [signupBlocked, setSignupBlocked] = createSignal(false);
+	const [linkCopied, setLinkCopied] = createSignal(false);
 
 	const startSignup = async () => {
 		const pds = signupPds();
@@ -204,6 +206,12 @@ export const SignInFlow = (props: SignInFlowProps) => {
 		return undefined;
 	};
 
+	const copySignInLink = async () => {
+		const url = props.auth.signInUrl();
+
+		if (url) setLinkCopied(await copyText(url));
+	};
+
 	const browserWait = (): JSX.Element => {
 		return (
 			<div
@@ -219,15 +227,25 @@ export const SignInFlow = (props: SignInFlowProps) => {
 				<EntranceText
 					group={1}
 					class={descriptionClass}
-					lines="We opened your browser. Sign in there, and Colibri picks up right where you left off."
+					lines="Sign in there, and Colibri picks up right where you left off. If no browser window opened, open the sign-in page yourself or copy its link."
 				/>
 				<OnboardingActions
 					group={2}
 					inline="grid"
-					back={{ label: "Back", onClick: () => props.auth.cancelSignIn() }}
+					back={{
+						label: "Back",
+						onClick: () => {
+							setLinkCopied(false);
+							props.auth.cancelSignIn();
+						},
+					}}
+					secondary={{
+						label: linkCopied() ? "Link copied" : "Copy link",
+						onClick: () => void copySignInLink(),
+					}}
 					primary={{
-						label: "Try again",
-						onClick: () => void props.auth.retrySignIn(),
+						label: "Open in browser",
+						onClick: () => props.auth.openSignInInBrowser(),
 					}}
 				/>
 			</div>

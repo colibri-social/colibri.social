@@ -157,6 +157,7 @@ mod web_auth {
             callback: WebAuthCallback,
             ctx: *mut c_void,
         );
+        fn colibri_cancel_web_auth();
     }
 
     extern "C" fn on_web_auth_done(url: *const c_char, error: *const c_char, ctx: *mut c_void) {
@@ -193,6 +194,11 @@ mod web_auth {
 
         outcome.map_err(|message| NativeError::from_platform_message(&message))
     }
+
+    #[tauri::command]
+    pub fn cancel_web_auth() {
+        unsafe { colibri_cancel_web_auth() };
+    }
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "ios")))]
@@ -203,6 +209,9 @@ mod web_auth {
     pub async fn start_web_auth(_url: String, _scheme: String) -> Result<String, NativeError> {
         Err(NativeError::unsupported())
     }
+
+    #[tauri::command]
+    pub fn cancel_web_auth() {}
 }
 
 #[cfg(all(desktop, feature = "updater"))]
@@ -317,6 +326,7 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .invoke_handler(tauri::generate_handler![
             web_auth::start_web_auth,
+            web_auth::cancel_web_auth,
             save_file::save_url,
             open_external::open_external_url,
             time_format::system_time_format,

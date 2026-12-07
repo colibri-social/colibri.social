@@ -67,6 +67,7 @@ export type AuthOptions = {
 	navigate?: (path: string) => void;
 	openBrowser?: (url: string) => void;
 	webAuth?: (url: string, scheme: string) => Promise<string>;
+	cancelWebAuth?: () => Promise<void>;
 	onSignedOut?: () => void | Promise<void>;
 	startupTimeoutMs?: number;
 	beforeSignOutTimeoutMs?: number;
@@ -82,6 +83,7 @@ export type Auth = {
 	accountHost: Accessor<string | undefined>;
 	accountIssuer: Accessor<string | undefined>;
 	phase: Accessor<SignInPhase | undefined>;
+	signInUrl: Accessor<string | undefined>;
 	error: Accessor<ColibriError | undefined>;
 	startupError: Accessor<ColibriError | undefined>;
 	missingScopes: Accessor<string[]>;
@@ -98,6 +100,7 @@ export type Auth = {
 	lastHandle: () => string | undefined;
 	completeCallback: (params: URLSearchParams) => Promise<boolean>;
 	cancelSignIn: () => void;
+	openSignInInBrowser: () => void;
 	retrySignIn: () => Promise<void>;
 	redirectToSignIn: () => void;
 	clearError: () => void;
