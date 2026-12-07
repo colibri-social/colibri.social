@@ -5,7 +5,7 @@ import {
 	json,
 	xrpcError,
 } from "@colibri-social/sdk/testing";
-import { createTransport } from "@colibri-social/sdk/transport";
+import { Transport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPreferencesSpace } from "../preferences/remote";
 import {
@@ -51,7 +51,8 @@ const memoryStorage = () => {
 const setup = (storage = memoryStorage()) => {
 	const fake = createFakeSession(VIEWER);
 
-	const transport = createTransport({
+	const transport = new Transport({
+		nodes: false,
 		session: fake.session,
 		appViewDid: OURS,
 	});

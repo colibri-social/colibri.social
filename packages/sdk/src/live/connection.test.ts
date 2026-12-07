@@ -5,77 +5,17 @@ import {
 } from "@colibri-social/lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveEvent } from "../events.js";
-import { ACTIVITY_RESEND_MS, createLiveConnection } from "./connection.js";
+import { FakeSocket } from "../testing/fake-socket.js";
+import { ACTIVITY_RESEND_MS, createSocketConnection } from "./connection.js";
 import { HANDOVER_TIMEOUT_MS } from "./handover.js";
 import { SUSPECT_MS, socketUrl } from "./hosts.js";
 import { HEARTBEAT_MS, PROBE_TIMEOUT_MS } from "./liveness.js";
 import { UNREACHABLE_AFTER } from "./reconnect.js";
 import type {
-	LiveConnectionOptions,
 	LiveSocket,
-	ServiceAuthAgent,
+	ServiceAuth,
+	SocketConnectionOptions,
 } from "./types.js";
-
-type Listener = (event: {
-	data?: unknown;
-	code?: number;
-	reason?: string;
-}) => void;
-
-class FakeSocket {
-	readyState = 0;
-	sent: unknown[] = [];
-	listeners = new Map<string, Listener[]>();
-
-	constructor(
-		readonly url: string,
-		readonly protocols: string[],
-	) {}
-
-	addEventListener(type: string, listener: Listener) {
-		this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-	}
-
-	send(data: string) {
-		this.sent.push(JSON.parse(data));
-	}
-
-	close() {
-		if (this.readyState === 3) return;
-
-		this.readyState = 3;
-		this.emit("close", { code: 1000, reason: "" });
-	}
-
-	emit(
-		type: string,
-		event: { data?: unknown; code?: number; reason?: string } = {},
-	) {
-		for (const listener of this.listeners.get(type) ?? []) listener(event);
-	}
-
-	open() {
-		this.readyState = 1;
-		this.emit("open");
-	}
-
-	drop(code = 1006, reason = "") {
-		this.readyState = 3;
-		this.emit("close", { code, reason });
-	}
-
-	receive(frame: unknown) {
-		this.emit("message", { data: JSON.stringify(frame) });
-	}
-
-	frames(name: string) {
-		return this.sent.filter(
-			(frame) =>
-				(frame as { $type: string }).$type ===
-				`social.colibri.beta.sync.defs#${name}`,
-		);
-	}
-}
 
 const HOST = "https://api.colibri.social";
 const SERVICE = "did:web:api.colibri.social#colibri_appview";
@@ -84,8 +24,7 @@ const GENERAL = `at:space/${COMMUNITY}/social.colibri.beta.channel.text/general`
 
 let sockets: FakeSocket[];
 
-type GetServiceAuth =
-	ServiceAuthAgent["com"]["atproto"]["server"]["getServiceAuth"];
+type GetServiceAuth = ServiceAuth;
 
 let getServiceAuth: ReturnType<typeof vi.fn<GetServiceAuth>>;
 
@@ -101,9 +40,9 @@ const flush = () => {
 	return vi.advanceTimersByTimeAsync(0);
 };
 
-const start = (overrides: Partial<LiveConnectionOptions> = {}) => {
-	return createLiveConnection({
-		agent: { com: { atproto: { server: { getServiceAuth } } } },
+const start = (overrides: Partial<SocketConnectionOptions> = {}) => {
+	return createSocketConnection({
+		serviceAuth: getServiceAuth,
 		appViewHost: HOST,
 		serviceRef: SERVICE,
 		environment: null,
@@ -123,9 +62,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	sockets = [];
 
-	getServiceAuth = vi.fn<GetServiceAuth>(async () => ({
-		data: { token: "token-1" },
-	}));
+	getServiceAuth = vi.fn<GetServiceAuth>(async () => "token-1");
 });
 
 afterEach(() => {
@@ -146,7 +83,7 @@ describe("socketUrl", () => {
 	});
 });
 
-describe("createLiveConnection", () => {
+describe("createSocketConnection", () => {
 	it("opens with a service-auth token in the subprotocol list", async () => {
 		const live = start();
 

@@ -5,20 +5,24 @@ import {
 	classifyResponse,
 	classifyThrown,
 	createLogger,
+	DEFAULT_APPVIEW_URL,
+	didWebForHost,
 	isOffline,
 	type Method,
 	notifServiceRef,
 	type Output,
 } from "@colibri-social/lib";
+import { appViewOrigin } from "./appview.js";
+import { NodeDirectory, STORAGE_KEY } from "./nodes.js";
 import { registerUpload, UPLOAD_ID_HEADER } from "./upload-progress.js";
 
 const log = createLogger("remote");
 
 export type RemoteSession = {
-	did: string;
+	did?: string;
 	accountHost?: () => string | undefined;
 	accountIssuer?: () => string | undefined;
-	fetchHandler: (path: string, init?: RequestInit) => Promise<Response>;
+	fetchHandler: (path: string, init: RequestInit) => Promise<Response>;
 };
 
 export type Params = Record<
@@ -27,6 +31,20 @@ export type Params = Record<
 >;
 
 type RawBody = { data: Blob; encoding: string };
+
+export type TransportOptions = {
+	session: RemoteSession;
+	appView?: string;
+	appViewDid?: string;
+	nodes?: NodeDirectory | false;
+	fetch?: typeof fetch;
+	onScopesRejected?: (method: string) => void;
+};
+
+type ServiceAuthRequest = {
+	aud: string;
+	lxm: string;
+};
 
 export type CallInit = {
 	params?: Params;
@@ -88,15 +106,150 @@ const readBody = async (response: Response): Promise<unknown> => {
 	}
 };
 
-export const createTransport = (input: {
-	session: RemoteSession;
-	appViewDid: string;
-	onScopesRejected?: (method: string) => void;
-}) => {
-	const appViewProxy = appViewServiceRef(input.appViewDid);
-	const notifProxy = notifServiceRef(input.appViewDid);
+const SERVICE_AUTH = "com.atproto.server.getServiceAuth";
 
-	const send = async (
+const sessionDid = (session: RemoteSession): string => {
+	if (session.did) return session.did;
+
+	throw new ColibriError({
+		code: "AuthRequired",
+		message: "the transport needs a signed-in session",
+	});
+};
+
+const resolveAppView = (options: TransportOptions) => {
+	const url =
+		options.appView ??
+		(options.appViewDid ? appViewOrigin(options.appViewDid) : undefined) ??
+		DEFAULT_APPVIEW_URL;
+
+	const origin = new URL(url).origin;
+
+	return {
+		origin,
+		did: options.appViewDid ?? didWebForHost(new URL(origin).host),
+	};
+};
+
+export class Transport {
+	private appViewProxy: string;
+	private notifProxy: string;
+	private request: typeof fetch | undefined;
+	private remoteNodes = new Map<string, NodeDirectory>();
+	private onScopesRejected: ((method: string) => void) | undefined;
+
+	readonly session: RemoteSession;
+	readonly did: string;
+	readonly appView: string;
+	readonly appViewDid: string;
+	readonly nodes: NodeDirectory | null;
+	readonly ready: Promise<void>;
+
+	constructor(options: TransportOptions) {
+		const appView = resolveAppView(options);
+
+		this.session = options.session;
+		this.did = sessionDid(options.session);
+		this.appView = appView.origin;
+		this.appViewDid = appView.did;
+		this.appViewProxy = appViewServiceRef(appView.did);
+		this.notifProxy = notifServiceRef(appView.did);
+		this.request = options.fetch;
+		this.onScopesRejected = options.onScopesRejected;
+
+		this.nodes =
+			options.nodes === false
+				? null
+				: (options.nodes ??
+					new NodeDirectory({ mainUrl: appView.origin, fetch: options.fetch }));
+
+		this.ready = this.nodes ? this.nodes.refresh() : Promise.resolve();
+	}
+
+	query = <M extends Method>(method: M, init: CallInit = {}) => {
+		return this.send(method.nsid, "query", init, this.appViewProxy) as Promise<
+			Output<M>
+		>;
+	};
+
+	procedure = <M extends Method>(method: M, init: CallInit = {}) => {
+		return this.send(
+			method.nsid,
+			"procedure",
+			init,
+			this.appViewProxy,
+		) as Promise<Output<M>>;
+	};
+
+	notifProcedure = <M extends Method>(method: M, init: CallInit = {}) => {
+		return this.send(
+			method.nsid,
+			"procedure",
+			init,
+			this.notifProxy,
+		) as Promise<Output<M>>;
+	};
+
+	pdsQuery = <T>(nsid: string, init: CallInit = {}) => {
+		return this.send(nsid, "query", init, undefined) as Promise<T>;
+	};
+
+	pdsProcedure = <T>(nsid: string, init: CallInit = {}) => {
+		return this.send(nsid, "procedure", init, undefined) as Promise<T>;
+	};
+
+	appViewQuery = <T>(nsid: string, init: CallInit = {}) => {
+		return this.send(nsid, "query", init, this.appViewProxy) as Promise<T>;
+	};
+
+	appViewProcedure = <T>(nsid: string, init: CallInit = {}) => {
+		return this.send(nsid, "procedure", init, this.appViewProxy) as Promise<T>;
+	};
+
+	pdsBlob = (cid: string) => {
+		return this.fetchBlob(
+			"com.atproto.sync.getBlob",
+			{ did: this.did, cid },
+			undefined,
+		);
+	};
+
+	appViewBlob = (nsid: string, params: Params) => {
+		return this.fetchBlob(nsid, params, this.appViewProxy);
+	};
+
+	serviceAuth = async (request: ServiceAuthRequest): Promise<string> => {
+		const { token } = await this.pdsQuery<{ token: string }>(SERVICE_AUTH, {
+			params: request,
+		});
+
+		return token;
+	};
+
+	nodesFor = (app: string): NodeDirectory | null => {
+		if (app === this.appViewDid) return this.nodes;
+		if (!this.nodes) return null;
+
+		const origin = appViewOrigin(app);
+
+		if (!origin) return null;
+
+		const known = this.remoteNodes.get(origin);
+
+		if (known) return known;
+
+		const directory = new NodeDirectory({
+			mainUrl: origin,
+			fetch: this.request,
+			storageKey: `${STORAGE_KEY}:${origin}`,
+		});
+
+		this.remoteNodes.set(origin, directory);
+
+		return directory;
+	};
+
+	private send = async (
 		nsid: string,
 		kind: "query" | "procedure",
 		init: CallInit,
@@ -130,7 +283,7 @@ export const createTransport = (input: {
 		try {
 			for (let attempt = 1; attempt <= attempts; attempt++) {
 				try {
-					const response = await input.session.fetchHandler(path, {
+					const response = await this.session.fetchHandler(path, {
 						method: kind === "query" ? "GET" : "POST",
 						headers,
 						body,
@@ -163,12 +316,12 @@ export const createTransport = (input: {
 
 		log.warn("request failed", { method: nsid, code: error.code });
 
-		if (error.code === "ScopesMissing") input.onScopesRejected?.(nsid);
+		if (error.code === "ScopesMissing") this.onScopesRejected?.(nsid);
 
 		throw error;
 	};
 
-	const fetchBlob = async (
+	private fetchBlob = async (
 		nsid: string,
 		params: Params,
 		proxy: string | undefined,
@@ -181,7 +334,7 @@ export const createTransport = (input: {
 		let response: Response;
 
 		try {
-			response = await input.session.fetchHandler(path, {
+			response = await this.session.fetchHandler(path, {
 				method: "GET",
 				headers,
 			});
@@ -200,33 +353,4 @@ export const createTransport = (input: {
 
 		return response.blob();
 	};
-
-	return {
-		did: input.session.did,
-		appViewDid: input.appViewDid,
-		query: <M extends Method>(method: M, init: CallInit = {}) =>
-			send(method.nsid, "query", init, appViewProxy) as Promise<Output<M>>,
-		procedure: <M extends Method>(method: M, init: CallInit = {}) =>
-			send(method.nsid, "procedure", init, appViewProxy) as Promise<Output<M>>,
-		notifProcedure: <M extends Method>(method: M, init: CallInit = {}) =>
-			send(method.nsid, "procedure", init, notifProxy) as Promise<Output<M>>,
-		pdsQuery: <T>(nsid: string, init: CallInit = {}) =>
-			send(nsid, "query", init, undefined) as Promise<T>,
-		pdsProcedure: <T>(nsid: string, init: CallInit = {}) =>
-			send(nsid, "procedure", init, undefined) as Promise<T>,
-		appViewQuery: <T>(nsid: string, init: CallInit = {}) =>
-			send(nsid, "query", init, appViewProxy) as Promise<T>,
-		appViewProcedure: <T>(nsid: string, init: CallInit = {}) =>
-			send(nsid, "procedure", init, appViewProxy) as Promise<T>,
-		pdsBlob: (cid: string) =>
-			fetchBlob(
-				"com.atproto.sync.getBlob",
-				{ did: input.session.did, cid },
-				undefined,
-			),
-		appViewBlob: (nsid: string, params: Params) =>
-			fetchBlob(nsid, params, appViewProxy),
-	};
-};
-
-export type Transport = ReturnType<typeof createTransport>;
+}

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	createNodeDirectory,
 	LIST_NODES_PATH,
+	NodeDirectory,
 	PARTIAL_REFRESH_AFTER_MS,
 	REFRESH_AFTER_MS,
 	STORAGE_KEY,
@@ -91,7 +91,7 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
-describe("createNodeDirectory", () => {
+describe("NodeDirectory", () => {
 	it("measures every node and picks the fastest one for each role", async () => {
 		const network = fakeNetwork({
 			"hel-1.nodes.colibri.test": 40,
@@ -99,7 +99,7 @@ describe("createNodeDirectory", () => {
 			"voice-1.nodes.colibri.test": 30,
 		});
 
-		const directory = createNodeDirectory({
+		const directory = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
 			now: network.now,
@@ -144,7 +144,7 @@ describe("createNodeDirectory", () => {
 		});
 
 		await settle(
-			createNodeDirectory({
+			new NodeDirectory({
 				mainUrl: MAIN,
 				fetch: network.request,
 				now: network.now,
@@ -174,7 +174,7 @@ describe("createNodeDirectory", () => {
 		});
 
 		await settle(
-			createNodeDirectory({
+			new NodeDirectory({
 				mainUrl: MAIN,
 				fetch: network.request,
 				now: network.now,
@@ -182,7 +182,7 @@ describe("createNodeDirectory", () => {
 			}).refresh(),
 		);
 
-		const next = createNodeDirectory({
+		const next = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
 			now: network.now,
@@ -192,7 +192,7 @@ describe("createNodeDirectory", () => {
 		expect(next.endpointFor("live")).toBe("https://hel-1.nodes.colibri.test");
 		expect(storage.values.has(STORAGE_KEY)).toBe(true);
 
-		const other = createNodeDirectory({
+		const other = new NodeDirectory({
 			mainUrl: "https://other-appview.test",
 			fetch: network.request,
 			now: network.now,
@@ -208,7 +208,7 @@ describe("createNodeDirectory", () => {
 		const key = `${STORAGE_KEY}:https://market.test`;
 
 		await settle(
-			createNodeDirectory({
+			new NodeDirectory({
 				mainUrl: MAIN,
 				fetch: network.request,
 				now: network.now,
@@ -222,7 +222,7 @@ describe("createNodeDirectory", () => {
 
 		const calls = network.calls.mock.calls.length;
 
-		const next = createNodeDirectory({
+		const next = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
 			now: network.now,
@@ -237,7 +237,7 @@ describe("createNodeDirectory", () => {
 	});
 
 	it("falls back to nothing on an AppView without nodes", async () => {
-		const directory = createNodeDirectory({
+		const directory = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: (async () =>
 				new Response("", { status: 501 })) as unknown as typeof fetch,
@@ -254,7 +254,7 @@ describe("createNodeDirectory", () => {
 		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
 		let clock = 0;
 
-		const directory = createNodeDirectory({
+		const directory = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
 			now: () => clock,
@@ -284,7 +284,7 @@ describe("createNodeDirectory", () => {
 			"voice-1.nodes.colibri.test": 400,
 		});
 
-		const directory = createNodeDirectory({
+		const directory = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
 			now: network.now,
@@ -308,7 +308,7 @@ describe("createNodeDirectory", () => {
 	it("keeps an unreachable node as a last resort and measures again soon", async () => {
 		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
 
-		const directory = createNodeDirectory({
+		const directory = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: network.request,
 			now: network.now,
@@ -344,7 +344,7 @@ describe("createNodeDirectory", () => {
 		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 5 });
 		let failing = false;
 
-		const directory = createNodeDirectory({
+		const directory = new NodeDirectory({
 			mainUrl: MAIN,
 			fetch: ((input: string | URL) =>
 				failing
@@ -361,6 +361,51 @@ describe("createNodeDirectory", () => {
 		expect(directory.endpointFor("live")).toBe(
 			"https://hel-1.nodes.colibri.test",
 		);
+	});
+});
+
+describe("worthMoving", () => {
+	it("moves only to a measured node that is clearly faster", async () => {
+		const network = fakeNetwork({
+			"hel-1.nodes.colibri.test": 40,
+			"us-1.nodes.colibri.test": 12,
+			"voice-1.nodes.colibri.test": 30,
+		});
+
+		const directory = new NodeDirectory({
+			mainUrl: MAIN,
+			fetch: network.request,
+			now: network.now,
+			storage: null,
+		});
+
+		await settle(directory.refresh());
+
+		const hel = "wss://hel-1.nodes.colibri.test/xrpc/subscribe";
+		const us = "wss://us-1.nodes.colibri.test/xrpc/subscribe";
+
+		expect(directory.worthMoving(hel, "https://us-1.nodes.colibri.test")).toBe(
+			true,
+		);
+
+		expect(directory.worthMoving(us, "https://hel-1.nodes.colibri.test")).toBe(
+			false,
+		);
+
+		expect(directory.worthMoving(us, "https://us-1.nodes.colibri.test")).toBe(
+			false,
+		);
+
+		expect(directory.worthMoving(us, "https://down-1.nodes.colibri.test")).toBe(
+			false,
+		);
+
+		expect(
+			directory.worthMoving(
+				"wss://unknown.colibri.test/xrpc/subscribe",
+				"https://hel-1.nodes.colibri.test",
+			),
+		).toBe(true);
 	});
 });
 

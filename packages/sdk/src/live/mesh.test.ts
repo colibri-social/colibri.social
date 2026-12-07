@@ -10,7 +10,7 @@ import { createStateStore } from "../state.js";
 import { ACTIVITY_RESEND_MS } from "./connection.js";
 import type { SubscriptionTarget } from "./ledger.js";
 import { createLiveMesh } from "./mesh.js";
-import type { LiveConnection } from "./types.js";
+import type { SocketConnection } from "./types.js";
 
 const HOME = "did:web:home.example";
 const MARKET = "did:web:market.example";
@@ -20,7 +20,7 @@ const MARKET_SPACE = "did:plc:marketspace";
 const MARKET_CHANNEL = `at:space/${MARKET_SPACE}/social.colibri.beta.channel.text/general`;
 const LOCAL_CHANNEL = `at:space/${LOCAL_SPACE}/social.colibri.beta.channel.text/general`;
 
-type Fake = LiveConnection & {
+type Fake = SocketConnection & {
 	sent: ClientFrame[];
 	watched: SubscriptionTarget[];
 	released: SubscriptionTarget[];

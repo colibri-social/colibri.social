@@ -1,8 +1,8 @@
-import type { ServiceAuthAgent } from "@colibri-social/sdk/live";
 import { createSimulatedConnection } from "../mock/voice-connection";
 import { setVoiceConnectionMonitor, voice } from "../voice";
 import { voiceSettings } from "../voice-settings";
 import { createVoiceEngine, type VoiceEngineOptions } from "./engine";
+import type { ServiceAuthAgent } from "./types";
 import { participantVolumes } from "./volumes";
 
 export type VoiceEngineInstall = {

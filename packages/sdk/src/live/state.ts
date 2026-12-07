@@ -3,10 +3,10 @@ import { socketUrl } from "./hosts.js";
 import type { SubscriptionSets } from "./ledger.js";
 import {
 	type DrainNotice,
-	type LiveConnection,
 	type LiveState,
 	type LiveStatus,
 	NOTHING,
+	type SocketConnection,
 	type WriteMode,
 } from "./types.js";
 
@@ -21,7 +21,7 @@ type ConnectionState = {
 	drain: DrainNotice | undefined;
 };
 
-type StateView = Pick<LiveConnection, keyof LiveState | "on">;
+type StateView = Pick<SocketConnection, keyof LiveState | "on">;
 
 export const createConnectionState = (
 	appViewHost: string,

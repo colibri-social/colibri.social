@@ -76,24 +76,6 @@ export const emojiFailure = (error: unknown, method: string) => {
 	return failure;
 };
 
-export const appViewOrigin = (did: string) => {
-	if (!did.startsWith("did:web:")) return undefined;
-
-	const host = decodeURIComponent(did.slice("did:web:".length));
-
-	return host.startsWith("localhost")
-		? `http://${host.replace("localhost", "127.0.0.1")}`
-		: `https://${host}`;
-};
-
-export const emojiBlobLocator = (origin: string | undefined): BlobLocator => {
-	return (blob) => {
-		const query = new URLSearchParams({ did: blob.did, cid: blob.cid });
-
-		return `${origin ?? ""}/xrpc/${colibri.blob.get.main.nsid}?${query}`;
-	};
-};
-
 const uriOf = (owner: Did, written: WrittenRecord) => {
 	return `at://${owner}/${written.collection}/${written.rkey}`;
 };

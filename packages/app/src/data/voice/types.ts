@@ -132,3 +132,17 @@ export const qualityFor = (latency: number): VoiceConnectionQuality => {
 
 	return "poor";
 };
+
+export type ServiceAuthAgent = {
+	com: {
+		atproto: {
+			server: {
+				getServiceAuth(params: {
+					aud: string;
+					lxm?: string;
+					exp?: number;
+				}): Promise<{ data: { token: string } }>;
+			};
+		};
+	};
+};

@@ -32,7 +32,6 @@ import {
 	voiceFramePermissions,
 	voiceHeartbeatFrame,
 } from "@colibri-social/lib";
-import type { ServiceAuthAgent } from "@colibri-social/sdk/live";
 import { Device, type types } from "mediasoup-client";
 import {
 	createEffect,
@@ -148,6 +147,7 @@ import {
 	DISCONNECTED,
 	qualityFor,
 	type ScreenCapture,
+	type ServiceAuthAgent,
 	type VoiceConnection,
 	type VoiceConnectionMonitor,
 	type VoiceEndReason,

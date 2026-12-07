@@ -5,6 +5,7 @@ import {
 	json,
 	type RecordedCall,
 } from "@colibri-social/sdk/testing";
+import { Transport } from "@colibri-social/sdk/transport";
 import { describe, expect, it } from "vitest";
 import { createFakeLive } from "./fake-session";
 import { createRemoteSource } from "./source";
@@ -58,8 +59,11 @@ const setup = async (
 	configure?.(fake);
 
 	const source = await createRemoteSource({
-		session: fake.session,
-		appViewDid: "did:web:api.colibri.social",
+		transport: new Transport({
+			session: fake.session,
+			appViewDid: "did:web:api.colibri.social",
+			nodes: false,
+		}),
 		live: createFakeLive().live,
 	});
 

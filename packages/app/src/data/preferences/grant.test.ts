@@ -4,7 +4,7 @@ import {
 	json,
 	xrpcError,
 } from "@colibri-social/sdk/testing";
-import { createTransport } from "@colibri-social/sdk/transport";
+import { Transport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createPreferencesGrant,
@@ -25,7 +25,8 @@ const inMs = (ms: number) => {
 const setup = () => {
 	const fake = createFakeSession(VIEWER);
 
-	const transport = createTransport({
+	const transport = new Transport({
+		nodes: false,
 		session: fake.session,
 		appViewDid: "did:web:appview.test",
 	});

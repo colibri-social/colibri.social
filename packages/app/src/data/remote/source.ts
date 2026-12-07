@@ -29,10 +29,8 @@ import type {
 	SpaceRef,
 	ThreadView,
 } from "@colibri-social/sdk";
-import {
-	createTransport,
-	type RemoteSession,
-} from "@colibri-social/sdk/transport";
+import { emojiBlobLocator } from "@colibri-social/sdk/emoji";
+import type { Transport } from "@colibri-social/sdk/transport";
 import { createSignal } from "solid-js";
 import { resolvePdsHost } from "../../auth/identity";
 import { isNativeShell } from "../../auth/native";
@@ -71,7 +69,7 @@ import {
 import { createSupporterLinkTransport } from "../supporter-link";
 import { fetchBlueskyPost } from "./bluesky";
 import { createDeletion } from "./deletion";
-import { appViewOrigin, createRemoteEmoji, emojiBlobLocator } from "./emoji";
+import { createRemoteEmoji } from "./emoji";
 import { createFederation } from "./federation";
 import { createMessageIndex } from "./message-index";
 import { createMessageWrites } from "./messages";
@@ -116,8 +114,7 @@ export type RemoteDataSource = DataSource & {
 };
 
 export type RemoteSourceOptions = {
-	session: RemoteSession;
-	appViewDid: string;
+	transport: Transport;
 	live: RemoteLive;
 	controls?: Partial<ControlsPreferences>;
 	cachedViewer?: ProfileView;
@@ -149,11 +146,7 @@ const rejectNotEnabled = (method: string) => {
 export const createRemoteSource = async (
 	options: RemoteSourceOptions,
 ): Promise<RemoteDataSource> => {
-	const transport = createTransport({
-		session: options.session,
-		appViewDid: options.appViewDid,
-		onScopesRejected: options.onScopesRejected,
-	});
+	const { transport } = options;
 
 	const host = createHostMode({ transport, publish: true });
 
@@ -208,9 +201,7 @@ export const createRemoteSource = async (
 	};
 
 	const accountHost = async () => {
-		return (
-			options.session.accountHost?.() ?? resolvePdsHost(options.session.did)
-		);
+		return transport.session.accountHost?.() ?? resolvePdsHost(transport.did);
 	};
 
 	const sessionHandle = async () => {
@@ -253,7 +244,7 @@ export const createRemoteSource = async (
 
 	const fetchProfile = async () => {
 		const result = await transport.query(colibri.actor.getProfile.main, {
-			params: { actor: options.session.did },
+			params: { actor: transport.did },
 		});
 
 		const profile = result.profile as ProfileView;
@@ -370,15 +361,15 @@ export const createRemoteSource = async (
 			space: preferencesSpace,
 		}),
 		controls: { ...DEFAULT_REMOTE_CONTROLS, ...options.controls },
-		self: options.session.did as Did,
-		snapshotKey: preferencesSnapshotKey(options.session.did),
+		self: transport.did as Did,
+		snapshotKey: preferencesSnapshotKey(transport.did),
 		onScopesRejected: options.onScopesRejected,
 	});
 
 	const loadPreferences = () => {
 		return preferences.refresh().then(async (loaded) => {
 			if (loaded) {
-				await importLegacyPreferences(preferences, options.session.did);
+				await importLegacyPreferences(preferences, transport.did);
 			}
 		});
 	};
@@ -523,13 +514,13 @@ export const createRemoteSource = async (
 		).channels as ChannelView[];
 	};
 
-	const emojiBlobUrl = emojiBlobLocator(appViewOrigin(options.appViewDid));
+	const emojiBlobUrl = emojiBlobLocator(transport.appView);
 
 	const { observe: observeEmoji, ...emoji } = createRemoteEmoji({
 		transport,
 		records,
 		space: preferencesSpace,
-		viewer: options.session.did as Did,
+		viewer: transport.did as Did,
 		locate: emojiBlobUrl,
 		emit: emitLocal,
 	});
@@ -711,7 +702,7 @@ export const createRemoteSource = async (
 		},
 		accountHost,
 		accountIssuer: async () => {
-			const known = options.session.accountIssuer?.();
+			const known = transport.session.accountIssuer?.();
 
 			if (known) return known;
 

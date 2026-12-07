@@ -12,6 +12,8 @@ export const REFRESH_AFTER_MS = 10 * 60_000;
 
 export const PARTIAL_REFRESH_AFTER_MS = 60_000;
 
+const MOVE_MIN_GAIN = 0.7;
+
 const NO_NODES_STATUSES = new Set([404, 501]);
 
 export const STORAGE_KEY = "colibri.nodes.v1";
@@ -35,14 +37,6 @@ export type NodeDirectoryOptions = {
 	now?: () => number;
 	storage?: NodeStorage | null;
 	storageKey?: string;
-};
-
-export type NodeDirectory = {
-	nodes: () => readonly NetworkNode[];
-	refresh: () => Promise<void>;
-	refreshIfStale: () => Promise<void>;
-	endpointFor: (role: NodeRole, avoid?: ReadonlySet<string>) => string | null;
-	nodeAt: (endpoint: string) => NetworkNode | undefined;
 };
 
 type Stored = {
@@ -112,24 +106,93 @@ const byLatency = (nodes: readonly NetworkNode[]): NetworkNode[] => {
 	);
 };
 
-export const createNodeDirectory = (
-	options: NodeDirectoryOptions,
-): NodeDirectory => {
-	const request = options.fetch ?? fetch;
-	const now = options.now ?? Date.now;
+export class NodeDirectory {
+	private request: typeof fetch;
+	private now: () => number;
+	private storage: NodeStorage | null;
+	private storageKey: string;
+	private current: readonly NetworkNode[];
+	private refreshedAt: number;
+	private staleAfter: number;
+	private refreshing: Promise<void> | null = null;
 
-	const storage =
-		options.storage === undefined ? browserStorage() : options.storage;
+	readonly main: string;
 
-	const main = originOf(options.mainUrl);
-	const storageKey = options.storageKey ?? STORAGE_KEY;
+	constructor(options: NodeDirectoryOptions) {
+		this.request = options.fetch ?? ((input, init) => fetch(input, init));
+		this.now = options.now ?? Date.now;
 
-	const load = (): Stored | null => {
+		this.storage =
+			options.storage === undefined ? browserStorage() : options.storage;
+
+		this.main = originOf(options.mainUrl);
+		this.storageKey = options.storageKey ?? STORAGE_KEY;
+
+		const stored = this.load();
+
+		this.current = stored?.nodes ?? [];
+		this.refreshedAt = stored?.at ?? 0;
+
+		this.staleAfter = stored?.nodes.some((node) => node.rttMs === null)
+			? PARTIAL_REFRESH_AFTER_MS
+			: REFRESH_AFTER_MS;
+	}
+
+	nodes = (): readonly NetworkNode[] => {
+		return this.current;
+	};
+
+	refresh = (): Promise<void> => {
+		this.refreshing ??= this.list().finally(() => {
+			this.refreshing = null;
+		});
+
+		return this.refreshing;
+	};
+
+	refreshIfStale = (): Promise<void> => {
+		return this.now() - this.refreshedAt >= this.staleAfter
+			? this.refresh()
+			: Promise.resolve();
+	};
+
+	endpointFor = (
+		role: NodeRole,
+		avoid?: ReadonlySet<string>,
+	): string | null => {
+		const pick = this.current.find(
+			(node) => node.roles.includes(role) && !avoid?.has(node.endpoint),
+		);
+
+		return pick?.endpoint ?? null;
+	};
+
+	nodeAt = (endpoint: string): NetworkNode | undefined => {
+		const origin = originOf(endpoint);
+
+		return this.current.find((node) => node.endpoint === origin);
+	};
+
+	worthMoving = (current: string, candidate: string): boolean => {
+		const origin = socketOrigin(current);
+
+		if (origin === originOf(candidate)) return false;
+
+		const from = this.nodeAt(origin);
+		const to = this.nodeAt(candidate);
+
+		if (!to || to.rttMs === null) return false;
+		if (!from || from.rttMs === null) return true;
+
+		return to.rttMs < from.rttMs * MOVE_MIN_GAIN;
+	};
+
+	private load = (): Stored | null => {
 		try {
-			const raw = storage?.getItem(storageKey);
+			const raw = this.storage?.getItem(this.storageKey);
 			const parsed = raw ? (JSON.parse(raw) as Stored) : null;
 
-			return parsed && parsed.main === main && Array.isArray(parsed.nodes)
+			return parsed && parsed.main === this.main && Array.isArray(parsed.nodes)
 				? parsed
 				: null;
 		} catch {
@@ -137,37 +200,21 @@ export const createNodeDirectory = (
 		}
 	};
 
-	const stored = load();
-
-	let current: readonly NetworkNode[] = stored?.nodes ?? [];
-
-	const nodes = () => {
-		return current;
-	};
-
-	let refreshedAt = stored?.at ?? 0;
-
-	let staleAfter = stored?.nodes.some((node) => node.rttMs === null)
-		? PARTIAL_REFRESH_AFTER_MS
-		: REFRESH_AFTER_MS;
-
-	let refreshing: Promise<void> | null = null;
-
-	const probe = async (url: string): Promise<number | null> => {
+	private probe = async (url: string): Promise<number | null> => {
 		let best: number | null = null;
 
 		for (let round = 0; round < PROBE_ROUNDS; round += 1) {
-			const started = now();
+			const started = this.now();
 
 			try {
-				const response = await request(url, {
+				const response = await this.request(url, {
 					cache: "no-store",
 					signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
 				});
 
 				if (!response.ok) return null;
 
-				const elapsed = now() - started;
+				const elapsed = this.now() - started;
 
 				best = best === null ? elapsed : Math.min(best, elapsed);
 			} catch (err) {
@@ -180,81 +227,58 @@ export const createNodeDirectory = (
 		return best;
 	};
 
-	const refresh = (): Promise<void> => {
-		refreshing ??= (async () => {
-			try {
-				const response = await request(new URL(LIST_NODES_PATH, main), {
-					signal: AbortSignal.timeout(PROBE_TIMEOUT_MS * 2),
-				});
+	private save = () => {
+		try {
+			this.storage?.setItem(
+				this.storageKey,
+				JSON.stringify({
+					at: this.refreshedAt,
+					main: this.main,
+					nodes: [...this.current],
+				} satisfies Stored),
+			);
+		} catch {}
+	};
 
-				if (!response.ok) {
-					if (NO_NODES_STATUSES.has(response.status)) {
-						current = [];
-						refreshedAt = now();
-						staleAfter = REFRESH_AFTER_MS;
-					}
+	private list = async (): Promise<void> => {
+		try {
+			const response = await this.request(new URL(LIST_NODES_PATH, this.main), {
+				signal: AbortSignal.timeout(PROBE_TIMEOUT_MS * 2),
+			});
 
-					return;
+			if (!response.ok) {
+				if (NO_NODES_STATUSES.has(response.status)) {
+					this.current = [];
+					this.refreshedAt = this.now();
+					this.staleAfter = REFRESH_AFTER_MS;
 				}
 
-				const listed = parseNodes(await response.json());
-
-				const measured = await Promise.all(
-					listed.map(async (node) => {
-						return { ...node, rttMs: await probe(node.probeUrl) };
-					}),
-				);
-
-				const ordered = byLatency(measured);
-				const partial = ordered.some((node) => node.rttMs === null);
-
-				current = ordered;
-				refreshedAt = now();
-				staleAfter = partial ? PARTIAL_REFRESH_AFTER_MS : REFRESH_AFTER_MS;
-
-				try {
-					storage?.setItem(
-						storageKey,
-						JSON.stringify({
-							at: refreshedAt,
-							main,
-							nodes: ordered,
-						} satisfies Stored),
-					);
-				} catch {}
-
-				log.info("measured nodes", {
-					nodes: ordered
-						.map((node) => `${node.id}:${node.rttMs ?? "unreachable"}`)
-						.join(","),
-				});
-			} catch (err) {
-				log.warn("couldn't list the nodes", { code: classifyThrown(err).code });
-			} finally {
-				refreshing = null;
+				return;
 			}
-		})();
 
-		return refreshing;
-	};
+			const listed = parseNodes(await response.json());
 
-	return {
-		nodes,
-		refresh,
-		refreshIfStale: () => {
-			return now() - refreshedAt >= staleAfter ? refresh() : Promise.resolve();
-		},
-		endpointFor: (role, avoid) => {
-			const pick = nodes().find(
-				(node) => node.roles.includes(role) && !avoid?.has(node.endpoint),
+			const measured = await Promise.all(
+				listed.map(async (node) => {
+					return { ...node, rttMs: await this.probe(node.probeUrl) };
+				}),
 			);
 
-			return pick?.endpoint ?? null;
-		},
-		nodeAt: (endpoint) => {
-			const origin = originOf(endpoint);
+			const ordered = byLatency(measured);
+			const partial = ordered.some((node) => node.rttMs === null);
 
-			return nodes().find((node) => node.endpoint === origin);
-		},
+			this.current = ordered;
+			this.refreshedAt = this.now();
+			this.staleAfter = partial ? PARTIAL_REFRESH_AFTER_MS : REFRESH_AFTER_MS;
+			this.save();
+
+			log.info("measured nodes", {
+				nodes: ordered
+					.map((node) => `${node.id}:${node.rttMs ?? "unreachable"}`)
+					.join(","),
+			});
+		} catch (err) {
+			log.warn("couldn't list the nodes", { code: classifyThrown(err).code });
+		}
 	};
-};
+}
