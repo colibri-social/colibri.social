@@ -414,7 +414,7 @@ describe("Transport defaults", () => {
 	});
 
 	it("discovers the AppView's nodes as soon as it is created", async () => {
-		const request = vi.fn(async () => json({ nodes: [] }));
+		const request = vi.fn(async (_input: unknown) => json({ nodes: [] }));
 
 		const transport = new Transport({
 			session: createFakeSession().session,

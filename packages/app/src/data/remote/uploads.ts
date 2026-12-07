@@ -1,12 +1,12 @@
 import { ColibriError } from "@colibri-social/lib";
 import type { AttachmentView } from "@colibri-social/sdk";
+import type { BlobRef, Records } from "@colibri-social/sdk/records";
 import { throttleToFrames } from "../../auth/upload-progress";
 import { withoutNegativeDiscardPadding } from "../discard-padding";
 import { measureMedia } from "../media-size";
 import { optimized } from "../optimize/jobs";
 import { fitWithin, isOptimizable, MAX_VIDEO_EDGE } from "../optimize/rules";
 import type { UploadOptions } from "../source";
-import type { BlobRef, Records } from "./records";
 
 export type Attached = {
 	blob: BlobRef;
@@ -141,8 +141,8 @@ export const createBlobUpload = (deps: {
 
 		const upload =
 			options?.destination === "repo"
-				? deps.records.uploadBlob
-				: deps.records.uploadSpaceBlob;
+				? deps.records.repo.upload
+				: deps.records.upload;
 
 		const blob = await upload(file, {
 			space: options?.space,

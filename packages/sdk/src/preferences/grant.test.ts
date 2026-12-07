@@ -1,17 +1,9 @@
 import { colibri } from "@colibri-social/lib";
-import {
-	createFakeSession,
-	json,
-	xrpcError,
-} from "@colibri-social/sdk/testing";
-import { Transport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	createPreferencesGrant,
-	regrantDelay,
-	regrantRetryDelay,
-} from "./grant";
-import { createPreferencesSpace } from "./remote";
+import { createFakeSession, json, xrpcError } from "../testing/fake-session.js";
+import { Transport } from "../transport.js";
+import { PreferencesGrant, regrantDelay, regrantRetryDelay } from "./grant.js";
+import { PreferencesSpace } from "./space.js";
 
 const VIEWER = "did:plc:viewer";
 const APPVIEW_RENEW_WINDOW_MS = 120_000;
@@ -31,9 +23,9 @@ const setup = () => {
 		appViewDid: "did:web:appview.test",
 	});
 
-	const space = createPreferencesSpace(transport);
+	const space = new PreferencesSpace(transport);
 
-	return { fake, grant: createPreferencesGrant({ transport, space }) };
+	return { fake, grant: new PreferencesGrant({ transport, space }) };
 };
 
 beforeEach(() => {
@@ -66,7 +58,7 @@ describe("regrantRetryDelay", () => {
 	});
 });
 
-describe("createPreferencesGrant", () => {
+describe("PreferencesGrant", () => {
 	it("hands the AppView a delegation token for the preferences space", async () => {
 		const { fake, grant } = setup();
 

@@ -1,9 +1,9 @@
 import { ColibriError, colibri } from "@colibri-social/lib";
-import type { Transport } from "@colibri-social/sdk/transport";
 import { describe, expect, it, vi } from "vitest";
-import type { PreferencesSpace } from "../preferences/remote";
-import { createDeletion, PERSONAL_COLLECTIONS } from "./deletion";
-import type { Records } from "./records";
+import type { PreferencesSpace } from "../preferences/space.js";
+import type { Records } from "../records/records.js";
+import type { Transport } from "../transport.js";
+import { AccountDeletion, PERSONAL_COLLECTIONS } from "./deletion.js";
 
 const DID = "did:plc:viewer";
 const SPACE = "at://did:plc:viewer/space/prefs/self";
@@ -48,22 +48,25 @@ const setup = (options: { failDelete?: string } = {}) => {
 		}
 	});
 
-	const records = { listInSpace, deleteInSpace } as unknown as Records;
+	const records = {
+		space: { list: listInSpace, delete: deleteInSpace },
+	} as unknown as Records;
+
 	const space = { space: SPACE } as unknown as PreferencesSpace;
 
 	return {
-		deletion: createDeletion({ transport, records, space }),
+		deletion: new AccountDeletion({ transport, records, space }),
 		procedure,
 		pdsProcedure,
 		deleteInSpace,
 	};
 };
 
-describe("createDeletion", () => {
+describe("AccountDeletion", () => {
 	it("describes the account host and Spaces that block deletion", async () => {
 		const { deletion } = setup();
 
-		expect(await deletion.getDeletionStatus()).toEqual({
+		expect(await deletion.status()).toEqual({
 			soleOwned: [],
 			host: { name: "pds.example.com", contactEmail: "help@example.com" },
 		});

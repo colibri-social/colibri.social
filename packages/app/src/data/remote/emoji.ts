@@ -26,6 +26,8 @@ import {
 	type WirePack,
 	type WrittenRecord,
 } from "@colibri-social/sdk/emoji";
+import type { PreferencesSpace } from "@colibri-social/sdk/preferences";
+import type { Records } from "@colibri-social/sdk/records";
 import type { Transport } from "@colibri-social/sdk/transport";
 import {
 	DEFAULT_EMOJI_PROVIDER,
@@ -36,8 +38,6 @@ import {
 	type EmojiSource,
 	emojiRegistry,
 } from "../emoji";
-import type { PreferencesSpace } from "../preferences/remote";
-import type { Records } from "./records";
 
 const log = createLogger("emoji");
 
@@ -160,7 +160,7 @@ export const createRemoteEmoji = (input: {
 	};
 
 	const put = async (written: WrittenRecord) => {
-		const result = await records.putInRepo(
+		const result = await records.repo.put(
 			written.collection,
 			written.rkey,
 			written.value,
@@ -170,7 +170,7 @@ export const createRemoteEmoji = (input: {
 	};
 
 	const removeUri = (uri: string) => {
-		return records.deleteInRepo(collectionOfUri(uri), rkeyOfUri(uri));
+		return records.repo.delete(collectionOfUri(uri), rkeyOfUri(uri));
 	};
 
 	const stored = (blob: {
@@ -222,7 +222,7 @@ export const createRemoteEmoji = (input: {
 
 		if (!collection) return [];
 
-		return (await records.listInRepo(collection)).flatMap((record) => {
+		return (await records.repo.list(collection)).flatMap((record) => {
 			const value = record.value as { subject?: unknown; pack?: unknown };
 
 			return typeof value.subject === "string" && typeof value.pack === "string"
@@ -307,7 +307,7 @@ export const createRemoteEmoji = (input: {
 			}
 
 			const packProvider = pack ? packProviderOf(pack.provider) : undefined;
-			const blob = await records.uploadBlob(file);
+			const blob = await records.repo.upload(file);
 
 			const written = provider.writeItem({
 				owner: viewer,
@@ -359,7 +359,7 @@ export const createRemoteEmoji = (input: {
 				createdAt: emoji.createdAt,
 			});
 
-			const previous = await records.getInRepo(
+			const previous = await records.repo.get(
 				written.collection,
 				rkeyOfUri(uri),
 			);
@@ -655,7 +655,7 @@ export const createRemoteEmoji = (input: {
 				const createdAt = now();
 
 				await space.write(() =>
-					records.putInSpace(followTarget(rkey), { subject, createdAt }),
+					records.space.put(followTarget(rkey), { subject, createdAt }),
 				);
 
 				try {
@@ -668,14 +668,14 @@ export const createRemoteEmoji = (input: {
 
 					return followFromWire(result.follow as WireFollow, locate);
 				} catch (error) {
-					await records.deleteInSpace(followTarget(rkey)).catch(() => {});
+					await records.space.delete(followTarget(rkey)).catch(() => {});
 
 					throw error;
 				}
 			}),
 		unfollowEmoji: ({ rkey }) =>
 			call(colibri.emoji.putFollow.main.nsid, async () => {
-				await records.deleteInSpace(followTarget(rkey));
+				await records.space.delete(followTarget(rkey));
 
 				await transport.procedure(colibri.emoji.putFollow.main, {
 					body: { rkey },

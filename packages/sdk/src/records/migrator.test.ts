@@ -1,17 +1,16 @@
 import { colibri } from "@colibri-social/lib";
+import { describe, expect, it, vi } from "vitest";
+import { PreferencesSpace } from "../preferences/space.js";
 import {
 	createFakeSession,
 	json,
 	type RecordedCall,
 	xrpcError,
-} from "@colibri-social/sdk/testing";
-import { Transport } from "@colibri-social/sdk/transport";
-import { describe, expect, it, vi } from "vitest";
-import { createPreferencesSpace } from "../preferences/remote";
-import type { HostMode } from "./host-mode";
-import { createHostMode, type HostStatus } from "./host-mode";
-import type { MigrationRecord } from "./migrator";
-import { createMigrator } from "./migrator";
+} from "../testing/fake-session.js";
+import { Transport } from "../transport.js";
+import { type HostKind, HostMode, type HostStatus } from "./host-mode.js";
+import type { MigrationRecord } from "./migration-copy.js";
+import { Migrator } from "./migrator.js";
 
 const VIEWER = "did:plc:viewer";
 const CHANNEL = "at:space/did:plc:space/social.colibri.beta.channel/general";
@@ -63,7 +62,7 @@ const createWorld = (hosted: Record<string, MigrationRecord[]>) => {
 	const verified = new Set<string>();
 	const applied: Array<{ space: string; writes: Write[] }> = [];
 	const granted: number[] = [];
-	let mode: HostMode = "polyfill";
+	let mode: HostKind = "polyfill";
 	let failApplyAt: number | undefined;
 	let onApply: ((call: number) => void) | undefined;
 	let completions = 0;
@@ -215,13 +214,13 @@ const startMigrator = (
 		appViewDid: "did:web:appview.test",
 	});
 
-	const host = createHostMode({ transport });
+	const host = new HostMode(transport);
 	const wait = vi.fn(async (_ms: number) => {});
 
-	const migrator = createMigrator({
+	const migrator = new Migrator({
 		transport,
 		host,
-		preferencesSpace: createPreferencesSpace(transport, host),
+		preferencesSpace: new PreferencesSpace(transport, host),
 		grantPreferences,
 		wait,
 	});
@@ -237,7 +236,7 @@ const startMigrator = (
 	return { host, wait, seen, stop };
 };
 
-const settled = async (host: ReturnType<typeof createHostMode>) => {
+const settled = async (host: HostMode) => {
 	await vi.waitFor(() => expect(host.mode()).toBe("native"));
 };
 

@@ -1,7 +1,7 @@
+import type { Records } from "@colibri-social/sdk/records";
 import { afterEach, expect, it, vi } from "vitest";
 import { measureMedia } from "../media-size";
 import { optimized } from "../optimize/jobs";
-import type { Records } from "./records";
 import { createBlobUpload, createUploads } from "./uploads";
 
 vi.mock("../media-size", () => ({ measureMedia: vi.fn() }));
@@ -17,7 +17,7 @@ const processed = new File([new Uint8Array([4, 5, 6])], "clip.webm", {
 
 const upload = () => {
 	const records = {
-		uploadSpaceBlob: vi.fn(async () => ({
+		upload: vi.fn(async () => ({
 			$type: "blob",
 			ref: { $link: "bafkrei" },
 			mimeType: "video/webm",

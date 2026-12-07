@@ -8,6 +8,8 @@ export {
 	type WatchScope,
 } from "./live/index.js";
 export { NodeDirectory, type NodeDirectoryOptions } from "./nodes.js";
+export { HostMode, Records, type RecordsOptions } from "./records/index.js";
+export { type KeyValueStore, MemoryStore } from "./store.js";
 export { Transport, type TransportOptions } from "./transport.js";
 export * from "./types.js";
 export {

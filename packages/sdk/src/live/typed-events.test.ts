@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { LiveEvent } from "../events.js";
-import type { MemberView, MessageView } from "../types.js";
+import type { Did, MemberView, MessageView, SpaceRef } from "../types.js";
 import { typedEvent } from "./typed-events.js";
 
-const COMMUNITY = "did:plc:colibrihqspace2a4b6c8d";
-const ALICE = "did:plc:alice";
-const GENERAL = `at:space/${COMMUNITY}/social.colibri.beta.channel.text/general`;
+const COMMUNITY: Did = "did:plc:colibrihqspace2a4b6c8d";
+const ALICE: Did = "did:plc:alice";
+
+const GENERAL =
+	`at:space/${COMMUNITY}/social.colibri.beta.channel.text/general` as SpaceRef;
+
 const message = { rkey: "3kmsg", text: "hi" } as unknown as MessageView;
 const member = { actor: { did: ALICE } } as unknown as MemberView;
 

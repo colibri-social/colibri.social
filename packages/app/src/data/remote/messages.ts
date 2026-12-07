@@ -15,6 +15,7 @@ import {
 	type ProfileView,
 	type SpaceRef,
 } from "@colibri-social/sdk";
+import type { Records } from "@colibri-social/sdk/records";
 import type { Transport } from "@colibri-social/sdk/transport";
 import type {
 	EmbedSuppressionInput,
@@ -26,7 +27,6 @@ import type { MessageIndex } from "./message-index";
 import { createMessageLabels } from "./message-labels";
 import { createMarkRead } from "./message-read";
 import { type MessageViewInput, messageViewOf } from "./message-view";
-import type { Records } from "./records";
 import { createBlobUpload, type Uploads } from "./uploads";
 
 const log = createLogger("remote/messages");
@@ -83,7 +83,7 @@ export const createMessageWrites = (deps: {
 	};
 
 	const readOwn = async (channel: SpaceRef, rkey: string) => {
-		const stored = await records.getInSpace({
+		const stored = await records.space.get({
 			space: channel,
 			collection: MESSAGE_COLLECTION,
 			rkey,
@@ -124,7 +124,7 @@ export const createMessageWrites = (deps: {
 				suppressedEmbeds: input.suppressedEmbeds as never,
 			});
 
-			await records.createInSpace(
+			await records.space.create(
 				{ space: input.channel, collection: MESSAGE_COLLECTION, rkey },
 				record as unknown as Record<string, unknown>,
 			);
@@ -165,7 +165,7 @@ export const createMessageWrites = (deps: {
 			const suppressedEmbeds = input.suppressedEmbeds;
 			const base = suppressedEmbeds ? rest : kept;
 
-			await records.putInSpace(
+			await records.space.put(
 				{
 					space,
 					collection: MESSAGE_COLLECTION,
@@ -217,7 +217,7 @@ export const createMessageWrites = (deps: {
 			const space =
 				index.find(input.channel, input.rkey)?.channel ?? input.channel;
 
-			await records.deleteInSpace({
+			await records.space.delete({
 				space,
 				collection: MESSAGE_COLLECTION,
 				rkey: input.rkey,
@@ -245,7 +245,7 @@ export const createMessageWrites = (deps: {
 					space,
 				);
 
-				await records.createInSpace(
+				await records.space.create(
 					{ space, collection: REACTION_COLLECTION, rkey },
 					{
 						...record,
@@ -261,7 +261,7 @@ export const createMessageWrites = (deps: {
 			let rkey = reactionKeys.get(cacheKey) ?? input.reaction;
 
 			if (!rkey) {
-				const found = await records.findInSpace(
+				const found = await records.space.find(
 					{ space, collection: REACTION_COLLECTION },
 					(value) => {
 						if (value.emoji !== input.emoji) return false;
@@ -286,7 +286,7 @@ export const createMessageWrites = (deps: {
 				return;
 			}
 
-			await records.deleteInSpace({
+			await records.space.delete({
 				space,
 				collection: REACTION_COLLECTION,
 				rkey,
@@ -322,7 +322,7 @@ export const createMessageWrites = (deps: {
 			const current = await readOwn(message.channel, input.rkey);
 			const { suppressedEmbeds: _previous, ...rest } = current;
 
-			await records.putInSpace(
+			await records.space.put(
 				{
 					space: message.channel,
 					collection: MESSAGE_COLLECTION,

@@ -1,11 +1,19 @@
 import { classifyThrown, colibri, createLogger } from "@colibri-social/lib";
-import type { Transport } from "@colibri-social/sdk/transport";
-import type { HostModeSignal, HostStatus } from "../polyfill/host-mode";
-import { isMissingSpace, type PreferencesSpace } from "./remote";
+import type { HostMode, HostStatus } from "../records/host-mode.js";
+import type { Transport } from "../transport.js";
+import { isMissingSpace, type PreferencesSpace } from "./space.js";
 
 export type GrantMemory = {
 	read: () => string | undefined;
 	write: (expiresAt: string) => void;
+};
+
+export type PreferencesGrantOptions = {
+	transport: Transport;
+	space: PreferencesSpace;
+	host?: HostMode | null;
+	community?: string;
+	memory?: GrantMemory;
 };
 
 const log = createLogger("preferences-grant");
@@ -42,44 +50,43 @@ const rememberedDelay = (memory: GrantMemory | undefined): number => {
 	return lifetime > REGRANT_MARGIN_MS ? regrantDelay(lifetime) : 0;
 };
 
-export const createPreferencesGrant = (input: {
-	transport: Transport;
-	space: PreferencesSpace;
-	host?: HostModeSignal;
-	community?: string;
-	memory?: GrantMemory;
-}) => {
-	const { transport, space, host, community, memory } = input;
+export class PreferencesGrant {
+	private transport: Transport;
+	private space: PreferencesSpace;
+	private host: HostMode | null;
+	private community: string | undefined;
+	private memory: GrantMemory | undefined;
 
-	const delegate = () => {
-		return transport.pdsQuery<{ token: string }>(
-			"com.atproto.space.getDelegationToken",
-			{ params: { space: space.space } },
-		);
-	};
+	constructor(options: PreferencesGrantOptions) {
+		this.transport = options.transport;
+		this.space = options.space;
+		this.host = options.host ?? null;
+		this.community = options.community;
+		this.memory = options.memory;
+	}
 
-	const grant = async (): Promise<string | undefined> => {
+	grant = async (): Promise<string | undefined> => {
 		try {
-			const delegation = await delegate().catch(async (error: unknown) => {
+			const delegation = await this.delegate().catch(async (error: unknown) => {
 				if (!isMissingSpace(error)) throw error;
 
-				await space.ensure();
+				await this.space.ensure();
 
-				return delegate();
+				return this.delegate();
 			});
 
-			const result = await transport.procedure(
+			const result = await this.transport.procedure(
 				colibri.actor.grantSpaceAccess.main,
 				{
 					body: {
-						space: space.space,
+						space: this.space.space,
 						delegationToken: delegation.token,
-						...(community ? { community } : {}),
+						...(this.community ? { community: this.community } : {}),
 					},
 				},
 			);
 
-			memory?.write(result.expiresAt);
+			this.memory?.write(result.expiresAt);
 
 			return result.expiresAt;
 		} catch (error) {
@@ -93,45 +100,10 @@ export const createPreferencesGrant = (input: {
 		}
 	};
 
-	const loop = () => {
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let stopped = false;
-		let failures = 0;
+	start = (): (() => void) => {
+		const host = this.host;
 
-		const run = () => {
-			void grant().then((expiresAt) => {
-				if (stopped) return;
-
-				if (expiresAt) {
-					failures = 0;
-
-					timer = setTimeout(
-						run,
-						regrantDelay(new Date(expiresAt).getTime() - Date.now()),
-					);
-
-					return;
-				}
-
-				failures += 1;
-				timer = setTimeout(run, regrantRetryDelay(failures));
-			});
-		};
-
-		const remembered = rememberedDelay(memory);
-
-		if (remembered > 0) timer = setTimeout(run, remembered);
-		else run();
-
-		return () => {
-			stopped = true;
-
-			if (timer !== undefined) clearTimeout(timer);
-		};
-	};
-
-	const start = () => {
-		if (!host) return loop();
+		if (!host) return this.loop();
 
 		let stopped = false;
 		let stopLoop: (() => void) | undefined;
@@ -140,7 +112,7 @@ export const createPreferencesGrant = (input: {
 			if (stopped) return;
 
 			if (status.mode === "native") {
-				stopLoop ??= loop();
+				stopLoop ??= this.loop();
 
 				return;
 			}
@@ -160,5 +132,47 @@ export const createPreferencesGrant = (input: {
 		};
 	};
 
-	return { grant, start };
-};
+	private delegate = () => {
+		return this.transport.pdsQuery<{ token: string }>(
+			"com.atproto.space.getDelegationToken",
+			{ params: { space: this.space.space } },
+		);
+	};
+
+	private loop = (): (() => void) => {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let stopped = false;
+		let failures = 0;
+
+		const run = () => {
+			void this.grant().then((expiresAt) => {
+				if (stopped) return;
+
+				if (expiresAt) {
+					failures = 0;
+
+					timer = setTimeout(
+						run,
+						regrantDelay(new Date(expiresAt).getTime() - Date.now()),
+					);
+
+					return;
+				}
+
+				failures += 1;
+				timer = setTimeout(run, regrantRetryDelay(failures));
+			});
+		};
+
+		const remembered = rememberedDelay(this.memory);
+
+		if (remembered > 0) timer = setTimeout(run, remembered);
+		else run();
+
+		return () => {
+			stopped = true;
+
+			if (timer !== undefined) clearTimeout(timer);
+		};
+	};
+}
