@@ -1,4 +1,4 @@
-import type { LiveEvent } from "../source";
+import type { LiveEvent } from "@colibri-social/sdk";
 import type { RemoteLive } from "./source";
 
 export const createFakeLive = () => {

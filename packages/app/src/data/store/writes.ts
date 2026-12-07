@@ -1,9 +1,8 @@
 import { classifyThrown } from "@colibri-social/lib";
-import type { Did, SpaceRef } from "@colibri-social/sdk";
+import type { Did, LiveEvent, SpaceRef } from "@colibri-social/sdk";
 import { createArrivalOrder } from "../arrival-order";
 import { createOutbox } from "../outbox/outbox";
 import type { OutboxEvent } from "../outbox/types";
-import type { LiveEvent } from "../source";
 import type { StoreCore } from "./core";
 import { channelOfOp } from "./helpers";
 import type { WriteFailure } from "./types";

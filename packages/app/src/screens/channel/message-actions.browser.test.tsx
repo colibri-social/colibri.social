@@ -1,6 +1,6 @@
+import { DEFAULT_COMPOSER } from "@colibri-social/sdk/preferences";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { DEFAULT_COMPOSER } from "../../data/preferences/types";
 import {
 	articleWithText,
 	DEV_PATH,

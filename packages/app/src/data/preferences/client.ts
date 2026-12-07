@@ -1,5 +1,4 @@
 import type { Did } from "@colibri-social/sdk";
-import type { ControlsPreferences } from "../source";
 import {
 	BLUESKY_CLIENTS,
 	type BlueskyClient,
@@ -16,7 +15,8 @@ import {
 	type SoundVolumes,
 	THEMES,
 	type Theme,
-} from "./types";
+} from "@colibri-social/sdk/preferences";
+import type { ControlsPreferences } from "../source";
 
 export type ResolvedClient = {
 	theme: Theme;

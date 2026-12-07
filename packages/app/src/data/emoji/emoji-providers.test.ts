@@ -1,12 +1,11 @@
 import type { Datetime, Did, Facet } from "@colibri-social/sdk";
+import type { BlobLocator, EmojiView } from "@colibri-social/sdk/emoji";
 import { describe, expect, it } from "vitest";
 import {
 	attachEmojiFacets,
-	type BlobLocator,
 	CUSTOM_EMOJI_FEATURE,
 	createEmojiRegistry,
 	type EmojiProvider,
-	type EmojiView,
 	emojiFeature,
 	readEmojiFeature,
 } from "./index";

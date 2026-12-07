@@ -1,5 +1,5 @@
+import type { LiveStatus } from "@colibri-social/sdk/live";
 import { type Accessor, createEffect, createRoot, on } from "solid-js";
-import type { LiveStatus } from "./remote/live";
 
 const RESUME_AFTER_MS = 5_000;
 const CATCH_UP_CONCURRENCY = 2;

@@ -10,6 +10,7 @@ import {
 	type Datetime,
 	EMBEDS_SUPPRESSED_LABEL,
 	type Facet,
+	MESSAGE_COLLECTION,
 	type MessageView,
 	type ProfileView,
 	type SpaceRef,
@@ -20,7 +21,6 @@ import type {
 	ReactInput,
 	SendMessageInput,
 } from "../source";
-import { MESSAGE_COLLECTION } from "../source";
 import { createMessageForward } from "./message-forward";
 import type { MessageIndex } from "./message-index";
 import { createMessageLabels } from "./message-labels";

@@ -5,10 +5,10 @@ import type {
 	NotificationView,
 	SpaceRef,
 } from "@colibri-social/sdk";
+import type { NotificationLevel } from "@colibri-social/sdk/preferences";
 import { batch, createSignal } from "solid-js";
 import { isPingNotification } from "./notification-alerts";
 import type { PreferenceStore } from "./preferences/store";
-import type { NotificationLevel } from "./preferences/types";
 import type { DataSource } from "./source";
 
 const MAX_PAGES = 4;

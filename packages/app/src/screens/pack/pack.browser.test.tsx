@@ -1,11 +1,11 @@
 import "../../app.css";
-import type { Did } from "@colibri-social/sdk";
+import type { Did, LiveEvent } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { packTargetOf } from "../../data/emoji/shared-pack";
 import { createMockSource, setLatency } from "../../data/mock/source";
-import type { DataSource, LiveEvent } from "../../data/source";
+import type { DataSource } from "../../data/source";
 import { createDataStore, DataContext } from "../../data/store";
 import { setVoiceSoundPlayer } from "../../data/voice";
 import { openAppLink } from "../../native/deep-links";

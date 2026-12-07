@@ -4,6 +4,7 @@ import {
 	isFutureDated,
 } from "@colibri-social/lib";
 import type {
+	LiveEvent,
 	MessageView,
 	NotificationView,
 	ProfileView,
@@ -12,7 +13,6 @@ import type {
 import { onCleanup, untrack } from "solid-js";
 import { summarizeMessage } from "../channel-summary";
 import type { createNotificationStore } from "../notifications";
-import type { LiveEvent } from "../source";
 import type { StoreCore } from "./core";
 import { communityOfRef, messageKey } from "./helpers";
 import type { OwnReactions } from "./own-reactions";

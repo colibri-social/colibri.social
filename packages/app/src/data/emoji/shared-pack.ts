@@ -5,7 +5,7 @@ import {
 	type EmojiView,
 	repoOfUri,
 	rkeyOfUri,
-} from "./model";
+} from "@colibri-social/sdk/emoji";
 
 export type PackTarget = { did: Did; rkey: string };
 

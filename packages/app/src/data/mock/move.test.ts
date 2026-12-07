@@ -1,7 +1,7 @@
 import type { ChannelView, MessageView, SpaceRef } from "@colibri-social/sdk";
+import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import { channelSlug } from "../ids";
-import { MESSAGE_COLLECTION } from "../source";
 import { createMockSource, setLatency } from "./source";
 
 const NOW = Date.UTC(2026, 9, 10, 12, 0, 0);

@@ -1,5 +1,5 @@
 import { ColibriError, type ColibriErrorCode } from "@colibri-social/lib";
-import type { Did } from "@colibri-social/sdk";
+import type { Did, LiveEvent } from "@colibri-social/sdk";
 import type {
 	AuthorizeHostInput,
 	HandOverResult,
@@ -8,7 +8,6 @@ import type {
 	HostingView,
 	RateLimitKeyView,
 } from "../hosting";
-import type { LiveEvent } from "../source";
 import { createCommunityRecord } from "./communities";
 import { withLatency } from "./latency";
 import type { SpaceRecord, World } from "./world";

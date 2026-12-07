@@ -1,5 +1,5 @@
 import type { Facet } from "@colibri-social/sdk";
-import type { EmojiView } from "./model";
+import type { EmojiView } from "@colibri-social/sdk/emoji";
 import type { EmojiRegistry } from "./provider";
 
 export const CUSTOM_EMOJI_FEATURE =

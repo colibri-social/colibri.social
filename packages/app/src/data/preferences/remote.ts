@@ -11,10 +11,6 @@ import {
 	colibri,
 	createLogger,
 } from "@colibri-social/lib";
-import type { Transport } from "@colibri-social/sdk/transport";
-import { type HostModeSignal, isHostedByAppView } from "../polyfill/host-mode";
-import type { Records } from "../remote/records";
-import { type PreferenceBackend, SETTINGS_FIELDS } from "./types";
 import {
 	decodeBlock,
 	decodeMute,
@@ -24,7 +20,12 @@ import {
 	encodeLeftThread,
 	encodeMute,
 	fromWire,
-} from "./wire";
+	type PreferenceBackend,
+	SETTINGS_FIELDS,
+} from "@colibri-social/sdk/preferences";
+import type { Transport } from "@colibri-social/sdk/transport";
+import { type HostModeSignal, isHostedByAppView } from "../polyfill/host-mode";
+import type { Records } from "../remote/records";
 
 const log = createLogger("preferences");
 

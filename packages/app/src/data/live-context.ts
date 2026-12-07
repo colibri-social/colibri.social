@@ -1,5 +1,9 @@
+import type {
+	DrainNotice,
+	LiveStatus,
+	WriteMode,
+} from "@colibri-social/sdk/live";
 import { type Accessor, createContext, useContext } from "solid-js";
-import type { DrainNotice, LiveStatus, WriteMode } from "./remote/live";
 
 export type LiveStatusSource = {
 	status: Accessor<LiveStatus>;

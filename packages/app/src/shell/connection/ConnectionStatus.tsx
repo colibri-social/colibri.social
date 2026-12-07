@@ -1,3 +1,8 @@
+import type {
+	DrainNotice,
+	LiveStatus,
+	WriteMode,
+} from "@colibri-social/sdk/live";
 import {
 	ConnectionCard,
 	type ConnectionCardProps,
@@ -10,11 +15,6 @@ import {
 	on,
 	onCleanup,
 } from "solid-js";
-import type {
-	DrainNotice,
-	LiveStatus,
-	WriteMode,
-} from "../../data/remote/live";
 
 export const CONNECTION_GRACE_MS = 2_500;
 export const RETRY_FEEDBACK_MS = 4_000;

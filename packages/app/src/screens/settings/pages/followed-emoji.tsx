@@ -1,7 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { EmojiFollowView } from "@colibri-social/sdk/emoji";
 import { FollowedEmojiRow, ListGroup, toast } from "@colibri-social/ui";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import type { EmojiFollowView } from "../../../data/emoji";
 import { emojiOwnerName } from "../../../data/emoji-store";
 import type { DataStore } from "../../../data/store";
 import { copyPackLink } from "../../admin/emoji/emoji-shared";

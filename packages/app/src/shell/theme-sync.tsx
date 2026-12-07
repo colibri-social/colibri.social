@@ -1,7 +1,7 @@
+import type { Theme } from "@colibri-social/sdk/preferences";
 import { withoutTransitions } from "@colibri-social/ui";
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import { writeStored } from "../data/persist";
-import type { Theme } from "../data/preferences/types";
 import { useData } from "../data/store";
 
 const THEME_KEY = "colibri:theme";

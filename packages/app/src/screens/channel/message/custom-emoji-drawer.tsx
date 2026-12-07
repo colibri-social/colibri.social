@@ -1,12 +1,12 @@
 import { clientOrigin } from "@colibri-social/lib";
 import type { Did } from "@colibri-social/sdk";
+import { repoOfUri, rkeyOfUri } from "@colibri-social/sdk/emoji";
 import {
 	CustomEmojiDrawer,
 	type RichTextCustomEmoji,
 	toast,
 } from "@colibri-social/ui";
 import { createMemo, createSignal, Show } from "solid-js";
-import { repoOfUri, rkeyOfUri } from "../../../data/emoji";
 import {
 	createFetchedOwner,
 	knownOwner,

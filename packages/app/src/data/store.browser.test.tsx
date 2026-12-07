@@ -3,6 +3,7 @@ import type {
 	CategoryView,
 	ChannelView,
 	Did,
+	LiveEvent,
 	MessageView,
 	RoleView,
 	SpaceRef,
@@ -17,7 +18,7 @@ import type { MessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
 import { createOutboxQueue } from "./outbox/queue";
 import type { OutboxOp } from "./outbox/types";
-import type { DataSource, LiveEvent } from "./source";
+import type { DataSource } from "./source";
 import {
 	createDataStore,
 	type DataStoreOptions,

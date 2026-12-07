@@ -7,7 +7,7 @@ import type {
 	ProfileView,
 	SpaceRef,
 } from "@colibri-social/sdk";
-import { MESSAGE_COLLECTION } from "../source";
+import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
 
 export type MessageViewInput = {
 	channel: SpaceRef;

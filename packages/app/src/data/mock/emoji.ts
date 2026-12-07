@@ -1,25 +1,26 @@
-import type { Did } from "@colibri-social/sdk";
+import type { Did, LiveEvent } from "@colibri-social/sdk";
 import {
 	collectionOfUri,
-	DEFAULT_EMOJI_PROVIDER,
-	EMOJI_PERMISSION,
 	type EmojiCatalogView,
-	EmojiError,
 	type EmojiFollowView,
 	type EmojiLibraryView,
 	type EmojiPackView,
-	type EmojiProvider,
-	type EmojiRegistry,
-	type EmojiSource,
 	type EmojiView,
-	emojiRegistry,
 	type ProviderRecord,
 	repoOfUri,
 	rkeyOfUri,
 	type StoredBlob,
 	type WrittenRecord,
+} from "@colibri-social/sdk/emoji";
+import {
+	DEFAULT_EMOJI_PROVIDER,
+	EMOJI_PERMISSION,
+	EmojiError,
+	type EmojiProvider,
+	type EmojiRegistry,
+	type EmojiSource,
+	emojiRegistry,
 } from "../emoji";
-import type { LiveEvent } from "../source";
 import { withLatency } from "./latency";
 import { asDatetime, tidFor } from "./refs";
 import type { SpaceRecord, World } from "./world";

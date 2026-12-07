@@ -1,7 +1,7 @@
+import type { SoundGroup, SoundVolumes } from "@colibri-social/sdk/preferences";
 import { NotificationSettings, SOUND_VOLUME_GROUPS } from "@colibri-social/ui";
 import { createSignal, onCleanup } from "solid-js";
 import { previewSoundGroup } from "../../../data/notification-sounds";
-import type { SoundGroup, SoundVolumes } from "../../../data/preferences/types";
 import { useData } from "../../../data/store";
 import { deviceNotifications } from "../../../native/notifications/device";
 import {

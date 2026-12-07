@@ -1,6 +1,6 @@
 import type { ServerFrame } from "@colibri-social/lib";
 import { describe, expect, it } from "vitest";
-import { toLiveEvents } from "./frames";
+import { toLiveEvents } from "./frames/index.js";
 
 const COMMUNITY = "did:plc:colibrihqspace2a4b6c8d";
 const ALICE = "did:plc:alice";

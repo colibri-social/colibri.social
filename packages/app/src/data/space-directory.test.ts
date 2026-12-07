@@ -1,7 +1,7 @@
 import { ColibriError } from "@colibri-social/lib";
-import type { CommunityView, Did } from "@colibri-social/sdk";
+import type { CommunityView, Did, LiveEvent } from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DataSource, LiveEvent } from "./source";
+import type { DataSource } from "./source";
 import {
 	CREATE_RECOVERY_WAIT_MS,
 	createSpaceDirectory,

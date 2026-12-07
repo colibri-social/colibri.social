@@ -1,4 +1,4 @@
-import type { NotificationLevel } from "./preferences/types";
+import type { NotificationLevel } from "@colibri-social/sdk/preferences";
 
 export const LARGE_SPACE_MEMBERS = 75;
 

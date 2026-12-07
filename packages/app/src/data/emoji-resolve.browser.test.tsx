@@ -1,15 +1,22 @@
 import { ColibriError } from "@colibri-social/lib";
-import type { CommunityView, Datetime, Did } from "@colibri-social/sdk";
+import type {
+	CommunityView,
+	Datetime,
+	Did,
+	LiveEvent,
+} from "@colibri-social/sdk";
+import type {
+	EmojiCatalogView,
+	EmojiFollowView,
+	EmojiLibraryView,
+	EmojiView,
+} from "@colibri-social/sdk/emoji";
 import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import {
 	CUSTOM_EMOJI_FEATURE,
 	EMOJI_BATCH_LIMIT,
 	type EmojiBatchView,
-	type EmojiCatalogView,
-	type EmojiFollowView,
-	type EmojiLibraryView,
-	type EmojiView,
 } from "./emoji";
 import {
 	createEmojiStore,
@@ -17,7 +24,7 @@ import {
 	EMOJI_RETRY_DELAYS_MS,
 	type EmojiSeed,
 } from "./emoji-store";
-import type { DataSource, LiveEvent } from "./source";
+import type { DataSource } from "./source";
 
 const SPACE = "did:plc:space" as Did;
 const ARTIST = "did:plc:artist" as Did;

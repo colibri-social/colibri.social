@@ -1,9 +1,9 @@
 import "../../app.css";
+import type { LiveEvent } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { createMockSource, setLatency } from "../../data/mock/source";
-import type { LiveEvent } from "../../data/source";
 import { createDataStore, DataContext } from "../../data/store";
 import { Providers } from "../../providers";
 import { MobileShell } from "../../shell/MobileShell";

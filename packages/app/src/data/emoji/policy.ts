@@ -1,5 +1,5 @@
 import type { CustomEmojiPolicy, Did, Facet } from "@colibri-social/sdk";
-import { repoOfUri } from "./model";
+import { repoOfUri } from "@colibri-social/sdk/emoji";
 import { isEmojiFeature } from "./references";
 
 const DEFAULT_EMOJI_POLICY: CustomEmojiPolicy = "all";

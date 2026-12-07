@@ -23,8 +23,12 @@ import type {
 	RoleView,
 	ThreadView,
 } from "@colibri-social/sdk";
+import type {
+	EmojiCatalogView,
+	EmojiLibraryView,
+	EmojiView,
+} from "@colibri-social/sdk/emoji";
 import type { ChannelSummary } from "./channel-summary";
-import type { EmojiCatalogView, EmojiLibraryView, EmojiView } from "./emoji";
 import { prepareNamespace, SPACES_STORE, sharedStore } from "./message-cache";
 
 type CachedUnread = { hasUnread: boolean; mentions: number };

@@ -1,3 +1,8 @@
+import type {
+	EmojiCatalogView,
+	EmojiPackView,
+	EmojiView,
+} from "@colibri-social/sdk/emoji";
 import {
 	EMOJI_PACK_NAME_MAX,
 	ListGroup,
@@ -5,13 +10,7 @@ import {
 	toast,
 } from "@colibri-social/ui";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import {
-	type EmojiCatalogView,
-	type EmojiPackView,
-	type EmojiView,
-	packEmoji,
-	ungroupedEmoji,
-} from "../../../data/emoji";
+import { packEmoji, ungroupedEmoji } from "../../../data/emoji";
 import {
 	createEmojiUploader,
 	type EmojiOwner,
