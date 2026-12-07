@@ -302,7 +302,7 @@ describe("desktop title bar", () => {
 						([command]) => command === "open_external_url",
 					)?.[1],
 			)
-			.toMatchObject({ url: expect.stringContaining("userinput.app") });
+			.toMatchObject({ url: expect.stringContaining("bloom.colibri.social") });
 	});
 
 	it("places the feedback button left of the Windows window controls", async () => {
