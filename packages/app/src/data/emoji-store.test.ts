@@ -340,6 +340,35 @@ describe("emoji scope", () => {
 
 		expect(store.find(SPACE, "kek")?.id).toBe(emoji(SPACE, "kek").id);
 	});
+
+	it("reuses the emoji index across lookups", async () => {
+		let reads = 0;
+		const other = catalogOf(OTHER, [emoji(OTHER, "kek")]);
+		const emojis = other.emojis;
+
+		Object.defineProperty(other, "emojis", {
+			get: () => {
+				reads++;
+
+				return emojis;
+			},
+		});
+
+		const { store } = setup(library, undefined, { [OTHER]: other });
+
+		await warmUp(store);
+
+		store.find(SPACE, "kek");
+
+		const before = reads;
+
+		for (let round = 0; round < 20; round++) {
+			store.find(SPACE, "shipit");
+			store.reactionShortcode(SPACE, emoji(SPACE, "shipit").id);
+		}
+
+		expect(reads).toBe(before);
+	});
 });
 
 describe("emoji follows", () => {

@@ -197,6 +197,23 @@ describe("emoji resolution", () => {
 	});
 });
 
+describe("emoji lookup by name", () => {
+	it("finds an emoji once its catalog loads after the first lookup", async () => {
+		const { store } = setup({
+			own: catalogOf(VIEWER, []),
+			follows: [],
+		});
+
+		expect(store.find(SPACE, "shipit")).toBeUndefined();
+		await flush();
+		expect(store.find(SPACE, "shipit")?.id).toBe(emoji(SPACE, "shipit").id);
+
+		expect(store.reactionShortcode(SPACE, emoji(SPACE, "shipit").id)).toBe(
+			":shipit:",
+		);
+	});
+});
+
 describe("emoji first sight", () => {
 	const badger = emoji(ARTIST, "badger");
 	const otter = emoji(OTHER, "otter");

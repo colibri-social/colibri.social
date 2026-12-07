@@ -1253,6 +1253,12 @@ export const createConversation = (options: ConversationOptions) => {
 
 	const today = useToday();
 
+	const quickReactions = createMemo(() =>
+		topEmoji(session.usage(), QUICK_REACTION_COUNT, (uri) =>
+			data.emoji.reactionShortcode(community()?.did, uri),
+		),
+	);
+
 	const chat: ChatContextValue = {
 		viewer: () => data.viewer.did,
 		platform,
@@ -1379,10 +1385,7 @@ export const createConversation = (options: ConversationOptions) => {
 		},
 		controls: data.controls,
 		now: today,
-		quickReactions: () =>
-			topEmoji(session.usage(), QUICK_REACTION_COUNT, (uri) =>
-				data.emoji.reactionShortcode(community()?.did, uri),
-			),
+		quickReactions,
 		onRecordEmoji: (emoji) => session.recordEmoji(emoji),
 		canPost: () => writable(),
 		canReact,

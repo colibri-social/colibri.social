@@ -62,6 +62,18 @@ export type EmojiAvailability = "loading" | "unavailable";
 
 type EmojiLibrary = EmojiLoad<EmojiLibraryView>;
 
+type EmojiRow = {
+	emoji: EmojiView;
+	label: string;
+	entry: string;
+};
+
+type EmojiIndex = {
+	rows: EmojiRow[];
+	byId: Map<string, EmojiView>;
+	byName: Map<string, EmojiView>;
+};
+
 type LoadHooks = {
 	onChange?: () => void;
 	onSettle?: (failed: boolean, refresh: () => Promise<void>) => void;
@@ -867,20 +879,43 @@ export const createEmojiStore = (
 		];
 	};
 
-	const available = (community: Did | undefined) => {
-		const seen = new Set<string>();
-		const rows: { emoji: EmojiView; label: string; entry: string }[] = [];
+	const buildIndex = (community: Did | undefined): EmojiIndex => {
+		const rows: EmojiRow[] = [];
+		const byId = new Map<string, EmojiView>();
+		const byName = new Map<string, EmojiView>();
 
 		for (const entry of scope(community)) {
 			for (const emoji of entry.catalog?.emojis ?? []) {
-				if (seen.has(emoji.id)) continue;
+				if (byId.has(emoji.id)) continue;
 
-				seen.add(emoji.id);
+				byId.set(emoji.id, emoji);
+
+				if (!byName.has(emoji.name)) byName.set(emoji.name, emoji);
+
 				rows.push({ emoji, label: entry.label, entry: entry.id });
 			}
 		}
 
-		return rows;
+		return { rows, byId, byName };
+	};
+
+	const indexes = new Map<Did | "", Accessor<EmojiIndex>>();
+
+	const emojiIndex = (community: Did | undefined) => {
+		const key = community ?? "";
+		const existing = indexes.get(key);
+
+		if (existing) return existing();
+
+		const created = createRoot(() => createMemo(() => buildIndex(community)));
+
+		indexes.set(key, created);
+
+		return created();
+	};
+
+	const available = (community: Did | undefined) => {
+		return emojiIndex(community).rows;
 	};
 
 	const ownerCatalogOf = (owner: Did) => {
@@ -1148,9 +1183,9 @@ export const createEmojiStore = (
 	};
 
 	const find = (community: Did | undefined, name: string) => {
-		const match = available(community).find(
-			(row) => row.emoji.name === name,
-		)?.emoji;
+		if (community) catalog(community);
+
+		const match = emojiIndex(community).byName.get(name);
 
 		return match && (resolve(community, match.id) ?? match);
 	};
@@ -1197,9 +1232,7 @@ export const createEmojiStore = (
 	const reactionShortcode = (community: Did | undefined, uri: string) => {
 		if (!community || !allows(community, uri)) return undefined;
 
-		const emoji = available(community).find(
-			(row) => row.emoji.id === uri,
-		)?.emoji;
+		const emoji = emojiIndex(community).byId.get(uri);
 
 		if (!emoji || find(community, emoji.name)?.id !== uri) return undefined;
 
