@@ -795,8 +795,28 @@ impl<T: UserEvent> WinitCefApp<T> {
         #[cfg(windows)]
         appwindow.set_overlay_icon(_icon);
       }
-      WindowMessage::StartDragging => _ = window.drag_window(),
+      WindowMessage::StartDragging => {
+        #[cfg(any(
+          target_os = "linux",
+          target_os = "dragonfly",
+          target_os = "freebsd",
+          target_os = "netbsd",
+          target_os = "openbsd"
+        ))]
+        appwindow.release_pointer_grab();
+
+        let _ = window.drag_window();
+      }
       WindowMessage::StartResizeDragging(direction) => {
+        #[cfg(any(
+          target_os = "linux",
+          target_os = "dragonfly",
+          target_os = "freebsd",
+          target_os = "netbsd",
+          target_os = "openbsd"
+        ))]
+        appwindow.release_pointer_grab();
+
         let _ = window.drag_resize_window(tauri_resize_direction_to_winit(direction));
       }
       WindowMessage::SetSizeConstraints(constraints) => {

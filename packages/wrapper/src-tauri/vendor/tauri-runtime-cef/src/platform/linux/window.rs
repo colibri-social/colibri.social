@@ -57,6 +57,12 @@ impl AppWindow {
     })
   }
 
+  pub(crate) fn release_pointer_grab(&self) {
+    super::utils::with_cef_display((), |xlib, display| unsafe {
+      (xlib.XUngrabPointer)(display, x11_dl::xlib::CurrentTime);
+    });
+  }
+
   pub(crate) fn set_enabled(&self, enabled: bool) {
     let _ = (self, enabled);
     // TODO: implement native window enabled state on Linux/BSD.

@@ -35,8 +35,10 @@ The fork also strips Chrome's browser features from the Linux app:
 - `src/cef_impl/request_context.rs` turns off printing, autofill, the password manager, translation and the download bubble through Chrome preferences.
 - `src/webview.rs` injects a script that cancels Ctrl+wheel zoom when zoom hotkeys are disabled.
 
+On X11, `src/window.rs` calls `AppWindow::release_pointer_grab` from `src/platform/linux/window.rs` before `drag_window` and `drag_resize_window`. It runs `XUngrabPointer` on Chromium's X display. The button press lands in Chromium's child window, so Chromium's connection holds the pointer grab, and winit only ungrabs its own connection. Muffin and Mutter can't grab the pointer while Chromium holds it, so they ignore `_NET_WM_MOVERESIZE` and the window doesn't move or resize.
+
 The fork also implements the tauri-runtime 2.12 traits: `RuntimeHandle` returns a `Result` from `primary_monitor`, `monitor_from_point` and `available_monitors`, `WindowDispatch::set_fullscreen_on_monitor` moves the window to the given position and makes it fullscreen, and `WindowBuilder::no_redirection_bitmap` does nothing.
 
 The Chrome command IDs come from Chromium's `chrome/app/chrome_command_ids.h`. Check them against the Chromium version of a new CEF release.
 
-To update the fork, copy the new rev from `~/.cargo/git/checkouts/` into `tauri-runtime-cef/`, reapply these changes, the icon change, the app ID and size changes and the tauri-runtime 2.12 changes, and bump the rev here and in `Cargo.toml`.
+To update the fork, copy the new rev from `~/.cargo/git/checkouts/` into `tauri-runtime-cef/`, reapply these changes, the icon change, the app ID and size changes, the X11 pointer ungrab and the tauri-runtime 2.12 changes, and bump the rev here and in `Cargo.toml`.
