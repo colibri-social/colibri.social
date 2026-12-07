@@ -13,14 +13,17 @@ import Terminal from "@/components/icons/terminal.svg";
 import Windows from "@/components/icons/windows.svg";
 import PublicLayout from "@/layouts/PublicLayout.astro";
 
-const RELEASES =
-	"https://github.com/colibri-social/colibri.social/releases/latest";
+type InstallerLink = {
+	label: string;
+	href: string;
+};
 
 type Method = {
 	name: string;
 	desc: string;
 	icon: "store" | "package" | "download" | "terminal" | "mail";
 	href?: string;
+	downloads?: InstallerLink[];
 	deepLink?: string;
 	command?: string;
 	cta?: string;
@@ -42,6 +45,13 @@ const nix: Method = {
 	icon: "terminal",
 	command: "nix run github:colibri-social/colibri.social",
 	docs: "https://github.com/colibri-social/colibri.social/tree/main/packages/wrapper#nix",
+};
+
+const linuxDownloads = (format: "appimage" | "rpm" | "deb") => {
+	return [
+		{ label: "x64", href: `/download/linux-${format}-x64` },
+		{ label: "ARM64", href: `/download/linux-${format}-arm64` },
+	];
 };
 
 const platforms: Array<Platform> = [
@@ -66,7 +76,7 @@ const platforms: Array<Platform> = [
 				name: "APK",
 				desc: "Direct download, sideload it yourself",
 				icon: "download",
-				href: RELEASES,
+				href: "/download/android-apk",
 			},
 		],
 	},
@@ -111,7 +121,7 @@ const platforms: Array<Platform> = [
 				name: "DMG",
 				desc: "Direct download, drag to Applications",
 				icon: "download",
-				href: RELEASES,
+				href: "/download/macos-dmg",
 			},
 		],
 	},
@@ -131,7 +141,7 @@ const platforms: Array<Platform> = [
 				name: "Installer",
 				desc: "Direct .exe download",
 				icon: "download",
-				href: RELEASES,
+				href: "/download/windows-exe",
 			},
 			// {
 			// 	name: "Winget",
@@ -157,19 +167,19 @@ const platforms: Array<Platform> = [
 				name: "AppImage",
 				desc: "Portable, no installation needed",
 				icon: "download",
-				href: RELEASES,
+				downloads: linuxDownloads("appimage"),
 			},
 			{
 				name: "RPM",
 				desc: "For Red Hat enjoyers",
 				icon: "download",
-				href: RELEASES,
+				downloads: linuxDownloads("rpm"),
 			},
 			{
 				name: "Debian",
 				desc: "Debian purists, rejoice",
 				icon: "download",
-				href: RELEASES,
+				downloads: linuxDownloads("deb"),
 			},
 			nix,
 			{
@@ -270,6 +280,7 @@ import { ogImageFor } from "@/lib/og/url";
 								const MethodIcon = methodIcons[m.icon];
 								const recommended = i === 0;
 								const isMail = m.href?.startsWith("mailto:") ?? false;
+								const newTab = m.href?.startsWith("http") ?? false;
 								return (
 									<div
 										class:list={[
@@ -315,8 +326,8 @@ import { ogImageFor } from "@/lib/og/url";
 													variant={recommended ? "default" : "secondary"}
 													size="sm"
 													class="w-full justify-center shrink-0 sm:w-auto"
-													target={isMail ? undefined : "_blank"}
-													rel={isMail ? undefined : "noreferrer"}
+													target={newTab ? "_blank" : undefined}
+													rel={newTab ? "noreferrer" : undefined}
 												>
 													{m.cta ?? "Get"}
 													{isMail ? (
@@ -325,6 +336,22 @@ import { ogImageFor } from "@/lib/og/url";
 														<Download slot="right-icon" />
 													)}
 												</Button>
+											)}
+											{m.downloads && (
+												<div class="flex gap-2 w-full sm:w-auto shrink-0">
+													{m.downloads.map((d) => (
+														<Button
+															href={d.href}
+															variant="secondary"
+															size="sm"
+															class="flex-1 justify-center sm:flex-none"
+															aria-label={`Download ${m.name} for ${d.label}`}
+														>
+															{d.label}
+															<Download slot="right-icon" />
+														</Button>
+													))}
+												</div>
 											)}
 											{m.command && (
 												<button

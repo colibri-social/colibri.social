@@ -9,6 +9,7 @@ import {
 	inviteUrlFixture,
 	LONG_SPACE_DESCRIPTION,
 	LONG_SPACE_NAME,
+	MULTILINE_SPACE_DESCRIPTION,
 } from "./space-invite-card-fixtures";
 import {
 	SPACE_INVITE_CARD_COPY,
@@ -247,6 +248,11 @@ const STATE_CASES: StateCase[] = [
 			onlineCount: 48_210,
 		}),
 	},
+	{
+		label: "Multi-line description",
+		state: "ready",
+		space: inviteSpaceFixture({ description: MULTILINE_SPACE_DESCRIPTION }),
+	},
 	{ label: "Invalid", state: "invalid" },
 	{ label: "Expired", state: "expired" },
 	{ label: "Used up", state: "used-up" },
@@ -386,6 +392,12 @@ const expectStates = async (canvasElement: HTMLElement) => {
 
 	await expect(within(long).getByText("1,204,331 members")).toBeVisible();
 	await expect(within(long).getByText("48,210 online")).toBeVisible();
+
+	const multiline = within(
+		caseSection(canvasElement, "Multi-line description"),
+	).getByText(/Weekly prompts every Monday/);
+
+	await expect(getComputedStyle(multiline).whiteSpace).toBe("pre-line");
 };
 
 export const States: Story = {

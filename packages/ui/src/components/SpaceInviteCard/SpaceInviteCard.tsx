@@ -106,7 +106,7 @@ const ReadyInvite = (
 				</div>
 				<Show when={props.space.description}>
 					{(description) => (
-						<p class="line-clamp-2 text-sm leading-prose text-pretty text-muted-foreground">
+						<p class="line-clamp-2 text-sm leading-prose text-pretty whitespace-pre-line text-muted-foreground">
 							{description()}
 						</p>
 					)}

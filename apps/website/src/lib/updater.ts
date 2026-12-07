@@ -1,8 +1,10 @@
-import { GITHUB_TOKEN } from "astro:env/server";
 import type { APIRoute } from "astro";
-
-const REPO = "colibri-social/colibri.social";
-const CACHE_TTL_MS = 15 * 60 * 1000;
+import {
+	CACHE_TTL_MS,
+	findLatestRelease,
+	githubHeaders,
+	type UpdateChannel,
+} from "./releases";
 
 type ManifestPlatform = {
 	signature: string;
@@ -16,65 +18,10 @@ type Manifest = {
 	platforms: Record<string, ManifestPlatform>;
 };
 
-type GithubRelease = {
-	draft: boolean;
-	tag_name: string;
-	html_url: string;
-	assets: Array<{ name: string; browser_download_url: string }>;
-};
-
-export type UpdateChannel = "stable" | "spaces";
-
-const SPACES_TAG = /-spaces\./;
-
-const releaseChannel = (release: GithubRelease): UpdateChannel => {
-	return SPACES_TAG.test(release.tag_name) ? "spaces" : "stable";
-};
-
 const cache = new Map<
 	UpdateChannel,
 	{ manifest: Manifest; fetchedAt: number }
 >();
-
-let releasesCache: { releases: GithubRelease[]; fetchedAt: number } | null =
-	null;
-
-const githubHeaders = (): HeadersInit => {
-	const headers: Record<string, string> = {
-		accept: "application/vnd.github+json",
-	};
-
-	if (GITHUB_TOKEN) headers.authorization = `Bearer ${GITHUB_TOKEN}`;
-
-	return headers;
-};
-
-const fetchReleases = async (): Promise<GithubRelease[] | null> => {
-	if (releasesCache && Date.now() - releasesCache.fetchedAt < CACHE_TTL_MS) {
-		return releasesCache.releases;
-	}
-
-	const res = await fetch(
-		`https://api.github.com/repos/${REPO}/releases?per_page=30`,
-		{ headers: githubHeaders() },
-	);
-
-	if (!res.ok) return null;
-
-	const releases = (await res.json()) as GithubRelease[];
-
-	releasesCache = { releases, fetchedAt: Date.now() };
-
-	return releases;
-};
-
-const findLatestRelease = async (
-	channel: UpdateChannel,
-): Promise<GithubRelease | undefined> => {
-	const releases = await fetchReleases();
-
-	return releases?.find((r) => !r.draft && releaseChannel(r) === channel);
-};
 
 const fetchLatestManifest = async (
 	channel: UpdateChannel,
