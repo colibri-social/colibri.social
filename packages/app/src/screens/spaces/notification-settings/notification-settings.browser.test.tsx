@@ -1,7 +1,7 @@
+import type { Did } from "@colibri-social/sdk";
 import { afterEach, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { useData } from "../../../data/store";
-import type { Did } from "../../../data/types";
 import { cleanup, mountPage } from "../../settings/pages/page-test-kit";
 import NotificationSettingsScreen from "./notification-settings.screen";
 

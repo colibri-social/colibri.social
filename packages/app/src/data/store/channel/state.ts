@@ -1,8 +1,8 @@
 import type { ColibriError } from "@colibri-social/lib";
+import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
 import { batch, createSignal, untrack } from "solid-js";
 import { withArrivalOrder } from "../../arrival-order";
 import { withQueuedWrites } from "../../outbox/overlay";
-import type { Did, MessageView, SpaceRef } from "../../types";
 import { newerCursor } from "../feed-order";
 import { communityOfRef } from "../helpers";
 import type { FeedGap, PendingMessage } from "../types";

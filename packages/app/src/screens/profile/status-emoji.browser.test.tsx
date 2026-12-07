@@ -1,9 +1,9 @@
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../app.css";
+import type { ReactionEmojiRef } from "@colibri-social/sdk";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext } from "../../data/store";
-import type { ReactionEmojiRef } from "../../data/types";
 import { Providers } from "../../providers";
 import { MobileShell } from "../../shell/MobileShell";
 import { statusInputFrom } from "./status-editor";

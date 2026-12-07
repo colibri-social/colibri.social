@@ -1,8 +1,8 @@
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import type { createAccessStore } from "../access-store";
 import { levelOnJoin } from "../large-space-join";
 import type { createSpaceNotificationPrefs } from "../notifications";
 import type { DataSource } from "../source";
-import type { CommunityView, Did } from "../types";
 import type { MutableLoad } from "./types";
 
 type JoinDeps = {

@@ -1,11 +1,11 @@
 import "../app.css";
+import type { ChannelView, CommunityView } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { channelSlug } from "../data/ids";
 import { createMockSource, setLatency } from "../data/mock/source";
 import { createDataStore, DataContext } from "../data/store";
-import type { ChannelView, CommunityView } from "../data/types";
 import { Providers } from "../providers";
 import { usePlatform } from "../screen/platform";
 import { DesktopShell } from "./desktop/DesktopShell";

@@ -1,4 +1,4 @@
-import type { SpaceRef, ThreadView } from "../../data/types";
+import type { SpaceRef, ThreadView } from "@colibri-social/sdk";
 
 export const threadAnchorKey = (did: string, rkey: string) => {
 	return `${did}|${rkey}`;

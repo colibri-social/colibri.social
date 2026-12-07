@@ -1,3 +1,4 @@
+import type { CategoryView, ChannelView, SpaceRef } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import {
 	channelIdentity,
@@ -5,7 +6,6 @@ import {
 	sameChannel,
 	withGuestChannel,
 } from "./channel-layout";
-import type { CategoryView, ChannelView, SpaceRef } from "./types";
 
 const COMMUNITY = "did:plc:space";
 

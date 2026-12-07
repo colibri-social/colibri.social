@@ -1,7 +1,12 @@
+import type {
+	Did,
+	MessageView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import type { MockSource } from "../../data/mock/source";
 import type { DataStore } from "../../data/store";
-import type { Did, MessageView, SpaceRef, ThreadView } from "../../data/types";
 import {
 	DEV_PATH,
 	HQ,

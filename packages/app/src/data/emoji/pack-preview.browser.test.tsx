@@ -1,7 +1,7 @@
+import type { Did, ProfileView } from "@colibri-social/sdk";
 import { createRoot } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataStore } from "../store";
-import type { Did, ProfileView } from "../types";
 import { createFetchedOwner, PACK_OWNER_TIMEOUT_MS } from "./pack-preview";
 
 const OWNER = "did:plc:owner" as Did;

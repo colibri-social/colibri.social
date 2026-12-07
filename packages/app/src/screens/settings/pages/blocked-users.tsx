@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { Did, ProfileView } from "@colibri-social/sdk";
 import {
 	type BlockedUser,
 	BlockedUsers,
@@ -8,7 +9,6 @@ import {
 import { createEffect, createSignal } from "solid-js";
 import { displayNameOf } from "../../../data/adapters/authors";
 import { useData } from "../../../data/store";
-import type { Did, ProfileView } from "../../../data/types";
 import type { Platform } from "../../../screen/platform";
 import { BLOCK_TOAST_COPY } from "../../members/block-flow";
 

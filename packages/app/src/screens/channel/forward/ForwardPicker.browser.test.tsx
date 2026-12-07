@@ -1,9 +1,3 @@
-import { toastState } from "@colibri-social/ui";
-import { render } from "solid-js/web";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
-import { expectNoLayoutIssues } from "../../../../../ui/src/foundations/layout-test";
-import { DataContext, type DataStore } from "../../../data/store";
 import type {
 	ChannelView,
 	CommunityView,
@@ -12,7 +6,13 @@ import type {
 	RoleView,
 	SpaceRef,
 	ThreadView,
-} from "../../../data/types";
+} from "@colibri-social/sdk";
+import { toastState } from "@colibri-social/ui";
+import { render } from "solid-js/web";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { expectNoLayoutIssues } from "../../../../../ui/src/foundations/layout-test";
+import { DataContext, type DataStore } from "../../../data/store";
 import {
 	createForwardPicker,
 	type ForwardPickerOptions,

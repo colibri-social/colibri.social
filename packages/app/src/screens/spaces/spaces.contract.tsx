@@ -5,6 +5,15 @@ import {
 	createLogger,
 } from "@colibri-social/lib";
 import {
+	type CategoryView,
+	type ChannelView,
+	type CommunityView,
+	type Did,
+	type SpaceRef,
+	type ThreadView,
+	VOICE_CHANNEL,
+} from "@colibri-social/sdk";
+import {
 	afterSpaceRailMotion,
 	Button,
 	CategoryContextMenu,
@@ -65,15 +74,6 @@ import { channelSlug, isVoiceChannel, skeyOf, spaceKey } from "../../data/ids";
 import { mutedTotals, spaceNotificationPrefs } from "../../data/notifications";
 import { spaceNameOf } from "../../data/space-name";
 import { type DataStore, type SpaceData, useData } from "../../data/store";
-import {
-	type CategoryView,
-	type ChannelView,
-	type CommunityView,
-	type Did,
-	type SpaceRef,
-	type ThreadView,
-	VOICE_CHANNEL,
-} from "../../data/types";
 import { voice } from "../../data/voice";
 import { openInRecordExplorer } from "../../native/open-in-explorer";
 import { defineContract, slot } from "../../screen/define";

@@ -1,4 +1,5 @@
 import { spaceAuthority } from "@colibri-social/lib";
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import type { VoiceParticipant } from "@colibri-social/ui";
 import {
 	type Accessor,
@@ -17,7 +18,6 @@ import { profileBannerFill } from "./profile-theme";
 import { currentReleasePlatform } from "./release-notes";
 import type { ScreenShareQuality } from "./screen-share";
 import type { DataStore } from "./store";
-import type { Did, SpaceRef } from "./types";
 import type { VoiceDebugSnapshot } from "./voice/debug-stats";
 import {
 	ALL_VOICE_PERMISSIONS,

@@ -1,13 +1,13 @@
 import { colibri } from "@colibri-social/lib";
-import { describe, expect, it, vi } from "vitest";
-import { createPreferencesSpace } from "../preferences/remote";
 import {
 	createFakeSession,
 	json,
 	type RecordedCall,
 	xrpcError,
-} from "../remote/fake-session";
-import { createTransport } from "../remote/transport";
+} from "@colibri-social/sdk/testing";
+import { createTransport } from "@colibri-social/sdk/transport";
+import { describe, expect, it, vi } from "vitest";
+import { createPreferencesSpace } from "../preferences/remote";
 import type { HostMode } from "./host-mode";
 import { createHostMode, type HostStatus } from "./host-mode";
 import type { MigrationRecord } from "./migrator";

@@ -1,3 +1,4 @@
+import type { GifView } from "@colibri-social/sdk";
 import {
 	type CustomEmoji,
 	type EmojiPack,
@@ -9,7 +10,6 @@ import {
 } from "@colibri-social/ui";
 import { type Component, createSignal, onCleanup } from "solid-js";
 import { linkMessage } from "../../../../data/adapters/facets";
-import type { GifView } from "../../../../data/types";
 import {
 	type KeyboardReservation,
 	keyboardPanelHeight,

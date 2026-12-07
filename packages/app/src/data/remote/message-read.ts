@@ -4,7 +4,7 @@ import {
 	spaceAuthority,
 	spaceSkey,
 } from "@colibri-social/lib";
-import type { SpaceRef } from "../types";
+import type { SpaceRef } from "@colibri-social/sdk";
 import type { MessageIndex } from "./message-index";
 
 const log = createLogger("remote/message-read");

@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { MessageView, ThreadView } from "@colibri-social/sdk";
 import {
 	ConversationStart,
 	type MessageListEntry,
@@ -18,7 +19,6 @@ import {
 	MediaLinkContext,
 } from "../../data/media-link";
 import { useData } from "../../data/store";
-import type { MessageView, ThreadView } from "../../data/types";
 import {
 	ChatContextProvider,
 	type ChatContextValue,

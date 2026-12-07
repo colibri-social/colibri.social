@@ -1,10 +1,10 @@
+import type { Transport } from "@colibri-social/sdk/transport";
 import { STORAGE_NOTICE_COPY } from "@colibri-social/ui";
 import { createRoot } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { createHostMode } from "../../data/polyfill/host-mode";
-import type { Transport } from "../../data/remote/transport";
 import { AccountStorageNotice } from "./storage-notice";
 
 const disposers: Array<() => void> = [];

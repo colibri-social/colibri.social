@@ -1,4 +1,4 @@
-import type { CommunityView, Did } from "../types";
+import type { CommunityView, Did } from "@colibri-social/sdk";
 
 export const orderCommunities = (
 	list: CommunityView[] | undefined,

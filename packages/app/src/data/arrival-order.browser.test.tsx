@@ -1,11 +1,11 @@
 import { nextTid } from "@colibri-social/lib";
+import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { channelSlug, isVoiceChannel } from "./ids";
 import type { CachedWindow, MessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
 import { createDataStore } from "./store";
-import type { Did, MessageView, SpaceRef } from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();

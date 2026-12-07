@@ -1,5 +1,9 @@
+import type {
+	NotificationView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { NotificationView, SpaceRef, ThreadView } from "../../data/types";
 import {
 	belongsInSidebar,
 	capKeepingPinned,

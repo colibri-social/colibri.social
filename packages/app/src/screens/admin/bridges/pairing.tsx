@@ -1,7 +1,7 @@
 import { classifyThrown } from "@colibri-social/lib";
+import type { BridgePairingView } from "@colibri-social/sdk";
 import { ConfirmDialog, toast } from "@colibri-social/ui";
 import { createMemo, createSignal } from "solid-js";
-import type { BridgePairingView } from "../../../data/types";
 import type { AdminPage } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";
 import { type Navigator, useStack } from "../../../shell/stack";

@@ -1,6 +1,6 @@
+import type { ThreadView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { servedThreadSummary, withoutFutureActivity } from "./thread-summary";
-import type { ThreadView } from "./types";
 
 const NOW = Date.parse("2026-10-24T12:00:00Z");
 const MINUTE = 60 * 1000;

@@ -1,11 +1,12 @@
 import { ColibriError, colibri } from "@colibri-social/lib";
 import { describe, expect, it, vi } from "vitest";
+import { createFakeSession, json, xrpcError } from "./testing/fake-session.js";
 import {
-	progressCallbackFor,
-	UPLOAD_ID_HEADER,
-} from "../../auth/upload-progress";
-import { createFakeSession, json, xrpcError } from "./fake-session";
-import { createTransport, encodeParams, RETRY_AFTER_CAP_MS } from "./transport";
+	createTransport,
+	encodeParams,
+	RETRY_AFTER_CAP_MS,
+} from "./transport.js";
+import { progressCallbackFor, UPLOAD_ID_HEADER } from "./upload-progress.js";
 
 const APPVIEW = "did:web:api.colibri.social";
 

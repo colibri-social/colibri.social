@@ -1,6 +1,6 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { channelSlug, skeyOf, spaceKey } from "./ids";
-import type { SpaceRef } from "./types";
 
 describe("ids", () => {
 	it("derives the URL keys from lexicon views", () => {

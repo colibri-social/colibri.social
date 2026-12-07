@@ -1,5 +1,5 @@
+import type { Facet } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Facet } from "../../../data/types";
 import { type ReplyPartEmoji, replyParts } from "./reply-parts";
 
 const EMOJI_FEATURE = "social.colibri.beta.richtext.facet#customEmoji";

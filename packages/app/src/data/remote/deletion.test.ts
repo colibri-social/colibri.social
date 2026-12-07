@@ -1,9 +1,9 @@
 import { ColibriError, colibri } from "@colibri-social/lib";
+import type { Transport } from "@colibri-social/sdk/transport";
 import { describe, expect, it, vi } from "vitest";
 import type { PreferencesSpace } from "../preferences/remote";
 import { createDeletion, PERSONAL_COLLECTIONS } from "./deletion";
 import type { Records } from "./records";
-import type { Transport } from "./transport";
 
 const DID = "did:plc:viewer";
 const SPACE = "at://did:plc:viewer/space/prefs/self";

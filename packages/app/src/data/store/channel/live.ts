@@ -1,6 +1,11 @@
+import type {
+	Datetime,
+	Did,
+	MessageView,
+	ReactionEmojiRef,
+} from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { reactIn } from "../../live-tail";
-import type { Datetime, Did, MessageView, ReactionEmojiRef } from "../../types";
 import { outboxNonce } from "../helpers";
 import type { ChannelDeps } from "./deps";
 import type { FeedPending } from "./pending";

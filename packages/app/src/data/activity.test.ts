@@ -1,3 +1,4 @@
+import type { Presence } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
 import {
 	type Activity,
@@ -9,7 +10,6 @@ import {
 	nextActivityEnd,
 	nowPlayingOf,
 } from "./activity";
-import type { Presence } from "./types";
 
 const NOW = Date.parse("2026-06-01T12:00:00.000Z");
 

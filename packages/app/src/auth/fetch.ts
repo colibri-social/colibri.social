@@ -1,9 +1,6 @@
 import { ColibriError } from "@colibri-social/lib";
-import {
-	progressCallbackFor,
-	UPLOAD_ID_HEADER,
-	xhrFetch,
-} from "./upload-progress";
+import { progressCallbackFor, UPLOAD_ID_HEADER } from "@colibri-social/sdk";
+import { xhrFetch } from "./upload-progress";
 
 const READ_TIMEOUT_MS = 12_000;
 const XRPC_TIMEOUT_MS = 30_000;

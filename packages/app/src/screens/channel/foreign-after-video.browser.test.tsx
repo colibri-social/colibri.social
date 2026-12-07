@@ -1,5 +1,13 @@
 import "../../app.css";
 import { nextTid } from "@colibri-social/lib";
+import type {
+	AttachmentView,
+	Datetime,
+	Did,
+	MessageView,
+	NotificationView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
@@ -10,14 +18,6 @@ import {
 } from "../../data/mock/source";
 import type { ListMessagesParams, LiveEvent } from "../../data/source";
 import { createDataStore, DataContext } from "../../data/store";
-import type {
-	AttachmentView,
-	Datetime,
-	Did,
-	MessageView,
-	NotificationView,
-	SpaceRef,
-} from "../../data/types";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";
 import {

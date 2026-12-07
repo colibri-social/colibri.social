@@ -6,12 +6,6 @@ import {
 	nextTid,
 	sameSpaceRecordRef,
 } from "@colibri-social/lib";
-import type {
-	EmbedSuppressionInput,
-	ReactInput,
-	SendMessageInput,
-} from "../source";
-import { MESSAGE_COLLECTION } from "../source";
 import {
 	type Datetime,
 	EMBEDS_SUPPRESSED_LABEL,
@@ -19,14 +13,20 @@ import {
 	type MessageView,
 	type ProfileView,
 	type SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
+import type { Transport } from "@colibri-social/sdk/transport";
+import type {
+	EmbedSuppressionInput,
+	ReactInput,
+	SendMessageInput,
+} from "../source";
+import { MESSAGE_COLLECTION } from "../source";
 import { createMessageForward } from "./message-forward";
 import type { MessageIndex } from "./message-index";
 import { createMessageLabels } from "./message-labels";
 import { createMarkRead } from "./message-read";
 import { type MessageViewInput, messageViewOf } from "./message-view";
 import type { Records } from "./records";
-import type { Transport } from "./transport";
 import { createBlobUpload, type Uploads } from "./uploads";
 
 const log = createLogger("remote/messages");

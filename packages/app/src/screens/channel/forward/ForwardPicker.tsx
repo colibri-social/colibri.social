@@ -1,4 +1,5 @@
 import { isOffline, spaceAuthority } from "@colibri-social/lib";
+import type { AttachmentView, SpaceRef } from "@colibri-social/sdk";
 import {
 	Button,
 	CHARACTER_LIMIT,
@@ -47,7 +48,6 @@ import type { ForwardTarget as ForwardPlace } from "../../../data/adapters/forwa
 import { formatAge } from "../../../data/adapters/time";
 import { skeyOf } from "../../../data/ids";
 import { useData } from "../../../data/store";
-import type { AttachmentView, SpaceRef } from "../../../data/types";
 import { usePlatform } from "../../../screen/platform";
 import { mediaSession } from "../composer/media/session";
 import { createNoteSources, noteProblem, noteSpaceOf } from "./forward-note";

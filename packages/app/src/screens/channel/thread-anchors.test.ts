@@ -1,5 +1,5 @@
+import type { SpaceRef, ThreadView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { SpaceRef, ThreadView } from "../../data/types";
 import { indexThreadAnchors, threadAnchorKey } from "./thread-anchors";
 
 const CHANNEL =

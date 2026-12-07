@@ -1,10 +1,15 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type {
+	Datetime,
+	Did,
+	NotificationView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { batch, createSignal } from "solid-js";
 import { isPingNotification } from "./notification-alerts";
 import type { PreferenceStore } from "./preferences/store";
 import type { NotificationLevel } from "./preferences/types";
 import type { DataSource } from "./source";
-import type { Datetime, Did, NotificationView, SpaceRef } from "./types";
 
 const MAX_PAGES = 4;
 const SEEN_CONCURRENCY = 4;

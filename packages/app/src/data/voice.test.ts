@@ -1,7 +1,12 @@
+import type {
+	ChannelView,
+	Did,
+	Presence,
+	VoiceState,
+} from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import type { ProfileTheme } from "./source";
-import type { ChannelView, Did, Presence, VoiceState } from "./types";
 import { createVoice } from "./voice";
 import type {
 	VoiceConnection,

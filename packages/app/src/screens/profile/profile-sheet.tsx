@@ -1,3 +1,4 @@
+import type { Did, ProfileView } from "@colibri-social/sdk";
 import {
 	copyText,
 	type ProfileData,
@@ -25,7 +26,6 @@ import { uiStatus } from "../../data/adapters/status";
 import { profileBannerFill } from "../../data/profile-theme";
 import { roleIdentity, rolesOf } from "../../data/roles";
 import { useData } from "../../data/store";
-import type { Did, ProfileView } from "../../data/types";
 import { openInRecordExplorer } from "../../native/open-in-explorer";
 import { usePlatform } from "../../screen/platform";
 import { createCustomEmojiDrawer } from "../channel/message/custom-emoji-drawer";

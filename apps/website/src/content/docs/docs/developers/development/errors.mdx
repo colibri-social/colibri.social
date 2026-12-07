@@ -22,7 +22,8 @@ Every failure in the client is one type: `ColibriError`. It carries a code, a do
   - logger.ts `createLogger` and the log buffer
 - packages/app/src/data/
   - error-copy.ts the client's catalog: code to what the user reads
-  - remote/transport.ts `createTransport`, the request path
+- packages/sdk/src/
+  - transport.ts `createTransport`, the request path
 - packages/app/src/sentry/
   - report.ts `reportError`
 
@@ -32,7 +33,7 @@ An AppView error is declared in the `errors` array of its lexicon. Names are spe
 
 ## Failure paths
 
-An AppView error arrives as `{error, message}` with an HTTP status. The client sends every request through the `Transport` that `createTransport` builds in `packages/app/src/data/remote/transport.ts`. `transport.query()` and `transport.procedure()` resolve with the response body and throw a `ColibriError` on failure:
+An AppView error arrives as `{error, message}` with an HTTP status. The client sends every request through the `Transport` that `createTransport` builds in `packages/sdk/src/transport.ts`. `transport.query()` and `transport.procedure()` resolve with the response body and throw a `ColibriError` on failure:
 
 ```ts
 try {

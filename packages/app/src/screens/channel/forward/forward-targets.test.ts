@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
 import type {
 	ChannelView,
 	CommunityView,
 	SpaceRef,
 	ThreadView,
-} from "../../../data/types";
+} from "@colibri-social/sdk";
+import { describe, expect, it } from "vitest";
 import {
 	type ForwardSpaceInput,
 	type ForwardTarget,

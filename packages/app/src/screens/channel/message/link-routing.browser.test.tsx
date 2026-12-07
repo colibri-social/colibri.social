@@ -1,5 +1,5 @@
+import type { ChannelView } from "@colibri-social/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChannelView } from "../../../data/types";
 import { listenForAppLinks } from "../../../native/deep-links";
 import type { Route } from "../../../shell/layers";
 import {

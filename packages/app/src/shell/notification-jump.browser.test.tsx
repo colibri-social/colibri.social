@@ -1,10 +1,10 @@
 import "../app.css";
+import type { SpaceRef } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { createMockSource, setLatency } from "../data/mock/source";
 import { createDataStore, DataContext } from "../data/store";
-import type { SpaceRef } from "../data/types";
 import { setVoiceSoundPlayer } from "../data/voice";
 import { pushActivations } from "../native/push/index";
 import { Providers } from "../providers";

@@ -1,5 +1,6 @@
 import "../../app.css";
 import { ColibriError } from "@colibri-social/lib";
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
@@ -12,7 +13,6 @@ import {
 	DataContext,
 	unavailableRetryDelay,
 } from "../../data/store";
-import type { CommunityView, Did } from "../../data/types";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";
 

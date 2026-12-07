@@ -1,3 +1,4 @@
+import type { Did, MemberView } from "@colibri-social/sdk";
 import { type Accessor, batch, createRoot, createSignal } from "solid-js";
 import {
 	AccessError,
@@ -9,7 +10,6 @@ import {
 	type JoinResult,
 } from "./access";
 import type { DataSource } from "./source";
-import type { Did, MemberView } from "./types";
 
 export type AccessList<T> = {
 	value: Accessor<T[] | undefined>;

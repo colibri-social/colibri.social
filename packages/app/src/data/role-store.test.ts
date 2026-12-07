@@ -1,3 +1,4 @@
+import type { CommunityView, MemberView, RoleView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import {
 	countChange,
@@ -8,7 +9,6 @@ import {
 	upsertRole,
 	viewerFrom,
 } from "./role-store";
-import type { CommunityView, MemberView, RoleView } from "./types";
 
 const role = (rkey: string, position: number, permissions: string[] = []) => {
 	return {

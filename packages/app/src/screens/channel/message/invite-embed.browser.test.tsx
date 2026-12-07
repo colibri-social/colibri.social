@@ -1,10 +1,10 @@
 import "../../../app.css";
+import type { CommunityView } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import { AccessError, type InvitationPreview } from "../../../data/access";
 import { DataContext, type DataStore } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
 import { InviteEmbed, inviteOf } from "./invite-embed";
 import { MessageAttachments } from "./MessageAttachments";
 

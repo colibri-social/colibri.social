@@ -1,12 +1,3 @@
-import type { AccessEvent, AccessSource } from "./access";
-import type { ActivityProvider } from "./activity-source";
-import type { LabelerTransport } from "./badges/labeler";
-import type { ChannelSummary } from "./channel-summary";
-import type { EmojiEvent, EmojiLibraryEvent, EmojiSource } from "./emoji";
-import type { HostingSource } from "./hosting";
-import type { PreferenceStore } from "./preferences/store";
-import type { Preferences } from "./preferences/types";
-import type { SupporterLinkTransport } from "./supporter-link";
 import type {
 	AttachmentView,
 	BlueskyPostView,
@@ -38,7 +29,16 @@ import type {
 	ThreadView,
 	UnreadStatus,
 	VoiceState,
-} from "./types";
+} from "@colibri-social/sdk";
+import type { AccessEvent, AccessSource } from "./access";
+import type { ActivityProvider } from "./activity-source";
+import type { LabelerTransport } from "./badges/labeler";
+import type { ChannelSummary } from "./channel-summary";
+import type { EmojiEvent, EmojiLibraryEvent, EmojiSource } from "./emoji";
+import type { HostingSource } from "./hosting";
+import type { PreferenceStore } from "./preferences/store";
+import type { Preferences } from "./preferences/types";
+import type { SupporterLinkTransport } from "./supporter-link";
 
 type Page<T> = { items: T[]; cursor?: string };
 

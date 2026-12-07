@@ -1,10 +1,4 @@
 import type { ColibriError } from "@colibri-social/lib";
-import type { Accessor } from "solid-js";
-import type { MessageCache } from "../message-cache";
-import type { OutboxQueue } from "../outbox/types";
-import type { RoleActions } from "../role-store";
-import type { ProfileTheme, ThreadAnchor } from "../source";
-import type { SpaceCache } from "../space-cache";
 import type {
 	AttachmentView,
 	CategoryView,
@@ -18,7 +12,13 @@ import type {
 	RoleView,
 	SpaceRef,
 	ThreadView,
-} from "../types";
+} from "@colibri-social/sdk";
+import type { Accessor } from "solid-js";
+import type { MessageCache } from "../message-cache";
+import type { OutboxQueue } from "../outbox/types";
+import type { RoleActions } from "../role-store";
+import type { ProfileTheme, ThreadAnchor } from "../source";
+import type { SpaceCache } from "../space-cache";
 
 export type ProfileDraft = {
 	displayName: string;

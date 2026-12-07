@@ -7,9 +7,13 @@ import {
 	retryability,
 	tidMillis,
 } from "@colibri-social/lib";
+import type {
+	AttachmentView,
+	MessageView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import type { DataSource } from "../source";
-import type { AttachmentView, MessageView, SpaceRef } from "../types";
 import { createMemoryQueue } from "./queue";
 import type {
 	OutboxEntry,

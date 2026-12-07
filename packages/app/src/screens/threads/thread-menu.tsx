@@ -1,4 +1,6 @@
 import { clientOrigin } from "@colibri-social/lib";
+import type { SpaceRef, ThreadView } from "@colibri-social/sdk";
+import { TEXT_CHANNEL } from "@colibri-social/sdk";
 import {
 	Button,
 	ConfirmDialog,
@@ -26,8 +28,6 @@ import {
 } from "solid-js";
 import { channelSlug, skeyOf } from "../../data/ids";
 import { useData } from "../../data/store";
-import type { SpaceRef, ThreadView } from "../../data/types";
-import { TEXT_CHANNEL } from "../../data/types";
 import { openInRecordExplorer } from "../../native/open-in-explorer";
 import { layerPath } from "../../shell/layers";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";

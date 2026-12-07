@@ -1,5 +1,5 @@
+import type { ChannelView } from "@colibri-social/sdk";
 import { isVoiceChannel } from "../../data/ids";
-import type { ChannelView } from "../../data/types";
 import type { Navigator } from "../../shell/stack";
 import { clickVoiceChannel } from "../voice/voice-click";
 import { openVoicePrompt } from "../voice/voice-prompt";

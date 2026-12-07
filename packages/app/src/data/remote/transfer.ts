@@ -1,12 +1,12 @@
 import { classifyThrown, colibri } from "@colibri-social/lib";
+import type { MemberView } from "@colibri-social/sdk";
+import type { Transport } from "@colibri-social/sdk/transport";
 import {
 	TransferOwnershipError,
 	type TransferOwnershipErrorCode,
 	type TransferOwnershipInput,
 	type TransferOwnershipOutput,
 } from "../source";
-import type { MemberView } from "../types";
-import type { Transport } from "./transport";
 
 const TRANSFER_CODES: ReadonlySet<string> = new Set<TransferOwnershipErrorCode>(
 	[

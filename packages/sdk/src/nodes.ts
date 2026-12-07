@@ -1,5 +1,4 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import { type Accessor, createSignal } from "solid-js";
 
 const log = createLogger("nodes");
 
@@ -17,9 +16,9 @@ const NO_NODES_STATUSES = new Set([404, 501]);
 
 export const STORAGE_KEY = "colibri.nodes.v1";
 
-type NodeRole = "main" | "failover" | "api" | "live" | "voice";
+export type NodeRole = "main" | "failover" | "api" | "live" | "voice";
 
-type NetworkNode = {
+export type NetworkNode = {
 	id: string;
 	region: string;
 	roles: string[];
@@ -39,7 +38,7 @@ export type NodeDirectoryOptions = {
 };
 
 export type NodeDirectory = {
-	nodes: Accessor<readonly NetworkNode[]>;
+	nodes: () => readonly NetworkNode[];
 	refresh: () => Promise<void>;
 	refreshIfStale: () => Promise<void>;
 	endpointFor: (role: NodeRole, avoid?: ReadonlySet<string>) => string | null;
@@ -140,9 +139,11 @@ export const createNodeDirectory = (
 
 	const stored = load();
 
-	const [nodes, setNodes] = createSignal<readonly NetworkNode[]>(
-		stored?.nodes ?? [],
-	);
+	let current: readonly NetworkNode[] = stored?.nodes ?? [];
+
+	const nodes = () => {
+		return current;
+	};
 
 	let refreshedAt = stored?.at ?? 0;
 
@@ -188,7 +189,7 @@ export const createNodeDirectory = (
 
 				if (!response.ok) {
 					if (NO_NODES_STATUSES.has(response.status)) {
-						setNodes([]);
+						current = [];
 						refreshedAt = now();
 						staleAfter = REFRESH_AFTER_MS;
 					}
@@ -207,7 +208,7 @@ export const createNodeDirectory = (
 				const ordered = byLatency(measured);
 				const partial = ordered.some((node) => node.rttMs === null);
 
-				setNodes(ordered);
+				current = ordered;
 				refreshedAt = now();
 				staleAfter = partial ? PARTIAL_REFRESH_AFTER_MS : REFRESH_AFTER_MS;
 

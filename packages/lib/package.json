@@ -1,8 +1,14 @@
 {
 	"name": "@colibri-social/lib",
-	"private": true,
 	"type": "module",
 	"version": "0.3.0",
+	"description": "Shared protocol helpers, error types and formatting for Colibri clients.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/colibri-social/colibri.social.git",
+		"directory": "packages/lib"
+	},
 	"types": "./src/index.ts",
 	"exports": {
 		".": {
@@ -10,8 +16,25 @@
 			"default": "./src/index.ts"
 		}
 	},
+	"files": [
+		"dist",
+		"src",
+		"!dist/**/*.test.*",
+		"!src/**/*.test.ts"
+	],
+	"publishConfig": {
+		"access": "public",
+		"types": "./dist/index.d.ts",
+		"exports": {
+			".": {
+				"types": "./dist/index.d.ts",
+				"default": "./dist/index.js"
+			}
+		}
+	},
 	"scripts": {
 		"build": "tsgo --build",
+		"prepack": "tsgo -p tsconfig.publish.json",
 		"test": "vitest run"
 	},
 	"dependencies": {

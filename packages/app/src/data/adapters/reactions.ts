@@ -1,3 +1,8 @@
+import type {
+	MemberView,
+	ReactionEmojiRef,
+	ReactionView,
+} from "@colibri-social/sdk";
 import {
 	type Reaction,
 	type ReactionGroup,
@@ -6,7 +11,6 @@ import {
 	slugForEmoji,
 	stripSkinTone,
 } from "@colibri-social/ui";
-import type { MemberView, ReactionEmojiRef, ReactionView } from "../types";
 import { bridgePlatformName, displayNameOf } from "./authors";
 
 type Members = ReadonlyMap<string, MemberView>;

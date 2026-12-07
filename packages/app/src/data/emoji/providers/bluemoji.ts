@@ -1,4 +1,4 @@
-import type { Datetime, Did } from "../../types";
+import type { Datetime, Did } from "@colibri-social/sdk";
 import {
 	type BlobLocator,
 	bareName,

@@ -1,6 +1,11 @@
+import type {
+	Did,
+	MessageView,
+	ReactionEmojiRef,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { createLiveTails, placeMessage, reactIn } from "./live-tail";
-import type { Did, MessageView, ReactionEmojiRef, SpaceRef } from "./types";
 
 const GENERAL = "at://did:plc:hq/space/c1" as SpaceRef;
 const DEV = "at://did:plc:hq/space/c2" as SpaceRef;

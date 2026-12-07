@@ -1,6 +1,6 @@
+import type { MemberView, ProfileView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { displayNameOf } from "../../data/adapters/authors";
-import type { MemberView, ProfileView } from "../../data/types";
 import { toListMember } from "./member-adapter";
 
 const actor = (displayName: string | undefined) => {

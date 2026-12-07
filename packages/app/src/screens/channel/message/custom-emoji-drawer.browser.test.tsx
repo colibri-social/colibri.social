@@ -1,4 +1,5 @@
 import "../../../app.css";
+import type { Did, ProfileView } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { createMockSource, setLatency } from "../../../data/mock/source";
@@ -7,7 +8,6 @@ import {
 	DataContext,
 	type DataStore,
 } from "../../../data/store";
-import type { Did, ProfileView } from "../../../data/types";
 import { Providers } from "../../../providers";
 import { createCustomEmojiDrawer } from "./custom-emoji-drawer";
 

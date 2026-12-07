@@ -1,3 +1,4 @@
+import { VOICE_CHANNEL } from "@colibri-social/sdk";
 import {
 	clampFloatingWidth,
 	FLOATING_DEFAULT_WIDTH,
@@ -19,7 +20,6 @@ import {
 import { skeyOf } from "../../data/ids";
 import { readStored, writeStored } from "../../data/persist";
 import { useData } from "../../data/store";
-import { VOICE_CHANNEL } from "../../data/types";
 import { voice } from "../../data/voice";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { windowBarHeight } from "../../shell/desktop/window-chrome";

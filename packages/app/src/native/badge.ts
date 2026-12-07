@@ -1,8 +1,8 @@
+import type { NotificationView } from "@colibri-social/sdk";
 import { createEffect, createRoot } from "solid-js";
 import { isUnreadPing, spaceNotificationPrefs } from "../data/notifications";
 import { currentReleasePlatform } from "../data/release-notes";
 import type { DataStore } from "../data/store";
-import type { NotificationView } from "../data/types";
 import { resolveChromeMode } from "../shell/desktop/window-chrome";
 
 const BADGE_DELAY_MS = 250;

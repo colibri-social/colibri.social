@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	createEffect,
 	createMemo,
@@ -7,7 +8,6 @@ import {
 	untrack,
 } from "solid-js";
 import { markStartup } from "../../startup-timing";
-import type { CommunityView } from "../types";
 import type { StoreCore } from "./core";
 import type { MutableLoad, SpaceData } from "./types";
 

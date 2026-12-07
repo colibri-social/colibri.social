@@ -1,5 +1,5 @@
 import { parseSpace } from "@colibri-social/lib";
-import type { CategoryView, ChannelView } from "./types";
+import type { CategoryView, ChannelView } from "@colibri-social/sdk";
 
 export const channelIdentity = (space: string) => {
 	const parsed = parseSpace(space);

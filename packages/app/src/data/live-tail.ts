@@ -4,7 +4,7 @@ import type {
 	ReactionEmojiRef,
 	ReactionView,
 	SpaceRef,
-} from "./types";
+} from "@colibri-social/sdk";
 
 export const TAIL_PER_CHANNEL = 50;
 const TAIL_TOTAL = 2_000;

@@ -1,5 +1,5 @@
 import { LITERAL_SHORTCODE_FEATURE } from "@colibri-social/lib";
-import type { Did, Facet } from "../types";
+import type { Did, Facet } from "@colibri-social/sdk";
 
 const encoder = new TextEncoder();
 

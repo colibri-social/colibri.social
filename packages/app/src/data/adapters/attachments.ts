@@ -1,3 +1,13 @@
+import {
+	type AttachmentView,
+	EMBEDS_SUPPRESSED_LABEL,
+	type EmbedAuthor,
+	type EmbedMedia,
+	type EmbedRichBlock,
+	type GifView,
+	type LinkEmbed,
+	type MessageView,
+} from "@colibri-social/sdk";
 import type {
 	AudioAttachmentProps,
 	FileAttachmentProps,
@@ -9,16 +19,6 @@ import type {
 	SocialPostEmbedProps,
 } from "@colibri-social/ui";
 import { mediaUrl } from "../remote/media-origin";
-import {
-	type AttachmentView,
-	EMBEDS_SUPPRESSED_LABEL,
-	type EmbedAuthor,
-	type EmbedMedia,
-	type EmbedRichBlock,
-	type GifView,
-	type LinkEmbed,
-	type MessageView,
-} from "../types";
 import { formatAge } from "./time";
 
 export type SplitAttachments = {

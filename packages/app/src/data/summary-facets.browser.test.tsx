@@ -1,9 +1,9 @@
 import { nextTid } from "@colibri-social/lib";
+import type { Did, Facet, MessageView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
 import type { LiveEvent } from "./source";
 import { createDataStore } from "./store";
-import type { Did, Facet, MessageView } from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();

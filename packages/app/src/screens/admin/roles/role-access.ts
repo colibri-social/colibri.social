@@ -1,8 +1,8 @@
+import type { RoleView } from "@colibri-social/sdk";
 import { createMemo } from "solid-js";
 import { viewerRankOf } from "../../../data/member-permissions";
 import { isDefaultRole, roleIdentity } from "../../../data/roles";
 import { useData } from "../../../data/store";
-import type { RoleView } from "../../../data/types";
 
 const ROLE_MANAGE = "role.manage";
 

@@ -1,5 +1,5 @@
+import type { Datetime, Did, Facet } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Datetime, Did, Facet } from "../types";
 import {
 	attachEmojiFacets,
 	type BlobLocator,

@@ -1,14 +1,4 @@
 import { spaceAuthority } from "@colibri-social/lib";
-import {
-	BASELINE_PERMISSIONS,
-	holderCan,
-	holderPermissions,
-	isPrivateCategory,
-	isPrivateChannel,
-	postingPermissions,
-} from "../channel-permissions";
-import { skeyOf } from "../ids";
-import { expandAdministrator } from "../role-store";
 import type {
 	CategoryView,
 	ChannelView,
@@ -22,7 +12,17 @@ import type {
 	RoleView,
 	SpaceRef,
 	ThreadView,
-} from "../types";
+} from "@colibri-social/sdk";
+import {
+	BASELINE_PERMISSIONS,
+	holderCan,
+	holderPermissions,
+	isPrivateCategory,
+	isPrivateChannel,
+	postingPermissions,
+} from "../channel-permissions";
+import { skeyOf } from "../ids";
+import { expandAdministrator } from "../role-store";
 import { avatarUrl, bannerUrl, photo } from "./media";
 import { createPeople, VIEWER_KEY } from "./people";
 import {

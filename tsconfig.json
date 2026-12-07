@@ -4,6 +4,7 @@
 		{ "path": "./tsconfig.scripts.json" },
 		{ "path": "./apps/website" },
 		{ "path": "./packages/lib" },
+		{ "path": "./packages/sdk" },
 		{ "path": "./packages/standard-renderer" },
 		{ "path": "./packages/ui" },
 	],

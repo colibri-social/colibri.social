@@ -1,7 +1,7 @@
+import type { Did, Facet, MemberView, ThreadView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import type { ChannelSummary } from "../../data/channel-summary";
 import { servedThreadSummary, threadSummary } from "../../data/thread-summary";
-import type { Did, Facet, MemberView, ThreadView } from "../../data/types";
 import { type ThreadPreviewSources, threadPreview } from "./thread-preview";
 
 const THREAD = "at://did:plc:hq/social.colibri.thread/t1";

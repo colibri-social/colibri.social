@@ -1,7 +1,12 @@
 import { ColibriError } from "@colibri-social/lib";
+import type {
+	CommunityView,
+	Did,
+	GifView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_REMOTE_CONTROLS } from "../remote/source";
-import type { CommunityView, Did, GifView, SpaceRef } from "../types";
 import { doubleTapReactionChange } from "./client";
 import { createMemoryPreferenceBackend } from "./memory";
 import { orderCommunities } from "./order";

@@ -1,4 +1,5 @@
 import "../../../app.css";
+import { TEXT_CHANNEL } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { layoutIssues } from "../../../../../ui/src/foundations/layout-test";
@@ -9,7 +10,6 @@ import {
 	setLatency,
 } from "../../../data/mock/source";
 import { createDataStore, DataContext } from "../../../data/store";
-import { TEXT_CHANNEL } from "../../../data/types";
 import { Providers } from "../../../providers";
 import { MobileShell } from "../../../shell/MobileShell";
 

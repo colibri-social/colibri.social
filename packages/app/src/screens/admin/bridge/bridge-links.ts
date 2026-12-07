@@ -1,4 +1,10 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type {
+	BridgeBackfillStatus,
+	BridgeLink,
+	SpaceRef,
+} from "@colibri-social/sdk";
+import { TEXT_CHANNEL, VOICE_CHANNEL } from "@colibri-social/sdk";
 import {
 	BRIDGE_OPEN,
 	BRIDGE_UNLINKED,
@@ -12,12 +18,6 @@ import {
 import { createMemo, createResource, createSignal } from "solid-js";
 import { channelIdentity } from "../../../data/channel-layout";
 import type { BridgeData } from "../../../data/space-directory";
-import type {
-	BridgeBackfillStatus,
-	BridgeLink,
-	SpaceRef,
-} from "../../../data/types";
-import { TEXT_CHANNEL, VOICE_CHANNEL } from "../../../data/types";
 import {
 	historyDepth,
 	historyPercent,

@@ -1,10 +1,10 @@
 import "../app.css";
+import type { NotificationView, SpaceRef } from "@colibri-social/sdk";
 import { clearToasts, setAppActive } from "@colibri-social/ui";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { createMockSource, setLatency } from "../data/mock/source";
 import { createDataStore, DataContext } from "../data/store";
-import type { NotificationView, SpaceRef } from "../data/types";
 import { Providers } from "../providers";
 import { MobileShell } from "./MobileShell";
 

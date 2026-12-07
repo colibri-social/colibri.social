@@ -1,4 +1,4 @@
-import type { ChannelView, CommunityView, SpaceRef } from "./types";
+import type { ChannelView, CommunityView, SpaceRef } from "@colibri-social/sdk";
 
 export const spaceKey = (space: Pick<CommunityView, "did">) => {
 	return space.did;

@@ -1,6 +1,6 @@
+import type { Facet, NotificationView } from "@colibri-social/sdk";
 import type { InboxNotification } from "@colibri-social/ui";
 import { describe, expect, it } from "vitest";
-import type { Facet, NotificationView } from "../../data/types";
 import {
 	channelTypeOf,
 	inboxTarget,

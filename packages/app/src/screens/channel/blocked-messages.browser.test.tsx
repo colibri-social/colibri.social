@@ -1,10 +1,10 @@
+import type { Datetime, Did, SpaceRef } from "@colibri-social/sdk";
 import { HIDDEN_REASON_TEXT, REPLY_BLOCKED_TEXT } from "@colibri-social/ui";
 import { expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { skeyOf } from "../../data/ids";
 import { didFor } from "../../data/mock/people";
 import type { Block } from "../../data/preferences/types";
-import type { Datetime, Did, SpaceRef } from "../../data/types";
 import {
 	articleWithText,
 	HQ,

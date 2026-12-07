@@ -1,4 +1,4 @@
-import type { Did, Facet } from "../types";
+import type { Did, Facet } from "@colibri-social/sdk";
 
 const FACET = "social.colibri.beta.richtext.facet";
 

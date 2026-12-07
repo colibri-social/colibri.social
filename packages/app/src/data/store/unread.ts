@@ -1,10 +1,10 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { skeyOf } from "../ids";
 import { isPingNotification } from "../notification-alerts";
 import type { createNotificationStore } from "../notifications";
 import { createRecordStore } from "../record-store";
-import type { Did, MessageView, SpaceRef } from "../types";
 import { appVisible } from "../visibility";
 import type { StoreCore } from "./core";
 import { newerCursor } from "./feed-order";

@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	hostSignInAttention,
 	type SpaceAttention,
@@ -11,7 +12,6 @@ import { describeError } from "../../../data/error-copy";
 import { HostSignInError, prepareExternalTab } from "../../../data/hosting";
 import { spaceNameOf } from "../../../data/space-name";
 import type { DataStore } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
 import { openExternalUrl } from "../../../native/open-external";
 
 const log = createLogger("host-sign-in");

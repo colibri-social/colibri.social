@@ -4,7 +4,7 @@ import type {
 	Did,
 	MessageView,
 	SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
 
 export const asDid = (value: string) => {
 	return value as Did;

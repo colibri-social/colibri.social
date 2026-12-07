@@ -1,3 +1,4 @@
+import type { PermissionOverride } from "@colibri-social/sdk";
 import {
 	AudiencePicker,
 	type ChannelPermissionScope,
@@ -14,7 +15,6 @@ import {
 	sortPermissionOverrideEntries,
 } from "@colibri-social/ui";
 import { createMemo, onMount, Show } from "solid-js";
-import type { PermissionOverride } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import type { AdminPage } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";

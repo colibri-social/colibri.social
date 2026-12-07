@@ -6,7 +6,7 @@ import {
 	REFRESH_AFTER_MS,
 	STORAGE_KEY,
 	socketOrigin,
-} from "./nodes";
+} from "./nodes.js";
 
 const MAIN = "https://spaces-api.colibri.test";
 

@@ -1,6 +1,6 @@
+import type { Did, Presence, VoiceState } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { expect, it } from "vitest";
-import type { Did, Presence, VoiceState } from "./types";
 import { createVoice } from "./voice";
 import type { VoiceSound } from "./voice-sounds";
 

@@ -1,6 +1,6 @@
 import { nextTid } from "@colibri-social/lib";
+import type { Did, MessageView, ReactionEmojiRef } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
-import type { Did, MessageView, ReactionEmojiRef } from "../../types";
 import { insertSorted } from "../feed-order";
 import { reactionKeyOf } from "../own-reactions";
 import type { CreateThreadDraft } from "../types";

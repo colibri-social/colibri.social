@@ -1,4 +1,4 @@
-import type { Did } from "../types";
+import type { Did } from "@colibri-social/sdk";
 import type {
 	BlobLocator,
 	EmojiCatalogView,

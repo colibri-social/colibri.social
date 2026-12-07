@@ -1,4 +1,5 @@
 import "../../app.css";
+import type { SpaceRef } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -14,7 +15,6 @@ import {
 	DataContext,
 	type DataStoreOptions,
 } from "../../data/store";
-import type { SpaceRef } from "../../data/types";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";
 import { MobileShell } from "../../shell/MobileShell";

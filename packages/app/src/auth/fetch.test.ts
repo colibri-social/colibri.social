@@ -1,8 +1,8 @@
 import { ColibriError } from "@colibri-social/lib";
+import { registerUpload, UPLOAD_ID_HEADER } from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeXhr, lastXhr } from "./fake-xhr";
 import { createOAuthFetch, SPACE_TOKEN_REJECTED } from "./fetch";
-import { registerUpload, UPLOAD_ID_HEADER } from "./upload-progress";
 
 const UPLOAD_URL = "https://pds.test/xrpc/com.atproto.repo.uploadBlob";
 

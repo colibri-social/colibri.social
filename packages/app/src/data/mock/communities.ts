@@ -4,7 +4,7 @@ import type {
 	Did,
 	MemberView,
 	RoleView,
-} from "../types";
+} from "@colibri-social/sdk";
 import { avatarUrl, bannerUrl } from "./media";
 import { VIEWER_KEY } from "./people";
 import { asDatetime, asDid, asHandle, spaceRef, tidFor } from "./refs";

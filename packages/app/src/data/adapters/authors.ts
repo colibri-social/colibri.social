@@ -1,6 +1,6 @@
+import type { MemberView, ProfileView, RoleView } from "@colibri-social/sdk";
 import type { MessageAuthor } from "@colibri-social/ui";
 import { displayRoleIdentity, rolesOf } from "../roles";
-import type { MemberView, ProfileView, RoleView } from "../types";
 import { displayNameOf } from "./display-name";
 
 export { displayNameOf };

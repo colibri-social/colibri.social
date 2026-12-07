@@ -1,8 +1,8 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { SpaceRef } from "@colibri-social/sdk";
 import { type MessageListHandle, toast } from "@colibri-social/ui";
 import { type Accessor, createEffect, untrack } from "solid-js";
 import type { JumpRequest } from "../../data/jump";
-import type { SpaceRef } from "../../data/types";
 import { pendingMessageJump, takeMessageJump } from "../../shell/message-jump";
 
 const JUMP_FRAMES = 12;

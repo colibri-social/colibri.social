@@ -1,5 +1,5 @@
+import type { Datetime, Did } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Datetime, Did } from "../types";
 import type { EmojiCatalogView, EmojiView } from "./model";
 import { packTargetOf, sharedPackIn } from "./shared-pack";
 

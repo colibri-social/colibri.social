@@ -1,4 +1,9 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type {
+	CommunityView,
+	Did,
+	LegacyCommunityView,
+} from "@colibri-social/sdk";
 import {
 	IconButton,
 	LegacySpace,
@@ -14,7 +19,6 @@ import {
 	isLegacyMigrating,
 } from "../../data/legacy-communities";
 import { useData } from "../../data/store";
-import type { CommunityView, Did, LegacyCommunityView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useStack } from "../../shell/stack";
 import { removeLegacyFromSidebar } from "./remove-from-sidebar";

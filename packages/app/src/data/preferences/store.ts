@@ -1,8 +1,8 @@
 import { classifyThrown, createLogger, nextTid } from "@colibri-social/lib";
+import type { Datetime, Did, GifView, SpaceRef } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { readStoredJSON, writeStoredJSON } from "../persist";
 import type { ControlsPreferences } from "../source";
-import type { Datetime, Did, GifView, SpaceRef } from "../types";
 import {
 	clientChangeOf,
 	controlsOf,

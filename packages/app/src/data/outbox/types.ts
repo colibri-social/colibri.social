@@ -5,7 +5,7 @@ import type {
 	MessageView,
 	ReactionEmojiRef,
 	SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
 
 export type QueuedFile = {
 	file: File;

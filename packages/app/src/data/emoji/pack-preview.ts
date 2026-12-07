@@ -3,6 +3,7 @@ import {
 	classifyThrown,
 	createLogger,
 } from "@colibri-social/lib";
+import type { Did, ProfileView } from "@colibri-social/sdk";
 import type { EmojiPackCardOwner, EmojiPackCardPack } from "@colibri-social/ui";
 import {
 	type Accessor,
@@ -16,7 +17,6 @@ import {
 } from "solid-js";
 import { displayNameOf } from "../adapters/authors";
 import { type DataStore, useData } from "../store";
-import type { Did, ProfileView } from "../types";
 import { type PackTarget, type SharedPack, sharedPackIn } from "./shared-pack";
 
 const log = createLogger("pack-preview");

@@ -1,7 +1,4 @@
 import { createLogger, statusOf } from "@colibri-social/lib";
-import { batch, createRoot, createSignal, untrack } from "solid-js";
-import { HostSignInError, waitForHostAuthorization } from "./hosting";
-import type { CreateCommunityInput, DataSource } from "./source";
 import type {
 	BridgeLink,
 	BridgePairingView,
@@ -10,7 +7,10 @@ import type {
 	CommunityView,
 	Did,
 	SpaceRef,
-} from "./types";
+} from "@colibri-social/sdk";
+import { batch, createRoot, createSignal, untrack } from "solid-js";
+import { HostSignInError, waitForHostAuthorization } from "./hosting";
+import type { CreateCommunityInput, DataSource } from "./source";
 
 type Updatable<T> = { update: (change: (current: T) => T) => void };
 

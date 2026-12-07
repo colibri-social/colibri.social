@@ -1,4 +1,4 @@
-import type { RoleView } from "./types";
+import type { RoleView } from "@colibri-social/sdk";
 
 export const isDefaultRole = (role: RoleView) => {
 	return role.default === true;

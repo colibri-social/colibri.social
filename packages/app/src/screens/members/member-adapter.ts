@@ -1,3 +1,4 @@
+import type { MemberView, Presence, RoleView } from "@colibri-social/sdk";
 import type { HoistedRole, Member } from "@colibri-social/ui";
 import { memberActivityOf } from "../../data/activity";
 import { displayNameOf } from "../../data/adapters/authors";
@@ -10,7 +11,6 @@ import {
 	rolesOf,
 	topHoistedRole,
 } from "../../data/roles";
-import type { MemberView, Presence, RoleView } from "../../data/types";
 
 export { uiPresence };
 

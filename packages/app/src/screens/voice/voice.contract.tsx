@@ -1,3 +1,4 @@
+import { VOICE_CHANNEL } from "@colibri-social/sdk";
 import {
 	type CallControlSize,
 	CallControls,
@@ -25,7 +26,6 @@ import {
 import { voiceStripPrefs } from "../../data/device-prefs";
 import { skeyOf } from "../../data/ids";
 import { useData } from "../../data/store";
-import { VOICE_CHANNEL } from "../../data/types";
 import { type VoiceCall, voice } from "../../data/voice";
 import { defineContract, slot } from "../../screen/define";
 import { usePlatform } from "../../screen/platform";

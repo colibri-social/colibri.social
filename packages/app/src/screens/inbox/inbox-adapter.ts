@@ -1,3 +1,12 @@
+import {
+	type CommunityView,
+	type Facet,
+	type MessageView,
+	type NotificationView,
+	type RoleView,
+	type SpaceRef,
+	VOICE_CHANNEL,
+} from "@colibri-social/sdk";
 import type { InboxNotification, InboxSpace } from "@colibri-social/ui";
 import {
 	type AuthorDirectory,
@@ -7,15 +16,6 @@ import { previewText } from "../../data/adapters/facets";
 import { skeyOf, spaceKey } from "../../data/ids";
 import type { JumpRequest } from "../../data/jump";
 import { isUnread } from "../../data/notifications";
-import {
-	type CommunityView,
-	type Facet,
-	type MessageView,
-	type NotificationView,
-	type RoleView,
-	type SpaceRef,
-	VOICE_CHANNEL,
-} from "../../data/types";
 import type { DesktopShell } from "../../shell/desktop/context";
 import type { Navigator } from "../../shell/stack";
 

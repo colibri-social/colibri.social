@@ -4,7 +4,7 @@ import type {
 	NotificationView,
 	RoleView,
 	SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
 import type { World } from "./world";
 
 const SEEN_THREAD_AGE_MS = 6 * 60 * 60 * 1000;

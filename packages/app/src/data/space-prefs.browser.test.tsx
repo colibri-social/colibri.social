@@ -1,3 +1,4 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	createMockSource,
@@ -6,7 +7,6 @@ import {
 } from "./mock/source";
 import { spaceNotificationPrefs } from "./notifications";
 import { createDataStore } from "./store";
-import type { SpaceRef } from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();

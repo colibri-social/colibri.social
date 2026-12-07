@@ -1,7 +1,7 @@
+import type { Did } from "@colibri-social/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
 import { createDataStore, type DataStore } from "./store";
-import type { Did } from "./types";
 
 const HQ = "did:plc:colibrihqspace2a4b6c8d" as Did;
 const BANNER = "https://cdn.test/banner-new.png";

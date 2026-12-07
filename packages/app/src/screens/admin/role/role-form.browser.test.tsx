@@ -1,5 +1,5 @@
+import type { RoleView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { RoleView } from "../../../data/types";
 import {
 	addFailureMessage,
 	deleteDescription,

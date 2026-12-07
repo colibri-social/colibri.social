@@ -1,6 +1,6 @@
+import type { Did } from "@colibri-social/sdk";
 import { toast } from "@colibri-social/ui";
 import type { DataStore } from "../../data/store";
-import type { Did } from "../../data/types";
 
 export const removeLegacyFromSidebar = async (
 	data: Pick<DataStore, "legacy">,

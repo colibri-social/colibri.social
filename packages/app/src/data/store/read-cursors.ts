@@ -1,7 +1,7 @@
+import type { Did, SpaceRef, ThreadView } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { channelSlug, skeyOf } from "../ids";
 import type { createNotificationStore } from "../notifications";
-import type { Did, SpaceRef, ThreadView } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef, readKey } from "./helpers";
 import type { Summaries } from "./summaries";

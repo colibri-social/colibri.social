@@ -1,3 +1,8 @@
+import type {
+	AttachmentView,
+	MessageView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -7,7 +12,6 @@ import {
 	mediaLinkTarget,
 } from "./media-link";
 import type { MessagePage } from "./source";
-import type { AttachmentView, MessageView, SpaceRef } from "./types";
 
 const CHANNEL =
 	"at://did:plc:owner/space/social.colibri.beta.channel.text/general" as SpaceRef;

@@ -1,6 +1,6 @@
 import { nextTid, tidMillis } from "@colibri-social/lib";
+import type { MessageView, ProfileView } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
-import type { MessageView, ProfileView } from "../../../data/types";
 import { authorGroupKey, orderedTimestamp, toChatMessage } from "./types";
 
 const BRIDGE = "did:plc:matrixbridge";

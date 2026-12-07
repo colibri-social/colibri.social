@@ -1,4 +1,5 @@
 import type { ColibriError } from "@colibri-social/lib";
+import { VOICE_CHANNEL } from "@colibri-social/sdk";
 import {
 	ChannelHeader,
 	ConversationStart,
@@ -9,7 +10,6 @@ import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import { createMemo, Show } from "solid-js";
 import { isVoiceChannel } from "../../data/ids";
 import { useData } from "../../data/store";
-import { VOICE_CHANNEL } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import {
 	type Placement,

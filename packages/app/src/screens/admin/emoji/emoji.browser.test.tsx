@@ -1,4 +1,5 @@
 import "../../../app.css";
+import type { Did, Facet } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -6,7 +7,6 @@ import { expectNoLayoutIssues } from "../../../../../ui/src/foundations/layout-t
 import { byEmojiName, CUSTOM_EMOJI_FEATURE } from "../../../data/emoji";
 import { createMockSource, setLatency } from "../../../data/mock/source";
 import { createDataStore, DataContext } from "../../../data/store";
-import type { Did, Facet } from "../../../data/types";
 import { Providers } from "../../../providers";
 import { MobileShell } from "../../../shell/MobileShell";
 

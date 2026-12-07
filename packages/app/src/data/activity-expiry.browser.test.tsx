@@ -1,3 +1,4 @@
+import type { Presence } from "@colibri-social/sdk";
 import { createMemo, createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import {
@@ -5,7 +6,6 @@ import {
 	createActivityClock,
 	memberActivityOf,
 } from "./activity";
-import type { Presence } from "./types";
 
 const until = async (check: () => boolean, timeout = 3000) => {
 	const started = performance.now();

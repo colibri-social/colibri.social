@@ -1,7 +1,11 @@
 import { isThreadSpace, spaceAuthority } from "@colibri-social/lib";
+import type {
+	ChannelView,
+	CommunityView,
+	ForwardView,
+} from "@colibri-social/sdk";
 import type { ForwardSource } from "@colibri-social/ui";
 import { skeyOf, spaceKey } from "../ids";
-import type { ChannelView, CommunityView, ForwardView } from "../types";
 
 export type ForwardTarget = {
 	space: string;

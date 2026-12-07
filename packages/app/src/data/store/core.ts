@@ -1,3 +1,13 @@
+import type {
+	CategoryView,
+	ChannelView,
+	Did,
+	MemberView,
+	ProfileView,
+	RoleView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
 import {
 	type Accessor,
 	createEffect,
@@ -9,16 +19,6 @@ import {
 import { createStore } from "solid-js/store";
 import { createPendingChannels } from "../pending-channels";
 import type { DataSource } from "../source";
-import type {
-	CategoryView,
-	ChannelView,
-	Did,
-	MemberView,
-	ProfileView,
-	RoleView,
-	SpaceRef,
-	ThreadView,
-} from "../types";
 import { appVisible } from "../visibility";
 import type {
 	ChannelData,

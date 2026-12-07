@@ -1,12 +1,12 @@
 import { COLLECTIONS, SELF } from "@colibri-social/lexicons";
 import { classifyThrown, colibri, createLogger } from "@colibri-social/lib";
+import type { CommunityView } from "@colibri-social/sdk";
+import type { Transport } from "@colibri-social/sdk/transport";
 import { readStored, writeStored } from "../persist";
 import type { HostModeSignal } from "../polyfill/host-mode";
 import { createPreferencesGrant } from "../preferences/grant";
 import { isMissingSpace, type PreferencesSpace } from "../preferences/remote";
-import type { CommunityView } from "../types";
 import type { Records } from "./records";
-import type { Transport } from "./transport";
 
 const log = createLogger("federation");
 

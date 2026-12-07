@@ -1,5 +1,5 @@
+import type { Did } from "@colibri-social/sdk";
 import { createEffect, createRoot, onCleanup, untrack } from "solid-js";
-import type { Did } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 

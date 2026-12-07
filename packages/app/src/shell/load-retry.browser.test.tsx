@@ -1,12 +1,12 @@
 import "../app.css";
 import { createMemoryKvStore, type KvStore } from "@colibri-social/lib";
+import type { SpaceRef } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createMessageCache } from "../data/message-cache";
 import { createMockSource, setLatency } from "../data/mock/source";
 import { createDataStore, DataContext, type DataStore } from "../data/store";
-import type { SpaceRef } from "../data/types";
 import { Providers } from "../providers";
 import { usePlatform } from "../screen/platform";
 import { MobileShell } from "./MobileShell";

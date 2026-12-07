@@ -1,5 +1,5 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import type { HiddenMessageChoice } from "@colibri-social/ui";
-import type { CommunityView } from "../types";
 
 export const canSeeHiddenMessages = (space: CommunityView | undefined) => {
 	return (

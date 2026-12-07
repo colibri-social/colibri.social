@@ -1,7 +1,7 @@
 import "../../../app.css";
+import type { Facet } from "@colibri-social/sdk";
 import { afterEach, expect, it } from "vitest";
 import { channelSlug } from "../../../data/ids";
-import type { Facet } from "../../../data/types";
 import {
 	articleWithText,
 	cleanupMounted,

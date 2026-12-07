@@ -1,4 +1,5 @@
 import { spaceAuthority } from "@colibri-social/lib";
+import type { Did, NotificationView, SpaceRef } from "@colibri-social/sdk";
 import {
 	MessageToast,
 	messageToastAnnouncement,
@@ -25,7 +26,6 @@ import {
 } from "../data/notification-sounds";
 import { isUnread, spaceNotificationPrefs } from "../data/notifications";
 import { useData } from "../data/store";
-import type { Did, NotificationView, SpaceRef } from "../data/types";
 import { appVisible } from "../data/visibility";
 import { voice } from "../data/voice";
 import { voiceSettings } from "../data/voice-settings";

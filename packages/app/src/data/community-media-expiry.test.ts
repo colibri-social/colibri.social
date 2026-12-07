@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	earliestMediaExpiry,
@@ -5,7 +6,6 @@ import {
 	MEDIA_REFRESH_MIN_GAP_MS,
 	watchCommunityMediaExpiry,
 } from "./community-media-expiry";
-import type { CommunityView } from "./types";
 
 const START = 1_800_000_000_000;
 

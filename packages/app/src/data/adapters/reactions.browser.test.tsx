@@ -1,5 +1,5 @@
+import type { ReactionView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { ReactionView } from "../types";
 import {
 	customReactionResolver,
 	reactionShortcode,

@@ -5,6 +5,8 @@ import {
 	colibri,
 	createLogger,
 } from "@colibri-social/lib";
+import type { CommunityView } from "@colibri-social/sdk";
+import type { Transport } from "@colibri-social/sdk/transport";
 import type { PreferencesSpace } from "../preferences/remote";
 import type {
 	DeletionHost,
@@ -12,10 +14,8 @@ import type {
 	DeletionResult,
 	DeletionStatus,
 } from "../source";
-import type { CommunityView } from "../types";
 import { APPVIEW_COLLECTION, REMOTE_SPACE_COLLECTION } from "./federation";
 import type { Records } from "./records";
-import type { Transport } from "./transport";
 
 const log = createLogger("deletion");
 

@@ -1,3 +1,10 @@
+import type {
+	ChannelView,
+	CommunityView,
+	MessageView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
 import {
 	Button,
 	DestinationAction,
@@ -35,13 +42,6 @@ import { viewerCan } from "../../../data/channel-permissions";
 import { channelSlug, skeyOf } from "../../../data/ids";
 import { spaceNameOf } from "../../../data/space-name";
 import type { ChannelData, DataStore, SpaceData } from "../../../data/store";
-import type {
-	ChannelView,
-	CommunityView,
-	MessageView,
-	SpaceRef,
-	ThreadView,
-} from "../../../data/types";
 import { isChannelLayer } from "../../../shell/layers";
 import type { Navigator } from "../../../shell/stack";
 import { whenOverlaysClosed } from "../forward/overlay-wait";

@@ -1,7 +1,7 @@
+import type { Presence, ProfileView, VoiceState } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { reconcile } from "solid-js/store";
 import type { StatusInput } from "../source";
-import type { Presence, ProfileView, VoiceState } from "../types";
 import type { StoreCore } from "./core";
 import { type PresenceState, withVoice } from "./presence";
 import type { ProfileDraft, ProfileSaveProgress } from "./types";

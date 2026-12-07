@@ -1,5 +1,5 @@
+import type { ChannelView } from "@colibri-social/sdk";
 import { afterEach, expect, it, vi } from "vitest";
-import type { ChannelView } from "../../data/types";
 import type { Navigator } from "../../shell/stack";
 import { closeVoicePrompt, voicePrompt } from "../voice/voice-prompt";
 import { openLinkedChannel } from "./channel-link";

@@ -1,3 +1,4 @@
+import type { Datetime, ReactionEmojiRef, Status } from "@colibri-social/sdk";
 import {
 	Button,
 	Modal,
@@ -17,7 +18,6 @@ import {
 } from "../../data/adapters/status";
 import type { StatusInput } from "../../data/source";
 import { useData } from "../../data/store";
-import type { Datetime, ReactionEmojiRef, Status } from "../../data/types";
 
 const draftFrom = (
 	status: Status | undefined,

@@ -1,7 +1,7 @@
 import { isFutureDated, nextTid } from "@colibri-social/lib";
+import type { Facet, MessageView } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { summarizeMessage, summarizePending } from "../../channel-summary";
-import type { Facet, MessageView } from "../../types";
 import { messageKey, outboxNonce, outboxSeq } from "../helpers";
 import type { PendingMessage, SendInput } from "../types";
 import type { ChannelDeps } from "./deps";

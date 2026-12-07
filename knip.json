@@ -43,6 +43,7 @@
 			]
 		},
 		"packages/lib": {},
+		"packages/sdk": {},
 		"packages/standard-renderer": {},
 		"packages/ui": {
 			"entry": [

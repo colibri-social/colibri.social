@@ -1,3 +1,10 @@
+import type {
+	CategoryView,
+	ChannelView,
+	CommunityView,
+	Did,
+	MemberView,
+} from "@colibri-social/sdk";
 import { createSignal, untrack } from "solid-js";
 import {
 	type GuestChannel,
@@ -9,13 +16,6 @@ import { channelSlug, isVoiceChannel } from "../ids";
 import type { createSpaceNotificationPrefs } from "../notifications";
 import { countChange, createRoleActions } from "../role-store";
 import type { DataSource } from "../source";
-import type {
-	CategoryView,
-	ChannelView,
-	CommunityView,
-	Did,
-	MemberView,
-} from "../types";
 import { voice } from "../voice";
 import type { BackgroundGate } from "./background-gate";
 import type { StoreCore } from "./core";

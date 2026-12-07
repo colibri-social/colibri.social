@@ -9,8 +9,8 @@ import type {
 	Did,
 	PermissionOverride,
 	RoleView,
-} from "./types";
-import { VOICE_CHANNEL } from "./types";
+} from "@colibri-social/sdk";
+import { VOICE_CHANNEL } from "@colibri-social/sdk";
 
 export type { ChannelPermission };
 

@@ -1,4 +1,5 @@
 import { clientOrigin } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import {
 	CustomEmojiDrawer,
 	type RichTextCustomEmoji,
@@ -12,7 +13,6 @@ import {
 } from "../../../data/emoji/pack-preview";
 import { emojiOwnerName, OWN_EMOJI_LABEL } from "../../../data/emoji-store";
 import type { DataStore } from "../../../data/store";
-import type { Did } from "../../../data/types";
 import { openAppLink } from "../../../native/deep-links";
 import { usePlatform } from "../../../screen/platform";
 import { packPath } from "../../../shell/layers";

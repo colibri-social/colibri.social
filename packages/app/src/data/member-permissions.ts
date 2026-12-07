@@ -1,4 +1,4 @@
-import type { RoleView } from "./types";
+import type { RoleView } from "@colibri-social/sdk";
 
 export type MemberPermissionInput = {
 	viewerDid: string;

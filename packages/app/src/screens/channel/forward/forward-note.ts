@@ -1,4 +1,13 @@
 import type {
+	CategoryView,
+	ChannelView,
+	CommunityView,
+	Did,
+	Facet,
+	MemberView,
+	RoleView,
+} from "@colibri-social/sdk";
+import type {
 	ChannelSuggestion,
 	CustomEmojiSuggestion,
 	EmojiPack,
@@ -13,15 +22,6 @@ import { canReadChannel } from "../../../data/channel-permissions";
 import { channelSlug, isVoiceChannel } from "../../../data/ids";
 import { isMentionableRole } from "../../../data/role-flags";
 import type { DataStore } from "../../../data/store";
-import type {
-	CategoryView,
-	ChannelView,
-	CommunityView,
-	Did,
-	Facet,
-	MemberView,
-	RoleView,
-} from "../../../data/types";
 import { rankMembers } from "../composer/mention-candidates";
 import { type ForwardTarget, forwardTargetName } from "./forward-targets";
 

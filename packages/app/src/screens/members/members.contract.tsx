@@ -1,3 +1,4 @@
+import type { Did, ThreadView } from "@colibri-social/sdk";
 import {
 	ChannelInfoBar,
 	ChannelInfoSummary,
@@ -23,7 +24,6 @@ import { useBadges } from "../../data/badges";
 import { canReadChannel } from "../../data/channel-permissions";
 import { isVoiceChannel, skeyOf } from "../../data/ids";
 import { useData } from "../../data/store";
-import type { Did, ThreadView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { LoadErrorState } from "../../shell/load-error";
 import { useStack } from "../../shell/stack";

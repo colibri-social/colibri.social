@@ -1,6 +1,11 @@
+import type {
+	ChannelView,
+	Did,
+	PermissionOverride,
+	RoleView,
+} from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { canReadChannel, holderCan } from "./channel-permissions";
-import type { ChannelView, Did, PermissionOverride, RoleView } from "./types";
 
 const role = (
 	rkey: string,

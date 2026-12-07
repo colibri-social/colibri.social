@@ -1,7 +1,7 @@
 import type { social } from "@colibri-social/lexicons";
+import type { Presence } from "@colibri-social/sdk";
 import type { NowPlayingCardProps } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
-import type { Presence } from "./types";
 
 export type Activity = social.colibri.beta.actor.defs.Activity;
 

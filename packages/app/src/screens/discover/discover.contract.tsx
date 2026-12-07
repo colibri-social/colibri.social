@@ -1,3 +1,4 @@
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import {
 	Button,
 	DeveloperModeCard,
@@ -12,7 +13,6 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { createMemo, createSignal, Show } from "solid-js";
 import { spaceKey } from "../../data/ids";
 import { useData } from "../../data/store";
-import type { CommunityView, Did } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import type { Platform } from "../../screen/platform";
 import { useStack } from "../../shell/stack";

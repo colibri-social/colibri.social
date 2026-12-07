@@ -1,5 +1,6 @@
 import "../app.css";
 import { createMemoryKvStore, type KvStore } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
@@ -11,7 +12,6 @@ import { createMessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
 import { createSpaceCache } from "./space-cache";
 import { createDataStore, DataContext, type DataStore } from "./store";
-import type { Did } from "./types";
 
 const NAMESPACE = "app:did:plc:viewer";
 const HQ = "did:plc:colibrihqspace2a4b6c8d" as Did;

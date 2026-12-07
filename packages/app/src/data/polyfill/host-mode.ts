@@ -5,8 +5,8 @@ import {
 	colibri,
 	createLogger,
 } from "@colibri-social/lib";
+import type { Transport } from "@colibri-social/sdk/transport";
 import { createSignal } from "solid-js";
-import type { Transport } from "../remote/transport";
 
 type GetStatusOutput = social.colibri.beta.polyfill.getStatus.$OutputBody;
 

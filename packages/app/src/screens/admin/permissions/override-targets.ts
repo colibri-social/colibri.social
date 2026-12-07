@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import type {
 	AudienceRole,
 	MemberIdentityData,
@@ -7,7 +8,6 @@ import { createMemo } from "solid-js";
 import { isDefaultRole } from "../../../data/role-flags";
 import { isVisibleRole, roleIdentity } from "../../../data/roles";
 import type { SpaceData } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
 import { createAudienceOptions } from "../channel/audience";
 
 export type OverrideTargets = {

@@ -1,4 +1,9 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type {
+	Did,
+	LegacyCommunityView,
+	MigrationProgressView,
+} from "@colibri-social/sdk";
 import {
 	batch,
 	createEffect,
@@ -8,7 +13,6 @@ import {
 	onCleanup,
 } from "solid-js";
 import type { DataSource } from "./source";
-import type { Did, LegacyCommunityView, MigrationProgressView } from "./types";
 
 const log = createLogger("legacy-communities");
 

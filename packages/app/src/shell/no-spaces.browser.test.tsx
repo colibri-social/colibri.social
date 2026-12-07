@@ -1,10 +1,10 @@
 import "../app.css";
+import type { CommunityView } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createMockSource, setLatency } from "../data/mock/source";
 import { createDataStore, DataContext } from "../data/store";
-import type { CommunityView } from "../data/types";
 import { Providers } from "../providers";
 import { usePlatform } from "../screen/platform";
 import { DesktopShell } from "./desktop/DesktopShell";

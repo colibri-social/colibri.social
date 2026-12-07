@@ -1,8 +1,8 @@
+import type { RoleView } from "@colibri-social/sdk";
 import type { RoleBadgeValue } from "@colibri-social/ui";
 import type { RoleDraft, RolePatch } from "../../../data/role-store";
 import { roleBadge } from "../../../data/roles";
 import type { RoleEmojiBadgeInput } from "../../../data/source";
-import type { RoleView } from "../../../data/types";
 
 export const ROLE_NAME_MAX = 32;
 export const DEFAULT_ROLE_NAME = "New Role";

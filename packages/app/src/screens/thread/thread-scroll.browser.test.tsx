@@ -1,10 +1,10 @@
 import "../../app.css";
+import type { SpaceRef, ThreadView } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext, type Load } from "../../data/store";
-import type { SpaceRef, ThreadView } from "../../data/types";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";
 import { DEV_PATH, HQ, TEXT, until, wait } from "../channel/desktop-test-kit";

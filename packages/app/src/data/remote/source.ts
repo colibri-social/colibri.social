@@ -13,6 +13,25 @@ import {
 	viewChannelFrame,
 	wroteToFrame,
 } from "@colibri-social/lib";
+import type {
+	CategoryView,
+	ChannelView,
+	CommunityView,
+	Did,
+	GifCategoryView,
+	GifView,
+	LegacyCommunityView,
+	MemberView,
+	MessageView,
+	ProfileView,
+	RoleView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
+import {
+	createTransport,
+	type RemoteSession,
+} from "@colibri-social/sdk/transport";
 import { createSignal } from "solid-js";
 import { resolvePdsHost } from "../../auth/identity";
 import { isNativeShell } from "../../auth/native";
@@ -50,21 +69,6 @@ import {
 	type UnavailableCommunity,
 } from "../source";
 import { createSupporterLinkTransport } from "../supporter-link";
-import type {
-	CategoryView,
-	ChannelView,
-	CommunityView,
-	Did,
-	GifCategoryView,
-	GifView,
-	LegacyCommunityView,
-	MemberView,
-	MessageView,
-	ProfileView,
-	RoleView,
-	SpaceRef,
-	ThreadView,
-} from "../types";
 import { fetchBlueskyPost } from "./bluesky";
 import { createDeletion } from "./deletion";
 import { appViewOrigin, createRemoteEmoji, emojiBlobLocator } from "./emoji";
@@ -74,7 +78,6 @@ import { createMessageWrites } from "./messages";
 import { createReadCursorWriter } from "./read-cursors";
 import { type BlobRef, createRecords } from "./records";
 import { createTransferOwnership } from "./transfer";
-import { createTransport, type RemoteSession } from "./transport";
 import { createUploads } from "./uploads";
 
 const log = createLogger("remote/source");

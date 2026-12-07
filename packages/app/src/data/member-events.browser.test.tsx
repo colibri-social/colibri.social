@@ -1,9 +1,9 @@
+import type { Did, MemberView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { isVoiceChannel } from "./ids";
 import { createMockSource, setLatency } from "./mock/source";
 import type { DataSource, LiveEvent } from "./source";
 import { createDataStore } from "./store";
-import type { Did, MemberView } from "./types";
 
 const HQ = "did:plc:colibrihqspace2a4b6c8d" as Did;
 

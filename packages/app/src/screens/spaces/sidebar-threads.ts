@@ -1,14 +1,14 @@
 import { isFutureDated } from "@colibri-social/lib";
-import { skeyOf } from "../../data/ids";
-import { isPingNotification } from "../../data/notification-alerts";
-import { spaceNotificationPrefs } from "../../data/notifications";
-import type { DataStore, SpaceData } from "../../data/store";
 import type {
 	CommunityView,
 	NotificationView,
 	SpaceRef,
 	ThreadView,
-} from "../../data/types";
+} from "@colibri-social/sdk";
+import { skeyOf } from "../../data/ids";
+import { isPingNotification } from "../../data/notification-alerts";
+import { spaceNotificationPrefs } from "../../data/notifications";
+import type { DataStore, SpaceData } from "../../data/store";
 
 export const SIDEBAR_THREAD_LIMIT = 5;
 export const SIDEBAR_STALE_MS = 3 * 24 * 60 * 60 * 1000;

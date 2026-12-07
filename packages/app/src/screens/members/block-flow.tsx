@@ -1,7 +1,7 @@
+import type { Did } from "@colibri-social/sdk";
 import { BlockUserDialog, toast } from "@colibri-social/ui";
 import { createSignal, Show } from "solid-js";
 import { useData } from "../../data/store";
-import type { Did } from "../../data/types";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
 
 type BlockTarget = { did: string; name: string };

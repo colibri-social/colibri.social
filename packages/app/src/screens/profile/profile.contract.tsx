@@ -1,3 +1,4 @@
+import type { Presence } from "@colibri-social/sdk";
 import {
 	DeveloperModeCard,
 	ListGroup,
@@ -22,7 +23,6 @@ import { displayNameOf } from "../../data/adapters/authors";
 import { uiStatus } from "../../data/adapters/status";
 import { profileBannerFill } from "../../data/profile-theme";
 import { useData } from "../../data/store";
-import type { Presence } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useStack } from "../../shell/stack";
 import { uiPresence } from "../members/member-adapter";

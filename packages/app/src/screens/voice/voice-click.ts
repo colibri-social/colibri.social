@@ -1,5 +1,5 @@
+import { type ChannelView, VOICE_CHANNEL } from "@colibri-social/sdk";
 import { channelSlug } from "../../data/ids";
-import { type ChannelView, VOICE_CHANNEL } from "../../data/types";
 import { voice } from "../../data/voice";
 import type { Navigator } from "../../shell/stack";
 

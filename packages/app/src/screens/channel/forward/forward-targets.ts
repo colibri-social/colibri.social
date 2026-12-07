@@ -1,12 +1,12 @@
-import { viewerCan } from "../../../data/channel-permissions";
-import { channelSlug, isVoiceChannel } from "../../../data/ids";
 import type {
 	CategoryView,
 	ChannelView,
 	CommunityView,
 	SpaceRef,
 	ThreadView,
-} from "../../../data/types";
+} from "@colibri-social/sdk";
+import { viewerCan } from "../../../data/channel-permissions";
+import { channelSlug, isVoiceChannel } from "../../../data/ids";
 
 export type ForwardTarget = {
 	key: SpaceRef;

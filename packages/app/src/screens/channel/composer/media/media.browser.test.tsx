@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { expectNoLayoutIssues } from "../../../../../../ui/src/foundations/layout-test";
 import "../../../../app.css";
+import type { GifView } from "@colibri-social/sdk";
 import { createMockSource } from "../../../../data/mock/source";
 import { createDataStore, DataContext } from "../../../../data/store";
-import type { GifView } from "../../../../data/types";
 import {
 	installKeyboardInset,
 	SHELL_INSET_VAR,

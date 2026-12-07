@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import {
 	type MemberMenuVoice,
 	type MemberMenuVoiceChannel,
@@ -9,7 +10,6 @@ import { describeError } from "../../data/error-copy";
 import { isVoiceChannel } from "../../data/ids";
 import { canModerateVoice } from "../../data/member-permissions";
 import type { DataStore } from "../../data/store";
-import type { Did, SpaceRef } from "../../data/types";
 import { voice } from "../../data/voice";
 import { participantVolumes } from "../../data/voice/volumes";
 import { openCameraPreview } from "./camera-preview";

@@ -1,3 +1,4 @@
+import type { PermissionOverride } from "@colibri-social/sdk";
 import {
 	AudiencePicker,
 	Button,
@@ -20,7 +21,6 @@ import {
 	onCleanup,
 	Show,
 } from "solid-js";
-import type { PermissionOverride } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import { NEW_ENTRY } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";

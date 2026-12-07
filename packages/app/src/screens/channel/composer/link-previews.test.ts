@@ -1,5 +1,5 @@
+import type { Facet } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Facet } from "../../../data/types";
 import { isDirectMediaUrl, suppressedLinksFor } from "./link-previews";
 
 const link = (uri: string, start: number): Facet => {

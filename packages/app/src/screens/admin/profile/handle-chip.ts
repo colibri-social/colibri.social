@@ -1,4 +1,4 @@
-import type { HandleChipPolicy } from "../../../data/types";
+import type { HandleChipPolicy } from "@colibri-social/sdk";
 
 export const HANDLE_CHIP_COPY = {
 	label: "Handle in the Space header",

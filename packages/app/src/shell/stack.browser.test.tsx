@@ -1,8 +1,12 @@
 import "../app.css";
+import type {
+	CategoryView,
+	ChannelView,
+	CommunityView,
+} from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SpaceData } from "../data/store";
-import type { CategoryView, ChannelView, CommunityView } from "../data/types";
 import type { HistoryPort } from "./history-sync";
 import { LayerStack } from "./LayerStack";
 import { type Layer, layerPath, type Root } from "./layers";

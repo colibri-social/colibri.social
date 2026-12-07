@@ -1,11 +1,11 @@
 import { ColibriError } from "@colibri-social/lib";
+import type { AttachmentView } from "@colibri-social/sdk";
 import { throttleToFrames } from "../../auth/upload-progress";
 import { withoutNegativeDiscardPadding } from "../discard-padding";
 import { measureMedia } from "../media-size";
 import { optimized } from "../optimize/jobs";
 import { fitWithin, isOptimizable, MAX_VIDEO_EDGE } from "../optimize/rules";
 import type { UploadOptions } from "../source";
-import type { AttachmentView } from "../types";
 import type { BlobRef, Records } from "./records";
 
 export type Attached = {

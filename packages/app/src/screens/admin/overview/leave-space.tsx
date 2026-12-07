@@ -1,7 +1,7 @@
+import type { Did } from "@colibri-social/sdk";
 import { ConfirmDialog, toast } from "@colibri-social/ui";
 import { createSignal, Show } from "solid-js";
 import { useData } from "../../../data/store";
-import type { Did } from "../../../data/types";
 import { useStack } from "../../../shell/stack";
 import { moveOffSpace } from "../space-admin";
 

@@ -1,3 +1,13 @@
+import type {
+	ChannelView,
+	CommunityView,
+	Did,
+	GifView,
+	MemberView,
+	Presence,
+	RoleView,
+	ThreadView,
+} from "@colibri-social/sdk";
 import {
 	ChipButton,
 	type CustomEmoji,
@@ -34,16 +44,6 @@ import { sharedPackIn } from "../../../data/emoji/shared-pack";
 import { roleIdentity } from "../../../data/roles";
 import type { ControlsPreferences } from "../../../data/source";
 import { useData } from "../../../data/store";
-import type {
-	ChannelView,
-	CommunityView,
-	Did,
-	GifView,
-	MemberView,
-	Presence,
-	RoleView,
-	ThreadView,
-} from "../../../data/types";
 import { openAppLink } from "../../../native/deep-links";
 import { handlerWhen } from "../../../screen/handler-when";
 import { toListMember } from "../../members/member-adapter";

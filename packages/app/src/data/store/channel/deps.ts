@@ -1,6 +1,6 @@
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import type { createJumpRequests } from "../../jump";
 import type { createNotificationStore } from "../../notifications";
-import type { MessageView, SpaceRef } from "../../types";
 import type { StoreCore } from "../core";
 import type { OwnReactions } from "../own-reactions";
 import type { Summaries } from "../summaries";

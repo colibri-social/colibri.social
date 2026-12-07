@@ -1,8 +1,8 @@
 import { nextTid } from "@colibri-social/lib";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { summarizeMessage } from "../channel-summary";
 import { type ForwardInput, MESSAGE_COLLECTION } from "../source";
-import type { MessageView, SpaceRef } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 import type { Summaries } from "./summaries";
