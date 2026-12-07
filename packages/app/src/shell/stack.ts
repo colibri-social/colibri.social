@@ -1,6 +1,7 @@
 import {
 	motionScale,
 	prefersReducedMotion,
+	setSyncedAnimationsPaused,
 	useHaptics,
 } from "@colibri-social/ui";
 import {
@@ -432,6 +433,7 @@ export const createStack = (options: StackOptions) => {
 		const hidden = buried || offscreen;
 
 		style.visibility = hidden ? "hidden" : "";
+		setSyncedAnimationsPaused(entry.frame, hidden);
 
 		style.willChange =
 			moving() && index > 0 && !hidden && covered < 1 ? "transform" : "";
@@ -928,6 +930,8 @@ export const createStack = (options: StackOptions) => {
 	};
 
 	const unregisterFrame = (index: number, entry: Frame) => {
+		setSyncedAnimationsPaused(entry.frame, false);
+
 		if (frames.get(index)?.frame === entry.frame) frames.delete(index);
 	};
 

@@ -40,6 +40,18 @@ export const frameAt = (timeline: FrameTimeline, now: number) => {
 	return low;
 };
 
+export const nextFrameAt = (timeline: FrameTimeline, now: number) => {
+	const { starts, loopMs } = timeline;
+
+	if (starts.length < 2 || loopMs <= 0) return Number.POSITIVE_INFINITY;
+
+	const time = ((now % loopMs) + loopMs) % loopMs;
+	const index = frameAt(timeline, now);
+	const end = starts[index + 1] ?? loopMs;
+
+	return now + end - time;
+};
+
 export const fitFrameSize = (
 	width: number,
 	height: number,

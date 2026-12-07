@@ -4,6 +4,7 @@ import {
 	frameAt,
 	frameDelayMs,
 	frameTimeline,
+	nextFrameAt,
 } from "./frame-clock";
 
 describe("frame clock", () => {
@@ -44,6 +45,21 @@ describe("frame clock", () => {
 	it("stays on the first frame for a single frame or an empty loop", () => {
 		expect(frameAt(frameTimeline([80]), 500)).toBe(0);
 		expect(frameAt(frameTimeline([]), 500)).toBe(0);
+	});
+
+	it("finds when the next frame starts", () => {
+		const timeline = frameTimeline([100, 50, 200]);
+
+		expect(nextFrameAt(timeline, 0)).toBe(100);
+		expect(nextFrameAt(timeline, 120)).toBe(150);
+		expect(nextFrameAt(timeline, 300)).toBe(350);
+		expect(nextFrameAt(timeline, 350 * 2 + 10)).toBe(350 * 2 + 100);
+	});
+
+	it("never schedules a still image", () => {
+		expect(nextFrameAt(frameTimeline([80]), 500)).toBe(
+			Number.POSITIVE_INFINITY,
+		);
 	});
 
 	it("caps the decoded frame size at the longest side", () => {

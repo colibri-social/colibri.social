@@ -14,8 +14,11 @@ import {
 	frameAt,
 	frameDelayMs,
 	frameTimeline,
+	nextFrameAt,
 } from "./frame-clock";
 import { decodeWithScript } from "./script-decode";
+import { closeFrames, closeShadowFrames, shadowFrames } from "./shadow-frames";
+import { registerSyncedDrawer } from "./synced-scheduler";
 
 type SyncedAnimationDecoder = "native" | "script";
 
@@ -36,18 +39,12 @@ type CacheEntry = {
 	releaseTimer?: ReturnType<typeof setTimeout>;
 };
 
-type Drawer = { visible: boolean; draw: (now: number) => void };
-
 const MAX_FRAMES = 300;
-const MAX_SIDE = 256;
+const MAX_SIDE = 128;
 const RELEASE_DELAY_MS = 2_000;
 
 const log = createLogger("emoji");
 const cache = new Map<string, CacheEntry>();
-const drawers = new Set<Drawer>();
-const observed = new Map<Element, Drawer>();
-let observer: IntersectionObserver | undefined;
-let tick = 0;
 let decoderPreference: SyncedAnimationDecoderPreference = "auto";
 
 export const setSyncedAnimationDecoder = (
@@ -83,8 +80,9 @@ const imageType = (bytes: Uint8Array) => {
 	return undefined;
 };
 
-const closeFrames = (frames: readonly ImageBitmap[]) => {
-	for (const frame of frames) frame.close();
+const closeAnimation = (animation: SyncedAnimation) => {
+	closeShadowFrames(animation.frames);
+	closeFrames(animation.frames);
 };
 
 const finishAnimation = (
@@ -249,7 +247,7 @@ const acquireAnimation = (src: string) => {
 	cache.set(src, entry);
 
 	void entry.result.then((animation) => {
-		if (entry.released && animation) closeFrames(animation.frames);
+		if (entry.released && animation) closeAnimation(animation);
 	});
 
 	return entry.result;
@@ -273,60 +271,9 @@ const releaseAnimation = (src: string) => {
 		entry.released = true;
 
 		void entry.result.then((animation) => {
-			if (animation) closeFrames(animation.frames);
+			if (animation) closeAnimation(animation);
 		});
 	}, RELEASE_DELAY_MS);
-};
-
-const run = (now: number) => {
-	let active = false;
-
-	for (const drawer of drawers) {
-		if (!drawer.visible) continue;
-
-		drawer.draw(now);
-		active = true;
-	}
-
-	tick = active ? requestAnimationFrame(run) : 0;
-};
-
-const wake = () => {
-	if (tick) return;
-
-	for (const drawer of drawers) {
-		if (drawer.visible) {
-			tick = requestAnimationFrame(run);
-
-			return;
-		}
-	}
-};
-
-const visibilityObserver = () => {
-	observer ??= new IntersectionObserver((entries) => {
-		for (const entry of entries) {
-			const drawer = observed.get(entry.target);
-
-			if (drawer) drawer.visible = entry.isIntersecting;
-		}
-
-		wake();
-	});
-
-	return observer;
-};
-
-const register = (element: Element, drawer: Drawer) => {
-	drawers.add(drawer);
-	observed.set(element, drawer);
-	visibilityObserver().observe(element);
-
-	return () => {
-		drawers.delete(drawer);
-		observed.delete(element);
-		observer?.unobserve(element);
-	};
 };
 
 export const createSyncedAnimation = (src: () => string | undefined) => {
@@ -368,30 +315,44 @@ export const SyncedAnimationCanvas = (props: SyncedAnimationCanvasProps) => {
 	const attach = (canvas: HTMLCanvasElement) => {
 		const context = canvas.getContext("2d");
 		let shown = -1;
-		let drawn: SyncedAnimation | undefined;
+		let drawn: readonly ImageBitmap[] | undefined;
+
+		const framesFor = (animation: SyncedAnimation) => {
+			const theme = canvas.closest("[data-theme]")?.getAttribute("data-theme");
+
+			return theme === "light"
+				? shadowFrames(animation.frames)
+				: animation.frames;
+		};
 
 		const draw = (now: number) => {
 			const animation = local.animation;
+			const frames = framesFor(animation);
 			const index = frameAt(animation.timeline, now);
-			const frame = animation.frames[index];
+			const frame = frames[index];
 
-			if (!context || !frame || (drawn === animation && shown === index)) {
+			if (!context || !frame || (drawn === frames && shown === index)) {
 				return;
 			}
 
-			if (drawn !== animation) {
-				canvas.width = animation.width;
-				canvas.height = animation.height;
-			}
+			if (canvas.width !== frame.width) canvas.width = frame.width;
+			if (canvas.height !== frame.height) canvas.height = frame.height;
 
 			context.clearRect(0, 0, canvas.width, canvas.height);
-			context.drawImage(frame, 0, 0, canvas.width, canvas.height);
+			context.drawImage(frame, 0, 0);
 			shown = index;
-			drawn = animation;
+			drawn = frames;
+		};
+
+		const nextChange = (now: number) => {
+			return nextFrameAt(local.animation.timeline, now);
 		};
 
 		draw(performance.now());
-		onCleanup(register(canvas, { visible: false, draw }));
+
+		onCleanup(
+			registerSyncedDrawer(canvas, { visible: false, draw, nextChange }),
+		);
 	};
 
 	return <canvas {...attributes} ref={attach} />;
