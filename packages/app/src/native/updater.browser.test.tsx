@@ -1,3 +1,4 @@
+import { toast } from "@colibri-social/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	createUpdater,
@@ -221,6 +222,39 @@ describe("checkForUpdates", () => {
 		await updater.check();
 
 		expect(updater.state()).toEqual({ status: "error" });
+	});
+});
+
+describe("reportInstallFailure", () => {
+	it("offers the download when the package manager failed", () => {
+		const error = vi.spyOn(toast, "error");
+		const updater = createUpdater();
+
+		updater.reportInstallFailure({
+			version: "0.18.3",
+			reason: "failed",
+			detail: "error: package not signed",
+		});
+
+		expect(error).toHaveBeenCalledWith(
+			"Colibri 0.18.3 couldn't be installed",
+			expect.objectContaining({
+				action: expect.objectContaining({ label: "Download" }),
+			}),
+		);
+	});
+
+	it("stays quiet when the password prompt was closed", () => {
+		const error = vi.spyOn(toast, "error");
+		const updater = createUpdater();
+
+		updater.reportInstallFailure({
+			version: "0.18.3",
+			reason: "dismissed",
+			detail: "",
+		});
+
+		expect(error).not.toHaveBeenCalled();
 	});
 });
 

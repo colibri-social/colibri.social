@@ -318,6 +318,26 @@ jobs:
           BUILD_NUMBER: ${{ needs.channel.outputs.build-number }}
         run: echo "ANDROID_VERSION_CODE=$BUILD_NUMBER" >> "$GITHUB_ENV"
 
+      - name: Load RPM signing key (Linux only)
+        if: (matrix.platform == 'ubuntu-24.04' || matrix.platform == 'ubuntu-24.04-arm') && !matrix.is-android
+        shell: bash
+        env:
+          RPM_KEY: ${{ secrets.TAURI_SIGNING_RPM_KEY }}
+          RPM_KEY_PASSPHRASE: ${{ secrets.TAURI_SIGNING_RPM_KEY_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RPM_KEY" ]; then
+            echo "::warning title=Unsigned RPM::TAURI_SIGNING_RPM_KEY is not set, so the rpm is built without a GPG signature and Fedora 44+ refuses manual installs."
+            exit 0
+          fi
+          DELIMITER="RPM_KEY_$(openssl rand -hex 16)"
+          {
+            echo "TAURI_SIGNING_RPM_KEY<<$DELIMITER"
+            echo "$RPM_KEY"
+            echo "$DELIMITER"
+            echo "TAURI_SIGNING_RPM_KEY_PASSPHRASE=$RPM_KEY_PASSPHRASE"
+          } >> "$GITHUB_ENV"
+
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

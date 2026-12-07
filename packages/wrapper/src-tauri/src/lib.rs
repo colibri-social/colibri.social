@@ -394,7 +394,9 @@ pub fn run() {
             #[cfg(all(desktop, feature = "updater"))]
             update_restart::update_stage,
             #[cfg(all(desktop, feature = "updater"))]
-            update_restart::restart_app
+            update_restart::restart_app,
+            #[cfg(all(desktop, feature = "updater"))]
+            update_restart::update_take_failure
         ])
         .register_uri_scheme_protocol("capture-thumb", |ctx, request| {
             let not_found = || {

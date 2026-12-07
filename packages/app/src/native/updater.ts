@@ -1,8 +1,15 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
 import { toast, type UpdateState } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
+import { openExternalUrl } from "./open-external";
 
 export type InstallChannel = "direct" | "homebrew" | "scoop";
+
+export type InstallFailure = {
+	version: string;
+	reason: "dismissed" | "notAuthorized" | "failed";
+	detail: string;
+};
 
 export type UpdateCheckResult =
 	| { status: "unsupported" }
@@ -23,6 +30,8 @@ const CHECK_INTERVAL_MS = 5 * 60 * 60 * 1000;
 const MISSING_PLUGIN_MS = 50;
 
 const MISSING_PLUGIN = /plugin updater not found/i;
+
+const DOWNLOAD_URL = "https://colibri.social/download";
 
 const HOMEBREW_CASKROOM_PATHS = [
 	"/opt/homebrew/Caskroom/colibri-social",
@@ -112,6 +121,34 @@ export const runUpdateCheck = async (): Promise<UpdateCheckResult> => {
 	}
 };
 
+const takeInstallFailure = async (): Promise<InstallFailure | null> => {
+	try {
+		return await invokeNative<InstallFailure | null>("update_take_failure");
+	} catch {
+		return null;
+	}
+};
+
+const readyDescription = (
+	version: string,
+	installsOnRestart: boolean,
+	retrying: boolean,
+) => {
+	if (retrying) {
+		return `The update to Colibri ${version} was cancelled. Restart to try again, and enter your password when your computer asks.`;
+	}
+
+	return installsOnRestart
+		? `Colibri ${version} is downloaded. Restart to finish updating. Your computer may ask for your password.`
+		: `Colibri ${version} is downloaded. Restart to finish updating.`;
+};
+
+const failureDescription = (failure: InstallFailure) => {
+	return failure.reason === "notAuthorized"
+		? "Your account isn't allowed to install updates. Download the new version and install it, or ask the person who manages this computer."
+		: "Download the new version and install it from the file.";
+};
+
 export const restartToApply = async (): Promise<void> => {
 	try {
 		await invokeNative<void>("restart_app");
@@ -130,6 +167,7 @@ export const createUpdater = () => {
 	const [state, setState] = createSignal<UpdateState>({ status: "idle" });
 	const [supported, setSupported] = createSignal(false);
 	let notifiedVersion: string | undefined;
+	let retryingVersion: string | undefined;
 	let running: Promise<void> | undefined;
 
 	const notifyOnce = (version: string, show: () => void) => {
@@ -210,9 +248,11 @@ export const createUpdater = () => {
 		if (notify) {
 			notifyOnce(result.version, () =>
 				toast("Update ready", {
-					description: result.installsOnRestart
-						? `Colibri ${result.version} is downloaded. Restart to finish updating. Your computer may ask for your password.`
-						: `Colibri ${result.version} is downloaded. Restart to finish updating.`,
+					description: readyDescription(
+						result.version,
+						result.installsOnRestart,
+						retryingVersion === result.version,
+					),
 					duration: Number.POSITIVE_INFINITY,
 					action: { label: "Restart", onClick: () => void restartToApply() },
 				}),
@@ -228,7 +268,31 @@ export const createUpdater = () => {
 		return running;
 	};
 
-	return { state, supported, check };
+	const reportInstallFailure = (failure: InstallFailure) => {
+		if (failure.reason === "dismissed") {
+			retryingVersion = failure.version;
+
+			return;
+		}
+
+		log.error("update install failed", {
+			code: failure.reason,
+			detail: failure.detail,
+		});
+
+		notifyOnce(failure.version, () =>
+			toast.error(`Colibri ${failure.version} couldn't be installed`, {
+				description: failureDescription(failure),
+				duration: Number.POSITIVE_INFINITY,
+				action: {
+					label: "Download",
+					onClick: () => openExternalUrl(DOWNLOAD_URL),
+				},
+			}),
+		);
+	};
+
+	return { state, supported, check, reportInstallFailure };
 };
 
 const updater = createUpdater();
@@ -240,6 +304,11 @@ export const checkForUpdates = updater.check;
 export const installUpdater = (): void => {
 	if (!isTauri()) return;
 
-	void checkForUpdates({ notify: true });
+	void takeInstallFailure().then((failure) => {
+		if (failure) updater.reportInstallFailure(failure);
+
+		void checkForUpdates({ notify: true });
+	});
+
 	setInterval(() => void checkForUpdates({ notify: true }), CHECK_INTERVAL_MS);
 };
