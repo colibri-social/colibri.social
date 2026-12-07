@@ -29,7 +29,24 @@ import type {
 	SpaceRef,
 	ThreadView,
 } from "@colibri-social/sdk";
+import {
+	AccountDeletion,
+	transferOwnership,
+} from "@colibri-social/sdk/account";
 import { emojiBlobLocator } from "@colibri-social/sdk/emoji";
+import { Federation } from "@colibri-social/sdk/federation";
+import {
+	PreferencesGrant,
+	PreferencesSpace,
+	RemotePreferences,
+} from "@colibri-social/sdk/preferences";
+import { ReadCursorWriter } from "@colibri-social/sdk/read-cursors";
+import {
+	type BlobRef,
+	HostMode,
+	Migrator,
+	Records,
+} from "@colibri-social/sdk/records";
 import type { Transport } from "@colibri-social/sdk/transport";
 import { createSignal } from "solid-js";
 import { resolvePdsHost } from "../../auth/identity";
@@ -40,19 +57,14 @@ import type { InvitationPreview, JoinResult } from "../access";
 import { createActivitySourceDetector } from "../activity-source";
 import { createNetworkLabeler } from "../badges/labeler";
 import { summarizeChannel } from "../channel-summary";
+import { browserStore } from "../federation-storage";
 import {
 	type HostingView,
 	type RateLimitKeyView,
 	toHostAuthorization,
 } from "../hosting";
-import { createHostMode } from "../polyfill/host-mode";
-import { createMigrator } from "../polyfill/migrator";
-import { createPreferencesGrant } from "../preferences/grant";
+import { publishHostStatus } from "../polyfill/hosting-status";
 import { importLegacyPreferences } from "../preferences/legacy";
-import {
-	createPreferencesSpace,
-	createRemotePreferenceBackend,
-} from "../preferences/remote";
 import {
 	createPreferenceStore,
 	preferencesSnapshotKey,
@@ -68,14 +80,9 @@ import {
 } from "../source";
 import { createSupporterLinkTransport } from "../supporter-link";
 import { fetchBlueskyPost } from "./bluesky";
-import { createDeletion } from "./deletion";
 import { createRemoteEmoji } from "./emoji";
-import { createFederation } from "./federation";
 import { createMessageIndex } from "./message-index";
 import { createMessageWrites } from "./messages";
-import { createReadCursorWriter } from "./read-cursors";
-import { type BlobRef, createRecords } from "./records";
-import { createTransferOwnership } from "./transfer";
 import { createUploads } from "./uploads";
 
 const log = createLogger("remote/source");
@@ -148,10 +155,15 @@ export const createRemoteSource = async (
 ): Promise<RemoteDataSource> => {
 	const { transport } = options;
 
-	const host = createHostMode({ transport, publish: true });
+	const host = new HostMode(transport);
+	const stopPublishing = publishHostStatus(host);
 
-	const records = createRecords(transport, host, (space) => {
-		options.live.send(wroteToFrame(asSpaceRef(space)));
+	const records = new Records({
+		transport,
+		host,
+		onSpaceWrite: (space) => {
+			options.live.send(wroteToFrame(asSpaceRef(space)));
+		},
 	});
 
 	void host.refresh();
@@ -296,15 +308,15 @@ export const createRemoteSource = async (
 		};
 	};
 
-	const preferencesSpace = createPreferencesSpace(transport, host);
+	const preferencesSpace = new PreferencesSpace(transport, host);
 
-	const preferencesGrant = createPreferencesGrant({
+	const preferencesGrant = new PreferencesGrant({
 		transport,
 		space: preferencesSpace,
 		host,
 	});
 
-	const migrator = createMigrator({
+	const migrator = new Migrator({
 		transport,
 		host,
 		preferencesSpace,
@@ -328,11 +340,12 @@ export const createRemoteSource = async (
 		return listed.filter((entry) => !forgotten.has(entry.did));
 	};
 
-	const federation = createFederation({
+	const federation = new Federation({
 		transport,
 		records,
 		space: preferencesSpace,
 		host,
+		store: browserStore,
 	});
 
 	const startHosting = () => {
@@ -344,18 +357,19 @@ export const createRemoteSource = async (
 			stopGrant();
 			stopMigrator();
 			stopFederation();
+			stopPublishing();
 			host.dispose();
 		};
 	};
 
-	const deletion = createDeletion({
+	const deletion = new AccountDeletion({
 		transport,
 		records,
 		space: preferencesSpace,
 	});
 
 	const preferences = createPreferenceStore({
-		backend: createRemotePreferenceBackend({
+		backend: new RemotePreferences({
 			transport,
 			records,
 			space: preferencesSpace,
@@ -430,12 +444,12 @@ export const createRemoteSource = async (
 		});
 	};
 
-	const readCursors = createReadCursorWriter({
+	const readCursors = new ReadCursorWriter({
 		hydrate: async (community) =>
 			cursorsOf(await readCursorStatuses(community)),
 		persist: async (community, cursors) => {
 			await preferencesSpace.write(() =>
-				records.putInSpace(
+				records.space.put(
 					{
 						space: preferencesSpace.space,
 						collection: COLLECTIONS.channelRead,
@@ -720,9 +734,9 @@ export const createRemoteSource = async (
 				return undefined;
 			}
 		},
-		getDeletionStatus: deletion.getDeletionStatus,
+		getDeletionStatus: deletion.status,
 		deleteColibriData: deletion.deleteColibriData,
-		transferOwnership: createTransferOwnership(transport),
+		transferOwnership: (input) => transferOwnership(transport, input),
 		listDiscoverable: rejectNotEnabled("community.listDiscoverable"),
 
 		listBridges: async (community) =>
@@ -1024,14 +1038,14 @@ export const createRemoteSource = async (
 			};
 
 			if (input.follow) {
-				await records.putInSpace(target, {
+				await records.space.put(target, {
 					createdAt: new Date().toISOString(),
 				});
 
 				return;
 			}
 
-			await records.deleteInSpace(target);
+			await records.space.delete(target);
 		},
 
 		listNotifications: async (params = {}) => {
@@ -1086,7 +1100,7 @@ export const createRemoteSource = async (
 		},
 
 		putProfile: async (input) => {
-			const existing = await records.getInRepo(PROFILE_COLLECTION, "self");
+			const existing = await records.repo.get(PROFILE_COLLECTION, "self");
 			const previous = existing?.value as ProfileRecordValue | undefined;
 
 			const record: Record<string, unknown> = {
@@ -1095,7 +1109,7 @@ export const createRemoteSource = async (
 			};
 
 			if (previous?.syncBluesky === true && !input.syncBluesky) {
-				const bluesky = await records.getInRepo(
+				const bluesky = await records.repo.get(
 					BLUESKY_PROFILE_COLLECTION,
 					"self",
 				);
@@ -1149,7 +1163,7 @@ export const createRemoteSource = async (
 			delete record.$type;
 
 			try {
-				await records.putInRepo(PROFILE_COLLECTION, "self", record);
+				await records.repo.put(PROFILE_COLLECTION, "self", record);
 			} catch (thrown) {
 				if (classifyThrown(thrown).code !== "BlobNotFound") throw thrown;
 
@@ -1161,7 +1175,7 @@ export const createRemoteSource = async (
 			return viewer;
 		},
 		loadProfileSetup: async () => {
-			const current = await records.getInRepo(PROFILE_COLLECTION, "self");
+			const current = await records.repo.get(PROFILE_COLLECTION, "self");
 			const value = current?.value as ProfileRecordValue | undefined;
 
 			if (value && ("pronouns" in value || value.syncBluesky === true)) {
@@ -1169,10 +1183,8 @@ export const createRemoteSource = async (
 			}
 
 			const [legacy, bluesky] = await Promise.all([
-				value
-					? undefined
-					: records.getInRepo(LEGACY_PROFILE_COLLECTION, "self"),
-				records.getInRepo(BLUESKY_PROFILE_COLLECTION, "self"),
+				value ? undefined : records.repo.get(LEGACY_PROFILE_COLLECTION, "self"),
+				records.repo.get(BLUESKY_PROFILE_COLLECTION, "self"),
 			]);
 
 			const previous =

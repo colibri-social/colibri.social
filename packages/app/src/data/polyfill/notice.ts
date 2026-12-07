@@ -1,5 +1,5 @@
+import type { HostStatus } from "@colibri-social/sdk/records";
 import type { StorageNoticeProps } from "@colibri-social/ui";
-import type { HostStatus } from "./host-mode";
 
 export type StorageNoticeView = Pick<StorageNoticeProps, "state" | "progress">;
 

@@ -31,6 +31,7 @@ import {
 import { withDeadline } from "./auth/deadline";
 import { endsSession } from "./auth/session-health";
 import { isExperimentOn, VOICE_RELAY_EXPERIMENT } from "./data/experiments";
+import { clearFederationCache } from "./data/federation-storage";
 import { browserLiveEnvironment } from "./data/live-environment";
 import { type ReactiveLive, reactiveLive } from "./data/live-signals";
 import {
@@ -39,7 +40,6 @@ import {
 	createMessageCache,
 } from "./data/message-cache";
 import { createOutboxQueue } from "./data/outbox/queue";
-import { clearFederationCache } from "./data/remote/federation";
 import { setMediaOrigins } from "./data/remote/media-origin";
 import { createRemoteSource } from "./data/remote/source";
 import { installResumeSync } from "./data/resume";

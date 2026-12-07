@@ -2,10 +2,10 @@ import type { SnapshotClock } from "@colibri-social/lib";
 import { describe, expect, it } from "vitest";
 import {
 	type ChannelCursor,
-	createReadCursorWriter,
 	READ_CURSOR_DEBOUNCE_MS,
 	READ_CURSOR_RETRY_BASE_MS,
-} from "./read-cursors";
+	ReadCursorWriter,
+} from "./read-cursors.js";
 
 const fakeClock = () => {
 	let now = 100_000;
@@ -45,7 +45,7 @@ const setup = (existing: ChannelCursor[] = []) => {
 	let hydrations = 0;
 	const { clock, advance } = fakeClock();
 
-	const writer = createReadCursorWriter(
+	const writer = new ReadCursorWriter(
 		{
 			hydrate: async () => {
 				hydrations += 1;
@@ -143,7 +143,7 @@ describe("read cursor writer", () => {
 	it("still pushes to the AppView when the account record can't be written", async () => {
 		const pushes: ChannelCursor[][] = [];
 
-		const writer = createReadCursorWriter({
+		const writer = new ReadCursorWriter({
 			hydrate: async () => [],
 			persist: async () => {
 				throw new Error("SpaceNotFound");
@@ -161,7 +161,7 @@ describe("read cursor writer", () => {
 	it("pushes to the AppView while the account record is still being written", async () => {
 		const pushes: ChannelCursor[][] = [];
 
-		const writer = createReadCursorWriter({
+		const writer = new ReadCursorWriter({
 			hydrate: async () => [],
 			persist: () => new Promise<void>(() => {}),
 			push: async (_community, cursors) => {
@@ -179,7 +179,7 @@ describe("read cursor writer", () => {
 		const { clock, advance } = fakeClock();
 		let failing = true;
 
-		const writer = createReadCursorWriter(
+		const writer = new ReadCursorWriter(
 			{
 				hydrate: async () => [],
 				persist: async () => {},

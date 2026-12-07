@@ -31,6 +31,13 @@ import type {
 	UnreadStatus,
 	VoiceState,
 } from "@colibri-social/sdk";
+import type {
+	DeletionProgress,
+	DeletionResult,
+	DeletionStatus,
+	TransferOwnershipInput,
+	TransferOwnershipOutput,
+} from "@colibri-social/sdk/account";
 import type { AccessSource } from "./access";
 import type { ActivityProvider } from "./activity-source";
 import type { LabelerTransport } from "./badges/labeler";
@@ -39,6 +46,11 @@ import type { EmojiSource } from "./emoji";
 import type { HostingSource } from "./hosting";
 import type { PreferenceStore } from "./preferences/store";
 import type { SupporterLinkTransport } from "./supporter-link";
+
+export {
+	TransferOwnershipError,
+	type TransferOwnershipErrorCode,
+} from "@colibri-social/sdk/account";
 
 type Page<T> = { items: T[]; cursor?: string };
 
@@ -274,27 +286,6 @@ export type CategoryOverrides = {
 
 type CategoryTarget = { community: Did; category: string };
 
-export type TransferOwnershipInput = { community: Did; subject: Did };
-
-export type TransferOwnershipOutput = {
-	owner: MemberView;
-	previousOwner: MemberView;
-};
-
-export type TransferOwnershipErrorCode =
-	| "Forbidden"
-	| "CommunityNotFound"
-	| "MemberNotFound"
-	| "Banned"
-	| "AlreadyOwner";
-
-export class TransferOwnershipError extends Error {
-	constructor(readonly code: TransferOwnershipErrorCode) {
-		super(code);
-		this.name = "TransferOwnershipError";
-	}
-}
-
 export type UpdateCommunityInput = {
 	community: Did;
 	name?: string;
@@ -359,19 +350,6 @@ export type PushRegistration =
 export type PushUnregistration =
 	| { provider: "webpush"; endpoint: string }
 	| { provider: "fcm" | "apns"; token: string };
-
-export type DeletionHost = { name?: string; contactEmail?: string };
-
-export type DeletionStatus = {
-	soleOwned: CommunityView[];
-	host: DeletionHost;
-};
-
-export type DeletionProgress =
-	| { step: "records"; done: number; total: number }
-	| { step: "server" };
-
-export type DeletionResult = { incomplete: boolean };
 
 export type DataSource = AccessSource &
 	EmojiSource &

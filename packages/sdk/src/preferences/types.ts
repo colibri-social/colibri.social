@@ -128,9 +128,9 @@ export type SettingsChange = Partial<
 	SettingsRecord & Pick<Preferences, "client" | "composer">
 >;
 
-type MuteRecord = { rkey: string; mute: Mute };
+export type MuteRecord = { rkey: string; mute: Mute };
 
-type BlockRecord = { rkey: string; block: Block };
+export type BlockRecord = { rkey: string; block: Block };
 
 export type PreferenceBackend = {
 	load: () => Promise<Preferences>;

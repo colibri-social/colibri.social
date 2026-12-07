@@ -11,7 +11,11 @@ This package is experimental. Until 1.0, minor versions can contain breaking cha
 - `@colibri-social/sdk/nodes` exports `NodeDirectory`, which lists the AppView's nodes, measures their latency and picks the closest one for each role.
 - `@colibri-social/sdk/live` exports `LiveConnection`, which keeps the event socket open across reconnects, node drains and other servers that manage a Space.
 - `@colibri-social/sdk/emoji` exports the emoji views and the decoders for the AppView's emoji responses.
-- `@colibri-social/sdk/preferences` exports the synced preference types and their wire format.
+- `@colibri-social/sdk/records` exports `Records`, which reads and writes records in Spaces and in the account's repository, and `HostMode`, which tracks whether the account's Space data lives on its PDS or with the AppView.
+- `@colibri-social/sdk/preferences` exports the synced preference types, their wire format, the preferences Space and the preference backend.
+- `@colibri-social/sdk/federation` exports `Federation`, which records the Spaces an account joined on other AppViews and grants those AppViews access to its preferences.
+- `@colibri-social/sdk/account` exports `AccountDeletion` and `transferOwnership`.
+- `@colibri-social/sdk/read-cursors` exports `ReadCursorWriter`, which batches read positions and saves them to the AppView and the preferences Space.
 - `@colibri-social/sdk/testing` exports a fake session for testing code that uses a transport.
 
 ## Transport
@@ -64,3 +68,24 @@ The connection watches every Space the account belongs to, and follows the accou
 `on` takes an event name or a state key. The events are `message`, `messageUpdate`, `messageDelete`, `reactionAdd`, `reactionRemove`, `memberJoin`, `memberUpdate` and `memberLeave`. Each piece of connection state has a getter, such as `live.status()`, and `live.on(key, listener)` reports every change to it. `live.subscribe(listener)` receives every `LiveEvent`, including the ones without a name of their own. Messages that a bridge imports from earlier history arrive through `subscribe` only.
 
 Call `live.close()` to close every socket.
+
+## Records
+
+`Records` writes records into a Space or into the account's repository. Some accounts keep their Space data with the AppView because their PDS can't hold Spaces yet. `Records` checks where the data lives and sends every Space call to the right place, so the same code works for both.
+
+```ts
+import { nextTid } from "@colibri-social/lib";
+import { Records } from "@colibri-social/sdk";
+
+const records = new Records({ transport });
+
+await records.space.create(
+	{ space: channel, collection: "social.colibri.beta.message", rkey: nextTid() },
+	{ text: "Pong", createdAt: new Date().toISOString() },
+);
+
+const profile = await records.repo.get("social.colibri.beta.actor.profile", "self");
+const blob = await records.upload(file, { space: channel });
+```
+
+`records.space` has `create`, `put`, `get`, `delete`, `list` and `find`, and each takes a `{ space, collection, rkey }` target. `records.repo` has `get`, `put`, `delete`, `list` and `upload` for the account's own repository. `records.upload` stores a file for a Space and returns the blob reference to put into a record.

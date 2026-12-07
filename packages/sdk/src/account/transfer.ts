@@ -1,12 +1,12 @@
 import { classifyThrown, colibri } from "@colibri-social/lib";
-import type { MemberView } from "@colibri-social/sdk";
-import type { Transport } from "@colibri-social/sdk/transport";
+import type { Transport } from "../transport.js";
+import type { MemberView } from "../types.js";
 import {
 	TransferOwnershipError,
 	type TransferOwnershipErrorCode,
 	type TransferOwnershipInput,
 	type TransferOwnershipOutput,
-} from "../source";
+} from "./types.js";
 
 const TRANSFER_CODES: ReadonlySet<string> = new Set<TransferOwnershipErrorCode>(
 	[
@@ -40,22 +40,21 @@ const transferOwnershipFailure = (error: unknown) => {
 	return failure;
 };
 
-export const createTransferOwnership = (transport: Transport) => {
-	return async (
-		input: TransferOwnershipInput,
-	): Promise<TransferOwnershipOutput> => {
-		try {
-			const result = await transport.procedure(
-				colibri.community.transferOwnership.main,
-				{ body: input },
-			);
+export const transferOwnership = async (
+	transport: Transport,
+	input: TransferOwnershipInput,
+): Promise<TransferOwnershipOutput> => {
+	try {
+		const result = await transport.procedure(
+			colibri.community.transferOwnership.main,
+			{ body: input },
+		);
 
-			return {
-				owner: result.owner as MemberView,
-				previousOwner: result.previousOwner as MemberView,
-			};
-		} catch (error) {
-			throw transferOwnershipFailure(error);
-		}
-	};
+		return {
+			owner: result.owner as MemberView,
+			previousOwner: result.previousOwner as MemberView,
+		};
+	} catch (error) {
+		throw transferOwnershipFailure(error);
+	}
 };

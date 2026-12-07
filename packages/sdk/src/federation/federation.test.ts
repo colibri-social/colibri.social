@@ -1,23 +1,18 @@
 import { colibri } from "@colibri-social/lib";
-import type { CommunityView } from "@colibri-social/sdk";
-import {
-	createFakeSession,
-	json,
-	xrpcError,
-} from "@colibri-social/sdk/testing";
-import { Transport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPreferencesSpace } from "../preferences/remote";
+import { PreferencesSpace } from "../preferences/space.js";
+import { Records } from "../records/records.js";
+import { createFakeSession, json, xrpcError } from "../testing/fake-session.js";
+import { Transport } from "../transport.js";
+import type { CommunityView } from "../types.js";
 import {
 	APPVIEW_COLLECTION,
-	clearFederationCache,
-	createFederation,
 	DECLARE_CHECK_MS,
 	declaredWith,
+	Federation,
 	MAX_DECLARED_APPVIEWS,
 	REMOTE_SPACE_COLLECTION,
-} from "./federation";
-import { createRecords } from "./records";
+} from "./federation.js";
 
 const VIEWER = "did:plc:viewer";
 const OURS = "did:web:appview.test";
@@ -41,9 +36,12 @@ const memoryStorage = () => {
 
 	return {
 		values,
-		read: (key: string) => values.get(key),
-		write: (key: string, value: string) => {
+		get: (key: string) => values.get(key),
+		set: (key: string, value: string) => {
 			values.set(key, value);
+		},
+		delete: (key: string) => {
+			values.delete(key);
 		},
 	};
 };
@@ -57,8 +55,8 @@ const setup = (storage = memoryStorage()) => {
 		appViewDid: OURS,
 	});
 
-	const space = createPreferencesSpace(transport);
-	const records = createRecords(transport);
+	const space = new PreferencesSpace(transport);
+	const records = new Records({ transport, host: false });
 
 	fake.on(DELEGATE, json({ token: "delegation" }));
 
@@ -75,7 +73,7 @@ const setup = (storage = memoryStorage()) => {
 	return {
 		fake,
 		storage,
-		federation: createFederation({ transport, records, space, storage }),
+		federation: new Federation({ transport, records, space, store: storage }),
 	};
 };
 
@@ -105,31 +103,7 @@ describe("declaredWith", () => {
 	});
 });
 
-describe("clearFederationCache", () => {
-	it("removes only the federation keys", () => {
-		const values = new Map([
-			["colibri.federation.grant.v1:a:b", "x"],
-			["colibri.federation.declared.v1:a:b", "y"],
-			["colibri.nodes.v1", "z"],
-		]);
-
-		const storage = {
-			get length() {
-				return values.size;
-			},
-			key: (index: number) => [...values.keys()][index] ?? null,
-			removeItem: (key: string) => {
-				values.delete(key);
-			},
-		};
-
-		clearFederationCache(storage);
-
-		expect([...values.keys()]).toEqual(["colibri.nodes.v1"]);
-	});
-});
-
-describe("createFederation", () => {
+describe("Federation", () => {
 	it("declares this AppView when the record is missing", async () => {
 		const { fake, federation } = setup();
 

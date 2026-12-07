@@ -35,6 +35,22 @@
 			"types": "./src/preferences/index.ts",
 			"default": "./src/preferences/index.ts"
 		},
+		"./records": {
+			"types": "./src/records/index.ts",
+			"default": "./src/records/index.ts"
+		},
+		"./federation": {
+			"types": "./src/federation/index.ts",
+			"default": "./src/federation/index.ts"
+		},
+		"./account": {
+			"types": "./src/account/index.ts",
+			"default": "./src/account/index.ts"
+		},
+		"./read-cursors": {
+			"types": "./src/read-cursors.ts",
+			"default": "./src/read-cursors.ts"
+		},
 		"./testing": {
 			"types": "./src/testing/fake-session.ts",
 			"default": "./src/testing/fake-session.ts"
@@ -73,6 +89,22 @@
 			"./preferences": {
 				"types": "./dist/preferences/index.d.ts",
 				"default": "./dist/preferences/index.js"
+			},
+			"./records": {
+				"types": "./dist/records/index.d.ts",
+				"default": "./dist/records/index.js"
+			},
+			"./federation": {
+				"types": "./dist/federation/index.d.ts",
+				"default": "./dist/federation/index.js"
+			},
+			"./account": {
+				"types": "./dist/account/index.d.ts",
+				"default": "./dist/account/index.js"
+			},
+			"./read-cursors": {
+				"types": "./dist/read-cursors.d.ts",
+				"default": "./dist/read-cursors.js"
 			},
 			"./testing": {
 				"types": "./dist/testing/fake-session.d.ts",

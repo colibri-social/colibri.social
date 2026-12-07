@@ -10,10 +10,10 @@ import type {
 	SpaceRef,
 } from "@colibri-social/sdk";
 import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
+import type { Records } from "@colibri-social/sdk/records";
 import type { ForwardInput } from "../source";
 import type { MessageIndex } from "./message-index";
 import type { MessageViewInput } from "./message-view";
-import type { Records } from "./records";
 import { type Attached, downloadAttachment } from "./uploads";
 
 export const createMessageForward = (deps: {
@@ -63,7 +63,7 @@ export const createMessageForward = (deps: {
 					| undefined;
 
 				return {
-					blob: await records.uploadSpaceBlob(file),
+					blob: await records.upload(file),
 					name: file.name,
 					...(original?.width && original.height
 						? { width: original.width, height: original.height }
@@ -92,7 +92,7 @@ export const createMessageForward = (deps: {
 			} as never,
 		});
 
-		await records.createInSpace(
+		await records.space.create(
 			{ space: input.to, collection: MESSAGE_COLLECTION, rkey },
 			record as unknown as Record<string, unknown>,
 		);
