@@ -38,8 +38,9 @@ use windows::Win32::System::WinRT::Direct3D11::{
 use super::audio;
 use super::border;
 use super::encoder::Encoder;
+use super::shared_frames::{self, SharedFrames};
 use crate::native_error::NativeError;
-use crate::screen_capture::{clock, CaptureQuality, FrameSender};
+use crate::screen_capture::{clock, CaptureMessage, CaptureQuality, FrameSender};
 
 const FRAME_POOL_BUFFERS: i32 = 2;
 const MICROS_PER_SECOND: i64 = 1_000_000;
@@ -309,7 +310,26 @@ impl Converter {
         })
     }
 
+    fn frame_len(&self) -> usize {
+        shared_frames::frame_size(self.target_size.0, self.target_size.1)
+    }
+
     fn convert(&self, context: &ID3D11DeviceContext, frame: &ID3D11Texture2D) -> Option<Vec<u8>> {
+        let mut nv12 = vec![0u8; self.frame_len()];
+
+        self.convert_into(context, frame, &mut nv12).then_some(nv12)
+    }
+
+    fn convert_into(
+        &self,
+        context: &ID3D11DeviceContext,
+        frame: &ID3D11Texture2D,
+        nv12: &mut [u8],
+    ) -> bool {
+        if nv12.len() < self.frame_len() {
+            return false;
+        }
+
         unsafe { context.CopyResource(&self.source, frame) };
 
         let mut stream = D3D11_VIDEO_PROCESSOR_STREAM {
@@ -328,18 +348,22 @@ impl Converter {
         };
 
         unsafe { ManuallyDrop::drop(&mut stream.pInputSurface) };
-        outcome.ok()?;
+
+        if outcome.is_err() {
+            return false;
+        }
 
         unsafe { context.CopyResource(&self.staging, &self.output) };
 
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
-        unsafe { context.Map(&self.staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }.ok()?;
+
+        if unsafe { context.Map(&self.staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped)) }.is_err() {
+            return false;
+        }
 
         let width = self.target_size.0 as usize;
         let height = self.target_size.1 as usize;
         let pitch = mapped.RowPitch as usize;
-
-        let mut nv12 = vec![0u8; width * height * 3 / 2];
         let source = mapped.pData.cast::<u8>();
 
         for row in 0..height {
@@ -353,6 +377,7 @@ impl Converter {
         }
 
         let chroma_offset = width * height;
+
         for row in 0..height / 2 {
             unsafe {
                 std::ptr::copy_nonoverlapping(
@@ -365,14 +390,30 @@ impl Converter {
 
         unsafe { context.Unmap(&self.staging, 0) };
 
-        Some(nv12)
+        true
+    }
+}
+
+enum Sink {
+    Encoded(Arc<Encoder>),
+    Shared {
+        frames: SharedFrames,
+        sender: FrameSender,
+    },
+}
+
+impl Sink {
+    fn finish(&self) {
+        if let Sink::Encoded(encoder) = self {
+            encoder.finish();
+        }
     }
 }
 
 struct Pipeline {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
-    encoder: Arc<Encoder>,
+    sink: Sink,
     converter: Mutex<Converter>,
     quality: CaptureQuality,
     clock: Mutex<Clock>,
@@ -381,7 +422,26 @@ struct Pipeline {
 #[derive(Default)]
 struct Clock {
     origin: Option<i64>,
-    last_micros: i64,
+    next_due: i64,
+}
+
+impl Clock {
+    fn accept(&mut self, system_relative: i64, interval: i64) -> Option<i64> {
+        let origin = *self.origin.get_or_insert(system_relative);
+        let micros = (system_relative - origin) / HUNDRED_NANOS_PER_MICRO;
+
+        if micros < self.next_due - interval / 4 {
+            return None;
+        }
+
+        self.next_due = if micros > self.next_due + interval {
+            micros + interval
+        } else {
+            self.next_due + interval
+        };
+
+        Some(micros)
+    }
 }
 
 unsafe impl Send for Pipeline {}
@@ -397,18 +457,8 @@ impl Pipeline {
 
     fn schedule(&self, system_relative: i64) -> Option<i64> {
         let mut clock = self.clock.lock().ok()?;
-        let origin = *clock.origin.get_or_insert(system_relative);
-        let micros = (system_relative - origin) / HUNDRED_NANOS_PER_MICRO;
 
-        if clock.last_micros > 0 || micros > 0 {
-            let elapsed = micros - clock.last_micros;
-            if elapsed < self.interval_micros() * 9 / 10 {
-                return None;
-            }
-        }
-
-        clock.last_micros = micros;
-        Some(micros)
+        clock.accept(system_relative, self.interval_micros())
     }
 
     fn resize(&self, size: SizeInt32) {
@@ -479,13 +529,30 @@ impl Pipeline {
         let Ok(converter) = self.converter.lock() else {
             return;
         };
-        let Some(nv12) = converter.convert(&self.context, &texture) else {
-            return;
-        };
-        drop(converter);
 
-        self.encoder
-            .encode(&nv12, timestamp, self.interval_micros(), captured_micros);
+        match &self.sink {
+            Sink::Encoded(encoder) => {
+                let Some(nv12) = converter.convert(&self.context, &texture) else {
+                    return;
+                };
+                drop(converter);
+
+                encoder.encode(&nv12, timestamp, self.interval_micros(), captured_micros);
+            }
+            Sink::Shared { frames, sender } => {
+                let slot =
+                    frames.write(|target| converter.convert_into(&self.context, &texture, target));
+                drop(converter);
+
+                if let Some(slot) = slot {
+                    let _ = sender.send(CaptureMessage::SharedFrame {
+                        slot,
+                        timestamp_micros: timestamp,
+                        captured_micros,
+                    });
+                }
+            }
+        }
     }
 }
 
@@ -498,9 +565,9 @@ fn winrt_device(device: &ID3D11Device) -> WindowsResult<IDirect3DDevice> {
 pub struct Capture {
     session: GraphicsCaptureSession,
     pool: Direct3D11CaptureFramePool,
-    encoder: Arc<Encoder>,
     audio: Option<audio::Capture>,
-    _pipeline: Arc<Pipeline>,
+    border: Option<border::Watcher>,
+    pipeline: Arc<Pipeline>,
 }
 
 unsafe impl Send for Capture {}
@@ -509,12 +576,15 @@ unsafe impl Sync for Capture {}
 impl Capture {
     pub fn stop(self) {
         super::item::join_multithreaded_apartment();
+        if let Some(border) = self.border {
+            border.stop();
+        }
         let _ = self.session.Close();
         let _ = self.pool.Close();
         if let Some(audio) = self.audio {
             audio.stop();
         }
-        self.encoder.finish();
+        self.pipeline.sink.finish();
     }
 }
 
@@ -524,6 +594,7 @@ pub fn start(
     capture_audio: bool,
     targets: Vec<audio::Target>,
     sender: FrameSender,
+    shared: Option<SharedFrames>,
 ) -> Result<Capture, NativeError> {
     let (device, context) = create_device()?;
     let winrt = winrt_device(&device).map_err(|error| {
@@ -535,7 +606,14 @@ pub fn start(
         .map_err(|_| NativeError::invalid_request("that source is no longer available"))?;
     let source_size = (size.Width.max(2) as u32, size.Height.max(2) as u32);
 
-    let encoder = Arc::new(Encoder::new(quality, sender.clone())?);
+    let sink = match shared {
+        Some(frames) => Sink::Shared {
+            frames,
+            sender: sender.clone(),
+        },
+        None => Sink::Encoded(Arc::new(Encoder::new(quality, sender.clone())?)),
+    };
+
     let converter = Converter::new(
         &device,
         source_size,
@@ -559,12 +637,12 @@ pub fn start(
     })?;
 
     let _ = session.SetIsCursorCaptureEnabled(true);
-    border::disable(&session);
+    let borderless = border::disable(&session);
 
     let pipeline = Arc::new(Pipeline {
         device,
         context,
-        encoder: encoder.clone(),
+        sink,
         converter: Mutex::new(converter),
         quality,
         clock: Mutex::new(Clock::default()),
@@ -588,16 +666,18 @@ pub fn start(
     };
 
     session.StartCapture().map_err(|error| {
-        encoder.finish();
+        pipeline.sink.finish();
         NativeError::failed(format!("the screen capture never started: {error}"))
     })?;
+
+    let border = borderless.then(|| border::watch(&session));
 
     Ok(Capture {
         session,
         pool,
-        encoder,
         audio,
-        _pipeline: pipeline,
+        border,
+        pipeline,
     })
 }
 
@@ -653,6 +733,47 @@ mod tests {
         assert_eq!(rect.top % 2, 0);
         assert_eq!((rect.right - rect.left) % 2, 0);
         assert_eq!((rect.bottom - rect.top) % 2, 0);
+    }
+
+    fn accepted(source_hz: i64, target_fps: i64, seconds: i64) -> usize {
+        let mut clock = Clock::default();
+        let interval = MICROS_PER_SECOND / target_fps;
+
+        (0..source_hz * seconds)
+            .filter(|frame| {
+                let ticks = frame * MICROS_PER_SECOND * HUNDRED_NANOS_PER_MICRO / source_hz;
+                clock.accept(ticks, interval).is_some()
+            })
+            .count()
+    }
+
+    #[test]
+    fn a_faster_display_still_yields_the_full_target_rate() {
+        assert!((598..=602).contains(&accepted(144, 60, 10)));
+        assert!((298..=302).contains(&accepted(144, 30, 10)));
+        assert!((598..=602).contains(&accepted(165, 60, 10)));
+    }
+
+    #[test]
+    fn a_display_at_the_target_rate_keeps_every_frame() {
+        assert_eq!(accepted(60, 60, 10), 600);
+    }
+
+    #[test]
+    fn a_slower_display_passes_every_frame_through() {
+        assert_eq!(accepted(30, 60, 10), 300);
+    }
+
+    #[test]
+    fn a_long_pause_does_not_let_a_burst_through() {
+        let mut clock = Clock::default();
+        let interval = MICROS_PER_SECOND / 60;
+        let at = |micros: i64| micros * HUNDRED_NANOS_PER_MICRO;
+
+        assert!(clock.accept(at(0), interval).is_some());
+        assert!(clock.accept(at(5_000_000), interval).is_some());
+        assert!(clock.accept(at(5_002_000), interval).is_none());
+        assert!(clock.accept(at(5_016_000), interval).is_some());
     }
 
     #[test]

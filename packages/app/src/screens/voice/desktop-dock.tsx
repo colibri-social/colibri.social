@@ -1,11 +1,21 @@
 import {
+	clampFloatingWidth,
+	FLOATING_DEFAULT_WIDTH,
 	type FloatingCorner,
 	VoiceFloatingWindow,
 	VoiceStatusPanel,
 	type VoiceTileData,
 	voiceTileKey,
 } from "@colibri-social/ui";
-import { createEffect, createMemo, createSignal, Show } from "solid-js";
+import {
+	type Accessor,
+	createEffect,
+	createMemo,
+	createSignal,
+	on,
+	onCleanup,
+	Show,
+} from "solid-js";
 import { skeyOf } from "../../data/ids";
 import { readStored, writeStored } from "../../data/persist";
 import { useData } from "../../data/store";
@@ -42,6 +52,38 @@ const storedWidth = () => {
 	const raw = Number(readStored(WIDTH_KEY));
 
 	return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+};
+
+const reportFloatingTile = (
+	tile: Accessor<VoiceTileData>,
+	width: Accessor<number | undefined>,
+) => {
+	const key = () => {
+		return voiceTileKey(tile());
+	};
+
+	const hasVideo = () => {
+		return !!(tile().stream || tile().video);
+	};
+
+	createEffect(
+		on(key, (current) => {
+			onCleanup(() => {
+				voice.reportTileView(current, { height: 0, visible: false });
+			});
+		}),
+	);
+
+	createEffect(() => {
+		if (!hasVideo()) return;
+
+		const floatingWidth = clampFloatingWidth(width() ?? FLOATING_DEFAULT_WIDTH);
+
+		voice.reportTileView(key(), {
+			height: Math.round((floatingWidth * 9) / 16),
+			visible: true,
+		});
+	});
 };
 
 export default function VoiceDock() {
@@ -191,31 +233,35 @@ export default function VoiceDock() {
 						}
 					/>
 					<Show when={floating() && subject()}>
-						{(tile) => (
-							<VoiceFloatingWindow
-								tile={tile()}
-								channelName={current().view?.name ?? "Voice"}
-								corner={corner()}
-								onCornerChange={(next) => {
-									setCorner(next);
-									writeStored(CORNER_KEY, next);
-								}}
-								width={width()}
-								onWidthChange={(next) => {
-									setWidth(next);
-									writeStored(WIDTH_KEY, String(next));
-								}}
-								insets={{ top: windowBarHeight() }}
-								cameraOn={voice.camera()}
-								cameraPending={voice.cameraPending()}
-								onToggleCamera={voice.toggleCamera}
-								screenSharing={voice.screenSharing()}
-								onToggleScreenShare={voice.stopScreenShare}
-								onReturn={openCall}
-								onDismiss={() => voice.setFloatingDismissed(true)}
-								onDisconnect={voice.leave}
-							/>
-						)}
+						{(tile) => {
+							reportFloatingTile(tile, width);
+
+							return (
+								<VoiceFloatingWindow
+									tile={tile()}
+									channelName={current().view?.name ?? "Voice"}
+									corner={corner()}
+									onCornerChange={(next) => {
+										setCorner(next);
+										writeStored(CORNER_KEY, next);
+									}}
+									width={width()}
+									onWidthChange={(next) => {
+										setWidth(next);
+										writeStored(WIDTH_KEY, String(next));
+									}}
+									insets={{ top: windowBarHeight() }}
+									cameraOn={voice.camera()}
+									cameraPending={voice.cameraPending()}
+									onToggleCamera={voice.toggleCamera}
+									screenSharing={voice.screenSharing()}
+									onToggleScreenShare={voice.stopScreenShare}
+									onReturn={openCall}
+									onDismiss={() => voice.setFloatingDismissed(true)}
+									onDisconnect={voice.leave}
+								/>
+							);
+						}}
 					</Show>
 				</>
 			)}

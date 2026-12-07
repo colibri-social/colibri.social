@@ -1,7 +1,7 @@
 import "../../app.css";
 import { createSignal, Suspense } from "solid-js";
 import { render } from "solid-js/web";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createSimulatedConnection } from "../../data/mock/voice-connection";
@@ -451,6 +451,51 @@ it("shows the floating window with video away from the call and snaps it to corn
 	expect(location.pathname).toBe(`/app/c/${HQ}/${VOICE}/standup`);
 	expect(floating()).toBeNull();
 	expectNoMobileOverlays();
+});
+
+it("keeps the floating tile's video unpaused away from the call", async () => {
+	const report = vi.spyOn(voice, "reportTileView");
+	const host = await mount("lounge");
+	const simulated = createSimulatedConnection({ connectMs: 30, tickMs: 60 });
+	const screen = new MediaStream();
+
+	const peer = () => {
+		const channel = voice.current()?.channel;
+		const viewer = lastStore?.viewer.did;
+
+		return channel
+			? lastStore?.inVoice(channel).find((did) => did !== viewer)
+			: undefined;
+	};
+
+	setVoiceConnectionMonitor({
+		...simulated,
+		videos: () => {
+			const other = peer();
+
+			return other ? [{ did: other, source: "screen", stream: screen }] : [];
+		},
+	});
+
+	await userEvent.click(button(stage(), "Join voice"));
+	await expect.poll(() => voice.connection().state).toBe("connected");
+
+	const key = `s:${peer()}`;
+
+	const lastFor = () => {
+		return report.mock.calls.findLast(([reported]) => reported === key)?.[1];
+	};
+
+	await expect.poll(() => lastFor()?.visible).toBe(true);
+	await openGeneral(host);
+	await expect.poll(() => floating()).not.toBeNull();
+	await expect.poll(() => lastFor()?.visible).toBe(true);
+	expect(lastFor()?.height).toBeGreaterThan(0);
+
+	button(floating() as HTMLElement, "Hide floating window").click();
+	await expect.poll(() => floating()).toBeNull();
+	expect(lastFor()).toEqual({ height: 0, visible: false });
+	report.mockRestore();
 });
 
 it("keeps the floating window hidden without video and after leaving", async () => {

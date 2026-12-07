@@ -194,6 +194,58 @@ describe("tunedEncodings", () => {
 			),
 		).toEqual([true]);
 	});
+
+	it("divides every layer's resolution by the motion scale", () => {
+		const tuning = { ...tuningFor(0, 3), resolutionScale: 1.5 };
+
+		expect(
+			tunedEncodings(base, tuning).map(
+				(encoding) => encoding.scaleResolutionDownBy,
+			),
+		).toEqual([6, 3, 1.5]);
+
+		expect(
+			tunedEncodings([{ maxBitrate: 1_000 }], tuning)[0]?.scaleResolutionDownBy,
+		).toBe(1.5);
+	});
+
+	it("keeps only the layers viewers watch, and the ones below them", () => {
+		const active = (demandLayer: number) => {
+			return tunedEncodings(base, { ...tuningFor(0, 3), demandLayer }).map(
+				(encoding) => encoding.active,
+			);
+		};
+
+		expect(active(2)).toEqual([true, true, true]);
+		expect(active(0)).toEqual([true, false, false]);
+		expect(active(-1)).toEqual([false, false, false]);
+	});
+
+	it("keeps a single encoding on for any watched layer", () => {
+		const single = [{ maxBitrate: 1_000, scalabilityMode: "L2T3_KEY" }];
+
+		const active = (demandLayer: number) => {
+			return tunedEncodings(single, { ...tuningFor(0, 1), demandLayer })[0]
+				?.active;
+		};
+
+		expect(active(0)).toBe(true);
+		expect(active(-1)).toBe(false);
+	});
+
+	it("never turns on a layer the encoder load has switched off", () => {
+		expect(
+			tunedEncodings(base, { ...tuningFor(2, 3), demandLayer: 2 }).map(
+				(encoding) => encoding.active,
+			),
+		).toEqual([true, true, false]);
+	});
+
+	it("leaves a single unscaled layer without a resolution divisor", () => {
+		expect(tunedEncodings([{ maxBitrate: 1_000 }], tuningFor(0, 1))).toEqual([
+			{ maxBitrate: 1_000, active: true },
+		]);
+	});
 });
 
 describe("framerateCapOf", () => {

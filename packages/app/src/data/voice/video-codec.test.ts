@@ -2,9 +2,13 @@ import type { types } from "mediasoup-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	browserEncodingProbe,
+	H264_HIGH_CANDIDATE,
 	layersFor,
 	pickScreenCodec,
+	probeContentType,
 	SCREEN_CODEC_CANDIDATES,
+	screenBitrateCodec,
+	screenCandidatesAfter,
 	screenHintFor,
 	sendableVideoCodecs,
 	type VideoEncodingProbe,
@@ -34,7 +38,7 @@ const TARGET = { width: 1920, height: 1080, framerate: 30, bitrate: 4_500_000 };
 const probeWith = (
 	table: Record<string, { supported: boolean; powerEfficient: boolean }>,
 ): VideoEncodingProbe => {
-	return async (mimeType) => table[mimeType];
+	return async (contentType) => table[contentType.split(";")[0] as string];
 };
 
 afterEach(() => {
@@ -60,6 +64,7 @@ describe("layersFor", () => {
 	it("adds temporal layers for VP8 and VP9 on Chromium only", () => {
 		expect(layersFor("video/VP8", "Chrome111")).toBe("L1T3");
 		expect(layersFor("video/vp9", "Chrome111")).toBe("L2T3_KEY");
+		expect(layersFor("video/av1", "Chrome111")).toBe("L1T3");
 		expect(layersFor("video/h264", "Chrome111")).toBeUndefined();
 		expect(layersFor("video/vp8", "Safari12")).toBeUndefined();
 		expect(layersFor("video/vp8", "Firefox120")).toBeUndefined();
@@ -73,6 +78,45 @@ describe("layersFor", () => {
 	});
 });
 
+describe("screenCandidatesAfter", () => {
+	it("drops only AV1 when AV1 fails", () => {
+		expect(screenCandidatesAfter("video/AV1", SCREEN_CODEC_CANDIDATES)).toEqual(
+			["video/vp9", H264_HIGH_CANDIDATE, "video/h264", "video/vp8"],
+		);
+	});
+
+	it("drops only the High profile when it fails", () => {
+		expect(
+			screenCandidatesAfter(H264_HIGH_CANDIDATE, SCREEN_CODEC_CANDIDATES),
+		).toEqual(["video/av1", "video/vp9", "video/h264", "video/vp8"]);
+	});
+
+	it("goes straight to VP8 when another codec fails", () => {
+		expect(screenCandidatesAfter("video/vp9", SCREEN_CODEC_CANDIDATES)).toEqual(
+			["video/vp8"],
+		);
+
+		expect(screenCandidatesAfter("video/vp8", ["video/vp8"])).toEqual([
+			"video/vp8",
+		]);
+	});
+});
+
+describe("screenBitrateCodec", () => {
+	it("keeps the full bitrate for a sender with two spatial layers", () => {
+		expect(
+			screenBitrateCodec({
+				mimeType: "video/vp9",
+				scalabilityMode: "L2T3_KEY",
+			}),
+		).toBeUndefined();
+
+		expect(
+			screenBitrateCodec({ mimeType: "video/vp9", scalabilityMode: "L1T3" }),
+		).toBe("video/vp9");
+	});
+});
+
 describe("screenHintFor", () => {
 	it("swaps detail for motion on a spatial SVC sender", () => {
 		expect(screenHintFor("detail", "L2T3_KEY")).toBe("motion");
@@ -83,9 +127,11 @@ describe("screenHintFor", () => {
 });
 
 describe("pickScreenCodec", () => {
-	it("lists VP9 first, H264 next and VP8 last", () => {
+	it("lists AV1 first, then VP9, both H264 profiles and VP8", () => {
 		expect(SCREEN_CODEC_CANDIDATES).toEqual([
+			"video/av1",
 			"video/vp9",
+			H264_HIGH_CANDIDATE,
 			"video/h264",
 			"video/vp8",
 		]);
@@ -109,6 +155,7 @@ describe("pickScreenCodec", () => {
 			}),
 		).toEqual({
 			codec: VP9,
+			candidate: "video/vp9",
 			mimeType: "video/vp9",
 			scalabilityMode: "L2T3_KEY",
 			powerEfficient: false,
@@ -120,7 +167,13 @@ describe("pickScreenCodec", () => {
 		});
 
 		expect(probe).toHaveBeenCalledWith("video/vp9", TARGET, "L2T3_KEY");
-		expect(probe).toHaveBeenCalledWith("video/h264", TARGET, undefined);
+
+		expect(probe).toHaveBeenCalledWith(
+			"video/h264;profile-level-id=42e028",
+			TARGET,
+			undefined,
+		);
+
 		expect(probe).toHaveBeenCalledWith("video/vp8", TARGET, "L1T3");
 	});
 
@@ -140,6 +193,7 @@ describe("pickScreenCodec", () => {
 			}),
 		).toEqual({
 			codec: H264,
+			candidate: "video/h264",
 			mimeType: "video/h264",
 			powerEfficient: true,
 			probes: expect.any(Array),
@@ -160,6 +214,7 @@ describe("pickScreenCodec", () => {
 			}),
 		).toEqual({
 			codec: H264,
+			candidate: "video/h264",
 			mimeType: "video/h264",
 			powerEfficient: false,
 			probes: expect.any(Array),
@@ -191,6 +246,7 @@ describe("pickScreenCodec", () => {
 			}),
 		).toEqual({
 			codec: VP8,
+			candidate: "video/vp8",
 			mimeType: "video/vp8",
 			probes: [
 				{ mimeType: "video/vp9" },
@@ -210,7 +266,12 @@ describe("pickScreenCodec", () => {
 				target: TARGET,
 				probe,
 			}),
-		).toEqual({ codec: VP8, mimeType: "video/vp8", scalabilityMode: "L1T3" });
+		).toEqual({
+			codec: VP8,
+			candidate: "video/vp8",
+			mimeType: "video/vp8",
+			scalabilityMode: "L1T3",
+		});
 
 		expect(probe).not.toHaveBeenCalled();
 	});
@@ -245,13 +306,19 @@ describe("pickScreenCodec", () => {
 
 		expect(choice).toEqual({
 			codec: H264,
+			candidate: "video/h264",
 			mimeType: "video/h264",
 			powerEfficient: true,
 			probes: expect.any(Array),
 		});
 
 		expect(probe).toHaveBeenCalledWith("video/vp9", TARGET, "L2T3_KEY");
-		expect(probe).toHaveBeenCalledWith("video/h264", TARGET, undefined);
+
+		expect(probe).toHaveBeenCalledWith(
+			"video/h264;profile-level-id=42e028",
+			TARGET,
+			undefined,
+		);
 	});
 
 	it("probes and sends VP9 with one spatial layer for a detail hint", async () => {
@@ -368,5 +435,100 @@ describe("browserEncodingProbe", () => {
 		expect(await browserEncodingProbe("video/VP8", TARGET, undefined)).toBe(
 			undefined,
 		);
+	});
+});
+
+describe("probeContentType", () => {
+	it("names the H.264 profile so the probe sees the hardware encoder", () => {
+		expect(
+			probeContentType({
+				kind: "video",
+				mimeType: "video/H264",
+				clockRate: 90000,
+				preferredPayloadType: 100,
+				parameters: {
+					"profile-level-id": "42001f",
+					"packetization-mode": 1,
+					"level-asymmetry-allowed": 1,
+				},
+			}),
+		).toBe(
+			"video/h264;level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f",
+		);
+	});
+
+	it("sends other codecs as a bare type", () => {
+		expect(
+			probeContentType({
+				kind: "video",
+				mimeType: "video/VP9",
+				clockRate: 90000,
+				preferredPayloadType: 100,
+				parameters: { "profile-id": 0 },
+			}),
+		).toBe("video/vp9");
+	});
+});
+
+describe("pickScreenCodec with the High profile", () => {
+	const HIGH = codec("video/H264", { "profile-level-id": "640028" });
+	const target = { width: 2560, height: 1440, framerate: 60, bitrate: 17e6 };
+
+	const hardwareH264: VideoEncodingProbe = async (contentType) => {
+		return {
+			supported: true,
+			powerEfficient: contentType.startsWith("video/h264"),
+		};
+	};
+
+	it("prefers the High profile on a Chromium sender with a hardware encoder", async () => {
+		const choice = await pickScreenCodec({
+			codecs: [VP8, VP9, H264, HIGH],
+			handlerName: "Chrome111",
+			target,
+			probe: hardwareH264,
+		});
+
+		expect(choice.codec).toBe(HIGH);
+		expect(choice.candidate).toBe(H264_HIGH_CANDIDATE);
+		expect(choice.mimeType).toBe("video/h264");
+	});
+
+	it("uses the Baseline codec once the High profile is ruled out", async () => {
+		const choice = await pickScreenCodec({
+			codecs: [VP8, VP9, H264, HIGH],
+			handlerName: "Chrome111",
+			target,
+			probe: hardwareH264,
+			candidates: screenCandidatesAfter(
+				H264_HIGH_CANDIDATE,
+				SCREEN_CODEC_CANDIDATES,
+			),
+		});
+
+		expect(choice.codec).toBe(H264);
+		expect(choice.candidate).toBe("video/h264");
+	});
+
+	it("keeps other senders on the Baseline codec", async () => {
+		const choice = await pickScreenCodec({
+			codecs: [VP8, VP9, H264, HIGH],
+			handlerName: "Safari12",
+			target,
+			probe: hardwareH264,
+		});
+
+		expect(choice.codec).toBe(H264);
+	});
+
+	it("falls back to the Baseline codec in software", async () => {
+		const choice = await pickScreenCodec({
+			codecs: [VP8, H264, HIGH],
+			handlerName: "Chrome111",
+			target,
+			probe: async () => ({ supported: true, powerEfficient: false }),
+		});
+
+		expect(choice.codec).toBe(H264);
 	});
 });

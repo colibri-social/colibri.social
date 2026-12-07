@@ -16,9 +16,11 @@ mod enumerate;
 mod item;
 mod own_audio;
 mod sessions;
+mod shared_frames;
 mod thumbnail;
 
 pub use capture::Capture;
+pub use shared_frames::SharedFrames;
 
 const THUMBNAIL_LONG_EDGE: f64 = 400.0;
 const MAX_THUMBNAILS: usize = 48;
@@ -269,6 +271,7 @@ pub fn start(
     capture_audio: bool,
     audio_apps: Option<Vec<String>>,
     sender: FrameSender,
+    shared: Option<SharedFrames>,
 ) -> Result<Capture, NativeError> {
     item::join_multithreaded_apartment();
 
@@ -284,7 +287,7 @@ pub fn start(
         own_audio::report();
     }
 
-    capture::start(handle, quality, capture_audio, targets, sender)
+    capture::start(handle, quality, capture_audio, targets, sender, shared)
 }
 
 #[cfg(test)]

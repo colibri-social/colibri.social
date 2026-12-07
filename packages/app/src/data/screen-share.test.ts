@@ -18,6 +18,7 @@ import {
 	screenDegradationPreference,
 	screenEncodings,
 	screenEncodingTarget,
+	screenIntermediateBitrate,
 	screenMaxBitrate,
 	screenSourceSize,
 	screenVideoConstraints,
@@ -83,6 +84,47 @@ describe("screenVideoConstraints", () => {
 	});
 });
 
+describe("codec-aware bitrates", () => {
+	const quality = { resolution: "1080", framerate: 60 } as const;
+
+	it("sends VP9 and AV1 at a share of the H264 bitrate", () => {
+		expect(screenMaxBitrate(quality, "video/H264")).toBe(8_000_000);
+		expect(screenMaxBitrate(quality, "video/vp8")).toBe(8_000_000);
+		expect(screenMaxBitrate(quality, "video/VP9")).toBe(6_400_000);
+		expect(screenMaxBitrate(quality, "video/AV1")).toBe(5_200_000);
+	});
+
+	it("carries the codec into the encodings and the start bitrate", () => {
+		expect(
+			screenEncodings(quality, "L1T3", false, "video/av1")[0]?.maxBitrate,
+		).toBe(5_200_000);
+
+		expect(screenCodecOptions(quality, "video/av1")).toEqual({
+			videoGoogleStartBitrate: 2_600,
+		});
+	});
+});
+
+describe("screenIntermediateBitrate", () => {
+	it("gives the loopback encode four times the sent bitrate", () => {
+		const quality = { resolution: "1080", framerate: 60 } as const;
+
+		expect(screenIntermediateBitrate(quality)).toBe(
+			screenMaxBitrate(quality) * 4,
+		);
+	});
+
+	it("keeps a floor for small shares and a ceiling for large ones", () => {
+		expect(
+			screenIntermediateBitrate({ resolution: "720", framerate: 15 }),
+		).toBe(20_000_000);
+
+		expect(
+			screenIntermediateBitrate({ resolution: "1440", framerate: 60 }),
+		).toBe(50_000_000);
+	});
+});
+
 describe("screenMaxBitrate", () => {
 	it("returns a bitrate for every ladder combination", () => {
 		for (const resolution of SCREEN_SHARE_RESOLUTIONS) {
@@ -139,7 +181,7 @@ describe("screenEncodings and screenCodecOptions", () => {
 		expect(screenEncodings(quality, "L1T3")).toEqual([
 			{
 				scaleResolutionDownBy: 2,
-				maxBitrate: Math.round(top * 0.3),
+				maxBitrate: Math.round(top * 0.15),
 				maxFramerate: 30,
 				scalabilityMode: "L1T3",
 			},

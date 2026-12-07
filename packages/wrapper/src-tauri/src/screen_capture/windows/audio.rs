@@ -647,6 +647,7 @@ mod tests {
             channels,
             frames,
             data,
+            ..
         } = silence(480)
         else {
             panic!("audio messages carry audio");

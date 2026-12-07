@@ -175,6 +175,7 @@ sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 windows-version = "0.1"
+webview2-com = "0.39"
 tauri-winrt-notification = "0.7"
 windows-core = "0.62"
 windows = { version = "0.62", features = [

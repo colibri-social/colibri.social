@@ -3,7 +3,7 @@ import { classifyNativeError, isNativeShell } from "../../auth/native";
 import {
 	fitScreenSize,
 	type ScreenShareQuality,
-	screenMaxBitrate,
+	screenIntermediateBitrate,
 } from "../../data/screen-share";
 import { createNativeAudioBridge, type NativeAudioBridge } from "./audio";
 import {
@@ -13,6 +13,13 @@ import {
 	NO_SYNC,
 	sharedNow,
 } from "./av-sync";
+import {
+	armSharedFrames,
+	releaseSharedFrames,
+	SHARED_FRAME_MAX_AGE_MS,
+	sharedFrame,
+	sharedFramesGeneration,
+} from "./shared-frames";
 import { workerSource } from "./worker";
 
 export type NativeSourceKind = "display" | "window" | "application";
@@ -94,7 +101,7 @@ export const nativeCaptureQuality = (
 		width: size.width,
 		height: size.height,
 		framerate: quality.framerate,
-		maxBitrate: screenMaxBitrate(quality),
+		maxBitrate: screenIntermediateBitrate(quality),
 	};
 };
 
@@ -178,6 +185,7 @@ export const startNativeCapture = (
 		quality,
 		captureAudio,
 		audioApps: audioApps ?? null,
+		sharedFrames: mainThreadSinkAvailable() && armSharedFrames(),
 	});
 };
 
@@ -212,14 +220,24 @@ type TrackSink = {
 	writable: WritableStream<VideoFrame>;
 };
 
-const createMainThreadSink = (): TrackSink | null => {
+type TrackGenerator = new (options: { kind: string }) => unknown;
+
+const mainThreadGenerator = (): TrackGenerator | null => {
 	const generator = (
-		globalThis as unknown as {
-			MediaStreamTrackGenerator?: new (options: { kind: string }) => unknown;
-		}
+		globalThis as unknown as { MediaStreamTrackGenerator?: TrackGenerator }
 	).MediaStreamTrackGenerator;
 
-	if (typeof generator !== "function") return null;
+	return typeof generator === "function" ? generator : null;
+};
+
+const mainThreadSinkAvailable = (): boolean => {
+	return mainThreadGenerator() !== null;
+};
+
+const createMainThreadSink = (): TrackSink | null => {
+	const generator = mainThreadGenerator();
+
+	if (!generator) return null;
 
 	const created = new generator({ kind: "video" }) as MediaStreamTrack & {
 		writable: WritableStream<VideoFrame>;
@@ -274,6 +292,12 @@ type WorkerMessage =
 	| { type: "frame"; frame: VideoFrame; captured: number | null }
 	| { type: "videoLag"; lag: number }
 	| {
+			type: "sharedFrame";
+			slot: number;
+			timestamp: number;
+			captured: number | null;
+	  }
+	| {
 			type: "audio";
 			frames: number;
 			planes: Float32Array[];
@@ -304,12 +328,20 @@ const connectBridge = (
 		const writer = sink?.writable.getWriter() ?? null;
 		let settled = false;
 
-		const cleanup = createCaptureCleanup({
+		const sharedOwner = sharedFramesGeneration();
+
+		const cleanupTargets = createCaptureCleanup({
 			worker,
 			revoke: () => URL.revokeObjectURL(url),
 			audio,
 			writer,
 		});
+
+		const cleanup = () => {
+			cleanupTargets();
+
+			if (mode !== "audio") releaseSharedFrames(sharedOwner);
+		};
 
 		const settle = (track: MediaStreamTrack | null) => {
 			settled = true;
@@ -357,6 +389,25 @@ const connectBridge = (
 					.write(data.frame)
 					.catch(() => {})
 					.finally(() => data.frame.close());
+
+				return;
+			}
+
+			if (data.type === "sharedFrame") {
+				const lag = data.captured === null ? null : sharedNow() - data.captured;
+
+				if (!writer || (lag !== null && lag > SHARED_FRAME_MAX_AGE_MS)) return;
+
+				const frame = sharedFrame(data.slot, data.timestamp);
+
+				if (!frame) return;
+
+				if (lag !== null) sync?.video(lag);
+
+				writer
+					.write(frame)
+					.catch(() => {})
+					.finally(() => frame.close());
 
 				return;
 			}
