@@ -1,0 +1,134 @@
+---
+title: Building a Bot
+description: Write a bot that reads and answers messages in Colibri Spaces with @colibri-social/sdk!
+sidebar:
+  label: Building a bot
+  order: 1
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+`@colibri-social/sdk` is the data layer of the Colibri client, packaged for bots and integrations! You can use it to sign in with an Atmosphere account, open a connection to an AppView, and listen various events. It runs in Node 22 and later.
+
+:::caution
+The SDK is experimental. Until 1.0, minor versions can contain breaking changes.
+:::
+
+## Set up the account
+
+A bot is a regular Atmosphere account that joins Spaces like anyone else. To get started:
+
+<Steps>
+
+1. Create an account for the bot on a PDS with spaces support.
+
+2. Create an app password for it with `com.atproto.server.createAppPassword`.
+
+3. Create an invite for the Space you want the bot in. The bot accepts it with `client.join()`. See [Joining Spaces](#joining-spaces) for more. **We will provide a better UX for this in future versions, for now, please handle invitations yourself.**
+
+</Steps>
+
+## Write the bot
+
+Install the SDK:
+
+```sh
+npm install @colibri-social/sdk
+```
+
+The example below answers `!ping` in every Space the bot belongs to:
+
+```ts title="bot.ts"
+import { ColibriClient } from "@colibri-social/sdk";
+import { FileStore } from "@colibri-social/sdk/file-store";
+
+const client = await ColibriClient.login({
+	identifier: "bot.example.com",
+	password: process.env.COLIBRI_PASSWORD,
+	store: new FileStore(".colibri-bot.json"),
+});
+
+client.on("message", async (message) => {
+	if (message.text.trim() === "!ping") await message.reply("Pong!");
+});
+```
+
+`ColibriClient.login` takes a handle or a DID, finds the account's PDS, signs in, and resolves once the live connection is open. The `store` keeps the session, the measured AppView nodes and the catch-up state between runs. Without one, the bot signs in again and forgets what it has seen every time it starts. **Do not commit it to any Git repository, keep it secret.**
+
+The full example is [`examples/ping-bot.ts`](https://github.com/colibri-social/colibri.social/tree/main/packages/sdk/examples/ping-bot.ts) in the repository.
+
+## Events
+
+`client.on(event, handler)` registers a handler and returns a function that removes it.
+
+| Event | Value |
+| --- | --- |
+| `message`, `messageUpdate` | A `Message` |
+| `messageDelete` | `{ channel, rkey }` |
+| `reactionAdd`, `reactionRemove` | A `Reaction` |
+| `memberJoin`, `memberUpdate` | A `Member` |
+| `memberLeave` | `{ space, did }` |
+| `error` | Whatever the handler threw or rejected with |
+
+Handlers can be async. A failing handler doesn't stop the bot, with the error going to the `error` handlers instead, or to the log when there are none.
+
+The bot's own messages and reactions never reach the handlers, which keeps a bot from answering itself. Pass `ignoreSelf: false` to `login` to receive them as well!
+
+## Messages
+
+A `Message` has the fields of the message view, such as `text`, `facets`, `author`, `createdAt`, `attachments` and `reactions`, and methods that can act on it.
+
+```ts
+await message.reply("Thanks!");
+await message.react("👍");
+await message.unreact("👍");
+
+const sent = await message.channel.send("Hello");
+
+await sent.edit("Hello again");
+await sent.delete();
+```
+
+## Channels and Spaces
+
+`client.channel(ref)` returns a channel by its `at:space/...` reference, and `client.space(did)` returns a Space by its DID.
+
+```ts
+const space = client.space("did:plc:example");
+const channels = await space.channels();
+const general = space.channel(channels[0].space);
+
+await general.send("Good morning!");
+
+const { messages, cursor } = await general.messages({ limit: 50 });
+```
+
+`channel.messages()` pages through history, newest first. You can pass the returned `cursor` to get the next page.
+
+## Joining Spaces
+
+`client.join(invite)` accepts an invite. It takes a code, an invite link, or a `did/code` pair, and resolves with the Space, the join status and the bot's new `Member`:
+
+```ts
+const { space, status } = await client.join(
+	"https://colibri.social/invite/did:plc:abc123/456789",
+);
+```
+
+The status is `pending` when the Space reviews new members before letting them in. A refused invite throws. You can also check an invite first by calling `client.previewInvite(invite)`, which returns the Space and the invitation.
+
+## Watched Spaces
+
+The bot receives events from every Space it belongs to, and follows it into Spaces it joins. You can pass `watch` to `login` to narrow this down:
+
+- `watch: "all"` watches every Space (default).
+- `watch: ["did:plc:example"]` watches only the listed Spaces.
+- `watch: "none"` watches nothing until you add a Space.
+
+`space.watch()` and `space.unwatch()` change the set while the bot runs. `space.watched` reports whether a Space is currently being watched.
+
+## Downtime and restarts
+
+The live connection reconnects with backoff. When an AppView node drains or stops answering, it moves to another node of the same AppView.
+
+The client also remembers the last message it saw in each channel, and when it was last connected. After a reconnect or a restart, it fetches the messages it missed and delivers them through `message` with `message.caughtUp` set to `true`, oldest first. A message can arrive twice when the bot stops right after receiving it, so write handlers that are safe to run again. You can pass `catchUp: false` to skip missed messages.

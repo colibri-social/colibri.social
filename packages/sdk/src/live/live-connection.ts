@@ -8,7 +8,11 @@ import { appViewOrigin } from "../appview.js";
 import { emojiBlobLocator } from "../emoji/locator.js";
 import type { LiveEvent } from "../events.js";
 import type { Transport } from "../transport.js";
-import { startAutoWatch, type WatchScope } from "./auto-watch.js";
+import {
+	type AutoWatch,
+	startAutoWatch,
+	type WatchScope,
+} from "./auto-watch.js";
 import { createSocketConnection } from "./connection.js";
 import type { SubscriptionTarget } from "./ledger.js";
 import { createLiveMesh, type LiveMesh } from "./mesh.js";
@@ -58,7 +62,7 @@ const warnRemoteFailure = (error: ColibriError) => {
 export class LiveConnection {
 	private mesh: LiveMesh;
 	private options: LiveConnectionOptions;
-	private stopAutoWatch: () => void;
+	private autoWatch: AutoWatch;
 
 	readonly transport: Transport;
 
@@ -80,7 +84,7 @@ export class LiveConnection {
 
 		void this.transport.ready.then(this.rebalance);
 
-		this.stopAutoWatch = startAutoWatch({
+		this.autoWatch = startAutoWatch({
 			mesh: this.mesh,
 			transport: this.transport,
 			scope: options.watch ?? "all",
@@ -148,6 +152,26 @@ export class LiveConnection {
 		return this.mesh.send(frame);
 	};
 
+	watchSpace = (community: string) => {
+		this.autoWatch.include(community);
+	};
+
+	unwatchSpace = (community: string) => {
+		this.autoWatch.exclude(community);
+	};
+
+	refreshSpaces = () => {
+		this.autoWatch.refresh();
+	};
+
+	spacesListed = (): Promise<void> => {
+		return this.autoWatch.ready;
+	};
+
+	watchedSpaces = (): string[] => {
+		return this.autoWatch.watching();
+	};
+
 	assign = (routes: ReadonlyMap<string, string>) => {
 		this.mesh.assign(routes);
 	};
@@ -174,7 +198,7 @@ export class LiveConnection {
 	};
 
 	close = () => {
-		this.stopAutoWatch();
+		this.autoWatch.stop();
 		this.mesh.close();
 	};
 

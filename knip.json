@@ -43,7 +43,11 @@
 			]
 		},
 		"packages/lib": {},
-		"packages/sdk": {},
+		"packages/sdk": {
+			"entry": [
+				"examples/*.ts"
+			]
+		},
 		"packages/standard-renderer": {},
 		"packages/ui": {
 			"entry": [

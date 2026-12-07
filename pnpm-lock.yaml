@@ -513,6 +513,9 @@ importers:
 
   packages/sdk:
     dependencies:
+      '@atproto/api':
+        specifier: 0.0.0-spaces-alpha-20261124235736
+        version: 0.0.0-spaces-alpha-20261124235736
       '@colibri-social/lexicons':
         specifier: ^2.51.2
         version: 2.51.2

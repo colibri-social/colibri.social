@@ -1,4 +1,22 @@
 export * from "./appview.js";
+export {
+	Channel,
+	type ClientEvents,
+	ColibriClient,
+	type ColibriClientOptions,
+	type InvitePreview,
+	type InviteRef,
+	type JoinResult,
+	type JoinStatus,
+	type LoginOptions,
+	Member,
+	Message,
+	type MessageInput,
+	MessageRef,
+	parseInvite,
+	Reaction,
+	Space,
+} from "./client/index.js";
 export * from "./events.js";
 export {
 	LiveConnection,

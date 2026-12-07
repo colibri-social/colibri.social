@@ -13,6 +13,15 @@ type AutoWatchOptions = {
 	scope: WatchScope;
 };
 
+export type AutoWatch = {
+	ready: Promise<void>;
+	include: (community: string) => void;
+	exclude: (community: string) => void;
+	refresh: () => void;
+	watching: () => string[];
+	stop: () => void;
+};
+
 const changesMembership = (event: LiveEvent, self: string): boolean => {
 	switch (event.$type) {
 		case "communityEvent":
@@ -28,43 +37,59 @@ const changesMembership = (event: LiveEvent, self: string): boolean => {
 	}
 };
 
-export const startAutoWatch = (options: AutoWatchOptions): (() => void) => {
+export const startAutoWatch = (options: AutoWatchOptions): AutoWatch => {
 	const { mesh, transport, scope } = options;
-
-	if (scope === "none") return () => {};
-
-	const wanted = scope === "all" ? null : new Set(scope);
+	const all = scope === "all";
+	const included = new Set(typeof scope === "string" ? [] : scope);
+	const excluded = new Set<string>();
+	let routes: ReadonlyMap<string, string> | undefined;
 	let release: (() => void) | undefined;
 	let running: Promise<void> | undefined;
 	let again = false;
 	let failed = false;
 	let stopped = false;
+	let markReady: () => void = () => {};
+
+	const ready = new Promise<void>((resolve) => {
+		markReady = resolve;
+	});
+
+	const wanted = (community: string) => {
+		return all ? !excluded.has(community) : included.has(community);
+	};
+
+	const active = () => {
+		return all || included.size > 0;
+	};
+
+	const apply = () => {
+		if (!routes || stopped) return;
+
+		const communities = [...routes.keys()].filter(wanted);
+		const previous = release;
+
+		release = mesh.watch({ communities });
+		previous?.();
+	};
 
 	const list = async () => {
 		try {
 			const listed = await transport.query(colibri.actor.listCommunities.main);
-			const routes = new Map<string, string>();
+			const next = new Map<string, string>();
 
 			for (const view of listed.communities) {
-				if (view.managingApp) routes.set(view.did, view.managingApp);
+				if (view.managingApp) next.set(view.did, view.managingApp);
 			}
 
 			for (const entry of listed.unavailable ?? []) {
-				routes.set(entry.did, entry.managingApp);
+				next.set(entry.did, entry.managingApp);
 			}
 
 			if (stopped) return;
 
-			const communities = [...routes.keys()].filter(
-				(did) => !wanted || wanted.has(did),
-			);
-
-			mesh.assign(routes);
-
-			const previous = release;
-
-			release = mesh.watch({ communities });
-			previous?.();
+			routes = next;
+			mesh.assign(next);
+			apply();
 			failed = false;
 		} catch (err) {
 			failed = true;
@@ -72,10 +97,14 @@ export const startAutoWatch = (options: AutoWatchOptions): (() => void) => {
 			log.warn("couldn't list the Spaces to watch", {
 				code: classifyThrown(err).code,
 			});
+		} finally {
+			markReady();
 		}
 	};
 
 	const refresh = () => {
+		if (!active()) return;
+
 		if (running) {
 			again = true;
 
@@ -102,10 +131,34 @@ export const startAutoWatch = (options: AutoWatchOptions): (() => void) => {
 
 	refresh();
 
-	return () => {
-		stopped = true;
-		stopEvents();
-		stopStatus();
-		release?.();
+	if (!active()) markReady();
+
+	return {
+		ready,
+		include: (community) => {
+			excluded.delete(community);
+
+			if (!all) included.add(community);
+
+			if (routes?.has(community)) apply();
+			else refresh();
+		},
+		exclude: (community) => {
+			included.delete(community);
+
+			if (all) excluded.add(community);
+
+			apply();
+		},
+		refresh,
+		watching: () => {
+			return routes ? [...routes.keys()].filter(wanted) : [];
+		},
+		stop: () => {
+			stopped = true;
+			stopEvents();
+			stopStatus();
+			release?.();
+		},
 	};
 };
