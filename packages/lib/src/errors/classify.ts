@@ -9,6 +9,7 @@ import {
 	type FieldProblem,
 	isColibriError,
 } from "./error.js";
+import { readOAuthFailure } from "./oauth.js";
 
 export interface ErrorEnvelope {
 	error?: unknown;
@@ -134,6 +135,25 @@ const transportCause = (err: unknown): ColibriErrorCode | undefined => {
 	}
 
 	return undefined;
+};
+
+type SessionRefusal = {
+	description?: string;
+	oauthError?: string;
+};
+
+const sessionRefusal = (err: unknown): SessionRefusal => {
+	const failure = causeChain(err)
+		.map(readOAuthFailure)
+		.find((found) => found?.code !== undefined);
+
+	const message =
+		err instanceof Error && err.message !== "" ? err.message : undefined;
+
+	return {
+		description: failure?.description ?? message,
+		oauthError: failure?.code,
+	};
 };
 
 const codeForThrownShape = (err: unknown): ColibriErrorCode | undefined => {
@@ -429,6 +449,20 @@ export const classifyThrown = (
 	}
 
 	const shapeCode = codeForThrownShape(err);
+
+	if (shapeCode && isPdsSessionErrorCode(shapeCode)) {
+		const refusal = sessionRefusal(err);
+
+		return new ColibriError({
+			...shared,
+			code: shapeCode,
+			serverMessage: refusal.description,
+			context: {
+				...input.context,
+				...(refusal.oauthError ? { oauthError: refusal.oauthError } : {}),
+			},
+		});
+	}
 
 	if (shapeCode) {
 		return new ColibriError({ ...shared, code: shapeCode });

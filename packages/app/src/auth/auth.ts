@@ -92,6 +92,12 @@ import {
 	listenForDeepLinks,
 	startWebAuth,
 } from "./native";
+import {
+	REFRESHED_AT_KEY,
+	reportSessionEnd,
+	type SessionEndSource,
+	SIGNED_IN_AT_KEY,
+} from "./session-end";
 import { createSessionHealth } from "./session-health";
 
 export const createAuth = (options: AuthOptions = {}): Auth => {
@@ -188,7 +194,19 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		return oauth.fetchHandler(url, init);
 	};
 
+	const endSession = (source: SessionEndSource, cause: unknown) => {
+		reportSessionEnd({
+			source,
+			cause,
+			native,
+			stamps: local,
+			host: untrack(accountHost),
+		});
+	};
+
 	const health = createSessionHealth(Date.now, {
+		onDead: (code) => endSession("dead", new ColibriError({ code })),
+		onDeleted: (cause) => endSession("deleted", cause),
 		onScopesRejected: (method) => {
 			const key = scopeNoticeKey(method);
 
@@ -288,6 +306,9 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 				health.noteSessionDeleted(cause);
 			},
+			onSessionUpdated: () => {
+				local.set(REFRESHED_AT_KEY, String(Date.now()));
+			},
 		});
 	};
 
@@ -359,6 +380,8 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const clearSession = () => {
 		local.remove(SUB_KEY);
+		local.remove(SIGNED_IN_AT_KEY);
+		local.remove(REFRESHED_AT_KEY);
 		session.remove(SCOPE_REAPPROVAL_KEY);
 		stopGrantRefresh?.();
 		stopGrantRefresh = undefined;
@@ -464,6 +487,12 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		} catch {}
 
 		local.set(SUB_KEY, oauth.sub);
+
+		if (fresh) {
+			local.set(SIGNED_IN_AT_KEY, String(Date.now()));
+			local.set(REFRESHED_AT_KEY, String(Date.now()));
+		}
+
 		health.reset();
 		activeOAuth = oauth;
 
@@ -579,6 +608,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const forget = (failure: ColibriError) => {
 		log.warn("the saved sign-in no longer works", { code: failure.code });
+		endSession("restore", failure);
 		clearSession();
 		setError(new ColibriError({ code: failure.code, severity: "warning" }));
 	};

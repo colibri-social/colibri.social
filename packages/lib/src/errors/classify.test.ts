@@ -370,6 +370,45 @@ describe("classifyThrown", () => {
 		expect(classifyThrown(err).needsReauth).toBe(true);
 	});
 
+	it("keeps the PDS reason for a refused token refresh", () => {
+		offline(false);
+
+		const refusal = Object.assign(new Error("Refresh token replayed"), {
+			error: "invalid_grant",
+			errorDescription: "Refresh token replayed",
+		});
+
+		const err = new Error("Refresh token replayed", { cause: refusal });
+
+		err.name = "TokenRefreshError";
+
+		const classified = classifyThrown(err, { context: { stage: "restore" } });
+
+		expect(classified.code).toBe("ExpiredToken");
+		expect(classified.serverMessage).toBe("Refresh token replayed");
+
+		expect(classified.context).toEqual({
+			stage: "restore",
+			oauthError: "invalid_grant",
+		});
+	});
+
+	it("keeps a client-side session drop reason", () => {
+		offline(false);
+
+		const err = new Error("The session was deleted by another process");
+
+		err.name = "TokenRefreshError";
+
+		const classified = classifyThrown(err);
+
+		expect(classified.serverMessage).toBe(
+			"The session was deleted by another process",
+		);
+
+		expect(classified.context.oauthError).toBeUndefined();
+	});
+
 	it("keeps a token refresh that failed on the network retryable", () => {
 		offline(false);
 

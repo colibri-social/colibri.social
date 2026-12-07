@@ -77,6 +77,8 @@ export type SessionHealthOptions = {
 	refresh?: () => Promise<unknown>;
 	refreshDue?: () => Promise<boolean>;
 	online?: () => boolean;
+	onDead?: (code: ColibriErrorCode) => void;
+	onDeleted?: (cause: unknown) => void;
 };
 
 const browserOnline = (): boolean => {
@@ -108,12 +110,24 @@ export const createSessionHealth = (
 	let refreshing: Promise<void> | undefined;
 	let metadataFailingSince: number | undefined;
 
-	const markDead = (code: ColibriErrorCode) => {
-		if (suspended || dead()) return;
+	const kill = (code: ColibriErrorCode): boolean => {
+		if (suspended || dead()) return false;
 
 		setDeadCode(code);
 		setDead(true);
 		log.warn("the session can no longer be used", { code });
+
+		return true;
+	};
+
+	const markDead = (code: ColibriErrorCode) => {
+		if (!kill(code)) return;
+
+		if (options.onDead) {
+			options.onDead(code);
+
+			return;
+		}
 
 		reportError(new ColibriError({ code, severity: "warning" }), {
 			stage: "session",
@@ -243,10 +257,14 @@ export const createSessionHealth = (
 		},
 		clearScopeRejections: () => setRejectedMethods(new Set<string>()),
 		noteSessionDeleted: (cause) => {
+			if (suspended) return;
+
+			options.onDeleted?.(cause);
+
 			const code = classifyThrown(cause).code;
 
 			if (needsReauthentication(code)) {
-				markDead(code);
+				kill(code);
 
 				return;
 			}

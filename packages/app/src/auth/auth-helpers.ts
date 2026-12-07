@@ -74,6 +74,7 @@ export const defaultLoadClient: LoadOAuthClient = async (options) => {
 		fetch: createOAuthFetch(),
 		databaseOptions: options.database,
 		onSessionDeleted: options.onSessionDeleted,
+		onSessionUpdated: options.onSessionUpdated,
 	};
 
 	if (options.clientMetadata) {

@@ -244,6 +244,39 @@ describe("session health", () => {
 		expect(health.deadCode()).toBe("ExpiredToken");
 	});
 
+	it("reports a deleted session once, as a deletion", () => {
+		const onDead = vi.fn();
+		const onDeleted = vi.fn();
+		const { health } = setup({ onDead, onDeleted });
+		const cause = new Error("Refresh token replayed");
+
+		cause.name = "TokenRefreshError";
+		health.noteSessionDeleted(cause);
+		expect(onDeleted).toHaveBeenCalledWith(cause);
+		expect(onDead).not.toHaveBeenCalled();
+		expect(health.dead()).toBe(true);
+	});
+
+	it("reports a session that died from rejections", () => {
+		const onDead = vi.fn();
+		const { health } = setup({ onDead });
+
+		health.noteAuthFailure("InvalidToken");
+		health.noteAuthFailure("InvalidToken");
+		expect(onDead).toHaveBeenCalledTimes(1);
+		expect(onDead).toHaveBeenCalledWith("InvalidToken");
+	});
+
+	it("ignores a deletion during sign-out", () => {
+		const onDeleted = vi.fn();
+		const { health } = setup({ onDeleted });
+
+		health.suspend();
+		health.noteSessionDeleted(new Error("The session was revoked"));
+		expect(onDeleted).not.toHaveBeenCalled();
+		expect(health.dead()).toBe(false);
+	});
+
 	it("ends the session when the sign-in server refuses a refresh", async () => {
 		const { health, refresh } = setup();
 

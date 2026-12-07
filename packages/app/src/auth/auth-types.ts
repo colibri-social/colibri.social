@@ -29,6 +29,7 @@ export type LoadOAuthClient = (options: {
 	clientMetadata?: ClientMetadata;
 	database: DatabaseOptions;
 	onSessionDeleted: (sub: string, cause: unknown) => void;
+	onSessionUpdated: () => void;
 }) => Promise<OAuthClientLike>;
 
 export type AuthStatus =
