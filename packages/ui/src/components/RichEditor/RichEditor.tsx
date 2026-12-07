@@ -43,6 +43,7 @@ import { MESSAGE_LINE_HEIGHT } from "../../utils/typography";
 import { mentionChipClass, timeChipClass } from "../Badge/Badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 import { codeContextAtPos } from "./block-projection";
+import { BoundaryArrows } from "./boundary-arrows";
 import { pastedLinkMarkdown, readClipboardFacets } from "./clipboard-facets";
 import { useRichEditorSources } from "./context";
 import { customEmojiAttrs } from "./custom-emoji";
@@ -752,6 +753,7 @@ export const RichEditor = (props: RichEditorProps) => {
 					},
 				}).configure({ keepMarks: false }),
 				LineBlocks,
+				BoundaryArrows,
 				MarkdownDecorations.configure({
 					highlightCode: () => sources().highlightCode,
 				}),
