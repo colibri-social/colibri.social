@@ -1,7 +1,7 @@
+import type { GifView } from "@colibri-social/sdk";
 import type { EmojiUsage, Gif, SkinTone } from "@colibri-social/ui";
 import type { PreferenceStore } from "../../../../data/preferences/store";
 import { useData } from "../../../../data/store";
-import type { GifView } from "../../../../data/types";
 
 export const createMediaSession = (preferences: PreferenceStore) => {
 	return {

@@ -1,3 +1,4 @@
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	cacheNamespace,
@@ -7,7 +8,6 @@ import {
 import { createMockSource, setLatency } from "./mock/source";
 import type { LiveEvent } from "./source";
 import { createDataStore } from "./store";
-import type { MessageView, SpaceRef } from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();

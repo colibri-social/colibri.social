@@ -1,17 +1,17 @@
 import type {
+	Did,
+	Facet,
+	MemberView,
+	ProfileView,
+	ThreadView,
+} from "@colibri-social/sdk";
+import type {
 	ChannelPreviewEmoji,
 	ThreadLastMessage,
 } from "@colibri-social/ui";
 import { displayNameOf, summaryAuthor } from "../../data/adapters/display-name";
 import { type ChannelSummary, summaryParts } from "../../data/channel-summary";
 import { threadSummary } from "../../data/thread-summary";
-import type {
-	Did,
-	Facet,
-	MemberView,
-	ProfileView,
-	ThreadView,
-} from "../../data/types";
 
 type PreviewEmoji = {
 	name: string;

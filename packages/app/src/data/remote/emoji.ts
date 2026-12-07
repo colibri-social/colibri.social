@@ -5,6 +5,8 @@ import {
 	createLogger,
 	nextTid,
 } from "@colibri-social/lib";
+import type { Datetime, Did } from "@colibri-social/sdk";
+import type { Transport } from "@colibri-social/sdk/transport";
 import {
 	type BlobLocator,
 	bestImage,
@@ -31,9 +33,7 @@ import {
 } from "../emoji";
 import type { PreferencesSpace } from "../preferences/remote";
 import type { LiveEvent } from "../source";
-import type { Datetime, Did } from "../types";
 import type { Records } from "./records";
-import type { Transport } from "./transport";
 
 const log = createLogger("emoji");
 

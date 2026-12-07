@@ -1,6 +1,6 @@
 import type { social } from "@colibri-social/lexicons";
 import { clientOrigin } from "@colibri-social/lib";
-import type { CommunityView, Did, MemberView } from "./types";
+import type { CommunityView, Did, MemberView } from "@colibri-social/sdk";
 
 export type InvitationView = social.colibri.beta.community.defs.InvitationView;
 

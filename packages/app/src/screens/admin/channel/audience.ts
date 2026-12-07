@@ -1,3 +1,4 @@
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import type { AudienceRole, MemberIdentityData } from "@colibri-social/ui";
 import { createMemo } from "solid-js";
 import { displayNameOf } from "../../../data/adapters/authors";
@@ -9,7 +10,6 @@ import {
 } from "../../../data/roles";
 import type { SpaceData } from "../../../data/store";
 import { useData } from "../../../data/store";
-import type { CommunityView, Did } from "../../../data/types";
 import { uiPresence } from "../../members/member-adapter";
 
 export type Audience = { roles: string[]; members: string[] };

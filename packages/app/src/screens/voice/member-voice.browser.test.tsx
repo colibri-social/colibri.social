@@ -1,9 +1,9 @@
+import type { Did } from "@colibri-social/sdk";
 import { createRoot } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isVoiceChannel, spaceKey } from "../../data/ids";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore } from "../../data/store";
-import type { Did } from "../../data/types";
 import { setVoiceSoundPlayer, voice } from "../../data/voice";
 import { participantVolumes } from "../../data/voice/volumes";
 import { createVoiceSoundPlayer } from "../../data/voice-sounds";

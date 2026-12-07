@@ -1,10 +1,10 @@
+import type { MessageView } from "@colibri-social/sdk";
 import type { MessageListEntry } from "@colibri-social/ui";
 import { createMemo, Show } from "solid-js";
 import {
 	createMediaLinkRefresher,
 	MediaLinkContext,
 } from "../../data/media-link";
-import type { MessageView } from "../../data/types";
 import type { createConversation } from "../channel/conversation";
 import {
 	ChatContextProvider,

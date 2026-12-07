@@ -4,6 +4,12 @@ import {
 	createLogger,
 } from "@colibri-social/lib";
 import type {
+	CommunityView,
+	CustomEmojiPolicy,
+	Did,
+	Facet,
+} from "@colibri-social/sdk";
+import type {
 	CustomEmoji,
 	CustomEmojiSuggestion,
 	EmojiPack,
@@ -43,7 +49,6 @@ import {
 	ungroupedEmoji,
 } from "./emoji";
 import type { DataSource } from "./source";
-import type { CommunityView, CustomEmojiPolicy, Did, Facet } from "./types";
 
 const log = createLogger("emoji-store");
 

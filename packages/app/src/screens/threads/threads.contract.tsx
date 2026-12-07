@@ -1,3 +1,4 @@
+import type { ThreadView } from "@colibri-social/sdk";
 import {
 	Button,
 	IconButton,
@@ -26,7 +27,6 @@ import { blueskyUrlRewriter } from "../../data/bluesky-client";
 import { viewerCan } from "../../data/channel-permissions";
 import { skeyOf } from "../../data/ids";
 import { useData } from "../../data/store";
-import type { ThreadView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useStack } from "../../shell/stack";
 import { ConversationUnavailable } from "../channel/conversation";

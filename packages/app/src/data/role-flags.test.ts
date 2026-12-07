@@ -1,10 +1,10 @@
+import type { RoleView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import {
 	isAssignableRole,
 	isDefaultRole,
 	isMentionableRole,
 } from "./role-flags";
-import type { RoleView } from "./types";
 
 const role = (extra: Partial<RoleView> & { default?: boolean } = {}) => {
 	return {

@@ -1,8 +1,13 @@
 import { colibri } from "@colibri-social/lib";
+import type { CommunityView } from "@colibri-social/sdk";
+import {
+	createFakeSession,
+	json,
+	xrpcError,
+} from "@colibri-social/sdk/testing";
+import { createTransport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPreferencesSpace } from "../preferences/remote";
-import type { CommunityView } from "../types";
-import { createFakeSession, json, xrpcError } from "./fake-session";
 import {
 	APPVIEW_COLLECTION,
 	clearFederationCache,
@@ -13,7 +18,6 @@ import {
 	REMOTE_SPACE_COLLECTION,
 } from "./federation";
 import { createRecords } from "./records";
-import { createTransport } from "./transport";
 
 const VIEWER = "did:plc:viewer";
 const OURS = "did:web:appview.test";

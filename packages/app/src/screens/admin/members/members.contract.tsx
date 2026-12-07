@@ -1,3 +1,4 @@
+import type { Did, MemberView } from "@colibri-social/sdk";
 import {
 	Button,
 	ConfirmDialog,
@@ -27,7 +28,6 @@ import type { ApplicationView, BannedActorView } from "../../../data/access";
 import type { AccessList } from "../../../data/access-store";
 import { displayNameOf } from "../../../data/adapters/authors";
 import { displayRoleIdentity, rolesOf } from "../../../data/roles";
-import type { Did, MemberView } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";

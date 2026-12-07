@@ -1,9 +1,9 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { MessageView } from "@colibri-social/sdk";
 import {
 	type MediaLinkRefresher,
 	mediaLinkTarget,
 } from "../../data/media-link";
-import type { MessageView } from "../../data/types";
 
 const log = createLogger("thread-intro");
 

@@ -1,7 +1,7 @@
+import type { ChannelView, CommunityView } from "@colibri-social/sdk";
 import { sameChannel } from "../../data/channel-layout";
 import { isVoiceChannel } from "../../data/ids";
 import type { DataStore } from "../../data/store";
-import type { ChannelView, CommunityView } from "../../data/types";
 import { voice } from "../../data/voice";
 import type { VoicePermissions } from "../../data/voice/types";
 

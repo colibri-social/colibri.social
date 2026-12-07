@@ -1,5 +1,5 @@
+import type { GifView } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
-import type { GifView } from "../../../../data/types";
 import { createGifSource, type GifData } from "./gif-source";
 
 const gif = (id: string) => {

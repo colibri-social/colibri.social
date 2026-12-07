@@ -1,4 +1,4 @@
-import type { Facet } from "../types";
+import type { Facet } from "@colibri-social/sdk";
 import type { EmojiView } from "./model";
 import type { EmojiRegistry } from "./provider";
 

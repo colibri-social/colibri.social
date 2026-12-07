@@ -1,3 +1,4 @@
+import type { Did } from "@colibri-social/sdk";
 import {
 	collectionOfUri,
 	DEFAULT_EMOJI_PROVIDER,
@@ -19,7 +20,6 @@ import {
 	type WrittenRecord,
 } from "../emoji";
 import type { LiveEvent } from "../source";
-import type { Did } from "../types";
 import { withLatency } from "./latency";
 import { asDatetime, tidFor } from "./refs";
 import type { SpaceRecord, World } from "./world";

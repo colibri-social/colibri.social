@@ -1,8 +1,8 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { MessageView } from "@colibri-social/sdk";
 import { createContext, untrack } from "solid-js";
 import type { ListMessagesParams, MessagePage } from "./source";
 import type { ChannelData } from "./store";
-import type { MessageView } from "./types";
 
 const log = createLogger("media-link");
 

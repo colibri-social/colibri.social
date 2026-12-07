@@ -1,7 +1,7 @@
+import type { Did, SpaceRef, ThreadView } from "@colibri-social/sdk";
 import { mentionedDids } from "../adapters/facets";
 import { skeyOf } from "../ids";
 import { withoutFutureActivity } from "../thread-summary";
-import type { Did, SpaceRef, ThreadView } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 import { createLazyLoad } from "./load";

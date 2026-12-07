@@ -1,3 +1,10 @@
+import type {
+	CommunityView,
+	MemberView,
+	NotificationView,
+	RoleView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import {
 	Button,
 	Card,
@@ -38,13 +45,6 @@ import { displayNameOf } from "../../data/adapters/authors";
 import { skeyOf, spaceKey } from "../../data/ids";
 import { isPingNotification } from "../../data/notification-alerts";
 import { useData } from "../../data/store";
-import type {
-	CommunityView,
-	MemberView,
-	NotificationView,
-	RoleView,
-	SpaceRef,
-} from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { useStack } from "../../shell/stack";

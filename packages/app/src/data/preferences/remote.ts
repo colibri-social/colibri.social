@@ -11,9 +11,9 @@ import {
 	colibri,
 	createLogger,
 } from "@colibri-social/lib";
+import type { Transport } from "@colibri-social/sdk/transport";
 import { type HostModeSignal, isHostedByAppView } from "../polyfill/host-mode";
 import type { Records } from "../remote/records";
-import type { Transport } from "../remote/transport";
 import { type PreferenceBackend, SETTINGS_FIELDS } from "./types";
 import {
 	decodeBlock,

@@ -1,3 +1,4 @@
+import type { CommunityView, Did, MemberView } from "@colibri-social/sdk";
 import {
 	AccessError,
 	type AccessSource,
@@ -6,7 +7,6 @@ import {
 	type InvitationView,
 } from "../access";
 import type { LiveEvent } from "../source";
-import type { CommunityView, Did, MemberView } from "../types";
 import { withLatency } from "./latency";
 import { VIEWER_KEY } from "./people";
 import { asDatetime } from "./refs";

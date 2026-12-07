@@ -1,5 +1,5 @@
+import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Did, MessageView, SpaceRef } from "../types";
 import { applyQueuedWrites, withQueuedWrites } from "./overlay";
 import type { OutboxEntry, OutboxOp } from "./types";
 

@@ -1,3 +1,4 @@
+import type { Did, LegacyCommunityView } from "@colibri-social/sdk";
 import {
 	LegacySpaceContextMenu,
 	LegacySpaceDrawer,
@@ -5,7 +6,6 @@ import {
 } from "@colibri-social/ui";
 import { createSignal, Show } from "solid-js";
 import { useData } from "../../data/store";
-import type { Did, LegacyCommunityView } from "../../data/types";
 import { handlerWhen } from "../../screen/handler-when";
 import { removeLegacyFromSidebar } from "./remove-from-sidebar";
 

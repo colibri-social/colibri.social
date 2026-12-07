@@ -1,7 +1,13 @@
+import type {
+	Did,
+	MemberView,
+	Presence,
+	SpaceRef,
+	VoiceState,
+} from "@colibri-social/sdk";
 import { batch, createMemo, untrack } from "solid-js";
 import { createStore } from "solid-js/store";
 import { createRecordStore } from "../record-store";
-import type { Did, MemberView, Presence, SpaceRef, VoiceState } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 

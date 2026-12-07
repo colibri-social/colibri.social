@@ -1,5 +1,5 @@
 import { createLru, MEMORY_WINDOW_COUNT } from "@colibri-social/lib";
-import type { MessageView, SpaceRef } from "../types";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import type { StoreCore } from "./core";
 import { oldestRkey } from "./feed-order";
 

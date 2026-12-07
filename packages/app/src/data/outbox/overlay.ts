@@ -1,5 +1,5 @@
+import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
 import { reactTo } from "../live-tail";
-import type { Did, MessageView, SpaceRef } from "../types";
 import type { OutboxEntry, OutboxOp } from "./types";
 
 type EditOp = Extract<OutboxOp, { t: "edit" }>;

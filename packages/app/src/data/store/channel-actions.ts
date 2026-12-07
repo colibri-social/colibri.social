@@ -1,10 +1,10 @@
+import type { CategoryView, ChannelView, Did } from "@colibri-social/sdk";
 import { skeyOf } from "../ids";
 import type {
 	CategoryOverrides,
 	CreateChannelInput,
 	UpdateChannelInput,
 } from "../source";
-import type { CategoryView, ChannelView, Did } from "../types";
 import type { ChannelLists } from "./channel-lists";
 import type { StoreCore } from "./core";
 import { inOrder } from "./feed-order";

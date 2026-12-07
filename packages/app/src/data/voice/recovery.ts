@@ -6,7 +6,7 @@ import {
 	type ServerVoiceFrame,
 	VOICE_SIGNAL_PATH,
 } from "@colibri-social/lib";
-import { socketOrigin } from "../remote/nodes";
+import { socketOrigin } from "@colibri-social/sdk/nodes";
 import type { VoiceMoveNotice } from "./types";
 
 const log = createLogger("voice");

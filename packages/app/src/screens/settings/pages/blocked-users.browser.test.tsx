@@ -1,8 +1,8 @@
+import type { Did } from "@colibri-social/sdk";
 import { BLOCKED_USERS_COPY } from "@colibri-social/ui";
 import { afterEach, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { didFor } from "../../../data/mock/people";
-import type { Did } from "../../../data/types";
 import BlockedUsersPage from "./blocked-users";
 import { cleanup, mountPage } from "./page-test-kit";
 

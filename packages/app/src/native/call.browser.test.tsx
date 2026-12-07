@@ -1,5 +1,5 @@
+import type { Did, Presence, VoiceState } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Did, Presence, VoiceState } from "../data/types";
 import { createVoice } from "../data/voice";
 import {
 	installNativeCall,

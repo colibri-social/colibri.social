@@ -1,5 +1,5 @@
+import { type NotificationView, VOICE_CHANNEL } from "@colibri-social/sdk";
 import type { SpaceNotificationLevel } from "./notifications";
-import { type NotificationView, VOICE_CHANNEL } from "./types";
 
 export const STALE_ALERT_MS = 5000;
 export const RENDERED_MESSAGE_TTL_MS = 60_000;

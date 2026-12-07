@@ -4,9 +4,9 @@ import {
 	isThreadSpace,
 	refreshMessageWindow,
 } from "@colibri-social/lib";
+import type { MessageView } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { skeyOf } from "../../ids";
-import type { MessageView } from "../../types";
 import {
 	byRkey,
 	insertSorted,

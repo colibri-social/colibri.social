@@ -1,8 +1,8 @@
 import "../app.css";
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { createRoot, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Did, SpaceRef } from "../data/types";
 import { openNotificationTarget } from "../screens/inbox/inbox-adapter";
 import { createDesktopStack } from "./desktop/desktop-stack";
 import type { HistoryPort } from "./history-sync";

@@ -15,7 +15,7 @@ import {
 	WINDOW_WRITE_DEBOUNCE_MS,
 	WINDOW_WRITE_MAX_INTERVAL_MS,
 } from "@colibri-social/lib";
-import type { MessageView, SpaceRef } from "./types";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 
 const log = createLogger("message-cache");
 

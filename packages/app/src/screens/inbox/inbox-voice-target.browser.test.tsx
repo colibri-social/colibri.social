@@ -1,5 +1,5 @@
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
-import type { Did, SpaceRef } from "../../data/types";
 import { openNotificationTarget } from "./inbox-adapter";
 
 const SPACE = "did:plc:space" as Did;

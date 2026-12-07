@@ -1,6 +1,11 @@
+import type {
+	CategoryView,
+	ChannelView,
+	Did,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { createPendingChannels } from "./pending-channels";
-import type { CategoryView, ChannelView, Did, SpaceRef } from "./types";
 
 const COMMUNITY = "did:plc:space" as Did;
 

@@ -1,8 +1,8 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { SpaceRef, ThreadView } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { isPingNotification } from "../notification-alerts";
 import type { createNotificationStore } from "../notifications";
-import type { SpaceRef, ThreadView } from "../types";
 import type { StoreCore } from "./core";
 import type { Threads } from "./threads";
 import type { Writes } from "./writes";

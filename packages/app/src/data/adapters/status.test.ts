@@ -1,6 +1,6 @@
+import type { Status } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import type { EmojiView } from "../emoji/model";
-import type { Status } from "../types";
 import { statusCustomEmojiRef, uiStatus } from "./status";
 
 const URI = "at://did:plc:lis/blue.moji.collection.item/party";

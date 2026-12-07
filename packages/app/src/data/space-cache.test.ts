@@ -3,15 +3,15 @@ import {
 	type KvStore,
 	SPACE_SNAPSHOT_TTL_MS,
 } from "@colibri-social/lib";
-import { describe, expect, it } from "vitest";
-import type { EmojiView } from "./emoji";
-import { createSpaceCache } from "./space-cache";
 import type {
 	ChannelView,
 	CommunityView,
 	ProfileView,
 	ThreadView,
-} from "./types";
+} from "@colibri-social/sdk";
+import { describe, expect, it } from "vitest";
+import type { EmojiView } from "./emoji";
+import { createSpaceCache } from "./space-cache";
 
 const memoryKv = createMemoryKvStore;
 

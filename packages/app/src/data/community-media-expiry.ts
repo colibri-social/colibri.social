@@ -1,5 +1,5 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import { expiresAt } from "./media-link";
-import type { CommunityView } from "./types";
 
 export const MEDIA_REFRESH_LEAD_MS = 5 * 60_000;
 export const MEDIA_REFRESH_MIN_GAP_MS = 30_000;

@@ -1,4 +1,23 @@
 import { ColibriError, spaceAuthority } from "@colibri-social/lib";
+import type {
+	AttachmentView,
+	CategoryView,
+	ChannelView,
+	CommunityView,
+	Did,
+	Facet,
+	LegacyCommunityView,
+	MemberView,
+	MessageView,
+	NotificationView,
+	Presence,
+	ReactionEmojiRef,
+	SpaceRef,
+	Status,
+	ThreadView,
+	UnreadStatus,
+} from "@colibri-social/sdk";
+import { EMBEDS_SUPPRESSED_LABEL } from "@colibri-social/sdk";
 import { mentionedDids } from "../adapters/facets";
 import { summarizeMessage } from "../channel-summary";
 import type { HostingView } from "../hosting";
@@ -20,25 +39,6 @@ import {
 	type SendMessageInput,
 	TransferOwnershipError,
 } from "../source";
-import type {
-	AttachmentView,
-	CategoryView,
-	ChannelView,
-	CommunityView,
-	Did,
-	Facet,
-	LegacyCommunityView,
-	MemberView,
-	MessageView,
-	NotificationView,
-	Presence,
-	ReactionEmojiRef,
-	SpaceRef,
-	Status,
-	ThreadView,
-	UnreadStatus,
-} from "../types";
-import { EMBEDS_SUPPRESSED_LABEL } from "../types";
 import { createMockAccess } from "./access";
 import { findBlueskyPost } from "./bluesky";
 import { createBridgeStore } from "./bridges";

@@ -1,6 +1,6 @@
+import type { LinkEmbed, ProfileView } from "@colibri-social/sdk";
 import type { RichTextCustomEmoji } from "@colibri-social/ui";
 import type { SplitAttachments } from "../../../data/adapters/attachments";
-import type { LinkEmbed, ProfileView } from "../../../data/types";
 import type { InviteLink } from "./MessageAttachments";
 import type { ReplyPartEmoji } from "./reply-parts";
 

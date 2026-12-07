@@ -1,10 +1,10 @@
 import { ColibriError } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import { createRoot } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmojiCatalogView } from "./emoji";
 import { CATALOG_REVISIT_GAP_MS, createEmojiStore } from "./emoji-store";
 import type { DataSource } from "./source";
-import type { Did } from "./types";
 
 const OWNER = "did:plc:owner" as Did;
 const VIEWER = "did:plc:viewer" as Did;

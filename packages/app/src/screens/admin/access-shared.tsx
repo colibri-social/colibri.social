@@ -1,3 +1,4 @@
+import type { ProfileView } from "@colibri-social/sdk";
 import {
 	Button,
 	type InviteSummary,
@@ -9,7 +10,6 @@ import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { For, type JSX, Show } from "solid-js";
 import { type InvitationView, inviteUrl } from "../../data/access";
 import { displayNameOf } from "../../data/adapters/authors";
-import type { ProfileView } from "../../data/types";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

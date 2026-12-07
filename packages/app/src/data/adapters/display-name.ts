@@ -1,4 +1,4 @@
-import type { MemberView, ProfileView } from "../types";
+import type { MemberView, ProfileView } from "@colibri-social/sdk";
 
 export const displayNameOf = (
 	profile: Pick<ProfileView, "displayName" | "handle"> | undefined,

@@ -1,10 +1,10 @@
+import type { MemberView, RoleView } from "@colibri-social/sdk";
 import {
 	isRoleBadgeIconName,
 	type RoleBadgeValue,
 	type RoleIdentity,
 } from "@colibri-social/ui";
 import { isDefaultRole } from "./role-flags";
-import type { MemberView, RoleView } from "./types";
 
 export { isDefaultRole };
 

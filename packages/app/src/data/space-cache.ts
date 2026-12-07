@@ -12,9 +12,6 @@ import {
 	WINDOW_WRITE_DEBOUNCE_MS,
 	WINDOW_WRITE_MAX_INTERVAL_MS,
 } from "@colibri-social/lib";
-import type { ChannelSummary } from "./channel-summary";
-import type { EmojiCatalogView, EmojiLibraryView, EmojiView } from "./emoji";
-import { prepareNamespace, SPACES_STORE, sharedStore } from "./message-cache";
 import type {
 	CategoryView,
 	ChannelView,
@@ -25,7 +22,10 @@ import type {
 	ProfileView,
 	RoleView,
 	ThreadView,
-} from "./types";
+} from "@colibri-social/sdk";
+import type { ChannelSummary } from "./channel-summary";
+import type { EmojiCatalogView, EmojiLibraryView, EmojiView } from "./emoji";
+import { prepareNamespace, SPACES_STORE, sharedStore } from "./message-cache";
 
 type CachedUnread = { hasUnread: boolean; mentions: number };
 

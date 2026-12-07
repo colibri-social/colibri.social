@@ -1,5 +1,5 @@
+import type { ChannelView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { ChannelView } from "../../data/types";
 import { canSeeVoiceChat } from "./voice-chat";
 
 const channel = (

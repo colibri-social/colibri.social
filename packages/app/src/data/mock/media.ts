@@ -1,4 +1,4 @@
-import type { AttachmentView } from "../types";
+import type { AttachmentView } from "@colibri-social/sdk";
 import { asUri } from "./refs";
 
 export const avatarUrl = (seed: string) => {

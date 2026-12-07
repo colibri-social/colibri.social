@@ -1,3 +1,4 @@
+import type { CustomEmojiPolicy } from "@colibri-social/sdk";
 import {
 	ListGroup,
 	RadioRow,
@@ -9,7 +10,6 @@ import {
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { createSignal, For, Show } from "solid-js";
 import { emojiPolicy } from "../../../data/emoji";
-import type { CustomEmojiPolicy } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";

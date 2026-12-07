@@ -1,6 +1,6 @@
+import type { Facet } from "@colibri-social/sdk";
 import { isGifSiteUrl } from "../../../data/adapters/attachments";
 import { linkUris, spoileredLinkUris } from "../../../data/adapters/facets";
-import type { Facet } from "../../../data/types";
 
 const DIRECT_MEDIA = /\.(gif|webp|png|jpe?g|avif|bmp)(\?|#|$)/i;
 

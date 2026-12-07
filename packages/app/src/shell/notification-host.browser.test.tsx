@@ -1,4 +1,9 @@
 import "../app.css";
+import type {
+	ChannelView,
+	NotificationView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { clearToasts, setAppActive } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
@@ -7,7 +12,6 @@ import { LiveStatusContext } from "../data/live-context";
 import { createMockSource, setLatency } from "../data/mock/source";
 import type { LiveStatus } from "../data/remote/live";
 import { createDataStore, DataContext } from "../data/store";
-import type { ChannelView, NotificationView, SpaceRef } from "../data/types";
 import { createDeviceNotifications } from "../native/notifications/device";
 import type {
 	OsActivation,

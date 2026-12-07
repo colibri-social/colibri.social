@@ -3,8 +3,12 @@ import {
 	createMemoryKvStore,
 	tidMillis,
 } from "@colibri-social/lib";
+import type {
+	AttachmentView,
+	MessageView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AttachmentView, MessageView, SpaceRef } from "../types";
 import {
 	createOutbox,
 	OUTBOX_BLOB_REF_TTL_MS,

@@ -1,9 +1,13 @@
 import { type ColibriError, colibri } from "@colibri-social/lib";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
+import { progressCallbackFor, UPLOAD_ID_HEADER } from "@colibri-social/sdk";
 import {
-	progressCallbackFor,
-	UPLOAD_ID_HEADER,
-} from "../../auth/upload-progress";
+	createFakeSession,
+	json,
+	type RecordedCall,
+	xrpcError,
+} from "@colibri-social/sdk/testing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linkMessage } from "../adapters/facets";
 import { optimizeMedia } from "../optimize";
 import { setOptimizer } from "../optimize/jobs";
@@ -13,14 +17,7 @@ import {
 	MAX_ATTACHMENT_BYTES,
 	TransferOwnershipError,
 } from "../source";
-import type { MessageView, SpaceRef } from "../types";
-import {
-	createFakeLive,
-	createFakeSession,
-	json,
-	type RecordedCall,
-	xrpcError,
-} from "./fake-session";
+import { createFakeLive } from "./fake-session";
 import { createRemoteSource, isNotEnabled } from "./source";
 
 const VIEWER = "did:plc:viewer";

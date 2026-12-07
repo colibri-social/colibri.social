@@ -1,5 +1,5 @@
+import type { MessageView } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
-import type { MessageView } from "../../data/types";
 import type { ChatMessage } from "./message/types";
 import { lastLegacyKey, migrationSeamLabel } from "./migration-seam";
 

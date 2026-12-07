@@ -1,7 +1,7 @@
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { emojiPackShareUrl } from "@colibri-social/ui";
 import { expect, it } from "vitest";
 import { packTargetOf } from "../../data/emoji/shared-pack";
-import type { Did, SpaceRef } from "../../data/types";
 import {
 	articleWithText,
 	HQ,

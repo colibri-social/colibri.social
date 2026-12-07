@@ -1,6 +1,6 @@
 import { classifyThrown, colibri, createLogger } from "@colibri-social/lib";
+import type { Transport } from "@colibri-social/sdk/transport";
 import type { HostModeSignal, HostStatus } from "../polyfill/host-mode";
-import type { Transport } from "../remote/transport";
 import { isMissingSpace, type PreferencesSpace } from "./remote";
 
 export type GrantMemory = {

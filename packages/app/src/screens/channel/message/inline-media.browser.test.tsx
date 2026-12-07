@@ -1,7 +1,7 @@
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import "../../../app.css";
-import type { LinkEmbed } from "../../../data/types";
+import type { LinkEmbed } from "@colibri-social/sdk";
 import { MessageAttachments } from "./MessageAttachments";
 
 const GIF =

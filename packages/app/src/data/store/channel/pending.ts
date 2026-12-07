@@ -1,10 +1,10 @@
+import type { MessageView } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import {
 	type ChannelSummary,
 	summarizeMessage,
 	summarizePending,
 } from "../../channel-summary";
-import type { MessageView } from "../../types";
 import { insertSorted } from "../feed-order";
 import { outboxNonce } from "../helpers";
 import type { PendingMessage, PendingUpload } from "../types";

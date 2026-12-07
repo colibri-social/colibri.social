@@ -1,10 +1,10 @@
+import type { MessageView } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { expectNoLayoutIssues } from "../../../../ui/src/foundations/layout-test";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext, type DataStore } from "../../data/store";
-import type { MessageView } from "../../data/types";
 import { Providers } from "../../providers";
 import { MobileShell } from "../../shell/MobileShell";
 import { suggestThreadName } from "./thread-name";

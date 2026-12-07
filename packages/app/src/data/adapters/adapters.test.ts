@@ -1,12 +1,3 @@
-import { describe, expect, it, vi } from "vitest";
-import { setMediaOrigins } from "../remote/media-origin";
-import {
-	displayRoleIdentity,
-	hoistableRoles,
-	isVisibleRole,
-	rolesOf,
-	topHoistedRole,
-} from "../roles";
 import type {
 	AttachmentView,
 	Facet,
@@ -16,7 +7,16 @@ import type {
 	ProfileView,
 	ReactionView,
 	RoleView,
-} from "../types";
+} from "@colibri-social/sdk";
+import { describe, expect, it, vi } from "vitest";
+import { setMediaOrigins } from "../remote/media-origin";
+import {
+	displayRoleIdentity,
+	hoistableRoles,
+	isVisibleRole,
+	rolesOf,
+	topHoistedRole,
+} from "../roles";
 import {
 	embedSuppression,
 	gifOfAttachments,

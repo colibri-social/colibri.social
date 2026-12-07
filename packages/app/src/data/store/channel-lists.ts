@@ -1,6 +1,11 @@
+import type {
+	CategoryView,
+	ChannelView,
+	Did,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { sameChannel } from "../channel-layout";
 import { skeyOf } from "../ids";
-import type { CategoryView, ChannelView, Did, SpaceRef } from "../types";
 import type { StoreCore } from "./core";
 import { readKey } from "./helpers";
 import type { Summaries } from "./summaries";

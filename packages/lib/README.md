@@ -10,4 +10,4 @@ Import it from another workspace package:
 import {} from /* ... */ "@colibri-social/lib";
 ```
 
-Changes here are picked up automatically by the client and website dev servers. A type-only build is available via `pnpm build` (uses the TypeScript native preview compiler).
+Changes here are picked up automatically by the client and website dev servers. `pnpm build` compiles it to `dist/` with the TypeScript native preview compiler. The published package serves that build.

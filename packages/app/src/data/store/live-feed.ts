@@ -3,16 +3,16 @@ import {
 	createLogger,
 	isFutureDated,
 } from "@colibri-social/lib";
-import { onCleanup, untrack } from "solid-js";
-import { summarizeMessage } from "../channel-summary";
-import type { createNotificationStore } from "../notifications";
-import type { LiveEvent } from "../source";
 import type {
 	MessageView,
 	NotificationView,
 	ProfileView,
 	SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
+import { onCleanup, untrack } from "solid-js";
+import { summarizeMessage } from "../channel-summary";
+import type { createNotificationStore } from "../notifications";
+import type { LiveEvent } from "../source";
 import type { StoreCore } from "./core";
 import { communityOfRef, messageKey } from "./helpers";
 import type { OwnReactions } from "./own-reactions";

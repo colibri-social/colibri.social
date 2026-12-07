@@ -1,3 +1,4 @@
+import type { RoleView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import {
 	canModerateVoice,
@@ -5,7 +6,6 @@ import {
 	rankOf,
 	viewerRankOf,
 } from "./member-permissions";
-import type { RoleView } from "./types";
 
 const role = (
 	rkey: string,

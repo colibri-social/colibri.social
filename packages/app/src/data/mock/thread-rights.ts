@@ -1,4 +1,4 @@
-import type { Did, ThreadView } from "../types";
+import type { Did, ThreadView } from "@colibri-social/sdk";
 
 export const mockThreadRights = (
 	view: Pick<ThreadView, "createdBy" | "locked">,

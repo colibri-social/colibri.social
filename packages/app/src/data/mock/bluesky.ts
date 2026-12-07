@@ -1,5 +1,5 @@
+import type { BlueskyPostView } from "@colibri-social/sdk";
 import { parseBlueskyPostUrl } from "../adapters/bluesky-post";
-import type { BlueskyPostView } from "../types";
 import { asDatetime, asDid } from "./refs";
 
 type PostSeed = Omit<BlueskyPostView, "createdAt" | "url"> & {

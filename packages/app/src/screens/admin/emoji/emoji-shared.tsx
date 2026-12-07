@@ -1,3 +1,4 @@
+import type { Did } from "@colibri-social/sdk";
 import {
 	ConfirmDialog,
 	copyText,
@@ -32,7 +33,6 @@ import {
 } from "../../../data/emoji";
 import { packTargetOf } from "../../../data/emoji/shared-pack";
 import type { DataStore } from "../../../data/store";
-import type { Did } from "../../../data/types";
 import { handlerWhen } from "../../../screen/handler-when";
 import { usePlatform } from "../../../screen/platform";
 import { afterOverlaysClose } from "../../channel/composer/media/composer-media";

@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { MemberView } from "@colibri-social/sdk";
 import {
 	Avatar,
 	Button,
@@ -17,7 +18,6 @@ import {
 	TransferOwnershipError,
 	type TransferOwnershipErrorCode,
 } from "../../../data/source";
-import type { MemberView } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";

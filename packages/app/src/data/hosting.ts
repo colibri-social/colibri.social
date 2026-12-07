@@ -1,9 +1,9 @@
 import { ColibriError } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import {
 	isNativeErrorEnvelope,
 	startWebAuth as nativeWebAuth,
 } from "../auth/native";
-import type { Did } from "./types";
 
 type HostingKind = "colibri" | "own";
 

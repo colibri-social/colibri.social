@@ -1,5 +1,5 @@
+import type { Did, Facet } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { Did, Facet } from "../types";
 import { allowsEmojiUri, emojiPolicy, filterEmojiFacets } from "./policy";
 import { CUSTOM_EMOJI_FEATURE } from "./references";
 

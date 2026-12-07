@@ -1,10 +1,14 @@
 import { colibri } from "@colibri-social/lib";
+import {
+	createFakeSession,
+	json,
+	xrpcError,
+} from "@colibri-social/sdk/testing";
+import { createTransport } from "@colibri-social/sdk/transport";
 import { describe, expect, it, vi } from "vitest";
 import { createPreferencesGrant } from "../preferences/grant";
 import { createPreferencesSpace } from "../preferences/remote";
-import { createFakeSession, json, xrpcError } from "../remote/fake-session";
 import { createRecords } from "../remote/records";
-import { createTransport } from "../remote/transport";
 import { createHostMode } from "./host-mode";
 
 const VIEWER = "did:plc:viewer";

@@ -1,8 +1,8 @@
 import { clientOrigin } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import { createSignal, type JSX, Show } from "solid-js";
 import { afterEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import type { Did } from "../../../data/types";
 import { type SettingsNav, SettingsNavContext } from "../nav";
 import EmojiPackPage from "./emoji-pack";
 import EmojiPacksPage from "./emoji-packs";

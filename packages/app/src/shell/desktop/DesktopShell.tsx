@@ -1,3 +1,4 @@
+import { TEXT_CHANNEL, VOICE_CHANNEL } from "@colibri-social/sdk";
 import {
 	AppShell,
 	DiscardChangesDialog,
@@ -19,7 +20,6 @@ import {
 } from "solid-js";
 import { channelSlug, spaceKey } from "../../data/ids";
 import { useData } from "../../data/store";
-import { TEXT_CHANNEL, VOICE_CHANNEL } from "../../data/types";
 import { ProfileSheetProvider } from "../../screens/profile/profile-sheet";
 import { hasNoSpaces } from "../../screens/spaces/spaces.contract";
 import SpacesScreen from "../../screens/spaces/spaces.screen";

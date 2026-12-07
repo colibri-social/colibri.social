@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	Button,
 	DeveloperModeCard,
@@ -24,7 +25,6 @@ import { AccessError, type InvitationPreview } from "../../data/access";
 import { spaceKey } from "../../data/ids";
 import { spaceNotificationPrefs } from "../../data/notifications";
 import { useData } from "../../data/store";
-import type { CommunityView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useStack } from "../../shell/stack";
 import { toInviteSummary } from "../admin/access-shared";

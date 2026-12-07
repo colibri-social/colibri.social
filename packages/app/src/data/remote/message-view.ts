@@ -1,5 +1,4 @@
 import { spaceRecordUri } from "@colibri-social/lib";
-import { MESSAGE_COLLECTION } from "../source";
 import type {
 	AttachmentView,
 	Datetime,
@@ -7,7 +6,8 @@ import type {
 	MessageView,
 	ProfileView,
 	SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
+import { MESSAGE_COLLECTION } from "../source";
 
 export type MessageViewInput = {
 	channel: SpaceRef;

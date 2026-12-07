@@ -1,4 +1,4 @@
-import type { MessageView, SpaceRef } from "../types";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 
 const OWN_REACTION_ECHO_MS = 15_000;
 

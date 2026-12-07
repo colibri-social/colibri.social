@@ -1,3 +1,4 @@
+import type { Did, RoleView } from "@colibri-social/sdk";
 import { viewerRankOf } from "../member-permissions";
 import { isDefaultRole } from "../role-flags";
 import type {
@@ -8,7 +9,6 @@ import type {
 	RoleEmojiBadgeInput,
 	UpdateRoleInput,
 } from "../source";
-import type { Did, RoleView } from "../types";
 import { withLatency } from "./latency";
 import { tidFor } from "./refs";
 import { MEMBER_VOICE_PERMISSIONS } from "./spaces";

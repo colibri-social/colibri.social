@@ -1,4 +1,5 @@
 import { ColibriError } from "@colibri-social/lib";
+import type { CommunityView, Datetime, Did } from "@colibri-social/sdk";
 import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -17,7 +18,6 @@ import {
 	type EmojiSeed,
 } from "./emoji-store";
 import type { DataSource, LiveEvent } from "./source";
-import type { CommunityView, Datetime, Did } from "./types";
 
 const SPACE = "did:plc:space" as Did;
 const ARTIST = "did:plc:artist" as Did;

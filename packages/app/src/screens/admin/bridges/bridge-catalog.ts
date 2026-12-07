@@ -1,13 +1,13 @@
 import type {
+	BridgeLink,
+	BridgeRegistrationView,
+	Datetime,
+} from "@colibri-social/sdk";
+import type {
 	BridgeHistoryDepth,
 	ConnectedBridge,
 	FeaturedBridge,
 } from "@colibri-social/ui";
-import type {
-	BridgeLink,
-	BridgeRegistrationView,
-	Datetime,
-} from "../../../data/types";
 
 export const BRIDGES_DESCRIPTION =
 	"Bridges sync Colibri channels with other platforms. Read more in our";

@@ -1,4 +1,4 @@
-import type { Did, Presence, ProfileView, Status } from "../types";
+import type { Did, Presence, ProfileView, Status } from "@colibri-social/sdk";
 import { avatarUrl, bannerUrl } from "./media";
 import { asDatetime, asDid, asHandle } from "./refs";
 import { createRandom, hashString } from "./seed";

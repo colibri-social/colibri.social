@@ -1,12 +1,12 @@
 import { colibri } from "@colibri-social/lib";
-import { describe, expect, it } from "vitest";
-import type { MessageView, SpaceRef } from "../types";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import {
-	createFakeLive,
 	createFakeSession,
 	json,
 	type RecordedCall,
-} from "./fake-session";
+} from "@colibri-social/sdk/testing";
+import { describe, expect, it } from "vitest";
+import { createFakeLive } from "./fake-session";
 import { createRemoteSource } from "./source";
 
 const VIEWER = "did:plc:viewer";

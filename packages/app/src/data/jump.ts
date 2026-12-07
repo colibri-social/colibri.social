@@ -1,5 +1,5 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { createSignal, untrack } from "solid-js";
-import type { SpaceRef } from "./types";
 
 export type JumpRequest = {
 	channel: SpaceRef;

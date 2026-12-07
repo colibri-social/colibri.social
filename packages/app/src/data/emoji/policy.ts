@@ -1,4 +1,4 @@
-import type { CustomEmojiPolicy, Did, Facet } from "../types";
+import type { CustomEmojiPolicy, Did, Facet } from "@colibri-social/sdk";
 import { repoOfUri } from "./model";
 import { isEmojiFeature } from "./references";
 

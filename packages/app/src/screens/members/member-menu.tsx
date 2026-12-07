@@ -1,3 +1,4 @@
+import type { Did, MemberView, RoleView } from "@colibri-social/sdk";
 import {
 	copyText,
 	MemberActionDialog,
@@ -25,7 +26,6 @@ import {
 } from "../../data/member-permissions";
 import { isAssignableRole } from "../../data/role-flags";
 import { type SpaceData, useData } from "../../data/store";
-import type { Did, MemberView, RoleView } from "../../data/types";
 import { openInRecordExplorer } from "../../native/open-in-explorer";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
 import { useProfileSheet } from "../profile/profile-sheet";

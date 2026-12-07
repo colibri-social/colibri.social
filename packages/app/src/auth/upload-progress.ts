@@ -1,31 +1,7 @@
-export const UPLOAD_ID_HEADER = "x-colibri-upload-id";
-
-type ProgressCallback = (fraction: number) => void;
+import { type ProgressCallback, UPLOAD_ID_HEADER } from "@colibri-social/sdk";
 
 const NULL_BODY_STATUSES = new Set([101, 103, 204, 205, 304]);
 const FRAME_FALLBACK_MS = 16;
-
-const callbacks = new Map<string, ProgressCallback>();
-let nextId = 0;
-
-export const registerUpload = (onProgress: ProgressCallback) => {
-	nextId += 1;
-
-	const id = String(nextId);
-
-	callbacks.set(id, onProgress);
-
-	return {
-		id,
-		release: () => {
-			callbacks.delete(id);
-		},
-	};
-};
-
-export const progressCallbackFor = (id: string) => {
-	return callbacks.get(id);
-};
 
 const parseHeaders = (raw: string) => {
 	const headers = new Headers();

@@ -1,4 +1,9 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type {
+	BlueskyPostView,
+	CommunityView,
+	LinkEmbed as LinkEmbedView,
+} from "@colibri-social/sdk";
 import {
 	AudioAttachment,
 	BlueskyPostEmbed,
@@ -42,11 +47,6 @@ import {
 import { blueskyClientOf } from "../../../data/bluesky-client";
 import { useMediaLinkRefresher } from "../../../data/media-link-context";
 import { useData } from "../../../data/store";
-import type {
-	BlueskyPostView,
-	CommunityView,
-	LinkEmbed as LinkEmbedView,
-} from "../../../data/types";
 import { externalAnchorOf } from "../../../native/open-external";
 import {
 	canOpenInPlayer,

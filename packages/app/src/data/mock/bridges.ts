@@ -9,7 +9,7 @@ import type {
 	Datetime,
 	Did,
 	SpaceRef,
-} from "../types";
+} from "@colibri-social/sdk";
 import { asDatetime, asDid, tidFor } from "./refs";
 import type { World } from "./world";
 

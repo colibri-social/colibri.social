@@ -1,6 +1,6 @@
+import type { NotificationView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { describeNotification } from "./notification-content";
-import type { NotificationView } from "./types";
 
 const COMMUNITY = "did:plc:communityxxxxxxxxxxxxxxxxxxx";
 const CHANNEL = `at://${COMMUNITY}/social.colibri.beta.channel.text/3lkchannelaaaa`;

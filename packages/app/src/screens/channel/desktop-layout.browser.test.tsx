@@ -1,7 +1,7 @@
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { DataStore } from "../../data/store";
-import type { Did, SpaceRef } from "../../data/types";
 import {
 	HQ,
 	main,

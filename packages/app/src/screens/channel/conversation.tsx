@@ -1,4 +1,18 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type {
+	AttachmentView,
+	BlueskyPostView,
+	ChannelView,
+	Did,
+	GifView,
+	MemberView,
+	MessageView,
+	ProfileView,
+	ReactionEmojiRef,
+	RoleView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
 import {
 	Button,
 	COMPOSER_TYPING_INSET,
@@ -73,20 +87,6 @@ import {
 } from "../../data/persist-drafts";
 import { isMentionableRole } from "../../data/role-flags";
 import { type ChannelData, useData } from "../../data/store";
-import type {
-	AttachmentView,
-	BlueskyPostView,
-	ChannelView,
-	Did,
-	GifView,
-	MemberView,
-	MessageView,
-	ProfileView,
-	ReactionEmojiRef,
-	RoleView,
-	SpaceRef,
-	ThreadView,
-} from "../../data/types";
 import { appVisible } from "../../data/visibility";
 import { messageLinkUrl } from "../../native/deep-links";
 import { usePlatform } from "../../screen/platform";

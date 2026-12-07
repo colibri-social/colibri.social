@@ -1,3 +1,4 @@
+import type { MemberView } from "@colibri-social/sdk";
 import {
 	Button,
 	ColorPicker,
@@ -31,7 +32,6 @@ import { createStore } from "solid-js/store";
 import { displayNameOf } from "../../../data/adapters/authors";
 import { isDefaultRole, isVisibleRole } from "../../../data/roles";
 import { settleLimited } from "../../../data/settle-limited";
-import type { MemberView } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
 import { NEW_ENTRY } from "../../../shell/layers";

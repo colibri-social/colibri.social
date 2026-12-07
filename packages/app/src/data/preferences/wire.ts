@@ -1,4 +1,4 @@
-import type { Datetime, Did, GifView, SpaceRef } from "../types";
+import type { Datetime, Did, GifView, SpaceRef } from "@colibri-social/sdk";
 import {
 	type Block,
 	type ClientPreferences,

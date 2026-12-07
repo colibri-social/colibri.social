@@ -1,4 +1,4 @@
-import type { SpaceRef } from "../../types";
+import type { SpaceRef } from "@colibri-social/sdk";
 import type { ChannelData } from "../types";
 import { createFeedControl } from "./controls";
 import type { ChannelDeps } from "./deps";

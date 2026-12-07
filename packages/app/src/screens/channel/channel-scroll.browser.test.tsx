@@ -1,5 +1,5 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { expect, it } from "vitest";
-import type { SpaceRef } from "../../data/types";
 import {
 	articleWithText,
 	HQ,

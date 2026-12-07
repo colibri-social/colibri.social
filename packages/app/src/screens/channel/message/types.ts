@@ -1,6 +1,4 @@
 import { tidMillis } from "@colibri-social/lib";
-import { toTextValue } from "../../../data/adapters/facets";
-import { OUTBOX_UNSENT_KEY_MAX_AGE_MS } from "../../../data/outbox/outbox";
 import type {
 	AttachmentView,
 	DeletedMessageView,
@@ -8,7 +6,9 @@ import type {
 	MessageView,
 	ProfileView,
 	ThreadView,
-} from "../../../data/types";
+} from "@colibri-social/sdk";
+import { toTextValue } from "../../../data/adapters/facets";
+import { OUTBOX_UNSENT_KEY_MAX_AGE_MS } from "../../../data/outbox/outbox";
 
 export type MessageParent = NonNullable<MessageView["parent"]>;
 

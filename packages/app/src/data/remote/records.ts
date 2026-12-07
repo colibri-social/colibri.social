@@ -14,7 +14,7 @@ type PolyfillWrite = ApplyWritesInput["writes"][number];
 
 type RecordView = social.colibri.beta.polyfill.defs.RecordView;
 
-import type { Transport } from "./transport";
+import type { Transport } from "@colibri-social/sdk/transport";
 
 export type BlobRef = {
 	$type: "blob";

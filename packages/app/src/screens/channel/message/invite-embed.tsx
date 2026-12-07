@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	type DiscoveryViewerState,
 	inviteJoinMode,
@@ -11,7 +12,6 @@ import {
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import { AccessError, type InvitationPreview } from "../../../data/access";
 import { useData } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
 import { routeFromLink } from "../../../native/deep-links";
 import { toInviteSummary } from "../../admin/access-shared";
 import { JOIN_COPY } from "../../join/join.contract";

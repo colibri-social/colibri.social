@@ -1,4 +1,12 @@
 import { ColibriError, createMemoryKvStore } from "@colibri-social/lib";
+import type {
+	CategoryView,
+	ChannelView,
+	Did,
+	MessageView,
+	RoleView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { setAppActive } from "@colibri-social/ui";
 import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
@@ -15,14 +23,6 @@ import {
 	type DataStoreOptions,
 	type WriteFailure,
 } from "./store";
-import type {
-	CategoryView,
-	ChannelView,
-	Did,
-	MessageView,
-	RoleView,
-	SpaceRef,
-} from "./types";
 
 const until = async (check: () => boolean, timeout = 8000) => {
 	const started = performance.now();

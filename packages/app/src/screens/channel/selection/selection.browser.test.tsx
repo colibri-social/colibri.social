@@ -1,3 +1,4 @@
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -5,7 +6,6 @@ import { expectNoLayoutIssues } from "../../../../../ui/src/foundations/layout-t
 import { skeyOf } from "../../../data/ids";
 import { createMockSource, setLatency } from "../../../data/mock/source";
 import { createDataStore, DataContext } from "../../../data/store";
-import type { MessageView, SpaceRef } from "../../../data/types";
 import { Providers } from "../../../providers";
 import { whenHistoryIdle } from "../../../shell/history-go";
 import { MobileShell } from "../../../shell/MobileShell";

@@ -8,6 +8,12 @@ import {
 	spaceAuthority,
 } from "@colibri-social/lib";
 import {
+	createNodeDirectory,
+	STORAGE_KEY as NODES_STORAGE_KEY,
+	type NodeDirectory,
+	socketOrigin,
+} from "@colibri-social/sdk/nodes";
+import {
 	type Accessor,
 	createEffect,
 	createSignal,
@@ -41,12 +47,6 @@ import {
 	type LiveConnection,
 } from "./data/remote/live";
 import { setMediaOrigins } from "./data/remote/media-origin";
-import {
-	createNodeDirectory,
-	STORAGE_KEY as NODES_STORAGE_KEY,
-	type NodeDirectory,
-	socketOrigin,
-} from "./data/remote/nodes";
 import { createRemoteSource } from "./data/remote/source";
 import { installResumeSync } from "./data/resume";
 import { createSpaceCache } from "./data/space-cache";

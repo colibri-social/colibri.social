@@ -1,10 +1,10 @@
+import type { BlueskyPostFacet, BlueskyPostView } from "@colibri-social/sdk";
 import type { BlueskyPost, MediaItem, RichTextSpan } from "@colibri-social/ui";
 import {
 	BSKY_ALTERNATIVES,
 	type ResolvedBlueskyClient,
 	rewriteBskyUrl,
 } from "../bluesky-client";
-import type { BlueskyPostFacet, BlueskyPostView } from "../types";
 import { formatAge } from "./time";
 
 export type BlueskyPostRef = { authority: string; rkey: string };

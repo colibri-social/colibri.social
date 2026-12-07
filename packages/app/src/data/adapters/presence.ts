@@ -1,5 +1,5 @@
+import type { Presence } from "@colibri-social/sdk";
 import type { Presence as UiPresence } from "@colibri-social/ui";
-import type { Presence } from "../types";
 
 const PRESENCE: Record<Presence["onlineState"], UiPresence> = {
 	online: "online",

@@ -1,8 +1,8 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { createEffect, on, onCleanup } from "solid-js";
 import { DEVICE_KEYS, deviceString } from "../device-prefs";
 import { readStored, writeStored } from "../persist";
 import { createRecordStore } from "../record-store";
-import type { SpaceRef } from "../types";
 import { appVisible, trackActivity } from "../visibility";
 import type { StoreCore } from "./core";
 import { reportsActivity, watchesChannels } from "./helpers";

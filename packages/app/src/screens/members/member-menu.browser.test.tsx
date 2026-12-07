@@ -1,8 +1,8 @@
+import type { Did } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext } from "../../data/store";
-import type { Did } from "../../data/types";
 import { ProfileSheetProvider } from "../profile/profile-sheet";
 import { useMemberMenu } from "./member-menu";
 

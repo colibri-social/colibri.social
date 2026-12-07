@@ -1,7 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { Did, ProfileView } from "@colibri-social/sdk";
 import { onCleanup, untrack } from "solid-js";
 import { stripRole, upsertRole, viewerFrom, withoutRole } from "../role-store";
-import type { Did, ProfileView } from "../types";
 import type { Communities } from "./communities";
 import type { StoreCore } from "./core";
 import { sameRoleSet } from "./helpers";

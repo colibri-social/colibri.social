@@ -1,4 +1,5 @@
 import { createLogger } from "@colibri-social/lib";
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import {
 	createEffect,
 	createRoot,
@@ -7,7 +8,6 @@ import {
 	untrack,
 } from "solid-js";
 import { isVoiceChannel } from "../ids";
-import type { CommunityView, Did } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 import type { MutableLoad, SpaceData } from "./types";

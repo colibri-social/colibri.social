@@ -1,5 +1,5 @@
+import type { GifView } from "@colibri-social/sdk";
 import { readStored, readStoredJSON, writeStored } from "../persist";
-import type { GifView } from "../types";
 import { mergeClient } from "./client";
 import type { PreferenceStore } from "./store";
 import {

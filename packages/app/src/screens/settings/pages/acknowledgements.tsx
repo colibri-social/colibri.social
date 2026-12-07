@@ -3,6 +3,7 @@ import {
 	classifyThrown,
 	createLogger,
 } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import {
 	AcknowledgementsSettings,
 	type Contributor,
@@ -15,7 +16,6 @@ import {
 	buildBskyProfileUrl,
 } from "../../../data/bluesky-client";
 import { type DataStore, useData } from "../../../data/store";
-import type { Did } from "../../../data/types";
 import type { Platform } from "../../../screen/platform";
 import generated from "../acknowledgements.generated.json";
 import { CONTRIBUTORS, type ContributorEntry } from "../contributors";

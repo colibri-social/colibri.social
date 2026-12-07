@@ -1,5 +1,5 @@
+import type { MigrationInfo } from "@colibri-social/sdk";
 import { systemLocale } from "@colibri-social/ui";
-import type { MigrationInfo } from "../../data/types";
 import type { ChatMessage } from "./message/types";
 
 export const migrationSeamLabel = (

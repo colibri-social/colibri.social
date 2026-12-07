@@ -1,3 +1,4 @@
+import type { NotificationView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import {
 	createRenderedMessages,
@@ -7,7 +8,6 @@ import {
 	STALE_ALERT_MS,
 	shouldAlertNotification,
 } from "./notification-alerts";
-import type { NotificationView } from "./types";
 
 const NOW = Date.parse("2026-10-15T12:00:00.000Z");
 

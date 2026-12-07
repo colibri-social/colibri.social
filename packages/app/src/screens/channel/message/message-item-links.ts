@@ -1,3 +1,4 @@
+import type { LinkEmbed } from "@colibri-social/sdk";
 import { createMemo } from "solid-js";
 import {
 	embedSuppression,
@@ -18,7 +19,6 @@ import {
 	type ForwardDisplay,
 	toForwardDisplay,
 } from "../../../data/adapters/forward";
-import type { LinkEmbed } from "../../../data/types";
 import { routeFromLink } from "../../../native/deep-links";
 import { inviteOf } from "./invite-embed";
 import {

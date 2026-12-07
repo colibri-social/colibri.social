@@ -1,9 +1,9 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { isVoiceChannel, skeyOf } from "../ids";
 import type { createNotificationStore } from "../notifications";
 import type { CommunityImageKind, UpdateCommunityInput } from "../source";
-import type { Did } from "../types";
 import type { Communities } from "./communities";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";

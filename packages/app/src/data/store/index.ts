@@ -1,3 +1,4 @@
+import type { Did, SpaceRef, ThreadView } from "@colibri-social/sdk";
 import {
 	batch,
 	createContext,
@@ -19,7 +20,6 @@ import {
 import { createRecordStore } from "../record-store";
 import type { DataSource, Simulation } from "../source";
 import { createSpaceDirectory } from "../space-directory";
-import type { Did, SpaceRef, ThreadView } from "../types";
 import { connectVoice } from "../voice";
 import { createBackgroundGate } from "./background-gate";
 import { createBoot } from "./boot";

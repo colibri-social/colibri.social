@@ -5,7 +5,7 @@ import {
 	colibri,
 	createLogger,
 } from "@colibri-social/lib";
-import type { Transport } from "../remote/transport";
+import type { Transport } from "@colibri-social/sdk/transport";
 import {
 	type HostModeSignal,
 	type HostStatus,

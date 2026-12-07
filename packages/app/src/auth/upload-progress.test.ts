@@ -1,12 +1,7 @@
+import { UPLOAD_ID_HEADER } from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeXhr, lastXhr } from "./fake-xhr";
-import {
-	progressCallbackFor,
-	registerUpload,
-	throttleToFrames,
-	UPLOAD_ID_HEADER,
-	xhrFetch,
-} from "./upload-progress";
+import { throttleToFrames, xhrFetch } from "./upload-progress";
 
 const URL_ = "https://pds.test/xrpc/com.atproto.repo.uploadBlob";
 
@@ -34,23 +29,6 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
-});
-
-describe("registerUpload", () => {
-	it("hands out distinct ids and forgets them on release", () => {
-		const first = registerUpload(() => {});
-		const second = registerUpload(() => {});
-
-		expect(first.id).not.toBe(second.id);
-		expect(progressCallbackFor(first.id)).toBeTypeOf("function");
-
-		first.release();
-
-		expect(progressCallbackFor(first.id)).toBeUndefined();
-		expect(progressCallbackFor(second.id)).toBeTypeOf("function");
-
-		second.release();
-	});
 });
 
 describe("xhrFetch", () => {

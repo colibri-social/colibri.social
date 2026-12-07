@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	type HiddenMessageChoice,
 	SPACE_NOTIFICATION_COPY,
@@ -11,7 +12,6 @@ import {
 	hiddenMessageOverrideOf,
 } from "../../../data/preferences/moderation";
 import { useData } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 
 export type NotificationSettingsArgs = {

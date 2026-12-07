@@ -1,12 +1,12 @@
 import { clientOrigin } from "@colibri-social/lib";
 import "../../../app.css";
+import type { Did, Facet } from "@colibri-social/sdk";
 import { emojiPackShareUrl } from "@colibri-social/ui";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { packTargetOf } from "../../../data/emoji/shared-pack";
 import { createMockSource, setLatency } from "../../../data/mock/source";
 import { createDataStore, DataContext } from "../../../data/store";
-import type { Did, Facet } from "../../../data/types";
 import { listenForAppLinks } from "../../../native/deep-links";
 import type { Route } from "../../../shell/layers";
 import {

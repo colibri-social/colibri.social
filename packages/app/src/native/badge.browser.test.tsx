@@ -1,6 +1,6 @@
+import type { NotificationView } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { expect, it } from "vitest";
-import type { NotificationView } from "../data/types";
 import { badgeCount, installBadge } from "./badge";
 
 const view = (

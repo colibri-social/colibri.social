@@ -1,7 +1,12 @@
 import { PERMISSIONS } from "@colibri-social/lexicons";
+import type {
+	CommunityView,
+	Did,
+	MemberView,
+	RoleView,
+} from "@colibri-social/sdk";
 import { compareRoles, isDefaultRole } from "./role-flags";
 import type { CreateRoleInput, DataSource, UpdateRoleInput } from "./source";
-import type { CommunityView, Did, MemberView, RoleView } from "./types";
 
 export type RoleDraft = Omit<CreateRoleInput, "community">;
 export type RolePatch = Omit<UpdateRoleInput, "community" | "role">;

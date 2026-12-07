@@ -1,9 +1,9 @@
 import { VOICE_PERMISSIONS, type VoicePermission } from "@colibri-social/lib";
+import type { Did, Presence, SpaceRef, VoiceState } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { sameChannel } from "../channel-layout";
 import { skeyOf } from "../ids";
 import type { LiveEvent } from "../source";
-import type { Did, Presence, SpaceRef, VoiceState } from "../types";
 import {
 	ALL_VOICE_PERMISSIONS,
 	type VoiceConnectionMonitor,

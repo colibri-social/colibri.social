@@ -10,7 +10,7 @@ import {
 	notifServiceRef,
 	type Output,
 } from "@colibri-social/lib";
-import { registerUpload, UPLOAD_ID_HEADER } from "../../auth/upload-progress";
+import { registerUpload, UPLOAD_ID_HEADER } from "./upload-progress.js";
 
 const log = createLogger("remote");
 

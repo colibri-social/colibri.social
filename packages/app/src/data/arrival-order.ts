@@ -1,4 +1,4 @@
-import type { MessageView, SpaceRef } from "./types";
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 
 export type ArrivalOrder = {
 	confirm: (channel: SpaceRef, rkey: string) => void;

@@ -1,4 +1,4 @@
-import type { LinkEmbed } from "../types";
+import type { LinkEmbed } from "@colibri-social/sdk";
 import { asUri } from "./refs";
 
 export const embeds = {

@@ -1,7 +1,7 @@
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import { createMemo } from "solid-js";
 import { spaceKey } from "../../data/ids";
 import { type DataStore, useData } from "../../data/store";
-import type { CommunityView, Did } from "../../data/types";
 import type { Navigator } from "../../shell/stack";
 
 export const SPACE_PERMISSIONS = {

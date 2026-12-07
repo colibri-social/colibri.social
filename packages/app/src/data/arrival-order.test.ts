@@ -1,6 +1,6 @@
+import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { createArrivalOrder, withArrivalOrder } from "./arrival-order";
-import type { MessageView, SpaceRef } from "./types";
 
 const channel = "at:space/did:plc:a/channel" as SpaceRef;
 const other = "at:space/did:plc:a/other" as SpaceRef;

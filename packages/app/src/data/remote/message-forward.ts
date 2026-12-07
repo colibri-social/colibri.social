@@ -3,8 +3,13 @@ import {
 	nextTid,
 	spaceAuthority,
 } from "@colibri-social/lib";
+import type {
+	AttachmentView,
+	Did,
+	MessageView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { type ForwardInput, MESSAGE_COLLECTION } from "../source";
-import type { AttachmentView, Did, MessageView, SpaceRef } from "../types";
 import type { MessageIndex } from "./message-index";
 import type { MessageViewInput } from "./message-view";
 import type { Records } from "./records";

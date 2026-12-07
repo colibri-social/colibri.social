@@ -1,7 +1,7 @@
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
 import { createDataStore } from "./store";
-import type { CommunityView, Did } from "./types";
 
 const CREATED = "did:plc:createdelsewhere000000000" as Did;
 

@@ -1,3 +1,4 @@
+import type { Did } from "@colibri-social/sdk";
 import {
 	EmojiPackCardUnavailable,
 	EmojiPackFollow,
@@ -10,7 +11,6 @@ import {
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 import { usePackPreview } from "../../data/emoji/pack-preview";
 import type { PackTarget } from "../../data/emoji/shared-pack";
-import type { Did } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { usePlatform } from "../../screen/platform";
 import { useStack } from "../../shell/stack";

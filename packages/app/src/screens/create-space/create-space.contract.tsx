@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	Button,
 	type HostingMode,
@@ -28,7 +29,6 @@ import {
 	IMAGES_NOT_SAVED,
 } from "../../data/space-directory";
 import { useData } from "../../data/store";
-import type { CommunityView } from "../../data/types";
 import { openExternalUrl } from "../../native/open-external";
 import { defineContract, slot } from "../../screen/define";
 import { usePlatform } from "../../screen/platform";

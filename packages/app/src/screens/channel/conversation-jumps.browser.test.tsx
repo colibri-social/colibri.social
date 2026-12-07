@@ -1,7 +1,7 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { createRoot, createSignal } from "solid-js";
 import { afterEach, expect, it, vi } from "vitest";
 import { createJumpRequests } from "../../data/jump";
-import type { SpaceRef } from "../../data/types";
 import { createConversationJumps } from "./conversation-jumps";
 
 const CHANNEL = "at:space/did:plc:space/channel/general" as SpaceRef;

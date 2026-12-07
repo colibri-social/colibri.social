@@ -1,6 +1,6 @@
+import type { Did, LegacyCommunityView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { visibleLegacyCommunities } from "./legacy-communities";
-import type { Did, LegacyCommunityView } from "./types";
 
 const legacy = (
 	did: string,

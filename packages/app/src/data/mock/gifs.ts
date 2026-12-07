@@ -1,4 +1,4 @@
-import type { GifCategoryView, GifView } from "../types";
+import type { GifCategoryView, GifView } from "@colibri-social/sdk";
 import { asUri } from "./refs";
 
 type GifSeed = {

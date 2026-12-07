@@ -4,6 +4,7 @@ import {
 	isFutureDated,
 	isThreadSpace,
 } from "@colibri-social/lib";
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import {
 	type ChannelSummary,
@@ -12,7 +13,6 @@ import {
 } from "../channel-summary";
 import { createLiveTails } from "../live-tail";
 import { createRecordStore } from "../record-store";
-import type { Did, SpaceRef } from "../types";
 import type { StoreCore } from "./core";
 import { communityOfRef, messageKey } from "./helpers";
 

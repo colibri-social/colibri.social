@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { Did } from "@colibri-social/sdk";
 import { toast } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
 import type { CommunityHosting } from "../../../data/community-hosting";
@@ -7,7 +8,6 @@ import {
 	type RateLimitKeyFailure,
 	rateLimitKeyFailureOf,
 } from "../../../data/hosting";
-import type { Did } from "../../../data/types";
 
 const log = createLogger("rate-limit-key");
 

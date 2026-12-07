@@ -1,3 +1,4 @@
+import type { Facet, MessageView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { linkMessage } from "./adapters/facets";
 import { blueskyUrlRewriter } from "./bluesky-client";
@@ -9,7 +10,6 @@ import {
 	summaryParts,
 } from "./channel-summary";
 import type { PreferenceStore } from "./preferences/store";
-import type { Facet, MessageView } from "./types";
 
 const GIF_URL = "https://static.klipy.com/ii/e7539ef2/abc.gif";
 

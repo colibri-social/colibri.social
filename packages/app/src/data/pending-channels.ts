@@ -1,5 +1,5 @@
+import type { CategoryView, ChannelView, Did } from "@colibri-social/sdk";
 import { channelIdentity } from "./channel-layout";
-import type { CategoryView, ChannelView, Did } from "./types";
 
 type PendingChannel = {
 	view: ChannelView | undefined;

@@ -1,3 +1,4 @@
+import type { Did } from "@colibri-social/sdk";
 import {
 	EmojiPackCard,
 	EmojiPackCardSkeleton,
@@ -7,7 +8,6 @@ import {
 import { createMemo, Match, Switch } from "solid-js";
 import { usePackPreview } from "../../../data/emoji/pack-preview";
 import type { PackTarget } from "../../../data/emoji/shared-pack";
-import type { Did } from "../../../data/types";
 import { packLinkTarget } from "./link-targets";
 
 export const packLinkOf = (uri: string): string | undefined => {

@@ -1,3 +1,4 @@
+import type { Did } from "@colibri-social/sdk";
 import { type Accessor, createSignal } from "solid-js";
 import {
 	type ExternalTab,
@@ -8,7 +9,6 @@ import {
 	type RateLimitKeyView,
 	waitForHostAuthorization,
 } from "./hosting";
-import type { Did } from "./types";
 
 type Entry = {
 	value: Accessor<HostingView | undefined>;

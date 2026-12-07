@@ -1,0 +1,76 @@
+{
+	"name": "@colibri-social/sdk",
+	"type": "module",
+	"version": "0.1.0",
+	"description": "Build bots and integrations for Colibri: node selection, a retrying XRPC transport and shared view types.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/colibri-social/colibri.social.git",
+		"directory": "packages/sdk"
+	},
+	"types": "./src/index.ts",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./nodes": {
+			"types": "./src/nodes.ts",
+			"default": "./src/nodes.ts"
+		},
+		"./transport": {
+			"types": "./src/transport.ts",
+			"default": "./src/transport.ts"
+		},
+		"./testing": {
+			"types": "./src/testing/fake-session.ts",
+			"default": "./src/testing/fake-session.ts"
+		}
+	},
+	"files": [
+		"dist",
+		"src",
+		"!dist/**/*.test.*",
+		"!src/**/*.test.ts"
+	],
+	"publishConfig": {
+		"access": "public",
+		"types": "./dist/index.d.ts",
+		"exports": {
+			".": {
+				"types": "./dist/index.d.ts",
+				"default": "./dist/index.js"
+			},
+			"./nodes": {
+				"types": "./dist/nodes.d.ts",
+				"default": "./dist/nodes.js"
+			},
+			"./transport": {
+				"types": "./dist/transport.d.ts",
+				"default": "./dist/transport.js"
+			},
+			"./testing": {
+				"types": "./dist/testing/fake-session.d.ts",
+				"default": "./dist/testing/fake-session.js"
+			}
+		}
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "tsgo --build",
+		"prepack": "tsgo --build",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@colibri-social/lexicons": "^2.51.2",
+		"@colibri-social/lib": "workspace:^"
+	},
+	"devDependencies": {
+		"@types/node": "^25.6.0",
+		"@typescript/native-preview": "7.0.0-dev.20260627.2",
+		"vitest": "^5.1.2"
+	}
+}

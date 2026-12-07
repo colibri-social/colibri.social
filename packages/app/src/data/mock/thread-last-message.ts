@@ -1,5 +1,5 @@
 import type { social } from "@colibri-social/lexicons";
-import type { MessageView } from "../types";
+import type { MessageView } from "@colibri-social/sdk";
 
 type ServedSummary = social.colibri.beta.channel.defs.ChannelSummary;
 

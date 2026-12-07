@@ -1,5 +1,5 @@
+import type { MemberView, ProfileView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
-import type { MemberView, ProfileView } from "../types";
 import { summaryAuthor } from "./display-name";
 
 const community = {

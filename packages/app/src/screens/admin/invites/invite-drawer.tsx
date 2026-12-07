@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	Button,
 	Drawer,
@@ -14,7 +15,6 @@ import {
 import { createSignal, Match, Show, Switch } from "solid-js";
 import { type InvitationView, inviteUrl } from "../../../data/access";
 import { useData } from "../../../data/store";
-import type { CommunityView } from "../../../data/types";
 import { usePlatform } from "../../../screen/platform";
 import { canInSpace, SPACE_PERMISSIONS } from "../space-admin";
 

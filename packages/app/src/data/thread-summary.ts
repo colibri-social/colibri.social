@@ -1,11 +1,11 @@
 import { isFutureDated } from "@colibri-social/lib";
+import type { ThreadView } from "@colibri-social/sdk";
 import {
 	type ChannelSummary,
 	newerSummary,
 	type ServedChannelSummary,
 	summarizeChannel,
 } from "./channel-summary";
-import type { ThreadView } from "./types";
 
 const isServedSummary = (value: unknown): value is ServedChannelSummary => {
 	if (typeof value !== "object" || value === null) return false;

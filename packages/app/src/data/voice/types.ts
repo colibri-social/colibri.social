@@ -1,10 +1,10 @@
 import { VOICE_PERMISSIONS, type VoicePermission } from "@colibri-social/lib";
+import type { ChannelView } from "@colibri-social/sdk";
 import type {
 	VoiceConnectionQuality,
 	VoiceConnectionState,
 } from "@colibri-social/ui";
 import type { ScreenShareQuality } from "../screen-share";
-import type { ChannelView } from "../types";
 import type { VoiceDebugSnapshot } from "./debug-stats";
 
 export type VoiceConnection = {

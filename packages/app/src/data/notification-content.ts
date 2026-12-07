@@ -1,8 +1,8 @@
+import type { Did, NotificationView } from "@colibri-social/sdk";
 import { displayNameOf } from "./adapters/authors";
 import { summarizeMessage } from "./channel-summary";
 import { skeyOf } from "./ids";
 import type { DataStore } from "./store";
-import type { Did, NotificationView } from "./types";
 
 export type NotificationContent = {
 	authorName: string;

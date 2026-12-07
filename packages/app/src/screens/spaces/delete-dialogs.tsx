@@ -1,3 +1,4 @@
+import type { CategoryView, ChannelView, Did } from "@colibri-social/sdk";
 import {
 	Button,
 	ConfirmDialog,
@@ -8,7 +9,6 @@ import {
 } from "@colibri-social/ui";
 import { createSignal, Show } from "solid-js";
 import { useData } from "../../data/store";
-import type { CategoryView, ChannelView, Did } from "../../data/types";
 import { CHANNEL_NAME_MAX } from "../admin/channel/channel.contract";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
 

@@ -1,6 +1,6 @@
+import type { AttachmentView } from "@colibri-social/sdk";
 import { measureMedia } from "../media-size";
 import { MAX_ATTACHMENT_BYTES, type UploadOptions } from "../source";
-import type { AttachmentView } from "../types";
 import { latencyScale } from "./latency";
 import { asUri } from "./refs";
 

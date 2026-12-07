@@ -1,3 +1,4 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import {
 	createEffect,
 	createMemo,
@@ -8,7 +9,6 @@ import {
 import { watchCommunityMediaExpiry } from "../community-media-expiry";
 import { keepUnchanged } from "../merge";
 import { orderCommunities } from "../preferences/order";
-import type { CommunityView } from "../types";
 import type { StoreCore } from "./core";
 import { appViewHost, unavailableRetryDelay } from "./helpers";
 import { createLoad } from "./load";

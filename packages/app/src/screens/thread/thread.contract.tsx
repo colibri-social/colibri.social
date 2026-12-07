@@ -1,3 +1,4 @@
+import type { ChannelView, ThreadView } from "@colibri-social/sdk";
 import {
 	ChannelHeader,
 	IconButton,
@@ -11,7 +12,6 @@ import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import { createMemo, Show } from "solid-js";
 import { isVoiceChannel, skeyOf } from "../../data/ids";
 import { useData } from "../../data/store";
-import type { ChannelView, ThreadView } from "../../data/types";
 import { defineContract, slot } from "../../screen/define";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import type { ThreadLayer } from "../../shell/layers";

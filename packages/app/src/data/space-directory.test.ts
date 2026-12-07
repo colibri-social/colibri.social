@@ -1,11 +1,11 @@
 import { ColibriError } from "@colibri-social/lib";
+import type { CommunityView, Did } from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataSource, LiveEvent } from "./source";
 import {
 	CREATE_RECOVERY_WAIT_MS,
 	createSpaceDirectory,
 } from "./space-directory";
-import type { CommunityView, Did } from "./types";
 
 const CREATED = "did:plc:createdxxxxxxxxxxxxxxxxxxx" as Did;
 

@@ -1,6 +1,6 @@
+import type { CommunityView, Did, SpaceRef } from "@colibri-social/sdk";
 import { onCleanup, untrack } from "solid-js";
 import { type CatchUpTask, createCatchUpQueue } from "../resume";
-import type { CommunityView, Did, SpaceRef } from "../types";
 import type { StoreCore } from "./core";
 import type { MutableLoad } from "./types";
 

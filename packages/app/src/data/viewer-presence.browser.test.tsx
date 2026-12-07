@@ -1,9 +1,9 @@
+import type { ProfileView, SpaceRef } from "@colibri-social/sdk";
 import { createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
 import type { SpaceCache, SpaceSnapshot } from "./space-cache";
 import { createDataStore } from "./store";
-import type { ProfileView, SpaceRef } from "./types";
 
 const LOUNGE =
 	"at://did:plc:colibrihqspace2a4b6c8d/space/social.colibri.beta.channel.voice/lounge" as SpaceRef;

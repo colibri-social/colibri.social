@@ -1,7 +1,7 @@
+import type { CommunityView } from "@colibri-social/sdk";
 import { createEffect, untrack } from "solid-js";
 import { channelSlug, spaceKey } from "../data/ids";
 import type { DataStore } from "../data/store";
-import type { CommunityView } from "../data/types";
 import type { Navigator } from "./stack";
 import { lastViewedChannel } from "./text-channel";
 

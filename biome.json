@@ -11,6 +11,7 @@
 		"includes": [
 			"apps/website/**",
 			"packages/lib/**",
+			"packages/sdk/**",
 			"packages/assets/**",
 			"packages/ui/**",
 			"packages/app/**",

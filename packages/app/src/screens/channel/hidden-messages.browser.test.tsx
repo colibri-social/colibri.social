@@ -1,6 +1,6 @@
+import type { Did } from "@colibri-social/sdk";
 import { afterEach, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import type { Did } from "../../data/types";
 import {
 	articleWithText,
 	HQ,

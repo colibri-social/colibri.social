@@ -3,9 +3,6 @@ import {
 	type ServerFrame,
 	sameSpaceRecordRef,
 } from "@colibri-social/lib";
-import type { BlobLocator } from "../../emoji";
-import { fromWire } from "../../preferences/wire";
-import { type LiveEvent, MESSAGE_COLLECTION } from "../../source";
 import type {
 	CategoryView,
 	ChannelView,
@@ -20,7 +17,10 @@ import type {
 	SpaceRef,
 	ThreadView,
 	VoiceState,
-} from "../../types";
+} from "@colibri-social/sdk";
+import type { BlobLocator } from "../../emoji";
+import { fromWire } from "../../preferences/wire";
+import { type LiveEvent, MESSAGE_COLLECTION } from "../../source";
 import { catalogFromWire, libraryFromWire, type WireLibrary } from "../emoji";
 
 const asSpace = (value: string): SpaceRef => {

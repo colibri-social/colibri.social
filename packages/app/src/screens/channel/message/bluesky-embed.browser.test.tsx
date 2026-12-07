@@ -1,9 +1,9 @@
 import "../../../app.css";
+import type { BlueskyPostView, Datetime, Did } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import type { BlueskyClientID } from "../../../data/bluesky-client";
 import { DataContext, type DataStore } from "../../../data/store";
-import type { BlueskyPostView, Datetime, Did } from "../../../data/types";
 import { BlueskyEmbed, MessageAttachments } from "./MessageAttachments";
 
 const text =

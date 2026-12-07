@@ -1,3 +1,4 @@
+import type { BridgeLink } from "@colibri-social/sdk";
 import {
 	BridgeCard,
 	BridgeEmptyState,
@@ -21,7 +22,6 @@ import { TestTubeMinimalisticIcon } from "@solar-icons/solid/bold/test-tube-mini
 import { AddIcon } from "@solar-icons/solid/linear/add";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { channelIdentity } from "../../../data/channel-layout";
-import type { BridgeLink } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import type { Platform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";

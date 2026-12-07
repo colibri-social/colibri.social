@@ -1,6 +1,6 @@
+import type { SpaceRef } from "@colibri-social/sdk";
 import { expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import type { SpaceRef } from "../../data/types";
 import {
 	HQ,
 	main,

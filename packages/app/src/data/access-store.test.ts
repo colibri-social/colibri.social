@@ -1,8 +1,8 @@
+import type { Did, MemberView } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { AccessError, type ApplicationView } from "./access";
 import { createAccessStore } from "./access-store";
 import type { DataSource } from "./source";
-import type { Did, MemberView } from "./types";
 
 const SPACE = "did:plc:space" as Did;
 const APPLICANT = "did:plc:applicant" as Did;

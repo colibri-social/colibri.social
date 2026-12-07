@@ -1,3 +1,4 @@
+import type { ChannelView, Did } from "@colibri-social/sdk";
 import { createRoot, createSignal } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { voiceChatAvailable } from "../screens/voice/voice-chat";
@@ -7,7 +8,6 @@ import { createMockSource, setLatency } from "./mock/source";
 import { createMockVoiceConnection } from "./mock/voice";
 import { createSimulatedConnection } from "./mock/voice-connection";
 import { createDataStore } from "./store";
-import type { ChannelView, Did } from "./types";
 import {
 	createVoice,
 	setVoiceConnectionMonitor,

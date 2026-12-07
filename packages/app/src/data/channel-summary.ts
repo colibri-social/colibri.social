@@ -1,4 +1,11 @@
 import type { social } from "@colibri-social/lexicons";
+import type {
+	Did,
+	Facet,
+	MessageView,
+	ProfileView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import type { PreviewSpoilerPart } from "@colibri-social/ui";
 import { isGifSiteUrl } from "./adapters/attachments";
 import {
@@ -6,7 +13,6 @@ import {
 	isSpoilerFeature,
 	linkUriOf,
 } from "./adapters/facets";
-import type { Did, Facet, MessageView, ProfileView, SpaceRef } from "./types";
 
 type AttachmentKind = "image" | "gif" | "video" | "file";
 

@@ -1,7 +1,7 @@
+import type { MemberView, SpaceRef } from "@colibri-social/sdk";
 import { expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { displayNameOf } from "../../data/adapters/display-name";
-import type { MemberView, SpaceRef } from "../../data/types";
 import { recentSenders } from "./composer/mention-candidates";
 import { HQ, main, mainEditor, mount, until, wait } from "./desktop-test-kit";
 

@@ -1,3 +1,4 @@
+import type { ChannelView, Did, PermissionOverride } from "@colibri-social/sdk";
 import {
 	AudiencePicker,
 	Button,
@@ -35,7 +36,6 @@ import type {
 	CreateChannelInput,
 	UpdateChannelInput,
 } from "../../../data/source";
-import type { ChannelView, Did, PermissionOverride } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import type { Platform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";

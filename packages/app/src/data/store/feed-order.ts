@@ -1,4 +1,4 @@
-import type { MessageView } from "../types";
+import type { MessageView } from "@colibri-social/sdk";
 
 export const newerCursor = (...cursors: (string | undefined)[]) => {
 	let newest: string | undefined;

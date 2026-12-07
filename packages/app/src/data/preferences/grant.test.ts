@@ -1,7 +1,11 @@
 import { colibri } from "@colibri-social/lib";
+import {
+	createFakeSession,
+	json,
+	xrpcError,
+} from "@colibri-social/sdk/testing";
+import { createTransport } from "@colibri-social/sdk/transport";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFakeSession, json, xrpcError } from "../remote/fake-session";
-import { createTransport } from "../remote/transport";
 import {
 	createPreferencesGrant,
 	regrantDelay,

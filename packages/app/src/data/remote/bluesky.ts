@@ -1,6 +1,4 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import { resolvePdsHost } from "../../auth/identity";
-import { parseBlueskyPostUrl } from "../adapters/bluesky-post";
 import type {
 	BlueskyPostFacet,
 	BlueskyPostFacetFeature,
@@ -9,7 +7,9 @@ import type {
 	BlueskyPostView,
 	Datetime,
 	Did,
-} from "../types";
+} from "@colibri-social/sdk";
+import { resolvePdsHost } from "../../auth/identity";
+import { parseBlueskyPostUrl } from "../adapters/bluesky-post";
 
 const log = createLogger("remote/bluesky");
 

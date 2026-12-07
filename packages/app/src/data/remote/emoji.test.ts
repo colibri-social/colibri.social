@@ -1,14 +1,14 @@
 import { colibri, EMOJI_COLLECTIONS } from "@colibri-social/lib";
+import {
+	createFakeSession,
+	json,
+	xrpcError,
+} from "@colibri-social/sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmojiError, emojiRegistry } from "../emoji";
 import type { LiveEvent } from "../source";
 import { catalogFromWire, emojiBlobLocator, emojiFailure } from "./emoji";
-import {
-	createFakeLive,
-	createFakeSession,
-	json,
-	xrpcError,
-} from "./fake-session";
+import { createFakeLive } from "./fake-session";
 import { createRemoteSource } from "./source";
 
 const VIEWER = "did:plc:viewer";

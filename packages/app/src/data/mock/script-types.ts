@@ -1,4 +1,4 @@
-import type { AttachmentView, Did, LinkEmbed } from "../types";
+import type { AttachmentView, Did, LinkEmbed } from "@colibri-social/sdk";
 import type { RichTextValue } from "./rich";
 
 type ForwardSeed = {

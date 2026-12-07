@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"composite": false,
+		"incremental": false,
+		"emitDeclarationOnly": false,
+		"declarationDir": null,
+		"declarationMap": true,
+		"sourceMap": true,
+		"outDir": "dist"
+	}
+}

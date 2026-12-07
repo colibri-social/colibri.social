@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import type { HandleChipPolicy } from "@colibri-social/sdk";
 import {
 	AnimatedImage,
 	Button,
@@ -37,7 +38,6 @@ import {
 	type CommunityImageKind,
 	type UpdateCommunityInput,
 } from "../../../data/source";
-import type { HandleChipPolicy } from "../../../data/types";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";

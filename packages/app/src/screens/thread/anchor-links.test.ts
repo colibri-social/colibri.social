@@ -1,6 +1,6 @@
+import type { MessageView } from "@colibri-social/sdk";
 import { describe, expect, it, vi } from "vitest";
 import type { MediaLinkRefresher } from "../../data/media-link";
-import type { MessageView } from "../../data/types";
 import { createAnchorLinkRefresher } from "./anchor-links";
 
 const BLOB =

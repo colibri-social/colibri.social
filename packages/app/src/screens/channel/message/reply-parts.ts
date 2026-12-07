@@ -1,10 +1,10 @@
+import type { Facet } from "@colibri-social/sdk";
 import { collapseWhitespace } from "../../../data/adapters/facets";
 import {
 	isSpoilerPart,
 	type SummaryPart,
 	summaryParts,
 } from "../../../data/channel-summary";
-import type { Facet } from "../../../data/types";
 
 export type ReplyPartEmoji = { name: string; src: string; alt?: string };
 

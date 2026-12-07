@@ -1,5 +1,5 @@
+import type { Did } from "@colibri-social/sdk";
 import type { ControlsPreferences } from "../source";
-import type { Did } from "../types";
 import {
 	BLUESKY_CLIENTS,
 	type BlueskyClient,
