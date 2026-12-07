@@ -947,6 +947,46 @@ const lines = (editor: HTMLElement) => {
 	return [...editor.querySelectorAll("p")].map((line) => line.textContent);
 };
 
+export const QuoteContinuesOnEmptyLine: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("> test{Shift>}{Enter}{Enter}{/Shift}");
+
+		await waitFor(() => expect(lines(editor)).toEqual(["> test", "> ", "> "]));
+	},
+};
+
+export const QuoteKeepsGoingOnEmptyLines: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("> test{Shift>}{Enter}{Enter}{Enter}{/Shift}");
+
+		await waitFor(() =>
+			expect(lines(editor)).toEqual(["> test", "> ", "> ", "> "]),
+		);
+	},
+};
+
+export const QuoteContinuesFromBareMarker: Story = {
+	render: () => <Harness platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const editor = field(canvasElement);
+
+		await userEvent.click(editor);
+		await userEvent.keyboard("> test{Shift>}{Enter}{/Shift}{Backspace}");
+		await waitFor(() => expect(lines(editor)).toEqual(["> test", ">"]));
+		await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+
+		await waitFor(() => expect(lines(editor)).toEqual(["> test", ">", "> "]));
+	},
+};
+
 export const PasteListLineOnEmptyItem: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {

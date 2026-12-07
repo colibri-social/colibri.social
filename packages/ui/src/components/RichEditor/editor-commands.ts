@@ -486,25 +486,12 @@ export const handleQuoteContinuation = (editor: Editor) => {
 
 	if (!context) return false;
 
-	const { positions, index, lineStart, line } = context;
+	const { index, lineStart, line } = context;
 
 	const match = QUOTE_MARKER_RE.exec(line);
 
 	if (!match) return false;
-
-	const markerLength = match[0].length;
-
-	if (index < lineStart + markerLength) return false;
-
-	if (line.slice(markerLength).trim() === "") {
-		clearMarker(
-			editor,
-			positions[lineStart],
-			positions[lineStart + markerLength],
-		);
-
-		return true;
-	}
+	if (index < lineStart + match[0].length) return false;
 
 	editor.chain().focus().splitBlock().insertContent("> ").run();
 
