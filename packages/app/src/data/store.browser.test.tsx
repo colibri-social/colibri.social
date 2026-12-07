@@ -4072,4 +4072,96 @@ describe("moved messages", () => {
 		expect(left).not.toContain(second.rkey);
 		expect(left).toHaveLength(before - 2);
 	});
+
+	it("moves the channel previews along with the latest message", async () => {
+		const { store, channel, hq } = await setup();
+
+		const space = store.space(hq);
+		const general = space.channelBySlug("general");
+		const dev = space.channelBySlug("dev");
+
+		if (!general || !dev) throw new Error("channels missing");
+
+		await until(() => !!store.lastMessage(general.space));
+
+		const latest = channel.messages().at(-1);
+		const previous = channel.messages().at(-2);
+
+		if (!latest || !previous) throw new Error("messages missing");
+
+		expect(store.lastMessage(general.space)?.rkey).toBe(latest.rkey);
+
+		await store.moveMessages({
+			source: general.space,
+			destination: dev.space,
+			messages: [latest],
+		});
+
+		await until(() => store.lastMessage(dev.space)?.rkey === latest.rkey);
+
+		expect(store.lastMessage(general.space)?.rkey).toBe(previous.rkey);
+		expect(store.lastMessage(dev.space)?.channel).toBe(dev.space);
+	});
+
+	it("keeps a moved message out of the source preview when its copy arrives", async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const listeners = new Set<(event: LiveEvent) => void>();
+
+		const source: DataSource = {
+			...base,
+			subscribe: (listener) => {
+				listeners.add(listener);
+
+				const stop = base.subscribe(listener);
+
+				return () => {
+					listeners.delete(listener);
+					stop();
+				};
+			},
+		};
+
+		const emit = (event: LiveEvent) => {
+			for (const listener of listeners) listener(event);
+		};
+
+		const { store, channel, hq } = await setup({ source });
+		const dev = store.space(hq).channelBySlug("dev");
+
+		if (!dev) throw new Error("dev missing");
+
+		await until(() => !!store.lastMessage(channel.channel));
+
+		const latest = channel.messages().at(-1);
+		const previous = channel.messages().at(-2);
+
+		if (!latest || !previous) throw new Error("messages missing");
+
+		emit({
+			$type: "messagesMovedEvent",
+			space: channel.channel,
+			rkeys: [latest.rkey],
+		});
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: dev.space,
+			message: latest,
+		});
+
+		expect(store.lastMessage(channel.channel)?.rkey).toBe(previous.rkey);
+		expect(store.lastMessage(dev.space)?.rkey).toBe(latest.rkey);
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: channel.channel,
+			message: latest,
+		});
+
+		expect(store.lastMessage(channel.channel)?.rkey).toBe(latest.rkey);
+	});
 });

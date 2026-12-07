@@ -186,7 +186,7 @@ export const createDataStore = (
 		});
 
 		const viewerActions = createViewerActions(core, presence);
-		const moves = createMessageMoves(core, writes);
+		const moves = createMessageMoves(core, writes, summaries);
 
 		const emojiStore = createEmojiStore(
 			source,

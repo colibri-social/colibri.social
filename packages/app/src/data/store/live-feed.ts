@@ -182,10 +182,14 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 	const onMessage = (event: MessageEvent) => {
 		forgetNotified(event.channel, event.message?.rkey ?? event.rkey);
 
+		if (event.event === "create" && event.message) {
+			summaries.movedBack(event.channel, event.message.rkey);
+		}
+
 		if (event.event === "create" && event.message && !event.imported) {
 			deps.unread.markUnread(event.message);
 			writes.typingStops.get(event.channel)?.(event.message.author.did);
-			summaries.putSummary(summarizeMessage(event.message));
+			summaries.putSummary(summarizeMessage(event.message, event.channel));
 		}
 
 		if (event.event === "update" && event.message) {
@@ -195,7 +199,10 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 				current?.rkey === event.message.rkey &&
 				!isFutureDated(event.message)
 			) {
-				summaries.summaries.put(event.channel, summarizeMessage(event.message));
+				summaries.summaries.put(
+					event.channel,
+					summarizeMessage(event.message, event.channel),
+				);
 			}
 		}
 
@@ -223,14 +230,7 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 
 				return;
 			case "messagesMovedEvent": {
-				const current = lastMessages[event.space];
-
-				if (current && event.rkeys.includes(current.rkey)) {
-					void summaries.loadSummaries(
-						communityOfRef(event.space),
-						event.space,
-					);
-				}
+				summaries.movedOut(event.space, event.rkeys);
 
 				for (const rkey of event.rkeys) {
 					forgetNotified(event.space, rkey);

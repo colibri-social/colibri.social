@@ -1,11 +1,18 @@
 import { nextTid } from "@colibri-social/lib";
 import { untrack } from "solid-js";
+import { summarizeMessage } from "../channel-summary";
 import { type ForwardInput, MESSAGE_COLLECTION } from "../source";
 import type { MessageView, SpaceRef } from "../types";
 import type { StoreCore } from "./core";
+import { communityOfRef } from "./helpers";
+import type { Summaries } from "./summaries";
 import type { Writes } from "./writes";
 
-export const createMessageMoves = (core: StoreCore, writes: Writes) => {
+export const createMessageMoves = (
+	core: StoreCore,
+	writes: Writes,
+	summaries: Summaries,
+) => {
 	const { source, channels } = core;
 
 	return {
@@ -21,6 +28,16 @@ export const createMessageMoves = (core: StoreCore, writes: Writes) => {
 			const moving = removed.length > 0 ? removed : input.messages;
 
 			to?.attach(moving);
+			summaries.movedOut(input.source, rkeys);
+
+			const newest = input.messages.reduce<MessageView | undefined>(
+				(best, message) => (!best || message.rkey > best.rkey ? message : best),
+				undefined,
+			);
+
+			if (newest) {
+				summaries.putSummary(summarizeMessage(newest, input.destination));
+			}
 
 			try {
 				return await source.moveMessages({
@@ -35,6 +52,18 @@ export const createMessageMoves = (core: StoreCore, writes: Writes) => {
 			} catch (error) {
 				to?.detach(rkeys);
 				from?.attach(moving);
+
+				for (const rkey of rkeys) summaries.movedBack(input.source, rkey);
+
+				void summaries.loadSummaries(
+					communityOfRef(input.source),
+					input.source,
+				);
+
+				void summaries.loadSummaries(
+					communityOfRef(input.destination),
+					input.destination,
+				);
 
 				throw error;
 			}

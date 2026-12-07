@@ -129,9 +129,12 @@ const summaryOf = (fields: SummaryFields): ChannelSummary => {
 	return summary;
 };
 
-export const summarizeMessage = (message: MessageView): ChannelSummary => {
+export const summarizeMessage = (
+	message: MessageView,
+	channel: SpaceRef = message.channel,
+): ChannelSummary => {
 	return summaryOf({
-		channel: message.channel,
+		channel,
 		rkey: message.rkey,
 		author: message.author.did,
 		authorProfile: message.author.bridge ? message.author : undefined,

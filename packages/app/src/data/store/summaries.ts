@@ -5,7 +5,11 @@ import {
 	isThreadSpace,
 } from "@colibri-social/lib";
 import { untrack } from "solid-js";
-import { type ChannelSummary, newerSummary } from "../channel-summary";
+import {
+	type ChannelSummary,
+	newerSummary,
+	summarizeMessage,
+} from "../channel-summary";
 import { createLiveTails } from "../live-tail";
 import { createRecordStore } from "../record-store";
 import type { Did, SpaceRef } from "../types";
@@ -25,9 +29,12 @@ export const createSummaries = (core: StoreCore) => {
 	const summaries = createRecordStore<ChannelSummary>();
 	const lastMessages = summaries.state;
 	const deletedMessages = new Set<string>();
+	const movedMessages = new Set<string>();
 
 	const isDeletedSummary = (summary: ChannelSummary) => {
-		return deletedMessages.has(messageKey(summary.channel, summary.rkey));
+		const key = messageKey(summary.channel, summary.rkey);
+
+		return deletedMessages.has(key) || movedMessages.has(key);
 	};
 
 	const putSummary = (summary: ChannelSummary, own = false) => {
@@ -79,6 +86,12 @@ export const createSummaries = (core: StoreCore) => {
 
 				if (only && !seen.has(only)) summaries.remove(only);
 
+				const current = only && untrack(() => lastMessages[only]);
+
+				if (only && current && isDeletedSummary(current)) {
+					summaries.remove(only);
+				}
+
 				for (const [channel, rkey] of before) {
 					if (seen.has(channel)) continue;
 
@@ -93,6 +106,37 @@ export const createSummaries = (core: StoreCore) => {
 						.code,
 				}),
 		);
+	};
+
+	const newestRemaining = (ref: SpaceRef, excluded: ReadonlySet<string>) => {
+		const channel = channels.get(ref);
+
+		if (!channel || !untrack(channel.ready) || untrack(channel.hasNewer)) {
+			return undefined;
+		}
+
+		return untrack(channel.messages).findLast(
+			(message) => !excluded.has(message.rkey) && !isFutureDated(message),
+		);
+	};
+
+	const movedOut = (ref: SpaceRef, rkeys: readonly string[]) => {
+		for (const rkey of rkeys) movedMessages.add(messageKey(ref, rkey));
+
+		const current = untrack(() => lastMessages[ref]);
+
+		if (!current || !rkeys.includes(current.rkey)) return;
+
+		const fallback = newestRemaining(ref, new Set(rkeys));
+
+		if (fallback) summaries.put(ref, summarizeMessage(fallback, ref));
+		else summaries.remove(ref);
+
+		void loadSummaries(communityOfRef(ref), ref);
+	};
+
+	const movedBack = (ref: SpaceRef, rkey: string) => {
+		movedMessages.delete(messageKey(ref, rkey));
 	};
 
 	const forgetLive = (match: (ref: SpaceRef) => boolean) => {
@@ -111,6 +155,8 @@ export const createSummaries = (core: StoreCore) => {
 		deletedMessages,
 		putSummary,
 		loadSummaries,
+		movedOut,
+		movedBack,
 		forgetLive,
 	};
 };

@@ -1001,7 +1001,7 @@ export const createMockSource = (
 				spaceOf(community).channels.flatMap((record) => {
 					const last = world.messagesOf(record).at(-1);
 
-					return last ? [summarizeMessage(last)] : [];
+					return last ? [summarizeMessage(last, record.view.space)] : [];
 				}),
 			),
 		listRoles: (community) => withLatency(() => [...spaceOf(community).roles]),
