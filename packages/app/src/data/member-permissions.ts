@@ -35,6 +35,34 @@ export const rankOf = (
 	return rank;
 };
 
+const ADMINISTRATOR = "community.admin";
+
+const protectedFloor = (roles: readonly RoleView[]) => {
+	const positions = roles
+		.filter((role) => role.protected)
+		.map((role) => role.position);
+
+	return positions.length === 0
+		? Number.POSITIVE_INFINITY
+		: Math.min(...positions);
+};
+
+export const viewerRankOf = (
+	memberRoles: readonly string[],
+	roles: readonly RoleView[],
+	isOwner = false,
+) => {
+	const rank = rankOf(memberRoles, roles, isOwner);
+
+	const administrator = roles.some(
+		(role) =>
+			memberRoles.includes(role.rkey) &&
+			(role.permissions ?? []).includes(ADMINISTRATOR),
+	);
+
+	return administrator ? Math.max(rank, protectedFloor(roles)) : rank;
+};
+
 export const memberPermissions = (
 	input: MemberPermissionInput,
 ): MemberPermissions => {
@@ -42,7 +70,7 @@ export const memberPermissions = (
 		return input.viewerIsOwner || input.viewerPermissions.includes(permission);
 	};
 
-	const viewerRank = rankOf(
+	const viewerRank = viewerRankOf(
 		input.viewerRoles,
 		input.roles,
 		input.viewerIsOwner,
@@ -78,7 +106,7 @@ export const canModerateVoice = (input: MemberPermissionInput): boolean => {
 	}
 
 	return (
-		rankOf(input.viewerRoles, input.roles, input.viewerIsOwner) >
+		viewerRankOf(input.viewerRoles, input.roles, input.viewerIsOwner) >
 		rankOf(input.targetRoles, input.roles)
 	);
 };

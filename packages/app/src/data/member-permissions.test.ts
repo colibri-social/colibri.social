@@ -3,6 +3,7 @@ import {
 	canModerateVoice,
 	memberPermissions,
 	rankOf,
+	viewerRankOf,
 } from "./member-permissions";
 import type { RoleView } from "./types";
 
@@ -125,5 +126,39 @@ describe("canModerateVoice", () => {
 				targetRoles: ["mod"],
 			}),
 		).toBe(true);
+	});
+});
+
+describe("administrator rank", () => {
+	const ranked = [
+		role("owner", 100, { protected: true }),
+		role("staff", 50, { permissions: ["community.admin"] }),
+		role("mod", 30),
+	];
+
+	const admin = {
+		...base,
+		viewerPermissions: ["community.admin", "role.manage", "member.kick"],
+		viewerRoles: ["staff"],
+		targetRoles: ["staff"],
+		roles: ranked,
+	};
+
+	it("ranks an administrator just below the protected role", () => {
+		expect(viewerRankOf(["staff"], ranked)).toBe(100);
+		expect(viewerRankOf(["mod"], ranked)).toBe(30);
+	});
+
+	it("lets an administrator act at their own level", () => {
+		const result = memberPermissions(admin);
+
+		expect(result.canKick).toBe(true);
+		expect([...result.manageableRoles]).toEqual(["staff", "mod"]);
+	});
+
+	it("keeps owner role holders out of reach", () => {
+		expect(
+			memberPermissions({ ...admin, targetRoles: ["owner"] }).canKick,
+		).toBe(false);
 	});
 });

@@ -1,5 +1,5 @@
 import { createMemo } from "solid-js";
-import { rankOf } from "../../../data/member-permissions";
+import { viewerRankOf } from "../../../data/member-permissions";
 import { isDefaultRole, roleIdentity } from "../../../data/roles";
 import { useData } from "../../../data/store";
 import type { RoleView } from "../../../data/types";
@@ -39,7 +39,7 @@ export const useRoleAccess = (spaceKey: () => string) => {
 	};
 
 	const rank = createMemo(() =>
-		rankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
+		viewerRankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
 	);
 
 	const editable = (role: RoleView) => {
