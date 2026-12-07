@@ -130,7 +130,7 @@ export const TypingIndicator = (props: TypingIndicatorProps) => {
 				props.size === "sm" ? "gap-1" : "gap-3",
 				"in-data-composer-typing:gap-(--composer-gap)",
 				"opacity-0 transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] data-active:opacity-100",
-				"motion-reduce:transition-none reduced-motion:transition-none",
+				"reduced-motion:transition-none",
 				props.class,
 			)}
 		>

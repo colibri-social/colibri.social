@@ -294,7 +294,7 @@ export const StatusField = (props: StatusFieldProps) => {
 							class={cx(
 								"focus-ring flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground",
 								"transition-[opacity,scale] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)]",
-								"motion-reduce:transition-none reduced-motion:transition-none",
+								"reduced-motion:transition-none",
 								hasDraft()
 									? "scale-100 opacity-100"
 									: "pointer-events-none invisible scale-75 opacity-0",

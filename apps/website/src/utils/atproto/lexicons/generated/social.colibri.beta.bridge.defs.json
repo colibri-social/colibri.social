@@ -188,6 +188,14 @@
 					"format": "datetime",
 					"description": "When the newest imported message in the channel was sent."
 				},
+				"failure": {
+					"type": "string",
+					"knownValues": [
+						"noAccess",
+						"noHistory"
+					],
+					"description": "Why a failed import stopped, when the bridge knows. noAccess: the bridge can't see the room. noHistory: it can't read the room's earlier messages."
+				},
 				"updatedAt": {
 					"type": "string",
 					"format": "datetime",
@@ -228,6 +236,14 @@
 					"type": "string",
 					"maxLength": 128,
 					"description": "Name of the group or category the room sits in, if any."
+				},
+				"access": {
+					"type": "string",
+					"knownValues": [
+						"noAccess",
+						"noHistory"
+					],
+					"description": "Set when the bridge lacks permissions in the room. noAccess: it can't see the room. noHistory: it can see the room but can't read its earlier messages."
 				}
 			}
 		},

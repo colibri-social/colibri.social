@@ -568,6 +568,68 @@ describe("bridges", () => {
 		expect(backfill?.since).toBeUndefined();
 	});
 
+	it("explains a failed import and rooms the bridge has no permission in", async () => {
+		let registration = "";
+
+		const { root } = await mount(async (mock) => {
+			const listBridges = mock.listBridges;
+			const listRooms = mock.listBridgeRooms;
+
+			mock.listBridges = async (community) => {
+				return (await listBridges(community)).map((entry) => ({
+					...entry,
+					backfills: entry.backfills?.map((status) => ({
+						...status,
+						state: "failed",
+						failure: "noAccess",
+					})),
+				}));
+			};
+
+			mock.listBridgeRooms = async (input) => {
+				const report = await listRooms(input);
+
+				return {
+					...report,
+					rooms: report.rooms.map((room, index) =>
+						index === report.rooms.length - 1
+							? { ...room, access: "noAccess" }
+							: room,
+					),
+				};
+			};
+
+			registration = (await seededBridge(mock)).id;
+
+			return `/app/c/${HQ}/manage/bridge/${registration}`;
+		});
+
+		await until(() => !!page(root, "bridge"));
+
+		const view = page(root, "bridge") as HTMLElement;
+
+		await until(() =>
+			(view.textContent ?? "").includes(
+				"The bridge can't see this room. Give it permission to view the room, and the import continues on its own.",
+			),
+		);
+
+		selectNamed(view, /^#/)?.click();
+
+		const radio = (value: string) => {
+			return Array.from(
+				document.querySelectorAll<HTMLInputElement>(
+					'[role="dialog"] input[type="radio"]',
+				),
+			).find((input) => input.value === value);
+		};
+
+		await until(() => !!radio("#colibri"));
+
+		expect(radio("#colibri")?.disabled).toBe(true);
+		expect(radio("#colibri-dev")?.disabled).toBe(false);
+	});
+
 	it("keeps an existing import when the link's room stays the same", async () => {
 		let registration = "";
 

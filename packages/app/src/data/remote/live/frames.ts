@@ -68,6 +68,7 @@ const messageEvents = (
 			channel: asSpace(frame.channel),
 			...(message ? { message } : {}),
 			...(rkey ? { rkey } : {}),
+			...(frame.imported ? { imported: true as const } : {}),
 		},
 	];
 };

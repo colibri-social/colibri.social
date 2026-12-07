@@ -18,7 +18,7 @@ export type JumpCardProps = {
 };
 
 const motion =
-	"transition-[opacity,translate,filter] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))] not-data-[visible]:blur-[4px]";
+	"transition-[opacity,translate,filter] ease-out reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))] not-data-[visible]:blur-[4px]";
 
 const newMessagesLabel = (count: number) => {
 	return count === 1 ? "1 new message" : `${count} new messages`;
@@ -62,7 +62,7 @@ export const JumpCard = (props: JumpCardProps) => {
 			<div
 				data-jump-lift=""
 				class={cx(
-					"flex min-w-0 justify-center transition-transform duration-[calc(200ms*var(--motion-scale))] ease-[var(--ease-out-quick)] motion-reduce:transition-none reduced-motion:transition-none",
+					"flex min-w-0 justify-center transition-transform duration-[calc(200ms*var(--motion-scale))] ease-[var(--ease-out-quick)] reduced-motion:transition-none",
 					mobile() && "w-full",
 				)}
 				style={{

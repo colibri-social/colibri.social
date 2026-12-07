@@ -32,15 +32,24 @@
 						"type": "boolean",
 						"description": "Whether a link in a new message gets a preview by default."
 					},
+					"reduceMotion": {
+						"type": "string",
+						"knownValues": [
+							"system",
+							"on",
+							"off"
+						],
+						"description": "Whether the app reduces motion. system follows the operating system. Absent means system."
+					},
 					"autoplayGifs": {
 						"type": "boolean",
-						"description": "Whether GIFs in chat play on their own. Absent means they do."
+						"description": "Whether animated images play on their own: GIFs, custom emoji, avatars, banners and role badges. Absent means they do."
 					},
 					"gifLoopLimit": {
 						"type": "integer",
 						"minimum": 1,
 						"maximum": 5,
-						"description": "How many times a GIF in chat plays before it pauses. Absent means no limit."
+						"description": "How many times an animated image plays before it pauses. Absent means no limit."
 					},
 					"soundVolume": {
 						"type": "integer",

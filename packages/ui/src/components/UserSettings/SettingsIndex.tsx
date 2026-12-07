@@ -1,3 +1,4 @@
+import { AccessibilityIcon } from "@solar-icons/solid/bold/accessibility";
 import { BellIcon } from "@solar-icons/solid/bold/bell";
 import { BugIcon } from "@solar-icons/solid/bold/bug";
 import { ChatRoundDotsIcon } from "@solar-icons/solid/bold/chat-round-dots";
@@ -44,6 +45,7 @@ export type SettingsEntryId =
 	| "blockedUsers"
 	| "voiceVideo"
 	| "appearance"
+	| "accessibility"
 	| "chat"
 	| "notifications"
 	| "advanced"
@@ -105,7 +107,20 @@ export const SETTINGS_ENTRY_INFO: Record<SettingsEntryId, EntryInfo> = {
 	appearance: {
 		label: "Appearance",
 		icon: () => <Palette2Icon />,
-		keywords: ["theme", "dark", "light", "previews", "haptics", "vibration"],
+		keywords: ["theme", "dark", "light", "previews"],
+	},
+	accessibility: {
+		label: "Accessibility",
+		icon: () => <AccessibilityIcon />,
+		keywords: [
+			"motion",
+			"animation",
+			"GIF",
+			"emoji",
+			"autoplay",
+			"haptics",
+			"vibration",
+		],
 	},
 	chat: {
 		label: "Chat",
@@ -182,7 +197,14 @@ const SECTIONS: EntrySection[] = [
 	},
 	{
 		label: "App settings",
-		entries: ["voiceVideo", "appearance", "chat", "notifications", "advanced"],
+		entries: [
+			"voiceVideo",
+			"appearance",
+			"accessibility",
+			"chat",
+			"notifications",
+			"advanced",
+		],
 	},
 	{
 		label: "Other",

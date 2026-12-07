@@ -223,6 +223,35 @@ export const createChannel = (options: ChannelOptions = {}) => {
 		return message;
 	};
 
+	const importAt = (index: number, count: number) => {
+		const previous = all()[index - 1]?.timestamp;
+		const next = all()[index]?.timestamp;
+		const before = previous ? new Date(previous).getTime() : 0;
+		const after = next ? new Date(next).getTime() : before + count + 1;
+		const step = (after - before) / (count + 1);
+
+		const imported = Array.from({ length: count }, (_, offset) => {
+			counter++;
+
+			return createListMessage(
+				`import${counter}`,
+				`Imported message number ${counter}`,
+				new Date(before + step * (offset + 1)),
+				listFixtureAuthors[counter % listFixtureAuthors.length],
+			);
+		});
+
+		batch(() => {
+			setAll((list) => [
+				...list.slice(0, index),
+				...imported,
+				...list.slice(index),
+			]);
+
+			setEnd((value) => value + count);
+		});
+	};
+
 	return {
 		messages,
 		hasOlder,
@@ -234,6 +263,7 @@ export const createChannel = (options: ChannelOptions = {}) => {
 		openAround,
 		openLatest,
 		receive,
+		importAt,
 		all,
 	};
 };

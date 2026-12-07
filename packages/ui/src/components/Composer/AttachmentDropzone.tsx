@@ -132,7 +132,7 @@ export const AttachmentDropzone = (props: AttachmentDropzoneProps) => {
 					class={cx(
 						"pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-surface border-2 border-dashed border-primary-highlight bg-card/90 p-6 backdrop-blur-sm",
 						"transition-[opacity,scale] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)]",
-						"motion-reduce:transition-none reduced-motion:transition-none",
+						"reduced-motion:transition-none",
 						"not-data-[visible]:scale-[0.98] not-data-[visible]:opacity-0",
 					)}
 				>

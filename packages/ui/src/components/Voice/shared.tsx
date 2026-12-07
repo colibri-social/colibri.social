@@ -30,7 +30,7 @@ export type VoiceParticipant = {
 };
 
 export const speakingRingClass =
-	"transition-[box-shadow] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-out reduced-motion:transition-none motion-reduce:transition-none";
+	"transition-[box-shadow] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-out reduced-motion:transition-none";
 
 export type SpeakingAvatarProps = {
 	name: string;

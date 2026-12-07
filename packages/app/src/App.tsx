@@ -32,6 +32,7 @@ import { ErrorReportsSync } from "./shell/error-reports-sync";
 import { LaunchScreen } from "./shell/launch/LaunchScreen";
 import { StartupError } from "./shell/launch/StartupError";
 import { MobileShell } from "./shell/MobileShell";
+import { MotionSync } from "./shell/motion-sync";
 import { RecordExplorerSync } from "./shell/record-explorer-sync";
 import { ThemeSync } from "./shell/theme-sync";
 
@@ -51,6 +52,7 @@ const Shells = (props: { store: DataStore }) => {
 	return (
 		<DataContext.Provider value={props.store}>
 			<ThemeSync />
+			<MotionSync />
 			<RecordExplorerSync />
 			<ErrorReportsSync />
 			<Show when={platform() === "desktop"} fallback={<MobileShell />}>

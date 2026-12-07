@@ -30,6 +30,11 @@
 					(theme === "system" &&
 						matchMedia("(prefers-color-scheme: light)").matches);
 				if (light) document.documentElement.dataset.theme = "light";
+				const motion = localStorage.getItem("colibri:reduce-motion");
+				if (motion === "on" || motion === "off") {
+					document.documentElement.dataset.reducedMotion =
+						motion === "on" ? "true" : "false";
+				}
 			} catch {}
 		</script>
 	</head>

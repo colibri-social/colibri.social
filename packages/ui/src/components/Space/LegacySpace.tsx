@@ -164,7 +164,7 @@ const StepList = (props: { progress?: LegacySpaceProgress }) => {
 			>
 				<div
 					data-legacy-progress=""
-					class="h-full rounded-full bg-primary transition-[width] duration-[calc(240ms*var(--motion-scale))] motion-reduce:transition-none reduced-motion:transition-none"
+					class="h-full rounded-full bg-primary transition-[width] duration-[calc(240ms*var(--motion-scale))] reduced-motion:transition-none"
 					style={{ width: `${(done() / total) * 100}%` }}
 				/>
 			</div>

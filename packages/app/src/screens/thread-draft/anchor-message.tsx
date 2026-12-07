@@ -1,8 +1,4 @@
-import {
-	GifAutoplayContext,
-	GifLoopContext,
-	type MessageListEntry,
-} from "@colibri-social/ui";
+import type { MessageListEntry } from "@colibri-social/ui";
 import { createMemo, Show } from "solid-js";
 import {
 	createMediaLinkRefresher,
@@ -59,25 +55,15 @@ export const AnchorMessage = (props: {
 		};
 	});
 
-	const preferences = () => {
-		return props.conversation.data.preferences.client();
-	};
-
 	return (
 		<Show when={entry()}>
 			{(current) => (
 				<div data-thread-anchor="" class="-mx-4 flex flex-col">
 					<ChatContextProvider value={chat}>
 						<MediaLinkContext.Provider value={links}>
-							<GifLoopContext.Provider value={() => preferences().gifLoopLimit}>
-								<GifAutoplayContext.Provider
-									value={() => preferences().autoplayGifs}
-								>
-									<ChatRichTextProvider>
-										<MessageItem entry={current} />
-									</ChatRichTextProvider>
-								</GifAutoplayContext.Provider>
-							</GifLoopContext.Provider>
+							<ChatRichTextProvider>
+								<MessageItem entry={current} />
+							</ChatRichTextProvider>
 						</MediaLinkContext.Provider>
 					</ChatContextProvider>
 				</div>

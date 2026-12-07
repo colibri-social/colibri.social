@@ -106,6 +106,7 @@ export type MockSource = DataSource & {
 		rkey?: string;
 		text: string;
 		facets?: Facet[];
+		imported?: true;
 	}) => MessageView;
 	world: ReturnType<typeof createWorld>;
 };
@@ -677,7 +678,7 @@ export const createMockSource = (
 		world,
 		preferenceBackend,
 		emit,
-		simulateMessage: (input) => {
+		simulateMessage: ({ imported, ...input }) => {
 			const message = createMessage(input);
 
 			append(message);
@@ -687,6 +688,7 @@ export const createMockSource = (
 				event: "create",
 				channel: input.channel,
 				message,
+				...(imported ? { imported } : {}),
 			});
 
 			return message;

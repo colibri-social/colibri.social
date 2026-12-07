@@ -150,8 +150,11 @@ export const motionScale = (): number => {
 };
 
 export const prefersReducedMotion = (): boolean => {
-	if (rootDataset()?.reducedMotion === "true") return true;
+	const choice = rootDataset()?.reducedMotion;
+
+	if (choice === "true") return true;
 	if (motionScale() === 0) return true;
+	if (choice === "false") return false;
 	if (typeof window === "undefined" || !window.matchMedia) return false;
 
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

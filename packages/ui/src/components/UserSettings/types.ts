@@ -37,6 +37,8 @@ export const isNotificationLevel = (
 
 export type ThemePreference = "system" | "dark" | "light";
 
+export type ReduceMotionPreference = "system" | "on" | "off";
+
 export type BlueskyClientChoice =
 	| "linked"
 	| "anisota"

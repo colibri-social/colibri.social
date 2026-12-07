@@ -30,14 +30,14 @@ export const createFeedPending = (
 		void remove(rkey);
 	};
 
-	const upsert = (message: MessageView) => {
+	const upsert = (message: MessageView, imported = false) => {
 		if (discardedSends.has(message.rkey)) return;
 
 		const place = (list: readonly MessageView[]) => {
 			const index = list.findIndex((entry) => entry.rkey === message.rkey);
 
 			if (index === -1) {
-				writes.arrivals.arrive(ref, message.rkey);
+				if (!imported) writes.arrivals.arrive(ref, message.rkey);
 
 				return insertSorted(list, [message]);
 			}

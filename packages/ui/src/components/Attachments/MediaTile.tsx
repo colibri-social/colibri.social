@@ -332,7 +332,7 @@ export const MediaTile = (props: MediaTileProps) => {
 
 	const previewClass = () => {
 		return cx(
-			"size-full transition-opacity duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none reduced-motion:transition-none",
+			"size-full transition-opacity duration-[calc(150ms*var(--motion-scale))] reduced-motion:transition-none",
 			tileFit() === "contain" ? "object-contain" : "object-cover",
 			loaded() ? "opacity-100" : "opacity-0",
 			hidden() && "scale-110 blur-xl",

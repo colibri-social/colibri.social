@@ -56,8 +56,9 @@ it("lists the settings index on mobile and opens pages", async () => {
 		.element(page.getByRole("button", { name: "Appearance" }))
 		.toBeVisible();
 
-	expect(document.body.textContent).not.toContain("Accessibility");
 	expect(document.body.textContent).not.toContain("Debug information");
+	await userEvent.click(page.getByRole("button", { name: "Accessibility" }));
+	expect(nav.open).toHaveBeenCalledWith("accessibility");
 	await userEvent.click(page.getByRole("button", { name: "Chat" }));
 	expect(nav.open).toHaveBeenCalledWith("chat");
 	store.setControls({ developerMode: true });

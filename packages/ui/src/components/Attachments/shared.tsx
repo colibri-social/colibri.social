@@ -81,7 +81,7 @@ export const SpoilerFrame = (props: SpoilerFrameProps) => {
 				inert={props.hidden}
 				aria-hidden={props.hidden ? "true" : undefined}
 				class={cx(
-					"transition-[filter] duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none reduced-motion:transition-none",
+					"transition-[filter] duration-[calc(150ms*var(--motion-scale))] reduced-motion:transition-none",
 					props.hidden && "blur-md select-none",
 				)}
 			>

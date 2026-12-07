@@ -1424,6 +1424,45 @@ describe("read state", () => {
 		store.dispose();
 	});
 
+	it("leaves a channel read when a bridge imports earlier history", async () => {
+		const { store, space, emit } = await setupWithEvents();
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready());
+		store.setViewing(general.space);
+		feed.markRead();
+		store.setViewing(undefined);
+
+		const first = feed.messages()[0];
+
+		const author = feed
+			.messages()
+			.find((entry) => entry.author.did !== store.viewer.did)?.author;
+
+		if (!first || !author) throw new Error("fixtures missing");
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: general.space,
+			imported: true,
+			message: {
+				...first,
+				rkey: `${first.rkey.slice(0, -1)}0`,
+				uri: `${first.uri}0`,
+				author,
+				text: "from the old room",
+			},
+		});
+
+		expect(space.unread("general").hasUnread).toBe(false);
+		store.dispose();
+	});
+
 	it("keeps voice channel chat out of the Space unread dot", async () => {
 		const { store, space, hq, emit } = await setupWithEvents();
 

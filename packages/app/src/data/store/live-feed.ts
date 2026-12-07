@@ -182,7 +182,7 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 	const onMessage = (event: MessageEvent) => {
 		forgetNotified(event.channel, event.message?.rkey ?? event.rkey);
 
-		if (event.event === "create" && event.message) {
+		if (event.event === "create" && event.message && !event.imported) {
 			deps.unread.markUnread(event.message);
 			writes.typingStops.get(event.channel)?.(event.message.author.did);
 			summaries.putSummary(summarizeMessage(event.message));

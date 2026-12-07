@@ -62,17 +62,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	[data-skeleton] {
-		animation: none;
-		background-image: none;
-	}
+	:root:not([data-reduced-motion="false"]) {
+		[data-skeleton] {
+			animation: none;
+			background-image: none;
+		}
 
-	[data-loadable-skeleton] {
-		transition: none;
-	}
+		[data-loadable-skeleton] {
+			transition: none;
+		}
 
-	[data-loadable-content][data-entering] {
-		animation: none;
+		[data-loadable-content][data-entering] {
+			animation: none;
+		}
 	}
 }
 

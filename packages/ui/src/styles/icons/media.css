@@ -53,8 +53,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	[data-animated-icon="volume"] [data-part^="volume-wave"] {
-		transition-duration: 0ms;
+	:root:not([data-reduced-motion="false"]) {
+		[data-animated-icon="volume"] [data-part^="volume-wave"] {
+			transition-duration: 0ms;
+		}
 	}
 }
 

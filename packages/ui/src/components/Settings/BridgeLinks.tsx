@@ -2,13 +2,13 @@ import { HourglassLineIcon } from "@solar-icons/solid/bold/hourglass-line";
 import { createUniqueId, For, type JSX, Match, Show, Switch } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { cx } from "../../utils/cx";
-import { systemLocale } from "../../utils/locale";
 import {
 	Select,
 	type SelectOption,
 	type SelectPlatform,
 } from "../Select/Select";
 import { Skeleton, SkeletonGroup } from "../Skeleton/Skeleton";
+import { BridgeImportStatus } from "./BridgeImportStatus";
 import { SettingsNotice } from "./SettingsNotice";
 
 export const BRIDGE_UNLINKED = "unlinked";
@@ -25,10 +25,13 @@ export const BRIDGE_HISTORY_DEPTHS = [
 export type BridgeHistoryDepth =
 	(typeof BRIDGE_HISTORY_DEPTHS)[number]["value"];
 
+export type BridgeRoomAccess = "noAccess" | "noHistory";
+
 export type BridgeRoom = {
 	id: string;
 	name: string;
 	parent?: string;
+	access?: BridgeRoomAccess;
 };
 
 export type BridgeHistoryImport = {
@@ -38,6 +41,7 @@ export type BridgeHistoryImport = {
 	imported: number;
 	progress?: number;
 	reached?: Date | string;
+	failure?: BridgeRoomAccess;
 };
 
 export type BridgeLinkChannel = {
@@ -63,41 +67,6 @@ export type BridgeLinksProps = {
 	onRoomChange?: (channel: string, room: string) => void;
 	onHistoryChange?: (channel: string, depth: BridgeHistoryDepth) => void;
 	class?: string;
-};
-
-const numberFormat = new Intl.NumberFormat("en");
-
-const formatDate = (value: Date | string) => {
-	return new Intl.DateTimeFormat(systemLocale(), {
-		dateStyle: "medium",
-	}).format(value instanceof Date ? value : new Date(value));
-};
-
-const clampPercent = (value: number | undefined) => {
-	return Math.round(Math.min(100, Math.max(0, value ?? 0)));
-};
-
-const importLabel = (saved: BridgeHistoryImport) => {
-	const date = formatDate(saved.requestedAt);
-	const count = numberFormat.format(saved.imported);
-
-	if (saved.state === "done") return `Imported ${date}, ${count} messages.`;
-
-	if (saved.state === "queued") {
-		const waiting = "Waiting for another import in this Space to finish.";
-
-		return saved.imported > 0
-			? `${waiting} ${count} messages imported so far.`
-			: waiting;
-	}
-
-	if (saved.state === "failed") {
-		return `The import from ${date} stopped after ${count} messages. Choose a range again to retry.`;
-	}
-
-	const reached = saved.reached ? `, up to ${formatDate(saved.reached)}` : "";
-
-	return `Importing since ${date}: ${clampPercent(saved.progress)}%, ${count} messages${reached}.`;
 };
 
 const roomLabel = (room: BridgeRoom) => {
@@ -140,42 +109,23 @@ const linkedToRoom = (channel: BridgeLinkChannel) => {
 	return channel.room !== BRIDGE_UNLINKED && channel.room !== BRIDGE_OPEN;
 };
 
-const ImportStatus = (props: { saved: BridgeHistoryImport }) => {
-	return (
-		<div data-bridge-import={props.saved.state} class="flex flex-col gap-1">
-			<Show when={props.saved.state === "running"}>
-				<div
-					role="progressbar"
-					aria-label="History import"
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={clampPercent(props.saved.progress)}
-					class="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-				>
-					<div
-						class="h-full rounded-full bg-primary"
-						style={{ width: `${clampPercent(props.saved.progress)}%` }}
-					/>
-				</div>
-			</Show>
-			<span
-				class={cx(
-					"text-xs text-pretty",
-					props.saved.state === "failed"
-						? "text-destructive"
-						: "text-muted-foreground",
-				)}
-			>
-				{importLabel(props.saved)}
-			</span>
-		</div>
-	);
+const ROOM_ACCESS_NOTES: Record<BridgeRoomAccess, string> = {
+	noAccess:
+		"The bridge can't see this room. Give it permission to view the room, or pick another one.",
+	noHistory:
+		"The bridge can't read this room's earlier messages, so it can't import them. New messages still go both ways.",
+};
+
+const ROOM_ACCESS_HINTS: Record<BridgeRoomAccess, string> = {
+	noAccess: "The bridge can't see this room",
+	noHistory: "The bridge can't read earlier messages here",
 };
 
 const ChannelRow = (props: {
 	channel: BridgeLinkChannel;
 	platform?: SelectPlatform;
 	roomOptions: SelectOption[];
+	access?: BridgeRoomAccess;
 	disabled?: boolean;
 	onRoomChange?: (channel: string, room: string) => void;
 	onHistoryChange?: (channel: string, depth: BridgeHistoryDepth) => void;
@@ -199,7 +149,22 @@ const ChannelRow = (props: {
 				onChange={(room) => props.onRoomChange?.(props.channel.id, room)}
 				disabled={props.disabled}
 			/>
-			<Show when={linkedToRoom(props.channel)}>
+			<Show when={linkedToRoom(props.channel) && props.access}>
+				{(access) => (
+					<span
+						data-bridge-access={access()}
+						class={cx(
+							"text-xs text-pretty",
+							access() === "noAccess"
+								? "text-destructive"
+								: "text-muted-foreground",
+						)}
+					>
+						{ROOM_ACCESS_NOTES[access()]}
+					</span>
+				)}
+			</Show>
+			<Show when={linkedToRoom(props.channel) && !props.access}>
 				<Select
 					platform={props.platform}
 					aria-label={`Import earlier messages into ${channelPlace(props.channel)}`}
@@ -221,7 +186,7 @@ const ChannelRow = (props: {
 						</span>
 					</Match>
 					<Match when={props.channel.saved}>
-						{(saved) => <ImportStatus saved={saved()} />}
+						{(saved) => <BridgeImportStatus saved={saved()} />}
 					</Match>
 				</Switch>
 			</Show>
@@ -283,8 +248,18 @@ export const BridgeLinks = (props: BridgeLinksProps) => {
 			...props.rooms.map((room) => ({
 				value: room.id,
 				label: roomLabel(room),
+				...(room.access
+					? {
+							description: ROOM_ACCESS_HINTS[room.access],
+							disabled: room.access === "noAccess",
+						}
+					: {}),
 			})),
 		];
+	};
+
+	const accessOf = (channel: BridgeLinkChannel) => {
+		return props.rooms.find((room) => room.id === channel.room)?.access;
 	};
 
 	const rows = (channels: readonly BridgeLinkChannel[]) => {
@@ -295,6 +270,7 @@ export const BridgeLinks = (props: BridgeLinksProps) => {
 						channel={channel}
 						platform={props.platform}
 						roomOptions={roomOptions()}
+						access={accessOf(channel)}
 						disabled={props.disabled}
 						onRoomChange={props.onRoomChange}
 						onHistoryChange={props.onHistoryChange}

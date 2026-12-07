@@ -50,7 +50,7 @@ export const ComposerBar = (props: ComposerBarProps) => {
 			class={cx(
 				"grid grid-rows-[0fr] opacity-0 data-open:grid-rows-[1fr] data-open:opacity-100",
 				"transition-[grid-template-rows,opacity] duration-[calc(var(--duration-overlay-in,320ms)*var(--motion-scale))] ease-[var(--ease-overlay-in,var(--ease-out-quick))]",
-				"motion-reduce:transition-none reduced-motion:transition-none",
+				"reduced-motion:transition-none",
 				props.class,
 			)}
 		>

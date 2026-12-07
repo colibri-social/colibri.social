@@ -15,6 +15,7 @@ import { openExternalUrl } from "../../native/open-external";
 import type { Platform } from "../../screen/platform";
 import { accountPageOf } from "./account-page";
 import type { SettingsNav, SettingsPageId } from "./nav";
+import AccessibilityPage from "./pages/accessibility";
 import AcknowledgementsPage from "./pages/acknowledgements";
 import AdvancedPage from "./pages/advanced";
 import AppearancePage from "./pages/appearance";
@@ -70,6 +71,11 @@ export const SETTINGS_PAGES: Record<SettingsPageId, PageInfo> = {
 		title: SETTINGS_ENTRY_INFO.appearance.label,
 		entry: "appearance",
 		view: AppearancePage,
+	},
+	accessibility: {
+		title: SETTINGS_ENTRY_INFO.accessibility.label,
+		entry: "accessibility",
+		view: AccessibilityPage,
 	},
 	chat: {
 		title: SETTINGS_ENTRY_INFO.chat.label,
@@ -162,6 +168,7 @@ export const settingsEntries = (
 		blockedUsers: page("blockedUsers"),
 		voiceVideo: page("voiceVideo"),
 		appearance: page("appearance"),
+		accessibility: page("accessibility"),
 		chat: page("chat"),
 		notifications: page("notifications"),
 		advanced: page("advanced"),

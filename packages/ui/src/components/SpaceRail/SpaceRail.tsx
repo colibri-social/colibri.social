@@ -213,7 +213,7 @@ const ActiveTab = (props: {
 			class={cx(
 				"pointer-events-none absolute top-0 z-0 block",
 				props.animate &&
-					"transition-transform duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none reduced-motion:transition-none",
+					"transition-transform duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)] reduced-motion:transition-none",
 			)}
 			style={{
 				left: `${metrics().tabLeft}px`,
@@ -777,7 +777,7 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 				class={cx(
 					"absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r-full bg-foreground",
 					"transition-[height] duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)]",
-					"motion-reduce:transition-none reduced-motion:transition-none",
+					"reduced-motion:transition-none",
 				)}
 				style={{ height: `${railPillHeight(props)}px` }}
 			/>
@@ -809,7 +809,7 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 						}}
 						class={cx(
 							"group ripple relative flex shrink-0 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent outline-none",
-							"transition-[padding] duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none reduced-motion:transition-none",
+							"transition-[padding] duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)] reduced-motion:transition-none",
 							"focus-ring-inset",
 						)}
 						style={{

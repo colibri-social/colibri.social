@@ -85,7 +85,7 @@ export const StorageNotice = (props: StorageNoticeProps) => {
 						>
 							<div
 								data-storage-progress=""
-								class="h-full rounded-full bg-primary transition-[width] duration-[calc(240ms*var(--motion-scale))] motion-reduce:transition-none reduced-motion:transition-none"
+								class="h-full rounded-full bg-primary transition-[width] duration-[calc(240ms*var(--motion-scale))] reduced-motion:transition-none"
 								style={{ width: `${percent()}%` }}
 							/>
 						</div>

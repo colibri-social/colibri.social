@@ -93,7 +93,7 @@ const toolButtonClass =
 const linkTogglePopClass = cx(
 	"[&_svg]:scale-50 [&_svg]:opacity-0 [[data-visible]>&_svg]:scale-100 [[data-visible]>&_svg]:opacity-100",
 	"[&_svg]:transition-[scale,opacity] [&_svg]:duration-[calc(var(--duration-pop,320ms)*var(--motion-scale))] [&_svg]:ease-[var(--ease-pop,cubic-bezier(0.34,1.56,0.64,1))]",
-	"motion-reduce:[&_svg]:transition-none reduced-motion:[&_svg]:transition-none",
+	"reduced-motion:[&_svg]:transition-none",
 );
 
 const toRichText = (value: RichText | string): RichText => {
@@ -299,7 +299,7 @@ export const Composer = (props: ComposerProps) => {
 							: "[--typing-ring:var(--background)] [--typing-fade:var(--background-fade)]",
 						"bg-[linear-gradient(to_bottom,transparent_0%,var(--typing-fade)_35%,var(--typing-ring)_90%)]",
 						"opacity-0 transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] has-data-active:opacity-100",
-						"motion-reduce:transition-none reduced-motion:transition-none",
+						"reduced-motion:transition-none",
 					)}
 				>
 					{typing()}

@@ -8,6 +8,7 @@ const SETTINGS_PAGE_IDS = [
 	"deleteAccount",
 	"voiceVideo",
 	"appearance",
+	"accessibility",
 	"chat",
 	"notifications",
 	"advanced",

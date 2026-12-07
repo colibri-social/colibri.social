@@ -125,7 +125,7 @@ export const InviteCard = (props: InviteCardProps) => {
 					<span
 						aria-hidden="true"
 						data-copied={copied() || undefined}
-						class="ml-auto shrink-0 text-sm font-semibold text-muted-foreground opacity-0 transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] data-copied:opacity-100 motion-reduce:transition-none"
+						class="ml-auto shrink-0 text-sm font-semibold text-muted-foreground opacity-0 transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] data-copied:opacity-100 reduced-motion:transition-none"
 					>
 						Copied
 					</span>

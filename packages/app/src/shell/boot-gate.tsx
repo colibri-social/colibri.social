@@ -87,7 +87,7 @@ export const ColdStart = (props: {
 				<div
 					data-boot-overlay=""
 					aria-hidden={settled() || undefined}
-					class="fixed inset-0 z-[200] bg-background transition-opacity ease-out motion-reduce:transition-none"
+					class="fixed inset-0 z-[200] bg-background transition-opacity ease-out reduced-motion:transition-none"
 					style={{
 						opacity: settled() ? 0 : 1,
 						"transition-duration": `calc(${CROSSFADE_MS}ms * var(--motion-scale, 1))`,

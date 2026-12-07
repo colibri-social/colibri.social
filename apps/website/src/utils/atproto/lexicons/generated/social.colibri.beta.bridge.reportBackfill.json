@@ -69,6 +69,14 @@
 							"type": "string",
 							"format": "datetime",
 							"description": "When the newest imported message in the channel was sent."
+						},
+						"failure": {
+							"type": "string",
+							"knownValues": [
+								"noAccess",
+								"noHistory"
+							],
+							"description": "Why a failed import stopped, when the bridge knows. noAccess: the bridge can't see the room. noHistory: it can't read the room's earlier messages."
 						}
 					}
 				}

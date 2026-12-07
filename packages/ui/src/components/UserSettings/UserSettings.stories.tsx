@@ -499,48 +499,6 @@ export const Appearance: Story = {
 	},
 };
 
-export const AppearanceHaptics: Story = {
-	render: () => {
-		const [haptics, setHaptics] = createSignal(true);
-
-		return (
-			<Page>
-				<AppearanceSettings
-					theme="system"
-					onThemeChange={fn()}
-					messagePreviews
-					onMessagePreviewsChange={fn()}
-					haptics={{
-						enabled: haptics(),
-						onChange: setHaptics,
-					}}
-				/>
-				<output data-testid="haptics">{haptics() ? "on" : "off"}</output>
-			</Page>
-		);
-	},
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const toggle = canvas.getByRole("switch", { name: /Haptics/ });
-
-		await expect(canvas.getByText("Feedback")).toBeVisible();
-
-		await expect(
-			canvas.getByText(/Follows your device's touch feedback setting/),
-		).toBeVisible();
-
-		await expect(toggle).toBeChecked();
-		await userEvent.click(toggle);
-
-		await waitFor(() =>
-			expect(canvas.getByTestId("haptics")).toHaveTextContent("off"),
-		);
-
-		await expect(toggle).not.toBeChecked();
-		await expectNoLayoutIssues(pageRoot(canvasElement));
-	},
-};
-
 export const AppearanceInboxWindow: Story = {
 	render: () => {
 		const [modal, setModal] = createSignal(false);
@@ -607,8 +565,6 @@ const ChatStory = (props: {
 	const [domain, setDomain] = createSignal("");
 	const [share, setShare] = createSignal(true);
 	const [listening, setListening] = createSignal<ListeningSource>("all");
-	const [gifLoops, setGifLoops] = createSignal<number>();
-	const [autoplayGifs, setAutoplayGifs] = createSignal(true);
 
 	const [gestures, setGestures] = createSignal<TouchGestures>({
 		swipeLeftAction: "members",
@@ -629,10 +585,6 @@ const ChatStory = (props: {
 				onBlueskyClientChange={setClient}
 				customClientDomain={domain()}
 				onCustomClientDomainSave={setDomain}
-				gifLoopLimit={gifLoops()}
-				onGifLoopLimitChange={setGifLoops}
-				autoplayGifs={autoplayGifs()}
-				onAutoplayGifsChange={setAutoplayGifs}
 				gestures={props.gestures === false ? undefined : gestures()}
 				onGesturesChange={(change) =>
 					setGestures((current) => ({ ...current, ...change }))
@@ -649,8 +601,6 @@ const ChatStory = (props: {
 			<output data-testid="client">{client()}</output>
 			<output data-testid="listening">{listening()}</output>
 			<output data-testid="domain">{domain()}</output>
-			<output data-testid="gif-loops">{gifLoops() ?? "unlimited"}</output>
-			<output data-testid="gif-autoplay">{String(autoplayGifs())}</output>
 		</Page>
 	);
 };
@@ -800,69 +750,6 @@ export const ChatListeningSource: Story = {
 			expect(canvas.getByTestId("listening")).toHaveTextContent("atradio.fm"),
 		);
 
-		await expectNoLayoutIssues(pageRoot(canvasElement));
-	},
-};
-
-export const ChatGifLoops: Story = {
-	parameters: { viewport: { defaultViewport: "desktop" } },
-	render: () => <ChatStory platform="desktop" gestures={false} />,
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const trigger = canvas.getByRole("button", { name: /Play GIFs in chat/ });
-
-		await expect(trigger).toHaveTextContent("Keep playing");
-		await userEvent.click(trigger);
-
-		const listbox = await screen.findByRole("listbox");
-
-		await userEvent.click(
-			within(listbox).getByRole("option", { name: "Play 3 times" }),
-		);
-
-		await waitFor(() =>
-			expect(canvas.getByTestId("gif-loops")).toHaveTextContent("3"),
-		);
-
-		await expect(trigger).toHaveTextContent("Play 3 times");
-		await userEvent.click(trigger);
-
-		await userEvent.click(
-			within(await screen.findByRole("listbox")).getByRole("option", {
-				name: "Keep playing",
-			}),
-		);
-
-		await waitFor(() =>
-			expect(canvas.getByTestId("gif-loops")).toHaveTextContent("unlimited"),
-		);
-
-		await userEvent.click(trigger);
-
-		await userEvent.click(
-			within(await screen.findByRole("listbox")).getByRole("option", {
-				name: "Don't play automatically",
-			}),
-		);
-
-		await waitFor(() =>
-			expect(canvas.getByTestId("gif-autoplay")).toHaveTextContent("false"),
-		);
-
-		await expect(trigger).toHaveTextContent("Don't play automatically");
-		await userEvent.click(trigger);
-
-		await userEvent.click(
-			within(await screen.findByRole("listbox")).getByRole("option", {
-				name: "Play once",
-			}),
-		);
-
-		await waitFor(() =>
-			expect(canvas.getByTestId("gif-autoplay")).toHaveTextContent("true"),
-		);
-
-		await expect(canvas.getByTestId("gif-loops")).toHaveTextContent("1");
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
 };

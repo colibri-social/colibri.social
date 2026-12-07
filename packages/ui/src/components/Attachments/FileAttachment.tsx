@@ -114,7 +114,7 @@ const ProgressBar = (props: {
 			)}
 		>
 			<span
-				class="block h-full rounded-full bg-primary transition-[width] duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none"
+				class="block h-full rounded-full bg-primary transition-[width] duration-[calc(150ms*var(--motion-scale))] reduced-motion:transition-none"
 				style={{ width: `${Math.min(1, Math.max(0, props.value)) * 100}%` }}
 			/>
 		</span>

@@ -9,7 +9,9 @@ import {
 	INBOX_PRESENTATIONS,
 	type InboxPresentation,
 	RECORD_EXPLORERS,
+	REDUCE_MOTION_CHOICES,
 	type RecordExplorer,
+	type ReduceMotion,
 	type SoundGroup,
 	type SoundVolumes,
 	THEMES,
@@ -31,6 +33,7 @@ export type ResolvedClient = {
 	inboxPresentation: InboxPresentation;
 	gifLoopLimit: number | undefined;
 	autoplayGifs: boolean;
+	reduceMotion: ReduceMotion;
 	soundVolumes: SoundVolumes;
 	controls: {
 		swipeLeftAction: ControlsPreferences["swipeLeftAction"];
@@ -110,6 +113,7 @@ export const resolveClient = (
 			? client.gifLoopLimit
 			: undefined,
 		autoplayGifs: client.autoplayGifs ?? true,
+		reduceMotion: oneOf(REDUCE_MOTION_CHOICES, client.reduceMotion, "system"),
 		soundVolumes: soundVolumesOf(client),
 		controls: {
 			swipeLeftAction: oneOf(

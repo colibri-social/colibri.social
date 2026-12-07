@@ -526,6 +526,100 @@ export const ResizeAboveKeepsPosition: Story = {
 	},
 };
 
+let importChannel: ReturnType<typeof createChannel> | undefined;
+
+const renderImportChannel = () => {
+	importChannel = createChannel({
+		source: createListMessages(300, { images: false }),
+		paging: false,
+	});
+
+	return <ChannelView channel={importChannel} height="700px" />;
+};
+
+const indexOfArticle = (article: HTMLElement) => {
+	return (
+		importChannel
+			?.all()
+			.findIndex((entry) => entry.id === article.dataset.messageKey) ?? -1
+	);
+};
+
+const watchTop = async (
+	canvas: HTMLElement,
+	key: string | undefined,
+	count: number,
+) => {
+	const scroller = scrollerOf(canvas);
+	const tops: number[] = [];
+
+	for (let frame = 0; frame < count; frame++) {
+		await frames(1);
+
+		const row = canvas.querySelector(
+			`[data-message-key='${key}']`,
+		) as HTMLElement;
+
+		tops.push(topWithin(row, scroller));
+	}
+
+	return tops;
+};
+
+export const ImportAboveKeepsPosition: Story = {
+	render: renderImportChannel,
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await scrollTo(scroller, scroller.scrollHeight / 2);
+
+		const anchor = visibleArticle(canvasElement) as HTMLElement;
+		const key = anchor.dataset.messageKey;
+		const before = topWithin(anchor, scroller);
+		const index = indexOfArticle(anchor);
+
+		await expect(index).toBeGreaterThan(20);
+
+		importChannel?.importAt(index - 3, 6);
+		importChannel?.importAt(index - 12, 4);
+
+		const early = await watchTop(canvasElement, key, 2);
+
+		importChannel?.importAt(index - 2, 5);
+
+		const late = await watchTop(canvasElement, key, 8);
+
+		for (const top of [...early, ...late]) {
+			await expect(Math.abs(top - before)).toBeLessThan(1);
+		}
+
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+export const ImportWhilePinned: Story = {
+	render: renderImportChannel,
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+
+		const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+		const index = indexOfArticle(last);
+
+		importChannel?.importAt(index - 4, 6);
+		await frames(1);
+		importChannel?.importAt(index - 40, 6);
+		await frames(6);
+
+		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+	},
+};
+
 export const GrowsWhilePinned: Story = {
 	render: () => {
 		const channel = createChannel({

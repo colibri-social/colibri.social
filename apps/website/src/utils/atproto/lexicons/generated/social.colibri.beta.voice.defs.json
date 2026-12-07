@@ -487,6 +487,25 @@
 				}
 			}
 		},
+		"producerDemand": {
+			"type": "object",
+			"description": "Which spatial layers of this client's video producer viewers are watching. The client can stop encoding the layers above maxSpatialLayer, and stop encoding altogether at -1. Sent only to the client that owns the producer, each time the value changes.",
+			"required": [
+				"producerId",
+				"maxSpatialLayer"
+			],
+			"properties": {
+				"producerId": {
+					"type": "string",
+					"description": "The video producer this applies to."
+				},
+				"maxSpatialLayer": {
+					"type": "integer",
+					"minimum": -1,
+					"description": "The highest spatial layer a viewer is watching, counted from 0. -1 when no viewer is watching."
+				}
+			}
+		},
 		"disconnected": {
 			"type": "object",
 			"description": "The server removed this client from the voice channel. Sent only to the client it applies to.",

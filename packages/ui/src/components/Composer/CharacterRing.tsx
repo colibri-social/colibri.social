@@ -7,7 +7,7 @@ export const CHARACTER_LIMIT = 2048;
 export const characterRingSlotClass = cx(
 	"flex w-0 shrink-0 justify-end overflow-hidden data-visible:ml-0 data-visible:w-8",
 	"transition-[width,margin] duration-[calc(var(--duration-pop,320ms)*var(--motion-scale))] ease-[var(--ease-pop,var(--ease-out-quick))]",
-	"motion-reduce:transition-none reduced-motion:transition-none",
+	"reduced-motion:transition-none",
 );
 
 const RADIUS = 9;
@@ -250,7 +250,7 @@ export const CharacterRing = (props: CharacterRingProps) => {
 			class={cx(
 				"relative inline-flex size-8 shrink-0 items-center justify-center",
 				"opacity-0 transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] data-visible:opacity-100",
-				"motion-reduce:transition-none reduced-motion:transition-none",
+				"reduced-motion:transition-none",
 				local.class,
 			)}
 		>
@@ -258,7 +258,7 @@ export const CharacterRing = (props: CharacterRingProps) => {
 				ref={glyph}
 				viewBox="0 0 20 20"
 				aria-hidden="true"
-				class="-rotate-90 transition-[width,height] duration-[calc(var(--duration-pop,320ms)*var(--motion-scale))] ease-[var(--ease-pop,var(--ease-out-quick))] motion-reduce:transition-none reduced-motion:transition-none"
+				class="-rotate-90 transition-[width,height] duration-[calc(var(--duration-pop,320ms)*var(--motion-scale))] ease-[var(--ease-pop,var(--ease-out-quick))] reduced-motion:transition-none"
 				style={{
 					width: showCount() ? "28px" : "20px",
 					height: showCount() ? "28px" : "20px",
@@ -283,7 +283,7 @@ export const CharacterRing = (props: CharacterRingProps) => {
 					pathLength={CIRCUMFERENCE}
 					stroke-dasharray={`${CIRCUMFERENCE}`}
 					stroke-dashoffset={`${CIRCUMFERENCE * (1 - progress())}`}
-					class="transition-[stroke-dashoffset,stroke,stroke-width] duration-[calc(220ms*var(--motion-scale))] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none reduced-motion:transition-none"
+					class="transition-[stroke-dashoffset,stroke,stroke-width] duration-[calc(220ms*var(--motion-scale))] ease-[cubic-bezier(0.2,0,0,1)] reduced-motion:transition-none"
 					style={{
 						stroke: color(),
 						"stroke-width": `${userUnits(ARC_PX)}`,
@@ -297,7 +297,7 @@ export const CharacterRing = (props: CharacterRingProps) => {
 				data-ring-count=""
 				class={cx(
 					"absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums",
-					"transition-[opacity,color] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] motion-reduce:transition-none reduced-motion:transition-none",
+					"transition-[opacity,color] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] reduced-motion:transition-none",
 					showCount() ? "opacity-100" : "opacity-0",
 				)}
 				style={{ color: color() }}

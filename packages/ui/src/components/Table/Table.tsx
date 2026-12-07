@@ -93,7 +93,7 @@ const actionsCellClass = cx(
 );
 
 const hoverReveal = cx(
-	"opacity-0 transition-opacity duration-(--duration-color) motion-reduce:transition-none",
+	"opacity-0 transition-opacity duration-(--duration-color) reduced-motion:transition-none",
 	"group-hover/row:opacity-100 group-data-keyboard-focus/row:opacity-100",
 	"group-has-[[data-expanded]]/row:opacity-100 group-data-menu-open/row:opacity-100",
 	"[@media(hover:none)]:opacity-100",

@@ -379,6 +379,103 @@ export const FailedImport: Story = {
 	},
 };
 
+const deniedChannels: BridgeLinkChannel[] = [
+	{
+		id: "general",
+		name: "general",
+		room: "r1",
+		saved: {
+			depth: "all",
+			requestedAt: "2026-11-20T08:15:00.000Z",
+			state: "failed",
+			imported: 0,
+			failure: "noHistory",
+		},
+	},
+];
+
+export const FailedImportNoPermission: Story = {
+	name: "Failed import without permission",
+	parameters: desktop,
+	args: { channels: deniedChannels, rooms },
+	render: () => (
+		<Stateful platform="desktop" channels={deniedChannels} rooms={rooms} />
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const status = canvas.getByText(
+			"The bridge can't read this room's earlier messages. Give it permission to read the message history, and the import continues on its own.",
+		);
+
+		await expect(status).toHaveClass("text-destructive");
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+const limitedRooms: BridgeRoom[] = [
+	{ id: "r1", name: "general", parent: "Text Channels" },
+	{ id: "r2", name: "staff", parent: "Text Channels", access: "noAccess" },
+	{ id: "r3", name: "news", parent: "Info", access: "noHistory" },
+];
+
+const limitedChannels: BridgeLinkChannel[] = [
+	{ id: "general", name: "general", room: BRIDGE_UNLINKED },
+	{ id: "announcements", name: "announcements", room: "r3" },
+	{ id: "mods", name: "mods", room: "r2" },
+];
+
+export const RoomPermissions: Story = {
+	name: "Rooms without permissions",
+	parameters: desktop,
+	args: { channels: limitedChannels, rooms: limitedRooms },
+	render: () => (
+		<Stateful
+			platform="desktop"
+			channels={limitedChannels}
+			rooms={limitedRooms}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.getByText(
+				"The bridge can't read this room's earlier messages, so it can't import them. New messages still go both ways.",
+			),
+		).toHaveClass("text-muted-foreground");
+
+		await expect(
+			canvas.getByText(
+				"The bridge can't see this room. Give it permission to view the room, or pick another one.",
+			),
+		).toHaveClass("text-destructive");
+
+		await expect(
+			canvas.queryByRole("button", { name: /Import earlier messages/ }),
+		).not.toBeInTheDocument();
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: /Room linked to general/ }),
+		);
+
+		const listbox = await screen.findByRole("listbox");
+
+		await expect(
+			within(listbox).getByRole("option", { name: /staff/ }),
+		).toHaveAttribute("aria-disabled", "true");
+
+		await expect(
+			within(listbox).getByRole("option", { name: /news/ }),
+		).not.toHaveAttribute("aria-disabled", "true");
+
+		await expectNoLayoutIssues(listbox);
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
 export const NoRoomsYet: Story = {
 	name: "No rooms yet",
 	args: { channels: freshChannels, rooms: [] },

@@ -46,7 +46,7 @@ const toneClasses: Record<
 };
 
 const motionClass =
-	"duration-[calc(120ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none";
+	"duration-[calc(120ms*var(--motion-scale))] ease-out reduced-motion:transition-none";
 
 export const Scrubber = (props: ScrubberProps) => {
 	const haptics = useHaptics();

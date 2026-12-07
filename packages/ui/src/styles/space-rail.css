@@ -59,8 +59,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.rail-join::before {
-		transition: none;
+	:root:not([data-reduced-motion="false"]) {
+		.rail-join::before {
+			transition: none;
+		}
 	}
 }
 

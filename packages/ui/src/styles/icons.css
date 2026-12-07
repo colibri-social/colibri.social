@@ -482,20 +482,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	[data-animated-icon]
-		:is(
-			[data-part],
-			[data-slash],
-			[data-turn],
-			[data-swap-first],
-			[data-swap-second]
-		) {
-		animation: none !important;
-		transition-duration: 0ms !important;
-	}
+	:root:not([data-reduced-motion="false"]) {
+		[data-animated-icon]
+			:is(
+				[data-part],
+				[data-slash],
+				[data-turn],
+				[data-swap-first],
+				[data-swap-second]
+			) {
+			animation: none !important;
+			transition-duration: 0ms !important;
+		}
 
-	[data-animated-icon] [data-slash] {
-		transition-delay: 0ms !important;
+		[data-animated-icon] [data-slash] {
+			transition-delay: 0ms !important;
+		}
 	}
 }
 

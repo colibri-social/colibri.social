@@ -33,10 +33,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	[data-entrance] {
-		animation-name: onboarding-fade;
-		animation-duration: calc(200ms * var(--motion-scale));
-		animation-delay: 0ms;
+	:root:not([data-reduced-motion="false"]) {
+		[data-entrance] {
+			animation-name: onboarding-fade;
+			animation-duration: calc(200ms * var(--motion-scale));
+			animation-delay: 0ms;
+		}
 	}
 }
 

@@ -134,7 +134,7 @@ export const ChannelCategory = (props: ChannelCategoryProps) => {
 					"grid",
 					props.instant
 						? "transition-none"
-						: "transition-[grid-template-rows] duration-[calc(var(--duration-overlay-in,360ms)*var(--motion-scale))] ease-(--ease-overlay-in) motion-reduce:transition-none reduced-motion:transition-none",
+						: "transition-[grid-template-rows] duration-[calc(var(--duration-overlay-in,360ms)*var(--motion-scale))] ease-(--ease-overlay-in) reduced-motion:transition-none",
 					collapsed() ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
 				)}
 			>
@@ -152,7 +152,7 @@ export const ChannelCategory = (props: ChannelCategoryProps) => {
 							? cx(
 									"invisible",
 									!props.instant &&
-										"transition-[visibility] delay-[calc(var(--duration-overlay-in,360ms)*var(--motion-scale))] duration-0 motion-reduce:delay-0 reduced-motion:delay-0",
+										"transition-[visibility] delay-[calc(var(--duration-overlay-in,360ms)*var(--motion-scale))] duration-0 reduced-motion:delay-0",
 								)
 							: "visible",
 					)}

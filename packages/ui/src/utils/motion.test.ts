@@ -65,6 +65,32 @@ describe("prefersReducedMotion", () => {
 
 		expect(prefersReducedMotion()).toBe(true);
 	});
+
+	it("keeps motion on when the attribute is false and the OS asks for less", () => {
+		stubRoot({ reducedMotion: "false" });
+
+		vi.stubGlobal("window", {
+			matchMedia: () => ({ matches: true }),
+		});
+
+		expect(prefersReducedMotion()).toBe(false);
+	});
+
+	it("follows the OS without the attribute", () => {
+		stubRoot({});
+
+		vi.stubGlobal("window", {
+			matchMedia: () => ({ matches: true }),
+		});
+
+		expect(prefersReducedMotion()).toBe(true);
+	});
+
+	it("still treats a scale of 0 as reduced when the attribute is false", () => {
+		stubRoot({ motionScale: "0", reducedMotion: "false" });
+
+		expect(prefersReducedMotion()).toBe(true);
+	});
 });
 
 describe("springEasing", () => {

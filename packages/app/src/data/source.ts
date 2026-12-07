@@ -116,6 +116,7 @@ export type LiveEvent =
 			channel: SpaceRef;
 			message?: MessageView;
 			rkey?: string;
+			imported?: true;
 	  }
 	| { $type: "messagesMovedEvent"; space: SpaceRef; rkeys: string[] }
 	| {

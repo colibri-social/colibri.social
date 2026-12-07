@@ -36,7 +36,7 @@ export type VideoControlsProps = {
 export const COMPACT_WIDTH = 200;
 
 const fadeClass =
-	"transition-opacity duration-[calc(160ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none";
+	"transition-opacity duration-[calc(160ms*var(--motion-scale))] ease-out reduced-motion:transition-none";
 
 const controlButton =
 	"pressable flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border-0 bg-transparent p-0 text-white outline-none hover:bg-white/15 focus-ring [&_svg]:size-5";
@@ -116,7 +116,7 @@ export const VideoControls = (props: VideoControlsProps) => {
 						<div
 							data-video-volume=""
 							class={cx(
-								"ring-room-y w-0 min-w-0 shrink overflow-hidden opacity-0 transition-[width,opacity] duration-[calc(160ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none",
+								"ring-room-y w-0 min-w-0 shrink overflow-hidden opacity-0 transition-[width,opacity] duration-[calc(160ms*var(--motion-scale))] ease-out reduced-motion:transition-none",
 								"group-data-keyboard-focus/volume:w-16 group-data-keyboard-focus/volume:opacity-100 group-data-hover/volume:w-16 group-data-hover/volume:opacity-100",
 							)}
 						>

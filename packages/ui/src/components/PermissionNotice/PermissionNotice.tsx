@@ -32,7 +32,7 @@ export const PERMISSION_NOTICE_INSET: Record<
 };
 
 const motion =
-	"transition-[opacity,translate,filter] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))] not-data-[visible]:blur-[4px]";
+	"transition-[opacity,translate,filter] ease-out reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))] not-data-[visible]:blur-[4px]";
 
 export const PermissionNotice = (props: PermissionNoticeProps) => {
 	const titleId = createUniqueId();

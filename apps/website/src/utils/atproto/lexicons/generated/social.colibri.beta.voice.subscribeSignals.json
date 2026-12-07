@@ -26,6 +26,7 @@
 						"social.colibri.beta.voice.defs#producerInfo",
 						"social.colibri.beta.voice.defs#producerRemoved",
 						"social.colibri.beta.voice.defs#codecUnsupported",
+						"social.colibri.beta.voice.defs#producerDemand",
 						"social.colibri.beta.voice.defs#speakingUpdate",
 						"social.colibri.beta.voice.defs#moderationChanged",
 						"social.colibri.beta.voice.defs#permissionsChanged",

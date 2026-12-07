@@ -97,7 +97,7 @@ const SpaceNameContent = (props: {
 			<span
 				data-space-chevron=""
 				class={cx(
-					"flex size-4 shrink-0 transition-transform duration-[calc(200ms*var(--motion-scale))] ease-[cubic-bezier(0.2,0,0,1)] group-data-expanded/space-name:rotate-180 motion-reduce:transition-none reduced-motion:transition-none [&>svg]:size-4",
+					"flex size-4 shrink-0 transition-transform duration-[calc(200ms*var(--motion-scale))] ease-[cubic-bezier(0.2,0,0,1)] group-data-expanded/space-name:rotate-180 reduced-motion:transition-none [&>svg]:size-4",
 					props.overlay
 						? "text-white [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.7))]"
 						: "text-muted-foreground",
@@ -222,7 +222,7 @@ const DesktopSpaceRow = (props: {
 			data-overlay={props.overlay ? "" : undefined}
 			data-scrolled={props.scrolled ? "" : undefined}
 			class={cx(
-				"sticky top-0 z-20 flex h-11 min-w-0 shrink-0 items-center justify-between gap-2 p-2 transition-[background-color,box-shadow] duration-[calc(150ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none",
+				"sticky top-0 z-20 flex h-11 min-w-0 shrink-0 items-center justify-between gap-2 p-2 transition-[background-color,box-shadow] duration-[calc(150ms*var(--motion-scale))] ease-out reduced-motion:transition-none",
 				props.overlay ? "bg-transparent" : "bg-background",
 				props.scrolled && "shadow-[inset_0_-1px_0_var(--secondary)]",
 			)}

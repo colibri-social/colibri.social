@@ -30,6 +30,10 @@ export const THEMES = ["system", "dark", "light"] as const;
 
 export type Theme = (typeof THEMES)[number];
 
+export const REDUCE_MOTION_CHOICES = ["system", "on", "off"] as const;
+
+export type ReduceMotion = (typeof REDUCE_MOTION_CHOICES)[number];
+
 export const BLUESKY_CLIENTS = [
 	"anisota",
 	"blacksky",

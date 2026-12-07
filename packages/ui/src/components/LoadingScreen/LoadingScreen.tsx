@@ -24,7 +24,7 @@ const TIRED_BOB = 2.8;
 const TIP_GAP = 32;
 
 const ENTRANCE =
-	"animate-[ui-fade-in_calc(480ms*var(--motion-scale))_var(--ease-out-quick)_both] motion-reduce:animate-none reduced-motion:animate-none";
+	"animate-[ui-fade-in_calc(480ms*var(--motion-scale))_var(--ease-out-quick)_both] reduced-motion:animate-none";
 
 export type LoadingScreenProps = {
 	label?: string;
@@ -129,7 +129,7 @@ export const LoadingScreen = (props: LoadingScreenProps) => {
 				<div
 					data-loading-bird=""
 					data-tired={tired() || undefined}
-					class="transition-transform duration-[calc(700ms*var(--motion-scale))] ease-out motion-reduce:transition-none reduced-motion:transition-none"
+					class="transition-transform duration-[calc(700ms*var(--motion-scale))] ease-out reduced-motion:transition-none"
 					style={{
 						transform: `translate(${ART_OFFSET_X}%, calc(${ART_OFFSET_Y}% + ${sink()}px))`,
 					}}

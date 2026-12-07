@@ -19,9 +19,20 @@
 @source "../";
 
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
-@custom-variant reduced-motion (
-	&:where([data-reduced-motion="true"], [data-reduced-motion="true"] *)
-);
+@custom-variant reduced-motion {
+	&:where([data-reduced-motion="true"], [data-reduced-motion="true"] *) {
+		@slot;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&:where(
+				:root:not([data-reduced-motion="false"]),
+				:root:not([data-reduced-motion="false"]) *
+			) {
+			@slot;
+		}
+	}
+}
 
 :root {
 	--motion-scale: 1;

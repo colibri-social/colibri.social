@@ -15,6 +15,7 @@ import {
 	sniffAnimation,
 	sniffLoopDuration,
 } from "../../utils/animation-sniff";
+import { useGifAutoplay, useGifLoopLimit } from "../../utils/gif-loops";
 import { bindPlayDemand } from "../../utils/play-demand";
 import {
 	appActive,
@@ -96,7 +97,15 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 	const [image, setImage] = createSignal<HTMLImageElement>();
 	const [loadedSrc, setLoadedSrc] = createSignal<string>();
 	const [demand, setDemand] = createSignal(false);
+	const autoplay = useGifAutoplay();
+	const loopLimit = useGifLoopLimit();
 	let disposed = false;
+
+	const maxLoops = () => {
+		if (local.maxLoops !== undefined) return local.maxLoops;
+
+		return local.playback === "demand" ? undefined : loopLimit();
+	};
 
 	onCleanup(() => {
 		disposed = true;
@@ -159,7 +168,7 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 
 	createEffect(() => {
 		const src = imageProps.src;
-		const limit = local.maxLoops;
+		const limit = maxLoops();
 
 		setLoopMs(undefined);
 		setExhausted(false);
@@ -180,7 +189,10 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 		return (
 			candidate() &&
 			(!appActive() ||
-				((demandOnly() || reducedMotionActive() || exhausted()) &&
+				((demandOnly() ||
+					!autoplay() ||
+					reducedMotionActive() ||
+					exhausted()) &&
 					!local.play &&
 					!demand()))
 		);
@@ -194,7 +206,7 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 
 	createEffect(() => {
 		const ms = loopMs();
-		const limit = local.maxLoops;
+		const limit = maxLoops();
 
 		if (!ms || !limit || exhausted() || paused()) return;
 		if (loadedSrc() !== shownSrc()) return;
@@ -216,7 +228,7 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 			wantsPlay,
 			(wanted) => {
 				const src = imageProps.src;
-				const restart = exhausted() || (demandOnly() && !!local.maxLoops);
+				const restart = exhausted() || (demandOnly() && !!maxLoops());
 
 				if (!wanted || !restart || !src || !candidate()) return;
 
@@ -316,7 +328,7 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 		const host = playHostOf(element, demandOnly());
 
 		const hoverable =
-			local.playOnDemand === "hover" || (!!local.maxLoops && !demandOnly());
+			local.playOnDemand === "hover" || (!!maxLoops() && !demandOnly());
 
 		if (!host || !hoverable || !candidate()) return;
 

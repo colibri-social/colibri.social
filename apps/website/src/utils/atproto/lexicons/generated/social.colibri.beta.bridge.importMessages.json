@@ -191,6 +191,10 @@
 					"type": "string",
 					"format": "record-key",
 					"description": "Record key of the record the community wrote."
+				},
+				"avatarDropped": {
+					"type": "boolean",
+					"description": "True when the author's avatar wasn't on the community's host, so the record was written without it. Upload the avatar again before using it."
 				}
 			}
 		}

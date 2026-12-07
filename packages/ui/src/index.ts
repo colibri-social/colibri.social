@@ -249,6 +249,7 @@ export * from "./components/Toast/Toaster";
 export * from "./components/Toast/toast-store";
 export * from "./components/Tooltip/Tooltip";
 export * from "./components/UnsavedChangesBar/UnsavedChangesBar";
+export * from "./components/UserSettings/AccessibilitySettings";
 export * from "./components/UserSettings/AccountSettings";
 export * from "./components/UserSettings/AppearanceSettings";
 export * from "./components/UserSettings/BlockedUsers";

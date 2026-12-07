@@ -113,9 +113,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	[data-animated-icon="inbox"]
-		:is([data-inbox-read-top], [data-inbox-unread-top], [data-inbox-dot]) {
-		transition-duration: 0ms !important;
+	:root:not([data-reduced-motion="false"]) {
+		[data-animated-icon="inbox"]
+			:is([data-inbox-read-top], [data-inbox-unread-top], [data-inbox-dot]) {
+			transition-duration: 0ms !important;
+		}
 	}
 }
 

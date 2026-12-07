@@ -150,7 +150,7 @@ export const createFeedLive = (
 				}
 
 				if (event.message && pending.beforeWindow(event.message)) return true;
-				if (event.message) upsert(event.message);
+				if (event.message) upsert(event.message, event.imported);
 
 				return true;
 			}

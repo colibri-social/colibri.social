@@ -99,7 +99,7 @@ export const Checkbox = (props: CheckboxProps) => {
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							stroke-dasharray={`${CHECK_LENGTH}px`}
-							class="transition-[stroke-dashoffset] ease-(--ease-out-quick) reduced-motion:transition-none motion-reduce:transition-none"
+							class="transition-[stroke-dashoffset] ease-(--ease-out-quick) reduced-motion:transition-none"
 							style={{
 								"stroke-dashoffset": checked() ? "0px" : `${CHECK_LENGTH}px`,
 								"transition-duration": checked()

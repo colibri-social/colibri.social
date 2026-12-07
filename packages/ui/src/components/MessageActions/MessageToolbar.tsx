@@ -28,7 +28,6 @@ const toolbarGlyphClass = cx(
 	"flex size-5 items-center justify-center [&>img]:size-[18px] [&>svg]:size-5",
 	"transition-transform duration-[calc(120ms*var(--motion-scale))] ease-out",
 	"group-hover/action:scale-110 group-data-expanded/action:scale-110",
-	"motion-reduce:transition-none motion-reduce:group-hover/action:scale-100",
 	"reduced-motion:transition-none reduced-motion:group-hover/action:scale-100",
 );
 

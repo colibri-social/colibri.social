@@ -76,7 +76,7 @@ export const BlockedProfileFrame = (props: BlockedProfileFrameProps) => {
 				inert={hidden()}
 				aria-hidden={hidden() ? "true" : undefined}
 				class={cx(
-					"transition-[filter] duration-[calc(150ms*var(--motion-scale))] motion-reduce:transition-none reduced-motion:transition-none",
+					"transition-[filter] duration-[calc(150ms*var(--motion-scale))] reduced-motion:transition-none",
 					hidden() && "blur-md select-none",
 				)}
 			>

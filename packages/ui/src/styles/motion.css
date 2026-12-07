@@ -208,7 +208,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	:root:root {
+	:root:root:not([data-reduced-motion="false"]) {
 		--press-scale: 1;
 		--modal-from-scale: 1;
 		--modal-to-scale: 1;

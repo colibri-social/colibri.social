@@ -43,7 +43,7 @@ const ratioClass: Record<BannerRatio, string> = {
 type FillLayer = { id: number; background: string };
 
 const fadeClass =
-	"animate-[ui-fade-in_calc(240ms*var(--motion-scale))_var(--ease-out-quick)_both] motion-reduce:animate-none reduced-motion:animate-none";
+	"animate-[ui-fade-in_calc(240ms*var(--motion-scale))_var(--ease-out-quick)_both] reduced-motion:animate-none";
 
 export const Banner = (props: BannerProps) => {
 	const children = createSlot(() => props.children);
@@ -159,7 +159,7 @@ export const Banner = (props: BannerProps) => {
 						class={cx(
 							"absolute inset-0 size-full object-cover",
 							"transition-opacity duration-[calc(240ms*var(--motion-scale))] ease-[var(--ease-out-quick)]",
-							"motion-reduce:transition-none reduced-motion:transition-none",
+							"reduced-motion:transition-none",
 							imageState() === "loaded" ? "opacity-100" : "opacity-0",
 						)}
 					/>

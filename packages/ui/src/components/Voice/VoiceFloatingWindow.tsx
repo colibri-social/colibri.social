@@ -337,7 +337,7 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 					"group/floating fixed top-0 left-0 z-40 cursor-grab touch-none overflow-hidden rounded-surface border border-border bg-card shadow-overlay select-none data-dragging:cursor-grabbing",
 					!drag() &&
 						!resizing() &&
-						"transition-transform duration-[calc(500ms*var(--motion-scale,1))] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+						"transition-transform duration-[calc(500ms*var(--motion-scale,1))] ease-[cubic-bezier(0.22,1,0.36,1)]",
 					props.class,
 				)}
 				style={style()}
@@ -360,7 +360,7 @@ export const VoiceFloatingWindow = (props: VoiceFloatingWindowProps) => {
 				/>
 				<div
 					data-floating-chrome=""
-					class="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between opacity-0 transition-opacity duration-[calc(150ms*var(--motion-scale))] group-data-keyboard-focus/floating:opacity-100 group-hover/floating:opacity-100 motion-reduce:transition-none reduced-motion:transition-none"
+					class="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between opacity-0 transition-opacity duration-[calc(150ms*var(--motion-scale))] group-data-keyboard-focus/floating:opacity-100 group-hover/floating:opacity-100 reduced-motion:transition-none"
 				>
 					<div class="flex items-start justify-between gap-2 bg-linear-to-b from-black/70 to-transparent p-2 pb-6">
 						<button

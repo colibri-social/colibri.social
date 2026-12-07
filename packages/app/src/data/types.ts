@@ -50,11 +50,15 @@ export type BridgeRegistrationView =
 	social.colibri.beta.bridge.defs.RegistrationView;
 
 export type BridgePairingView = social.colibri.beta.bridge.defs.PairingView;
-export type BridgeRemoteRoom = social.colibri.beta.bridge.defs.RemoteRoom;
+
+export type BridgeRemoteRoom = social.colibri.beta.bridge.defs.RemoteRoom & {
+	access?: string;
+};
+
 export type BridgeLink = social.colibri.beta.bridge.defs.Link;
 
 export type BridgeBackfillStatus =
-	social.colibri.beta.bridge.defs.BackfillStatus;
+	social.colibri.beta.bridge.defs.BackfillStatus & { failure?: string };
 
 export type BridgeRoomReport = {
 	rooms: BridgeRemoteRoom[];

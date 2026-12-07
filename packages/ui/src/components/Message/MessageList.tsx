@@ -49,6 +49,7 @@ import { createFeedFocus } from "./message-list-focus";
 import { createListGeometry } from "./message-list-geometry";
 import { createViewHold } from "./message-list-hold";
 import { createScrollInput } from "./message-list-input";
+import { createInsertHold } from "./message-list-insert-hold";
 import {
 	createJumpControl,
 	type MessageListJumpOptions,
@@ -205,6 +206,13 @@ export const MessageList = <T extends GroupableMessage>(
 			if (moving && element && handle) handle.scrollTo(element.scrollTop);
 		},
 	});
+
+	const insertHold = createInsertHold({
+		scroller: () => scroller(),
+		userScrolling: () => input.userScrolling(),
+	});
+
+	onCleanup(insertHold.cancel);
 
 	const setPinned = (value: boolean) => {
 		setPinnedSignal(value);
@@ -607,6 +615,7 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 
 		if (change === "reset") {
+			insertHold.cancel();
 			setUnseen(0);
 
 			if (!element) return;
@@ -637,6 +646,8 @@ export const MessageList = <T extends GroupableMessage>(
 		);
 
 		if (anchor) queueMicrotask(() => restoreAnchor(anchor));
+
+		insertHold.capture();
 	}
 
 	function queueArrivals(messages: readonly T[]) {

@@ -132,7 +132,7 @@ const snapToStep = (value: number, min: number, max: number, step: number) => {
 };
 
 const motion =
-	"duration-[calc(120ms*var(--motion-scale))] ease-(--ease-out-quick) motion-reduce:transition-none reduced-motion:transition-none";
+	"duration-[calc(120ms*var(--motion-scale))] ease-(--ease-out-quick) reduced-motion:transition-none";
 
 export const Slider = (props: SliderProps) => {
 	const [local, rest] = splitProps(props, [

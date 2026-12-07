@@ -163,10 +163,9 @@ export const Hummingbird = (props: HummingbirdProps) => {
 	const layer = "absolute inset-0 h-full w-full overflow-visible";
 
 	const wing =
-		"will-change-transform motion-reduce:opacity-100 motion-reduce:blur-none reduced-motion:opacity-100 reduced-motion:blur-none";
+		"will-change-transform reduced-motion:opacity-100 reduced-motion:blur-none";
 
-	const fanClass =
-		"hb-fan will-change-[opacity] motion-reduce:hidden reduced-motion:hidden";
+	const fanClass = "hb-fan will-change-[opacity] reduced-motion:hidden";
 
 	return (
 		<div
@@ -185,7 +184,7 @@ export const Hummingbird = (props: HummingbirdProps) => {
 			<div
 				ref={rig}
 				data-hummingbird-rig=""
-				class="absolute inset-0 transition-transform duration-[calc(900ms*var(--motion-scale))] ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none reduced-motion:transition-none"
+				class="absolute inset-0 transition-transform duration-[calc(900ms*var(--motion-scale))] ease-[cubic-bezier(0.45,0,0.2,1)] reduced-motion:transition-none"
 				style={{ transform: hopTransform() }}
 				onPointerDown={startle}
 			>

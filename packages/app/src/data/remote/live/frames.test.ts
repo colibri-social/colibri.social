@@ -32,6 +32,28 @@ describe("toLiveEvents", () => {
 		]);
 	});
 
+	it("marks messages a bridge imported from earlier history", () => {
+		expect(
+			toLiveEvents(
+				frame("messageEvent", {
+					event: "create",
+					channel: GENERAL,
+					message,
+					imported: true,
+				}),
+			),
+		).toEqual([
+			{
+				$type: "messageEvent",
+				event: "create",
+				channel: GENERAL,
+				message,
+				rkey: "3kmsg",
+				imported: true,
+			},
+		]);
+	});
+
 	it("takes the record key of a deleted message from its subject", () => {
 		expect(
 			toLiveEvents(

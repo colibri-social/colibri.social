@@ -130,6 +130,33 @@ describe("arrival order", () => {
 		store.dispose();
 	});
 
+	it("sorts imported history by rkey even after your confirmed send", async () => {
+		const { base, store, ref, author } = await setup();
+		const feed = store.channel(ref);
+
+		await until(() => feed.ready());
+
+		const older = nextTid();
+
+		await feed.send({ text: "Mine" });
+		await until(() => feed.pending().length === 0);
+
+		const mine = feed.messages().at(-1)?.rkey;
+
+		base.simulateMessage({
+			author,
+			channel: ref,
+			rkey: older,
+			text: "Imported",
+			imported: true,
+		});
+
+		await until(() => rkeysOf(feed.messages()).includes(older));
+
+		expect(rkeysOf(feed.messages()).slice(-2)).toEqual([older, mine]);
+		store.dispose();
+	});
+
 	it("keeps rkey order for an older arrival without a send", async () => {
 		const { base, store, ref, author } = await setup();
 		const feed = store.channel(ref);

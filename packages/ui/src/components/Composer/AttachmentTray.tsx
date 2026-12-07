@@ -108,7 +108,7 @@ export const UploadProgress = (props: UploadProgressProps) => {
 						stroke-linecap="round"
 						stroke-dasharray={`${RING_CIRCUMFERENCE}`}
 						stroke-dashoffset={`${RING_CIRCUMFERENCE * (1 - Math.max(0, props.progress))}`}
-						class="stroke-foreground transition-[stroke-dashoffset] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] motion-reduce:transition-none reduced-motion:transition-none"
+						class="stroke-foreground transition-[stroke-dashoffset] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] reduced-motion:transition-none"
 					/>
 				</svg>
 			</span>

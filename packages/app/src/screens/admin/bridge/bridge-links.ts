@@ -6,6 +6,7 @@ import {
 	type BridgeHistoryImport,
 	type BridgeLinkChannel,
 	type BridgeRoom,
+	type BridgeRoomAccess,
 	toast,
 } from "@colibri-social/ui";
 import { createMemo, createResource, createSignal } from "solid-js";
@@ -45,6 +46,12 @@ const sameChannels = (a: readonly string[], b: readonly string[]) => {
 	return JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 };
 
+const ROOM_ACCESS: readonly BridgeRoomAccess[] = ["noAccess", "noHistory"];
+
+const roomAccess = (value: string | undefined) => {
+	return ROOM_ACCESS.find((access) => access === value);
+};
+
 const importState = (status: BridgeBackfillStatus | undefined) => {
 	const state = status?.state as BridgeHistoryImport["state"] | undefined;
 
@@ -65,6 +72,8 @@ const savedImport = (
 			entry.requestedAt === request.requestedAt,
 	);
 
+	const failure = roomAccess(status?.failure);
+
 	return {
 		depth: historyDepth(request),
 		requestedAt: request.requestedAt,
@@ -72,6 +81,7 @@ const savedImport = (
 		imported: status?.imported ?? 0,
 		progress: status ? historyPercent(status) : 0,
 		...(status?.reached ? { reached: status.reached } : {}),
+		...(failure ? { failure } : {}),
 	};
 };
 
@@ -219,11 +229,16 @@ export const createBridgeLinks = (
 	};
 
 	const rooms = createMemo((): BridgeRoom[] =>
-		(latest()?.rooms ?? []).map((room) => ({
-			id: room.id,
-			name: room.name,
-			...(room.parent ? { parent: room.parent } : {}),
-		})),
+		(latest()?.rooms ?? []).map((room) => {
+			const access = roomAccess(room.access);
+
+			return {
+				id: room.id,
+				name: room.name,
+				...(room.parent ? { parent: room.parent } : {}),
+				...(access ? { access } : {}),
+			};
+		}),
 	);
 
 	const loading = () => {

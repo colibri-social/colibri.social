@@ -76,7 +76,7 @@ const CheckMark = (props: { checked: boolean; disabled?: boolean }) => {
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					stroke-dasharray={`${CHECK_LENGTH}px`}
-					class="transition-[stroke-dashoffset] ease-(--ease-out-quick) reduced-motion:transition-none motion-reduce:transition-none"
+					class="transition-[stroke-dashoffset] ease-(--ease-out-quick) reduced-motion:transition-none"
 					style={{
 						"stroke-dashoffset": props.checked ? "0px" : `${CHECK_LENGTH}px`,
 						"transition-duration": props.checked
@@ -354,7 +354,7 @@ export const DestinationChannel = (props: DestinationChannelProps) => {
 				>
 					<span
 						class={cx(
-							"flex size-4 items-center justify-center transition-transform duration-[calc(var(--duration-color)*var(--motion-scale))] motion-reduce:transition-none [&>svg]:size-4",
+							"flex size-4 items-center justify-center transition-transform duration-[calc(var(--duration-color)*var(--motion-scale))] [&>svg]:size-4",
 							props.expanded && "rotate-90",
 						)}
 					>

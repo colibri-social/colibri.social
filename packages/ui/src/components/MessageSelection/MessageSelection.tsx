@@ -31,7 +31,7 @@ export const MessageSelectFrame = (props: MessageSelectFrameProps) => {
 			data-selected={selected() ? "" : undefined}
 			class={cx(
 				"relative transition-[padding-left,background-color] duration-[calc(150ms*var(--motion-scale))] ease-(--ease-out-quick)",
-				"motion-reduce:transition-none reduced-motion:transition-none",
+				"reduced-motion:transition-none",
 				props.selecting && "pl-10",
 				selected() && "bg-primary/10",
 				props.class,

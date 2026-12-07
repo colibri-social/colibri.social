@@ -49,7 +49,7 @@ const flash = (card: HTMLElement | undefined) => {
 };
 
 const motion =
-	"transition-[opacity,translate] ease-out motion-reduce:transition-none reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))]";
+	"transition-[opacity,translate] ease-out reduced-motion:transition-none data-[visible]:duration-[calc(200ms*var(--motion-scale))] not-data-[visible]:duration-[calc(150ms*var(--motion-scale))]";
 
 export const UnsavedChangesBar = (props: UnsavedChangesBarProps) => {
 	const mobile = () => {

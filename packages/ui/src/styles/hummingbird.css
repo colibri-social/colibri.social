@@ -84,11 +84,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.hb-rig,
-	.hb-fan,
-	.hb-wing-near,
-	.hb-wing-far {
-		animation: none;
+	:root:not([data-reduced-motion="false"]) {
+		.hb-rig,
+		.hb-fan,
+		.hb-wing-near,
+		.hb-wing-far {
+			animation: none;
+		}
 	}
 }
 

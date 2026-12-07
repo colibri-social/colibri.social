@@ -72,35 +72,6 @@ const clientOptions = (): SelectOption[] => {
 	}));
 };
 
-export const GIF_LOOP_LIMITS = [1, 2, 3, 5] as const;
-
-const UNLIMITED_LOOPS = "unlimited";
-
-const PLAY_ON_DEMAND = "demand";
-
-const gifLoopLabel = (limit: number) => {
-	return limit === 1 ? "Play once" : `Play ${limit} times`;
-};
-
-const gifLoopOptions = (): SelectOption[] => {
-	return [
-		...GIF_LOOP_LIMITS.map((limit) => ({
-			value: String(limit),
-			label: gifLoopLabel(limit),
-		})),
-		{ value: UNLIMITED_LOOPS, label: CHAT_SETTINGS_COPY.gifLoopsUnlimited },
-		{ value: PLAY_ON_DEMAND, label: CHAT_SETTINGS_COPY.gifLoopsOnDemand },
-	];
-};
-
-const gifLoopValue = (limit: number | undefined, autoplay: boolean) => {
-	if (!autoplay) return PLAY_ON_DEMAND;
-
-	return limit && (GIF_LOOP_LIMITS as readonly number[]).includes(limit)
-		? String(limit)
-		: UNLIMITED_LOOPS;
-};
-
 const DOUBLE_TAP_ACTIONS: {
 	value: DoubleTapAction;
 	title: string;
@@ -192,12 +163,6 @@ export const CHAT_SETTINGS_COPY = {
 	customDomain: "Address of the app",
 	customDomainDescription: "For example bsky.app.",
 	customDomainSave: "Save",
-	gifs: "GIFs",
-	gifLoops: "Play GIFs in chat",
-	gifLoopsDescription:
-		"A paused GIF plays again when you hover over it, press its GIF button, or open it.",
-	gifLoopsUnlimited: "Keep playing",
-	gifLoopsOnDemand: "Don't play automatically",
 	gestures: "Touch gestures",
 	swipeToReply: "Swipe left to reply",
 	swipeToReplyDescription:
@@ -228,10 +193,6 @@ export type ChatSettingsProps = {
 	customClientDomain: string;
 	onCustomClientDomainSave: (domain: string) => void;
 	customClientDomainError?: JSX.Element;
-	gifLoopLimit?: number;
-	onGifLoopLimitChange?: (limit: number | undefined) => void;
-	autoplayGifs?: boolean;
-	onAutoplayGifsChange?: (autoplay: boolean) => void;
 	gestures?: TouchGestures;
 	onGesturesChange?: (change: Partial<TouchGestures>) => void;
 	onPickReactionEmoji?: () => void;
@@ -329,35 +290,6 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 					</form>
 				</Show>
 			</section>
-			<Show when={props.onGifLoopLimitChange}>
-				{(onChange) => (
-					<section data-gif-settings="" class="flex flex-col gap-2">
-						<SectionLabel label={CHAT_SETTINGS_COPY.gifs} />
-						<Select
-							platform={props.platform}
-							options={gifLoopOptions()}
-							value={gifLoopValue(
-								props.gifLoopLimit,
-								props.autoplayGifs ?? true,
-							)}
-							onChange={(value) => {
-								if (value === PLAY_ON_DEMAND) {
-									props.onAutoplayGifsChange?.(false);
-
-									return;
-								}
-
-								const limit = Number(value);
-
-								props.onAutoplayGifsChange?.(true);
-								onChange()(Number.isInteger(limit) ? limit : undefined);
-							}}
-							label={CHAT_SETTINGS_COPY.gifLoops}
-							description={CHAT_SETTINGS_COPY.gifLoopsDescription}
-						/>
-					</section>
-				)}
-			</Show>
 			<Show when={props.shareActivity !== undefined}>
 				<section data-activity-settings="" class="flex flex-col gap-2">
 					<ListGroup label={CHAT_SETTINGS_COPY.activity}>
