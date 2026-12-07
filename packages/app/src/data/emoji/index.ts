@@ -6,9 +6,8 @@ import type {
 	EmojiLibraryView,
 	EmojiPackView,
 	EmojiView,
-} from "./model";
+} from "@colibri-social/sdk/emoji";
 
-export * from "./model";
 export * from "./policy";
 export * from "./provider";
 export * from "./references";
@@ -37,16 +36,6 @@ export type EmojiBatchView = {
 };
 
 export const EMOJI_BATCH_LIMIT = 50;
-
-export type EmojiEvent = {
-	$type: "emojiEvent";
-	catalog: EmojiCatalogView;
-};
-
-export type EmojiLibraryEvent = {
-	$type: "emojiLibraryEvent";
-	library: EmojiLibraryView;
-};
 
 export class EmojiError extends Error {
 	constructor(

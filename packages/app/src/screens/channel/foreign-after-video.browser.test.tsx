@@ -4,6 +4,7 @@ import type {
 	AttachmentView,
 	Datetime,
 	Did,
+	LiveEvent,
 	MessageView,
 	NotificationView,
 	SpaceRef,
@@ -16,7 +17,7 @@ import {
 	type MockSource,
 	setLatency,
 } from "../../data/mock/source";
-import type { ListMessagesParams, LiveEvent } from "../../data/source";
+import type { ListMessagesParams } from "../../data/source";
 import { createDataStore, DataContext } from "../../data/store";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";

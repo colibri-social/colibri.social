@@ -28,12 +28,6 @@ export type CreateInvitationInput = {
 	skipApproval?: boolean;
 };
 
-export type AccessEvent = {
-	$type: "accessEvent";
-	community: Did;
-	kind: "applications" | "bans" | "invitations";
-};
-
 export class AccessError extends Error {
 	constructor(
 		readonly code:

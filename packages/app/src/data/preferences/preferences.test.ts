@@ -5,18 +5,20 @@ import type {
 	GifView,
 	SpaceRef,
 } from "@colibri-social/sdk";
+import {
+	DEFAULT_PREFERENCES,
+	fromWire,
+	mergeEmojiUsage,
+	type PreferenceBackend,
+	type Preferences,
+	pruneEmojiUsage,
+} from "@colibri-social/sdk/preferences";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_REMOTE_CONTROLS } from "../remote/source";
 import { doubleTapReactionChange } from "./client";
 import { createMemoryPreferenceBackend } from "./memory";
 import { orderCommunities } from "./order";
 import { createPreferenceStore, preferencesSnapshotKey } from "./store";
-import {
-	DEFAULT_PREFERENCES,
-	type PreferenceBackend,
-	type Preferences,
-} from "./types";
-import { fromWire, mergeEmojiUsage, pruneEmojiUsage } from "./wire";
 
 const VIEWER = "did:plc:viewer";
 const KEY = preferencesSnapshotKey(VIEWER);

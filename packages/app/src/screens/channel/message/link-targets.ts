@@ -5,6 +5,7 @@ import {
 	parseSpace,
 	parseSpaceRecordUri,
 } from "@colibri-social/lib";
+import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
 import {
 	isAtUri,
 	parseEmojiPackShareUrl,
@@ -13,7 +14,6 @@ import {
 } from "@colibri-social/ui";
 import { emojiRegistry } from "../../../data/emoji";
 import { skeyOf } from "../../../data/ids";
-import { MESSAGE_COLLECTION } from "../../../data/source";
 import { routeFromLink } from "../../../native/deep-links";
 import { channelPath, type Layer, packPath } from "../../../shell/layers";
 

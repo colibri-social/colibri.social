@@ -1,12 +1,12 @@
 import type {
 	Did,
 	Facet,
+	LiveEvent,
 	MessageView,
 	Presence,
 	SpaceRef,
 } from "@colibri-social/sdk";
 import { skeyOf } from "../ids";
-import type { LiveEvent } from "../source";
 import type { OnlineState } from "./people";
 import { fx, mark, rich } from "./rich";
 import { createRandom } from "./seed";

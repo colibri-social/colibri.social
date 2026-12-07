@@ -4,12 +4,13 @@ import {
 	typingFrame,
 	viewChannelFrame,
 } from "@colibri-social/lib";
-import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
-import type { LiveEvent } from "../../source";
-import { ACTIVITY_RESEND_MS, type LiveConnection } from "./connection";
-import type { SubscriptionTarget } from "./ledger";
-import { createLiveMesh } from "./mesh";
+import type { LiveEvent } from "../events.js";
+import { createStateStore } from "../state.js";
+import { ACTIVITY_RESEND_MS } from "./connection.js";
+import type { SubscriptionTarget } from "./ledger.js";
+import { createLiveMesh } from "./mesh.js";
+import type { LiveConnection } from "./types.js";
 
 const HOME = "did:web:home.example";
 const MARKET = "did:web:market.example";
@@ -30,7 +31,7 @@ type Fake = LiveConnection & {
 
 const fakeConnection = (): Fake => {
 	const listeners = new Set<(event: LiveEvent) => void>();
-	const [epoch, setEpoch] = createSignal<number | undefined>(1);
+	const state = createStateStore<{ epoch: number | undefined }>({ epoch: 1 });
 
 	const nothing = {
 		communities: new Set<string>(),
@@ -45,14 +46,17 @@ const fakeConnection = (): Fake => {
 		emit: (event: LiveEvent) => {
 			for (const listener of listeners) listener(event);
 		},
-		setEpoch,
+		setEpoch: (epoch: number | undefined) => state.set("epoch", epoch),
 		subscribe: (listener: (event: LiveEvent) => void) => {
 			listeners.add(listener);
 
 			return () => listeners.delete(listener);
 		},
 		status: () => "open" as const,
-		epoch,
+		epoch: () => state.get("epoch"),
+		on: (key: string, listener: (value: unknown) => void) => {
+			return key === "epoch" ? state.on("epoch", listener) : () => {};
+		},
 		retryAt: () => undefined,
 		close: () => {
 			fake.closed = true;
@@ -295,6 +299,23 @@ describe("createLiveMesh", () => {
 
 		home.setEpoch(undefined);
 		expect(mesh.epoch()).toBeUndefined();
+	});
+
+	it("reports epoch changes from every server's socket", () => {
+		const { home, remotes, mesh } = setup();
+		const epochs: Array<number | undefined> = [];
+
+		mesh.on("epoch", (epoch) => epochs.push(epoch));
+		mesh.watch({ communities: [MARKET_SPACE] });
+
+		const opened = epochs.at(-1);
+		const market = remotes.get(MARKET) as Fake;
+
+		market.setEpoch(2);
+		home.setEpoch(undefined);
+
+		expect(opened).toBe(2);
+		expect(epochs.slice(-2)).toEqual([3, undefined]);
 	});
 
 	it("names the server that manages a Space", () => {

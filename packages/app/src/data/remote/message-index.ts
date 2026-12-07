@@ -1,5 +1,4 @@
-import type { MessageView } from "@colibri-social/sdk";
-import type { LiveEvent } from "../source";
+import type { LiveEvent, MessageView } from "@colibri-social/sdk";
 
 const keyOf = (channel: string, rkey: string) => {
 	return `${channel}\n${rkey}`;

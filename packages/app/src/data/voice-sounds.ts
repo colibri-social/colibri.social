@@ -1,3 +1,9 @@
+import {
+	DEFAULT_SOUND_VOLUMES,
+	SOUND_GROUPS,
+	type SoundGroup,
+	type SoundVolumes,
+} from "@colibri-social/sdk/preferences";
 import camOffUrl from "../../../assets/files/sounds/cam-off.wav";
 import camOnUrl from "../../../assets/files/sounds/cam-on.wav";
 import deafenUrl from "../../../assets/files/sounds/deafen.wav";
@@ -8,12 +14,6 @@ import screenSharedUrl from "../../../assets/files/sounds/screen-shared.wav";
 import screenUnsharedUrl from "../../../assets/files/sounds/screen-unshared.wav";
 import undeafenUrl from "../../../assets/files/sounds/undeafen.wav";
 import unmuteUrl from "../../../assets/files/sounds/unmute.wav";
-import {
-	DEFAULT_SOUND_VOLUMES,
-	SOUND_GROUPS,
-	type SoundGroup,
-	type SoundVolumes,
-} from "./preferences/types";
 import { createWebSoundPlayer } from "./voice-sounds-web";
 
 export const VOICE_SOUNDS = {

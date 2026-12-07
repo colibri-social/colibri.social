@@ -1,4 +1,5 @@
 import type { Did } from "@colibri-social/sdk";
+import type { EmojiPackView, EmojiView } from "@colibri-social/sdk/emoji";
 import {
 	ConfirmDialog,
 	copyText,
@@ -27,8 +28,6 @@ import {
 	DEFAULT_EMOJI_PROVIDER,
 	EMOJI_PERMISSION,
 	EmojiError,
-	type EmojiPackView,
-	type EmojiView,
 	emojiRegistry,
 } from "../../../data/emoji";
 import { packTargetOf } from "../../../data/emoji/shared-pack";

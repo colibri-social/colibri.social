@@ -9,8 +9,8 @@ import type {
 	ProfileView,
 	ThreadView,
 } from "@colibri-social/sdk";
+import type { EmojiView } from "@colibri-social/sdk/emoji";
 import { describe, expect, it } from "vitest";
-import type { EmojiView } from "./emoji";
 import { createSpaceCache } from "./space-cache";
 
 const memoryKv = createMemoryKvStore;

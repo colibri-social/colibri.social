@@ -1,4 +1,4 @@
-import type { Did } from "@colibri-social/sdk";
+import type { Did, LiveEvent } from "@colibri-social/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	EMOJI_PERMISSION,
@@ -6,7 +6,6 @@ import {
 	packEmoji,
 	ungroupedEmoji,
 } from "../emoji";
-import type { LiveEvent } from "../source";
 import { createMockSource, setLatency } from "./source";
 
 const NOW = Date.UTC(2026, 9, 10, 12, 0, 0);

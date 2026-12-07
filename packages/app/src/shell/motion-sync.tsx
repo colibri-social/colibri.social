@@ -1,7 +1,7 @@
+import type { ReduceMotion } from "@colibri-social/sdk/preferences";
 import { setAnimatedImagePolicy } from "@colibri-social/ui";
 import { createEffect } from "solid-js";
 import { writeStored } from "../data/persist";
-import type { ReduceMotion } from "../data/preferences/types";
 import { useData } from "../data/store";
 
 const REDUCE_MOTION_KEY = "colibri:reduce-motion";

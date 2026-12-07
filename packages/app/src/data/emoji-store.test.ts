@@ -1,12 +1,17 @@
-import type { CommunityView, Datetime, Did } from "@colibri-social/sdk";
-import { createRoot } from "solid-js";
-import { describe, expect, it, vi } from "vitest";
+import type {
+	CommunityView,
+	Datetime,
+	Did,
+	LiveEvent,
+} from "@colibri-social/sdk";
 import type {
 	EmojiCatalogView,
 	EmojiFollowView,
 	EmojiLibraryView,
 	EmojiView,
-} from "./emoji";
+} from "@colibri-social/sdk/emoji";
+import { createRoot } from "solid-js";
+import { describe, expect, it, vi } from "vitest";
 import {
 	createEmojiStore,
 	EMOJI_RETRY_DELAYS_MS,
@@ -14,7 +19,7 @@ import {
 	OWN_EMOJI_LABEL,
 	pickerPacks,
 } from "./emoji-store";
-import type { DataSource, LiveEvent } from "./source";
+import type { DataSource } from "./source";
 
 const SPACE = "did:plc:space" as Did;
 const OTHER = "did:plc:other" as Did;

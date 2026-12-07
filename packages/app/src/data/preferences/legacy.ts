@@ -1,16 +1,17 @@
 import type { GifView } from "@colibri-social/sdk";
-import { readStored, readStoredJSON, writeStored } from "../persist";
-import { mergeClient } from "./client";
-import type { PreferenceStore } from "./store";
 import {
 	BLUESKY_CLIENTS,
 	type ClientPreferences,
 	type ComposerState,
 	type EmojiUse,
+	MAX_RECENT_GIFS,
 	type Preferences,
+	pruneEmojiUsage,
 	type SettingsChange,
-} from "./types";
-import { MAX_RECENT_GIFS, pruneEmojiUsage } from "./wire";
+} from "@colibri-social/sdk/preferences";
+import { readStored, readStoredJSON, writeStored } from "../persist";
+import { mergeClient } from "./client";
+import type { PreferenceStore } from "./store";
 
 export const LEGACY_PREFERENCES_KEY = "colibri:user-preferences";
 

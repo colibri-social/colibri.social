@@ -11,7 +11,7 @@ import {
 	repoOfUri,
 	type StoredBlob,
 	shortcodeOf,
-} from "../model";
+} from "@colibri-social/sdk/emoji";
 import type { EmojiProvider } from "../provider";
 
 export const BLUEMOJI = {

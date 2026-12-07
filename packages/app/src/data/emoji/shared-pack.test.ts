@@ -1,6 +1,6 @@
 import type { Datetime, Did } from "@colibri-social/sdk";
+import type { EmojiCatalogView, EmojiView } from "@colibri-social/sdk/emoji";
 import { describe, expect, it } from "vitest";
-import type { EmojiCatalogView, EmojiView } from "./model";
 import { packTargetOf, sharedPackIn } from "./shared-pack";
 
 const OWNER = "did:plc:lou" as Did;

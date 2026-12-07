@@ -1,5 +1,4 @@
-import type { Did, LegacyCommunityView } from "@colibri-social/sdk";
-import type { LiveEvent } from "../source";
+import type { Did, LegacyCommunityView, LiveEvent } from "@colibri-social/sdk";
 import { createCommunityRecord } from "./communities";
 import { withLatency } from "./latency";
 import { asDatetime } from "./refs";

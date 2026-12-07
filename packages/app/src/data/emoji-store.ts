@@ -9,6 +9,15 @@ import type {
 	Did,
 	Facet,
 } from "@colibri-social/sdk";
+import {
+	type EmojiCatalogView,
+	type EmojiFollowView,
+	type EmojiLibraryView,
+	type EmojiOwner,
+	type EmojiPackView,
+	type EmojiView,
+	repoOfUri,
+} from "@colibri-social/sdk/emoji";
 import type {
 	CustomEmoji,
 	CustomEmojiSuggestion,
@@ -30,12 +39,6 @@ import {
 	allowsEmojiUri,
 	attachEmojiFacets,
 	EMOJI_BATCH_LIMIT,
-	type EmojiCatalogView,
-	type EmojiFollowView,
-	type EmojiLibraryView,
-	type EmojiOwner,
-	type EmojiPackView,
-	type EmojiView,
 	emojiPolicy,
 	emojiRegistry,
 	filterEmojiFacets,
@@ -43,7 +46,6 @@ import {
 	packEmoji,
 	packFollowOf,
 	readEmojiFeature,
-	repoOfUri,
 	sortedEmoji,
 	type UpdateEmojiPackInput,
 	ungroupedEmoji,

@@ -8,6 +8,11 @@ import {
 	spaceAuthority,
 } from "@colibri-social/lib";
 import {
+	createLiveConnection,
+	createLiveMesh,
+	type LiveMesh,
+} from "@colibri-social/sdk/live";
+import {
 	createNodeDirectory,
 	STORAGE_KEY as NODES_STORAGE_KEY,
 	type NodeDirectory,
@@ -33,6 +38,8 @@ import {
 import { withDeadline } from "./auth/deadline";
 import { endsSession } from "./auth/session-health";
 import { isExperimentOn, VOICE_RELAY_EXPERIMENT } from "./data/experiments";
+import { browserLiveEnvironment } from "./data/live-environment";
+import { type ReactiveLive, reactiveLive } from "./data/live-signals";
 import {
 	cacheNamespace,
 	clearDeviceCache,
@@ -41,11 +48,6 @@ import {
 import { createOutboxQueue } from "./data/outbox/queue";
 import { appViewOrigin, emojiBlobLocator } from "./data/remote/emoji";
 import { clearFederationCache } from "./data/remote/federation";
-import {
-	createLiveConnection,
-	createLiveMesh,
-	type LiveConnection,
-} from "./data/remote/live";
 import { setMediaOrigins } from "./data/remote/media-origin";
 import { createRemoteSource } from "./data/remote/source";
 import { installResumeSync } from "./data/resume";
@@ -107,7 +109,7 @@ const SIGN_OUT_DRAIN_MS = 2_500;
 
 type SignedInSession = {
 	store: DataStore;
-	live: LiveConnection;
+	live: ReactiveLive<LiveMesh>;
 	node: Accessor<string>;
 	warm: boolean;
 };
@@ -195,6 +197,7 @@ export const createSignedInSession = (
 						});
 					},
 					isSessionDead: () => auth.health.dead(),
+					environment: browserLiveEnvironment(),
 				});
 
 				void remoteNodes.refreshIfStale().then(() => {
@@ -237,13 +240,16 @@ export const createSignedInSession = (
 					auth.onAuthFailure(error.code);
 				},
 				isSessionDead: () => auth.health.dead(),
+				environment: browserLiveEnvironment(),
 			});
 
-			const live = createLiveMesh({
-				home,
-				homeApp: appViewDid(),
-				connect: connectRemote,
-			});
+			const live = reactiveLive(
+				createLiveMesh({
+					home,
+					homeApp: appViewDid(),
+					connect: connectRemote,
+				}),
+			);
 
 			const adoptNodes = () => {
 				setMediaOrigins(appViewUrl(), nodes.endpointFor("api"));

@@ -1,6 +1,6 @@
+import type { LiveStatus } from "@colibri-social/sdk/live";
 import { createRoot, createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
-import type { LiveStatus } from "./remote/live";
 import { installResumeSync, type ResumeEnvironment } from "./resume";
 
 const fakeEnvironment = () => {

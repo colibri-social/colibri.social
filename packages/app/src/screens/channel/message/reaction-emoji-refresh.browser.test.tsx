@@ -2,7 +2,7 @@ import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import "../../../app.css";
 import type { Did, ReactionEmojiRef } from "@colibri-social/sdk";
-import type { EmojiCatalogView } from "../../../data/emoji";
+import type { EmojiCatalogView } from "@colibri-social/sdk/emoji";
 import { createMockSource, setLatency } from "../../../data/mock/source";
 import type { DataSource } from "../../../data/source";
 import { createDataStore, DataContext } from "../../../data/store";

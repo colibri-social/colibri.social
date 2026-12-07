@@ -1,11 +1,8 @@
+import type { EmojiFollowView } from "@colibri-social/sdk/emoji";
 import { Button, ListGroup, SearchField, Skeleton } from "@colibri-social/ui";
 import { EmojiFunnyCircleIcon } from "@solar-icons/solid/bold/emoji-funny-circle";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import {
-	type EmojiFollowView,
-	packEmoji,
-	ungroupedEmoji,
-} from "../../../data/emoji";
+import { packEmoji, ungroupedEmoji } from "../../../data/emoji";
 import { useData } from "../../../data/store";
 import type { Platform } from "../../../screen/platform";
 import {

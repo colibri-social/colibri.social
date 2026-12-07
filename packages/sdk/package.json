@@ -23,6 +23,18 @@
 			"types": "./src/transport.ts",
 			"default": "./src/transport.ts"
 		},
+		"./live": {
+			"types": "./src/live/index.ts",
+			"default": "./src/live/index.ts"
+		},
+		"./emoji": {
+			"types": "./src/emoji/index.ts",
+			"default": "./src/emoji/index.ts"
+		},
+		"./preferences": {
+			"types": "./src/preferences/index.ts",
+			"default": "./src/preferences/index.ts"
+		},
 		"./testing": {
 			"types": "./src/testing/fake-session.ts",
 			"default": "./src/testing/fake-session.ts"
@@ -49,6 +61,18 @@
 			"./transport": {
 				"types": "./dist/transport.d.ts",
 				"default": "./dist/transport.js"
+			},
+			"./live": {
+				"types": "./dist/live/index.d.ts",
+				"default": "./dist/live/index.js"
+			},
+			"./emoji": {
+				"types": "./dist/emoji/index.d.ts",
+				"default": "./dist/emoji/index.js"
+			},
+			"./preferences": {
+				"types": "./dist/preferences/index.d.ts",
+				"default": "./dist/preferences/index.js"
 			},
 			"./testing": {
 				"types": "./dist/testing/fake-session.d.ts",

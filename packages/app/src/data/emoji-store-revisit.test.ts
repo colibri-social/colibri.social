@@ -1,8 +1,8 @@
 import { ColibriError } from "@colibri-social/lib";
 import type { Did } from "@colibri-social/sdk";
+import type { EmojiCatalogView } from "@colibri-social/sdk/emoji";
 import { createRoot } from "solid-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EmojiCatalogView } from "./emoji";
 import { CATALOG_REVISIT_GAP_MS, createEmojiStore } from "./emoji-store";
 import type { DataSource } from "./source";
 

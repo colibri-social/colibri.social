@@ -4,10 +4,11 @@ import {
 	spaceAuthority,
 	viewChannelFrame,
 } from "@colibri-social/lib";
-import { createSignal } from "solid-js";
-import type { LiveEvent } from "../../source";
-import { ACTIVITY_RESEND_MS, type LiveConnection } from "./connection";
-import type { SubscriptionSets, SubscriptionTarget } from "./ledger";
+import type { LiveEvent } from "../events.js";
+import { ACTIVITY_RESEND_MS } from "./connection.js";
+import { createEventHub } from "./hub.js";
+import type { SubscriptionSets, SubscriptionTarget } from "./ledger.js";
+import type { LiveConnection, LiveState } from "./types.js";
 
 const log = createLogger("live");
 
@@ -29,6 +30,10 @@ type Remote = {
 	pieces: number;
 	stop: () => void;
 };
+
+type DerivedKey = "epoch" | "granted" | "denied";
+
+const DERIVED: readonly DerivedKey[] = ["epoch", "granted", "denied"];
 
 type Watch = {
 	target: SubscriptionTarget;
@@ -55,11 +60,12 @@ const union = (sets: readonly SubscriptionSets[]): SubscriptionSets => {
 
 export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 	const { home, homeApp } = options;
-	const listeners = new Set<(event: LiveEvent) => void>();
+	const hub = createEventHub();
 	const remotes = new Map<string, Remote>();
 	const watches = new Set<Watch>();
 	const lastEpoch = new Map<LiveConnection, number>();
-	const [connections, setConnections] = createSignal<LiveConnection[]>([home]);
+	const derivedListeners = new Set<(key: DerivedKey) => void>();
+	let connections: LiveConnection[] = [home];
 	let routes: ReadonlyMap<string, string> = new Map();
 	let retired = 0;
 	let viewingOn: LiveConnection | undefined;
@@ -68,10 +74,25 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 	let closed = false;
 
 	const dispatch = (event: LiveEvent) => {
-		for (const listener of listeners) listener(event);
+		hub.dispatch(event);
+	};
+
+	const notifyDerived = (key: DerivedKey) => {
+		for (const listener of [...derivedListeners]) listener(key);
+	};
+
+	const watchDerived = (connection: LiveConnection) => {
+		const stops = DERIVED.map((key) =>
+			connection.on(key, () => notifyDerived(key)),
+		);
+
+		return () => {
+			for (const stop of stops) stop();
+		};
 	};
 
 	home.subscribe(dispatch);
+	watchDerived(home);
 
 	const appFor = (community: string | undefined): string => {
 		const app = community ? routes.get(community) : undefined;
@@ -80,10 +101,12 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 	};
 
 	const publish = () => {
-		setConnections([
+		connections = [
 			home,
 			...[...remotes.values()].map((remote) => remote.connection),
-		]);
+		];
+
+		for (const key of DERIVED) notifyDerived(key);
 	};
 
 	const connectionFor = (community: string | undefined): LiveConnection => {
@@ -115,10 +138,16 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 
 		if (!connection) return undefined;
 
+		const stopEvents = connection.subscribe(dispatch);
+		const stopDerived = watchDerived(connection);
+
 		const remote = {
 			connection,
 			pieces: 0,
-			stop: connection.subscribe(dispatch),
+			stop: () => {
+				stopEvents();
+				stopDerived();
+			},
 		};
 
 		remotes.set(app, remote);
@@ -244,7 +273,7 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 
 		let total = retired + current;
 
-		for (const connection of connections()) {
+		for (const connection of connections) {
 			if (connection === home) continue;
 
 			const seen = connection.epoch();
@@ -257,13 +286,36 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 		return total;
 	};
 
+	const granted = (): SubscriptionSets => {
+		return union(connections.map((connection) => connection.granted()));
+	};
+
+	const denied = (): SubscriptionSets => {
+		return union(connections.map((connection) => connection.denied()));
+	};
+
 	return {
 		...home,
-		subscribe: (listener) => {
-			listeners.add(listener);
+		subscribe: hub.subscribe,
+		on: (key, listener) => {
+			if (!DERIVED.includes(key as DerivedKey)) return home.on(key, listener);
+
+			const getters: { [K in DerivedKey]: () => LiveState[K] } = {
+				epoch,
+				granted,
+				denied,
+			};
+
+			const notify = (changed: DerivedKey) => {
+				if (changed !== key) return;
+
+				(listener as (value: unknown) => void)(getters[changed]());
+			};
+
+			derivedListeners.add(notify);
 
 			return () => {
-				listeners.delete(listener);
+				derivedListeners.delete(notify);
 			};
 		},
 		send,
@@ -285,14 +337,10 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 				for (const release of watch.releases) release();
 			};
 		},
-		granted: () => {
-			return union(connections().map((connection) => connection.granted()));
-		},
-		denied: () => {
-			return union(connections().map((connection) => connection.denied()));
-		},
+		granted,
+		denied,
 		retry: () => {
-			for (const connection of connections()) connection.retry();
+			for (const connection of connections) connection.retry();
 		},
 		close: () => {
 			if (closed) return;
@@ -301,7 +349,7 @@ export const createLiveMesh = (options: LiveMeshOptions): LiveMesh => {
 
 			for (const app of [...remotes.keys()]) retire(app);
 
-			listeners.clear();
+			hub.clear();
 			home.close();
 		},
 		managingApp: appFor,

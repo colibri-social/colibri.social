@@ -1,6 +1,7 @@
 import { type ColibriError, colibri } from "@colibri-social/lib";
 import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import { progressCallbackFor, UPLOAD_ID_HEADER } from "@colibri-social/sdk";
+import { DEFAULT_COMPOSER } from "@colibri-social/sdk/preferences";
 import {
 	createFakeSession,
 	json,
@@ -11,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { linkMessage } from "../adapters/facets";
 import { optimizeMedia } from "../optimize";
 import { setOptimizer } from "../optimize/jobs";
-import { DEFAULT_COMPOSER } from "../preferences/types";
 import {
 	type DataSource,
 	MAX_ATTACHMENT_BYTES,

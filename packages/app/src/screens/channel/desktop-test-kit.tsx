@@ -1,4 +1,4 @@
-import type { Preferences } from "../../data/preferences/types";
+import type { Preferences } from "@colibri-social/sdk/preferences";
 import "../../app.css";
 import { render } from "solid-js/web";
 import { afterEach } from "vitest";

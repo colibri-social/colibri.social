@@ -4,20 +4,17 @@ import {
 	EVENTS_LXM,
 } from "@colibri-social/lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LiveEvent } from "../../source";
-import {
-	ACTIVITY_RESEND_MS,
-	createLiveConnection,
-	HANDOVER_TIMEOUT_MS,
-	HEARTBEAT_MS,
-	type LiveConnectionOptions,
-	type LiveSocket,
-	PROBE_TIMEOUT_MS,
-	type ServiceAuthAgent,
-	SUSPECT_MS,
-	socketUrl,
-	UNREACHABLE_AFTER,
-} from "./connection";
+import type { LiveEvent } from "../events.js";
+import { ACTIVITY_RESEND_MS, createLiveConnection } from "./connection.js";
+import { HANDOVER_TIMEOUT_MS } from "./handover.js";
+import { SUSPECT_MS, socketUrl } from "./hosts.js";
+import { HEARTBEAT_MS, PROBE_TIMEOUT_MS } from "./liveness.js";
+import { UNREACHABLE_AFTER } from "./reconnect.js";
+import type {
+	LiveConnectionOptions,
+	LiveSocket,
+	ServiceAuthAgent,
+} from "./types.js";
 
 type Listener = (event: {
 	data?: unknown;
@@ -981,6 +978,51 @@ describe("node handover", () => {
 		await vi.advanceTimersByTimeAsync(5_000);
 
 		expect(latest().url).toBe(socketUrl(HOST));
+		live.close();
+	});
+});
+
+describe("state events", () => {
+	it("reports status, epoch and denied targets as they change", async () => {
+		const live = start();
+		const statuses: string[] = [];
+		const epochs: Array<number | undefined> = [];
+		const denied: string[][] = [];
+
+		live.on("status", (status) => statuses.push(status));
+		live.on("epoch", (epoch) => epochs.push(epoch));
+		live.on("denied", (sets) => denied.push([...sets.communities]));
+		live.watch({ communities: [COMMUNITY] });
+
+		await flush();
+		latest().open();
+
+		latest().receive({
+			$type: "social.colibri.beta.sync.defs#subscribed",
+			communities: [],
+			channels: [],
+		});
+
+		latest().drop();
+
+		expect(statuses).toEqual(["open", "reconnecting"]);
+		expect(epochs).toEqual([1, undefined]);
+		expect(denied.at(-1)).toEqual([COMMUNITY]);
+
+		live.close();
+	});
+
+	it("stops reporting once a listener unsubscribes", async () => {
+		const live = start();
+		const statuses: string[] = [];
+		const stop = live.on("status", (status) => statuses.push(status));
+
+		stop();
+		await flush();
+		latest().open();
+
+		expect(statuses).toEqual([]);
+
 		live.close();
 	});
 });

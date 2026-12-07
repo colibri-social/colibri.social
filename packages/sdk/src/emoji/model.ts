@@ -1,4 +1,4 @@
-import type { Datetime, Did } from "@colibri-social/sdk";
+import type { Datetime, Did } from "../types.js";
 
 export type EmojiFormat = "png" | "webp" | "gif" | "apng" | "lottie" | "other";
 

@@ -17,7 +17,8 @@ import type {
 	ThreadView,
 	UnreadStatus,
 } from "@colibri-social/sdk";
-import { EMBEDS_SUPPRESSED_LABEL } from "@colibri-social/sdk";
+import { EMBEDS_SUPPRESSED_LABEL, type LiveEvent } from "@colibri-social/sdk";
+import type { Preferences } from "@colibri-social/sdk/preferences";
 import { mentionedDids } from "../adapters/facets";
 import { summarizeMessage } from "../channel-summary";
 import type { HostingView } from "../hosting";
@@ -25,14 +26,12 @@ import { skeyOf } from "../ids";
 import { isPingNotification } from "../notification-alerts";
 import { createMemoryPreferenceBackend } from "../preferences/memory";
 import { createPreferenceStore } from "../preferences/store";
-import type { Preferences } from "../preferences/types";
 import { expandAdministrator } from "../role-store";
 import {
 	type CategoryOverrides,
 	type ControlsPreferences,
 	type DataSource,
 	type ListMessagesParams,
-	type LiveEvent,
 	MAX_ATTACHMENT_BYTES,
 	MAX_MOVE_SUBJECTS,
 	type MessagePage,

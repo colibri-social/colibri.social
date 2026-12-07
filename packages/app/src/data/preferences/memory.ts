@@ -2,10 +2,10 @@ import {
 	type Block,
 	DEFAULT_PREFERENCES,
 	type Mute,
+	muteKey,
 	type PreferenceBackend,
 	type Preferences,
-} from "./types";
-import { muteKey } from "./wire";
+} from "@colibri-social/sdk/preferences";
 
 export const createMemoryPreferenceBackend = (
 	initial: Partial<Preferences> = {},

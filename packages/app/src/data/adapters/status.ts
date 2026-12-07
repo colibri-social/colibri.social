@@ -1,6 +1,6 @@
 import type { Status } from "@colibri-social/sdk";
+import type { EmojiView } from "@colibri-social/sdk/emoji";
 import type { CustomEmoji } from "@colibri-social/ui";
-import type { EmojiView } from "../emoji/model";
 
 export type StatusCustomEmojiRef = { uri: string; cid?: string };
 

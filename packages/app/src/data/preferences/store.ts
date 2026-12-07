@@ -1,5 +1,23 @@
 import { classifyThrown, createLogger, nextTid } from "@colibri-social/lib";
 import type { Datetime, Did, GifView, SpaceRef } from "@colibri-social/sdk";
+import {
+	type Block,
+	type ClientPreferences,
+	type ComposerState,
+	DEFAULT_PREFERENCES,
+	type LeftThread,
+	type ListeningSource,
+	MAX_RECENT_GIFS,
+	type Mute,
+	type MuteSubject,
+	mergeComposerUsage,
+	muteKey,
+	type NotificationLevel,
+	type PreferenceBackend,
+	type Preferences,
+	pruneEmojiUsage,
+	type SettingsChange,
+} from "@colibri-social/sdk/preferences";
 import { createSignal } from "solid-js";
 import { readStoredJSON, writeStoredJSON } from "../persist";
 import type { ControlsPreferences } from "../source";
@@ -10,26 +28,6 @@ import {
 	type ResolvedClient,
 	resolveClient,
 } from "./client";
-import {
-	type Block,
-	type ClientPreferences,
-	type ComposerState,
-	DEFAULT_PREFERENCES,
-	type LeftThread,
-	type ListeningSource,
-	type Mute,
-	type MuteSubject,
-	type NotificationLevel,
-	type PreferenceBackend,
-	type Preferences,
-	type SettingsChange,
-} from "./types";
-import {
-	MAX_RECENT_GIFS,
-	mergeComposerUsage,
-	muteKey,
-	pruneEmojiUsage,
-} from "./wire";
 
 const log = createLogger("preferences");
 

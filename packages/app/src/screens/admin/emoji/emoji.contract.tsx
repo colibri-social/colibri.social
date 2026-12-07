@@ -1,3 +1,4 @@
+import type { EmojiPackView, EmojiView } from "@colibri-social/sdk/emoji";
 import {
 	Button,
 	ListGroup,
@@ -8,12 +9,7 @@ import {
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { EmojiFunnyCircleIcon } from "@solar-icons/solid/bold/emoji-funny-circle";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import {
-	type EmojiPackView,
-	type EmojiView,
-	packEmoji,
-	ungroupedEmoji,
-} from "../../../data/emoji";
+import { packEmoji, ungroupedEmoji } from "../../../data/emoji";
 import { defineContract, slot } from "../../../screen/define";
 import { handlerWhen } from "../../../screen/handler-when";
 import { NEW_ENTRY } from "../../../shell/layers";

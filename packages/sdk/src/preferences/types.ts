@@ -1,5 +1,5 @@
 import type { social } from "@colibri-social/lexicons";
-import type { Datetime, Did, GifView, SpaceRef } from "@colibri-social/sdk";
+import type { Datetime, Did, GifView, SpaceRef } from "../types.js";
 
 export type PreferencesWire = social.colibri.beta.actor.defs.Preferences;
 export type MuteWire = social.colibri.beta.actor.defs.Mute;

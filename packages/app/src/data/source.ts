@@ -16,6 +16,7 @@ import type {
 	GifView,
 	HandleChipPolicy,
 	LegacyCommunityView,
+	LiveEvent,
 	MemberView,
 	MessageView,
 	NotificationView,
@@ -30,14 +31,13 @@ import type {
 	UnreadStatus,
 	VoiceState,
 } from "@colibri-social/sdk";
-import type { AccessEvent, AccessSource } from "./access";
+import type { AccessSource } from "./access";
 import type { ActivityProvider } from "./activity-source";
 import type { LabelerTransport } from "./badges/labeler";
 import type { ChannelSummary } from "./channel-summary";
-import type { EmojiEvent, EmojiLibraryEvent, EmojiSource } from "./emoji";
+import type { EmojiSource } from "./emoji";
 import type { HostingSource } from "./hosting";
 import type { PreferenceStore } from "./preferences/store";
-import type { Preferences } from "./preferences/types";
 import type { SupporterLinkTransport } from "./supporter-link";
 
 type Page<T> = { items: T[]; cursor?: string };
@@ -105,122 +105,6 @@ export const effectiveUploadLimit = (blobUploadLimit: unknown) => {
 		: MAX_ATTACHMENT_BYTES;
 };
 
-export type LiveEvent =
-	| AccessEvent
-	| EmojiEvent
-	| EmojiLibraryEvent
-	| { $type: "viewerEvent"; profile: ProfileView }
-	| {
-			$type: "messageEvent";
-			event: "create" | "update" | "delete";
-			channel: SpaceRef;
-			message?: MessageView;
-			rkey?: string;
-			imported?: true;
-	  }
-	| { $type: "messagesMovedEvent"; space: SpaceRef; rkeys: string[] }
-	| {
-			$type: "reactionEvent";
-			event: "create" | "delete";
-			channel: SpaceRef;
-			target: { did: Did; rkey: string };
-			emoji: string;
-			customEmoji?: ReactionEmojiRef;
-			actor: Did;
-	  }
-	| { $type: "presenceEvent"; did: Did; presence: Presence }
-	| { $type: "typingEvent"; did: Did; channel: SpaceRef }
-	| { $type: "voiceActivityEvent"; did: Did; speaking: boolean }
-	| {
-			$type: "voiceStateEvent";
-			did: Did;
-			channel: SpaceRef;
-			voice?: VoiceState;
-	  }
-	| { $type: "notificationEvent"; notification: NotificationView }
-	| {
-			$type: "threadEvent";
-			event: "create" | "update" | "delete";
-			thread: ThreadView;
-	  }
-	| { $type: "threadRemovedEvent"; space: SpaceRef; channel?: SpaceRef }
-	| {
-			$type: "messageLabelEvent";
-			event: "create" | "negate";
-			space: SpaceRef;
-			subject: { did: Did; rkey: string };
-			val: string;
-			src: Did;
-	  }
-	| {
-			$type: "channelEvent";
-			event: "create" | "update" | "delete";
-			community: Did;
-			channel: ChannelView;
-	  }
-	| {
-			$type: "categoryEvent";
-			event: "create" | "update" | "delete";
-			community: Did;
-			category: CategoryView;
-	  }
-	| {
-			$type: "communityEvent";
-			event: "create" | "update" | "delete";
-			community: CommunityView;
-	  }
-	| {
-			$type: "roleEvent";
-			event: "create" | "update" | "delete";
-			community: Did;
-			role: RoleView;
-	  }
-	| { $type: "channelRemovedEvent"; community: Did; channel: SpaceRef }
-	| { $type: "categoryRemovedEvent"; community: Did; rkey: string }
-	| { $type: "roleRemovedEvent"; community: Did; rkey: string }
-	| { $type: "communityRemovedEvent"; community: Did }
-	| { $type: "layoutInvalidatedEvent"; community: Did }
-	| { $type: "rolesInvalidatedEvent"; community: Did }
-	| { $type: "communityInvalidatedEvent"; community: Did }
-	| {
-			$type: "memberRolesEvent";
-			community: Did;
-			subject: Did;
-			roles: string[];
-	  }
-	| { $type: "memberJoinEvent"; community: Did; member: MemberView }
-	| { $type: "memberUpdateEvent"; community: Did; member: MemberView }
-	| { $type: "memberLeaveEvent"; community: Did; subject: Did }
-	| {
-			$type: "bridgeUpdateEvent";
-			event: "rooms" | "backfill";
-			community: Did;
-			registration: string;
-			channel?: SpaceRef;
-	  }
-	| {
-			$type: "seenEvent";
-			channel?: SpaceRef;
-			message?: { did: Did; rkey: string };
-			unread: number;
-			seenAt: Datetime;
-			clearedAt?: Datetime;
-	  }
-	| {
-			$type: "readCursorEvent";
-			community: Did;
-			cursors: { channel: string; cursor: string }[];
-	  }
-	| { $type: "preferencesEvent"; preferences: Preferences }
-	| {
-			$type: "communityProgressEvent";
-			step: string;
-			completed: number;
-			total: number;
-			community?: Did;
-			message?: string;
-	  };
-
 export type ControlsPreferences = {
 	showMessagePreviews: boolean;
 	swipeLeftAction: "members" | "reply";
@@ -262,7 +146,6 @@ type RepointInput = {
 	anchor?: ThreadAnchor;
 };
 
-export const MESSAGE_COLLECTION = "social.colibri.beta.message";
 export const MAX_MOVE_SUBJECTS = 50;
 
 export type MemberRolesInput = {

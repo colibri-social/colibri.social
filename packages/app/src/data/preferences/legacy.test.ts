@@ -1,3 +1,7 @@
+import {
+	DEFAULT_PREFERENCES,
+	type Preferences,
+} from "@colibri-social/sdk/preferences";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	importLegacyPreferences,
@@ -5,7 +9,6 @@ import {
 	legacyChange,
 	legacyImportMarker,
 } from "./legacy";
-import { DEFAULT_PREFERENCES, type Preferences } from "./types";
 
 const VIEWER = "did:plc:viewer";
 

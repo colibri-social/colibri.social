@@ -4,13 +4,13 @@ import type {
 	NotificationView,
 	SpaceRef,
 } from "@colibri-social/sdk";
+import type { LiveStatus } from "@colibri-social/sdk/live";
 import { clearToasts, setAppActive } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import { LiveStatusContext } from "../data/live-context";
 import { createMockSource, setLatency } from "../data/mock/source";
-import type { LiveStatus } from "../data/remote/live";
 import { createDataStore, DataContext } from "../data/store";
 import { createDeviceNotifications } from "../native/notifications/device";
 import type {

@@ -8,7 +8,7 @@ import {
 	type StoredBlob,
 	shortcodeOf,
 	type WrittenRecord,
-} from "./model";
+} from "@colibri-social/sdk/emoji";
 
 type EmojiItemDraft = {
 	owner: Did;

@@ -1,14 +1,14 @@
 import "../../app.css";
+import type {
+	DrainNotice,
+	LiveStatus,
+	WriteMode,
+} from "@colibri-social/sdk/live";
 import { CONNECTION_CARD_INSET } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import type {
-	DrainNotice,
-	LiveStatus,
-	WriteMode,
-} from "../../data/remote/live";
 import { Providers } from "../../providers";
 import {
 	CONNECTION_GRACE_MS,

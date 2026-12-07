@@ -1,5 +1,5 @@
+import type { SoundGroup } from "@colibri-social/sdk/preferences";
 import pingUrl from "../../../assets/files/sounds/ping.wav";
-import type { SoundGroup } from "./preferences/types";
 import {
 	createSoundPlayer,
 	type SoundPlayer,

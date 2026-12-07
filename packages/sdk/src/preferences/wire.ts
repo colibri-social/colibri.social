@@ -1,4 +1,4 @@
-import type { Datetime, Did, GifView, SpaceRef } from "@colibri-social/sdk";
+import type { Datetime, Did, GifView, SpaceRef } from "../types.js";
 import {
 	type Block,
 	type ClientPreferences,
@@ -19,7 +19,7 @@ import {
 	type Preferences,
 	type PreferencesWire,
 	type SettingsChange,
-} from "./types";
+} from "./types.js";
 
 const MUTED_ACTOR = "social.colibri.beta.actor.defs#mutedActor";
 const MUTED_CHANNEL = "social.colibri.beta.actor.defs#mutedChannel";
@@ -42,7 +42,12 @@ const encodeMuteSubject = (subject: MuteSubject) => {
 	return { $type: MUTED_CHANNEL, channel: subject.channel };
 };
 
-export const encodeMute = (mute: Mute) => {
+type EncodedMute = {
+	subject: ReturnType<typeof encodeMuteSubject>;
+	createdAt: Mute["createdAt"];
+};
+
+export const encodeMute = (mute: Mute): EncodedMute => {
 	return {
 		subject: encodeMuteSubject(mute.subject),
 		createdAt: mute.createdAt,
@@ -215,7 +220,7 @@ const decodeComposer = (wire: ComposerStateWire | undefined): ComposerState => {
 	};
 };
 
-export const encodeComposer = (composer: ComposerState) => {
+export const encodeComposer = (composer: ComposerState): ComposerStateWire => {
 	return {
 		emojiUsage: Object.entries(pruneEmojiUsage(composer.emojiUsage)).map(
 			([emoji, use]) => ({
@@ -229,7 +234,12 @@ export const encodeComposer = (composer: ComposerState) => {
 	};
 };
 
-export const encodeChange = (change: SettingsChange) => {
+type SettingsChangeWire = Omit<SettingsChange, "client" | "composer"> & {
+	clientPreferences?: ClientPreferences;
+	composerState?: ComposerStateWire;
+};
+
+export const encodeChange = (change: SettingsChange): SettingsChangeWire => {
 	const { client, composer, ...settings } = change;
 
 	return {
@@ -317,11 +327,11 @@ const decodeBlocks = (entries: unknown): Block[] => {
 	});
 };
 
-export const encodeBlock = (block: Block) => {
+export const encodeBlock = (block: Block): Block => {
 	return { subject: block.subject, createdAt: block.createdAt };
 };
 
-export const encodeLeftThread = (entry: LeftThread) => {
+export const encodeLeftThread = (entry: LeftThread): LeftThread => {
 	return {
 		thread: entry.thread,
 		leftAt: entry.leftAt,

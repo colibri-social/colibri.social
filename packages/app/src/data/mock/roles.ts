@@ -1,10 +1,9 @@
-import type { Did, RoleView } from "@colibri-social/sdk";
+import type { Did, LiveEvent, RoleView } from "@colibri-social/sdk";
 import { viewerRankOf } from "../member-permissions";
 import { isDefaultRole } from "../role-flags";
 import type {
 	CreateRoleInput,
 	DataSource,
-	LiveEvent,
 	MemberRolesInput,
 	RoleEmojiBadgeInput,
 	UpdateRoleInput,
