@@ -187,6 +187,12 @@ pub enum CaptureMessage {
         captured_micros: i64,
         data: Vec<u8>,
     },
+    #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+    SharedFrame {
+        slot: u8,
+        timestamp_micros: i64,
+        captured_micros: i64,
+    },
 }
 
 pub type FrameSender = tokio::sync::mpsc::UnboundedSender<CaptureMessage>;
@@ -288,20 +294,77 @@ pub fn screen_capture_picker() -> Result<CapturePicker, NativeError> {
     })
 }
 
+struct StartRequest {
+    source: SourceId,
+    quality: CaptureQuality,
+    capture_audio: bool,
+    audio_apps: Option<Vec<String>>,
+    shared_frames: bool,
+}
+
+#[cfg(target_os = "windows")]
+fn start_backend(
+    webview: &tauri::Webview,
+    request: StartRequest,
+    sender: FrameSender,
+) -> Result<backend::Capture, NativeError> {
+    let quality = request.quality;
+
+    let shared = request
+        .shared_frames
+        .then(|| backend::SharedFrames::open(webview, quality.width, quality.height))
+        .flatten();
+
+    backend::start(
+        &request.source,
+        quality,
+        request.capture_audio,
+        request.audio_apps,
+        sender,
+        shared,
+    )
+}
+
+#[cfg(not(target_os = "windows"))]
+fn start_backend(
+    _webview: &tauri::Webview,
+    request: StartRequest,
+    sender: FrameSender,
+) -> Result<backend::Capture, NativeError> {
+    let _ = request.shared_frames;
+
+    backend::start(
+        &request.source,
+        request.quality,
+        request.capture_audio,
+        request.audio_apps,
+        sender,
+    )
+}
+
 #[tauri::command]
 pub async fn screen_capture_start(
+    webview: tauri::Webview,
     state: State<'_, CaptureState>,
     source_id: String,
     quality: CaptureQuality,
     capture_audio: bool,
     audio_apps: Option<Vec<String>>,
+    shared_frames: Option<bool>,
 ) -> Result<CaptureSession, NativeError> {
     let source = SourceId::parse(&source_id)
         .ok_or_else(|| NativeError::invalid_request("unrecognised capture source"))?;
-    let quality = quality.sanitized();
+
+    let request = StartRequest {
+        source,
+        quality: quality.sanitized(),
+        capture_audio,
+        audio_apps,
+        shared_frames: shared_frames.unwrap_or(false),
+    };
 
     activate(&state, |sender| async move {
-        backend::start(&source, quality, capture_audio, audio_apps, sender)
+        start_backend(&webview, request, sender)
     })
     .await
 }

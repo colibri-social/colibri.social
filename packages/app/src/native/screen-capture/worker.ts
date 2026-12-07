@@ -3,6 +3,16 @@ function parseMessage(buffer) {
 	const view = new DataView(buffer);
 	const kind = view.getUint8(0);
 
+	if (kind === 4) {
+		return {
+			kind: "shared",
+			slot: view.getUint8(1),
+			timestamp: Number(view.getBigInt64(2, false)),
+			captured: Number(view.getBigInt64(10, false)),
+			sent: Number(view.getBigInt64(18, false)),
+		};
+	}
+
 	if (kind === 1 || kind === 3) {
 		const timed = kind === 3;
 		const channels = view.getUint8(1);
@@ -186,6 +196,16 @@ self.onmessage = (event) => {
 				},
 				[parsed.buffer],
 			);
+			return;
+		}
+
+		if (parsed.kind === "shared") {
+			self.postMessage({
+				type: "sharedFrame",
+				slot: parsed.slot,
+				timestamp: parsed.timestamp,
+				captured: clock.toLocal(parsed.captured, parsed.sent),
+			});
 			return;
 		}
 

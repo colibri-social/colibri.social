@@ -70,8 +70,8 @@ const MAX_BITRATES: Record<
 > = {
 	"720": { 15: 1_500_000, 30: 2_500_000, 60: 4_000_000 },
 	"1080": { 15: 2_500_000, 30: 4_500_000, 60: 8_000_000 },
-	"1440": { 15: 4_000_000, 30: 8_000_000, 60: 14_000_000 },
-	source: { 15: 4_000_000, 30: 8_000_000, 60: 14_000_000 },
+	"1440": { 15: 4_000_000, 30: 8_000_000, 60: 17_000_000 },
+	source: { 15: 4_000_000, 30: 8_000_000, 60: 17_000_000 },
 };
 
 export const fitScreenSize = (
@@ -126,8 +126,38 @@ export const isScreenShareOptions = (
 	);
 };
 
-export const screenMaxBitrate = (quality: ScreenShareQuality): number => {
-	return MAX_BITRATES[quality.resolution][quality.framerate];
+const CODEC_BITRATE_FACTORS: Record<string, number> = {
+	"video/vp9": 0.8,
+	"video/av1": 0.65,
+};
+
+export const screenMaxBitrate = (
+	quality: ScreenShareQuality,
+	mimeType?: string,
+): number => {
+	const factor = CODEC_BITRATE_FACTORS[mimeType?.toLowerCase() ?? ""] ?? 1;
+
+	return Math.round(
+		MAX_BITRATES[quality.resolution][quality.framerate] * factor,
+	);
+};
+
+const INTERMEDIATE_BITRATE_FACTOR = 4;
+
+const MIN_INTERMEDIATE_BITRATE = 20_000_000;
+
+const MAX_INTERMEDIATE_BITRATE = 50_000_000;
+
+export const screenIntermediateBitrate = (
+	quality: ScreenShareQuality,
+): number => {
+	return Math.min(
+		MAX_INTERMEDIATE_BITRATE,
+		Math.max(
+			MIN_INTERMEDIATE_BITRATE,
+			screenMaxBitrate(quality) * INTERMEDIATE_BITRATE_FACTOR,
+		),
+	);
 };
 
 export const screenContentHint = (quality: ScreenShareQuality): string => {
@@ -162,14 +192,15 @@ export const screenVideoConstraints = (
 	return constraints;
 };
 
-const SCREEN_LOW_LAYER_BITRATE_SHARE = 0.3;
+const SCREEN_LOW_LAYER_BITRATE_SHARE = 0.15;
 
 export const screenEncodings = (
 	quality: ScreenShareQuality,
 	scalabilityMode?: string,
 	simulcast = true,
+	mimeType?: string,
 ): RTCRtpEncodingParameters[] => {
-	const maxBitrate = screenMaxBitrate(quality);
+	const maxBitrate = screenMaxBitrate(quality, mimeType);
 	const layers = scalabilityMode ? { scalabilityMode } : {};
 
 	const full: RTCRtpEncodingParameters = {
@@ -210,9 +241,12 @@ export const screenEncodingTarget = (
 
 export const screenCodecOptions = (
 	quality: ScreenShareQuality,
+	mimeType?: string,
 ): { videoGoogleStartBitrate: number } => {
 	return {
-		videoGoogleStartBitrate: Math.round(screenMaxBitrate(quality) / 2000),
+		videoGoogleStartBitrate: Math.round(
+			screenMaxBitrate(quality, mimeType) / 2000,
+		),
 	};
 };
 

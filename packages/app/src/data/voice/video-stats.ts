@@ -21,6 +21,7 @@ export type VideoStatsSample = {
 	targetFps?: number;
 	codecProbes?: readonly CodecProbe[];
 	bitrate?: number;
+	qp?: number;
 	limitation?: string;
 	limitationShares?: Record<string, number>;
 	implementation?: string;
@@ -41,7 +42,13 @@ export type VideoStatsSample = {
 	availableBitrate?: number;
 };
 
-export type ByteMark = { bytes: number; timestamp: number };
+export type ByteMark = {
+	bytes: number;
+	timestamp: number;
+	rtpId?: string;
+	qpSum?: number;
+	frames?: number;
+};
 
 type Stat = { type?: string; id?: string } & Record<string, unknown>;
 
@@ -98,6 +105,29 @@ const bitrateSince = (
 	if (elapsed <= 0 || sent < 0) return undefined;
 
 	return Math.round((sent * 8 * 1_000) / elapsed);
+};
+
+const qpSince = (
+	previous: ByteMark | undefined,
+	next: ByteMark | undefined,
+): number | undefined => {
+	if (!previous || !next || previous.rtpId !== next.rtpId) return undefined;
+
+	if (
+		previous.qpSum === undefined ||
+		previous.frames === undefined ||
+		next.qpSum === undefined ||
+		next.frames === undefined
+	) {
+		return undefined;
+	}
+
+	const frames = next.frames - previous.frames;
+	const sum = next.qpSum - previous.qpSum;
+
+	if (frames <= 0 || sum < 0) return undefined;
+
+	return Math.round(sum / frames);
 };
 
 const selectedPair = (
@@ -160,12 +190,21 @@ export const readVideoStats = (
 	const bytes = rtp.reduce((sum, stat) => sum + (num(stat[bytesKey]) ?? 0), 0);
 	const timestamp = num(main?.timestamp);
 
+	const send = base.direction === "send";
+
 	const mark =
-		main && timestamp !== undefined ? { bytes, timestamp } : undefined;
+		main && timestamp !== undefined
+			? compact<ByteMark>({
+					bytes,
+					timestamp,
+					rtpId: str(main.id),
+					qpSum: send ? num(main.qpSum) : undefined,
+					frames: send ? num(main.framesEncoded) : undefined,
+				})
+			: undefined;
 
 	const codecId = str(main?.codecId);
 	const codec = codecId ? str(byId.get(codecId)?.mimeType) : undefined;
-	const send = base.direction === "send";
 
 	const remote =
 		remotes.find((stat) => main?.id && stat.localId === main.id) ?? remotes[0];
@@ -188,6 +227,7 @@ export const readVideoStats = (
 		captureFps: send ? num(mediaSource?.framesPerSecond) : undefined,
 		trackFps: base.trackFps,
 		bitrate: bitrateSince(previous, mark),
+		qp: qpSince(previous, mark),
 		limitation: send ? str(main?.qualityLimitationReason) : undefined,
 		limitationShares: send
 			? shares(main?.qualityLimitationDurations)

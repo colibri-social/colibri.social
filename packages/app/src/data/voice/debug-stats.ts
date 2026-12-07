@@ -196,6 +196,15 @@ export const readPlayoutTimestamp = (report: StatsLike): number | undefined => {
 	return num(rtp?.estimatedPlayoutTimestamp);
 };
 
+export const readInboundAudioLevel = (
+	report: StatsLike,
+): number | undefined => {
+	const { all } = collect(report);
+	const rtp = all.find((stat) => stat.type === "inbound-rtp");
+
+	return num(rtp?.audioLevel);
+};
+
 export const audioAheadMs = (
 	audioPlayout: number | undefined,
 	videoPlayout: number | undefined,

@@ -46,6 +46,7 @@ fn config_frame(config: &EncodedConfig) -> Message {
 
 const KIND_TIMED_VIDEO: u8 = 2;
 const KIND_TIMED_AUDIO: u8 = 3;
+const KIND_SHARED_VIDEO: u8 = 4;
 
 struct Stamps {
     captured_micros: i64,
@@ -71,6 +72,16 @@ fn audio_message(channels: u8, frames: u32, stamps: Stamps, data: &[u8]) -> Mess
     framed.extend_from_slice(&stamps.captured_micros.to_be_bytes());
     framed.extend_from_slice(&stamps.sent_micros.to_be_bytes());
     framed.extend_from_slice(data);
+    Message::Binary(framed.into())
+}
+
+fn shared_frame_message(slot: u8, timestamp_micros: i64, stamps: Stamps) -> Message {
+    let mut framed = Vec::with_capacity(26);
+    framed.push(KIND_SHARED_VIDEO);
+    framed.push(slot);
+    framed.extend_from_slice(&timestamp_micros.to_be_bytes());
+    framed.extend_from_slice(&stamps.captured_micros.to_be_bytes());
+    framed.extend_from_slice(&stamps.sent_micros.to_be_bytes());
     Message::Binary(framed.into())
 }
 
@@ -167,6 +178,18 @@ pub async fn spawn(mut receiver: UnboundedReceiver<CaptureMessage>) -> Result<Se
                     },
                     &data,
                 ),
+                CaptureMessage::SharedFrame {
+                    slot,
+                    timestamp_micros,
+                    captured_micros,
+                } => shared_frame_message(
+                    slot,
+                    timestamp_micros,
+                    Stamps {
+                        captured_micros,
+                        sent_micros: clock::now_micros(),
+                    },
+                ),
             };
 
             if socket.send(outgoing).await.is_err() {
@@ -199,6 +222,20 @@ mod tests {
 
     fn read_i64(bytes: &[u8], at: usize) -> i64 {
         i64::from_be_bytes(bytes[at..at + 8].try_into().expect("eight bytes"))
+    }
+
+    #[test]
+    fn a_shared_frame_names_its_slot_and_carries_no_picture() {
+        let Message::Binary(bytes) = shared_frame_message(4, 1_000, stamps(2_000, 3_000)) else {
+            panic!("shared frames are binary messages");
+        };
+
+        assert_eq!(bytes.len(), 26);
+        assert_eq!(bytes[0], KIND_SHARED_VIDEO);
+        assert_eq!(bytes[1], 4);
+        assert_eq!(read_i64(&bytes, 2), 1_000);
+        assert_eq!(read_i64(&bytes, 10), 2_000);
+        assert_eq!(read_i64(&bytes, 18), 3_000);
     }
 
     #[test]

@@ -78,6 +78,14 @@ const SCREEN_STATS = new Map<string, Record<string, unknown>>([
 	],
 ]);
 
+const AV1 = {
+	kind: "video",
+	mimeType: "video/AV1",
+	clockRate: 90000,
+	preferredPayloadType: 100,
+	parameters: {},
+} as const;
+
 const STALLED_STATS = new Map<string, Record<string, unknown>>([
 	[
 		"out",
@@ -112,6 +120,7 @@ class ChromiumDevice extends FakeDevice {
 	produced: Produced[] = [];
 	rejectSimulcast = false;
 	screenStats = SCREEN_STATS;
+	applied: RTCRtpSendParameters[] = [];
 	constructor(codecs: types.RtpCodecCapability[] = [VP8]) {
 		super();
 		this.sendRtpCapabilities = { codecs };
@@ -136,6 +145,14 @@ class ChromiumDevice extends FakeDevice {
 
 			return Object.assign(producer, {
 				getStats: async () => this.screenStats,
+				rtpSender: {
+					getParameters: () => ({
+						encodings: encodings.map((encoding) => ({ ...encoding })),
+					}),
+					setParameters: async (params: RTCRtpSendParameters) => {
+						this.applied.push(params);
+					},
+				},
 			});
 		};
 
@@ -389,6 +406,123 @@ describe("screen share encoding", () => {
 		expect(
 			device.produced.filter((entry) => entry.appData.source === "screen"),
 		).toHaveLength(2);
+	});
+
+	it("drops only AV1 once a viewer can't decode it", async () => {
+		const device = new ChromiumDevice([VP8, VP9, AV1]);
+
+		const harness = setup({
+			createDevice: () => device as unknown as types.Device,
+			probeVideoEncoding: vi.fn(async (mimeType: string) => ({
+				supported: true,
+				powerEfficient: mimeType === "video/av1",
+			})),
+		});
+
+		running.push(harness.engine);
+
+		const { socket } = await connect(harness);
+		const video = new FakeTrack("video");
+
+		const sharing = harness.engine.shareScreen(
+			{
+				video: video as unknown as MediaStreamTrack,
+				audio: null,
+				release() {},
+			},
+			{ resolution: "1080", framerate: 30 },
+		);
+
+		await reply(socket, "produce", {
+			$type: `${DEFS}producerInfo`,
+			producerId: "screen-1",
+			did: VIEWER,
+			kind: "video",
+			source: "screen",
+		});
+
+		expect(await sharing).toBe(true);
+
+		socket.serve({ $type: `${DEFS}codecUnsupported`, producerId: "screen-1" });
+
+		await reply(socket, "produce", {
+			$type: `${DEFS}producerInfo`,
+			producerId: "screen-2",
+			did: VIEWER,
+			kind: "video",
+			source: "screen",
+		});
+
+		await pending(socket, "closeProducer");
+
+		const screens = device.produced.filter(
+			(entry) => entry.appData.source === "screen",
+		);
+
+		expect(screens.map((entry) => entry.codec?.mimeType)).toEqual([
+			"video/AV1",
+			"video/VP9",
+		]);
+
+		expect(screens.map((entry) => entry.encodings?.[0]?.maxBitrate)).toEqual([
+			2_925_000, 3_600_000,
+		]);
+	});
+
+	it("stops encoding while no viewer watches the screen", async () => {
+		const device = new ChromiumDevice();
+
+		const harness = setup({
+			createDevice: () => device as unknown as types.Device,
+		});
+
+		running.push(harness.engine);
+
+		const { socket } = await connect(harness);
+		const video = new FakeTrack("video");
+
+		const sharing = harness.engine.shareScreen(
+			{
+				video: video as unknown as MediaStreamTrack,
+				audio: null,
+				release() {},
+			},
+			{ resolution: "1080", framerate: 30 },
+		);
+
+		await reply(socket, "produce", {
+			$type: `${DEFS}producerInfo`,
+			producerId: "screen-1",
+			did: VIEWER,
+			kind: "video",
+			source: "screen",
+		});
+
+		expect(await sharing).toBe(true);
+
+		const active = () => {
+			return device.applied
+				.at(-1)
+				?.encodings.map((encoding) => encoding.active);
+		};
+
+		expect(active()).toEqual([true, true]);
+
+		socket.serve({
+			$type: `${DEFS}producerDemand`,
+			producerId: "screen-1",
+			maxSpatialLayer: -1,
+		});
+
+		await vi.waitFor(() => expect(active()).toEqual([false, false]));
+
+		socket.serve({
+			$type: `${DEFS}producerDemand`,
+			producerId: "screen-1",
+			maxSpatialLayer: 0,
+		});
+
+		await vi.waitFor(() => expect(active()).toEqual([true, false]));
 	});
 
 	it("keeps a motion hint when a VP9 SVC share drops to 30 fps", async () => {

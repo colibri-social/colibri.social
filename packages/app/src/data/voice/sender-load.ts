@@ -11,6 +11,8 @@ export type SenderLoad = {
 export type SenderTuning = {
 	framerateScale: number;
 	maxSpatialLayer: number;
+	resolutionScale?: number;
+	demandLayer?: number;
 };
 
 const CPU_STREAK_TO_STEP_DOWN = 2;
@@ -152,6 +154,19 @@ export const tuningFor = (
 	};
 };
 
+export const NO_DEMAND = -1;
+
+const watched = (
+	index: number,
+	layers: number,
+	demandLayer: number | undefined,
+): boolean => {
+	if (demandLayer === undefined) return true;
+	if (demandLayer <= NO_DEMAND) return false;
+
+	return layers === 1 || index <= demandLayer;
+};
+
 export const framerateCapOf = (
 	encodings: readonly RTCRtpEncodingParameters[],
 ): number | undefined => {
@@ -181,10 +196,20 @@ export const tunedEncodings = (
 						),
 					);
 
+		const scale = tuning.resolutionScale ?? 1;
+
 		return {
 			...encoding,
 			...(maxFramerate === undefined ? {} : { maxFramerate }),
-			active: index <= tuning.maxSpatialLayer,
+			...(scale === 1 && encoding.scaleResolutionDownBy === undefined
+				? {}
+				: {
+						scaleResolutionDownBy:
+							(encoding.scaleResolutionDownBy ?? 1) * scale,
+					}),
+			active:
+				index <= tuning.maxSpatialLayer &&
+				watched(index, base.length, tuning.demandLayer),
 		};
 	});
 };

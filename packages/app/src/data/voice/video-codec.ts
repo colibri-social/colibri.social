@@ -7,13 +7,17 @@ export const SCREEN_SCALABILITY_MODE = "L1T3";
 
 export const SCREEN_SVC_SCALABILITY_MODE = "L2T3_KEY";
 
+export const H264_HIGH_CANDIDATE = "video/h264;profile=high";
+
 export const SCREEN_CODEC_CANDIDATES: readonly string[] = [
+	"video/av1",
 	"video/vp9",
+	H264_HIGH_CANDIDATE,
 	"video/h264",
 	"video/vp8",
 ];
 
-const LAYERED_MIME_TYPES = new Set(["video/vp8", "video/vp9"]);
+const LAYERED_MIME_TYPES = new Set(["video/vp8", "video/vp9", "video/av1"]);
 
 const SVC_MIME_TYPES = new Set(["video/vp9"]);
 
@@ -52,6 +56,7 @@ export type CodecProbe = {
 export type ScreenCodecChoice = {
 	codec?: types.RtpCodecCapability;
 	mimeType: string;
+	candidate?: string;
 	scalabilityMode?: string;
 	powerEfficient?: boolean;
 	probes?: readonly CodecProbe[];
@@ -105,6 +110,31 @@ const mimeOf = (codec: types.RtpCodecCapability) => {
 	return codec.mimeType.toLowerCase();
 };
 
+const candidateOf = (codec: types.RtpCodecCapability): string => {
+	const mimeType = mimeOf(codec);
+	const profile = String(codec.parameters?.["profile-level-id"] ?? "");
+
+	return mimeType === "video/h264" && profile.toLowerCase().startsWith("64")
+		? H264_HIGH_CANDIDATE
+		: mimeType;
+};
+
+const sendsHighProfile = (handlerName: string | undefined): boolean => {
+	return !!handlerName?.startsWith("Chrome");
+};
+
+export const probeContentType = (codec: types.RtpCodecCapability): string => {
+	const mimeType = mimeOf(codec);
+
+	if (mimeType !== "video/h264") return mimeType;
+
+	const parameters = Object.entries(codec.parameters ?? {})
+		.map(([key, value]) => `${key}=${String(value)}`)
+		.sort();
+
+	return [mimeType, ...parameters].join(";");
+};
+
 export const sendableVideoCodecs = (
 	device: Pick<types.Device, "rtpCapabilities"> & {
 		sendRtpCapabilities?: types.RtpCapabilities;
@@ -131,6 +161,26 @@ export const layersFor = (
 		: undefined;
 };
 
+export const screenCandidatesAfter = (
+	failed: string,
+	candidates: readonly string[],
+): readonly string[] => {
+	const narrowed = ["video/av1", H264_HIGH_CANDIDATE];
+	const candidate = failed.toLowerCase();
+
+	return narrowed.includes(candidate)
+		? candidates.filter((entry) => entry !== candidate)
+		: ["video/vp8"];
+};
+
+export const screenBitrateCodec = (
+	choice: Pick<ScreenCodecChoice, "mimeType" | "scalabilityMode">,
+): string | undefined => {
+	return choice.scalabilityMode === SCREEN_SVC_SCALABILITY_MODE
+		? undefined
+		: choice.mimeType;
+};
+
 export const screenHintFor = (
 	hint: string,
 	scalabilityMode: string | undefined,
@@ -151,7 +201,14 @@ export const pickScreenCodec = async (input: {
 	const candidates = input.candidates ?? SCREEN_CODEC_CANDIDATES;
 
 	const available = candidates
-		.map((mimeType) => input.codecs.find((codec) => mimeOf(codec) === mimeType))
+		.filter(
+			(candidate) =>
+				candidate !== H264_HIGH_CANDIDATE ||
+				sendsHighProfile(input.handlerName),
+		)
+		.map((candidate) =>
+			input.codecs.find((codec) => candidateOf(codec) === candidate),
+		)
 		.filter((codec): codec is types.RtpCodecCapability => !!codec);
 
 	const choose = (
@@ -167,7 +224,7 @@ export const pickScreenCodec = async (input: {
 		);
 
 		return {
-			...(codec ? { codec } : {}),
+			...(codec ? { codec, candidate: candidateOf(codec) } : {}),
 			mimeType,
 			...(scalabilityMode ? { scalabilityMode } : {}),
 			...(powerEfficient === undefined ? {} : { powerEfficient }),
@@ -180,7 +237,7 @@ export const pickScreenCodec = async (input: {
 		available.map(async (codec) => ({
 			codec,
 			support: await input.probe(
-				mimeOf(codec),
+				probeContentType(codec),
 				input.target,
 				layersFor(mimeOf(codec), input.handlerName, input.detail),
 			),
@@ -203,9 +260,10 @@ export const pickScreenCodec = async (input: {
 
 	if (efficient) return { ...choose(efficient.codec, true), probes };
 
-	const supported = (mimeType: string) => {
+	const supported = (candidate: string) => {
 		return probed.find(
-			(entry) => mimeOf(entry.codec) === mimeType && entry.support?.supported,
+			(entry) =>
+				candidateOf(entry.codec) === candidate && entry.support?.supported,
 		);
 	};
 

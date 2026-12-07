@@ -613,6 +613,30 @@ describe("voice permissions", () => {
 		expect(decode({ channel: CHANNEL, permissions: [1] })).toBeNull();
 		expect(decode({ channel: CHANNEL })).toBeNull();
 	});
+
+	it("decodes a producerDemand frame as a server frame", () => {
+		const decode = (body: object) => {
+			return decodeVoiceFrame(
+				JSON.stringify({
+					$type: "social.colibri.beta.voice.defs#producerDemand",
+					...body,
+				}),
+			);
+		};
+
+		const frame = decode({ producerId: "p1", maxSpatialLayer: -1 });
+
+		expect(frame).toEqual({
+			$type: "social.colibri.beta.voice.defs#producerDemand",
+			producerId: "p1",
+			maxSpatialLayer: -1,
+		});
+
+		expect(frame && isServerVoiceFrame(frame)).toBe(true);
+		expect(decode({ producerId: "p1", maxSpatialLayer: -2 })).toBeNull();
+		expect(decode({ producerId: "p1", maxSpatialLayer: 0.5 })).toBeNull();
+		expect(decode({ maxSpatialLayer: 1 })).toBeNull();
+	});
 });
 
 describe("movedChannelView", () => {

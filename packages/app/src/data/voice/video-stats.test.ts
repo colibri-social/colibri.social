@@ -99,6 +99,39 @@ describe("readVideoStats", () => {
 		);
 	});
 
+	it("averages the encoder QP over the frames since the last reading", () => {
+		const base = {
+			id: "screen-1",
+			direction: "send" as const,
+			source: "screen" as const,
+		};
+
+		const report = (qpSum: number, framesEncoded: number): StatsLike => {
+			return new Map([
+				[
+					"out",
+					{
+						id: "out",
+						type: "outbound-rtp",
+						kind: "video",
+						timestamp: framesEncoded,
+						bytesSent: 0,
+						qpSum,
+						framesEncoded,
+					},
+				],
+			]);
+		};
+
+		const first = readVideoStats(report(1_000, 10), base, undefined);
+		const second = readVideoStats(report(7_000, 40), base, first.mark);
+		const idle = readVideoStats(report(7_000, 40), base, second.mark);
+
+		expect(first.sample.qp).toBeUndefined();
+		expect(second.sample.qp).toBe(200);
+		expect(idle.sample.qp).toBeUndefined();
+	});
+
 	it("adds the target frame rate and the codec probe for a screen", () => {
 		const { sample } = readVideoStats(
 			new Map([
@@ -248,7 +281,7 @@ describe("readVideoStats", () => {
 		);
 
 		expect(sample).toMatchObject({ width: 640, limitation: "cpu" });
-		expect(mark).toEqual({ bytes: 3_000, timestamp: 1 });
+		expect(mark).toEqual({ bytes: 3_000, timestamp: 1, rtpId: "mid" });
 	});
 
 	it("falls back to the nominated pair and reports a direct route", () => {

@@ -63,6 +63,7 @@ import { applyAudioSink, type SinkableMediaElement } from "./audio-sink";
 import {
 	audioAheadMs,
 	readAudioDebug,
+	readInboundAudioLevel,
 	readPlayoutTimestamp,
 	readTransportDebug,
 	type VoiceDebugAudio,
@@ -78,6 +79,21 @@ import {
 	createAudioBoost,
 } from "./gain";
 import {
+	asRouterProfiles,
+	browserSendCodecs,
+	NO_PROFILE_SWAPS,
+	type ProfileSwaps,
+	profileSwapsFor,
+	sendsPlainBaseline,
+	withHardwareProfiles,
+} from "./h264-profile";
+import {
+	heldLayerOf,
+	INITIAL_LAYER_HOLD,
+	type LayerHold,
+	stepLayerHold,
+} from "./layer-hold";
+import {
 	type ConsumerPreference,
 	PREFERENCE_DEBOUNCE_MS,
 	preferredLayers,
@@ -87,11 +103,25 @@ import {
 	tileKeyFor,
 } from "./layers";
 import {
+	INITIAL_MOTION_MODE,
+	type MotionMode,
+	motionMaxLevelFor,
+	motionScaleFor,
+	stepMotionMode,
+} from "./motion-mode";
+import {
 	captureConstraints,
 	createNoiseSuppressor,
 	type NoiseSuppressor,
 	type NoiseSuppressorOptions,
 } from "./noise-suppressor";
+import {
+	applyPlayoutDelay,
+	INITIAL_PLAYOUT_SYNC,
+	isAudible,
+	type PlayoutSync,
+	stepPlayoutSync,
+} from "./playout-sync";
 import { createProducerRegistry } from "./producer-registry";
 import {
 	answerMigrationProposal,
@@ -105,7 +135,9 @@ import {
 	ENCODER_STALL_POLLS,
 	framerateCapOf,
 	INITIAL_SENDER_LOAD,
+	NO_DEMAND,
 	type SenderLoad,
+	type SenderTuning,
 	stepEncoderStall,
 	stepSenderLoad,
 	tunedEncodings,
@@ -131,9 +163,12 @@ import {
 	browserEncodingProbe,
 	type CodecProbe,
 	pickScreenCodec,
+	SCREEN_CODEC_CANDIDATES,
 	SCREEN_SCALABILITY_MODE,
 	SCREEN_SVC_SCALABILITY_MODE,
 	type ScreenCodecChoice,
+	screenBitrateCodec,
+	screenCandidatesAfter,
 	screenHintFor,
 	sendableVideoCodecs,
 	supportsSimulcast,
@@ -277,8 +312,12 @@ type TunedSender = {
 	source: VideoStatsSource;
 	base: RTCRtpEncodingParameters[];
 	scalabilityMode?: string;
+	bitrateCodec?: string;
 	degradation?: RTCDegradationPreference;
 	load: SenderLoad;
+	motion?: MotionMode;
+	motionMaxLevel?: number;
+	demandLayer?: number;
 	stallStreak: number;
 	stalled: boolean;
 };
@@ -311,6 +350,10 @@ export const endReasonOf = (reason: string | undefined): VoiceEndReason => {
 	}
 
 	return "closed";
+};
+
+const candidateIdOf = (choice: ScreenCodecChoice): string => {
+	return choice.candidate ?? choice.mimeType.toLowerCase();
 };
 
 const syncGroupFor = (owner: {
@@ -506,6 +549,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		};
 
 		let device: types.Device | null = null;
+		let profileSwaps: ProfileSwaps = NO_PROFILE_SWAPS;
 		let sendTransport: types.Transport | null = null;
 		let recvTransport: types.Transport | null = null;
 		let sendConnected = false;
@@ -524,8 +568,8 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		let screenCapture: ScreenCapture | null = null;
 		let screenQuality: ScreenShareQuality | null = null;
 		let screenCodecProbes: readonly CodecProbe[] = [];
-		let screenVp8Only = false;
-		let screenMimeType: string | null = null;
+		let screenCandidates: readonly string[] = SCREEN_CODEC_CANDIDATES;
+		let screenCandidate: string | null = null;
 		let screenEndedListener: (() => void) | null = null;
 		let micStream: MediaStream | null = null;
 		let suppressor: NoiseSuppressor | null = null;
@@ -538,6 +582,9 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		let statsTimer: ReturnType<typeof setTimeout> | null = null;
 		let statsGen = 0;
 		let videoStatsTimer: ReturnType<typeof setTimeout> | null = null;
+		const playoutSync = new Map<string, PlayoutSync>();
+		const layerHolds = new Map<string, LayerHold>();
+		const sentHolds = new Map<string, number | undefined>();
 		let videoStatsGen = 0;
 		const videoByteMarks = new Map<string, ByteMark>();
 		const audioByteMarks = new Map<string, ByteMark>();
@@ -874,16 +921,23 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			return samples;
 		};
 
+		const tuningOf = (tuned: TunedSender): SenderTuning => {
+			return {
+				...tuningFor(tuned.load.level, tuned.base.length),
+				resolutionScale: motionScaleFor(tuned.motion),
+				...(tuned.demandLayer === undefined
+					? {}
+					: { demandLayer: tuned.demandLayer }),
+			};
+		};
+
 		const applySenderTuning = (producer: types.Producer) => {
 			const tuned = tunedSenders.get(producer.id);
 			const sender = producer.rtpSender;
 
 			if (!tuned || !sender) return;
 
-			const target = tunedEncodings(
-				tuned.base,
-				tuningFor(tuned.load.level, tuned.base.length),
-			);
+			const target = tunedEncodings(tuned.base, tuningOf(tuned));
 
 			try {
 				const params = sender.getParameters() as RTCRtpSendParameters & {
@@ -902,6 +956,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 								...encoding,
 								maxBitrate: wanted.maxBitrate,
 								maxFramerate: wanted.maxFramerate,
+								...(wanted.scaleResolutionDownBy === undefined
+									? {}
+									: {
+											scaleResolutionDownBy: wanted.scaleResolutionDownBy,
+										}),
 								active: wanted.active,
 							}
 						: encoding;
@@ -941,6 +1000,12 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					(entry) => entry.id === id && entry.direction === "send",
 				);
 
+				if (tuned.demandLayer === NO_DEMAND) {
+					tuned.stallStreak = 0;
+
+					continue;
+				}
+
 				if (tuned.source === "screen" && !tuned.stalled) {
 					tuned.stallStreak = stepEncoderStall(tuned.stallStreak, sample);
 
@@ -953,14 +1018,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 							hint: producer.track?.contentHint,
 						});
 
-						void fallBackToVp8(id);
+						void fallBackScreenCodec(id);
 					}
 				}
 
-				const applied = tunedEncodings(
-					tuned.base,
-					tuningFor(tuned.load.level, tuned.base.length),
-				);
+				const applied = tunedEncodings(tuned.base, tuningOf(tuned));
 
 				const next = stepSenderLoad(
 					tuned.load,
@@ -971,17 +1033,51 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 				const moved = next.level !== tuned.load.level;
 
+				const motion = tuned.motion
+					? stepMotionMode(tuned.motion, sample, tuned.motionMaxLevel)
+					: undefined;
+
+				const rescaled = motion?.level !== tuned.motion?.level;
+
 				tuned.load = next;
+				tuned.motion = motion;
 
-				if (!moved) continue;
+				if (moved) {
+					log.info("adjusted the video for the encoder load", {
+						source: tuned.source,
+						level: next.level,
+					});
+				}
 
-				log.info("adjusted the video for the encoder load", {
-					source: tuned.source,
-					level: next.level,
-				});
+				if (rescaled) {
+					log.info("adjusted the screen resolution for motion", {
+						level: motion?.level,
+						disabled: motion?.disabled,
+						qp: sample?.qp,
+					});
+				}
 
-				applySenderTuning(producer);
+				if (moved || rescaled) applySenderTuning(producer);
 			}
+		};
+
+		const applyProducerDemand = (producerId: string, demandLayer: number) => {
+			const tuned = tunedSenders.get(producerId);
+
+			const producer = [camProducer, screenProducer].find(
+				(entry) => entry?.id === producerId && !entry.closed,
+			);
+
+			if (!tuned || !producer || tuned.demandLayer === demandLayer) return;
+
+			tuned.demandLayer = demandLayer;
+
+			log.debug("viewers changed the layers they watch", {
+				source: tuned.source,
+				layer: demandLayer,
+			});
+
+			applySenderTuning(producer);
 		};
 
 		const trackSender = (
@@ -1100,11 +1196,21 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					...(sent && fresh ? { receivedLayer: sent.spatialLayer } : {}),
 				});
 
-				if (samePreference(sent, preference)) {
+				const held = heldLayerOf(layerHolds.get(consumer.id), Date.now());
+
+				const capped =
+					held === undefined || preference.paused
+						? preference
+						: {
+								...preference,
+								spatialLayer: Math.min(preference.spatialLayer, held),
+							};
+
+				if (samePreference(sent, capped)) {
 					continue;
 				}
 
-				sendPreference(consumer.id, preference);
+				sendPreference(consumer.id, capped);
 			}
 		};
 
@@ -1139,6 +1245,40 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			schedulePreferences();
 		};
 
+		const holdLayer = (consumerId: string, height: number): boolean => {
+			const sent = sentPreferences.get(consumerId);
+
+			if (!sent || sent.paused) return false;
+
+			const now = Date.now();
+			const previous = layerHolds.get(consumerId) ?? INITIAL_LAYER_HOLD;
+			const wasHeld = heldLayerOf(previous, now);
+			const requested = wasHeld === undefined ? sent.spatialLayer : wasHeld + 1;
+
+			const next = stepLayerHold(previous, {
+				height,
+				preferredLayer: requested,
+				now,
+			});
+
+			const held = heldLayerOf(next, now);
+
+			layerHolds.set(consumerId, next);
+
+			if (held !== undefined && wasHeld === undefined) {
+				log.info("holding a lower video layer on an unsteady connection", {
+					layer: held,
+					holdMs: next.heldUntil - now,
+				});
+			}
+
+			if (held === sentHolds.get(consumerId)) return false;
+
+			sentHolds.set(consumerId, held);
+
+			return true;
+		};
+
 		const adoptReceivedHeights = (samples: readonly VideoStatsSample[]) => {
 			let changed = false;
 
@@ -1146,8 +1286,16 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				if (!consumers.has(id)) receivedHeights.delete(id);
 			}
 
+			for (const id of layerHolds.keys()) {
+				if (consumers.has(id)) continue;
+
+				layerHolds.delete(id);
+				sentHolds.delete(id);
+			}
+
 			for (const sample of samples) {
 				if (sample.direction !== "recv" || !sample.height) continue;
+				if (holdLayer(sample.id, sample.height)) changed = true;
 				if (receivedHeights.get(sample.id) === sample.height) continue;
 
 				receivedHeights.set(sample.id, sample.height);
@@ -1183,6 +1331,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				publishVideoStats(samples);
 				tuneSenders(samples);
 				adoptReceivedHeights(samples);
+				void alignScreenPlayout();
 
 				if (isVerboseLogging()) {
 					for (const sample of samples) log.debug("video stats", sample);
@@ -1364,7 +1513,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			recovery.cancelReconnect();
 			cameraIntent += 1;
 			setCameraOn(false);
-			screenVp8Only = false;
+			screenCandidates = SCREEN_CODEC_CANDIDATES;
 			teardownMedia();
 			tileViews.clear();
 			abandonSignaling();
@@ -1562,7 +1711,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			try {
 				reply = expectFrame(
 					await sendAndWait(
-						consumeFrame(transport.id, producerId, loaded.rtpCapabilities),
+						consumeFrame(
+							transport.id,
+							producerId,
+							asRouterProfiles(loaded.rtpCapabilities, profileSwaps),
+						),
 					),
 					"consumerOptions",
 				);
@@ -1749,7 +1902,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 						() => sendConnected,
 					);
 
-					sendAndWait(produceFrame(transport.id, kind, rtpParameters, source))
+					sendAndWait(
+						produceFrame(
+							transport.id,
+							kind,
+							asRouterProfiles(rtpParameters, profileSwaps),
+							source,
+						),
+					)
 						.then((frame) => {
 							const id = expectFrame(frame, "producerInfo").producerId;
 
@@ -1776,14 +1936,20 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			if (stale()) return;
 
 			const loaded = createDevice(handlerName());
+			const router = caps.payload as unknown as types.RtpCapabilities;
+
+			const swaps = sendsPlainBaseline(handlerName(), browserSendCodecs())
+				? profileSwapsFor(router)
+				: NO_PROFILE_SWAPS;
 
 			await loaded.load({
-				routerRtpCapabilities: caps.payload as unknown as types.RtpCapabilities,
+				routerRtpCapabilities: withHardwareProfiles(router, swaps),
 			});
 
 			if (stale()) return;
 
 			device = loaded;
+			profileSwaps = swaps;
 
 			const sendOptions = expectFrame(
 				await sendAndWait(createTransportFrame("send")),
@@ -1963,7 +2129,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 					return;
 				case `${DEFS}codecUnsupported`:
-					void fallBackToVp8(frame.producerId);
+					void fallBackScreenCodec(frame.producerId);
+
+					return;
+				case `${DEFS}producerDemand`:
+					applyProducerDemand(frame.producerId, frame.maxSpatialLayer);
 
 					return;
 				case `${DEFS}producerRemoved`: {
@@ -2495,9 +2665,22 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					quality,
 					tuned.scalabilityMode,
 					tuned.base.length > 1,
+					tuned.bitrateCodec,
 				);
 
 				tuned.degradation = screenDegradationPreference(quality);
+
+				const motion =
+					screenContentHint(quality) === "detail" || tuned.base.length > 1
+						? (tuned.motion ?? { ...INITIAL_MOTION_MODE })
+						: undefined;
+
+				tuned.motionMaxLevel = motionMaxLevelFor(quality.framerate);
+
+				tuned.motion = motion && {
+					...motion,
+					level: Math.min(motion.level, tuned.motionMaxLevel),
+				};
 			}
 
 			applySenderTuning(producer);
@@ -2542,7 +2725,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				target: screenEncodingTarget(quality, settings),
 				probe: probeVideoEncoding,
 				detail: screenContentHint(quality) === "detail",
-				...(screenVp8Only ? { candidates: ["video/vp8"] } : {}),
+				candidates: screenCandidates,
 			});
 
 			screenCodecProbes = choice.probes ?? [];
@@ -2556,12 +2739,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			quality: ScreenShareQuality,
 			choice: ScreenCodecChoice,
 		) => {
+			const bitrateCodec = screenBitrateCodec(choice);
+
 			return produceLayered(
 				transport,
 				{
 					track: capture.video,
 					appData: { source: "screen" },
-					codecOptions: screenCodecOptions(quality),
+					codecOptions: screenCodecOptions(quality, bitrateCodec),
 					stopTracks: false,
 					...(choice.codec ? { codec: choice.codec } : {}),
 					onRtpSender: (sender) => presetDegradation(sender, quality),
@@ -2570,6 +2755,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					quality,
 					choice.scalabilityMode,
 					supportsSimulcast(choice.mimeType),
+					bitrateCodec,
 				),
 				screenEncodings(
 					quality,
@@ -2577,6 +2763,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 						? SCREEN_SCALABILITY_MODE
 						: choice.scalabilityMode,
 					false,
+					bitrateCodec,
 				),
 			);
 		};
@@ -2677,12 +2864,13 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 
 			screenProducer = producer;
-			screenMimeType = choice.mimeType.toLowerCase();
+			screenCandidate = candidateIdOf(choice);
 
 			trackSender(producer, {
 				source: "screen",
 				base: encodings,
 				scalabilityMode: choice.scalabilityMode,
+				bitrateCodec: screenBitrateCodec(choice),
 			});
 
 			applyDegradation(producer, quality);
@@ -2715,33 +2903,39 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			return true;
 		};
 
-		const fallBackToVp8 = async (producerId: string) => {
+		const fallBackScreenCodec = async (producerId: string) => {
 			const previous = screenProducer;
 			const capture = screenCapture;
 			const quality = screenQuality;
 			const transport = sendTransport;
 
+			const current = screenCandidate;
+
 			if (
-				screenVp8Only ||
 				!previous ||
 				previous.id !== producerId ||
 				!capture ||
 				!quality ||
-				!transport
+				!transport ||
+				!current
 			) {
 				return;
 			}
 
-			screenVp8Only = true;
+			const remaining = screenCandidatesAfter(current, screenCandidates);
+
+			if (remaining.length >= screenCandidates.length) return;
+
+			screenCandidates = remaining;
 
 			const choice = await chooseScreenCodec(capture.video, quality);
 
 			if (screenProducer !== previous) return;
-			if (choice.mimeType.toLowerCase() === screenMimeType) return;
+			if (candidateIdOf(choice) === screenCandidate) return;
 
 			const epoch = mediaEpoch;
 
-			log.info("sending the screen again in VP8", {
+			log.info("sending the screen again in another codec", {
 				codec: choice.mimeType,
 				layers: choice.scalabilityMode ?? "none",
 			});
@@ -2771,13 +2965,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 
 			screenProducer = producer;
-			screenMimeType = choice.mimeType.toLowerCase();
+			screenCandidate = candidateIdOf(choice);
 			tunedSenders.delete(previous.id);
 
 			trackSender(producer, {
 				source: "screen",
 				base: encodings,
 				scalabilityMode: choice.scalabilityMode,
+				bitrateCodec: screenBitrateCodec(choice),
 			});
 
 			applyDegradation(producer, quality);
@@ -3149,6 +3344,64 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 
 			return Promise.all(jobs);
+		};
+
+		const audibleScreenPlayout = async (): Promise<
+			VoiceDebugScreenPlayout[]
+		> => {
+			const readings = await readScreenPlayout();
+			const pairs = screenConsumers();
+
+			const levels = await Promise.all(
+				readings.map(async ({ did }) => {
+					try {
+						const stats = await pairs.get(did)?.audio?.getStats();
+
+						return stats ? readInboundAudioLevel(stats) : undefined;
+					} catch {
+						return undefined;
+					}
+				}),
+			);
+
+			return readings.map((reading, index) =>
+				isAudible(levels[index]) ? reading : { did: reading.did },
+			);
+		};
+
+		const alignScreenPlayout = async () => {
+			const readings = await audibleScreenPlayout();
+			const pairs = screenConsumers();
+
+			for (const did of [...playoutSync.keys()]) {
+				if (!readings.some((reading) => reading.did === did)) {
+					playoutSync.delete(did);
+				}
+			}
+
+			for (const { did, audioAheadMs: ahead } of readings) {
+				const previous = playoutSync.get(did) ?? INITIAL_PLAYOUT_SYNC;
+				const next = stepPlayoutSync(previous, ahead);
+				const pair = pairs.get(did);
+
+				playoutSync.set(did, next);
+
+				if (!pair || next === previous) continue;
+
+				applyPlayoutDelay(pair.audio?.rtpReceiver, next.audioDelayMs);
+				applyPlayoutDelay(pair.video?.rtpReceiver, next.videoDelayMs);
+
+				if (
+					next.audioDelayMs !== previous.audioDelayMs ||
+					next.videoDelayMs !== previous.videoDelayMs
+				) {
+					log.info("aligned screen sound with the picture", {
+						audioAheadMs: ahead,
+						audioDelayMs: next.audioDelayMs,
+						videoDelayMs: next.videoDelayMs,
+					});
+				}
+			}
 		};
 
 		const debugSnapshot = async (): Promise<VoiceDebugSnapshot> => {

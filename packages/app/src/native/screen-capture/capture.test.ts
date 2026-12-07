@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { screenMaxBitrate } from "../../data/screen-share";
+import { screenIntermediateBitrate } from "../../data/screen-share";
 import {
 	CaptureBridgeError,
 	createCaptureCleanup,
@@ -228,6 +228,30 @@ describe("the worker wire parser", () => {
 	});
 });
 
+describe("the worker wire parser for shared frames", () => {
+	it("reads the slot and the stamps of a shared frame", () => {
+		const view = new DataView(new ArrayBuffer(26));
+
+		view.setUint8(0, 4);
+		view.setUint8(1, 5);
+		view.setBigInt64(2, 1_000n, false);
+		view.setBigInt64(10, 2_000n, false);
+		view.setBigInt64(18, 3_000n, false);
+
+		const parse = new Function(
+			`${WIRE_PARSER_SOURCE}\nreturn parseMessage;`,
+		)() as (buffer: ArrayBuffer) => unknown;
+
+		expect(parse(view.buffer)).toEqual({
+			kind: "shared",
+			slot: 5,
+			timestamp: 1_000,
+			captured: 2_000,
+			sent: 3_000,
+		});
+	});
+});
+
 describe("the worker decoder config", () => {
 	it("leaves the description out for VP8, which has none", () => {
 		const config = loadDecoderConfig()({
@@ -313,12 +337,12 @@ describe("nativeCaptureQuality", () => {
 		expect(quality.height % 2).toBe(0);
 	});
 
-	it("carries the ladder bitrate and framerate through", () => {
+	it("carries the intermediate bitrate and framerate through", () => {
 		const source = { resolution: "1440", framerate: 60 } as const;
 		const quality = nativeCaptureQuality(source, 2560, 1440);
 
 		expect(quality.framerate).toBe(60);
-		expect(quality.maxBitrate).toBe(screenMaxBitrate(source));
+		expect(quality.maxBitrate).toBe(screenIntermediateBitrate(source));
 	});
 
 	it("falls back to sane dimensions for a source that reports nothing", () => {

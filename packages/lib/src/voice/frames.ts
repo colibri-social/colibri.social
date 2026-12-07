@@ -28,6 +28,9 @@ export type VoicePermission = (typeof VOICE_PERMISSIONS)[number];
 const PERMISSIONS_CHANGED_TYPE =
 	"social.colibri.beta.voice.defs#permissionsChanged" as const;
 
+const PRODUCER_DEMAND_TYPE =
+	"social.colibri.beta.voice.defs#producerDemand" as const;
+
 export type VoiceMediaKind = "audio" | "video";
 
 type WireObject = { [key: string]: unknown };
@@ -149,6 +152,12 @@ export type PermissionsChangedFrame = {
 	permissions: string[];
 };
 
+export type ProducerDemandFrame = {
+	$type: typeof PRODUCER_DEMAND_TYPE;
+	producerId: string;
+	maxSpatialLayer: number;
+};
+
 export type ServerVoiceFrame =
 	| RtpCapabilitiesFrame
 	| TransportOptionsFrame
@@ -161,6 +170,7 @@ export type ServerVoiceFrame =
 	| PeerLeftFrame
 	| ProducerRemovedFrame
 	| CodecUnsupportedFrame
+	| ProducerDemandFrame
 	| SpeakingUpdateFrame
 	| ModerationChangedFrame
 	| DisconnectedFrame
@@ -353,11 +363,40 @@ const permissionsChangedSchema: AnyFrameSchema = {
 	build: (input) => input,
 };
 
+const producerDemandSchema: AnyFrameSchema = {
+	$type: PRODUCER_DEMAND_TYPE,
+	safeParse: (input) => {
+		const { producerId, maxSpatialLayer } = input as {
+			producerId?: unknown;
+			maxSpatialLayer?: unknown;
+		};
+
+		if (typeof producerId !== "string") return { success: false };
+
+		if (
+			typeof maxSpatialLayer !== "number" ||
+			!Number.isInteger(maxSpatialLayer) ||
+			maxSpatialLayer < -1
+		) {
+			return { success: false };
+		}
+
+		return {
+			success: true,
+			value: {
+				$type: PRODUCER_DEMAND_TYPE,
+				producerId,
+				maxSpatialLayer,
+			},
+		};
+	},
+	build: (input) => input,
+};
+
 const FRAME_SCHEMA_BY_TYPE = new Map<string, AnyFrameSchema>(
-	[...FRAME_SCHEMAS, permissionsChangedSchema].map((schema) => [
-		schema.$type,
-		schema,
-	]),
+	[...FRAME_SCHEMAS, permissionsChangedSchema, producerDemandSchema].map(
+		(schema) => [schema.$type, schema],
+	),
 );
 
 const SERVER_FRAME_TYPES = new Set<string>([
@@ -380,6 +419,7 @@ const SERVER_FRAME_TYPES = new Set<string>([
 	defs.migrateTo.$type,
 	defs.callElsewhere.$type,
 	PERMISSIONS_CHANGED_TYPE,
+	PRODUCER_DEMAND_TYPE,
 ]);
 
 export const isServerVoiceFrame = (
