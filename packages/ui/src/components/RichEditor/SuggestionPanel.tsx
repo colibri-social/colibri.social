@@ -229,6 +229,22 @@ const SuggestionRow = (props: { item: SuggestionItem }): JSX.Element => {
 	);
 };
 
+const revealVertically = (option: HTMLElement, scroller: HTMLElement) => {
+	const optionRect = option.getBoundingClientRect();
+	const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+	const bottom = top + scroller.clientHeight;
+
+	if (optionRect.top < top) {
+		scroller.scrollTop -= top - optionRect.top;
+
+		return;
+	}
+
+	if (optionRect.bottom > bottom) {
+		scroller.scrollTop += optionRect.bottom - bottom;
+	}
+};
+
 export type SuggestionListProps = {
 	id: string;
 	trigger: SuggestionTrigger;
@@ -243,9 +259,13 @@ export const SuggestionList = (props: SuggestionListProps) => {
 
 	createEffect(
 		on(props.activeIndex, (index) => {
-			list
-				?.querySelector(`#${CSS.escape(suggestionOptionId(props.id, index))}`)
-				?.scrollIntoView({ block: "nearest" });
+			const option = list?.querySelector<HTMLElement>(
+				`#${CSS.escape(suggestionOptionId(props.id, index))}`,
+			);
+
+			const scroller = list?.parentElement;
+
+			if (option && scroller) revealVertically(option, scroller);
 		}),
 	);
 

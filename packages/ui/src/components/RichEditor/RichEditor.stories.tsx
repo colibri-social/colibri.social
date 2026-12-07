@@ -581,9 +581,39 @@ export const EmojiSuggestionsStayInPlace: Story = {
 
 		await expect(panel).toHaveStyle({ "overflow-x": "hidden" });
 
-		for (let step = 0; step < 6; step++) {
+		const options = within(panel as HTMLElement).getAllByRole("option");
+
+		for (const option of options) {
+			option.style.width = "calc(100% + 48px)";
+		}
+
+		const ancestors: HTMLElement[] = [];
+
+		for (
+			let node = panel?.parentElement;
+			node && node !== canvasElement.parentElement;
+			node = node.parentElement
+		) {
+			ancestors.push(node);
+		}
+
+		for (let step = 0; step < options.length + 2; step++) {
 			await userEvent.keyboard("{ArrowDown}");
 			await expect(panel?.scrollLeft).toBe(0);
+
+			for (const node of ancestors) await expect(node.scrollLeft).toBe(0);
+
+			const active = panel?.querySelector("[data-active]");
+			const panelRect = panel?.getBoundingClientRect();
+			const activeRect = active?.getBoundingClientRect();
+
+			await expect(activeRect?.top).toBeGreaterThanOrEqual(
+				(panelRect?.top ?? 0) - 1,
+			);
+
+			await expect(activeRect?.bottom).toBeLessThanOrEqual(
+				(panelRect?.bottom ?? 0) + 1,
+			);
 		}
 	},
 };
