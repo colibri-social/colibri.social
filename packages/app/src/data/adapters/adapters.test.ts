@@ -1724,6 +1724,15 @@ describe("formatAge", () => {
 		expect(formatAge("2026-10-07T12:00:00Z", now)).toBe("3d");
 		expect(formatAge("2026-09-20T12:00:00Z", now)).toBe("2w");
 	});
+
+	it("switches to months and years past the first calendar month", () => {
+		expect(formatAge("2026-09-11T12:00:00Z", now)).toBe("4w");
+		expect(formatAge("2026-09-10T12:00:00Z", now)).toBe("1mo");
+		expect(formatAge("2025-11-10T12:00:00Z", now)).toBe("11mo");
+		expect(formatAge("2025-10-10T12:00:00Z", now)).toBe("1y");
+		expect(formatAge("2024-05-10T12:00:00Z", now)).toBe("2y 5mo");
+		expect(formatAge("2024-05-11T12:00:00Z", now)).toBe("2y 4mo");
+	});
 });
 
 describe("rich link embeds", () => {
