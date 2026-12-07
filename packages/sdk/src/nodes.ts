@@ -29,7 +29,7 @@ export type NetworkNode = {
 	rttMs: number | null;
 };
 
-type NodeStorage = Pick<Storage, "getItem" | "setItem">;
+export type NodeStorage = Pick<Storage, "getItem" | "setItem">;
 
 export type NodeDirectoryOptions = {
 	mainUrl: string;

@@ -1,0 +1,131 @@
+---
+title: SDK Layers
+description: The transport, live connection and record helpers underneath ColibriClient. Our internals!
+sidebar:
+  label: SDK layers
+  order: 2
+---
+
+`ColibriClient` is built from smaller pieces that `@colibri-social/sdk` exports. Feel free to use them when a bot needs a call the client doesn't provide directly, or when you build something that isn't a bot!
+
+## Reaching the layers from a client
+
+A client exposes every layer it builds as a property:
+
+| Property | Class | Purpose |
+| --- | --- | --- |
+| `client.agent` | `Agent` from `@atproto/api` | The signed-in session |
+| `client.transport` | `Transport` | XRPC calls to the AppView and the PDS |
+| `client.nodes` | `NodeDirectory` | The AppView's nodes and their measured latency |
+| `client.live` | `LiveConnection` | The event socket |
+| `client.records` | `Records` | Record writes into Spaces and the account's repository |
+
+They're the instances the client uses itself, so a call through them shares the bot's session, node choice and watched Spaces.
+
+```ts
+import { colibri } from "@colibri-social/lib";
+
+const { communities } = await client.transport.query(
+	colibri.actor.listCommunities.main,
+);
+```
+
+## Bring your own session
+
+`new ColibriClient({ agent })` wraps an `Agent` you already have, such as one from an OAuth sign-in. The client connects when you first register a handler or call `connect()`:
+
+```ts
+import { ColibriClient } from "@colibri-social/sdk";
+
+const client = new ColibriClient({ agent });
+
+await client.connect();
+```
+
+## Using individual layers
+
+Each SDK layer works without a client, too!
+
+```ts
+import { LiveConnection, Records, Transport } from "@colibri-social/sdk";
+
+const transport = new Transport({ session: agent });
+const live = new LiveConnection({ transport });
+const records = new Records({ transport });
+
+live.on("message", ({ channel, message }) => console.log(channel, message.text));
+```
+
+`LiveConnection` emits plain message views and doesn't catch up on missed messages.
+
+## Transport
+
+`Transport` takes a signed-in session, such as an `@atproto/api` `Agent`:
+
+```ts
+import { colibri } from "@colibri-social/lib";
+import { Transport } from "@colibri-social/sdk";
+
+const transport = new Transport({ session: agent });
+
+const { channels } = await transport.query(
+	colibri.community.listChannels.main,
+	{ params: { community: "did:plc:example" } },
+);
+```
+
+The transport talks to `https://api.colibri.social` unless you pass `appView`. It retries failed queries. It also lists that AppView's nodes as soon as it's created, measures them, and keeps the result in `transport.nodes`. `transport.ready` resolves once the first measurement is done.
+
+A failed call throws a `ColibriError` from `@colibri-social/lib`. Its `code` names the failure, and `retryable` tells you whether trying again can help.
+
+## Live events
+
+`LiveConnection` opens the event socket on the closest node, using a service auth token from the transport. It reconnects with backoff, moves to another node when one drains or stops answering, and opens extra sockets for Spaces that another AppView manages.
+
+```ts
+import { LiveConnection } from "@colibri-social/sdk";
+
+const live = new LiveConnection({ transport });
+
+live.on("message", ({ channel, message }) => {
+	console.log(channel, message.text);
+});
+
+live.on("reactionAdd", ({ emoji, actor }) => console.log(actor, emoji));
+live.on("status", (status) => console.log("socket", status));
+```
+
+The connection watches every Space the account belongs to, and follows the account when it joins or leaves one. You can pass `watch` to narrow this down:
+
+- `watch: "all"` watches every Space (default).
+- `watch: ["did:plc:example"]` watches only the listed Spaces.
+- `watch: "none"` watches nothing until you call `live.watch({ communities, channels })`, which returns a function that stops watching.
+
+`live.watchSpace(did)` and `live.unwatchSpace(did)` change the scope at runtime. `live.watchedSpaces()` returns the Spaces in it, and `live.spacesListed()` resolves once the first list of the account's Spaces has arrived.
+
+`on` takes an event name or a state key. The events are `message`, `messageUpdate`, `messageDelete`, `reactionAdd`, `reactionRemove`, `memberJoin`, `memberUpdate` and `memberLeave`. Each piece of connection state has a getter, such as `live.status()`, and `live.on(key, listener)` reports every change to it. `live.subscribe(listener)` receives every `LiveEvent`, including the ones without a name of their own. Messages that a bridge imports from earlier history arrive through `subscribe` only.
+
+Call `live.close()` to close every socket.
+
+## Records
+
+`Records` writes records into a Space or into the account's repository. Some accounts keep their Space data with the AppView because their PDS can't hold Spaces yet. `Records` checks where the data lives and sends every Space call to the right place, so the same code works for both.
+
+```ts
+import { nextTid } from "@colibri-social/lib";
+import { Records } from "@colibri-social/sdk";
+
+const records = new Records({ transport });
+
+await records.space.create(
+	{ space: channel, collection: "social.colibri.beta.message", rkey: nextTid() },
+	{ text: "Pong", createdAt: new Date().toISOString() },
+);
+
+const profile = await records.repo.get("social.colibri.beta.actor.profile", "self");
+const blob = await records.upload(file, { space: channel });
+```
+
+`records.space` has `create`, `put`, `get`, `delete`, `list` and `find`, and each takes a `{ space, collection, rkey }` target. `records.repo` has `get`, `put`, `delete`, `list` and `upload` for the account's own repository. `records.upload` stores a file for a Space and returns the blob reference to put into a record.
+
+The [package README](https://github.com/colibri-social/colibri.social/tree/main/packages/sdk#readme) lists every entry point.

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FUTURE_SLACK_MS, isFutureDated, nextTid, tidMillis } from "./tid.js";
+import {
+	FUTURE_SLACK_MS,
+	isFutureDated,
+	nextTid,
+	tidAt,
+	tidMillis,
+} from "./tid.js";
 
 const S32_CHARS = "234567abcdefghijklmnopqrstuvwxyz";
 
@@ -72,18 +78,6 @@ describe("tidMillis", () => {
 	});
 });
 
-const tidAt = (ms: number) => {
-	let value = BigInt(ms * 1000) << 10n;
-	let tid = "";
-
-	for (let index = 0; index < 13; index++) {
-		tid = S32_CHARS[Number(value & 31n)] + tid;
-		value >>= 5n;
-	}
-
-	return tid;
-};
-
 describe("isFutureDated", () => {
 	const now = Date.parse("2026-10-24T12:00:00.000Z");
 
@@ -123,5 +117,31 @@ describe("isFutureDated", () => {
 
 	it("ignores keys that are not TIDs and unreadable dates", () => {
 		expect(isFutureDated({ rkey: "self", createdAt: "soon" }, now)).toBe(false);
+	});
+});
+
+describe("tidAt", () => {
+	it("round-trips through tidMillis", () => {
+		const millis = Date.parse("2026-12-07T09:30:00.000Z");
+
+		expect(tidMillis(tidAt(millis))).toBe(millis);
+	});
+
+	it("sorts with the time it encodes", () => {
+		const earlier = tidAt(Date.parse("2026-12-07T09:30:00.000Z"));
+		const later = tidAt(Date.parse("2026-12-07T09:30:00.001Z"));
+
+		expect(earlier < later).toBe(true);
+	});
+
+	it("sorts below every TID minted after the same moment", () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-12-07T09:30:00.000Z"));
+
+		const minted = nextTid();
+
+		vi.useRealTimers();
+
+		expect(tidAt(Date.parse("2026-12-07T09:30:00.000Z")) <= minted).toBe(true);
 	});
 });

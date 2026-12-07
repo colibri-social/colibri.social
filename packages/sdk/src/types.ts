@@ -25,6 +25,8 @@ export type LegacyCommunityView =
 
 export type CategoryView = social.colibri.beta.community.defs.CategoryView;
 export type PermissionOverride = social.colibri.beta.defs.PermissionOverride;
+export type InvitationView = social.colibri.beta.community.defs.InvitationView;
+
 export type ChannelView = social.colibri.beta.community.defs.ChannelView;
 export type RoleView = social.colibri.beta.community.defs.RoleView;
 export type MemberView = social.colibri.beta.community.defs.MemberView;

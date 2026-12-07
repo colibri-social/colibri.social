@@ -6,6 +6,18 @@ const TID_PATTERN =
 let lastMicros = 0;
 let clockId = -1;
 
+const encodeTid = (micros: number, clock: number) => {
+	let value = (BigInt(micros) << 10n) | BigInt(clock & 1023);
+	let str = "";
+
+	for (let i = 0; i < 13; i++) {
+		str = S32_CHARS[Number(value & 31n)] + str;
+		value >>= 5n;
+	}
+
+	return str;
+};
+
 export const nextTid = (): string => {
 	if (clockId < 0) clockId = Math.floor(Math.random() * 1024);
 
@@ -15,15 +27,11 @@ export const nextTid = (): string => {
 
 	lastMicros = micros;
 
-	let value = (BigInt(micros) << 10n) | BigInt(clockId);
-	let str = "";
+	return encodeTid(micros, clockId);
+};
 
-	for (let i = 0; i < 13; i++) {
-		str = S32_CHARS[Number(value & 31n)] + str;
-		value >>= 5n;
-	}
-
-	return str;
+export const tidAt = (millis: number, clock = 0): string => {
+	return encodeTid(Math.max(0, Math.floor(millis * 1000)), clock);
 };
 
 export const tidMillis = (tid: string): number | undefined => {

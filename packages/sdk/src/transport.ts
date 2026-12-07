@@ -13,7 +13,8 @@ import {
 	type Output,
 } from "@colibri-social/lib";
 import { appViewOrigin } from "./appview.js";
-import { NodeDirectory, STORAGE_KEY } from "./nodes.js";
+import { NodeDirectory, type NodeStorage, STORAGE_KEY } from "./nodes.js";
+import type { KeyValueStore } from "./store.js";
 import { registerUpload, UPLOAD_ID_HEADER } from "./upload-progress.js";
 
 const log = createLogger("remote");
@@ -38,6 +39,7 @@ export type TransportOptions = {
 	appViewDid?: string;
 	nodes?: NodeDirectory | false;
 	fetch?: typeof fetch;
+	store?: KeyValueStore;
 	onScopesRejected?: (method: string) => void;
 };
 
@@ -117,6 +119,17 @@ const sessionDid = (session: RemoteSession): string => {
 	});
 };
 
+const nodeStorage = (
+	store: KeyValueStore | undefined,
+): NodeStorage | undefined => {
+	if (!store) return undefined;
+
+	return {
+		getItem: (key) => store.get(key) ?? null,
+		setItem: (key, value) => store.set(key, value),
+	};
+};
+
 const resolveAppView = (options: TransportOptions) => {
 	const url =
 		options.appView ??
@@ -135,6 +148,7 @@ export class Transport {
 	private appViewProxy: string;
 	private notifProxy: string;
 	private request: typeof fetch | undefined;
+	private storage: NodeStorage | undefined;
 	private remoteNodes = new Map<string, NodeDirectory>();
 	private onScopesRejected: ((method: string) => void) | undefined;
 
@@ -155,13 +169,18 @@ export class Transport {
 		this.appViewProxy = appViewServiceRef(appView.did);
 		this.notifProxy = notifServiceRef(appView.did);
 		this.request = options.fetch;
+		this.storage = nodeStorage(options.store);
 		this.onScopesRejected = options.onScopesRejected;
 
 		this.nodes =
 			options.nodes === false
 				? null
 				: (options.nodes ??
-					new NodeDirectory({ mainUrl: appView.origin, fetch: options.fetch }));
+					new NodeDirectory({
+						mainUrl: appView.origin,
+						fetch: options.fetch,
+						storage: this.storage,
+					}));
 
 		this.ready = this.nodes ? this.nodes.refresh() : Promise.resolve();
 	}
@@ -241,6 +260,7 @@ export class Transport {
 		const directory = new NodeDirectory({
 			mainUrl: origin,
 			fetch: this.request,
+			storage: this.storage,
 			storageKey: `${STORAGE_KEY}:${origin}`,
 		});
 

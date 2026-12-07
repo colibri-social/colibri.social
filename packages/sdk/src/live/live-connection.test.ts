@@ -172,6 +172,46 @@ describe("LiveConnection", () => {
 		live.close();
 	});
 
+	it("adds and drops Spaces at runtime", async () => {
+		const { fake, start } = setup({ watch: "none" });
+
+		fake.on(LIST, listing([HQ, HOME], [LOUNGE, HOME]));
+
+		const live = start();
+
+		await flush();
+		home().open();
+		await flush();
+
+		live.watchSpace(LOUNGE);
+		await flush();
+
+		expect(live.watchedSpaces()).toEqual([LOUNGE]);
+		expect(subscribed(home())).toContain(LOUNGE);
+
+		live.unwatchSpace(LOUNGE);
+
+		expect(live.watchedSpaces()).toEqual([]);
+		live.close();
+	});
+
+	it("skips a Space dropped from the full scope", async () => {
+		const { fake, start } = setup();
+
+		fake.on(LIST, listing([HQ, HOME], [LOUNGE, HOME]));
+
+		const live = start();
+
+		await live.spacesListed();
+
+		expect(live.watchedSpaces()).toEqual([HQ, LOUNGE]);
+
+		live.unwatchSpace(HQ);
+
+		expect(live.watchedSpaces()).toEqual([LOUNGE]);
+		live.close();
+	});
+
 	it("follows the account into a Space it joins", async () => {
 		const { fake, start } = setup();
 

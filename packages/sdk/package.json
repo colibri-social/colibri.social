@@ -51,6 +51,14 @@
 			"types": "./src/read-cursors.ts",
 			"default": "./src/read-cursors.ts"
 		},
+		"./client": {
+			"types": "./src/client/index.ts",
+			"default": "./src/client/index.ts"
+		},
+		"./file-store": {
+			"types": "./src/file-store.ts",
+			"default": "./src/file-store.ts"
+		},
 		"./testing": {
 			"types": "./src/testing/fake-session.ts",
 			"default": "./src/testing/fake-session.ts"
@@ -106,6 +114,14 @@
 				"types": "./dist/read-cursors.d.ts",
 				"default": "./dist/read-cursors.js"
 			},
+			"./client": {
+				"types": "./dist/client/index.d.ts",
+				"default": "./dist/client/index.js"
+			},
+			"./file-store": {
+				"types": "./dist/file-store.d.ts",
+				"default": "./dist/file-store.js"
+			},
 			"./testing": {
 				"types": "./dist/testing/fake-session.d.ts",
 				"default": "./dist/testing/fake-session.js"
@@ -121,6 +137,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
+		"@atproto/api": "0.0.0-spaces-alpha-20261124235736",
 		"@colibri-social/lexicons": "^2.51.2",
 		"@colibri-social/lib": "workspace:^"
 	},

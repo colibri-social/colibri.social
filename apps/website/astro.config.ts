@@ -143,6 +143,12 @@ export default defineConfig({
 								],
 							},
 							{
+								label: "Bots",
+								items: [
+									{ autogenerate: { directory: "docs/developers/bots" } },
+								],
+							},
+							{
 								label: "Development",
 								items: [
 									{
