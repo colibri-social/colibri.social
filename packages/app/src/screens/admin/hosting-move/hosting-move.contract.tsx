@@ -9,6 +9,7 @@ import {
 } from "@colibri-social/ui";
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
 import { createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { hostOf } from "../../../auth/auth-helpers";
 import { isNativeShell } from "../../../auth/native";
 import { communityHostingFor } from "../../../data/community-hosting";
 import { describeError } from "../../../data/error-copy";
@@ -22,6 +23,7 @@ import { useStack } from "../../../shell/stack";
 import { AdminNavHeader } from "../desktop/page-header";
 import { signInFailureCopy } from "../hosting/host-sign-in";
 import { useAdminSpace } from "../space-admin";
+import { moveStepOf } from "./move-step";
 
 const log = createLogger("admin-hosting-move");
 
@@ -55,21 +57,15 @@ export const spaceHostingMove = defineContract({
 		onCleanup(() => waiting?.abort());
 
 		const step = (): HostMoveStep => {
+			return moveStepOf(view(), localStep(), Date.now());
+		};
+
+		const shownServer = () => {
 			const hosted = view();
-			const local = localStep();
 
-			if (hosted?.kind === "own" && !hosted.needsSignIn) return 5;
-			if (hosted?.needsSignIn && local !== 5) return 4;
+			if (hosted?.kind !== "own") return server();
 
-			if (
-				hosted?.handOverExpiresAt &&
-				Date.parse(hosted.handOverExpiresAt) > Date.now() &&
-				(local === 1 || local === 2)
-			) {
-				return 3;
-			}
-
-			return local;
+			return hostOf(hosted.server) ?? server();
 		};
 
 		const runCheck = async () => {
@@ -134,7 +130,7 @@ export const spaceHostingMove = defineContract({
 					signal: controller.signal,
 				});
 
-				setLocalStep(5);
+				setLocalStep("done");
 			} catch (error) {
 				if (controller.signal.aborted) return;
 
@@ -162,7 +158,7 @@ export const spaceHostingMove = defineContract({
 			allowed,
 			view,
 			step,
-			server,
+			server: shownServer,
 			setServer: (value: string) => {
 				setServer(value);
 				setCheck("idle");
