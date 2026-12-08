@@ -292,6 +292,7 @@ export * from "./utils/cx";
 export * from "./utils/dirty-guard";
 export * from "./utils/emoji";
 export * from "./utils/emoji-data";
+export * from "./utils/emoji-name-match";
 export * from "./utils/emoji-usage";
 export * from "./utils/fold-text";
 export * from "./utils/gestures";

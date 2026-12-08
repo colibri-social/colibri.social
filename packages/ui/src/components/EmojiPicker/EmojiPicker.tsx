@@ -32,6 +32,7 @@ import {
 	searchEmojis,
 	shortestNameForSlug,
 } from "../../utils/emoji-data";
+import { emojiNameRank } from "../../utils/emoji-name-match";
 import {
 	type EmojiUsage,
 	isCustomEmojiKey,
@@ -331,15 +332,21 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		if (!search) return [];
 
 		const folded = foldText(search).replace(/^:|:$/g, "");
-		const items: Item[] = [];
+		const custom: { item: Item; rank: number }[] = [];
 
 		for (const pack of props.packs ?? []) {
 			for (const emoji of pack.emojis) {
-				if (foldText(emoji.name).includes(folded)) {
-					items.push(customItem(emoji, pack));
+				const rank = emojiNameRank(emoji.name, folded);
+
+				if (rank !== undefined) {
+					custom.push({ item: customItem(emoji, pack), rank });
 				}
 			}
 		}
+
+		const items: Item[] = custom
+			.sort((a, b) => a.rank - b.rank)
+			.map((entry) => entry.item);
 
 		for (const result of searchEmojis(folded, SEARCH_LIMIT, props.usage)) {
 			const meta = metaFor(result.emoji);

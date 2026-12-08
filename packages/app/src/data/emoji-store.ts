@@ -18,11 +18,12 @@ import {
 	type EmojiView,
 	repoOfUri,
 } from "@colibri-social/sdk/emoji";
-import type {
-	CustomEmoji,
-	CustomEmojiSuggestion,
-	EmojiPack,
-	RichTextCustomEmoji,
+import {
+	type CustomEmoji,
+	type CustomEmojiSuggestion,
+	type EmojiPack,
+	emojiNameRank,
+	type RichTextCustomEmoji,
 } from "@colibri-social/ui";
 import {
 	type Accessor,
@@ -1125,17 +1126,15 @@ export const createEmojiStore = (
 	};
 
 	const search = (community: Did | undefined, query: string, limit: number) => {
-		const needle = query.toLowerCase();
-
 		return available(community)
-			.filter((row) => row.emoji.name.includes(needle))
-			.sort(
-				(a, b) =>
-					Number(!a.emoji.name.startsWith(needle)) -
-					Number(!b.emoji.name.startsWith(needle)),
-			)
+			.flatMap((row) => {
+				const rank = emojiNameRank(row.emoji.name, query);
+
+				return rank === undefined ? [] : [{ row, rank }];
+			})
+			.sort((a, b) => a.rank - b.rank)
 			.slice(0, limit)
-			.map((row) => suggestion(row.emoji, row.label));
+			.map(({ row }) => suggestion(row.emoji, row.label));
 	};
 
 	const packs = (community: Did | undefined): EmojiPack[] => {

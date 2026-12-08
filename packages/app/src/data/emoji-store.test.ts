@@ -21,6 +21,11 @@ import {
 } from "./emoji-store";
 import type { DataSource } from "./source";
 
+vi.mock(
+	"@colibri-social/ui",
+	() => import("../../../ui/src/utils/emoji-name-match"),
+);
+
 const SPACE = "did:plc:space" as Did;
 const OTHER = "did:plc:other" as Did;
 const ARTIST = "did:plc:artist" as Did;
@@ -329,6 +334,21 @@ describe("emoji scope", () => {
 		expect(store.scope(SPACE).map((entry) => entry.label)).toEqual([
 			"Colibri HQ",
 		]);
+	});
+
+	it("matches names while ignoring underscores and dashes", async () => {
+		const { store } = setup(library, undefined, {
+			[SPACE]: catalogOf(SPACE, [
+				emoji(SPACE, "neofox_floof"),
+				emoji(SPACE, "neofoxfloofer"),
+			]),
+		});
+
+		await warmUp(store);
+
+		expect(
+			store.search(SPACE, "neofoxfloof", 10).map((entry) => entry.name),
+		).toEqual(["neofoxfloofer", "neofox_floof"]);
 	});
 
 	it("shows every emoji with a duplicate name and resolves typing to the first", async () => {

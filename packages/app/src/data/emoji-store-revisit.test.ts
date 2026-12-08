@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CATALOG_REVISIT_GAP_MS, createEmojiStore } from "./emoji-store";
 import type { DataSource } from "./source";
 
+vi.mock(
+	"@colibri-social/ui",
+	() => import("../../../ui/src/utils/emoji-name-match"),
+);
+
 const OWNER = "did:plc:owner" as Did;
 const VIEWER = "did:plc:viewer" as Did;
 
