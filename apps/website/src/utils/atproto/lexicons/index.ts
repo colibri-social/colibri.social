@@ -1,3 +1,4 @@
+import { schemas } from "@atproto/api";
 import type { LexiconDoc } from "@atproto/lexicon";
 import { Lexicons } from "@atproto/lexicon";
 
@@ -18,6 +19,8 @@ export const LEXICON_DOCS: LexiconDoc[] = Object.values(modules)
  */
 export const lexicon = new Lexicons();
 
-for (const doc of LEXICON_DOCS) {
+const ATPROTO_DOCS = schemas.filter((doc) => doc.id.startsWith("com.atproto."));
+
+for (const doc of [...ATPROTO_DOCS, ...LEXICON_DOCS]) {
 	lexicon.add(doc);
 }
