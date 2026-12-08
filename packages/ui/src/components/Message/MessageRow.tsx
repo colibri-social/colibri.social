@@ -625,14 +625,12 @@ export const MessageRow = (props: MessageRowProps) => {
 		const topLayer = inTopLayer();
 		const clippers = clippingAncestors(row);
 		let height = 0;
-		let width = 0;
 
 		const placeInTopLayer = () => {
 			const rect = row.getBoundingClientRect();
 			const clipTop = clipTopOf(clippers);
 
 			height = layer.offsetHeight || height;
-			width = layer.offsetWidth || width;
 
 			const lifted = Math.max(rect.top + 1, clipTop + height);
 			const anchor = Math.min(lifted, rect.bottom);
@@ -647,8 +645,8 @@ export const MessageRow = (props: MessageRowProps) => {
 			);
 
 			layer.style.top = `calc(max(${anchor}px, calc(var(--overlay-top, 0px) + ${height}px)) - ${height * 0.75}px)`;
-			layer.style.left = `${rect.right - TOOLBAR_END_INSET - width}px`;
-			layer.style.right = "";
+			layer.style.left = "";
+			layer.style.right = `${document.documentElement.clientWidth - rect.right + TOOLBAR_END_INSET}px`;
 		};
 
 		const placeInRow = () => {

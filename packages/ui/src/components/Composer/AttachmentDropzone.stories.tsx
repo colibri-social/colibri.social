@@ -122,9 +122,11 @@ export const Desktop: Story = {
 				within(overlay).getByText("Upload to #general"),
 			).toBeInTheDocument();
 
-			await expect(canvas.getByRole("status")).toHaveTextContent(
-				"Drop files to attach",
-			);
+			await expect(
+				canvas.getByText("Drop files to attach", {
+					selector: "[role='status']",
+				}),
+			).toBeInTheDocument();
 
 			const over = fireDrag(message, "dragover", transfer);
 
