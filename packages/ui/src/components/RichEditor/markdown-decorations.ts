@@ -13,12 +13,14 @@ const SPAN_CACHE_LIMIT = 50;
 
 const pluginKey = new PluginKey<DecorationSet>("markdownDecorations");
 
+const CODE_FONT_CLASS = "font-mono text-[0.9em]";
+
 const CONTENT_CLASS: Partial<Record<MarkdownToken["kind"], string>> = {
 	bold: "font-bold",
 	italic: "italic",
 	underline: "underline",
 	strikethrough: "line-through",
-	code: "font-mono text-[0.9em] bg-muted rounded-[2px] px-0.5",
+	code: `${CODE_FONT_CLASS} bg-muted rounded-[2px] px-0.5`,
 	quote: "text-muted-foreground",
 	link: "text-[color-mix(in_srgb,var(--primary)_35%,var(--foreground))]",
 	subtext: "text-xs text-muted-foreground",
@@ -109,7 +111,7 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 				const [codeStart, codeEnd] = token.content;
 
 				const dim = {
-					class: `${MARKER_CLASS} font-mono`,
+					class: `${MARKER_CLASS} ${CODE_FONT_CLASS}`,
 					spellcheck: "false",
 					autocorrect: "off",
 				};
@@ -127,7 +129,7 @@ export const MarkdownDecorations = Extension.create<MarkdownDecorationsOptions>(
 				if (codeEnd > codeStart) {
 					decorations.push(
 						Decoration.inline(positions[codeStart], positions[codeEnd], {
-							class: "font-mono",
+							class: CODE_FONT_CLASS,
 							spellcheck: "false",
 							autocorrect: "off",
 						}),
