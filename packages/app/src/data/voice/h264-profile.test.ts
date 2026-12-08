@@ -142,6 +142,20 @@ describe("the High profile", () => {
 		expect(asRouterProfiles(withHardwareProfiles(router))).toEqual(router);
 	});
 
+	it("relabels consumer parameters to the profile Chromium receives", () => {
+		const parameters = {
+			mid: "3",
+			codecs: [{ ...h264("640c28"), payloadType: 112 }],
+			encodings: [{ ssrc: 7 }],
+		};
+
+		const relabeled = swap(parameters, profileSwapsFor(router));
+
+		expect(relabeled.codecs[0]?.parameters["profile-level-id"]).toBe("640028");
+		expect(relabeled.codecs[0]?.payloadType).toBe(112);
+		expect(relabeled.encodings).toBe(parameters.encodings);
+	});
+
 	it("leaves a router that offers plain High alone", () => {
 		const plain = {
 			codecs: [vp8, h264("42e028"), h264("640028")],

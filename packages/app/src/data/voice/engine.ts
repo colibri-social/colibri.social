@@ -1740,13 +1740,32 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				return;
 			}
 
-			const consumer = await transport.consume({
-				id: reply.id,
-				producerId: reply.producerId,
-				kind: reply.kind as types.MediaKind,
-				rtpParameters: reply.rtpParameters as unknown as types.RtpParameters,
-				streamId: syncGroupFor(owner),
-			});
+			let consumer: types.Consumer;
+
+			try {
+				consumer = await transport.consume({
+					id: reply.id,
+					producerId: reply.producerId,
+					kind: reply.kind as types.MediaKind,
+					rtpParameters: withHardwareProfiles(
+						reply.rtpParameters as unknown as types.RtpParameters,
+						profileSwaps,
+					),
+					streamId: syncGroupFor(owner),
+				});
+			} catch (error) {
+				consumersByProducer.delete(producerId);
+
+				if (stale() || !producers.has(producerId)) return;
+
+				log.warn("could not receive a participant's stream", {
+					code: classifyThrown(error).code,
+				});
+
+				notice("streamFailed");
+
+				return;
+			}
 
 			if (stale() || !producers.has(producerId)) {
 				consumer.close();

@@ -100,13 +100,13 @@ export const profileSwapsFor = (
 	);
 };
 
-export const withHardwareProfiles = (
-	router: types.RtpCapabilities,
+export const withHardwareProfiles = <T extends { codecs?: CodecLike[] }>(
+	value: T,
 	swaps: ProfileSwaps,
-): types.RtpCapabilities => {
+): T => {
 	return swaps.reduce(
-		(caps, [constrained, plain]) => swapCodecs(caps, constrained, plain),
-		router,
+		(swapped, [constrained, plain]) => swapCodecs(swapped, constrained, plain),
+		value,
 	);
 };
 
