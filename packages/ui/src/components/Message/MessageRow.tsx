@@ -454,6 +454,17 @@ export const MessageRow = (props: MessageRowProps) => {
 		return supportsTopLayer && !local.toolbarOpen;
 	};
 
+	const pointedOrKeyboardFocused = () => {
+		return pointerInside() || pointerOnToolbar() || keyboardFocus();
+	};
+
+	const toolbarShown = () => {
+		return (
+			toolbarActive() &&
+			(!inTopLayer() || toolbarHeld() || pointedOrKeyboardFocused())
+		);
+	};
+
 	const overlayHides = () => {
 		return overlayOpen() && !toolbarHeld();
 	};
@@ -601,7 +612,7 @@ export const MessageRow = (props: MessageRowProps) => {
 	createEffect(() => {
 		const layer = toolbarLayer();
 
-		if (!layer || !showToolbar() || !toolbarActive() || mediaCoversPage()) {
+		if (!layer || !showToolbar() || !toolbarShown() || mediaCoversPage()) {
 			return;
 		}
 
@@ -612,12 +623,14 @@ export const MessageRow = (props: MessageRowProps) => {
 		const topLayer = inTopLayer();
 		const clippers = clippingAncestors(row);
 		let height = 0;
+		let width = 0;
 
 		const placeInTopLayer = () => {
 			const rect = row.getBoundingClientRect();
 			const clipTop = clipTopOf(clippers);
 
 			height = layer.offsetHeight || height;
+			width = layer.offsetWidth || width;
 
 			const lifted = Math.max(rect.top + 1, clipTop + height);
 			const anchor = Math.min(lifted, rect.bottom);
@@ -631,8 +644,8 @@ export const MessageRow = (props: MessageRowProps) => {
 						anchor + height * 0.25 > clipBottom),
 			);
 
-			layer.style.top = `max(${anchor}px, calc(var(--overlay-top, 0px) + ${height}px))`;
-			layer.style.left = `${rect.right - TOOLBAR_END_INSET}px`;
+			layer.style.top = `calc(max(${anchor}px, calc(var(--overlay-top, 0px) + ${height}px)) - ${height * 0.75}px)`;
+			layer.style.left = `${rect.right - TOOLBAR_END_INSET - width}px`;
 			layer.style.right = "";
 		};
 
@@ -1093,12 +1106,11 @@ export const MessageRow = (props: MessageRowProps) => {
 						class={cx(
 							"m-0 block overflow-visible border-0 bg-transparent p-0 pb-px text-foreground select-none",
 							inTopLayer()
-								? "inset-auto -translate-x-full -translate-y-3/4"
+								? "inset-auto"
 								: "absolute inset-auto top-px right-3 z-10 -translate-y-3/4",
-							(!toolbarActive() || mediaCoversPage() || outOfClip()) &&
-								"hidden",
+							(!toolbarShown() || mediaCoversPage() || outOfClip()) && "hidden",
 							overlayHides() && "pointer-events-none opacity-0",
-							toolbarHeld()
+							toolbarHeld() || inTopLayer()
 								? "visible"
 								: "invisible group-hover/message:visible hover:visible [@media(hover:hover)]:group-data-keyboard-focus/message:visible",
 						)}

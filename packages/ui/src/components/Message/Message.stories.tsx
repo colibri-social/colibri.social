@@ -1613,6 +1613,12 @@ const ToolbarPlaceholder = () => {
 	);
 };
 
+const toolbarVisibility = (toolbar: HTMLElement) => {
+	const style = getComputedStyle(toolbar);
+
+	return style.display === "none" ? "hidden" : style.visibility;
+};
+
 export const DesktopToolbar: Story = {
 	render: () => (
 		<div class="flex min-h-dvh flex-col bg-background px-4 py-8 text-foreground">
@@ -1645,33 +1651,30 @@ export const DesktopToolbar: Story = {
 
 		if (!row || !toolbar) return;
 
-		await expect(getComputedStyle(toolbar).visibility).toBe("hidden");
+		await expect(toolbarVisibility(toolbar)).toBe("hidden");
 		row.tabIndex = -1;
 		await userEvent.click(row);
 		await expect(document.activeElement).toBe(row);
-		await expect(getComputedStyle(toolbar).visibility).toBe("hidden");
+		await userEvent.unhover(row);
+		await expect(document.activeElement).toBe(row);
+		await waitFor(() => expect(toolbarVisibility(toolbar)).toBe("hidden"));
 		row.blur();
 		focusRowFromKeyboard(row);
 
-		await waitFor(() =>
-			expect(getComputedStyle(toolbar).visibility).toBe("visible"),
-		);
+		await waitFor(() => expect(toolbarVisibility(toolbar)).toBe("visible"));
 
 		const reply = within(toolbar).getByRole("button", { name: "Reply" });
 
 		reply.focus();
-		await expect(getComputedStyle(toolbar).visibility).toBe("visible");
+		await expect(toolbarVisibility(toolbar)).toBe("visible");
 		await userEvent.click(reply);
+		await userEvent.unhover(reply);
 
-		await waitFor(() =>
-			expect(getComputedStyle(toolbar).visibility).toBe("hidden"),
-		);
+		await waitFor(() => expect(toolbarVisibility(toolbar)).toBe("hidden"));
 
 		reply.blur();
 
-		await waitFor(() =>
-			expect(getComputedStyle(toolbar).visibility).toBe("hidden"),
-		);
+		await waitFor(() => expect(toolbarVisibility(toolbar)).toBe("hidden"));
 	},
 };
 
@@ -1700,7 +1703,7 @@ export const DesktopToolbarMenuOpen: Story = {
 
 		if (!toolbar) return;
 
-		await expect(getComputedStyle(toolbar).visibility).toBe("visible");
+		await expect(toolbarVisibility(toolbar)).toBe("visible");
 	},
 };
 
@@ -1717,6 +1720,7 @@ const expectToolbarAboveRow = async (row: HTMLElement) => {
 	const { layer, bar } = toolbarParts(row);
 
 	await waitFor(() => expect(layer.matches(":popover-open")).toBe(true));
+	await expect(getComputedStyle(layer).transform).toBe("none");
 
 	const rowRect = row.getBoundingClientRect();
 	const barRect = bar.getBoundingClientRect();

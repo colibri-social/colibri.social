@@ -68,8 +68,8 @@ it("renders the hover toolbar on sent messages and edits inline", async () => {
 
 	const slot = toolbar.parentElement as HTMLElement;
 
-	expect(getComputedStyle(slot).visibility).toBe("hidden");
-	expect(slot.className).toContain("group-hover/message:visible");
+	expect(slot.getAttribute("data-toolbar-layer")).toBe("top");
+	expect(getComputedStyle(slot).transform).toBe("none");
 
 	(
 		toolbar.querySelector("[data-toolbar-action='edit']") as HTMLElement
