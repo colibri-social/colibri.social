@@ -1,20 +1,18 @@
-use tauri::{AppHandle, Manager, Runtime, menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem}, tray::TrayIconBuilder};
+use tauri::{AppHandle, Manager, Runtime, image::Image, menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem}, tray::TrayIconBuilder};
 
 pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()>
 {
     let banner = MenuItemBuilder::with_id("banner", "Colibri Social").enabled(false).build(app)?;
     let separator = PredefinedMenuItem::separator(app)?;
+
     let show = MenuItemBuilder::with_id("show", "Show").build(app)?;
     let hide = MenuItemBuilder::with_id("hide", "Hide").build(app)?;
     let quit = MenuItemBuilder::with_id("quit", "Quit Colibri").build(app)?;
-    println!("Printing Assets:");
-    for asset in app.asset_resolver().iter() {
-        println!("{asset:?}")
-    }
     let menu = MenuBuilder::new(app).items(&[&banner, &separator, &show, &hide, &separator, &quit]).build()?;
     let _tray = TrayIconBuilder::new()
         .menu(&menu)
-        .icon(app.default_window_icon().unwrap().clone())
+        .icon(Image::from_bytes(include_bytes!("../icons/tray-44x44.png"))?)
+        .icon_as_template(true)
         .on_menu_event(move |app, event| {
             let _ = match event.id().as_ref() {
                 "show" => show_window(app),
