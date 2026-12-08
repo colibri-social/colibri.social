@@ -92,6 +92,7 @@ import {
 	listenForDeepLinks,
 	startWebAuth,
 } from "./native";
+import { createNonceGate } from "./nonce-gate";
 import {
 	REFRESHED_AT_KEY,
 	reportSessionEnd,
@@ -315,17 +316,22 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	const boundAgent = (did: string): BoundAgent => {
 		let bound: OAuthSession | undefined;
 		let waiting: { promise: Promise<void>; resolve: () => void } | undefined;
+		const gate = createNonceGate();
 
 		const send = (url: string, init: RequestInit) => {
-			if (!bound) {
+			const oauth = bound;
+
+			if (!oauth) {
 				return Promise.reject(
 					new ColibriError({ code: "Offline", method: url }),
 				);
 			}
 
-			const pending = isHidden(options.resumeEnvironment)
-				? sendWhenRefreshable(bound, url, init)
-				: bound.fetchHandler(url, init);
+			const pending = gate.run(() => {
+				return isHidden(options.resumeEnvironment)
+					? sendWhenRefreshable(oauth, url, init)
+					: oauth.fetchHandler(url, init);
+			});
 
 			return health.observe(url, pending);
 		};
