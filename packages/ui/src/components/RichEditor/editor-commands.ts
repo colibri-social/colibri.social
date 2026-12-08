@@ -4,7 +4,11 @@ import {
 	tokenizeMarkdown,
 } from "@colibri-social/lib";
 import { type Editor, Extension, InputRule } from "@tiptap/core";
-import type { Fragment, Node as ProseMirrorNode } from "prosemirror-model";
+import {
+	Fragment,
+	type Node as ProseMirrorNode,
+	Slice,
+} from "prosemirror-model";
 import {
 	type EditorState,
 	Plugin,
@@ -688,6 +692,21 @@ export const ShortcodeEmoji = Extension.create<ShortcodeEmojiOptions>({
 		];
 	},
 });
+
+export const codePasteTransaction = (state: EditorState, text: string) => {
+	const { schema } = state;
+
+	const paragraphs = text
+		.split(/\r\n?|\n/)
+		.map((line) =>
+			schema.nodes.paragraph.create(null, line ? schema.text(line) : null),
+		);
+
+	return state.tr
+		.replaceSelection(new Slice(Fragment.from(paragraphs), 1, 1))
+		.setMeta("uiEvent", "paste")
+		.scrollIntoView();
+};
 
 const mentionMarkdown = (node: ProseMirrorNode) => {
 	const { type, label, handle } = node.attrs;

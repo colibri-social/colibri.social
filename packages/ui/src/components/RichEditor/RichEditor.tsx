@@ -49,6 +49,7 @@ import { useRichEditorSources } from "./context";
 import { customEmojiAttrs } from "./custom-emoji";
 import {
 	activeFormats,
+	codePasteTransaction,
 	dropEmptyListMarker,
 	emojiForShortcode,
 	extractFiles,
@@ -940,7 +941,11 @@ export const RichEditor = (props: RichEditorProps) => {
 					};
 
 					if (codeContextAtPos(view.state.doc, view.state.selection.from)) {
-						return insertPlainLine();
+						if (!pastedText.includes("\n")) return insertPlainLine();
+
+						view.dispatch(codePasteTransaction(view.state, pastedText));
+
+						return true;
 					}
 
 					dropEmptyListMarker(current, pastedText);

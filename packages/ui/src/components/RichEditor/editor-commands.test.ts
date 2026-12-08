@@ -10,6 +10,7 @@ import { projectDoc } from "./block-projection";
 import {
 	activeFormats,
 	applyFormatToggle,
+	codePasteTransaction,
 	type FormatKind,
 	markdownLinkWrap,
 } from "./editor-commands";
@@ -203,5 +204,39 @@ describe("markdownLinkWrap", () => {
 		const source = "[docs](https://old.example)";
 
 		expect(wrapped(selectText(source, 0, source.length))).toBeNull();
+	});
+});
+
+describe("codePasteTransaction", () => {
+	const paste = (state: EditorState, text: string) => {
+		return sourceOf(state.apply(codePasteTransaction(state, text)));
+	};
+
+	it("keeps blank lines and shortcodes in pasted code", () => {
+		const snippet = [
+			'import { ColibriClient } from "@colibri-social/sdk";',
+			"",
+			"const client = await ColibriClient.login();",
+			"",
+			'client.on("message", () => "Pong :ping_pong:");',
+		].join("\n");
+
+		expect(paste(selectText("```ts\n", 6, 6), snippet)).toBe(
+			`\`\`\`ts\n${snippet}`,
+		);
+	});
+
+	it("treats CRLF line endings like LF", () => {
+		expect(paste(selectText("```\n", 4, 4), "a\r\n\r\nb")).toBe("```\na\n\nb");
+	});
+
+	it("keeps consecutive blank lines", () => {
+		expect(paste(selectText("```\n", 4, 4), "a\n\n\nb")).toBe("```\na\n\n\nb");
+	});
+
+	it("replaces a selection that spans lines", () => {
+		expect(paste(selectText("```\none\ntwo", 5, 10), "x\n\ny")).toBe(
+			"```\nox\n\nyo",
+		);
 	});
 });
