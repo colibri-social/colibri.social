@@ -1,5 +1,12 @@
 # @colibri-social/wrapper
 
+## 0.8.2
+
+### Patch Changes
+
+- Updated dependencies [7374ecc]
+  - @colibri-social/app@0.3.2
+
 ## 0.8.1
 
 ### Patch Changes
