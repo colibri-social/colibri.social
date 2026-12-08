@@ -1,5 +1,6 @@
 import type { Datetime, Did, Facet } from "@colibri-social/sdk";
 import type { BlobLocator, EmojiView } from "@colibri-social/sdk/emoji";
+import { BLUEMOJI, bluemojiProvider } from "@colibri-social/sdk/emoji";
 import { describe, expect, it } from "vitest";
 import {
 	attachEmojiFacets,
@@ -9,7 +10,6 @@ import {
 	emojiFeature,
 	readEmojiFeature,
 } from "./index";
-import { BLUEMOJI, bluemojiProvider } from "./providers/bluemoji";
 
 const OWNER = "did:plc:space" as Did;
 const CREATED = "2026-10-12T10:00:00.000Z" as Datetime;

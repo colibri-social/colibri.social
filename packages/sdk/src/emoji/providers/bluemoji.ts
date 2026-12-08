@@ -1,4 +1,4 @@
-import type { Datetime, Did } from "@colibri-social/sdk";
+import type { Datetime, Did } from "../../types.js";
 import {
 	type BlobLocator,
 	bareName,
@@ -11,9 +11,12 @@ import {
 	repoOfUri,
 	type StoredBlob,
 	shortcodeOf,
-} from "@colibri-social/sdk/emoji";
-import type { EmojiProvider } from "../provider";
+} from "../model.js";
+import type { EmojiProvider } from "../provider.js";
 
+/**
+ * The Bluemoji provider ID and record collections.
+ */
 export const BLUEMOJI = {
 	provider: "blue.moji",
 	item: "blue.moji.collection.item",
@@ -325,6 +328,10 @@ const writeItem: EmojiProvider["writeItem"] = (draft) => {
 	};
 };
 
+/**
+ * Reads and writes Bluemoji records, including packs. Accepts images up to
+ * 128 KB.
+ */
 export const bluemojiProvider: EmojiProvider = {
 	id: BLUEMOJI.provider,
 	label: "Bluemoji",

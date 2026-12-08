@@ -10,8 +10,14 @@ type PolyfillWrite = ApplyWritesInput["writes"][number];
 
 type RecordView = social.colibri.beta.polyfill.defs.RecordView;
 
+/**
+ * A record as `getRecord` returns it.
+ */
 export type StoredRecord = { uri: string; cid?: string; value: unknown };
 
+/**
+ * A record found by listing a Space collection.
+ */
 export type SpaceListedRecord = {
 	collection: string;
 	rkey: string;
@@ -19,19 +25,31 @@ export type SpaceListedRecord = {
 	value?: unknown;
 };
 
+/**
+ * The address of one record in a Space.
+ */
 export type SpaceRecordTarget = {
 	space: string;
 	collection: string;
 	rkey: string;
+	/**
+	 * The DID of the repo inside the Space. Defaults to the signed-in account.
+	 */
 	repo?: string;
 };
 
+/**
+ * A collection of the account's records in a Space.
+ */
 export type SpaceCollectionTarget = {
 	space: string;
 	collection: string;
 	repo?: string;
 };
 
+/**
+ * The URI and CID of a record that was written.
+ */
 export type WrittenRef = { uri: string; cid: string };
 
 type ListedPage = { cursor?: string; records: SpaceListedRecord[] };
@@ -40,6 +58,9 @@ type RecordValue = Record<string, unknown>;
 
 const RECORD_PAGE = 100;
 
+/**
+ * The most pages `find` and `list` read before they stop.
+ */
 export const RECORD_SCAN_LIMIT = 10;
 
 const rkeyOf = (uri: string) => {
@@ -65,6 +86,10 @@ const ignoreMissing = async (run: () => Promise<unknown>) => {
 	}
 };
 
+/**
+ * Records inside Spaces, routed to the PDS or the AppView. Get it from
+ * `records.space`.
+ */
 export class SpaceRecords {
 	private transport: Transport;
 	private router: SpaceRouter;
@@ -74,6 +99,11 @@ export class SpaceRecords {
 		this.router = router;
 	}
 
+	/**
+	 * Creates a record.
+	 *
+	 * @throws `ColibriError` when a record with this key already exists.
+	 */
 	create = (target: SpaceRecordTarget, record: RecordValue) => {
 		return this.router.routed(
 			target,
@@ -82,6 +112,9 @@ export class SpaceRecords {
 		);
 	};
 
+	/**
+	 * Creates or replaces a record.
+	 */
 	put = (target: SpaceRecordTarget, record: RecordValue) => {
 		return this.router.routed(
 			target,
@@ -90,6 +123,9 @@ export class SpaceRecords {
 		);
 	};
 
+	/**
+	 * Deletes a record. Deleting a record that doesn't exist succeeds.
+	 */
 	delete = (target: SpaceRecordTarget): Promise<void> => {
 		return this.router.routed(
 			target,
@@ -117,6 +153,11 @@ export class SpaceRecords {
 		);
 	};
 
+	/**
+	 * Reads a record.
+	 *
+	 * @throws `ColibriError` when the record doesn't exist.
+	 */
 	get = (target: SpaceRecordTarget): Promise<StoredRecord> => {
 		return this.router.routed(
 			target,
@@ -140,6 +181,10 @@ export class SpaceRecords {
 		);
 	};
 
+	/**
+	 * Returns the first record whose value matches, reading at most 10 pages of
+	 * 100.
+	 */
 	find = async (
 		target: SpaceCollectionTarget,
 		match: (value: RecordValue) => boolean,
@@ -162,6 +207,9 @@ export class SpaceRecords {
 		return undefined;
 	};
 
+	/**
+	 * Lists a collection, reading at most 10 pages of 100 records.
+	 */
 	list = async (
 		target: SpaceCollectionTarget,
 	): Promise<SpaceListedRecord[]> => {

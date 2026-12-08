@@ -10,6 +10,7 @@ export {
 	type JoinStatus,
 	type LoginOptions,
 	Member,
+	MemberRef,
 	Message,
 	type MessageInput,
 	MessageRef,
@@ -17,6 +18,7 @@ export {
 	Reaction,
 	Space,
 } from "./client/index.js";
+export { Emoji, EmojiError, type EmojiOptions } from "./emoji/index.js";
 export * from "./events.js";
 export {
 	LiveConnection,
@@ -25,8 +27,15 @@ export {
 	type LiveEvents,
 	type WatchScope,
 } from "./live/index.js";
+export {
+	MessageIndex,
+	Messages,
+	type MessagesOptions,
+} from "./messages/index.js";
 export { NodeDirectory, type NodeDirectoryOptions } from "./nodes.js";
+export { Outbox, type OutboxOptions } from "./outbox/index.js";
 export { HostMode, Records, type RecordsOptions } from "./records/index.js";
+export { Spaces, type SpacesOptions } from "./spaces/index.js";
 export { type KeyValueStore, MemoryStore } from "./store.js";
 export { Transport, type TransportOptions } from "./transport.js";
 export * from "./types.js";
@@ -36,3 +45,8 @@ export {
 	registerUpload,
 	UPLOAD_ID_HEADER,
 } from "./upload-progress.js";
+export {
+	AttachmentRegistry,
+	Uploads,
+	type UploadsOptions,
+} from "./uploads/index.js";

@@ -55,6 +55,8 @@ client.on("message", async (message) => {
 
 `ColibriClient.login` takes a handle or a DID, finds the account's PDS, signs in, and resolves once the live connection is open. The `store` keeps the session, the measured AppView nodes and the catch-up state between runs. Without one, the bot signs in again and forgets what it has seen every time it starts. **Do not commit it to any Git repository, keep it secret.**
 
+`login` also marks the account as a bot. It adds the self-label `bot` to the account's Colibri profile, and Colibri shows a BOT badge next to its name. Pass `bot: false` to leave the profile as it is.
+
 The full example is [`examples/ping-bot.ts`](https://github.com/colibri-social/colibri.social/tree/main/packages/sdk/examples/ping-bot.ts) in the repository.
 
 ## Events
@@ -89,6 +91,20 @@ await sent.edit("Hello again");
 await sent.delete();
 ```
 
+Writes go through a queue that retries them when the network or the AppView fails for a moment. Each call resolves once the write has landed, and throws when it fails for good.
+
+To attach files, pass them as `files`. The bot uploads them before it sends the message:
+
+```ts
+import { readFile } from "node:fs/promises";
+
+const image = new File([await readFile("chart.png")], "chart.png", {
+	type: "image/png",
+});
+
+await channel.send({ text: "Today's numbers", files: [image] });
+```
+
 ## Channels and Spaces
 
 `client.channel(ref)` returns a channel by its `at:space/...` reference, and `client.space(did)` returns a Space by its DID.
@@ -104,6 +120,26 @@ const { messages, cursor } = await general.messages({ limit: 50 });
 ```
 
 `channel.messages()` pages through history, newest first. You can pass the returned `cursor` to get the next page.
+
+## Moderation & Space Management
+
+A bot with the right roles can moderate and manage a Space through the same objects. `space.member(did)` returns a member to act on:
+
+```ts
+const space = client.space("did:plc:example");
+
+await space.member("did:plc:spammer").kick("Spam");
+await space.member("did:plc:spammer").ban("Spam, again");
+await space.unban("did:plc:spammer");
+
+const [helpers] = await space.roles();
+
+await space.member("did:plc:helper").setRoles([helpers.rkey]);
+```
+
+`message.hide()` hides a message for everyone in the Space, and `message.hide(false)` shows it again.
+
+A Space also lists and creates the things it holds. `space.members()` pages through the member list, `space.roles()` and `space.createRole(input)` cover roles, `space.createChannel(input)` adds a channel, and `space.invite()` creates an invitation. `channel.update(input)` and `channel.delete()` change an existing channel. Everything else a Space can do is on `client.spaces`, covered in [SDK layers](/docs/developers/bots/sdk-layers/#spaces).
 
 ## Joining Spaces
 

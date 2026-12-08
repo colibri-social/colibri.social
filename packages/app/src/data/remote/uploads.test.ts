@@ -1,8 +1,10 @@
 import type { Records } from "@colibri-social/sdk/records";
+import type { Transport } from "@colibri-social/sdk/transport";
+import { Uploads } from "@colibri-social/sdk/uploads";
 import { afterEach, expect, it, vi } from "vitest";
 import { measureMedia } from "../media-size";
 import { optimized } from "../optimize/jobs";
-import { createBlobUpload, createUploads } from "./uploads";
+import { createBlobUpload } from "./uploads";
 
 vi.mock("../media-size", () => ({ measureMedia: vi.fn() }));
 vi.mock("../optimize/jobs", () => ({ optimized: vi.fn() }));
@@ -25,11 +27,7 @@ const upload = () => {
 		})),
 	} as unknown as Records;
 
-	return createBlobUpload({
-		records,
-		uploads: createUploads(),
-		uploadLimit: () => Number.POSITIVE_INFINITY,
-	});
+	return createBlobUpload(new Uploads({ transport: {} as Transport, records }));
 };
 
 afterEach(() => {

@@ -1,38 +1,79 @@
 import {
 	asSpaceRef,
 	channelSpaceRef,
-	colibri,
 	parseSpace,
 	spaceAuthority,
 } from "@colibri-social/lib";
+import type {
+	CreateChannelInput,
+	CreateInvitationInput,
+	CreateRoleInput,
+	Paging,
+	UpdateChannelInput,
+} from "../spaces/types.js";
 import {
 	type ChannelView,
+	type Did,
+	type InvitationView,
 	type MemberView,
-	type MessageView,
 	type ProfileView,
+	type RoleView,
+	type SpaceRef,
 	TEXT_CHANNEL,
 } from "../types.js";
 import type { ClientContext } from "./context.js";
 import { Message, MessageRef } from "./message.js";
-import { createMessage, type MessageInput } from "./writes.js";
+import { type MessageInput, sendMessage } from "./writes.js";
 
+/**
+ * Paging options for `channel.messages()`.
+ */
 export type MessagePageOptions = {
+	/**
+	 * Messages per page, from 1 to 100. Defaults to 50.
+	 */
 	limit?: number;
+	/**
+	 * The `cursor` of the previous page.
+	 */
 	cursor?: string;
+	/**
+	 * Returns the oldest messages first.
+	 */
 	reverse?: boolean;
+	/**
+	 * Centres the page on this record key, newest first.
+	 * `cursor` and `reverse` are ignored when it's set.
+	 */
 	around?: string;
 };
 
+/**
+ * One page of a channel's history.
+ */
 export type MessagePage = {
 	messages: Message[];
+	/**
+	 * Pass as `cursor` for the next page. Missing on the last page.
+	 */
 	cursor: string | undefined;
+	/**
+	 * Set on an `around` page when newer messages remain.
+	 * Pass it as `cursor` with `reverse: true` to page towards them.
+	 */
 	forwardCursor: string | undefined;
 };
 
+/**
+ * A channel in a Space. Get one from `client.channel()` or `space.channel()`.
+ */
 export class Channel {
 	private context: ClientContext;
 
-	readonly ref: string;
+	/**
+	 * The channel's `at:space/...` reference.
+	 */
+	readonly ref: SpaceRef;
 	readonly space: Space;
 
 	constructor(context: ClientContext, ref: string) {
@@ -45,47 +86,74 @@ export class Channel {
 		}
 
 		this.context = context;
-		this.ref = asSpaceRef(ref);
+		this.ref = asSpaceRef(ref) as SpaceRef;
 		this.space = context.space(community);
 	}
 
+	/**
+	 * Sends a message through the outbox, retrying after short failures.
+	 *
+	 * @throws The `ColibriError` of a write that fails for good.
+	 */
 	send = async (input: MessageInput): Promise<MessageRef> => {
-		const rkey = await createMessage(this.context, this.ref, input);
+		const rkey = await sendMessage(this.context, this.ref, input);
 
 		return new MessageRef(this.context, this, rkey, this.context.did);
 	};
 
+	/**
+	 * Returns a message in this channel without fetching it.
+	 *
+	 * @param author The author's DID. Defaults to the signed-in account.
+	 */
 	message = (rkey: string, author = this.context.did): MessageRef => {
 		return new MessageRef(this.context, this, rkey, author);
 	};
 
+	/**
+	 * Fetches a page of history, newest first unless `reverse` is set.
+	 */
 	messages = async (options: MessagePageOptions = {}): Promise<MessagePage> => {
-		const output = await this.context.transport.query(
-			colibri.channel.listMessages.main,
-			{
-				params: {
-					channel: this.ref,
-					limit: options.limit,
-					cursor: options.cursor,
-					reverse: options.reverse,
-					around: options.around,
-				},
-			},
-		);
+		const page = await this.context.messages.list({
+			channel: this.ref,
+			...options,
+		});
 
 		return {
-			messages: (output.messages as MessageView[]).map(
-				(view) => new Message(this.context, this, view),
-			),
-			cursor: output.cursor,
-			forwardCursor: output.forwardCursor,
+			messages: page.items.map((view) => new Message(this.context, this, view)),
+			cursor: page.cursor,
+			forwardCursor: page.forwardCursor,
 		};
+	};
+
+	/**
+	 * Changes the channel's name, description, category or permission overrides.
+	 * Needs the `channel.update` permission.
+	 */
+	update = (
+		input: Omit<UpdateChannelInput, "channel">,
+	): Promise<ChannelView> => {
+		return this.context.spaces.channels.update({ ...input, channel: this.ref });
+	};
+
+	/**
+	 * Deletes the channel. Needs the `channel.delete` permission.
+	 */
+	delete = async (): Promise<void> => {
+		await this.context.spaces.channels.delete({ channel: this.ref });
 	};
 }
 
+/**
+ * A Space. Get one from `client.space()`. The client doesn't check that it
+ * exists.
+ */
 export class Space {
 	private context: ClientContext;
 
+	/**
+	 * The Space's DID.
+	 */
 	readonly did: string;
 
 	constructor(context: ClientContext, did: string) {
@@ -93,6 +161,22 @@ export class Space {
 		this.did = did;
 	}
 
+	/**
+	 * The client's Space management calls, for anything this class doesn't cover.
+	 */
+	get spaces(): ClientContext["spaces"] {
+		return this.context.spaces;
+	}
+
+	private get community(): Did {
+		return this.did as Did;
+	}
+
+	/**
+	 * Returns a channel by its `at:space/...` reference, or by the record key of
+	 * a
+	 * text channel in this Space.
+	 */
 	channel = (refOrKey: string): Channel => {
 		if (parseSpace(refOrKey)) return this.context.channel(refOrKey);
 
@@ -107,43 +191,181 @@ export class Space {
 		return this.context.channel(ref);
 	};
 
-	channels = async (): Promise<ChannelView[]> => {
-		const output = await this.context.transport.query(
-			colibri.community.listChannels.main,
-			{
-				params: { community: this.did },
-			},
-		);
-
-		return output.channels as ChannelView[];
+	/**
+	 * Lists the channels the account can see.
+	 */
+	channels = (): Promise<ChannelView[]> => {
+		return this.context.spaces.channels.list(this.community);
 	};
 
+	/**
+	 * Creates a channel. Needs the `channel.create` permission.
+	 */
+	createChannel = (
+		input: Omit<CreateChannelInput, "community">,
+	): Promise<ChannelView> => {
+		return this.context.spaces.channels.create({
+			...input,
+			community: this.community,
+		});
+	};
+
+	/**
+	 * Fetches a page of members. Pass the returned `cursor` for the next page.
+	 */
+	members = async (paging?: Paging) => {
+		const page = await this.context.spaces.members.list(this.community, paging);
+
+		return {
+			members: page.items.map((view) => new Member(this, view)),
+			cursor: page.cursor,
+		};
+	};
+
+	/**
+	 * Returns a member to moderate, without checking that they belong to the
+	 * Space.
+	 */
+	member = (did: string): MemberRef => {
+		return new MemberRef(this, did);
+	};
+
+	/**
+	 * Lists the Space's roles.
+	 */
+	roles = (): Promise<RoleView[]> => {
+		return this.context.spaces.roles.list(this.community);
+	};
+
+	/**
+	 * Creates a role. Needs the `role.manage` permission.
+	 */
+	createRole = (
+		input: Omit<CreateRoleInput, "community">,
+	): Promise<RoleView> => {
+		return this.context.spaces.roles.create({
+			...input,
+			community: this.community,
+		});
+	};
+
+	/**
+	 * Creates an invitation. Its `code` works with `client.join()`.
+	 * Needs the `invitation.create` permission.
+	 */
+	invite = (
+		input: Omit<CreateInvitationInput, "community"> = {},
+	): Promise<InvitationView> => {
+		return this.context.spaces.access.invite({
+			...input,
+			community: this.community,
+		});
+	};
+
+	/**
+	 * Lifts a ban. Needs the `member.unban` permission.
+	 */
+	unban = async (did: string, reason?: string): Promise<void> => {
+		await this.context.spaces.members.unban({
+			community: this.community,
+			subject: did as Did,
+			...(reason ? { reason } : {}),
+		});
+	};
+
+	/**
+	 * Starts receiving this Space's events.
+	 */
 	watch = () => {
 		this.context.live.watchSpace(this.did);
 	};
 
+	/**
+	 * Stops receiving this Space's events.
+	 */
 	unwatch = () => {
 		this.context.live.unwatchSpace(this.did);
 	};
 
+	/**
+	 * Whether the client receives this Space's events.
+	 */
 	get watched(): boolean {
 		return this.context.live.watchedSpaces().includes(this.did);
 	}
 }
 
-export class Member {
+/**
+ * A member of a Space, known by DID. Get one from `space.member()`.
+ */
+export class MemberRef {
 	readonly space: Space;
-	readonly view: MemberView;
+	/**
+	 * The member's DID.
+	 */
 	readonly did: string;
+
+	constructor(space: Space, did: string) {
+		this.space = space;
+		this.did = did;
+	}
+
+	/**
+	 * Removes the member. They can join again. Needs the `member.kick`
+	 * permission.
+	 */
+	kick = async (reason?: string): Promise<void> => {
+		await this.space.spaces.members.kick(this.moderation(reason));
+	};
+
+	/**
+	 * Removes the member and keeps them out. Needs the `member.ban` permission.
+	 */
+	ban = async (reason?: string): Promise<void> => {
+		await this.space.spaces.members.ban(this.moderation(reason));
+	};
+
+	/**
+	 * Replaces the member's roles.
+	 *
+	 * Needs the `role.manage` permission.
+	 *
+	 * @param roles Role record keys, as in `RoleView.rkey`.
+	 */
+	setRoles = async (roles: string[]): Promise<void> => {
+		await this.space.spaces.members.setRoles({
+			community: this.space.did as Did,
+			subject: this.did as Did,
+			roles,
+		});
+	};
+
+	private moderation = (reason?: string) => {
+		return {
+			community: this.space.did as Did,
+			subject: this.did as Did,
+			...(reason ? { reason } : {}),
+		};
+	};
+}
+
+/**
+ * A member of a Space, with their profile and roles.
+ */
+export class Member extends MemberRef {
+	/**
+	 * The member view as the AppView sent it.
+	 */
+	readonly view: MemberView;
 	readonly actor: ProfileView;
 	readonly roles: MemberView["roles"];
 	readonly joinedAt: MemberView["joinedAt"];
 	readonly nickname: MemberView["nickname"];
 
 	constructor(space: Space, view: MemberView) {
-		this.space = space;
+		super(space, view.actor.did);
+
 		this.view = view;
-		this.did = view.actor.did;
 		this.actor = view.actor;
 		this.roles = view.roles;
 		this.joinedAt = view.joinedAt;

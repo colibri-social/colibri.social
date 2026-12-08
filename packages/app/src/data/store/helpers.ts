@@ -1,7 +1,7 @@
 import { isThreadSpace, spaceAuthority } from "@colibri-social/lib";
 import type { Did, SpaceRef } from "@colibri-social/sdk";
+import type { OutboxOp } from "@colibri-social/sdk/outbox";
 import type { MuteSubject } from "@colibri-social/sdk/preferences";
-import type { OutboxOp } from "../outbox/types";
 import type { DataSource } from "../source";
 import type { SpaceSnapshot } from "../space-cache";
 import type { UnreadState } from "./types";

@@ -8,17 +8,39 @@ import { type KeyValueStore, MemoryStore } from "../store.js";
 import type { Transport } from "../transport.js";
 import type { CommunityView } from "../types.js";
 
+/**
+ * The record that lists the AppViews an account uses.
+ */
 export const APPVIEW_COLLECTION = COLLECTIONS.appview;
+/**
+ * The record that remembers which AppView manages a joined Space.
+ */
 export const REMOTE_SPACE_COLLECTION = COLLECTIONS.remoteSpace;
+/**
+ * How many AppViews the declaration keeps, oldest drop off first.
+ */
 export const MAX_DECLARED_APPVIEWS = 8;
+/**
+ * Once a day.
+ */
 export const DECLARE_CHECK_MS = 24 * 60 * 60_000;
+/**
+ * The prefix of every key `Federation` writes to its store.
+ */
 export const FEDERATION_STORAGE_PREFIX = "colibri.federation.";
 
+/**
+ * Options for `Federation`.
+ */
 export type FederationOptions = {
 	transport: Transport;
 	records: Records;
 	space: PreferencesSpace;
 	host?: HostMode | null;
+	/**
+	 * Keeps grant expiry and the last declaration check across restarts.
+	 * Defaults to memory.
+	 */
 	store?: KeyValueStore;
 };
 
@@ -30,6 +52,10 @@ type RunningGrant = { community: string; stop: () => void };
 
 const log = createLogger("federation");
 
+/**
+ * Adds an AppView to a declared list, moves it to the end if it's already
+ * there, and trims the list to `MAX_DECLARED_APPVIEWS`.
+ */
 export const declaredWith = (current: unknown, appView: string): string[] => {
 	const listed = Array.isArray(current)
 		? current.filter(
@@ -51,6 +77,12 @@ const isMemberOrPending = (view: CommunityView): boolean => {
 	return Boolean(view.viewer?.isMember || view.viewer?.applicationPending);
 };
 
+/**
+ * Keeps an account working with Spaces that other AppViews manage. It
+ * declares the home AppView on the account, remembers which AppView manages
+ * each joined Space, and grants every one of those AppViews access to the
+ * preferences space.
+ */
 export class Federation {
 	private transport: Transport;
 	private records: Records;
@@ -81,6 +113,10 @@ export class Federation {
 		this.declaredKey = `${FEDERATION_STORAGE_PREFIX}declared.v1:${options.transport.did}:${this.self}`;
 	}
 
+	/**
+	 * Declares the home AppView and starts the grants. Call the returned
+	 * function to stop them.
+	 */
 	start = (): (() => void) => {
 		this.started = true;
 		void this.declare();
@@ -95,6 +131,10 @@ export class Federation {
 		};
 	};
 
+	/**
+	 * Adds the home AppView to the account's declaration record. Skips the
+	 * check when the last one was less than a day ago.
+	 */
 	declare = async (): Promise<void> => {
 		if (this.declaredRecently()) return;
 
@@ -121,6 +161,10 @@ export class Federation {
 		}
 	};
 
+	/**
+	 * Call after joining a Space. Remembers its managing AppView and starts a
+	 * grant when another AppView manages it. Never throws.
+	 */
 	joined = async (community: string): Promise<void> => {
 		const since = this.forgets;
 
@@ -148,6 +192,10 @@ export class Federation {
 		}
 	};
 
+	/**
+	 * Call after leaving a Space. Stops its grant when no other joined Space
+	 * needs it, and deletes the record.
+	 */
 	forget = async (community: string): Promise<void> => {
 		const wasRemote = this.remote.delete(community);
 
@@ -168,10 +216,21 @@ export class Federation {
 		}
 	};
 
+	/**
+	 * Returns a marker for `reconcile`. Take it before you fetch the Space
+	 * list.
+	 */
 	mark = (): number => {
 		return this.joins;
 	};
 
+	/**
+	 * Brings the remote Spaces in line with a fresh Space list. Returns the
+	 * list without remote Spaces the account isn't a member of, and forgets
+	 * the ones it left. Joins after the `since` marker survive, even when the
+	 * list doesn't have them yet. `unavailable` keeps grants for Spaces whose
+	 * AppView didn't answer.
+	 */
 	reconcile = (
 		views: CommunityView[],
 		unavailable: readonly Required<Remote>[] = [],

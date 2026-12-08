@@ -18,10 +18,20 @@ const readValues = (file: string): Map<string, string> => {
 	}
 };
 
+/**
+ * A `KeyValueStore` that keeps its values in a JSON file, for bots that
+ * should stay signed in across restarts.
+ *
+ * Every change rewrites the whole file through a temporary file and a rename.
+ */
 export class FileStore implements KeyValueStore {
 	private file: string;
 	private values: Map<string, string>;
 
+	/**
+	 * @param file Path to the JSON file. Missing folders are created on the first
+	 * write.
+	 */
 	constructor(file: string) {
 		this.file = file;
 		this.values = readValues(file);

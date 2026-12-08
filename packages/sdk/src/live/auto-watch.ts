@@ -5,6 +5,10 @@ import type { LiveMesh } from "./mesh.js";
 
 const log = createLogger("live");
 
+/**
+ * Which Spaces a live connection receives events from. Either every
+ * Space the account belongs to, none, or the listed Space DIDs.
+ */
 export type WatchScope = "all" | "none" | readonly string[];
 
 type AutoWatchOptions = {

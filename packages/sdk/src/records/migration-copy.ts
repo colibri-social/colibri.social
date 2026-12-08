@@ -117,6 +117,9 @@ const writesFor = (
 	return { pending, writes };
 };
 
+/**
+ * Copies one Space's records and blobs from the AppView to the PDS.
+ */
 export class SpaceCopier {
 	private transport: Transport;
 	private stopped: () => boolean;
@@ -127,6 +130,11 @@ export class SpaceCopier {
 		this.stopped = stopped;
 	}
 
+	/**
+	 * Makes the Space on the PDS match the AppView's copy. Creates missing
+	 * records, updates changed ones, and deletes records the AppView doesn't
+	 * have.
+	 */
 	replay = async (space: string): Promise<void> => {
 		const [hosted, native] = await Promise.all([
 			this.listHosted(space),

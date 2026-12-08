@@ -7,34 +7,27 @@ import {
 	classifyThrown,
 	colibri,
 	createLogger,
-	spaceAuthority,
 	spaceSkey,
 	typingFrame,
 	viewChannelFrame,
 	wroteToFrame,
 } from "@colibri-social/lib";
 import type {
-	CategoryView,
-	ChannelView,
 	CommunityView,
 	Did,
 	GifCategoryView,
 	GifView,
-	LegacyCommunityView,
 	LiveEvent,
-	MemberView,
-	MessageView,
 	ProfileView,
-	RoleView,
 	SpaceRef,
-	ThreadView,
 } from "@colibri-social/sdk";
 import {
 	AccountDeletion,
 	transferOwnership,
 } from "@colibri-social/sdk/account";
-import { emojiBlobLocator } from "@colibri-social/sdk/emoji";
+import { Emoji, emojiBlobLocator } from "@colibri-social/sdk/emoji";
 import { Federation } from "@colibri-social/sdk/federation";
+import { Messages } from "@colibri-social/sdk/messages";
 import {
 	PreferencesGrant,
 	PreferencesSpace,
@@ -47,13 +40,15 @@ import {
 	Migrator,
 	Records,
 } from "@colibri-social/sdk/records";
+import { Spaces } from "@colibri-social/sdk/spaces";
 import type { Transport } from "@colibri-social/sdk/transport";
+import { AttachmentRegistry, Uploads } from "@colibri-social/sdk/uploads";
 import { createSignal } from "solid-js";
 import { resolvePdsHost } from "../../auth/identity";
 import { isNativeShell } from "../../auth/native";
 import { resolveAuthorizationServer } from "../../auth/signup";
 import { throttleToFrames } from "../../auth/upload-progress";
-import type { InvitationPreview, JoinResult } from "../access";
+import type { JoinResult } from "../access";
 import { createActivitySourceDetector } from "../activity-source";
 import { createNetworkLabeler } from "../badges/labeler";
 import { summarizeChannel } from "../channel-summary";
@@ -69,21 +64,18 @@ import {
 	createPreferenceStore,
 	preferencesSnapshotKey,
 } from "../preferences/store";
-import {
-	type ControlsPreferences,
-	type DataSource,
-	effectiveUploadLimit,
-	type ProfileSeed,
-	type ProfileTheme,
-	type Simulation,
-	type UnavailableCommunity,
+import type {
+	ControlsPreferences,
+	DataSource,
+	ProfileSeed,
+	ProfileTheme,
+	Simulation,
+	UnavailableCommunity,
 } from "../source";
 import { createSupporterLinkTransport } from "../supporter-link";
 import { fetchBlueskyPost } from "./bluesky";
-import { createRemoteEmoji } from "./emoji";
-import { createMessageIndex } from "./message-index";
-import { createMessageWrites } from "./messages";
-import { createUploads } from "./uploads";
+import { createMarkRead } from "./message-read";
+import { createBlobUpload } from "./uploads";
 
 const log = createLogger("remote/source");
 
@@ -91,16 +83,12 @@ const PROFILE_COLLECTION = "social.colibri.beta.actor.profile";
 const INVALID_HANDLE = "handle.invalid";
 const LEGACY_PROFILE_COLLECTION = "social.colibri.actor.profile";
 const BLUESKY_PROFILE_COLLECTION = "app.bsky.actor.profile";
-const THREAD_FOLLOW_COLLECTION = "social.colibri.beta.thread.follow";
 
 type ProfileRecordValue = Record<string, unknown> & { syncBluesky?: unknown };
 
 const textOf = (value: unknown) => {
 	return typeof value === "string" && value.trim() ? value : undefined;
 };
-
-const THREAD_PAGE_SIZE = 100;
-const THREAD_PAGES = 5;
 
 export type RemoteLive = {
 	subscribe: (listener: (event: LiveEvent) => void) => () => void;
@@ -168,49 +156,20 @@ export const createRemoteSource = async (
 
 	void host.refresh();
 
-	const index = createMessageIndex();
-	const uploads = createUploads();
+	const attachments = new AttachmentRegistry();
+	const uploads = new Uploads({ transport, records, attachments });
 
-	const pagedThreads = async (community: string, channel?: string) => {
-		const threads: ThreadView[] = [];
-		let cursor: string | undefined;
+	const messages = new Messages({
+		transport,
+		records,
+		attachments,
+		viewer: () => viewer,
+	});
 
-		for (let page = 0; page < THREAD_PAGES; page++) {
-			const result = await transport.query(colibri.thread.listThreads.main, {
-				params: {
-					community,
-					...(channel ? { channel } : {}),
-					limit: THREAD_PAGE_SIZE,
-					...(cursor ? { cursor } : {}),
-				},
-			});
-
-			threads.push(...result.threads);
-			cursor = result.cursor;
-
-			if (!cursor) break;
-		}
-
-		return { threads, complete: !cursor };
-	};
-
-	const spaceThreadLoads = new Map<string, ReturnType<typeof pagedThreads>>();
-
-	const spaceThreads = (community: string) => {
-		const pending = spaceThreadLoads.get(community);
-
-		if (pending) return pending;
-
-		const started = pagedThreads(community);
-
-		spaceThreadLoads.set(community, started);
-
-		void started
-			.catch(() => undefined)
-			.finally(() => spaceThreadLoads.delete(community));
-
-		return started;
-	};
+	const index = messages.index;
+	const spaces = new Spaces({ transport, records });
+	const markRead = createMarkRead(index);
+	const uploadBlob = createBlobUpload(uploads);
 
 	const accountHost = async () => {
 		return transport.session.accountHost?.() ?? resolvePdsHost(transport.did);
@@ -232,27 +191,9 @@ export const createRemoteSource = async (
 		}
 	};
 
-	const [blobUploadLimit, setBlobUploadLimit] = createSignal<unknown>();
+	const [uploadLimit, setUploadLimit] = createSignal(uploads.limit());
 
-	const readUploadLimit = async () => {
-		try {
-			const description = await transport.pdsQuery<{
-				blobUploadLimit?: unknown;
-			}>("com.atproto.server.describeServer");
-
-			setBlobUploadLimit(description.blobUploadLimit);
-		} catch (thrown) {
-			log.warn("could not read the upload limit", {
-				code: classifyThrown(thrown).code,
-			});
-		}
-	};
-
-	const uploadLimit = () => {
-		return effectiveUploadLimit(blobUploadLimit());
-	};
-
-	void readUploadLimit();
+	void uploads.refreshLimit().then(setUploadLimit);
 
 	const fetchProfile = async () => {
 		const result = await transport.query(colibri.actor.getProfile.main, {
@@ -489,57 +430,35 @@ export const createRemoteSource = async (
 		});
 	}
 
-	const writes = createMessageWrites({
-		transport,
-		records,
-		index,
-		uploads,
-		viewer: () => viewer,
-		uploadLimit,
-	});
+	const listMessages: DataSource["listMessages"] = messages.list;
 
-	const listMessages: DataSource["listMessages"] = async (params) => {
-		const result = await transport.query(colibri.channel.listMessages.main, {
-			params: {
-				channel: params.channel,
-				limit: params.limit,
-				cursor: params.cursor,
-				reverse: params.reverse,
-				around: params.around,
-			},
-		});
-
-		const items = result.messages as MessageView[];
-
-		for (const message of items) index.put(message);
-
-		return {
-			items,
-			...(result.cursor ? { cursor: result.cursor } : {}),
-			...(result.forwardCursor ? { forwardCursor: result.forwardCursor } : {}),
-		};
-	};
-
-	const listChannels = async (community: Did) => {
-		return (
-			await transport.query(colibri.community.listChannels.main, {
-				params: { community },
-			})
-		).channels as ChannelView[];
-	};
+	const listChannels = spaces.channels.list;
 
 	const emojiBlobUrl = emojiBlobLocator(transport.appView);
 
-	const { observe: observeEmoji, ...emoji } = createRemoteEmoji({
+	const emojiService = new Emoji({
 		transport,
 		records,
 		space: preferencesSpace,
-		viewer: transport.did as Did,
 		locate: emojiBlobUrl,
-		emit: emitLocal,
+		onCatalog: (catalog) => emitLocal({ $type: "emojiEvent", catalog }),
 	});
 
-	options.live.subscribe(observeEmoji);
+	const emoji = {
+		listEmoji: emojiService.list,
+		getEmojis: emojiService.get,
+		uploadEmoji: emojiService.upload,
+		renameEmoji: emojiService.rename,
+		deleteEmoji: emojiService.delete,
+		createEmojiPack: emojiService.createPack,
+		updateEmojiPack: emojiService.updatePack,
+		deleteEmojiPack: emojiService.deletePack,
+		getEmojiLibrary: emojiService.library,
+		followEmoji: emojiService.follow,
+		unfollowEmoji: emojiService.unfollow,
+	};
+
+	options.live.subscribe(emojiService.observe);
 
 	const liveRoutes = (
 		communities: readonly CommunityView[],
@@ -609,24 +528,9 @@ export const createRemoteSource = async (
 		markActive: () => {
 			options.live.send(activityFrame());
 		},
-		getCommunity: async (community) =>
-			(
-				await transport.query(colibri.community.getCommunity.main, {
-					params: { community },
-				})
-			).community as CommunityView,
-		listLegacyCommunities: async () =>
-			(
-				await transport.query(colibri.community.listMigratable.main, {
-					params: { includeUnadministered: true },
-				})
-			).communities as LegacyCommunityView[],
-		migrateLegacyCommunity: async (community) =>
-			(
-				await transport.procedure(colibri.community.migrate.main, {
-					body: { community },
-				})
-			).community as LegacyCommunityView,
+		getCommunity: spaces.communities.get,
+		listLegacyCommunities: spaces.communities.listLegacy,
+		migrateLegacyCommunity: spaces.communities.migrateLegacy,
 		authorizeCommunityHost: async (input) => {
 			const result = await transport.procedure(
 				colibri.community.authorizeHost.main,
@@ -662,47 +566,28 @@ export const createRemoteSource = async (
 				body: { community },
 			});
 		},
-		createCommunity: async (input) =>
-			(
-				await transport.procedure(colibri.community.create.main, {
-					body: input,
-				})
-			).community as CommunityView,
-		updateCommunity: async (input) =>
-			(
-				await transport.procedure(colibri.community.update.main, {
-					body: input,
-				})
-			).community as CommunityView,
+		createCommunity: spaces.communities.create,
+		updateCommunity: spaces.communities.update,
 		putCommunityImage: async (input) => {
 			const progress = throttleToFrames(input.onProgress);
 
 			input.onProgress?.(0);
 
-			const result = await transport
-				.procedure(colibri.community.putImage.main, {
-					params: { community: input.community, kind: input.kind },
-					raw: { data: input.file, encoding: input.file.type || "image/*" },
-					onProgress: progress.report,
-				})
+			const community = await spaces.communities
+				.putImage({ ...input, onProgress: progress.report })
 				.finally(progress.stop);
 
 			input.onProgress?.(1);
 
-			return result.community as CommunityView;
+			return community;
 		},
-		deleteCommunityImage: async (input) =>
-			(
-				await transport.procedure(colibri.community.deleteImage.main, {
-					params: { community: input.community, kind: input.kind },
-				})
-			).community as CommunityView,
+		deleteCommunityImage: spaces.communities.deleteImage,
 		deleteCommunity: async (input) => {
-			await transport.procedure(colibri.community.delete.main, { body: input });
+			await spaces.communities.delete(input);
 			await federation.forget(input.community);
 		},
 		leaveCommunity: async (input) => {
-			await transport.procedure(colibri.community.leave.main, { body: input });
+			await spaces.communities.leave(input);
 			await federation.forget(input.community);
 		},
 		forgetCommunity: async (input) => {
@@ -739,54 +624,15 @@ export const createRemoteSource = async (
 		transferOwnership: (input) => transferOwnership(transport, input),
 		listDiscoverable: rejectNotEnabled("community.listDiscoverable"),
 
-		listBridges: async (community) =>
-			(
-				await transport.query(colibri.bridge.listRegistrations.main, {
-					params: { community },
-				})
-			).registrations,
-		listBridgeRooms: async (input) => {
-			const { rooms, updatedAt } = await transport.query(
-				colibri.bridge.listRemoteRooms.main,
-				{ params: input },
-			);
+		listBridges: spaces.bridges.list,
+		listBridgeRooms: spaces.bridges.rooms,
+		getBridgePairing: spaces.bridges.pairing,
+		redeemBridgePairing: spaces.bridges.redeemPairing,
+		installBridge: spaces.bridges.install,
+		updateBridge: spaces.bridges.update,
+		revokeBridge: spaces.bridges.revoke,
 
-			return updatedAt ? { rooms, updatedAt } : { rooms };
-		},
-		getBridgePairing: async (code) =>
-			(
-				await transport.query(colibri.bridge.getPairing.main, {
-					params: { code },
-				})
-			).pairing,
-		redeemBridgePairing: async (input) =>
-			(
-				await transport.procedure(colibri.bridge.redeemPairing.main, {
-					body: input,
-				})
-			).registration,
-		installBridge: async (input) =>
-			(
-				await transport.procedure(colibri.bridge.install.main, {
-					body: input,
-				})
-			).registration,
-		updateBridge: async (input) =>
-			(
-				await transport.procedure(colibri.bridge.update.main, {
-					body: input,
-				})
-			).registration,
-		revokeBridge: async (input) => {
-			await transport.procedure(colibri.bridge.revoke.main, { body: input });
-		},
-
-		listCategories: async (community) =>
-			(
-				await transport.query(colibri.community.listCategories.main, {
-					params: { community },
-				})
-			).categories as CategoryView[],
+		listCategories: spaces.categories.list,
 		listChannels,
 		listChannelSummaries: async (community) =>
 			(
@@ -794,148 +640,36 @@ export const createRemoteSource = async (
 					params: { community },
 				})
 			).summaries.map(summarizeChannel),
-		createChannel: async (input) =>
-			(
-				await transport.procedure(colibri.channel.create.main, {
-					body: input,
-				})
-			).channel as ChannelView,
-		updateChannel: async (input) =>
-			(
-				await transport.procedure(colibri.channel.update.main, {
-					body: input,
-				})
-			).channel as ChannelView,
-		deleteChannel: async (input) => {
-			await transport.procedure(colibri.channel.delete.main, { body: input });
-		},
-		createCategory: async (input) =>
-			(
-				await transport.procedure(colibri.category.create.main, {
-					body: input,
-				})
-			).category as CategoryView,
-		updateCategory: async (input) =>
-			(
-				await transport.procedure(colibri.category.update.main, {
-					body: input,
-				})
-			).category as CategoryView,
-		deleteCategory: async (input) => {
-			await transport.procedure(colibri.category.delete.main, { body: input });
-		},
-		reorderChannels: async (input) => {
-			await transport.procedure(colibri.channel.reorder.main, { body: input });
-		},
-		reorderCategories: async (input) => {
-			await transport.procedure(colibri.community.reorderCategories.main, {
-				body: input,
-			});
-		},
+		createChannel: spaces.channels.create,
+		updateChannel: spaces.channels.update,
+		deleteChannel: spaces.channels.delete,
+		createCategory: spaces.categories.create,
+		updateCategory: spaces.categories.update,
+		deleteCategory: spaces.categories.delete,
+		reorderChannels: spaces.channels.reorder,
+		reorderCategories: spaces.categories.reorder,
 
-		listRoles: async (community) =>
-			(
-				await transport.query(colibri.community.listRoles.main, {
-					params: { community },
-				})
-			).roles as RoleView[],
-		createRole: async (input) =>
-			(await transport.procedure(colibri.role.create.main, { body: input }))
-				.role as RoleView,
-		updateRole: async (input) =>
-			(await transport.procedure(colibri.role.update.main, { body: input }))
-				.role as RoleView,
-		deleteRole: async (input) => {
-			await transport.procedure(colibri.role.delete.main, { body: input });
-		},
-		putRoleBadgeImage: async (input) =>
-			(
-				await transport.procedure(colibri.role.putBadgeImage.main, {
-					params: { community: input.community, role: input.role },
-					raw: { data: input.file, encoding: input.file.type || "image/*" },
-				})
-			).role as RoleView,
+		listRoles: spaces.roles.list,
+		createRole: spaces.roles.create,
+		updateRole: spaces.roles.update,
+		deleteRole: spaces.roles.delete,
+		putRoleBadgeImage: spaces.roles.putBadgeImage,
 
-		listMembers: async (community, paging = {}) => {
-			const result = await transport.query(colibri.community.listMembers.main, {
-				params: {
-					community,
-					limit: paging.limit,
-					cursor: paging.cursor,
-				},
-			});
+		listMembers: spaces.members.list,
+		setMemberRoles: spaces.members.setRoles,
+		kickMember: spaces.members.kick,
+		banMember: spaces.members.ban,
 
-			const items = result.members as MemberView[];
-
-			return result.cursor ? { items, cursor: result.cursor } : { items };
-		},
-		setMemberRoles: async (input) => {
-			await transport.procedure(colibri.community.setMemberRoles.main, {
-				body: input,
-			});
-		},
-		kickMember: async (input) => {
-			await transport.procedure(colibri.community.kick.main, { body: input });
-		},
-		banMember: async (input) => {
-			await transport.procedure(colibri.community.ban.main, { body: input });
-		},
-
-		listApplications: async (input) =>
-			(
-				await transport.query(colibri.community.listApplications.main, {
-					params: {
-						community: input.community,
-						includeDismissed: input.includeDismissed,
-					},
-				})
-			).applications,
-		approveApplication: async (input) =>
-			(
-				await transport.procedure(colibri.community.approveApplication.main, {
-					body: input,
-				})
-			).member as MemberView,
-		dismissApplication: async (input) => {
-			await transport.procedure(colibri.community.dismissApplication.main, {
-				body: input,
-			});
-		},
-		undismissApplication: async (input) => {
-			await transport.procedure(colibri.community.undismissApplication.main, {
-				body: input,
-			});
-		},
-		listBans: async (community) =>
-			(
-				await transport.query(colibri.community.listBans.main, {
-					params: { community },
-				})
-			).bans,
-		unban: async (input) => {
-			await transport.procedure(colibri.community.unban.main, { body: input });
-		},
-		listInvitations: async (community) =>
-			(
-				await transport.query(colibri.community.listInvitations.main, {
-					params: { community },
-				})
-			).invitations,
-		createInvitation: async (input) =>
-			(
-				await transport.procedure(colibri.community.createInvitation.main, {
-					body: input,
-				})
-			).invitation,
-		deleteInvitation: async (input) => {
-			await transport.procedure(colibri.community.deleteInvitation.main, {
-				body: input,
-			});
-		},
-		getInvitation: async (code, community) =>
-			(await transport.query(colibri.community.getInvitation.main, {
-				params: { code, ...(community ? { community } : {}) },
-			})) as InvitationPreview,
+		listApplications: spaces.access.applications,
+		approveApplication: spaces.access.approve,
+		dismissApplication: spaces.access.dismiss,
+		undismissApplication: spaces.access.undismiss,
+		listBans: spaces.members.bans,
+		unban: spaces.members.unban,
+		listInvitations: spaces.access.invitations,
+		createInvitation: spaces.access.invite,
+		deleteInvitation: spaces.access.revokeInvitation,
+		getInvitation: spaces.access.invitation,
 		joinCommunity: async (input) => {
 			const result = (await transport.procedure(colibri.community.join.main, {
 				body: input,
@@ -947,18 +681,18 @@ export const createRemoteSource = async (
 		},
 
 		listMessages,
-		sendMessage: writes.sendMessage,
-		editMessage: writes.editMessage,
-		deleteMessage: writes.deleteMessage,
-		react: writes.react,
-		setHidden: writes.setHidden,
-		setSuppressedEmbeds: writes.setSuppressedEmbeds,
-		setModeratedEmbeds: writes.setModeratedEmbeds,
-		forwardMessage: writes.forwardMessage,
-		uploadBlob: writes.uploadBlob,
+		sendMessage: messages.send,
+		editMessage: messages.edit,
+		deleteMessage: messages.delete,
+		react: messages.react,
+		setHidden: messages.setHidden,
+		setSuppressedEmbeds: messages.setSuppressedEmbeds,
+		setModeratedEmbeds: messages.setModeratedEmbeds,
+		forwardMessage: messages.forward,
+		uploadBlob,
 		uploadLimit,
 		markRead: (channel, through) =>
-			writes.markRead(
+			markRead(
 				channel,
 				async () => {
 					const page = await listMessages({ channel, limit: 1 });
@@ -977,76 +711,15 @@ export const createRemoteSource = async (
 			return statuses;
 		},
 
-		listThreads: async (channel) => {
-			const community = spaceAuthority(channel);
-
-			if (!community) {
-				throw new ColibriError({
-					code: "ChannelNotFound",
-					method: colibri.thread.listThreads.main.nsid,
-				});
-			}
-
-			const shared = await spaceThreads(community).catch(() => undefined);
-
-			if (shared?.complete) {
-				return shared.threads.filter((entry) => entry.channel === channel);
-			}
-
-			return (await pagedThreads(community, channel)).threads;
-		},
-		getThread: async (thread) =>
-			(
-				await transport.query(colibri.thread.getThread.main, {
-					params: { thread },
-				})
-			).thread,
-		listThreadMembers: async (thread) =>
-			(
-				await transport.query(colibri.thread.listMembers.main, {
-					params: { thread },
-				})
-			).members,
-		createThread: async (input) =>
-			(
-				await transport.procedure(colibri.thread.create.main, {
-					body: input,
-				})
-			).thread,
-		updateThread: async (input) =>
-			(
-				await transport.procedure(colibri.thread.update.main, {
-					body: input,
-				})
-			).thread,
-		deleteThread: async (input) => {
-			await transport.procedure(colibri.thread.delete.main, { body: input });
-		},
-		repoint: async (input) =>
-			(
-				await transport.procedure(colibri.thread.repoint.main, {
-					body: input,
-				})
-			).thread,
-		moveMessages: async (input) =>
-			transport.procedure(colibri.thread.moveMessages.main, { body: input }),
-		followThread: async (input) => {
-			const target = {
-				space: input.thread,
-				collection: THREAD_FOLLOW_COLLECTION,
-				rkey: "self",
-			};
-
-			if (input.follow) {
-				await records.space.put(target, {
-					createdAt: new Date().toISOString(),
-				});
-
-				return;
-			}
-
-			await records.space.delete(target);
-		},
+		listThreads: spaces.threads.list,
+		getThread: spaces.threads.get,
+		listThreadMembers: spaces.threads.members,
+		createThread: spaces.threads.create,
+		updateThread: spaces.threads.update,
+		deleteThread: spaces.threads.delete,
+		repoint: spaces.threads.repoint,
+		moveMessages: spaces.threads.moveMessages,
+		followThread: spaces.threads.follow,
 
 		listNotifications: async (params = {}) => {
 			const result = await transport.query(
@@ -1147,7 +820,7 @@ export const createRemoteSource = async (
 
 				if (value === null) delete record[field];
 				else if (value) {
-					const blob = uploads.blobFor(value.url);
+					const blob = attachments.blobFor(value.url);
 
 					if (!blob) {
 						throw new ColibriError({

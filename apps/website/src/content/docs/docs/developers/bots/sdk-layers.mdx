@@ -19,6 +19,11 @@ A client exposes every layer it builds as a property:
 | `client.nodes` | `NodeDirectory` | The AppView's nodes and their measured latency |
 | `client.live` | `LiveConnection` | The event socket |
 | `client.records` | `Records` | Record writes into Spaces and the account's repository |
+| `client.messages` | `Messages` | Reading and writing messages, reactions and labels |
+| `client.outbox` | `Outbox` | The queue that retries writes |
+| `client.uploads` | `Uploads` | Attachment uploads |
+| `client.spaces` | `Spaces` | Space management and moderation |
+| `client.emoji` | `Emoji` | Custom emoji, packs and followed emoji |
 
 They're the instances the client uses itself, so a call through them shares the bot's session, node choice and watched Spaces.
 
@@ -127,5 +132,116 @@ const blob = await records.upload(file, { space: channel });
 ```
 
 `records.space` has `create`, `put`, `get`, `delete`, `list` and `find`, and each takes a `{ space, collection, rkey }` target. `records.repo` has `get`, `put`, `delete`, `list` and `upload` for the account's own repository. `records.upload` stores a file for a Space and returns the blob reference to put into a record.
+
+## Messages
+
+`Messages` reads a channel and writes messages, reactions and moderation labels. Each write returns the message view it produces.
+
+```ts
+import { Messages } from "@colibri-social/sdk/messages";
+
+const messages = new Messages({ transport, records });
+
+const { items, cursor } = await messages.list({ channel, limit: 50 });
+const sent = await messages.send({ channel, text: "Hello" });
+
+await messages.react({ channel, rkey: sent.rkey, emoji: "👍", add: true });
+await messages.edit({ channel, rkey: sent.rkey, text: "Hello again" });
+await messages.setHidden({ channel, rkey: items[0].rkey, hidden: true });
+```
+
+`messages.index` keeps the messages the service has seen. Pass it live events with `live.subscribe(messages.index.observe)` so edits, hides and reactions find the message they target.
+
+## Outbox
+
+`Outbox` runs writes one after another and retries the ones that fail for a moment, with backoff. A write that fails for good rejects its ticket. A failed send stays in the queue until you call `retry` or `discard`.
+
+```ts
+import { Outbox } from "@colibri-social/sdk/outbox";
+
+const outbox = new Outbox({
+	target: {
+		sendMessage: messages.send,
+		editMessage: messages.edit,
+		deleteMessage: messages.delete,
+		react: messages.react,
+		forwardMessage: messages.forward,
+		deleteThread: spaces.threads.delete,
+		uploadBlob: (file, options) => uploads.attach(file, options),
+	},
+});
+
+const ticket = outbox.enqueue({
+	t: "send",
+	channel,
+	rkey: nextTid(),
+	text: "Hello",
+	files: [],
+});
+
+await ticket.settled;
+```
+
+`outbox.entries()` lists what's still queued, and `outbox.onChange(listener)` reports every change to that list. The queue lives in memory by default. To keep it across restarts, pass a `queue`, such as `kvQueue({ owner, kv })` over a key-value store from `@colibri-social/lib`.
+
+## Uploads
+
+`Uploads` stores a file as a blob and returns an attachment view. A message accepts that view in its `attachments`.
+
+```ts
+import { Uploads } from "@colibri-social/sdk/uploads";
+
+const uploads = new Uploads({ transport, records, attachments });
+const attachment = await uploads.attach(file, { space: channel });
+
+await messages.send({ channel, text: "Here you go", attachments: [attachment] });
+```
+
+`Messages` and `Uploads` need to share one `AttachmentRegistry` for this, since the registry turns an attachment view back into the blob it came from. `uploads.limit()` returns the largest file the account's PDS accepts, after `uploads.refreshLimit()` has read it.
+
+## Spaces
+
+`Spaces` groups the AppView calls that manage a Space:
+
+| Property | Calls |
+| --- | --- |
+| `spaces.communities` | `get`, `create`, `update`, `putImage`, `deleteImage`, `delete`, `leave` |
+| `spaces.channels` | `list`, `create`, `update`, `delete`, `reorder` |
+| `spaces.categories` | `list`, `create`, `update`, `delete`, `reorder` |
+| `spaces.roles` | `list`, `create`, `update`, `delete`, `putBadgeImage` |
+| `spaces.members` | `list`, `setRoles`, `kick`, `ban`, `bans`, `unban` |
+| `spaces.access` | `applications`, `approve`, `dismiss`, `invitations`, `invite`, `revokeInvitation` |
+| `spaces.threads` | `list`, `get`, `create`, `update`, `delete`, `follow`, `moveMessages` |
+| `spaces.bridges` | `list`, `install`, `update`, `revoke` |
+
+```ts
+import { Spaces } from "@colibri-social/sdk/spaces";
+
+const spaces = new Spaces({ transport, records });
+
+const role = await spaces.roles.create({
+	community: space,
+	name: "Helpers",
+	permissions: ["member.kick", "member.ban"],
+});
+
+await spaces.members.setRoles({ community: space, subject: did, roles: [role.rkey] });
+```
+
+## Emoji
+
+`Emoji` reads and writes custom emoji. Calls for the signed-in account's own emoji write records into its repository, and calls for a Space go through the AppView.
+
+```ts
+import { Emoji } from "@colibri-social/sdk/emoji";
+
+const emoji = new Emoji({ transport, records, space: preferencesSpace });
+
+const catalog = await emoji.list(space);
+
+await emoji.upload({ community: space, name: "party", file });
+```
+
+Failures throw an `EmojiError` with a `code`, such as `NameTaken` or `ImageTooLarge`.
 
 The [package README](https://github.com/colibri-social/colibri.social/tree/main/packages/sdk#readme) lists every entry point.

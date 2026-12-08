@@ -20,6 +20,9 @@ import type {
 	DeletionStatus,
 } from "./types.js";
 
+/**
+ * Options for `AccountDeletion`.
+ */
 export type AccountDeletionOptions = {
 	transport: Transport;
 	records: Records;
@@ -35,6 +38,10 @@ type PersonalRecord = { collection: string; rkey: string };
 
 const log = createLogger("deletion");
 
+/**
+ * The collections in the preferences space that `deleteColibriData`
+ * empties.
+ */
 export const PERSONAL_COLLECTIONS = [
 	COLLECTIONS.settings,
 	COLLECTIONS.clientPreferences,
@@ -60,6 +67,9 @@ const hostOf = (description: ServerDescription): DeletionHost => {
 	};
 };
 
+/**
+ * Deletes an account's Colibri data. The atproto account and its PDS stay.
+ */
 export class AccountDeletion {
 	private transport: Transport;
 	private records: Records;
@@ -71,6 +81,9 @@ export class AccountDeletion {
 		this.space = options.space;
 	}
 
+	/**
+	 * Lists the Spaces the account owns alone plus the PDS that hosts it.
+	 */
 	status = async (): Promise<DeletionStatus> => {
 		const [status, host] = await Promise.all([
 			this.transport.query(colibri.actor.getDeletionStatus.main),
@@ -83,6 +96,13 @@ export class AccountDeletion {
 		};
 	};
 
+	/**
+	 * Deletes the account's preferences records, its Colibri profile and
+	 * AppView declaration, then asks the AppView to delete its copy. If
+	 * records fail to delete, `incomplete` is set.
+	 *
+	 * @throws {ColibriError} When the AppView refuses the deletion.
+	 */
 	deleteColibriData = async (
 		onProgress?: (progress: DeletionProgress) => void,
 	): Promise<DeletionResult> => {
@@ -105,7 +125,10 @@ export class AccountDeletion {
 
 		for (const entry of personal) {
 			try {
-				await this.records.space.delete({ space: this.space.space, ...entry });
+				await this.records.space.delete({
+					space: this.space.space,
+					...entry,
+				});
 			} catch (error) {
 				incomplete = true;
 

@@ -1,67 +1,37 @@
 import type { Did } from "@colibri-social/sdk";
 import type {
 	BlobLocator,
+	EmojiBatchView,
 	EmojiCatalogView,
 	EmojiFollowView,
 	EmojiLibraryView,
 	EmojiPackView,
 	EmojiView,
+	UpdateEmojiPackInput,
+	UploadEmojiInput,
 } from "@colibri-social/sdk/emoji";
 
+export {
+	createEmojiRegistry,
+	DEFAULT_EMOJI_PROVIDER,
+	EMOJI_BATCH_LIMIT,
+	type EmojiBatchView,
+	EmojiError,
+	type EmojiProvider,
+	type EmojiRegistry,
+	emojiRegistry,
+	type UpdateEmojiPackInput,
+} from "@colibri-social/sdk/emoji";
 export * from "./policy";
-export * from "./provider";
 export * from "./references";
-export * from "./registry";
 
 export const EMOJI_PERMISSION = "community.manage";
-
-type UploadEmojiInput = {
-	community: Did;
-	name: string;
-	file: File;
-	pack?: string;
-	provider?: string;
-};
-
-export type UpdateEmojiPackInput = {
-	community: Did;
-	pack: string;
-	name?: string;
-	emojis?: string[];
-};
-
-export type EmojiBatchView = {
-	emojis: EmojiView[];
-	unreachable: Did[];
-};
-
-export const EMOJI_BATCH_LIMIT = 50;
-
-export class EmojiError extends Error {
-	constructor(
-		readonly code:
-			| "Forbidden"
-			| "InvalidName"
-			| "NameTaken"
-			| "EmojiNotFound"
-			| "PackNotFound"
-			| "UploadFailed"
-			| "UnsupportedProvider"
-			| "ImageTooLarge"
-			| "UnsupportedImage"
-			| "OwnEmoji"
-			| "UpstreamFailure",
-	) {
-		super(code);
-		this.name = "EmojiError";
-	}
-}
 
 export type EmojiSource = {
 	emojiBlobUrl: BlobLocator;
 	listEmoji: (community: Did) => Promise<EmojiCatalogView>;
 	getEmojis?: (uris: readonly string[]) => Promise<EmojiBatchView>;
-	uploadEmoji: (input: UploadEmojiInput) => Promise<EmojiView>;
+	uploadEmoji: (input: UploadEmojiInput & { file: File }) => Promise<EmojiView>;
 	renameEmoji: (input: {
 		community: Did;
 		emoji: string;

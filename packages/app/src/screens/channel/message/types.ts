@@ -7,8 +7,8 @@ import type {
 	ProfileView,
 	ThreadView,
 } from "@colibri-social/sdk";
+import { OUTBOX_UNSENT_KEY_MAX_AGE_MS } from "@colibri-social/sdk/outbox";
 import { toTextValue } from "../../../data/adapters/facets";
-import { OUTBOX_UNSENT_KEY_MAX_AGE_MS } from "../../../data/outbox/outbox";
 
 export type MessageParent = NonNullable<MessageView["parent"]>;
 

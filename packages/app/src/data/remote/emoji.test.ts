@@ -1,6 +1,10 @@
 import { colibri, EMOJI_COLLECTIONS } from "@colibri-social/lib";
 import type { LiveEvent } from "@colibri-social/sdk";
-import { catalogFromWire, emojiBlobLocator } from "@colibri-social/sdk/emoji";
+import {
+	catalogFromWire,
+	emojiBlobLocator,
+	emojiFailure,
+} from "@colibri-social/sdk/emoji";
 import {
 	createFakeSession,
 	json,
@@ -9,7 +13,6 @@ import {
 import { Transport } from "@colibri-social/sdk/transport";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmojiError, emojiRegistry } from "../emoji";
-import { emojiFailure } from "./emoji";
 import { createFakeLive } from "./fake-session";
 import { createRemoteSource } from "./source";
 

@@ -1,7 +1,7 @@
 import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
+import type { OutboxEntry, OutboxOp } from "@colibri-social/sdk/outbox";
 import { describe, expect, it } from "vitest";
 import { applyQueuedWrites, withQueuedWrites } from "./overlay";
-import type { OutboxEntry, OutboxOp } from "./types";
 
 const CHANNEL = "at://did:plc:space/space/general" as SpaceRef;
 const OTHER = "at://did:plc:space/space/random" as SpaceRef;

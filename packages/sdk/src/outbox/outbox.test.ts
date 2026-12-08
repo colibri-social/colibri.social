@@ -3,20 +3,12 @@ import {
 	createMemoryKvStore,
 	tidMillis,
 } from "@colibri-social/lib";
-import type {
-	AttachmentView,
-	MessageView,
-	SpaceRef,
-} from "@colibri-social/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	createOutbox,
-	OUTBOX_BLOB_REF_TTL_MS,
-	OUTBOX_MAX_QUEUED_BYTES,
-	type OutboxOptions,
-} from "./outbox";
-import { createOutboxQueue } from "./queue";
-import type { OutboxEvent, OutboxOp } from "./types";
+import type { AttachmentView, MessageView, SpaceRef } from "../types.js";
+import { Outbox, type OutboxOptions } from "./outbox.js";
+import { OUTBOX_BLOB_REF_TTL_MS, OUTBOX_MAX_QUEUED_BYTES } from "./policy.js";
+import { kvQueue } from "./queue.js";
+import type { OutboxEvent, OutboxOp } from "./types.js";
 
 const CHANNEL = "at://did:plc:space/space/general" as SpaceRef;
 
@@ -34,7 +26,7 @@ const fakeSource = () => {
 		if (failure) throw failure;
 	};
 
-	const source: OutboxOptions["source"] = {
+	const source: OutboxOptions["target"] = {
 		sendMessage: vi.fn(async (input) => {
 			calls.push(`send:${input.rkey}:${input.text}`);
 			nextFailure();
@@ -116,10 +108,9 @@ describe("outbox", () => {
 	const make = (overrides: Partial<OutboxOptions> = {}) => {
 		const fake = fakeSource();
 
-		const outbox = createOutbox({
-			source: fake.source,
+		const outbox = new Outbox({
+			target: fake.source,
 			random: () => 0.5,
-			watch: false,
 			...overrides,
 		});
 
@@ -448,7 +439,7 @@ describe("outbox", () => {
 
 			const first = make({
 				online: () => false,
-				queue: createOutboxQueue({ owner: "app:did:plc:me", kv }),
+				queue: kvQueue({ owner: "app:did:plc:me", kv }),
 			});
 
 			first.outbox.enqueue(
@@ -460,7 +451,7 @@ describe("outbox", () => {
 			first.outbox.dispose();
 
 			const second = make({
-				queue: createOutboxQueue({ owner: "app:did:plc:me", kv }),
+				queue: kvQueue({ owner: "app:did:plc:me", kv }),
 			});
 
 			await settle();
@@ -479,14 +470,14 @@ describe("outbox", () => {
 
 			const first = make({
 				online: () => false,
-				queue: createOutboxQueue({ owner: "app:did:plc:me", kv }),
+				queue: kvQueue({ owner: "app:did:plc:me", kv }),
 			});
 
 			first.outbox.enqueue(send("a"));
 			await settle();
 
 			const other = make({
-				queue: createOutboxQueue({ owner: "app:did:plc:other", kv }),
+				queue: kvQueue({ owner: "app:did:plc:other", kv }),
 			});
 
 			await settle();
@@ -576,7 +567,7 @@ describe("outbox", () => {
 
 		it("gives a send queued more than 23 hours ago a fresh key before sending it", async () => {
 			const kv = createMemoryKvStore();
-			const queue = createOutboxQueue({ owner, kv });
+			const queue = kvQueue({ owner, kv });
 			const stale = keyAt(Date.now() - 30 * HOUR);
 			let online = false;
 
@@ -682,7 +673,7 @@ describe("outbox", () => {
 		it("keeps the fresh key across a restart", async () => {
 			const kv = createMemoryKvStore();
 			const stale = keyAt(Date.now() - 30 * HOUR);
-			const first = make({ queue: createOutboxQueue({ owner, kv }) });
+			const first = make({ queue: kvQueue({ owner, kv }) });
 
 			vi.mocked(first.source.sendMessage).mockImplementationOnce(
 				async (input) => {
@@ -699,7 +690,7 @@ describe("outbox", () => {
 
 			first.outbox.dispose();
 
-			const second = make({ queue: createOutboxQueue({ owner, kv }) });
+			const second = make({ queue: kvQueue({ owner, kv }) });
 
 			await settle();
 			expect(fresh).not.toBe(stale);

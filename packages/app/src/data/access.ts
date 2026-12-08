@@ -1,32 +1,28 @@
-import type { social } from "@colibri-social/lexicons";
 import { clientOrigin } from "@colibri-social/lib";
-import type { CommunityView, Did, MemberView } from "@colibri-social/sdk";
+import type {
+	ApplicationView,
+	BannedActorView,
+	Did,
+	InvitationView,
+	MemberView,
+} from "@colibri-social/sdk";
+import type {
+	AccessSubjectInput,
+	CreateInvitationInput,
+	InvitationPreview,
+	JoinResult,
+} from "@colibri-social/sdk/spaces";
 
-export type InvitationView = social.colibri.beta.community.defs.InvitationView;
-
-export type ApplicationView =
-	social.colibri.beta.community.defs.ApplicationView;
-
-export type BannedActorView =
-	social.colibri.beta.community.defs.BannedActorView;
-
-export type InvitationPreview = {
-	invitation: InvitationView;
-	community: CommunityView;
-};
-
-type JoinStatus = "joined" | "pending";
-
-export type JoinResult = { status: JoinStatus; member?: MemberView };
-
-type AccessSubjectInput = { community: Did; subject: Did };
-
-export type CreateInvitationInput = {
-	community: Did;
-	maxUses?: number;
-	expiresAt?: string;
-	skipApproval?: boolean;
-};
+export type {
+	ApplicationView,
+	BannedActorView,
+	InvitationView,
+} from "@colibri-social/sdk";
+export type {
+	CreateInvitationInput,
+	InvitationPreview,
+	JoinResult,
+} from "@colibri-social/sdk/spaces";
 
 export class AccessError extends Error {
 	constructor(

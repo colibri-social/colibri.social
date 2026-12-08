@@ -4,19 +4,34 @@ import type { CommunityView, InvitationView, MemberView } from "../types.js";
 import type { ClientContext } from "./context.js";
 import { Member, type Space } from "./space.js";
 
+/**
+ * An invite code, with the Space DID if the link carries it.
+ */
 export type InviteRef = {
 	code: string;
 	community?: string;
 };
 
+/**
+ * `pending` means the Space reviews new members before letting them in.
+ */
 export type JoinStatus = "joined" | "pending";
 
+/**
+ * The outcome of `ColibriClient.join()`.
+ */
 export type JoinResult = {
 	space: Space;
 	status: JoinStatus;
+	/**
+	 * The account's new membership. Missing while the join is pending.
+	 */
 	member: Member | undefined;
 };
 
+/**
+ * A Space and invitation.
+ */
 export type InvitePreview = {
 	space: Space;
 	community: CommunityView;
@@ -58,6 +73,14 @@ const fromSegments = (input: string, segments: string[]): InviteRef => {
 	throw invalid(input);
 };
 
+/**
+ * Reads an invite code, an invite link (`/invite/<code>`,
+ * `/invite/<did>/<code>`,
+ * `colibri://invite/...`) or a `did/code` pair.
+ *
+ * @throws `ColibriError` with code `InvitationNotFound` when `input` holds no
+ * invite.
+ */
 export const parseInvite = (input: string): InviteRef => {
 	const trimmed = input.trim();
 

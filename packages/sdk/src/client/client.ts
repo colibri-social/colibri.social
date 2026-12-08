@@ -1,14 +1,24 @@
 import type { Agent } from "@atproto/api";
-import { ColibriError } from "@colibri-social/lib";
+import {
+	ColibriError,
+	classifyThrown,
+	createLogger,
+} from "@colibri-social/lib";
+import { Emoji } from "../emoji/emoji.js";
 import { Federation } from "../federation/federation.js";
 import type { WatchScope } from "../live/auto-watch.js";
 import { LiveConnection } from "../live/live-connection.js";
 import type { MessageEvent, ReactionEvent } from "../live/typed-events.js";
+import type { Messages } from "../messages/messages.js";
 import type { NodeDirectory } from "../nodes.js";
+import type { Outbox } from "../outbox/outbox.js";
 import { PreferencesSpace } from "../preferences/space.js";
 import { Records } from "../records/records.js";
+import type { Spaces } from "../spaces/spaces.js";
 import { type KeyValueStore, MemoryStore } from "../store.js";
 import { Transport } from "../transport.js";
+import type { Uploads } from "../uploads/uploads.js";
+import { markAsBot } from "./bot-label.js";
 import { CatchUp } from "./catch-up.js";
 import type { ClientContext } from "./context.js";
 import { Emitter, logUnhandled } from "./emitter.js";
@@ -22,58 +32,200 @@ import {
 } from "./invite.js";
 import { Message, Reaction } from "./message.js";
 import { passwordAgent } from "./password-session.js";
+import { createServices } from "./services.js";
 import { Channel, Member, Space } from "./space.js";
 
+/**
+ * Events a `ColibriClient` can emit.
+ */
 export type ClientEvents = {
+	/**
+	 * A new message, live or delivered by catch-up after a restart.
+	 */
 	message: Message;
+	/**
+	 * An edited message.
+	 */
 	messageUpdate: Message;
+	/**
+	 * A deleted message. Only its channel and record key are known.
+	 */
 	messageDelete: { channel: Channel; rkey: string };
+	/**
+	 * A reaction someone added.
+	 */
 	reactionAdd: Reaction;
+	/**
+	 * A reaction someone removed.
+	 */
 	reactionRemove: Reaction;
+	/**
+	 * A member who joined a watched Space.
+	 */
 	memberJoin: Member;
+	/**
+	 * A member whose roles or nickname changed.
+	 */
 	memberUpdate: Member;
+	/**
+	 * A member who left a Space or was removed from it.
+	 */
 	memberLeave: { space: Space; did: string };
+	/**
+	 * An error thrown by another event handler.
+	 * Without an `error` handler, these errors are logged.
+	 */
 	error: unknown;
 };
 
+/**
+ * Options for `new ColibriClient()`.
+ */
 export type ColibriClientOptions = {
+	/**
+	 * The signed-in session, such as an `Agent` from an OAuth sign-in.
+	 */
 	agent: Agent;
+	/**
+	 * The AppView URL. Defaults to `https://api.colibri.social`.
+	 */
 	appView?: string;
+	/**
+	 * Keeps the session, node cache and catch-up cursors.
+	 * Defaults to a `MemoryStore`.
+	 */
 	store?: KeyValueStore;
+	/**
+	 * The Spaces to receive events from. Defaults to `"all"`.
+	 */
 	watch?: WatchScope;
+	/**
+	 * Drops the account's own messages and reactions. Defaults to `true`.
+	 */
 	ignoreSelf?: boolean;
+	/**
+	 * Delivers messages sent while the client was offline. Defaults to `true`.
+	 */
 	catchUp?: boolean;
+	/**
+	 * Replaces the global `fetch`.
+	 */
 	fetch?: typeof fetch;
 };
 
+/**
+ * Options for `ColibriClient.login()`.
+ */
 export type LoginOptions = Omit<ColibriClientOptions, "agent"> &
 	IdentityOptions & {
+		/**
+		 * The account's handle or DID.
+		 */
 		identifier: string;
+		/**
+		 * An app password for the account.
+		 */
 		password: string;
+		/**
+		 * The PDS URL. Resolved from the identifier when left out.
+		 */
 		service?: string;
+		/**
+		 * How long `login` waits for the live connection, in milliseconds.
+		 * Default is 30 seconds.
+		 */
 		timeout?: number;
+		/**
+		 * Labels the account's profile as a bot. Defaults to `true`.
+		 */
+		bot?: boolean;
 	};
 
 const CONNECT_TIMEOUT_MS = 30_000;
 
+const log = createLogger("client");
+
+/**
+ * A signed-in Colibri account that receives live events and acts on Spaces,
+ * channels and messages.
+ *
+ * @example
+ * ```ts
+ * const client = await ColibriClient.login({
+ * 	identifier: "bot.example.com",
+ * 	password: process.env.APP_PASSWORD,
+ * });
+ *
+ * client.on("message", async (message) => {
+ * 	if (message.text === "!ping") await message.reply("Pong!");
+ * });
+ * ```
+ */
 export class ColibriClient implements ClientContext {
 	private options: ColibriClientOptions;
 	private emitter: Emitter<ClientEvents>;
-	private spaces = new Map<string, Space>();
-	private channels = new Map<string, Channel>();
+	private spaceHandles = new Map<string, Space>();
+	private channelHandles = new Map<string, Channel>();
+	private preferencesSpace: PreferencesSpace | undefined;
+	private emojiService: Emoji | undefined;
 	private connection: LiveConnection | undefined;
 	private catchUp: CatchUp | undefined;
 	private federation: Federation | undefined;
 	private stops: (() => void)[] = [];
 
+	/**
+	 * The session the client signs its requests with.
+	 */
 	readonly agent: Agent;
+	/**
+	 * XRPC calls to the AppView and the PDS.
+	 */
 	readonly transport: Transport;
+	/**
+	 * Record writes into Spaces and the account's repository.
+	 */
 	readonly records: Records;
+	/**
+	 * The store passed in the options, or the default `MemoryStore`.
+	 */
 	readonly store: KeyValueStore;
+	/**
+	 * The signed-in account's DID.
+	 */
 	readonly did: string;
+	/**
+	 * Message reads and writes. Writes here skip the outbox.
+	 */
+	readonly messages: Messages;
+	/**
+	 * Attachment uploads.
+	 */
+	readonly uploads: Uploads;
+	/**
+	 * Space management and moderation calls.
+	 */
+	readonly spaces: Spaces;
+	/**
+	 * The queue that sends and retries the writes of `Channel`, `MessageRef` and
+	 * `Reaction`.
+	 */
+	readonly outbox: Outbox;
 
+	/**
+	 * Signs in with an app password and resolves once the live connection is
+	 * open.
+	 *
+	 * The session is kept in `options.store`, so a later login with the same
+	 * store reuses it. Unless `bot` is `false`, the account's profile gets the
+	 * `bot` label.
+	 *
+	 * @throws `ColibriError` with code `Timeout` when the connection doesn't open
+	 * in time.
+	 */
 	static login = async (options: LoginOptions): Promise<ColibriClient> => {
-		const { identifier, password, service, plc, timeout, ...rest } = options;
+		const { identifier, password, service, plc, timeout, bot, ...rest } =
+			options;
+
 		const store = rest.store ?? new MemoryStore();
 
 		const agent = await passwordAgent({
@@ -87,6 +239,14 @@ export class ColibriClient implements ClientContext {
 		});
 
 		const client = new ColibriClient({ ...rest, agent, store });
+
+		if (bot ?? true) {
+			await markAsBot(client.records).catch((error: unknown) => {
+				log.warn("couldn't label the profile as a bot", {
+					code: classifyThrown(error).code,
+				});
+			});
+		}
 
 		await client.connect(timeout);
 
@@ -108,18 +268,49 @@ export class ColibriClient implements ClientContext {
 
 		this.did = this.transport.did;
 		this.records = new Records({ transport: this.transport });
+
+		const services = createServices(this.transport, this.records);
+
+		this.messages = services.messages;
+		this.uploads = services.uploads;
+		this.spaces = services.spaces;
+		this.outbox = services.outbox;
 	}
 
+	/**
+	 * The AppView's nodes, or `null` before discovery has started.
+	 */
 	get nodes(): NodeDirectory | null {
 		return this.transport.nodes;
 	}
 
+	/**
+	 * Custom emoji of the account and its Spaces.
+	 */
+	get emoji(): Emoji {
+		this.emojiService ??= new Emoji({
+			transport: this.transport,
+			records: this.records,
+			space: this.preferences(),
+		});
+
+		return this.emojiService;
+	}
+
+	/**
+	 * The event socket.
+	 */
 	get live(): LiveConnection {
 		this.connection ??= this.start();
 
 		return this.connection;
 	}
 
+	/**
+	 * Adds an event handler and opens the live connection if it isn't open yet.
+	 *
+	 * @returns A function that removes the handler.
+	 */
 	on = <K extends keyof ClientEvents>(
 		event: K,
 		handler: (value: ClientEvents[K]) => unknown,
@@ -131,6 +322,13 @@ export class ColibriClient implements ClientContext {
 		return stop;
 	};
 
+	/**
+	 * Opens the live connection and resolves once it's open.
+	 *
+	 * @param timeout Milliseconds to wait. Default is 30 seconds.
+	 * @throws `ColibriError` with code `Timeout` when the connection doesn't open
+	 * in time.
+	 */
 	connect = (timeout = CONNECT_TIMEOUT_MS): Promise<void> => {
 		const live = this.live;
 
@@ -158,37 +356,60 @@ export class ColibriClient implements ClientContext {
 		});
 	};
 
+	/**
+	 * Returns the Space with this DID. The client doesn't check that the Space
+	 * exists.
+	 */
 	space = (did: string): Space => {
-		let space = this.spaces.get(did);
+		let space = this.spaceHandles.get(did);
 
 		if (!space) {
 			space = new Space(this, did);
-			this.spaces.set(did, space);
+			this.spaceHandles.set(did, space);
 		}
 
 		return space;
 	};
 
+	/**
+	 * Returns the channel with this `at:space/...` reference.
+	 *
+	 * @throws `TypeError` when `ref` isn't a channel reference.
+	 */
 	channel = (ref: string): Channel => {
-		let channel = this.channels.get(ref);
+		let channel = this.channelHandles.get(ref);
 
 		if (!channel) {
 			channel = new Channel(this, ref);
-			this.channels.set(ref, channel);
+			this.channelHandles.set(ref, channel);
 		}
 
 		return channel;
 	};
 
+	/**
+	 * Looks up an invite without joining.
+	 *
+	 * @param invite A code, an invite link, a `did/code` pair, or a parsed
+	 * `InviteRef`.
+	 */
 	previewInvite = (invite: string | InviteRef): Promise<InvitePreview> => {
 		return previewInvite(this, invite);
 	};
 
+	/**
+	 * Joins a Space with an invite and starts watching it.
+	 *
+	 * @param invite A code, an invite link, a `did/code` pair, or a parsed
+	 * `InviteRef`.
+	 * @returns The Space, and a status of `pending` when the Space reviews new
+	 * members first.
+	 */
 	join = async (invite: string | InviteRef): Promise<JoinResult> => {
 		this.federation ??= new Federation({
 			transport: this.transport,
 			records: this.records,
-			space: new PreferencesSpace(this.transport, this.records.host),
+			space: this.preferences(),
 			host: this.records.host,
 			store: this.store,
 		});
@@ -200,12 +421,26 @@ export class ColibriClient implements ClientContext {
 		return result;
 	};
 
+	/**
+	 * Closes the live connection and stops the outbox. Writes still queued are
+	 * dropped.
+	 */
 	close = () => {
 		for (const stop of this.stops) stop();
 
 		this.stops = [];
 		this.catchUp?.stop();
 		this.connection?.close();
+		this.outbox.dispose();
+	};
+
+	private preferences = (): PreferencesSpace => {
+		this.preferencesSpace ??= new PreferencesSpace(
+			this.transport,
+			this.records.host,
+		);
+
+		return this.preferencesSpace;
 	};
 
 	private start = (): LiveConnection => {
@@ -229,6 +464,10 @@ export class ColibriClient implements ClientContext {
 		});
 
 		this.stops.push(
+			live.subscribe((event) => {
+				this.messages.index.observe(event);
+				this.emojiService?.observe(event);
+			}),
 			live.on("messageUpdate", (event) => {
 				if (this.ignored(event.message.author.did)) return;
 

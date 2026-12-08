@@ -1,26 +1,22 @@
 import type {
 	AttachmentView,
 	BlueskyPostView,
-	BridgeLink,
 	BridgePairingView,
 	BridgeRegistrationView,
 	BridgeRoomReport,
 	CategoryView,
 	ChannelView,
 	CommunityView,
-	CustomEmojiPolicy,
 	Datetime,
 	Did,
 	Facet,
 	GifCategoryView,
 	GifView,
-	HandleChipPolicy,
 	LegacyCommunityView,
 	LiveEvent,
 	MemberView,
 	MessageView,
 	NotificationView,
-	PermissionOverride,
 	Presence,
 	ProfileView,
 	ReactionEmojiRef,
@@ -38,6 +34,36 @@ import type {
 	TransferOwnershipInput,
 	TransferOwnershipOutput,
 } from "@colibri-social/sdk/account";
+import type {
+	EmbedSuppressionInput,
+	ForwardInput,
+	ListMessagesParams,
+	MessagePage,
+	ReactInput,
+	SendMessageInput,
+} from "@colibri-social/sdk/messages";
+import type {
+	BridgeTarget,
+	CategoryOverrides,
+	CategoryTarget,
+	CommunityImageKind,
+	CreateChannelInput,
+	CreateCommunityInput,
+	CreateRoleInput,
+	CreateThreadInput,
+	MemberModerationInput,
+	MemberRolesInput,
+	MoveMessagesInput,
+	MoveMessagesResult,
+	Page,
+	PutCommunityImageInput,
+	RepointInput,
+	UpdateBridgeInput,
+	UpdateChannelInput,
+	UpdateCommunityInput,
+	UpdateRoleInput,
+	UpdateThreadInput,
+} from "@colibri-social/sdk/spaces";
 import type { AccessSource } from "./access";
 import type { ActivityProvider } from "./activity-source";
 import type { LabelerTransport } from "./badges/labeler";
@@ -51,41 +77,31 @@ export {
 	TransferOwnershipError,
 	type TransferOwnershipErrorCode,
 } from "@colibri-social/sdk/account";
-
-type Page<T> = { items: T[]; cursor?: string };
+export type {
+	ForwardInput,
+	ListMessagesParams,
+	MessagePage,
+	SendMessageInput,
+} from "@colibri-social/sdk/messages";
+export type {
+	CategoryOverrides,
+	CommunityImageKind,
+	CreateChannelInput,
+	CreateCommunityInput,
+	CreateRoleInput,
+	MemberRolesInput,
+	RoleEmojiBadgeInput,
+	ThreadAnchor,
+	UpdateChannelInput,
+	UpdateCommunityInput,
+	UpdateRoleInput,
+} from "@colibri-social/sdk/spaces";
+export {
+	MAX_ATTACHMENT_BYTES,
+	MAX_ATTACHMENTS,
+} from "@colibri-social/sdk/uploads";
 
 export type UnavailableCommunity = { did: Did; managingApp: string };
-
-export type MessagePage = Page<MessageView> & { forwardCursor?: string };
-
-export type ListMessagesParams = {
-	channel: SpaceRef;
-	limit?: number;
-	cursor?: string;
-	reverse?: boolean;
-	around?: string;
-};
-
-export type SendMessageInput = {
-	channel: SpaceRef;
-	rkey?: string;
-	text: string;
-	facets?: Facet[];
-	parent?: string;
-	parentAuthor?: Did;
-	attachments?: AttachmentView[];
-	suppressedEmbeds?: string[];
-};
-
-export type ReactInput = {
-	channel: SpaceRef;
-	rkey: string;
-	emoji: string;
-	customEmoji?: ReactionEmojiRef;
-	add: boolean;
-	author?: Did;
-	reaction?: string;
-};
 
 export type UploadOptions = {
 	onProgress?: (fraction: number) => void;
@@ -94,28 +110,7 @@ export type UploadOptions = {
 	space?: SpaceRef;
 };
 
-export type ForwardInput = {
-	from: SpaceRef;
-	rkey: string;
-	to: SpaceRef;
-	text?: string;
-	facets?: Facet[];
-	forwardRkey?: string;
-	message?: MessageView;
-};
-
 export type Simulation = { slowNetwork: boolean; offline: boolean };
-
-export const MAX_ATTACHMENTS = 10;
-export const MAX_ATTACHMENT_BYTES = 75 * 1024 * 1024;
-
-export const effectiveUploadLimit = (blobUploadLimit: unknown) => {
-	return typeof blobUploadLimit === "number" &&
-		Number.isSafeInteger(blobUploadLimit) &&
-		blobUploadLimit > 0
-		? Math.min(blobUploadLimit, MAX_ATTACHMENT_BYTES)
-		: MAX_ATTACHMENT_BYTES;
-};
 
 export type ControlsPreferences = {
 	showMessagePreviews: boolean;
@@ -128,76 +123,7 @@ export type ControlsPreferences = {
 	confirmVoiceJoin: boolean;
 };
 
-export type ThreadAnchor = { space: SpaceRef; did: Did; rkey: string };
-
-type CreateThreadInput = {
-	community: Did;
-	channel: SpaceRef;
-	name: string;
-	anchor?: ThreadAnchor;
-};
-
-type MoveSubject = {
-	did: Did;
-	collection: string;
-	rkey: string;
-};
-
-type MoveMessagesInput = {
-	source: SpaceRef;
-	destination: SpaceRef;
-	subjects: MoveSubject[];
-	reason?: string;
-};
-
-type MoveMessagesResult = { batch: string; count: number };
-
-type RepointInput = {
-	thread: SpaceRef;
-	channel: SpaceRef;
-	anchor?: ThreadAnchor;
-};
-
 export const MAX_MOVE_SUBJECTS = 50;
-
-export type MemberRolesInput = {
-	community: Did;
-	subject: Did;
-	roles: string[];
-};
-
-type RoleIconBadgeInput = { icon: string; color?: string };
-
-export type RoleEmojiBadgeInput = {
-	emoji?: string;
-	customEmoji?: { uri: string; cid?: string };
-};
-
-export type CreateRoleInput = {
-	community: Did;
-	name: string;
-	permissions: string[];
-	color?: string;
-	badge?: RoleIconBadgeInput;
-	emojiBadge?: RoleEmojiBadgeInput;
-	position?: number;
-	hoisted?: boolean;
-	mentionable?: boolean;
-};
-
-export type UpdateRoleInput = {
-	community: Did;
-	role: string;
-	name?: string;
-	color?: string;
-	badge?: RoleIconBadgeInput;
-	emojiBadge?: RoleEmojiBadgeInput;
-	removeBadge?: boolean;
-	permissions?: string[];
-	position?: number;
-	hoisted?: boolean;
-	mentionable?: boolean;
-};
 
 type VoiceModerationInput = {
 	channel: SpaceRef;
@@ -206,12 +132,6 @@ type VoiceModerationInput = {
 	deafened?: boolean;
 	disconnect?: boolean;
 	moveTo?: SpaceRef;
-};
-
-type MemberModerationInput = {
-	community: Did;
-	subject: Did;
-	reason?: string;
 };
 
 export type ProfileTheme = NonNullable<ProfileView["theme"]>;
@@ -251,85 +171,8 @@ export type StatusInput = {
 	onlineState?: Presence["onlineState"];
 };
 
-type UpdateThreadInput = {
-	thread: SpaceRef;
-	name?: string;
-	visibleToRoles?: string[];
-	visibleToMembers?: Did[];
-	closed?: boolean;
-	locked?: boolean;
-};
-
-export type CreateChannelInput = {
-	community: Did;
-	type: string;
-	name: string;
-	category?: string;
-	description?: string;
-	permissionOverrides?: PermissionOverride[];
-};
-
-export type UpdateChannelInput = {
-	channel: SpaceRef;
-	name?: string;
-	description?: string;
-	category?: string;
-	removeCategory?: boolean;
-	linkEmbeds?: boolean;
-	removeLinkEmbeds?: boolean;
-	permissionOverrides?: PermissionOverride[];
-};
-
-export type CategoryOverrides = {
-	permissionOverrides?: PermissionOverride[];
-};
-
-type CategoryTarget = { community: Did; category: string };
-
-export type UpdateCommunityInput = {
-	community: Did;
-	name?: string;
-	description?: string;
-	requiresApprovalToJoin?: boolean;
-	linkEmbeds?: boolean;
-	overrideUserNameColors?: boolean;
-	hideOwnerBadge?: boolean;
-	customEmoji?: CustomEmojiPolicy;
-	handleChip?: HandleChipPolicy;
-};
-
-export type CommunityImageKind = "picture" | "banner";
-
-type PutCommunityImageInput = {
-	community: Did;
-	kind: CommunityImageKind;
-	file: File;
-	onProgress?: (fraction: number) => void;
-};
-
 export const COMMUNITY_NAME_MAX = 32;
 export const COMMUNITY_DESCRIPTION_MAX = 256;
-
-export type CreateCommunityInput = {
-	name: string;
-	description?: string;
-	requiresApprovalToJoin?: boolean;
-};
-
-type BridgeTarget = { community: Did; registration: string };
-
-type UpdateBridgeInput = BridgeTarget & {
-	links?: BridgeLink[];
-	channels?: SpaceRef[];
-	enabled?: boolean;
-	mirrorModeration?: boolean;
-};
-
-export type EmbedSuppressionInput = {
-	channel: SpaceRef;
-	rkey: string;
-	uris: string[];
-};
 
 export type PushRegistration =
 	| {
@@ -357,7 +200,7 @@ export type DataSource = AccessSource &
 		viewer: () => ProfileView;
 		updateCommunity: (input: UpdateCommunityInput) => Promise<CommunityView>;
 		putCommunityImage: (
-			input: PutCommunityImageInput,
+			input: PutCommunityImageInput & { file: File },
 		) => Promise<CommunityView>;
 		deleteCommunityImage: (input: {
 			community: Did;

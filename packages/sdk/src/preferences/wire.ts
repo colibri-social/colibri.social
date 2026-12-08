@@ -25,6 +25,9 @@ const MUTED_ACTOR = "social.colibri.beta.actor.defs#mutedActor";
 const MUTED_CHANNEL = "social.colibri.beta.actor.defs#mutedChannel";
 const MUTED_THREAD = "social.colibri.beta.actor.defs#mutedThread";
 
+/**
+ * Returns a stable key for a mute subject, for deduplication.
+ */
 export const muteKey = (subject: MuteSubject): string => {
 	if (subject.kind === "actor") return `actor:${subject.did}`;
 	if (subject.kind === "thread") return `thread:${subject.thread}`;
@@ -47,6 +50,9 @@ type EncodedMute = {
 	createdAt: Mute["createdAt"];
 };
 
+/**
+ * Encodes a mute as a record.
+ */
 export const encodeMute = (mute: Mute): EncodedMute => {
 	return {
 		subject: encodeMuteSubject(mute.subject),
@@ -72,6 +78,9 @@ const decodeMuteSubject = (
 	return undefined;
 };
 
+/**
+ * Decodes a mute record. Returns `undefined` for an unknown subject.
+ */
 export const decodeMute = (
 	value: Partial<Pick<MuteWire, "createdAt">> & { subject?: unknown },
 ): Mute | undefined => {
@@ -90,6 +99,9 @@ export const decodeMute = (
 };
 
 const MAX_EMOJI_USAGE = 50;
+/**
+ * How many recent GIFs the composer state keeps.
+ */
 export const MAX_RECENT_GIFS = 24;
 
 const isLevel = (value: unknown): value is NotificationLevel => {
@@ -137,6 +149,10 @@ const emojiFrecency = (use: EmojiUse, now: number) => {
 	);
 };
 
+/**
+ * Keeps the `limit` most used emoji, weighing recent use higher. Usage
+ * loses one point in score per week since last use.
+ */
 export const pruneEmojiUsage = (
 	usage: Record<string, EmojiUse>,
 	limit = MAX_EMOJI_USAGE,
@@ -155,6 +171,10 @@ export const pruneEmojiUsage = (
 	);
 };
 
+/**
+ * Merges usage from several devices, keeping the higher count and the
+ * later use per emoji.
+ */
 export const mergeEmojiUsage = (
 	...sources: Record<string, EmojiUse>[]
 ): Record<string, EmojiUse> => {
@@ -176,6 +196,10 @@ export const mergeEmojiUsage = (
 	return merged;
 };
 
+/**
+ * Merges an incoming composer state into the local one. Emoji usage is
+ * merged and everything else comes from `incoming`.
+ */
 export const mergeComposerUsage = (
 	local: ComposerState,
 	incoming: ComposerState,
@@ -220,6 +244,9 @@ const decodeComposer = (wire: ComposerStateWire | undefined): ComposerState => {
 	};
 };
 
+/**
+ * Encodes composer state as a record, pruned to the stored limits.
+ */
 export const encodeComposer = (composer: ComposerState): ComposerStateWire => {
 	return {
 		emojiUsage: Object.entries(pruneEmojiUsage(composer.emojiUsage)).map(
@@ -239,6 +266,9 @@ type SettingsChangeWire = Omit<SettingsChange, "client" | "composer"> & {
 	composerState?: ComposerStateWire;
 };
 
+/**
+ * Encodes a settings change for the AppView.
+ */
 export const encodeChange = (change: SettingsChange): SettingsChangeWire => {
 	const { client, composer, ...settings } = change;
 
@@ -293,6 +323,10 @@ const isDid = (value: unknown): value is Did => {
 	return typeof value === "string" && value.startsWith("did:");
 };
 
+/**
+ * Decodes a block record. Returns `undefined` when the subject isn't a
+ * DID.
+ */
 export const decodeBlock = (value: unknown): Block | undefined => {
 	if (!value || typeof value !== "object") return undefined;
 
@@ -327,10 +361,16 @@ const decodeBlocks = (entries: unknown): Block[] => {
 	});
 };
 
+/**
+ * Encodes a block as a record.
+ */
 export const encodeBlock = (block: Block): Block => {
 	return { subject: block.subject, createdAt: block.createdAt };
 };
 
+/**
+ * Encodes a left thread as a record.
+ */
 export const encodeLeftThread = (entry: LeftThread): LeftThread => {
 	return {
 		thread: entry.thread,
@@ -338,6 +378,10 @@ export const encodeLeftThread = (entry: LeftThread): LeftThread => {
 	};
 };
 
+/**
+ * Decodes the AppView's preferences. Unknown or missing values fall back to
+ * `DEFAULT_PREFERENCES`.
+ */
 export const fromWire = (wire: Partial<PreferencesWire>): Preferences => {
 	return {
 		notificationLevel: asLevel(wire.notificationLevel),

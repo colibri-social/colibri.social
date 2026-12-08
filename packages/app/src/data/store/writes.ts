@@ -1,8 +1,8 @@
 import { classifyThrown } from "@colibri-social/lib";
 import type { Did, LiveEvent, SpaceRef } from "@colibri-social/sdk";
+import type { OutboxEvent } from "@colibri-social/sdk/outbox";
 import { createArrivalOrder } from "../arrival-order";
 import { createOutbox } from "../outbox/outbox";
-import type { OutboxEvent } from "../outbox/types";
 import type { StoreCore } from "./core";
 import { channelOfOp } from "./helpers";
 import type { WriteFailure } from "./types";
@@ -15,7 +15,7 @@ export const createWrites = (core: StoreCore) => {
 	const arrivals = createArrivalOrder();
 
 	const outbox = createOutbox({
-		source,
+		target: source,
 		queue: options.outbox?.queue,
 		held: options.outbox?.held,
 	});

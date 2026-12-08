@@ -3,18 +3,13 @@ import {
 	nextTid,
 	spaceAuthority,
 } from "@colibri-social/lib";
-import type {
-	AttachmentView,
-	Did,
-	MessageView,
-	SpaceRef,
-} from "@colibri-social/sdk";
-import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
-import type { Records } from "@colibri-social/sdk/records";
-import type { ForwardInput } from "../source";
-import type { MessageIndex } from "./message-index";
-import type { MessageViewInput } from "./message-view";
-import { type Attached, downloadAttachment } from "./uploads";
+import { MESSAGE_COLLECTION } from "../events.js";
+import type { Records } from "../records/records.js";
+import type { AttachmentView, Did, MessageView, SpaceRef } from "../types.js";
+import { type Attached, downloadAttachment } from "../uploads/attachments.js";
+import type { MessageIndex } from "./message-index.js";
+import type { ForwardInput } from "./types.js";
+import type { MessageViewInput } from "./view.js";
 
 export const createMessageForward = (deps: {
 	records: Records;

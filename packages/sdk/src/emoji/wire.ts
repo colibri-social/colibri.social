@@ -14,12 +14,18 @@ import {
 	rkeyOfUri,
 } from "./model.js";
 
+/**
+ * The AppView's catalog shape, before normalization.
+ */
 export type WireCatalog = {
 	owner: string;
 	emojis: readonly WireEmoji[];
 	packs: readonly WirePack[];
 };
 
+/**
+ * The AppView's emoji shape, before normalization.
+ */
 export type WireEmoji = {
 	uri: string;
 	cid?: string;
@@ -40,6 +46,9 @@ export type WireEmoji = {
 	createdAt: string;
 };
 
+/**
+ * The AppView's pack shape, before normalization.
+ */
 export type WirePack = {
 	uri: string;
 	provider: string;
@@ -58,6 +67,9 @@ type WireOwner = {
 	avatar?: string;
 };
 
+/**
+ * The AppView's follow shape, before normalization.
+ */
 export type WireFollow = {
 	uri: string;
 	subject: string;
@@ -69,6 +81,9 @@ export type WireFollow = {
 	createdAt: string;
 };
 
+/**
+ * The AppView's library shape, before normalization.
+ */
 export type WireLibrary = {
 	own: WireCatalog;
 	follows: readonly WireFollow[];
@@ -83,6 +98,10 @@ const FORMATS: ReadonlySet<string> = new Set<EmojiFormat>([
 	"other",
 ]);
 
+/**
+ * Normalizes an AppView emoji. Returns `undefined` when it has no image
+ * to show.
+ */
 export const emojiFromWire = (
 	wire: WireEmoji,
 	locate: BlobLocator,
@@ -116,6 +135,9 @@ export const emojiFromWire = (
 	};
 };
 
+/**
+ * Normalizes an AppView pack.
+ */
 export const packFromWire = (wire: WirePack): EmojiPackView => {
 	return {
 		id: wire.uri,
@@ -127,6 +149,9 @@ export const packFromWire = (wire: WirePack): EmojiPackView => {
 	};
 };
 
+/**
+ * Normalizes an AppView catalog. Drops emoji without an image.
+ */
 export const catalogFromWire = (
 	wire: WireCatalog,
 	locate: BlobLocator,
@@ -158,6 +183,9 @@ const ownerFromWire = (wire: WireOwner): EmojiOwner => {
 	};
 };
 
+/**
+ * Normalizes an AppView follow. An unknown state reads as `unreachable`.
+ */
 export const followFromWire = (
 	wire: WireFollow,
 	locate: BlobLocator,
@@ -181,6 +209,9 @@ export const followFromWire = (
 	};
 };
 
+/**
+ * Normalizes an AppView library.
+ */
 export const libraryFromWire = (
 	wire: WireLibrary,
 	locate: BlobLocator,

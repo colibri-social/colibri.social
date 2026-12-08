@@ -18,24 +18,43 @@ import type {
 	VoiceState,
 } from "./types.js";
 
+/**
+ * The collection of message records.
+ */
 export const MESSAGE_COLLECTION = "social.colibri.beta.message";
 
+/**
+ * Tells moderators that a Space's applications, bans or invitations
+ * changed. Refetch the named list.
+ */
 export type AccessEvent = {
 	$type: "accessEvent";
 	community: Did;
 	kind: "applications" | "bans" | "invitations";
 };
 
+/**
+ * Carries the new emoji catalog of a Space or account.
+ */
 export type EmojiEvent = {
 	$type: "emojiEvent";
 	catalog: EmojiCatalogView;
 };
 
+/**
+ * Carries the account's new emoji library.
+ */
 export type EmojiLibraryEvent = {
 	$type: "emojiLibraryEvent";
 	library: EmojiLibraryView;
 };
 
+/**
+ * Every event the live socket delivers, told apart by `$type`.
+ *
+ * `*RemovedEvent` types report a deletion by key only.
+ * `*InvalidatedEvent` types report a change without the new view.
+ */
 export type LiveEvent =
 	| AccessEvent
 	| EmojiEvent

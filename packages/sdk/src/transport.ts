@@ -19,10 +19,22 @@ import { registerUpload, UPLOAD_ID_HEADER } from "./upload-progress.js";
 
 const log = createLogger("remote");
 
+/**
+ * The session a `Transport` signs requests with.
+ */
 export type RemoteSession = {
 	did?: string;
+	/**
+	 * The host of the account's PDS, when the session knows it.
+	 */
 	accountHost?: () => string | undefined;
+	/**
+	 * The account's OAuth issuer, when the session knows it.
+	 */
 	accountIssuer?: () => string | undefined;
+	/**
+	 * Sends an authenticated request to the account's PDS.
+	 */
 	fetchHandler: (path: string, init: RequestInit) => Promise<Response>;
 };
 
@@ -33,13 +45,35 @@ export type Params = Record<
 
 type RawBody = { data: Blob; encoding: string };
 
+/**
+ * Options for `new Transport()`.
+ */
 export type TransportOptions = {
 	session: RemoteSession;
+	/**
+	 * The AppView URL. Defaults to `https://api.colibri.social`.
+	 */
 	appView?: string;
+	/**
+	 * The AppView's service DID. Defaults to the `did:web` of the `appView` host.
+	 */
 	appViewDid?: string;
+	/**
+	 * The node directory to use, or `false` to skip node discovery.
+	 */
 	nodes?: NodeDirectory | false;
+	/**
+	 * Replaces the global `fetch` for unauthenticated requests, such as node
+	 * discovery.
+	 */
 	fetch?: typeof fetch;
+	/**
+	 * Caches the node list between runs.
+	 */
 	store?: KeyValueStore;
+	/**
+	 * Runs when the PDS rejects a call because the session lacks an OAuth scope.
+	 */
 	onScopesRejected?: (method: string) => void;
 };
 
@@ -48,12 +82,31 @@ type ServiceAuthRequest = {
 	lxm: string;
 };
 
+/**
+ * Options for a single XRPC call.
+ */
 export type CallInit = {
+	/**
+	 * Query string parameters.
+	 */
 	params?: Params;
+	/**
+	 * JSON body of a procedure.
+	 */
 	body?: unknown;
+	/**
+	 * Binary body of a procedure, such as an image. Replaces `body`.
+	 */
 	raw?: RawBody;
 	signal?: AbortSignal;
+	/**
+	 * Total tries for failures that can be retried. Defaults to 3 for queries and
+	 * 1 for procedures.
+	 */
 	attempts?: number;
+	/**
+	 * Receives upload progress from 0 to 1 when the `fetch` reports it.
+	 */
 	onProgress?: (fraction: number) => void;
 };
 
@@ -144,6 +197,22 @@ const resolveAppView = (options: TransportOptions) => {
 	};
 };
 
+/**
+ * Sends XRPC calls through a signed-in session. Calls to the AppView go
+ * through the account's PDS with an `atproto-proxy` header.
+ *
+ * Node discovery starts when the transport is created. Queries that fail
+ * with a retryable error are tried up to three times with backoff.
+ *
+ * @example
+ * ```ts
+ * const transport = new Transport({ session: agent });
+ *
+ * const { communities } = await transport.query(
+ * 	colibri.actor.listCommunities.main,
+ * );
+ * ```
+ */
 export class Transport {
 	private appViewProxy: string;
 	private notifProxy: string;
@@ -152,11 +221,29 @@ export class Transport {
 	private remoteNodes = new Map<string, NodeDirectory>();
 	private onScopesRejected: ((method: string) => void) | undefined;
 
+	/**
+	 * The session passed in the options.
+	 */
 	readonly session: RemoteSession;
+	/**
+	 * The signed-in account's DID.
+	 */
 	readonly did: string;
+	/**
+	 * The AppView's origin.
+	 */
 	readonly appView: string;
+	/**
+	 * The AppView's service DID.
+	 */
 	readonly appViewDid: string;
+	/**
+	 * The AppView's nodes, or `null` when discovery is off.
+	 */
 	readonly nodes: NodeDirectory | null;
+	/**
+	 * Resolves once the first node list has loaded or failed to load.
+	 */
 	readonly ready: Promise<void>;
 
 	constructor(options: TransportOptions) {
@@ -185,12 +272,22 @@ export class Transport {
 		this.ready = this.nodes ? this.nodes.refresh() : Promise.resolve();
 	}
 
+	/**
+	 * Calls an AppView query, such as `colibri.actor.listCommunities.main`.
+	 *
+	 * @throws `ColibriError` with the classified failure.
+	 */
 	query = <M extends Method>(method: M, init: CallInit = {}) => {
 		return this.send(method.nsid, "query", init, this.appViewProxy) as Promise<
 			Output<M>
 		>;
 	};
 
+	/**
+	 * Calls an AppView procedure. Pass its input as `init.body`.
+	 *
+	 * @throws `ColibriError` with the classified failure.
+	 */
 	procedure = <M extends Method>(method: M, init: CallInit = {}) => {
 		return this.send(
 			method.nsid,
@@ -200,6 +297,9 @@ export class Transport {
 		) as Promise<Output<M>>;
 	};
 
+	/**
+	 * Calls a procedure on the AppView's notification service.
+	 */
 	notifProcedure = <M extends Method>(method: M, init: CallInit = {}) => {
 		return this.send(
 			method.nsid,
@@ -209,22 +309,38 @@ export class Transport {
 		) as Promise<Output<M>>;
 	};
 
+	/**
+	 * Calls a query on the account's own PDS.
+	 */
 	pdsQuery = <T>(nsid: string, init: CallInit = {}) => {
 		return this.send(nsid, "query", init, undefined) as Promise<T>;
 	};
 
+	/**
+	 * Calls a procedure on the account's own PDS.
+	 */
 	pdsProcedure = <T>(nsid: string, init: CallInit = {}) => {
 		return this.send(nsid, "procedure", init, undefined) as Promise<T>;
 	};
 
+	/**
+	 * Calls an AppView query by NSID, for methods without a generated definition.
+	 */
 	appViewQuery = <T>(nsid: string, init: CallInit = {}) => {
 		return this.send(nsid, "query", init, this.appViewProxy) as Promise<T>;
 	};
 
+	/**
+	 * Calls an AppView procedure by NSID, for methods without a generated
+	 * definition.
+	 */
 	appViewProcedure = <T>(nsid: string, init: CallInit = {}) => {
 		return this.send(nsid, "procedure", init, this.appViewProxy) as Promise<T>;
 	};
 
+	/**
+	 * Downloads a blob from the account's own repository.
+	 */
 	pdsBlob = (cid: string) => {
 		return this.fetchBlob(
 			"com.atproto.sync.getBlob",
@@ -233,10 +349,17 @@ export class Transport {
 		);
 	};
 
+	/**
+	 * Downloads a blob through an AppView method.
+	 */
 	appViewBlob = (nsid: string, params: Params) => {
 		return this.fetchBlob(nsid, params, this.appViewProxy);
 	};
 
+	/**
+	 * Asks the PDS for a service auth token, such as the one the live socket
+	 * opens with.
+	 */
 	serviceAuth = async (request: ServiceAuthRequest): Promise<string> => {
 		const { token } = await this.pdsQuery<{ token: string }>(SERVICE_AUTH, {
 			params: request,
@@ -245,6 +368,13 @@ export class Transport {
 		return token;
 	};
 
+	/**
+	 * Returns the node directory of an AppView, creating one for another
+	 * AppView on first use.
+	 *
+	 * @param app The AppView's service DID.
+	 * @returns `null` when discovery is off or the DID isn't a `did:web`.
+	 */
 	nodesFor = (app: string): NodeDirectory | null => {
 		if (app === this.appViewDid) return this.nodes;
 		if (!this.nodes) return null;

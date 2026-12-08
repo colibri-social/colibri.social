@@ -1,4 +1,5 @@
 import { spaceRecordUri } from "@colibri-social/lib";
+import { MESSAGE_COLLECTION } from "../events.js";
 import type {
 	AttachmentView,
 	Datetime,
@@ -6,9 +7,12 @@ import type {
 	MessageView,
 	ProfileView,
 	SpaceRef,
-} from "@colibri-social/sdk";
-import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
+} from "../types.js";
 
+/**
+ * The fields of a message view that a write knows before the AppView sends the
+ * real one.
+ */
 export type MessageViewInput = {
 	channel: SpaceRef;
 	rkey: string;
@@ -20,6 +24,10 @@ export type MessageViewInput = {
 	forward?: MessageView["forward"];
 };
 
+/**
+ * Builds a message view for a message the account just wrote, with empty
+ * reactions and labels.
+ */
 export const messageViewOf = (
 	author: ProfileView,
 	input: MessageViewInput,

@@ -13,6 +13,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ ./patches/
 COPY packages/assets/package.json ./packages/assets/
 COPY packages/lib/package.json ./packages/lib/
+COPY packages/sdk/package.json ./packages/sdk/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/app/package.json ./packages/app/
 COPY packages/standard-renderer/package.json ./packages/standard-renderer/

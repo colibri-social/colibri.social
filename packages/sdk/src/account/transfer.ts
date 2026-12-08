@@ -40,6 +40,13 @@ const transferOwnershipFailure = (error: unknown) => {
 	return failure;
 };
 
+/**
+ * Makes another member an owner of a Space. Limited to users with the
+ * owner role.
+ *
+ * @throws {TransferOwnershipError} For the reasons in
+ * `TransferOwnershipErrorCode`, and a `ColibriError` for anything else.
+ */
 export const transferOwnership = async (
 	transport: Transport,
 	input: TransferOwnershipInput,

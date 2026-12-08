@@ -13,15 +13,27 @@ const log = createLogger("preferences");
 
 const MISSING_SPACE = new Set(["SpaceNotFound", "RepoNotFound", "NotFound"]);
 
+/**
+ * Tells whether an error means the account's preferences space doesn't
+ * exist yet.
+ */
 export const isMissingSpace = (error: unknown) => {
 	return error instanceof ColibriError && MISSING_SPACE.has(error.code);
 };
 
+/**
+ * The account's private preferences space on its PDS. Only the account
+ * and the AppViews it grants access to can read it. Mutes, blocks, emoji
+ * follows and settings live here.
+ */
 export class PreferencesSpace {
 	private transport: Transport;
 	private host: HostMode | null;
 	private ready: Promise<void> | undefined;
 
+	/**
+	 * The space's reference, for building record targets.
+	 */
 	readonly space: SpaceRef;
 
 	constructor(transport: Transport, host?: HostMode | null) {
@@ -30,6 +42,10 @@ export class PreferencesSpace {
 		this.space = asSpaceRef(preferencesSpace(transport.did));
 	}
 
+	/**
+	 * Creates the space on the PDS. Runs once per instance. A failure is
+	 * logged and lets the next call try again.
+	 */
 	create = (): Promise<void> => {
 		this.ready ??= this.transport
 			.pdsProcedure("com.atproto.space.createSpace", {
@@ -55,6 +71,9 @@ export class PreferencesSpace {
 		return this.ready;
 	};
 
+	/**
+	 * Creates the space unless the AppView hosts the account's spaces.
+	 */
 	ensure = async (): Promise<void> => {
 		if (this.host && isHostedByAppView((await this.host.resolved()).mode)) {
 			return;
@@ -63,6 +82,10 @@ export class PreferencesSpace {
 		await this.create();
 	};
 
+	/**
+	 * Runs a write. When it fails with `SpaceNotFound`, creates the space and
+	 * runs the write once more.
+	 */
 	write = async <T>(run: () => Promise<T>): Promise<T> => {
 		try {
 			return await run();

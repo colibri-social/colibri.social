@@ -16,6 +16,9 @@ const RECORD_PAGE = 100;
 
 type RepoPage = { cursor?: string; records: StoredRecord[] };
 
+/**
+ * Records in the account's own public repository. Get it from `records.repo`.
+ */
 export class RepoRecords {
 	private transport: Transport;
 
@@ -23,6 +26,11 @@ export class RepoRecords {
 		this.transport = transport;
 	}
 
+	/**
+	 * Reads a record.
+	 *
+	 * @returns `undefined` when the record doesn't exist.
+	 */
 	get = async (
 		collection: string,
 		rkey: string,
@@ -44,6 +52,9 @@ export class RepoRecords {
 		}
 	};
 
+	/**
+	 * Creates or replaces a record.
+	 */
 	put = (
 		collection: string,
 		rkey: string,
@@ -62,12 +73,18 @@ export class RepoRecords {
 		);
 	};
 
+	/**
+	 * Deletes a record.
+	 */
 	delete = async (collection: string, rkey: string): Promise<void> => {
 		await this.transport.pdsProcedure("com.atproto.repo.deleteRecord", {
 			body: { repo: this.transport.did, collection, rkey },
 		});
 	};
 
+	/**
+	 * Lists a collection, reading at most 10 pages of 100 records.
+	 */
 	list = async (collection: string): Promise<StoredRecord[]> => {
 		const found: StoredRecord[] = [];
 		let cursor: string | undefined;
@@ -95,6 +112,12 @@ export class RepoRecords {
 		return found;
 	};
 
+	/**
+	 * Stores a file as a blob on the account's PDS.
+	 *
+	 * @throws `ColibriError` with code `ServerFileTooLarge` when the PDS refuses
+	 * the size.
+	 */
 	upload = async (
 		file: Blob,
 		options: UploadOptions = {},

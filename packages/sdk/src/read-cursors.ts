@@ -7,20 +7,38 @@ import {
 	type SnapshotScheduler,
 } from "@colibri-social/lib";
 
+/**
+ * How long the writer waits after the last read before saving.
+ */
 export const READ_CURSOR_DEBOUNCE_MS = 1_000;
+/**
+ * The first retry delay after a failed save. It doubles up to a minute.
+ */
 export const READ_CURSOR_RETRY_BASE_MS = 2_000;
 
 const READ_CURSOR_MAX_INTERVAL_MS = 5_000;
 const READ_CURSOR_RETRY_MAX_MS = 60_000;
 
+/**
+ * How far an account has read in a channel, as a message record key.
+ */
 export type ChannelCursor = { channel: string; cursor: string };
 
+/**
+ * Where read positions go. `hydrate` loads the stored positions of a
+ * Space, `persist` stores them on the account, and `push` sends them to
+ * the AppView.
+ */
 export type ReadCursorIo = {
 	hydrate: (community: string) => Promise<readonly ChannelCursor[]>;
 	persist: (community: string, cursors: ChannelCursor[]) => Promise<void>;
 	push: (community: string, cursors: ChannelCursor[]) => Promise<void>;
 };
 
+/**
+ * Timing options for `ReadCursorWriter`. `maxIntervalMs` caps how long
+ * saves wait while reads keep coming. Defaults to 5 seconds.
+ */
 export type ReadCursorWriterOptions<H> = {
 	clock?: SnapshotClock<H>;
 	debounceMs?: number;
@@ -35,6 +53,10 @@ type CommunityState = {
 
 const log = createLogger("remote/read-cursors");
 
+/**
+ * Batches read positions per Space and saves them in the background. A
+ * position only moves forward. Failed saves retry with backoff.
+ */
 export class ReadCursorWriter<H = ReturnType<typeof setTimeout>> {
 	private io: ReadCursorIo;
 	private clock: SnapshotClock<H>;
@@ -59,6 +81,10 @@ export class ReadCursorWriter<H = ReturnType<typeof setTimeout>> {
 		this.retryBaseMs = options.retryBaseMs ?? READ_CURSOR_RETRY_BASE_MS;
 	}
 
+	/**
+	 * Records a read position and schedules a save. Returns `false` when the
+	 * position isn't newer than the known one.
+	 */
 	record = (community: string, channel: string, cursor: string): boolean => {
 		if (!this.bump(community, channel, cursor)) return false;
 
@@ -67,16 +93,26 @@ export class ReadCursorWriter<H = ReturnType<typeof setTimeout>> {
 		return true;
 	};
 
+	/**
+	 * Takes in positions from elsewhere, such as another device, without
+	 * saving them.
+	 */
 	adopt = (community: string, cursors: readonly ChannelCursor[]) => {
 		for (const { channel, cursor } of cursors) {
 			this.bump(community, channel, cursor);
 		}
 	};
 
+	/**
+	 * Returns the known read position of a channel.
+	 */
 	recall = (community: string, channel: string): string | undefined => {
 		return this.state.get(community)?.cursors.get(channel);
 	};
 
+	/**
+	 * Saves every pending position now and waits for the saves to finish.
+	 */
 	flush = async (): Promise<void> => {
 		for (const scheduler of this.schedulers.values()) scheduler.flush();
 

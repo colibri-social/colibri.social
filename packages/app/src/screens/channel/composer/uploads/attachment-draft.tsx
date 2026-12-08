@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import { OUTBOX_MAX_QUEUED_BYTES } from "@colibri-social/sdk/outbox";
 import {
 	AttachmentTray,
 	formatSizeLimit,
@@ -19,7 +20,6 @@ import {
 	startOptimizing,
 } from "../../../../data/optimize/jobs";
 import { isOptimizable } from "../../../../data/optimize/rules";
-import { OUTBOX_MAX_QUEUED_BYTES } from "../../../../data/outbox/outbox";
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../../../../data/source";
 import {
 	asPlainFile,

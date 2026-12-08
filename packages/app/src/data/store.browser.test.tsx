@@ -8,6 +8,7 @@ import type {
 	RoleView,
 	SpaceRef,
 } from "@colibri-social/sdk";
+import type { OutboxOp } from "@colibri-social/sdk/outbox";
 import { setAppActive } from "@colibri-social/ui";
 import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
@@ -17,7 +18,6 @@ import { channelSlug, isVoiceChannel, skeyOf } from "./ids";
 import type { MessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
 import { createOutboxQueue } from "./outbox/queue";
-import type { OutboxOp } from "./outbox/types";
 import type { DataSource } from "./source";
 import {
 	createDataStore,

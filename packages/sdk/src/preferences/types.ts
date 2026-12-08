@@ -1,6 +1,9 @@
 import type { social } from "@colibri-social/lexicons";
 import type { Datetime, Did, GifView, SpaceRef } from "../types.js";
 
+/**
+ * The AppView's preferences shape, before decoding.
+ */
 export type PreferencesWire = social.colibri.beta.actor.defs.Preferences;
 export type MuteWire = social.colibri.beta.actor.defs.Mute;
 
@@ -9,6 +12,9 @@ export type ClientPreferencesWire =
 
 export type ComposerStateWire = social.colibri.beta.actor.defs.ComposerState;
 
+/**
+ * Which messages notify: all of them, mentions and replies, or none.
+ */
 export const NOTIFICATION_LEVELS = [
 	"all",
 	"mentionsAndReplies",
@@ -17,6 +23,9 @@ export const NOTIFICATION_LEVELS = [
 
 export type NotificationLevel = (typeof NOTIFICATION_LEVELS)[number];
 
+/**
+ * Where the listening status comes from: any source, or one service.
+ */
 export const LISTENING_SOURCES = [
 	"all",
 	"teal.fm",
@@ -34,6 +43,9 @@ export const REDUCE_MOTION_CHOICES = ["system", "on", "off"] as const;
 
 export type ReduceMotion = (typeof REDUCE_MOTION_CHOICES)[number];
 
+/**
+ * Bluesky clients that profile links can open in.
+ */
 export const BLUESKY_CLIENTS = [
 	"anisota",
 	"blacksky",
@@ -47,10 +59,16 @@ export const BLUESKY_CLIENTS = [
 
 export type BlueskyClient = (typeof BLUESKY_CLIENTS)[number];
 
+/**
+ * Sites that record links can open in.
+ */
 export const RECORD_EXPLORERS = ["pdsls", "atprotoAt"] as const;
 
 export type RecordExplorer = (typeof RECORD_EXPLORERS)[number];
 
+/**
+ * What a mute silences: an account, a channel or a thread.
+ */
 export type MuteSubject =
 	| { kind: "actor"; did: Did }
 	| { kind: "channel"; channel: SpaceRef }
@@ -58,8 +76,14 @@ export type MuteSubject =
 
 export type Mute = { subject: MuteSubject; createdAt: Datetime };
 
+/**
+ * A blocked account.
+ */
 export type Block = { subject: Did; createdAt: Datetime };
 
+/**
+ * A thread the account left, and when.
+ */
 export type LeftThread = { thread: SpaceRef; leftAt: Datetime };
 
 export const INBOX_PRESENTATIONS = ["popover", "modal"] as const;
@@ -68,12 +92,18 @@ export type InboxPresentation = (typeof INBOX_PRESENTATIONS)[number];
 
 export const GIF_LOOP_LIMITS = [1, 2, 3, 5] as const;
 
+/**
+ * Groups of interface sounds with their own volume.
+ */
 export const SOUND_GROUPS = ["ping", "presence", "mic", "video"] as const;
 
 export type SoundGroup = (typeof SOUND_GROUPS)[number];
 
 export type SoundVolumes = Record<SoundGroup, number>;
 
+/**
+ * Default volume per sound group, from 0 to 100.
+ */
 export const DEFAULT_SOUND_VOLUMES: SoundVolumes = {
 	ping: 50,
 	presence: 100,
@@ -81,6 +111,9 @@ export const DEFAULT_SOUND_VOLUMES: SoundVolumes = {
 	video: 100,
 };
 
+/**
+ * Settings that only clients use, such as the theme and sound volumes.
+ */
 export type ClientPreferences = Omit<
 	ClientPreferencesWire,
 	"$type" | "controls" | "voiceView" | "soundVolumes"
@@ -91,14 +124,26 @@ export type ClientPreferences = Omit<
 	errorReports?: boolean;
 };
 
+/**
+ * How often an emoji was used and when last, as a Unix time in
+ * milliseconds.
+ */
 export type EmojiUse = { count: number; lastUsed: number };
 
+/**
+ * Composer data that syncs between devices: emoji usage, skin tone and
+ * recent GIFs.
+ */
 export type ComposerState = {
 	emojiUsage: Record<string, EmojiUse>;
 	skinTone: number;
 	recentGifs: GifView[];
 };
 
+/**
+ * An account's decoded preferences. `spaceLevels` and `spaceModeration`
+ * hold per-Space overrides, keyed by Space DID.
+ */
 export type Preferences = {
 	notificationLevel: NotificationLevel;
 	communityOrder: Did[];
@@ -114,6 +159,9 @@ export type Preferences = {
 	composer: ComposerState;
 };
 
+/**
+ * The fields stored together in the settings record.
+ */
 export const SETTINGS_FIELDS = [
 	"notificationLevel",
 	"communityOrder",
@@ -124,14 +172,27 @@ export const SETTINGS_FIELDS = [
 
 type SettingsRecord = Pick<Preferences, (typeof SETTINGS_FIELDS)[number]>;
 
+/**
+ * A partial update for `putSettings`.
+ */
 export type SettingsChange = Partial<
 	SettingsRecord & Pick<Preferences, "client" | "composer">
 >;
 
+/**
+ * A mute with its record key.
+ */
 export type MuteRecord = { rkey: string; mute: Mute };
 
+/**
+ * A block with its record key.
+ */
 export type BlockRecord = { rkey: string; block: Block };
 
+/**
+ * Where preferences are read from and written to. `RemotePreferences` is
+ * the AppView-backed implementation.
+ */
 export type PreferenceBackend = {
 	load: () => Promise<Preferences>;
 	putSettings: (
@@ -163,6 +224,9 @@ export const DEFAULT_COMPOSER: ComposerState = {
 	recentGifs: [],
 };
 
+/**
+ * The preferences of an account that never changed any.
+ */
 export const DEFAULT_PREFERENCES: Preferences = {
 	notificationLevel: "mentionsAndReplies",
 	communityOrder: [],

@@ -15,6 +15,7 @@ export { Message, MessageRef, Reaction } from "./message.js";
 export {
 	Channel,
 	Member,
+	MemberRef,
 	type MessagePage,
 	type MessagePageOptions,
 	Space,

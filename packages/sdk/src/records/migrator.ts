@@ -20,11 +20,23 @@ const RETRY_MAX_MS = 300_000;
 
 type MigrationSpace = { space: string; create: () => Promise<void> };
 
+/**
+ * Options for `new Migrator()`.
+ */
 export type MigratorOptions = {
 	transport: Transport;
 	host: HostMode;
+	/**
+	 * The account's preferences Space, which moves first.
+	 */
 	preferencesSpace: MigrationSpace;
+	/**
+	 * Grants the AppView access to the preferences Space again once it has moved.
+	 */
 	grantPreferences: () => Promise<boolean>;
+	/**
+	 * Waits between retries. Replace in tests.
+	 */
 	wait?: (ms: number) => Promise<void>;
 };
 
@@ -48,6 +60,10 @@ const mismatch = (method: string, message: string) => {
 	return new ColibriError({ code: "Unexpected", method, message });
 };
 
+/**
+ * Moves the account's Space data from the AppView to its PDS once the PDS
+ * can hold Spaces. A failed pass is retried with backoff.
+ */
 export class Migrator {
 	private transport: Transport;
 	private host: HostMode;
@@ -67,6 +83,11 @@ export class Migrator {
 		this.copier = new SpaceCopier(options.transport, () => this.stopped);
 	}
 
+	/**
+	 * Starts the move as soon as the host status allows it.
+	 *
+	 * @returns A function that stops the move after the current step.
+	 */
 	start = (): (() => void) => {
 		const unsubscribe = this.host.subscribe(this.consider);
 		const current = this.host.status();

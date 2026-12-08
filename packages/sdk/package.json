@@ -39,6 +39,22 @@
 			"types": "./src/records/index.ts",
 			"default": "./src/records/index.ts"
 		},
+		"./messages": {
+			"types": "./src/messages/index.ts",
+			"default": "./src/messages/index.ts"
+		},
+		"./uploads": {
+			"types": "./src/uploads/index.ts",
+			"default": "./src/uploads/index.ts"
+		},
+		"./outbox": {
+			"types": "./src/outbox/index.ts",
+			"default": "./src/outbox/index.ts"
+		},
+		"./spaces": {
+			"types": "./src/spaces/index.ts",
+			"default": "./src/spaces/index.ts"
+		},
 		"./federation": {
 			"types": "./src/federation/index.ts",
 			"default": "./src/federation/index.ts"
@@ -102,6 +118,22 @@
 				"types": "./dist/records/index.d.ts",
 				"default": "./dist/records/index.js"
 			},
+			"./messages": {
+				"types": "./dist/messages/index.d.ts",
+				"default": "./dist/messages/index.js"
+			},
+			"./uploads": {
+				"types": "./dist/uploads/index.d.ts",
+				"default": "./dist/uploads/index.js"
+			},
+			"./outbox": {
+				"types": "./dist/outbox/index.d.ts",
+				"default": "./dist/outbox/index.js"
+			},
+			"./spaces": {
+				"types": "./dist/spaces/index.d.ts",
+				"default": "./dist/spaces/index.js"
+			},
 			"./federation": {
 				"types": "./dist/federation/index.d.ts",
 				"default": "./dist/federation/index.js"
@@ -138,7 +170,7 @@
 	},
 	"dependencies": {
 		"@atproto/api": "0.0.0-spaces-alpha-20261124235736",
-		"@colibri-social/lexicons": "^2.51.2",
+		"@colibri-social/lexicons": "^2.51.4",
 		"@colibri-social/lib": "workspace:^"
 	},
 	"devDependencies": {

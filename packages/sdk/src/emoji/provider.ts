@@ -1,4 +1,4 @@
-import type { Datetime, Did } from "@colibri-social/sdk";
+import type { Datetime, Did } from "../types.js";
 import {
 	type BlobLocator,
 	collectionOfUri,
@@ -8,7 +8,7 @@ import {
 	type StoredBlob,
 	shortcodeOf,
 	type WrittenRecord,
-} from "@colibri-social/sdk/emoji";
+} from "./model.js";
 
 type EmojiItemDraft = {
 	owner: Did;
@@ -27,12 +27,20 @@ type EmojiPackDraft = {
 	createdAt: Datetime;
 };
 
+/**
+ * The records a provider reads packs from.
+ */
 export type EmojiPackSource = {
 	packs: readonly ProviderRecord[];
 	memberships: readonly ProviderRecord[];
 	emojis: readonly EmojiView[];
 };
 
+/**
+ * An emoji lexicon the SDK can read and write. `collections` names the
+ * record types it uses. `maxImageBytes` is the largest image the provider
+ * accepts.
+ */
 export type EmojiProvider = {
 	id: string;
 	label: string;
@@ -60,6 +68,11 @@ export type EmojiProvider = {
 	altText: (emoji: EmojiView) => string;
 };
 
+/**
+ * Builds a registry that finds the provider for an ID or a record URI.
+ * `require` throws for an unknown ID. `fallbackText` and `altText` fall
+ * back to the shortcode when no provider matches.
+ */
 export const createEmojiRegistry = (providers: readonly EmojiProvider[]) => {
 	const byId = new Map(providers.map((provider) => [provider.id, provider]));
 	const byCollection = new Map<string, EmojiProvider>();
@@ -102,4 +115,7 @@ export const createEmojiRegistry = (providers: readonly EmojiProvider[]) => {
 	};
 };
 
+/**
+ * A set of emoji providers, from `createEmojiRegistry`.
+ */
 export type EmojiRegistry = ReturnType<typeof createEmojiRegistry>;

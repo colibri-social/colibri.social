@@ -48,7 +48,6 @@
 						},
 						"returnTo": {
 							"type": "string",
-							"format": "uri",
 							"description": "The app link the browser opens when the sign-in ends, with the hostRequest, hostStatus and hostFailure parameters added. Only the social.colibri: and social.colibri.spaces: schemes with the /host path are accepted. Without it, the browser opens the AppView's configured return page."
 						}
 					}

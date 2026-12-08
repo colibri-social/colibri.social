@@ -1,80 +1,31 @@
-import {
-	ColibriError,
-	classifyThrown,
-	colibri,
-	createLogger,
-	nextTid,
-} from "@colibri-social/lib";
-import type { Datetime, Did, LiveEvent } from "@colibri-social/sdk";
+import { nextTid } from "@colibri-social/lib";
+import type { Records } from "../records/records.js";
+import type { Datetime, Did } from "../types.js";
+import { EmojiError } from "./errors.js";
 import {
 	type BlobLocator,
 	bestImage,
-	catalogFromWire,
 	collectionOfUri,
 	type EmojiCatalogView,
 	type EmojiPackView,
-	emojiFromWire,
-	followFromWire,
-	libraryFromWire,
-	packFromWire,
 	rkeyOfUri,
 	type StoredBlob,
-	type WireCatalog,
-	type WireEmoji,
-	type WireFollow,
-	type WireLibrary,
-	type WirePack,
 	type WrittenRecord,
-} from "@colibri-social/sdk/emoji";
-import type { PreferencesSpace } from "@colibri-social/sdk/preferences";
-import type { Records } from "@colibri-social/sdk/records";
-import type { Transport } from "@colibri-social/sdk/transport";
-import {
-	DEFAULT_EMOJI_PROVIDER,
-	type EmojiBatchView,
-	EmojiError,
-	type EmojiProvider,
-	type EmojiRegistry,
-	type EmojiSource,
-	emojiRegistry,
-} from "../emoji";
+} from "./model.js";
+import type { EmojiProvider, EmojiRegistry } from "./provider.js";
+import { DEFAULT_EMOJI_PROVIDER } from "./registry.js";
 
-const log = createLogger("emoji");
+export type PersonalEmojiDeps = {
+	records: Records;
+	viewer: Did;
+	locate: BlobLocator;
+	registry: EmojiRegistry;
+	catalog: () => Promise<EmojiCatalogView>;
+	publish: (catalog: EmojiCatalogView) => void;
+};
 
 const NAME_PATTERN = /^[a-z0-9_]{2,32}$/;
 const PACK_NAME_MAX = 64;
-
-const EMOJI_CODES: ReadonlySet<string> = new Set<EmojiError["code"]>([
-	"Forbidden",
-	"InvalidName",
-	"NameTaken",
-	"EmojiNotFound",
-	"PackNotFound",
-	"UploadFailed",
-	"UnsupportedProvider",
-	"ImageTooLarge",
-	"UnsupportedImage",
-	"OwnEmoji",
-	"UpstreamFailure",
-]);
-
-const isEmojiCode = (code: unknown): code is EmojiError["code"] => {
-	return typeof code === "string" && EMOJI_CODES.has(code);
-};
-
-export const emojiFailure = (error: unknown, method: string) => {
-	if (error instanceof EmojiError) return error;
-
-	const failure = classifyThrown(error, { method });
-
-	if (isEmojiCode(failure.code)) return new EmojiError(failure.code);
-
-	const unknownCode = failure.context.unknownCode;
-
-	if (isEmojiCode(unknownCode)) return new EmojiError(unknownCode);
-
-	return failure;
-};
 
 const uriOf = (owner: Did, written: WrittenRecord) => {
 	return `at://${owner}/${written.collection}/${written.rkey}`;
@@ -84,56 +35,10 @@ const now = () => {
 	return new Date().toISOString() as Datetime;
 };
 
-export const createRemoteEmoji = (input: {
-	transport: Transport;
-	records: Records;
-	space: PreferencesSpace;
-	viewer: Did;
-	locate: BlobLocator;
-	emit: (event: LiveEvent) => void;
-	registry?: EmojiRegistry;
-}): Omit<EmojiSource, "emojiBlobUrl"> & {
-	observe: (event: LiveEvent) => void;
-} => {
-	const { transport, records, space, viewer, locate, emit } = input;
-	const registry = input.registry ?? emojiRegistry;
-
-	let own: EmojiCatalogView | undefined;
-
-	const call = async <T>(method: string, run: () => Promise<T>) => {
-		try {
-			return await run();
-		} catch (error) {
-			const failure = emojiFailure(error, method);
-
-			if (failure instanceof ColibriError) {
-				log.warn("emoji request failed", { method, code: failure.code });
-			}
-
-			throw failure;
-		}
-	};
-
-	const fetchCatalog = async (owner: Did) => {
-		const result = await transport.query(colibri.emoji.getCatalog.main, {
-			params: { owner },
-		});
-
-		const catalog = catalogFromWire(result.catalog as WireCatalog, locate);
-
-		if (owner === viewer) own = catalog;
-
-		return catalog;
-	};
-
-	const viewerCatalog = async () => {
-		return own ?? (await fetchCatalog(viewer));
-	};
-
-	const publishViewer = (catalog: EmojiCatalogView) => {
-		own = catalog;
-		emit({ $type: "emojiEvent", catalog });
-	};
+export const createPersonalEmoji = (deps: PersonalEmojiDeps) => {
+	const { records, viewer, locate, registry } = deps;
+	const viewerCatalog = deps.catalog;
+	const publishViewer = deps.publish;
 
 	const providerOf = (id: string): EmojiProvider => {
 		const provider = registry.get(id);
@@ -255,14 +160,6 @@ export const createRemoteEmoji = (input: {
 		};
 	};
 
-	const followTarget = (rkey: string) => {
-		return {
-			space: space.space,
-			collection: colibri.emoji.follow.$nsid,
-			rkey,
-		};
-	};
-
 	const writeMembers = async (
 		pack: string,
 		provider: ReturnType<typeof packProviderOf>,
@@ -283,9 +180,9 @@ export const createRemoteEmoji = (input: {
 		}
 	};
 
-	const personal = {
+	return {
 		upload: async (
-			file: File,
+			file: Blob,
 			name: string,
 			providerId?: string,
 			packId?: string,
@@ -512,174 +409,5 @@ export const createRemoteEmoji = (input: {
 				packs: catalog.packs.filter((entry) => entry.id !== uri),
 			});
 		},
-	};
-
-	const community = {
-		upload: async (
-			target: Did,
-			file: File,
-			name: string,
-			pack?: string,
-			provider?: string,
-		) => {
-			const result = await transport.procedure(colibri.emoji.upload.main, {
-				params: { community: target, name, pack, provider },
-				raw: { data: file, encoding: file.type || "image/png" },
-			});
-
-			const emoji = emojiFromWire(result.emoji as WireEmoji, locate);
-
-			if (!emoji) throw new EmojiError("UploadFailed");
-
-			return emoji;
-		},
-	};
-
-	return {
-		observe: (event) => {
-			if (event.$type === "emojiEvent" && event.catalog.community === viewer) {
-				own = event.catalog;
-			}
-
-			if (event.$type === "emojiLibraryEvent") own = event.library.own;
-		},
-		listEmoji: (owner) =>
-			call(colibri.emoji.getCatalog.main.nsid, () => fetchCatalog(owner)),
-		getEmojis: (uris) =>
-			call(
-				colibri.emoji.getEmojis.main.nsid,
-				async (): Promise<EmojiBatchView> => {
-					const result = await transport.query(colibri.emoji.getEmojis.main, {
-						params: { uris },
-					});
-
-					return {
-						emojis: result.emojis.flatMap((emoji) => {
-							const view = emojiFromWire(emoji, locate);
-
-							return view ? [view] : [];
-						}),
-						unreachable: (result.unreachable ?? []) as Did[],
-					};
-				},
-			),
-		uploadEmoji: (upload) =>
-			call(colibri.emoji.upload.main.nsid, () =>
-				upload.community === viewer
-					? personal.upload(
-							upload.file,
-							upload.name,
-							upload.provider,
-							upload.pack,
-						)
-					: community.upload(
-							upload.community,
-							upload.file,
-							upload.name,
-							upload.pack,
-							upload.provider,
-						),
-			),
-		renameEmoji: (rename) =>
-			call(colibri.emoji.rename.main.nsid, async () => {
-				if (rename.community === viewer) {
-					return personal.rename(rename.emoji, rename.name);
-				}
-
-				const result = await transport.procedure(colibri.emoji.rename.main, {
-					body: rename,
-				});
-
-				const emoji = emojiFromWire(result.emoji as WireEmoji, locate);
-
-				if (!emoji) throw new EmojiError("EmojiNotFound");
-
-				return emoji;
-			}),
-		deleteEmoji: (target) =>
-			call(colibri.emoji.delete.main.nsid, async () => {
-				if (target.community === viewer) return personal.remove(target.emoji);
-
-				await transport.procedure(colibri.emoji.delete.main, { body: target });
-			}),
-		createEmojiPack: (pack) =>
-			call(colibri.emoji.createPack.main.nsid, async () => {
-				if (pack.community === viewer) {
-					return personal.createPack(pack.name, pack.emojis);
-				}
-
-				const result = await transport.procedure(
-					colibri.emoji.createPack.main,
-					{
-						body: pack,
-					},
-				);
-
-				return packFromWire(result.pack as WirePack);
-			}),
-		updateEmojiPack: (pack) =>
-			call(colibri.emoji.updatePack.main.nsid, async () => {
-				if (pack.community === viewer) {
-					return personal.updatePack(pack.pack, pack.name, pack.emojis);
-				}
-
-				const result = await transport.procedure(
-					colibri.emoji.updatePack.main,
-					{
-						body: pack,
-					},
-				);
-
-				return packFromWire(result.pack as WirePack);
-			}),
-		deleteEmojiPack: (pack) =>
-			call(colibri.emoji.deletePack.main.nsid, async () => {
-				if (pack.community === viewer) return personal.removePack(pack.pack);
-
-				await transport.procedure(colibri.emoji.deletePack.main, {
-					body: pack,
-				});
-			}),
-		getEmojiLibrary: () =>
-			call(colibri.emoji.getLibrary.main.nsid, async () => {
-				const result = await transport.query(colibri.emoji.getLibrary.main);
-				const library = libraryFromWire(result.library as WireLibrary, locate);
-
-				own = library.own;
-
-				return library;
-			}),
-		followEmoji: ({ subject }) =>
-			call(colibri.emoji.putFollow.main.nsid, async () => {
-				const rkey = nextTid();
-				const createdAt = now();
-
-				await space.write(() =>
-					records.space.put(followTarget(rkey), { subject, createdAt }),
-				);
-
-				try {
-					const result = await transport.procedure(
-						colibri.emoji.putFollow.main,
-						{ body: { rkey, subject, createdAt } },
-					);
-
-					if (!result.follow) throw new EmojiError("EmojiNotFound");
-
-					return followFromWire(result.follow as WireFollow, locate);
-				} catch (error) {
-					await records.space.delete(followTarget(rkey)).catch(() => {});
-
-					throw error;
-				}
-			}),
-		unfollowEmoji: ({ rkey }) =>
-			call(colibri.emoji.putFollow.main.nsid, async () => {
-				await records.space.delete(followTarget(rkey));
-
-				await transport.procedure(colibri.emoji.putFollow.main, {
-					body: { rkey },
-				});
-			}),
 	};
 };

@@ -1,5 +1,8 @@
 import type { RemoteSession } from "../transport.js";
 
+/**
+ * One XRPC call the fake session received.
+ */
 export type RecordedCall = {
 	nsid: string;
 	method: string;
@@ -10,6 +13,9 @@ export type RecordedCall = {
 
 type Reply = Response | ((call: RecordedCall) => Response | Promise<Response>);
 
+/**
+ * Builds a JSON response for a fake route.
+ */
 export const json = (body: unknown, status = 200) => {
 	return new Response(JSON.stringify(body), {
 		status,
@@ -17,10 +23,26 @@ export const json = (body: unknown, status = 200) => {
 	});
 };
 
+/**
+ * Builds an XRPC error response for a fake route.
+ */
 export const xrpcError = (status: number, error: string, message?: string) => {
 	return json({ error, ...(message ? { message } : {}) }, status);
 };
 
+/**
+ * Creates a session that answers XRPC calls from routes you set, for tests
+ * without a network. Pass it to `new Transport({ session })`.
+ *
+ * @example
+ * ```ts
+ * const fake = createFakeSession();
+ *
+ * fake.on("social.colibri.beta.community.getCommunity", json({ community }));
+ *
+ * const transport = new Transport({ session: fake.session });
+ * ```
+ */
 export const createFakeSession = (did = "did:plc:viewer") => {
 	const routes = new Map<string, Reply[]>([
 		[

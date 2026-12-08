@@ -62,6 +62,13 @@
 						"type": "string",
 						"maxLength": 64,
 						"description": "Label value of the badge to display. Absent means the highest-priority badge."
+					},
+					"labels": {
+						"type": "union",
+						"refs": [
+							"com.atproto.label.defs#selfLabels"
+						],
+						"description": "Self-applied labels. The value bot marks the account as automated."
 					}
 				}
 			}

@@ -2,7 +2,7 @@ import type { Agent } from "@atproto/api";
 import { ColibriError, tidAt } from "@colibri-social/lib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryStore } from "../store.js";
-import { createFakeSession, json } from "../testing/fake-session.js";
+import { createFakeSession, json, xrpcError } from "../testing/fake-session.js";
 import { FakeSocket } from "../testing/fake-socket.js";
 import { ColibriClient, type ColibriClientOptions } from "./client.js";
 import type { Message } from "./message.js";
@@ -266,6 +266,66 @@ describe("ColibriClient", () => {
 		const message = client.channel(GENERAL).message(tidAt(NOW), ALICE);
 
 		await expect(message.edit("changed")).rejects.toBeInstanceOf(ColibriError);
+
+		client.close();
+	});
+
+	it("sends through the outbox and resolves with the new key", async () => {
+		const { fake, client } = setup();
+		const sent = client.channel(GENERAL).send("hello");
+
+		await flush();
+
+		const message = await sent;
+		const [created] = fake.callsTo(CREATE);
+
+		expect((created?.body as { rkey: string }).rkey).toBe(message.rkey);
+		expect(client.outbox.entries()).toEqual([]);
+		client.close();
+	});
+
+	it("rejects a send that fails for good and drops it from the outbox", async () => {
+		const { fake, client } = setup();
+
+		fake.on(CREATE, xrpcError(400, "InvalidRequest"));
+
+		const sent = client
+			.channel(GENERAL)
+			.send("hello")
+			.catch((error: unknown) => error);
+
+		await flush();
+		expect(await sent).toMatchObject({ code: "InvalidRequest" });
+		expect(client.outbox.entries()).toEqual([]);
+		client.close();
+	});
+
+	it("reacts with a reaction record on the author's message", async () => {
+		const { fake, client } = setup();
+		const reacted = client.channel(GENERAL).message("3abc", ALICE).react("👍");
+
+		await flush();
+		await reacted;
+
+		const [created] = fake.callsTo(CREATE);
+		const body = created?.body as { record: Record<string, unknown> };
+
+		expect(body.record.emoji).toBe("👍");
+		client.close();
+	});
+
+	it("kicks a member of a Space", async () => {
+		const { fake, client } = setup();
+		const KICK = "social.colibri.beta.community.kick";
+
+		fake.on(KICK, json({}));
+		await client.space(HQ).member(ALICE).kick("spam");
+
+		expect(fake.callsTo(KICK)[0]?.body).toEqual({
+			community: HQ,
+			subject: ALICE,
+			reason: "spam",
+		});
 
 		client.close();
 	});

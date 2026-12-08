@@ -1,7 +1,7 @@
 import { ColibriError, colibri } from "@colibri-social/lib";
-import type { MessageView } from "@colibri-social/sdk";
-import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
-import type { Transport } from "@colibri-social/sdk/transport";
+import { MESSAGE_COLLECTION } from "../events.js";
+import type { Transport } from "../transport.js";
+import type { MessageView } from "../types.js";
 
 export type Label = MessageView["labels"][number];
 

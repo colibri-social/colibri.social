@@ -18,23 +18,42 @@ const NO_NODES_STATUSES = new Set([404, 501]);
 
 export const STORAGE_KEY = "colibri.nodes.v1";
 
+/**
+ * The work a node takes on. A node can have several roles.
+ */
 export type NodeRole = "main" | "failover" | "api" | "live" | "voice";
 
+/**
+ * An AppView node, as `listNodes` returns it, with the latency measured to it.
+ */
 export type NetworkNode = {
 	id: string;
 	region: string;
 	roles: string[];
 	endpoint: string;
 	probeUrl: string;
+	/**
+	 * Round-trip time in milliseconds, or `null` when the probe failed.
+	 */
 	rttMs: number | null;
 };
 
 export type NodeStorage = Pick<Storage, "getItem" | "setItem">;
 
+/**
+ * Options for `new NodeDirectory()`.
+ */
 export type NodeDirectoryOptions = {
+	/**
+	 * The AppView URL that answers `listNodes`.
+	 */
 	mainUrl: string;
 	fetch?: typeof fetch;
 	now?: () => number;
+	/**
+	 * Caches the node list. Defaults to `localStorage` in a browser. Pass `null`
+	 * for no cache.
+	 */
 	storage?: NodeStorage | null;
 	storageKey?: string;
 };
@@ -106,6 +125,13 @@ const byLatency = (nodes: readonly NetworkNode[]): NetworkNode[] => {
 	);
 };
 
+/**
+ * Lists an AppView's nodes and measures the latency to each, so callers
+ * can pick the closest node for a role.
+ *
+ * The list refreshes every 10 minutes, or every minute while a probe is
+ * failing.
+ */
 export class NodeDirectory {
 	private request: typeof fetch;
 	private now: () => number;
@@ -116,6 +142,9 @@ export class NodeDirectory {
 	private staleAfter: number;
 	private refreshing: Promise<void> | null = null;
 
+	/**
+	 * The origin of the AppView's main URL.
+	 */
 	readonly main: string;
 
 	constructor(options: NodeDirectoryOptions) {
@@ -138,10 +167,17 @@ export class NodeDirectory {
 			: REFRESH_AFTER_MS;
 	}
 
+	/**
+	 * The known nodes, fastest first.
+	 */
 	nodes = (): readonly NetworkNode[] => {
 		return this.current;
 	};
 
+	/**
+	 * Fetches the node list and probes every node. Concurrent calls share one
+	 * refresh.
+	 */
 	refresh = (): Promise<void> => {
 		this.refreshing ??= this.list().finally(() => {
 			this.refreshing = null;
@@ -150,12 +186,21 @@ export class NodeDirectory {
 		return this.refreshing;
 	};
 
+	/**
+	 * Refreshes when the list is older than its refresh interval.
+	 */
 	refreshIfStale = (): Promise<void> => {
 		return this.now() - this.refreshedAt >= this.staleAfter
 			? this.refresh()
 			: Promise.resolve();
 	};
 
+	/**
+	 * Returns the endpoint of the fastest node with this role.
+	 *
+	 * @param avoid Endpoints to skip, such as nodes that just failed.
+	 * @returns `null` when no node has the role.
+	 */
 	endpointFor = (
 		role: NodeRole,
 		avoid?: ReadonlySet<string>,
@@ -167,12 +212,19 @@ export class NodeDirectory {
 		return pick?.endpoint ?? null;
 	};
 
+	/**
+	 * Returns the node behind an endpoint or socket URL.
+	 */
 	nodeAt = (endpoint: string): NetworkNode | undefined => {
 		const origin = originOf(endpoint);
 
 		return this.current.find((node) => node.endpoint === origin);
 	};
 
+	/**
+	 * Whether `candidate` is enough faster than `current` to justify moving a
+	 * connection.
+	 */
 	worthMoving = (current: string, candidate: string): boolean => {
 		const origin = socketOrigin(current);
 
