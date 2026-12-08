@@ -244,11 +244,17 @@ export class ColibriClient implements ClientContext {
 		const client = new ColibriClient({ ...rest, agent, store });
 
 		if (bot ?? true) {
-			await markAsBot(client.records).catch((error: unknown) => {
-				log.warn("couldn't label the profile as a bot", {
-					code: classifyThrown(error).code,
+			const label = () => {
+				return markAsBot(client.records);
+			};
+
+			await label()
+				.catch(label)
+				.catch((error: unknown) => {
+					log.warn("couldn't label the profile as a bot", {
+						code: classifyThrown(error).code,
+					});
 				});
-			});
 		}
 
 		await client.connect(timeout);
