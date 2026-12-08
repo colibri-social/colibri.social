@@ -9,6 +9,19 @@ export type ClientReleaseNote = Omit<ReleaseNote, "entries"> & {
 
 export const RELEASE_NOTES: Array<ClientReleaseNote> = [
 	{
+		version: "0.8.1",
+		date: "2026-12-08",
+		entries: [
+			{
+				title: "At any rate...",
+				body: "Screen shares of games and other fast-moving content should look cleaner, and a share stops uploading while nobody is watching it.",
+				icon: "gamepad-minimalistic",
+				kind: "fix",
+				platforms: ["macos", "windows", "linux"],
+			},
+		],
+	},
+	{
 		version: "0.8.0",
 		date: "2026-12-06",
 		entries: [
@@ -276,19 +289,6 @@ export const RELEASE_NOTES: Array<ClientReleaseNote> = [
 				icon: "cursor",
 				kind: "fix",
 				platforms: ["ios", "android"],
-			},
-		],
-	},
-	{
-		version: "0.2.1",
-		date: "2026-08-11",
-		entries: [
-			{
-				title: "Keyboards on Android",
-				body: "The sign-in screen now moves out of the way when the keyboard opens, for real this time.",
-				icon: "keyboard",
-				kind: "fix",
-				platforms: ["web", "ios", "android", "macos", "windows", "linux"],
 			},
 		],
 	},

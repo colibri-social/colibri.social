@@ -1,7 +1,7 @@
 {
 	"name": "@colibri-social/sdk",
 	"type": "module",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Build bots and integrations for Colibri: node selection, a retrying XRPC transport and shared view types.",
 	"license": "MIT",
 	"repository": {

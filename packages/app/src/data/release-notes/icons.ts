@@ -12,9 +12,9 @@ import { DownloadMinimalisticIcon } from "@solar-icons/solid/bold/download-minim
 import { FullScreenIcon } from "@solar-icons/solid/bold/full-screen";
 import { GalleryIcon } from "@solar-icons/solid/bold/gallery";
 import { GallerySendIcon } from "@solar-icons/solid/bold/gallery-send";
+import { GamepadMinimalisticIcon } from "@solar-icons/solid/bold/gamepad-minimalistic";
 import { HashtagIcon } from "@solar-icons/solid/bold/hashtag";
 import { HeartIcon } from "@solar-icons/solid/bold/heart";
-import { KeyboardIcon } from "@solar-icons/solid/bold/keyboard";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LinkRoundAngleIcon } from "@solar-icons/solid/bold/link-round-angle";
 import { LockKeyholeIcon } from "@solar-icons/solid/bold/lock-keyhole";
@@ -48,9 +48,9 @@ export const RELEASE_NOTE_ICONS = {
 	"full-screen": FullScreenIcon,
 	gallery: GalleryIcon,
 	"gallery-send": GallerySendIcon,
+	"gamepad-minimalistic": GamepadMinimalisticIcon,
 	hashtag: HashtagIcon,
 	heart: HeartIcon,
-	keyboard: KeyboardIcon,
 	link: LinkIcon,
 	"link-round-angle": LinkRoundAngleIcon,
 	"lock-keyhole": LockKeyholeIcon,
