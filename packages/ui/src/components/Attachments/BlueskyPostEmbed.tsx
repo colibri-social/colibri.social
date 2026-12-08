@@ -178,7 +178,12 @@ const mediaGridActions = (items: () => MediaItem[], actions: MediaActions) => {
 	};
 };
 
-const QuotedPost = (props: { post: BlueskyPost } & MediaActions) => {
+const QuotedPost = (
+	props: {
+		post: BlueskyPost;
+		onOpen?: (index: number) => void;
+	} & MediaActions,
+) => {
 	return (
 		<div
 			data-bluesky-quote=""
@@ -193,6 +198,7 @@ const QuotedPost = (props: { post: BlueskyPost } & MediaActions) => {
 					<MediaGrid
 						items={props.post.media ?? []}
 						maxTiles={QUOTE_MEDIA_MAX_TILES}
+						onOpen={props.onOpen}
 						radiusClass="rounded-control-sm"
 						{...mediaGridActions(() => props.post.media ?? [], props)}
 					/>
@@ -216,6 +222,7 @@ export type BlueskyPostEmbedProps = {
 	post: BlueskyPost;
 	client?: BlueskyEmbedClient;
 	onOpenImage?: (index: number) => void;
+	onOpenQuoteImage?: (index: number) => void;
 	onRemove?: (event: MouseEvent) => void;
 	removeLabel?: string;
 	class?: string;
@@ -282,6 +289,7 @@ export const BlueskyPostEmbed = (props: BlueskyPostEmbedProps) => {
 				{(quote) => (
 					<QuotedPost
 						post={quote()}
+						onOpen={props.onOpenQuoteImage}
 						onDownloadMedia={props.onDownloadMedia}
 						onOpenMediaInPlayer={props.onOpenMediaInPlayer}
 					/>

@@ -393,6 +393,12 @@ export const BlueskyEmbed = (props: {
 	const [mounted, setMounted] = createSignal(false);
 	const [index, setIndex] = createSignal(0);
 
+	const openAt = (next: number) => {
+		setIndex(next);
+		setMounted(true);
+		setOpen(true);
+	};
+
 	const fallback = () => {
 		return (
 			<Show when={props.fallback}>
@@ -415,41 +421,54 @@ export const BlueskyEmbed = (props: {
 				<BlueskyPostEmbedSkeleton />
 			</Match>
 			<Match when={post()}>
-				{(view) => (
-					<>
-						<BlueskyPostEmbed
-							post={toBlueskyPost(view(), client())}
-							client={client()}
-							onRemove={
-								props.onRemove
-									? (event) => props.onRemove?.(props.url, event)
-									: undefined
-							}
-							onOpenImage={(next) => {
-								setIndex(next);
-								setMounted(true);
-								setOpen(true);
-							}}
-							onDownloadMedia={downloadMediaItem}
-							onOpenMediaInPlayer={
-								canOpenInPlayer() ? openMediaItemInPlayer : undefined
-							}
-						/>
-						<Show when={mounted()}>
-							<Lightbox
-								items={blueskyMediaItems(view())}
-								{...lightboxImageActions(() => blueskyMediaItems(view()))}
-								open={open()}
-								onOpenChange={setOpen}
-								index={index()}
-								onIndexChange={setIndex}
-								author={props.author}
-								timestamp={props.timestamp}
-								locale={props.locale}
+				{(view) => {
+					const postItems = () => {
+						return blueskyMediaItems(view());
+					};
+
+					const quoteItems = () => {
+						const quote = view().quote;
+
+						return quote ? blueskyMediaItems(quote) : [];
+					};
+
+					const items = () => {
+						return [...postItems(), ...quoteItems()];
+					};
+
+					return (
+						<>
+							<BlueskyPostEmbed
+								post={toBlueskyPost(view(), client())}
+								client={client()}
+								onRemove={
+									props.onRemove
+										? (event) => props.onRemove?.(props.url, event)
+										: undefined
+								}
+								onOpenImage={openAt}
+								onOpenQuoteImage={(next) => openAt(postItems().length + next)}
+								onDownloadMedia={downloadMediaItem}
+								onOpenMediaInPlayer={
+									canOpenInPlayer() ? openMediaItemInPlayer : undefined
+								}
 							/>
-						</Show>
-					</>
-				)}
+							<Show when={mounted()}>
+								<Lightbox
+									items={items()}
+									{...lightboxImageActions(items)}
+									open={open()}
+									onOpenChange={setOpen}
+									index={index()}
+									onIndexChange={setIndex}
+									author={props.author}
+									timestamp={props.timestamp}
+									locale={props.locale}
+								/>
+							</Show>
+						</>
+					);
+				}}
 			</Match>
 		</Switch>
 	);

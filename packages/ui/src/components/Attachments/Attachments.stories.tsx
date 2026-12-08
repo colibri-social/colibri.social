@@ -1050,6 +1050,7 @@ export const BlueskyClientsDesktop: Story = {
 };
 
 const onOpenBluesky = fn();
+const onOpenBlueskyQuote = fn();
 
 const blueskyVideo = (clip: StoryClip): MediaItem => {
 	return {
@@ -1194,6 +1195,7 @@ export const BlueskyQuoteImages: Story = {
 					<BlueskyPostEmbed
 						post={quoteWithImages}
 						onOpenImage={onOpenBluesky}
+						onOpenQuoteImage={onOpenBlueskyQuote}
 					/>
 				}
 			/>
@@ -1201,6 +1203,7 @@ export const BlueskyQuoteImages: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		onOpenBluesky.mockClear();
+		onOpenBlueskyQuote.mockClear();
 
 		const quote = quoteOf(canvasElement);
 		const tiles = quote.querySelectorAll("[data-media-tile]");
@@ -1237,6 +1240,7 @@ export const BlueskyQuoteImages: Story = {
 		);
 
 		await expect(onOpenBluesky).not.toHaveBeenCalled();
+		await expect(onOpenBlueskyQuote).toHaveBeenCalledWith(0);
 		await expectNoLayoutIssues(canvasElement);
 	},
 };

@@ -2,6 +2,7 @@ import "../../../app.css";
 import type { BlueskyPostView, Datetime, Did } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import type { BlueskyClientID } from "../../../data/bluesky-client";
 import { DataContext, type DataStore } from "../../../data/store";
 import { BlueskyEmbed, MessageAttachments } from "./MessageAttachments";
@@ -231,5 +232,55 @@ it("plays a Mu Social video from the author's PDS and shows the quote", async ()
 
 	expect((await linkNamed(root, "Open on Mu Social")).href).toBe(
 		"https://mu.social/profile/colibri.social/post/3myaqwvksck2w",
+	);
+});
+
+it("opens quoted post images in the lightbox after the post's own", async () => {
+	const pixel =
+		"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+
+	const withQuote: BlueskyPostView = {
+		...view,
+		images: [{ url: pixel, width: 4, height: 3 }],
+		quote: {
+			url: "https://bsky.app/profile/did:plc:lou/post/3quote",
+			author: { did: "did:plc:lou" as Did, handle: "lou.gg" },
+			text: "Spaces open on Monday",
+			createdAt: "2026-10-19T17:00:00.000Z" as Datetime,
+			images: [
+				{ url: pixel, width: 4, height: 3 },
+				{ url: pixel, width: 4, height: 3 },
+			],
+		},
+	};
+
+	const load = vi.fn(async () => withQuote);
+
+	const root = mount("bluesky", "", () => (
+		<BlueskyEmbed url={withQuote.url} load={load} />
+	));
+
+	const tile = await vi.waitFor(
+		() => {
+			const found = root.querySelectorAll<HTMLElement>(
+				"[data-bluesky-quote] [data-media-tile]",
+			)[1];
+
+			expect(found).toBeDefined();
+
+			return found as HTMLElement;
+		},
+		{ timeout: 3000 },
+	);
+
+	await userEvent.click(tile);
+
+	await vi.waitFor(
+		() => {
+			const viewer = document.querySelector('[role="dialog"]');
+
+			expect(viewer?.getAttribute("data-index")).toBe("2");
+		},
+		{ timeout: 3000 },
 	);
 });
