@@ -246,6 +246,12 @@ export type MemberModerationInput = {
 	reason?: string;
 };
 
+export type HideMessagesWindow = "lastHour" | "lastDay" | "lastWeek" | "all";
+
+export type BanInput = MemberModerationInput & {
+	hideMessages?: HideMessagesWindow;
+};
+
 export type AccessSubjectInput = { community: Did; subject: Did };
 
 export type UnbanInput = AccessSubjectInput & { reason?: string };

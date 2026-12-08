@@ -2,6 +2,7 @@ import { colibri } from "@colibri-social/lib";
 import type { Transport } from "../transport.js";
 import type { BannedActorView, Did, MemberView } from "../types.js";
 import type {
+	BanInput,
 	MemberModerationInput,
 	MemberRolesInput,
 	Page,
@@ -64,7 +65,7 @@ export class Members {
 	/**
 	 * Removes a member and keeps them out. Needs the `member.ban` permission.
 	 */
-	ban = async (input: MemberModerationInput): Promise<void> => {
+	ban = async (input: BanInput): Promise<void> => {
 		await this.transport.procedure(colibri.community.ban.main, { body: input });
 	};
 

@@ -341,7 +341,10 @@ export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
 			roleByKey: (rkey) => roles.value()?.find((role) => role.rkey === rkey),
 			setMemberRoles,
 			kick: removeWith(source.kickMember),
-			ban: removeWith(source.banMember),
+			ban: (did, hideMessages) =>
+				removeWith((input) =>
+					source.banMember(hideMessages ? { ...input, hideMessages } : input),
+				)(did),
 			channelBySlug: (slug) =>
 				layout().channels?.find((channel) => channelSlug(channel) === slug),
 			isGuestChannel,

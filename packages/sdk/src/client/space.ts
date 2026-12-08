@@ -8,6 +8,7 @@ import type {
 	CreateChannelInput,
 	CreateInvitationInput,
 	CreateRoleInput,
+	HideMessagesWindow,
 	Paging,
 	UpdateChannelInput,
 } from "../spaces/types.js";
@@ -321,8 +322,14 @@ export class MemberRef {
 	/**
 	 * Removes the member and keeps them out. Needs the `member.ban` permission.
 	 */
-	ban = async (reason?: string): Promise<void> => {
-		await this.space.spaces.members.ban(this.moderation(reason));
+	ban = async (
+		reason?: string,
+		options: { hideMessages?: HideMessagesWindow } = {},
+	): Promise<void> => {
+		await this.space.spaces.members.ban({
+			...this.moderation(reason),
+			...(options.hideMessages ? { hideMessages: options.hideMessages } : {}),
+		});
 	};
 
 	/**

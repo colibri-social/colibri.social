@@ -329,4 +329,23 @@ describe("ColibriClient", () => {
 
 		client.close();
 	});
+
+	it("bans a member and asks the AppView to hide their messages", async () => {
+		const { fake, client } = setup();
+		const BAN = "social.colibri.beta.community.ban";
+
+		fake.on(BAN, json({}));
+
+		await client.space(HQ).member(ALICE).ban(undefined, {
+			hideMessages: "lastDay",
+		});
+
+		expect(fake.callsTo(BAN)[0]?.body).toEqual({
+			community: HQ,
+			subject: ALICE,
+			hideMessages: "lastDay",
+		});
+
+		client.close();
+	});
 });

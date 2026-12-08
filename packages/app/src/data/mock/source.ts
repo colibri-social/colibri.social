@@ -19,6 +19,7 @@ import type {
 } from "@colibri-social/sdk";
 import { EMBEDS_SUPPRESSED_LABEL, type LiveEvent } from "@colibri-social/sdk";
 import type { Preferences } from "@colibri-social/sdk/preferences";
+import type { HideMessagesWindow } from "@colibri-social/sdk/spaces";
 import { mentionedDids } from "../adapters/facets";
 import { summarizeMessage } from "../channel-summary";
 import type { HostingView } from "../hosting";
@@ -48,6 +49,7 @@ import {
 } from "./communities";
 import { createMockEmoji } from "./emoji";
 import { gifCategories, searchGifs } from "./gifs";
+import { hideAuthorMessages, withHiddenLabel } from "./hide-messages";
 import { createMockHosting } from "./hosting";
 import { latencyScale, setLatencyScale, withLatency } from "./latency";
 import { createMockLegacy } from "./legacy";
@@ -248,6 +250,36 @@ export const createMockSource = (
 		if (index < 0) throw new Error(`Unknown member ${input.subject}`);
 
 		space.members.splice(index, 1);
+	};
+
+	const hideMessagesOf = (
+		community: Did,
+		subject: Did,
+		window: HideMessagesWindow,
+	) => {
+		const space = spaceOf(community);
+
+		const lists = [
+			...space.channels.flatMap((channel) =>
+				channel.messages
+					? [{ space: channel.view.space, messages: channel.messages }]
+					: [],
+			),
+			...space.threads.map((thread) => ({
+				space: thread.view.space,
+				messages: thread.messages,
+			})),
+		];
+
+		const hidden = hideAuthorMessages(lists, {
+			subject,
+			window,
+			src: MANAGING_APP,
+		});
+
+		for (const { space: channel, message } of hidden) {
+			emit({ $type: "messageEvent", event: "update", channel, message });
+		}
 	};
 
 	let notifications: NotificationView[] | undefined;
@@ -1026,6 +1058,10 @@ export const createMockSource = (
 			withLatency(() => {
 				removeMember(input);
 				access.recordBan(input);
+
+				if (input.hideMessages) {
+					hideMessagesOf(input.community, input.subject, input.hideMessages);
+				}
 			}),
 		listMessages: (params) =>
 			withLatency(() => {
@@ -2034,21 +2070,7 @@ export const createMockSource = (
 		setHidden: (input) =>
 			withLatency(() => {
 				const { list, index, message } = findMessage(input.channel, input.rkey);
-				const others = message.labels.filter((label) => label.val !== "hidden");
-
-				const next: MessageView = {
-					...message,
-					labels: input.hidden
-						? [
-								...others,
-								{
-									src: MANAGING_APP,
-									val: "hidden",
-									createdAt: asDatetime(Date.now()),
-								} as MessageView["labels"][number],
-							]
-						: others,
-				};
+				const next = withHiddenLabel(message, MANAGING_APP, input.hidden);
 
 				list[index] = next;
 

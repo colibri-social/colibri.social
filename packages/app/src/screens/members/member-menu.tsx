@@ -1,6 +1,7 @@
 import type { Did, MemberView, RoleView } from "@colibri-social/sdk";
 import {
 	copyText,
+	type HideMessagesWindow,
 	MemberActionDialog,
 	MemberContextMenu,
 	MemberDrawer,
@@ -78,6 +79,11 @@ export const MemberMenuProvider = (props: ParentProps) => {
 	const [target, setTarget] = createSignal<Target>();
 	const [open, setOpen] = createSignal(false);
 	const [moderation, setModeration] = createSignal<Moderation>();
+
+	const [dialogPlatform, setDialogPlatform] = createSignal<
+		"mobile" | "desktop"
+	>("mobile");
+
 	const [confirming, setConfirming] = createSignal(false);
 	const blocking = createBlockFlow();
 
@@ -154,19 +160,30 @@ export const MemberMenuProvider = (props: ParentProps) => {
 			.catch(() => toast.error("Couldn't update roles"));
 	};
 
-	const confirmModeration = async () => {
+	const moderated = (kind: Moderation, label: string, hiding: boolean) => {
+		if (kind === "kick") return `Kicked ${label}`;
+
+		return hiding
+			? `Banned ${label}. Their messages will be hidden shortly.`
+			: `Banned ${label}`;
+	};
+
+	const confirmModeration = async (hideMessages?: HideMessagesWindow) => {
 		const current = state();
 		const kind = moderation();
 
 		if (!current || !kind) return;
 
 		const label = name();
+		const did = current.member.actor.did;
 
 		try {
-			await current.space[kind](current.member.actor.did);
+			if (kind === "ban") await current.space.ban(did, hideMessages);
+			else await current.space.kick(did);
+
 			setConfirming(false);
 			setOpen(false);
-			toast.success(kind === "kick" ? `Kicked ${label}` : `Banned ${label}`);
+			toast.success(moderated(kind, label, kind === "ban" && !!hideMessages));
 		} catch (error) {
 			toast.error(kind === "kick" ? "Couldn't kick" : "Couldn't ban");
 
@@ -174,8 +191,12 @@ export const MemberMenuProvider = (props: ParentProps) => {
 		}
 	};
 
-	const askModeration = (kind: Moderation) => {
+	const askModeration = (
+		kind: Moderation,
+		platform: "mobile" | "desktop" = "mobile",
+	) => {
 		setModeration(kind);
+		setDialogPlatform(platform);
 		void whenOverlaysClosed().then(() => setConfirming(true));
 	};
 
@@ -192,7 +213,7 @@ export const MemberMenuProvider = (props: ParentProps) => {
 
 		const moderate = (kind: Moderation) => {
 			setTarget(target);
-			askModeration(kind);
+			askModeration(kind, "desktop");
 		};
 
 		return withVoiceMenu(data, target, {
@@ -357,6 +378,7 @@ export const MemberMenuProvider = (props: ParentProps) => {
 									onOpenChange={setConfirming}
 									kind={kind()}
 									name={name()}
+									platform={dialogPlatform()}
 									requiresApproval={
 										!!current().space.community.requiresApprovalToJoin
 									}

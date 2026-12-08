@@ -14,6 +14,7 @@ import type {
 	ThreadView,
 } from "@colibri-social/sdk";
 import type { OutboxQueue, RateLimits } from "@colibri-social/sdk/outbox";
+import type { HideMessagesWindow } from "@colibri-social/sdk/spaces";
 import type { Accessor } from "solid-js";
 import type { MessageCache } from "../message-cache";
 import type { RoleActions } from "../role-store";
@@ -94,7 +95,7 @@ export type SpaceData = {
 	roleByKey: (rkey: string) => RoleView | undefined;
 	setMemberRoles: (did: Did, roles: string[]) => Promise<void>;
 	kick: (did: Did) => Promise<void>;
-	ban: (did: Did) => Promise<void>;
+	ban: (did: Did, hideMessages?: HideMessagesWindow) => Promise<void>;
 	channelBySlug: (slug: string) => ChannelView | undefined;
 	isGuestChannel: (space: string) => boolean;
 	unread: (slug: string) => UnreadState;

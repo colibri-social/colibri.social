@@ -43,6 +43,7 @@ import type {
 	SendMessageInput,
 } from "@colibri-social/sdk/messages";
 import type {
+	BanInput,
 	BridgeTarget,
 	CategoryOverrides,
 	CategoryTarget,
@@ -304,7 +305,7 @@ export type DataSource = AccessSource &
 			file: File;
 		}) => Promise<RoleView>;
 		kickMember: (input: MemberModerationInput) => Promise<void>;
-		banMember: (input: MemberModerationInput) => Promise<void>;
+		banMember: (input: BanInput) => Promise<void>;
 		setHidden: (input: {
 			channel: SpaceRef;
 			rkey: string;

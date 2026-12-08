@@ -26,7 +26,8 @@ afterEach(() => {
 const setup = async (handle?: string) => {
 	setLatency(0);
 
-	const store = createDataStore(createMockSource({ live: false }));
+	const source = createMockSource({ live: false });
+	const store = createDataStore(source);
 
 	await until(() => !!store.communities.value());
 
@@ -76,7 +77,13 @@ const setup = async (handle?: string) => {
 		host,
 	);
 
-	return { store, space, target, open: () => open(target.actor.did, hq.did) };
+	return {
+		source,
+		store,
+		space,
+		target,
+		open: () => open(target.actor.did, hq.did),
+	};
 };
 
 const dialog = () => {
@@ -101,6 +108,43 @@ describe("member menu", () => {
 		button(/^Ban$/)?.click();
 		await until(() => !space.memberByDid(target.actor.did as Did));
 		await until(() => !dialog());
+	});
+
+	it("asks to hide the member's messages from the chosen window", async () => {
+		const { source, space, target, open } = await setup();
+		const banMember = source.banMember;
+		const calls: Parameters<typeof banMember>[0][] = [];
+
+		source.banMember = (input) => {
+			calls.push(input);
+
+			return banMember(input);
+		};
+
+		open();
+		await until(() => !!button(/^Ban /));
+		button(/^Ban /)?.click();
+		await until(() => !!button(/Don't hide/));
+		button(/Don't hide/)?.click();
+
+		await until(
+			() => !!document.querySelector('input[type="radio"][value="lastDay"]'),
+		);
+
+		document
+			.querySelector<HTMLInputElement>('input[type="radio"][value="lastDay"]')
+			?.click();
+
+		await until(() => !!button(/From the last 24 hours/));
+		button(/^Ban$/)?.click();
+		await until(() => !space.memberByDid(target.actor.did as Did));
+
+		expect(calls).toEqual([
+			expect.objectContaining({
+				subject: target.actor.did,
+				hideMessages: "lastDay",
+			}),
+		]);
 	});
 
 	it("blocks a member after confirming and unblocks them right away", async () => {
