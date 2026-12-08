@@ -100,6 +100,7 @@ export type OutboxEntry = {
 	 * Whether a send failed for good and waits for `retry` or `discard`.
 	 */
 	failed?: boolean;
+	failure?: string;
 };
 
 /**

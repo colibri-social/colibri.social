@@ -1,3 +1,4 @@
+import { isVisibleParent, nextTid } from "@colibri-social/lib";
 import type { MessageView } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import {
@@ -10,6 +11,8 @@ import { outboxNonce } from "../helpers";
 import type { PendingMessage, PendingUpload } from "../types";
 import type { ChannelDeps } from "./deps";
 import type { FeedState } from "./state";
+
+const RATE_LIMITED = "RateLimited";
 
 export const createFeedPending = (
 	state: FeedState,
@@ -216,6 +219,7 @@ export const createFeedPending = (
 					: undefined,
 				createdAt: new Date(entry.createdAt).toISOString(),
 				state: entry.failed ? "failed" : "pending",
+				...(entry.failure ? { failure: entry.failure } : {}),
 			});
 		}
 
@@ -227,7 +231,47 @@ export const createFeedPending = (
 		}
 	};
 
+	const refuseSent = (rkey: string) => {
+		const refused = untrack(state.messages).find(
+			(message) => message.rkey === rkey && message.author.did === viewerDid(),
+		);
+
+		if (!refused) return;
+
+		const drop = (list: readonly MessageView[]) => {
+			return list.filter((entry) => entry.rkey !== rkey);
+		};
+
+		state.setMessages(drop);
+		state.editLatest(drop);
+		writes.outbox.enqueue({ t: "delete", channel: ref, rkey });
+
+		writes.outbox.restoreFailed(
+			{
+				t: "send",
+				channel: ref,
+				rkey: nextTid(),
+				text: refused.text,
+				...(refused.facets?.length ? { facets: refused.facets } : {}),
+				...(refused.parent && isVisibleParent(refused.parent)
+					? {
+							parent: refused.parent.rkey,
+							parentAuthor: refused.parent.author.did,
+						}
+					: {}),
+				...(refused.attachments?.length
+					? { attachments: refused.attachments }
+					: {}),
+				files: [],
+			},
+			RATE_LIMITED,
+		);
+
+		adoptQueued();
+	};
+
 	return {
+		refuseSent,
 		retract,
 		upsert,
 		beforeWindow,

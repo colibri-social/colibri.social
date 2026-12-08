@@ -66,7 +66,15 @@ const Shells = (props: { store: DataStore }) => {
 
 const MockApp = () => {
 	const source = createMockSource();
-	const store = createDataStore(source);
+	const store = createDataStore(source, {
+		live: {
+			epoch: () => undefined,
+			rateLimits: () => ({
+				messages: [{ windowMs: 10_000, channel: 1, space: 100, global: 100 }],
+				reactions: [],
+			}),
+		},
+	});
 
 	setVoiceConnectionMonitor(createMockVoiceConnection(source.world));
 	installNativeCall(store);

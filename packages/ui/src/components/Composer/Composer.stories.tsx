@@ -18,6 +18,7 @@ import { AttachmentTray, type PendingAttachment } from "./AttachmentTray";
 import { CHARACTER_LIMIT, CharacterRing } from "./CharacterRing";
 import { Composer } from "./Composer";
 import { ComposerBar, ReplyBar } from "./ComposerBar";
+import { SlowDownDialog } from "./SlowDownDialog";
 import { TypingIndicator, type TypingUser } from "./TypingIndicator";
 
 const meta = {
@@ -1936,5 +1937,99 @@ export const TrayRetry: Story = {
 				name: "Upload failed, retry trail-map.png",
 			}),
 		).toBeNull();
+	},
+};
+
+const LimitedComposer = (props: { platform: "mobile" | "desktop" }) => {
+	const [slowDown, setSlowDown] = createSignal(false);
+
+	return (
+		<>
+			<Composer
+				platform={props.platform}
+				channelName="general"
+				limited
+				defaultValue="One more thing"
+				onSend={() => {
+					setSlowDown(true);
+
+					return false;
+				}}
+			/>
+			<SlowDownDialog open={slowDown()} onOpenChange={setSlowDown} />
+		</>
+	);
+};
+
+const expectLimitedBox = async (canvasElement: HTMLElement) => {
+	const box = canvasElement.querySelector("[data-composer-box]") as HTMLElement;
+
+	await expect(box).toHaveAttribute("data-limited");
+
+	const probe = document.createElement("div");
+
+	probe.className = "border border-destructive";
+	box.append(probe);
+
+	const destructive = getComputedStyle(probe).borderTopColor;
+
+	probe.remove();
+
+	await waitFor(() =>
+		expect(getComputedStyle(box).borderTopColor).toBe(destructive),
+	);
+
+	await expect(within(canvasElement).getByRole("status")).toHaveTextContent(
+		"You're sending messages too fast.",
+	);
+};
+
+const expectSlowDown = async (canvasElement: HTMLElement) => {
+	const body = within(document.body);
+	const dialog = await body.findByRole("dialog", { name: "Slow down!" });
+
+	await expect(dialog).toHaveTextContent(
+		"You're sending messages too fast. Wait a moment, then send again.",
+	);
+
+	const ok = within(dialog).getByRole("button", { name: "OK" });
+
+	await waitFor(() => expect(ok).toHaveFocus());
+	await expectNoLayoutIssues(dialog);
+	await userEvent.click(ok);
+	await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+	await expect(textarea(canvasElement)).toHaveTextContent("One more thing");
+};
+
+export const MobileLimited: Story = {
+	render: () => (
+		<MobileScreen>
+			<LimitedComposer platform="mobile" />
+		</MobileScreen>
+	),
+	play: async ({ canvasElement }) => {
+		await expectLimitedBox(canvasElement);
+
+		const send = within(canvasElement).getByRole("button", {
+			name: "Send message",
+		});
+
+		await expect(send).toHaveAttribute("data-limited");
+		await userEvent.click(send);
+		await expectSlowDown(canvasElement);
+	},
+};
+
+export const DesktopLimited: Story = {
+	render: () => (
+		<DesktopScreen>
+			<LimitedComposer platform="desktop" />
+		</DesktopScreen>
+	),
+	play: async ({ canvasElement }) => {
+		await expectLimitedBox(canvasElement);
+		await userEvent.click(textarea(canvasElement));
+		await userEvent.keyboard("{Enter}");
+		await expectSlowDown(canvasElement);
 	},
 };

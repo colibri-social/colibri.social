@@ -274,6 +274,7 @@ export const createDataStore = (
 				pendingCount: writes.outbox.pendingCount,
 				flush: writes.outbox.flush,
 				drain: writes.outbox.drain,
+				isRateLimited: writes.outbox.isRateLimited,
 			},
 			onWriteFailed: writes.onWriteFailed,
 			viewing: core.viewing,

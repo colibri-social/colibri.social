@@ -101,6 +101,7 @@ export type MessageRowProps = Omit<
 	highlight?: MessageHighlight;
 	editing?: MessageEditing;
 	state?: MessageState;
+	failedReason?: string;
 	platform?: MessagePlatform;
 	onFailedPress?: () => void;
 	onRetry?: () => void;
@@ -369,6 +370,7 @@ export const MessageRow = (props: MessageRowProps) => {
 		"highlight",
 		"editing",
 		"state",
+		"failedReason",
 		"platform",
 		"onFailedPress",
 		"onRetry",
@@ -1044,7 +1046,7 @@ export const MessageRow = (props: MessageRowProps) => {
 										data-message-failed=""
 										class="flex flex-wrap items-center gap-x-2 text-xs leading-4 text-destructive select-none"
 									>
-										<span>Failed to send.</span>
+										<span>{local.failedReason ?? "Failed to send."}</span>
 										<Show when={local.onRetry}>
 											{(onRetry) => (
 												<button
@@ -1077,7 +1079,7 @@ export const MessageRow = (props: MessageRowProps) => {
 									onClick={openFailedOptions}
 									class="flex cursor-pointer items-center self-start rounded-control-xs text-left text-xs leading-4 text-destructive outline-none focus-ring"
 								>
-									Failed to send. Tap for options
+									{local.failedReason ?? "Failed to send."} Tap for options
 								</button>
 							</Show>
 						</Show>
@@ -1123,7 +1125,9 @@ export const MessageRow = (props: MessageRowProps) => {
 				<Drawer open={failedMenuOpen()} onOpenChange={setFailedMenuOpen}>
 					<DrawerContent
 						title="Failed to send"
-						description="This message couldn't be delivered."
+						description={
+							local.failedReason ?? "This message couldn't be delivered."
+						}
 					>
 						<ListGroup>
 							<Show when={local.onRetry}>

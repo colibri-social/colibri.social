@@ -1,8 +1,9 @@
-import type {
-	Datetime,
-	Did,
-	MessageView,
-	ReactionEmojiRef,
+import {
+	type Datetime,
+	type Did,
+	MESSAGE_COLLECTION,
+	type MessageView,
+	type ReactionEmojiRef,
 } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { reactIn } from "../../live-tail";
@@ -112,7 +113,11 @@ export const createFeedLive = (
 			}
 
 			if (event.type === "failed") {
-				pending.patchPending(nonce, (item) => ({ ...item, state: "failed" }));
+				pending.patchPending(nonce, (item) => ({
+					...item,
+					state: "failed",
+					failure: event.code,
+				}));
 
 				if (event.code === "ServerFileTooLarge") {
 					writes.notifyWriteFailure({ kind: "send", code: event.code });
@@ -135,6 +140,14 @@ export const createFeedLive = (
 				event.message &&
 				pending.settleEcho(event.message)
 			) {
+				return true;
+			}
+
+			if (event.$type === "rateLimitedEvent") {
+				if (event.collection === MESSAGE_COLLECTION) {
+					pending.refuseSent(event.rkey);
+				}
+
 				return true;
 			}
 

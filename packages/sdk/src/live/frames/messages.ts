@@ -15,6 +15,8 @@ import type {
 } from "../../types.js";
 import { asDid, asSpace, CHANGE, known, TOGGLE } from "./shared.js";
 
+const RATE_LIMIT_SCOPES = ["channel", "space", "global"] as const;
+
 const messageEvents = (
 	frame: Extract<ServerFrame, { $type: `${string}#messageEvent` }>,
 ): LiveEvent[] => {
@@ -74,6 +76,24 @@ export const messageFrameEvents = (
 	frame: ServerFrame,
 ): LiveEvent[] | undefined => {
 	if (frameIs(frame, "messageEvent")) return messageEvents(frame);
+
+	if (frameIs(frame, "rateLimited")) {
+		const scope = known(frame.scope, RATE_LIMIT_SCOPES);
+
+		if (!scope) return [];
+
+		return [
+			{
+				$type: "rateLimitedEvent",
+				channel: asSpace(frame.space),
+				collection: frame.collection,
+				rkey: frame.rkey,
+				scope,
+				windowMs: frame.windowMs,
+				limit: frame.limit,
+			},
+		];
+	}
 
 	if (frameIs(frame, "labelEvent")) {
 		if (frame.val === "moved") {

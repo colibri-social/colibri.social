@@ -4,7 +4,7 @@
 	"defs": {
 		"main": {
 			"type": "procedure",
-			"description": "Bans a member from a community. This removes their member record and stops the community issuing them space credentials. Their existing content is not deleted: it stays in their own repo, where it can still be labelled or filtered.",
+			"description": "Bans a member from a community. This removes their member record and stops the community issuing them space credentials. Their messages stay in their own repo. With hideMessages, the community also labels their messages from the chosen window as hidden, in the background after the ban returns.",
 			"input": {
 				"encoding": "application/json",
 				"schema": {
@@ -28,6 +28,16 @@
 							"type": "string",
 							"maxLength": 512,
 							"description": "Human-readable reason for the ban."
+						},
+						"hideMessages": {
+							"type": "string",
+							"knownValues": [
+								"lastHour",
+								"lastDay",
+								"lastWeek",
+								"all"
+							],
+							"description": "Labels the member's messages in this community as hidden, from the chosen window up to now. Leave it out to hide nothing."
 						}
 					}
 				}

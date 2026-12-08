@@ -57,6 +57,7 @@ export type ComposerProps = {
 	ringThreshold?: number;
 	maxLines?: number;
 	disabled?: boolean;
+	limited?: boolean;
 	disabledReason?: JSX.Element;
 	disabledAction?: JSX.Element;
 	hasAttachments?: boolean;
@@ -308,11 +309,17 @@ export const Composer = (props: ComposerProps) => {
 			<div data-composer-anchor="" class="relative">
 				<div
 					data-composer-box=""
+					data-limited={props.limited || undefined}
 					class={cx(
 						"flex flex-col overflow-clip rounded-control-lg border border-popover-highlight bg-popover shadow-[0_0_8px_0_rgb(0_0_0/0.5)] light:shadow-[0_0_8px_0_rgb(0_0_0/0.12)]",
 						"has-[[contenteditable=true]:focus]:border-control-border",
+						"data-limited:border-destructive data-limited:bg-[color-mix(in_srgb,var(--destructive)_8%,var(--popover))] data-limited:has-[[contenteditable=true]:focus]:border-destructive",
+						"transition-[border-color,background-color] duration-[calc(var(--duration-color)*var(--motion-scale))] ease-[var(--ease-out-quick)] reduced-motion:transition-none",
 					)}
 				>
+					<span role="status" class="sr-only">
+						{props.limited ? "You're sending messages too fast." : ""}
+					</span>
 					<EditBar open={!!editing()} onCancel={() => editing()?.onCancel()} />
 					<Show when={top.has() && !editing()}>{top()}</Show>
 					<Show
@@ -470,6 +477,7 @@ export const Composer = (props: ComposerProps) => {
 									aria-label={editing() ? "Save edit" : "Send message"}
 									disabled={!canSend()}
 									data-active={canSend() || undefined}
+									data-limited={props.limited || undefined}
 									data-send-button=""
 									data-icon-host=""
 									onMouseDown={(event) => event.preventDefault()}
@@ -478,6 +486,7 @@ export const Composer = (props: ComposerProps) => {
 										"pressable focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control-sm border",
 										"border-transparent bg-muted text-muted-foreground disabled:cursor-default",
 										"data-active:border-primary-highlight data-active:bg-primary data-active:text-primary-foreground",
+										"data-active:data-limited:border-destructive-highlight data-active:data-limited:bg-destructive-fill data-active:data-limited:text-destructive-foreground",
 										"[&_svg]:pointer-events-none",
 									)}
 								>

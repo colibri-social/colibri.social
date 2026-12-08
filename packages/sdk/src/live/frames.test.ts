@@ -865,3 +865,45 @@ describe("toLiveEvents", () => {
 		).toEqual([{ subject: ALICE, createdAt: "2026-10-15T10:00:00.000Z" }]);
 	});
 });
+
+describe("rate limit frames", () => {
+	it("maps a refused record to a rateLimitedEvent", () => {
+		expect(
+			toLiveEvents(
+				frame("rateLimited", {
+					space: GENERAL,
+					collection: "social.colibri.beta.message",
+					rkey: "3kmsg",
+					scope: "channel",
+					windowMs: 1000,
+					limit: 5,
+				}),
+			),
+		).toEqual([
+			{
+				$type: "rateLimitedEvent",
+				channel: GENERAL,
+				collection: "social.colibri.beta.message",
+				rkey: "3kmsg",
+				scope: "channel",
+				windowMs: 1000,
+				limit: 5,
+			},
+		]);
+	});
+
+	it("drops a refusal with a scope it doesn't know", () => {
+		expect(
+			toLiveEvents(
+				frame("rateLimited", {
+					space: GENERAL,
+					collection: "social.colibri.beta.message",
+					rkey: "3kmsg",
+					scope: "planet",
+					windowMs: 1000,
+					limit: 5,
+				}),
+			),
+		).toEqual([]);
+	});
+});

@@ -1,6 +1,10 @@
 import { classifyThrown } from "@colibri-social/lib";
 import type { Did, LiveEvent, SpaceRef } from "@colibri-social/sdk";
-import type { OutboxEvent } from "@colibri-social/sdk/outbox";
+import {
+	type OutboxEvent,
+	RateBudget,
+	reactionId,
+} from "@colibri-social/sdk/outbox";
 import { createArrivalOrder } from "../arrival-order";
 import { createOutbox } from "../outbox/outbox";
 import type { StoreCore } from "./core";
@@ -14,10 +18,50 @@ export const createWrites = (core: StoreCore) => {
 	const sentNonces = new Map<string, string>();
 	const arrivals = createArrivalOrder();
 
+	const budget = new RateBudget({ limits: () => options.live?.rateLimits?.() });
+
 	const outbox = createOutbox({
 		target: source,
 		queue: options.outbox?.queue,
 		held: options.outbox?.held,
+		budget,
+	});
+
+	const messageListeners = new Map<SpaceRef, (event: LiveEvent) => boolean>();
+
+	source.subscribe((event) => {
+		const viewer = core.viewer.did;
+
+		if (event.$type === "rateLimitedEvent") {
+			messageListeners.get(event.channel)?.(event);
+
+			return;
+		}
+
+		if (
+			event.$type === "messageEvent" &&
+			event.event === "create" &&
+			event.message?.author.did === viewer
+		) {
+			budget.note(
+				"messages",
+				event.channel,
+				event.message.rkey,
+				event.message.rkey,
+			);
+		}
+
+		if (
+			event.$type === "reactionEvent" &&
+			event.event === "create" &&
+			event.actor === viewer
+		) {
+			budget.note(
+				"reactions",
+				event.channel,
+				reactionId(event.target.rkey, event.emoji),
+			);
+		}
 	});
 
 	const outboxListeners = new Map<SpaceRef, (event: OutboxEvent) => void>();
@@ -47,7 +91,7 @@ export const createWrites = (core: StoreCore) => {
 		arrivals,
 		outbox,
 		outboxListeners,
-		messageListeners: new Map<SpaceRef, (event: LiveEvent) => boolean>(),
+		messageListeners,
 		notifyWriteFailure,
 		reportWriteFailure,
 		onWriteFailed: (listener: (failure: WriteFailure) => void) => {

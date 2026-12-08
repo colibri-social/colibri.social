@@ -22,6 +22,7 @@ export type ChatMessage = {
 	reply?: boolean;
 	forward?: boolean;
 	failed?: boolean;
+	failedReason?: string;
 	system?: boolean;
 	state: ChatMessageState;
 	rkey?: string;
@@ -115,11 +116,21 @@ export const pendingChatMessage = (input: {
 	};
 };
 
-export const failChatMessage = (message: ChatMessage): ChatMessage => {
+const FAILURE_REASONS: Record<string, string> = {
+	RateLimited: "Not sent: you're sending messages too fast.",
+};
+
+export const failChatMessage = (
+	message: ChatMessage,
+	failure?: string,
+): ChatMessage => {
+	const reason = failure ? FAILURE_REASONS[failure] : undefined;
+
 	return {
 		...message,
 		state: "failed",
 		failed: true,
+		...(reason ? { failedReason: reason } : {}),
 	};
 };
 

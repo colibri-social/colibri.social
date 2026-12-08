@@ -119,6 +119,7 @@ export const renderRow = (item: MessageItemParts) => {
 				desktop() && (menuOpen() || contextOpen()) ? "menu" : highlight(item)
 			}
 			state={message().state}
+			failedReason={message().failedReason}
 			toolbar={renderToolbar(item)}
 			toolbarOpen={menuOpen() || !!pickerAnchor()}
 			onPointerLeave={releaseQuick}

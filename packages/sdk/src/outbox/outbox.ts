@@ -5,7 +5,7 @@ import {
 	isOffline,
 	retryability,
 } from "@colibri-social/lib";
-import type { MessageView } from "../types.js";
+import type { MessageView, SpaceRef } from "../types.js";
 import { coalesce } from "./coalesce.js";
 import { markTried, storeAttachment, withFreshKey } from "./entry-edits.js";
 import { perform, type UploadFilesDeps } from "./perform.js";
@@ -16,6 +16,11 @@ import {
 	withoutUploads,
 } from "./policy.js";
 import { memoryQueue } from "./queue.js";
+import {
+	limitedCreateOf,
+	OUTBOX_RATE_LIMIT_QUEUE,
+	type RateBudget,
+} from "./rate-budget.js";
 import { OutboxStore } from "./store.js";
 import type {
 	OutboxEntry,
@@ -63,11 +68,14 @@ export type OutboxOptions = {
 	 * The clock. Replace it in tests.
 	 */
 	now?: () => number;
+	budget?: RateBudget;
 };
 
 type Outcome = "done" | "wait";
 
 const log = createLogger("outbox");
+
+const RATE_LIMITED_WAIT_MS = 1000;
 
 /**
  * Runs writes one after another, in the order they were queued, and retries
@@ -98,6 +106,8 @@ export class Outbox {
 	private online: () => boolean;
 	private random: () => number;
 	private now: () => number;
+	private budget: RateBudget | undefined;
+	private limitedUntil = 0;
 	private abandoned = new Set<number>();
 	private reuploaded = new Set<number>();
 	private inFlight: number | undefined;
@@ -117,6 +127,7 @@ export class Outbox {
 		this.online = options.online ?? (() => !isOffline());
 		this.random = options.random ?? Math.random;
 		this.now = options.now ?? Date.now;
+		this.budget = options.budget;
 		this.store = new OutboxStore(queue, this.now);
 
 		this.deps = {
@@ -157,6 +168,33 @@ export class Outbox {
 	 */
 	pendingCount = (): number => {
 		return this.entries().filter((entry) => !entry.failed).length;
+	};
+
+	isRateLimited = (channel: SpaceRef): boolean => {
+		if (this.limitedUntil <= this.now()) return false;
+
+		const waiting = this.entries().filter((entry) => {
+			return !entry.failed && limitedCreateOf(entry.op)?.channel === channel;
+		});
+
+		return waiting.length >= OUTBOX_RATE_LIMIT_QUEUE;
+	};
+
+	restoreFailed = (op: OutboxOp, failure: string): number => {
+		const entry: OutboxEntry = {
+			seq: this.store.nextSeq(),
+			op,
+			createdAt: this.now(),
+			attempts: 0,
+			tried: true,
+			failed: true,
+			failure,
+		};
+
+		this.store.add(entry);
+		this.store.changed();
+
+		return entry.seq;
 	};
 
 	/**
@@ -234,15 +272,17 @@ export class Outbox {
 
 		if (!entry?.failed) return;
 
+		const { failure: _failure, ...rest } = entry;
+
 		const next: OutboxEntry =
-			entry.op.t === "send"
+			rest.op.t === "send"
 				? {
-						...entry,
-						op: { ...entry.op, files: withoutUploads(entry.op.files) },
+						...rest,
+						op: { ...rest.op, files: withoutUploads(rest.op.files) },
 						failed: false,
 						attempts: 0,
 					}
-				: { ...entry, failed: false, attempts: 0 };
+				: { ...rest, failed: false, attempts: 0 };
 
 		if (this.store.overCap(next)) {
 			this.fail(entry, this.tooLarge());
@@ -342,6 +382,13 @@ export class Outbox {
 		return new ColibriError({ code: "FileTooLarge", method: "outbox.send" });
 	};
 
+	private holdUntil = (until: number) => {
+		this.limitedUntil = until;
+		this.notBefore = until;
+		this.schedule(until - this.now());
+		this.store.changed();
+	};
+
 	private schedule = (delay: number) => {
 		if (this.retryTimer) clearTimeout(this.retryTimer);
 
@@ -358,7 +405,12 @@ export class Outbox {
 		});
 
 		if (entry.op.t === "send") {
-			this.store.replace({ ...entry, failed: true, attempts: 0 });
+			this.store.replace({
+				...entry,
+				failed: true,
+				attempts: 0,
+				failure: error.code,
+			});
 		} else this.remove(entry.seq);
 
 		this.store.changed();
@@ -368,6 +420,16 @@ export class Outbox {
 
 	private succeed = (entry: OutboxEntry, message?: MessageView) => {
 		const current = this.store.find(entry.seq) ?? entry;
+		const created = limitedCreateOf(entry.op);
+
+		if (created) {
+			this.budget?.note(
+				created.kind,
+				created.channel,
+				created.id,
+				created.rkey,
+			);
+		}
 
 		this.remove(entry.seq);
 
@@ -441,6 +503,15 @@ export class Outbox {
 			return "done";
 		}
 
+		if (error.code === "RateLimited") {
+			const until = this.now() + (error.retryAfterMs ?? RATE_LIMITED_WAIT_MS);
+
+			this.budget?.block(until);
+			this.holdUntil(until);
+
+			return "wait";
+		}
+
 		const attempts = current.attempts + 1;
 
 		if (retryability(error) === "retry" && attempts < OUTBOX_MAX_ATTEMPTS) {
@@ -486,6 +557,22 @@ export class Outbox {
 					this.schedule(wait);
 
 					break;
+				}
+
+				const created = limitedCreateOf(head.op);
+
+				const freesAt =
+					created && this.budget?.check(created.kind, created.channel);
+
+				if (freesAt !== undefined && freesAt > this.now()) {
+					this.holdUntil(freesAt);
+
+					break;
+				}
+
+				if (this.limitedUntil) {
+					this.limitedUntil = 0;
+					this.store.changed();
 				}
 
 				this.inFlight = head.seq;

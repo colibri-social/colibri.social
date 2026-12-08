@@ -71,6 +71,7 @@ const STATE_KEYS: ReadonlySet<string> = new Set<keyof LiveState>([
 	"host",
 	"writeMode",
 	"drain",
+	"rateLimits",
 ]);
 
 const isStateKey = (key: string): key is keyof LiveState => {
@@ -182,6 +183,10 @@ export class LiveConnection {
 	 */
 	drain = () => {
 		return this.mesh.drain();
+	};
+
+	rateLimits = () => {
+		return this.mesh.rateLimits();
 	};
 
 	/**

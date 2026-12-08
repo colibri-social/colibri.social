@@ -1,6 +1,7 @@
 import type { ClientFrame, ColibriError } from "@colibri-social/lib";
 import type { BlobLocator } from "../emoji/model.js";
 import type { LiveEvent } from "../events.js";
+import type { RateLimits } from "../outbox/rate-budget.js";
 import type { SubscriptionSets, SubscriptionTarget } from "./ledger.js";
 
 /**
@@ -75,6 +76,7 @@ export type LiveState = {
 	host: string;
 	writeMode: WriteMode;
 	drain: DrainNotice | undefined;
+	rateLimits: RateLimits | undefined;
 };
 
 type LiveStateListener = <K extends keyof LiveState>(

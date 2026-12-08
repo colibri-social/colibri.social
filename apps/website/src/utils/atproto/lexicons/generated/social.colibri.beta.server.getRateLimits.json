@@ -1,0 +1,18 @@
+{
+	"lexicon": 1,
+	"id": "social.colibri.beta.server.getRateLimits",
+	"defs": {
+		"main": {
+			"type": "query",
+			"description": "Gets the rate limits this AppView applies to messages and reactions, the same table the rateLimits frame carries.",
+			"output": {
+				"encoding": "application/json",
+				"schema": {
+					"type": "ref",
+					"ref": "social.colibri.beta.sync.defs#rateLimits"
+				}
+			},
+			"errors": []
+		}
+	}
+}

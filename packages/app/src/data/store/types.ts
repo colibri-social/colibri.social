@@ -13,7 +13,7 @@ import type {
 	SpaceRef,
 	ThreadView,
 } from "@colibri-social/sdk";
-import type { OutboxQueue } from "@colibri-social/sdk/outbox";
+import type { OutboxQueue, RateLimits } from "@colibri-social/sdk/outbox";
 import type { Accessor } from "solid-js";
 import type { MessageCache } from "../message-cache";
 import type { RoleActions } from "../role-store";
@@ -70,6 +70,7 @@ export type PendingMessage = {
 	suppressedEmbeds?: string[];
 	createdAt: string;
 	state: "pending" | "failed";
+	failure?: string;
 };
 
 export type PendingUpload = {
@@ -195,7 +196,10 @@ export type DataStoreOptions = {
 	cache?: MessageCache;
 	spaces?: SpaceCache;
 	outbox?: { queue?: OutboxQueue; held?: () => boolean };
-	live?: { epoch: Accessor<number | undefined> };
+	live?: {
+		epoch: Accessor<number | undefined>;
+		rateLimits?: Accessor<RateLimits | undefined>;
+	};
 	now?: () => number;
 	spaceSetup?: { waitMs?: number; pollMs?: number };
 };

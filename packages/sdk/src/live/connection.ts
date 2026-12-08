@@ -174,6 +174,17 @@ export const createSocketConnection = (
 			return;
 		}
 
+		if (frameIs(frame, "rateLimits")) {
+			if (ws === socket) {
+				state.set("rateLimits", {
+					messages: frame.messages,
+					reactions: frame.reactions,
+				});
+			}
+
+			return;
+		}
+
 		if (frameIs(frame, "drainNotice")) {
 			if (ws === socket) handleDrain(socket, frame.deadline, frame.reason);
 

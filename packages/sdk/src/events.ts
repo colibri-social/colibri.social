@@ -163,6 +163,15 @@ export type LiveEvent =
 	  }
 	| { $type: "preferencesEvent"; preferences: Preferences }
 	| {
+			$type: "rateLimitedEvent";
+			channel: SpaceRef;
+			collection: string;
+			rkey: string;
+			scope: "channel" | "space" | "global";
+			windowMs: number;
+			limit: number;
+	  }
+	| {
 			$type: "communityProgressEvent";
 			step: string;
 			completed: number;

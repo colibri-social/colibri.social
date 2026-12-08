@@ -46,7 +46,9 @@
 						"social.colibri.beta.sync.defs#bridgeEvent",
 						"social.colibri.beta.sync.defs#bridgeUpdateEvent",
 						"social.colibri.beta.sync.defs#drainNotice",
-						"social.colibri.beta.sync.defs#writeState"
+						"social.colibri.beta.sync.defs#writeState",
+						"social.colibri.beta.sync.defs#rateLimits",
+						"social.colibri.beta.sync.defs#rateLimited"
 					]
 				}
 			},

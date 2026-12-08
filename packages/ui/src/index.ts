@@ -34,6 +34,7 @@ export * from "./components/Composer/AttachmentTray";
 export * from "./components/Composer/CharacterRing";
 export * from "./components/Composer/Composer";
 export * from "./components/Composer/ComposerBar";
+export * from "./components/Composer/SlowDownDialog";
 export * from "./components/Composer/TypingIndicator";
 export * from "./components/Connection/ConnectionCard";
 export {

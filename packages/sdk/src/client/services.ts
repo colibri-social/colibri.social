@@ -1,5 +1,6 @@
 import { Messages } from "../messages/messages.js";
 import { Outbox } from "../outbox/outbox.js";
+import { RateBudget } from "../outbox/rate-budget.js";
 import type { Records } from "../records/records.js";
 import { Spaces } from "../spaces/spaces.js";
 import type { Transport } from "../transport.js";
@@ -16,13 +17,16 @@ export type ClientServices = {
 export const createServices = (
 	transport: Transport,
 	records: Records,
-): ClientServices => {
+): ClientServices & { budget: RateBudget } => {
 	const attachments = new AttachmentRegistry();
 	const messages = new Messages({ transport, records, attachments });
 	const uploads = new Uploads({ transport, records, attachments });
 	const spaces = new Spaces({ transport, records });
 
+	const budget = new RateBudget();
+
 	const outbox = new Outbox({
+		budget,
 		target: {
 			sendMessage: messages.send,
 			editMessage: messages.edit,
@@ -36,5 +40,5 @@ export const createServices = (
 
 	void uploads.refreshLimit();
 
-	return { messages, uploads, spaces, outbox };
+	return { messages, uploads, spaces, outbox, budget };
 };

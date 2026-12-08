@@ -17,6 +17,7 @@ const LIVE_STATE_KEYS = [
 	"host",
 	"writeMode",
 	"drain",
+	"rateLimits",
 ] as const satisfies readonly (keyof LiveState)[];
 
 const tracked = <T>(read: () => T, observe: (bump: () => void) => void) => {

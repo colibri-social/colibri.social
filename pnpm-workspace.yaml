@@ -74,6 +74,7 @@ minimumReleaseAgeExclude:
   - "@colibri-social/lexicons@2.51.0"
   - "@colibri-social/lexicons@2.51.2"
   - "@colibri-social/lexicons@2.51.4"
+  - "@colibri-social/lexicons@2.51.5"
   - "@atproto-labs/did-resolver@0.0.0-spaces-alpha-20261124235736"
   - "@atproto-labs/fetch-node@0.0.0-spaces-alpha-20261124235736"
   - "@atproto-labs/handle-resolver-node@0.0.0-spaces-alpha-20261124235736"

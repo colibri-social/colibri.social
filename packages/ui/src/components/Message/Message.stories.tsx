@@ -766,6 +766,35 @@ export const Failed: Story = {
 	},
 };
 
+export const FailedRateLimited: Story = {
+	render: () => (
+		<div class="flex min-h-dvh flex-col bg-background py-2 text-foreground">
+			<MessageRow
+				author={{ name: "Lou" }}
+				timestamp={at(9, 40)}
+				now={NOW}
+				locale="en-GB"
+				state="failed"
+				failedReason="Not sent: you're sending messages too fast."
+				onRetry={fn()}
+				onDelete={fn()}
+			>
+				One message too many.
+			</MessageRow>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.getByText("Not sent: you're sending messages too fast."),
+		).toBeInTheDocument();
+
+		await expect(canvas.queryByText("Failed to send.")).toBeNull();
+		await expect(canvas.getByRole("button", { name: "Retry" })).toBeVisible();
+	},
+};
+
 const sheetSettled = (sheet: HTMLElement) => {
 	return new Promise<void>((resolve) => {
 		const timer = setTimeout(resolve, 1000);

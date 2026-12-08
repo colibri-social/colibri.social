@@ -4,7 +4,11 @@ import { render } from "solid-js/web";
 import { afterEach } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createMockSource, setLatency } from "../../data/mock/source";
-import { createDataStore, DataContext } from "../../data/store";
+import {
+	createDataStore,
+	DataContext,
+	type DataStoreOptions,
+} from "../../data/store";
 import { Providers } from "../../providers";
 import { DesktopShell } from "../../shell/desktop/DesktopShell";
 
@@ -42,13 +46,14 @@ afterEach(() => {
 export const mount = async (
 	path = DEV_PATH,
 	preferences?: Partial<Preferences>,
+	storeOptions?: DataStoreOptions,
 ) => {
 	setLatency(0);
 	await page.viewport(1440, 900);
 	history.replaceState(null, "", path);
 
 	const source = createMockSource({ live: false, preferences });
-	const store = createDataStore(source);
+	const store = createDataStore(source, storeOptions);
 	const host = document.createElement("div");
 
 	host.style.cssText = "position:fixed;inset:0";

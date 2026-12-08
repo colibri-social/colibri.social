@@ -1,3 +1,4 @@
+import type { RateLimits } from "../outbox/rate-budget.js";
 import { createStateStore } from "../state.js";
 import { socketUrl } from "./hosts.js";
 import type { SubscriptionSets } from "./ledger.js";
@@ -19,6 +20,7 @@ type ConnectionState = {
 	host: string;
 	writeMode: WriteMode;
 	drain: DrainNotice | undefined;
+	rateLimits: RateLimits | undefined;
 };
 
 type StateView = Pick<SocketConnection, keyof LiveState | "on">;
@@ -36,6 +38,7 @@ export const createConnectionState = (
 		host: socketUrl(appViewHost),
 		writeMode: "normal",
 		drain: undefined,
+		rateLimits: undefined,
 	});
 
 	const denied = (): SubscriptionSets => {
@@ -51,6 +54,7 @@ export const createConnectionState = (
 		host: () => store.get("host"),
 		writeMode: () => store.get("writeMode"),
 		drain: () => store.get("drain"),
+		rateLimits: () => store.get("rateLimits"),
 		on: (key, listener) => {
 			if (key !== "denied") {
 				return store.on(key, listener as (value: unknown) => void);

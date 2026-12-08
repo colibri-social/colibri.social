@@ -565,6 +565,28 @@ describe("node handover", () => {
 		live.close();
 	});
 
+	it("keeps the rate limit table the node sends", async () => {
+		const live = start();
+
+		await flush();
+		latest().open();
+
+		expect(live.rateLimits()).toBeUndefined();
+
+		latest().receive({
+			$type: "social.colibri.beta.sync.defs#rateLimits",
+			messages: [{ windowMs: 1000, channel: 5, space: 8, global: 10 }],
+			reactions: [],
+		});
+
+		expect(live.rateLimits()).toEqual({
+			messages: [{ windowMs: 1000, channel: 5, space: 8, global: 10 }],
+			reactions: [],
+		});
+
+		live.close();
+	});
+
 	it("moves to another node on a drain notice and keeps events flowing until it's subscribed", async () => {
 		const pickHost = vi.fn((avoid: ReadonlySet<string>) =>
 			avoid.has(HOST) ? OTHER : HOST,

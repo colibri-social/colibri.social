@@ -3,6 +3,7 @@ import {
 	Composer,
 	IconButton,
 	NavHeader,
+	SlowDownDialog,
 	TextField,
 	ThreadIcon,
 	toast,
@@ -133,6 +134,7 @@ export const threadDraft = defineContract({
 		};
 
 		const [busy, setBusy] = createSignal(false);
+		const [slowDown, setSlowDown] = createSignal(false);
 
 		const tooLong = () => {
 			return threadNameTooLong(name().trim());
@@ -146,6 +148,12 @@ export const threadDraft = defineContract({
 			const ref = parent()?.space;
 
 			if (!ref || busy()) return false;
+
+			if (conversation.rateLimited()) {
+				setSlowDown(true);
+
+				return false;
+			}
 
 			const { literals, ...payload } = fromComposerValue(
 				value as Parameters<typeof fromComposerValue>[0],
@@ -232,6 +240,8 @@ export const threadDraft = defineContract({
 			name,
 			setName,
 			busy,
+			slowDown,
+			setSlowDown,
 			tooLong,
 			submit,
 			draft,
@@ -340,12 +350,14 @@ export const threadDraft = defineContract({
 						if (p.platform === "desktop") holdDraftFocus(handle);
 					}}
 					disabled={m.parent()?.viewer.canPost === false}
+					limited={m.conversation.rateLimited()}
 					disabledReason="You can't post in this channel."
 					top={<m.conversation.attachments.Tray />}
 					linkPreviews={m.linkPreviews()}
 					onLinkPreviewsChange={m.draft.setLinkPreviews}
 				/>
 				<m.conversation.media.Sheet />
+				<SlowDownDialog open={m.slowDown()} onOpenChange={m.setSlowDown} />
 			</>
 		)),
 	},

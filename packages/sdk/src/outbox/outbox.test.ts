@@ -8,6 +8,7 @@ import type { AttachmentView, MessageView, SpaceRef } from "../types.js";
 import { Outbox, type OutboxOptions } from "./outbox.js";
 import { OUTBOX_BLOB_REF_TTL_MS, OUTBOX_MAX_QUEUED_BYTES } from "./policy.js";
 import { kvQueue } from "./queue.js";
+import { RateBudget } from "./rate-budget.js";
 import type { OutboxEvent, OutboxOp } from "./types.js";
 
 const CHANNEL = "at://did:plc:space/space/general" as SpaceRef;
@@ -731,5 +732,105 @@ describe("outbox", () => {
 			expect(landed?.entry.op).toMatchObject({ rkey: fresh });
 			expect(landed).toMatchObject({ message: { rkey: fresh } });
 		});
+	});
+});
+
+describe("outbox rate limits", () => {
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => vi.useRealTimers());
+
+	const START = Date.parse("2026-12-08T12:00:00.000Z");
+
+	const limited = () => {
+		vi.setSystemTime(START);
+
+		const fake = fakeSource();
+
+		const budget = new RateBudget({
+			limits: {
+				messages: [{ windowMs: 10_000, channel: 1, space: 5, global: 5 }],
+				reactions: [],
+			},
+		});
+
+		const outbox = new Outbox({
+			target: fake.source,
+			random: () => 0.5,
+			budget,
+		});
+
+		return { ...fake, outbox, budget };
+	};
+
+	it("holds creates over the limit and sends them once the window frees", async () => {
+		const { outbox, calls } = limited();
+
+		outbox.enqueue(send(keyAt(START), "one"));
+		outbox.enqueue(send(keyAt(START + 1), "two"));
+		outbox.enqueue(send(keyAt(START + 2), "three"));
+		outbox.enqueue(send(keyAt(START + 3), "four"));
+		await settle();
+
+		expect(calls).toEqual([`send:${keyAt(START)}:one`]);
+		expect(outbox.isRateLimited(CHANNEL)).toBe(true);
+		expect(outbox.entries().every((entry) => entry.attempts === 0)).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+		await settle();
+
+		expect(calls).toHaveLength(2);
+	});
+
+	it("stays unlimited while fewer than three creates wait", async () => {
+		const { outbox } = limited();
+
+		outbox.enqueue(send(keyAt(START), "one"));
+		outbox.enqueue(send(keyAt(START + 1), "two"));
+		await settle();
+
+		expect(outbox.isRateLimited(CHANNEL)).toBe(false);
+	});
+
+	it("waits out a 429 without using up attempts", async () => {
+		const { outbox, calls, failures } = limited();
+
+		failures.push(
+			new ColibriError({
+				code: "RateLimited",
+				method: "outbox.send",
+				retryAfterMs: 4000,
+			}),
+		);
+
+		outbox.enqueue(send(keyAt(START), "one"));
+		await settle();
+
+		expect(outbox.entries()[0]?.attempts).toBe(0);
+
+		await vi.advanceTimersByTimeAsync(3999);
+		expect(calls).toHaveLength(1);
+
+		await vi.advanceTimersByTimeAsync(1);
+		await settle();
+		expect(calls).toHaveLength(2);
+		expect(outbox.entries()).toEqual([]);
+	});
+
+	it("keeps the failure code of a failed send and clears it on retry", async () => {
+		const { outbox } = limited();
+
+		const seq = outbox.restoreFailed(
+			send(keyAt(START), "again"),
+			"RateLimited",
+		);
+
+		expect(outbox.entries()[0]).toMatchObject({
+			failed: true,
+			failure: "RateLimited",
+		});
+
+		outbox.retry(seq);
+
+		expect(outbox.entries()[0]?.failure).toBeUndefined();
 	});
 });

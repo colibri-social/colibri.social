@@ -12,6 +12,7 @@ import type { MessageEvent, ReactionEvent } from "../live/typed-events.js";
 import type { Messages } from "../messages/messages.js";
 import type { NodeDirectory } from "../nodes.js";
 import type { Outbox } from "../outbox/outbox.js";
+import type { RateBudget } from "../outbox/rate-budget.js";
 import { PreferencesSpace } from "../preferences/space.js";
 import { Records } from "../records/records.js";
 import type { Spaces } from "../spaces/spaces.js";
@@ -32,6 +33,7 @@ import {
 } from "./invite.js";
 import { Message, Reaction } from "./message.js";
 import { passwordAgent } from "./password-session.js";
+import { watchRateLimits } from "./rate-limits.js";
 import { createServices } from "./services.js";
 import { Channel, Member, Space } from "./space.js";
 
@@ -171,6 +173,7 @@ export class ColibriClient implements ClientContext {
 	private connection: LiveConnection | undefined;
 	private catchUp: CatchUp | undefined;
 	private federation: Federation | undefined;
+	private budget: RateBudget;
 	private stops: (() => void)[] = [];
 
 	/**
@@ -275,6 +278,7 @@ export class ColibriClient implements ClientContext {
 		this.uploads = services.uploads;
 		this.spaces = services.spaces;
 		this.outbox = services.outbox;
+		this.budget = services.budget;
 	}
 
 	/**
@@ -464,6 +468,12 @@ export class ColibriClient implements ClientContext {
 		});
 
 		this.stops.push(
+			...watchRateLimits({
+				did: this.did,
+				live,
+				budget: this.budget,
+				transport: this.transport,
+			}),
 			live.subscribe((event) => {
 				this.messages.index.observe(event);
 				this.emojiService?.observe(event);

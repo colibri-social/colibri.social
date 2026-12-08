@@ -191,6 +191,16 @@ export type WriteStateFrame = FrameOf<
 	"writeState"
 >;
 
+export type RateLimitsFrame = FrameOf<
+	typeof colibri.sync.defs.rateLimits,
+	"rateLimits"
+>;
+
+export type RateLimitedFrame = FrameOf<
+	typeof colibri.sync.defs.rateLimited,
+	"rateLimited"
+>;
+
 export type ServerFrame =
 	| AckFrame
 	| ErrorFrame
@@ -219,7 +229,9 @@ export type ServerFrame =
 	| BridgeUpdateEventFrame
 	| CommunityProgressEventFrame
 	| DrainNoticeFrame
-	| WriteStateFrame;
+	| WriteStateFrame
+	| RateLimitsFrame
+	| RateLimitedFrame;
 
 type FrameSchema = {
 	$safeParse: (input: unknown) => { success: boolean; value?: unknown };
@@ -254,6 +266,8 @@ const SERVER_FRAME_NAMES = [
 	"communityProgressEvent",
 	"drainNotice",
 	"writeState",
+	"rateLimits",
+	"rateLimited",
 ] as const;
 
 export type ServerFrameName = (typeof SERVER_FRAME_NAMES)[number];
@@ -287,6 +301,8 @@ const SERVER_FRAME_SCHEMAS: Record<ServerFrameName, FrameSchema> = {
 	communityProgressEvent: colibri.sync.defs.communityProgressEvent,
 	drainNotice: colibri.sync.defs.drainNotice,
 	writeState: colibri.sync.defs.writeState,
+	rateLimits: colibri.sync.defs.rateLimits,
+	rateLimited: colibri.sync.defs.rateLimited,
 };
 
 export const frameIs = <N extends ServerFrameName>(

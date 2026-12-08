@@ -28,6 +28,7 @@ import {
 	type RichEditorHandle,
 	type RichEditorSources,
 	type RichText,
+	SlowDownDialog,
 	StatusScreen,
 	TypingIndicator,
 	toast,
@@ -367,6 +368,12 @@ export const createConversation = (options: ConversationOptions) => {
 
 		return ref ? data.channel(ref) : undefined;
 	});
+
+	const rateLimited = () => {
+		const ref = options.target();
+
+		return !!ref && data.outbox.isRateLimited(ref);
+	};
 
 	createEffect(() => {
 		const ref = options.target();
@@ -980,7 +987,9 @@ export const createConversation = (options: ConversationOptions) => {
 						: undefined,
 			});
 
-			return entry.state === "failed" ? failChatMessage(message) : message;
+			return entry.state === "failed"
+				? failChatMessage(message, entry.failure)
+				: message;
 		});
 
 		return [...sent, ...pending];
@@ -1917,6 +1926,7 @@ export const createConversation = (options: ConversationOptions) => {
 		view,
 		thread: () => options.thread?.(),
 		writable,
+		rateLimited,
 		canAttach,
 		feed,
 		items,
@@ -2171,7 +2181,15 @@ export const ConversationComposer = (props: {
 		),
 	);
 
+	const [slowDown, setSlowDown] = createSignal(false);
+
 	const send = async (value: Parameters<typeof m.send>[0]) => {
+		if (m.rateLimited()) {
+			setSlowDown(true);
+
+			return false;
+		}
+
 		const sent = await m.send(value, { linkPreviews: showLinkPreviews() });
 
 		if (sent) draft.clear();
@@ -2221,6 +2239,7 @@ export const ConversationComposer = (props: {
 						draft.bind(handle);
 					}}
 					disabled={!m.writable()}
+					limited={m.rateLimited()}
 					disabledReason={
 						m.thread()?.locked
 							? LOCKED_THREAD_COPY
@@ -2294,6 +2313,7 @@ export const ConversationComposer = (props: {
 				tone="destructive"
 				onConfirm={deleteEdited}
 			/>
+			<SlowDownDialog open={slowDown()} onOpenChange={setSlowDown} />
 		</Show>
 	);
 };
