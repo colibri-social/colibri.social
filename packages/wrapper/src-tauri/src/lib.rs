@@ -16,6 +16,8 @@ mod app_menu;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod appimage_env;
 #[cfg(target_os = "linux")]
+mod cef_profile;
+#[cfg(target_os = "linux")]
 mod linux_cef;
 #[cfg(target_os = "macos")]
 mod macos_media;

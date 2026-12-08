@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager};
 use tauri_runtime_cef::{CefConfig, DenyReason, LinuxWindowing, PermissionKind, Verdict};
 
 use crate::appimage_env::{self, FORCED_GDK_BACKEND_MARKER, RELAUNCH_GUARD};
+use crate::cef_profile;
 use crate::AppRuntime;
 
 const IDENTIFIER: &str = "social.colibri.app";
@@ -61,6 +62,29 @@ pub fn bootstrap() -> Launch {
     }
     expose_cef_library_dir();
 
+    let helper = std::env::args().any(|arg| arg.starts_with("--type="));
+    let profile = cef_profile::Locations::from_env(IDENTIFIER);
+
+    let mut command_line_args = chromium_switches(
+        wayland_session(|name| std::env::var_os(name)),
+        sandbox_unavailable(),
+    );
+
+    if let Some(profile) = &profile {
+        command_line_args.push((
+            "disk-cache-dir".to_owned(),
+            Some(profile.disk_cache().to_string_lossy().into_owned()),
+        ));
+    }
+
+    let cache_path = profile.map(|profile| {
+        if helper {
+            profile.profile_without_migrating()
+        } else {
+            profile.migrate()
+        }
+    });
+
     tauri_runtime_cef::configure(CefConfig {
         linux_windowing: if wayland {
             LinuxWindowing::Wayland
@@ -75,14 +99,12 @@ pub fn bootstrap() -> Launch {
             "capture-thumb".into(),
         ],
         deep_link_schemes: DEEP_LINK_SCHEMES.map(String::from).to_vec(),
-        command_line_args: chromium_switches(
-            wayland_session(|name| std::env::var_os(name)),
-            sandbox_unavailable(),
-        ),
+        command_line_args,
+        cache_path,
         ..Default::default()
     });
 
-    if std::env::args().any(|arg| arg.starts_with("--type=")) {
+    if helper {
         tauri_runtime_cef::run_cef_helper_process();
         return Launch::Handled;
     }
