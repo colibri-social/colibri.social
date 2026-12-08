@@ -5,11 +5,13 @@ import type { MessageView } from "../types.js";
 
 export type Label = MessageView["labels"][number];
 
+type LabelOptions = { scope?: string[]; reason?: string };
+
 export const createMessageLabels = (transport: Transport) => {
 	const label = async (
 		message: MessageView,
 		val: string,
-		scope?: string[],
+		options: LabelOptions = {},
 	): Promise<Label> => {
 		const result = await transport.procedure(
 			colibri.community.applyLabel.main,
@@ -22,7 +24,8 @@ export const createMessageLabels = (transport: Transport) => {
 						rkey: message.rkey,
 					},
 					val,
-					...(scope ? { scope } : {}),
+					...(options.scope ? { scope: options.scope } : {}),
+					...(options.reason ? { reason: options.reason } : {}),
 				},
 			},
 		);

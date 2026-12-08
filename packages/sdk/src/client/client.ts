@@ -21,8 +21,10 @@ import { Transport } from "../transport.js";
 import type { Uploads } from "../uploads/uploads.js";
 import { markAsBot } from "./bot-label.js";
 import { CatchUp } from "./catch-up.js";
+import { ChannelViews } from "./channel-views.js";
 import type { ClientContext } from "./context.js";
 import { Emitter, logUnhandled } from "./emitter.js";
+import type { ClientEvents } from "./events.js";
 import type { IdentityOptions } from "./identity.js";
 import {
 	type InvitePreview,
@@ -36,49 +38,7 @@ import { passwordAgent } from "./password-session.js";
 import { watchRateLimits } from "./rate-limits.js";
 import { createServices } from "./services.js";
 import { Channel, Member, Space } from "./space.js";
-
-/**
- * Events a `ColibriClient` can emit.
- */
-export type ClientEvents = {
-	/**
-	 * A new message, live or delivered by catch-up after a restart.
-	 */
-	message: Message;
-	/**
-	 * An edited message.
-	 */
-	messageUpdate: Message;
-	/**
-	 * A deleted message. Only its channel and record key are known.
-	 */
-	messageDelete: { channel: Channel; rkey: string };
-	/**
-	 * A reaction someone added.
-	 */
-	reactionAdd: Reaction;
-	/**
-	 * A reaction someone removed.
-	 */
-	reactionRemove: Reaction;
-	/**
-	 * A member who joined a watched Space.
-	 */
-	memberJoin: Member;
-	/**
-	 * A member whose roles or nickname changed.
-	 */
-	memberUpdate: Member;
-	/**
-	 * A member who left a Space or was removed from it.
-	 */
-	memberLeave: { space: Space; did: string };
-	/**
-	 * An error thrown by another event handler.
-	 * Without an `error` handler, these errors are logged.
-	 */
-	error: unknown;
-};
+import { watchSpaceEvents } from "./space-events.js";
 
 /**
  * Options for `new ColibriClient()`.
@@ -102,7 +62,8 @@ export type ColibriClientOptions = {
 	 */
 	watch?: WatchScope;
 	/**
-	 * Drops the account's own messages and reactions. Defaults to `true`.
+	 * Drops the account's own messages, reactions, hidden messages and
+	 * moderation actions. Defaults to `true`.
 	 */
 	ignoreSelf?: boolean;
 	/**
@@ -175,6 +136,7 @@ export class ColibriClient implements ClientContext {
 	private federation: Federation | undefined;
 	private budget: RateBudget;
 	private stops: (() => void)[] = [];
+	private ordered: Promise<void> = Promise.resolve();
 
 	/**
 	 * The session the client signs its requests with.
@@ -213,6 +175,11 @@ export class ColibriClient implements ClientContext {
 	 * `Reaction`.
 	 */
 	readonly outbox: Outbox;
+	/**
+	 * The channel views behind `channel.name`, `channel.view` and
+	 * `channel.can()`.
+	 */
+	readonly channelViews: ChannelViews;
 
 	/**
 	 * Signs in with an app password and resolves once the live connection is
@@ -285,6 +252,7 @@ export class ColibriClient implements ClientContext {
 		this.spaces = services.spaces;
 		this.outbox = services.outbox;
 		this.budget = services.budget;
+		this.channelViews = new ChannelViews(this.spaces.channels);
 	}
 
 	/**
@@ -469,7 +437,9 @@ export class ColibriClient implements ClientContext {
 			deliver: (event, caughtUp) => {
 				if (this.ignored(event.message.author.did)) return;
 
-				this.emitter.emit("message", this.message(event, caughtUp));
+				this.queue(event.channel, () => {
+					this.emitter.emit("message", this.message(event, caughtUp));
+				});
 			},
 		});
 
@@ -487,45 +457,78 @@ export class ColibriClient implements ClientContext {
 			live.on("messageUpdate", (event) => {
 				if (this.ignored(event.message.author.did)) return;
 
-				this.emitter.emit("messageUpdate", this.message(event, false));
+				this.queue(event.channel, () => {
+					this.emitter.emit("messageUpdate", this.message(event, false));
+				});
 			}),
 			live.on("messageDelete", ({ channel, rkey }) => {
-				this.emitter.emit("messageDelete", {
-					channel: this.channel(channel),
-					rkey,
+				this.queue(channel, () => {
+					this.emitter.emit("messageDelete", {
+						channel: this.channel(channel),
+						rkey,
+					});
 				});
 			}),
 			live.on("reactionAdd", (event) => {
 				if (this.ignored(event.actor)) return;
 
-				this.emitter.emit("reactionAdd", this.reaction(event));
+				this.queue(event.channel, () => {
+					this.emitter.emit("reactionAdd", this.reaction(event));
+				});
 			}),
 			live.on("reactionRemove", (event) => {
 				if (this.ignored(event.actor)) return;
 
-				this.emitter.emit("reactionRemove", this.reaction(event));
+				this.queue(event.channel, () => {
+					this.emitter.emit("reactionRemove", this.reaction(event));
+				});
 			}),
 			live.on("memberJoin", ({ community, member }) => {
-				this.emitter.emit(
-					"memberJoin",
-					new Member(this.space(community), member),
-				);
+				this.queue(undefined, () => {
+					this.emitter.emit(
+						"memberJoin",
+						new Member(this.space(community), member),
+					);
+				});
 			}),
 			live.on("memberUpdate", ({ community, member }) => {
-				this.emitter.emit(
-					"memberUpdate",
-					new Member(this.space(community), member),
-				);
+				this.queue(undefined, () => {
+					this.emitter.emit(
+						"memberUpdate",
+						new Member(this.space(community), member),
+					);
+				});
 			}),
 			live.on("memberLeave", ({ community, subject }) => {
-				this.emitter.emit("memberLeave", {
-					space: this.space(community),
-					did: subject,
+				this.queue(undefined, () => {
+					this.emitter.emit("memberLeave", {
+						space: this.space(community),
+						did: subject,
+					});
 				});
+			}),
+			watchSpaceEvents({
+				did: this.did,
+				live,
+				views: this.channelViews,
+				emitter: this.emitter,
+				space: this.space,
+				channel: this.channel,
+				queue: this.queue,
+				ignored: this.ignored,
 			}),
 		);
 
 		return live;
+	};
+
+	private queue = (channel: string | undefined, emit: () => void) => {
+		const ready = channel ? this.channelViews.resolve(channel) : undefined;
+
+		this.ordered = this.ordered
+			.then(() => ready)
+			.then(emit)
+			.catch(this.handlerFailed);
 	};
 
 	private ignored = (author: string) => {

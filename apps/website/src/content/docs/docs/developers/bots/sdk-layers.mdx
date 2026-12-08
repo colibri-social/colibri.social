@@ -148,7 +148,16 @@ const sent = await messages.send({ channel, text: "Hello" });
 await messages.react({ channel, rkey: sent.rkey, emoji: "👍", add: true });
 await messages.edit({ channel, rkey: sent.rkey, text: "Hello again" });
 await messages.setHidden({ channel, rkey: items[0].rkey, hidden: true });
+await messages.setLabel({
+	channel,
+	rkey: items[0].rkey,
+	label: "embeds-suppressed",
+	applied: true,
+	reason: "Shock site",
+});
 ```
+
+`messages.setLabel` applies or removes a moderation label: `hidden` or `embeds-suppressed`.
 
 `messages.index` keeps the messages the service has seen. Pass it live events with `live.subscribe(messages.index.observe)` so edits, hides and reactions find the message they target.
 

@@ -2,6 +2,7 @@ import type {
 	AttachmentView,
 	Did,
 	Facet,
+	MessageLabelValue,
 	MessageView,
 	ReactionEmojiRef,
 	SpaceRef,
@@ -161,4 +162,25 @@ export type HiddenInput = {
 	channel: SpaceRef;
 	rkey: string;
 	hidden: boolean;
+	/**
+	 * A human-readable reason.
+	 */
+	reason?: string;
+};
+
+/**
+ * Input for `messages.setLabel`.
+ */
+export type LabelInput = {
+	channel: SpaceRef;
+	rkey: string;
+	label: MessageLabelValue;
+	/**
+	 * `true` applies the label, `false` removes it.
+	 */
+	applied: boolean;
+	/**
+	 * A human-readable reason, kept with the label.
+	 */
+	reason?: string;
 };

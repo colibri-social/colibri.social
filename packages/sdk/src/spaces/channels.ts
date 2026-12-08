@@ -34,6 +34,17 @@ export class Channels {
 	};
 
 	/**
+	 * Fetches one channel.
+	 */
+	get = async (channel: SpaceRef): Promise<ChannelView> => {
+		const result = await this.transport.query(colibri.channel.getChannel.main, {
+			params: { channel },
+		});
+
+		return result.channel as ChannelView;
+	};
+
+	/**
 	 * Creates a channel. Needs the `channel.create` permission.
 	 */
 	create = async (input: CreateChannelInput): Promise<ChannelView> => {

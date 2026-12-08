@@ -1,12 +1,15 @@
-import type {
-	Did,
-	MessageView,
-	ProfileView,
-	ReactionEmojiRef,
-	ReactionView,
+import {
+	type Did,
+	EMBEDS_SUPPRESSED_LABEL,
+	HIDDEN_LABEL,
+	type MessageLabelValue,
+	type MessageView,
+	type ProfileView,
+	type ReactionEmojiRef,
+	type ReactionView,
 } from "../types.js";
 import type { ClientContext } from "./context.js";
-import type { Channel } from "./space.js";
+import type { Channel, MemberRef } from "./space.js";
 import {
 	editMessage,
 	type MessageInput,
@@ -14,6 +17,16 @@ import {
 	sendMessage,
 	write,
 } from "./writes.js";
+
+/**
+ * Options for moderation calls on a message.
+ */
+export type ModerationOptions = {
+	/**
+	 * A human-readable reason, kept with the label.
+	 */
+	reason?: string;
+};
 
 /**
  * A message known by channel, record key and author. Get one from
@@ -42,6 +55,13 @@ export class MessageRef {
 		this.channel = channel;
 		this.rkey = rkey;
 		this.authorDid = authorDid;
+	}
+
+	/**
+	 * The author as a member of the message's Space, to kick, ban or give roles.
+	 */
+	get member(): MemberRef {
+		return this.channel.space.member(this.authorDid);
 	}
 
 	/**
@@ -97,8 +117,8 @@ export class MessageRef {
 	};
 
 	/**
-	 * Hides the message for everyone in the Space, or shows it again with
-	 * `false`.
+	 * Hides the message for everyone in the Space. `false` shows it again, like
+	 * `unhide()`.
 	 *
 	 * Needs the `label.apply` permission, and only works on messages the client
 	 * has seen through live events or `channel.messages()`.
@@ -106,11 +126,62 @@ export class MessageRef {
 	 * @throws `ColibriError` with code `MessageNotFound` for a message the client
 	 * hasn't seen.
 	 */
-	hide = async (hidden = true): Promise<void> => {
-		await this.context.messages.setHidden({
+	hide = (options: ModerationOptions | boolean = {}): Promise<void> => {
+		if (typeof options === "boolean") return this.label(HIDDEN_LABEL, options);
+
+		return this.label(HIDDEN_LABEL, true, options);
+	};
+
+	/**
+	 * Shows a hidden message again.
+	 *
+	 * Needs the `label.apply` permission, and only works on messages the client
+	 * has seen through live events or `channel.messages()`.
+	 *
+	 * @throws `ColibriError` with code `MessageNotFound` for a message the client
+	 * hasn't seen.
+	 */
+	unhide = (): Promise<void> => {
+		return this.label(HIDDEN_LABEL, false);
+	};
+
+	/**
+	 * Removes the message's link previews for everyone in the Space.
+	 *
+	 * Needs the `label.apply` permission, and only works on messages the client
+	 * has seen through live events or `channel.messages()`.
+	 *
+	 * @throws `ColibriError` with code `MessageNotFound` for a message the client
+	 * hasn't seen.
+	 */
+	suppressEmbeds = (options: ModerationOptions = {}): Promise<void> => {
+		return this.label(EMBEDS_SUPPRESSED_LABEL, true, options);
+	};
+
+	/**
+	 * Shows the message's link previews again.
+	 *
+	 * Needs the `label.apply` permission, and only works on messages the client
+	 * has seen through live events or `channel.messages()`.
+	 *
+	 * @throws `ColibriError` with code `MessageNotFound` for a message the client
+	 * hasn't seen.
+	 */
+	restoreEmbeds = (): Promise<void> => {
+		return this.label(EMBEDS_SUPPRESSED_LABEL, false);
+	};
+
+	private label = async (
+		label: MessageLabelValue,
+		applied: boolean,
+		options: ModerationOptions = {},
+	): Promise<void> => {
+		await this.context.messages.setLabel({
 			channel: this.channel.ref,
 			rkey: this.rkey,
-			hidden,
+			label,
+			applied,
+			...(options.reason ? { reason: options.reason } : {}),
 		});
 	};
 

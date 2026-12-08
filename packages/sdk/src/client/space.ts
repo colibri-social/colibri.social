@@ -17,6 +17,7 @@ import {
 	type Did,
 	type InvitationView,
 	type MemberView,
+	type Permission,
 	type ProfileView,
 	type RoleView,
 	type SpaceRef,
@@ -90,6 +91,40 @@ export class Channel {
 		this.ref = asSpaceRef(ref) as SpaceRef;
 		this.space = context.space(community);
 	}
+
+	/**
+	 * The channel view, once the client knows it. Channels handed to event
+	 * handlers are always known. Live events keep it current.
+	 */
+	get view(): ChannelView | undefined {
+		return this.context.channelViews.get(this.ref);
+	}
+
+	/**
+	 * The channel's name, once the client knows the channel. Names can repeat
+	 * across categories, so identify channels by `ref`.
+	 */
+	get name(): string | undefined {
+		return this.view?.name;
+	}
+
+	/**
+	 * Fetches the channel view and keeps it in `view`.
+	 */
+	fetch = (): Promise<ChannelView> => {
+		return this.context.channelViews.fetch(this.ref);
+	};
+
+	/**
+	 * Whether the account holds a permission in this channel, after category and
+	 * channel overrides. Covers Space-wide permissions such as `member.ban` too.
+	 *
+	 * Returns `false` while the channel view is unknown. Call `fetch()` first
+	 * for a channel no event has delivered yet.
+	 */
+	can = (permission: Permission): boolean => {
+		return this.view?.viewer.permissions?.includes(permission) ?? false;
+	};
 
 	/**
 	 * Sends a message through the outbox, retrying after short failures.

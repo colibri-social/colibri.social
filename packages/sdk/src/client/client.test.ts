@@ -17,6 +17,7 @@ const PREFIX = "social.colibri.beta.sync.defs#";
 const LIST = "social.colibri.beta.actor.listCommunities";
 const CHANNELS = "social.colibri.beta.community.listChannels";
 const MESSAGES = "social.colibri.beta.channel.listMessages";
+const GET_CHANNEL = "social.colibri.beta.channel.getChannel";
 const CREATE = "com.atproto.space.createRecord";
 const NOW = Date.parse("2026-12-07T12:00:00.000Z");
 
@@ -29,6 +30,15 @@ const profile = (did: string) => {
 		displayName: "Someone",
 		isBot: false,
 		syncBluesky: false,
+	};
+};
+
+const channelView = (name: string, permissions: string[] = []) => {
+	return {
+		space: GENERAL,
+		type: "social.colibri.beta.channel.text",
+		name,
+		viewer: { canRead: true, canPost: true, permissions },
 	};
 };
 
@@ -52,6 +62,7 @@ const setup = (options: Partial<ColibriClientOptions> = {}) => {
 	fake.on("com.atproto.server.getServiceAuth", json({ token: "token-1" }));
 	fake.on(LIST, json({ communities: [{ did: HQ, managingApp: HOME }] }));
 	fake.on(CHANNELS, json({ channels: [] }));
+	fake.on(GET_CHANNEL, json({ channel: channelView("general") }));
 
 	fake.on(CREATE, (call) => {
 		const { rkey } = call.body as { rkey: string };
@@ -149,6 +160,7 @@ describe("ColibriClient", () => {
 
 		await connected(quiet.client);
 		receive(messageView(BOT, tidAt(NOW), "mine"));
+		await flush();
 		quiet.client.close();
 
 		const loud = setup({ ignoreSelf: false });
@@ -159,6 +171,7 @@ describe("ColibriClient", () => {
 
 		await connected(loud.client);
 		receive(messageView(BOT, tidAt(NOW + 1), "mine too"));
+		await flush();
 		loud.client.close();
 
 		expect(seen).toEqual(["mine too"]);
@@ -256,6 +269,7 @@ describe("ColibriClient", () => {
 
 		await connected(client);
 		receive(messageView(ALICE, tidAt(NOW), "hello"));
+		await flush();
 
 		expect(errors).toEqual([failure]);
 		client.close();
@@ -344,6 +358,211 @@ describe("ColibriClient", () => {
 			community: HQ,
 			subject: ALICE,
 			hideMessages: "lastDay",
+		});
+
+		client.close();
+	});
+
+	it("resolves the channel name once before it emits a message", async () => {
+		const { fake, client } = setup();
+		const names: (string | undefined)[] = [];
+
+		client.on("message", (message) => {
+			names.push(message.channel.name);
+		});
+
+		await connected(client);
+		receive(messageView(ALICE, tidAt(NOW), "one"));
+		receive(messageView(ALICE, tidAt(NOW + 1), "two"));
+		await flush();
+
+		expect(names).toEqual(["general", "general"]);
+		expect(fake.callsTo(GET_CHANNEL)).toHaveLength(1);
+		client.close();
+	});
+
+	it("still emits a message when the channel lookup fails", async () => {
+		const { fake, client } = setup();
+		const seen: Message[] = [];
+
+		fake.on(GET_CHANNEL, xrpcError(400, "ChannelNotFound"));
+
+		client.on("message", (message) => {
+			seen.push(message);
+		});
+
+		await connected(client);
+		receive(messageView(ALICE, tidAt(NOW), "hello"));
+		await flush();
+
+		expect(seen.map((message) => message.channel.name)).toEqual([undefined]);
+		client.close();
+	});
+
+	it("emits channel updates and deletions with the channel name", async () => {
+		const { client } = setup();
+		const events: string[] = [];
+
+		client.on("channelUpdate", (channel) => {
+			events.push(`update ${channel.name}`);
+		});
+
+		client.on("channelDelete", (channel) => {
+			events.push(`delete ${channel.name}`);
+		});
+
+		await connected(client);
+
+		socket().receive({
+			$type: `${PREFIX}channelEvent`,
+			event: "update",
+			community: HQ,
+			channel: channelView("lobby"),
+		});
+
+		socket().receive({
+			$type: `${PREFIX}channelEvent`,
+			event: "delete",
+			community: HQ,
+			space: GENERAL,
+		});
+
+		await flush();
+
+		expect(events).toEqual(["update lobby", "delete lobby"]);
+		expect(client.channel(GENERAL).name).toBeUndefined();
+		client.close();
+	});
+
+	it("emits messageHidden for hidden labels from other accounts", async () => {
+		const { client } = setup();
+		const hidden: [string, boolean, string][] = [];
+
+		client.on("messageHidden", ({ message, hidden: state, by }) => {
+			hidden.push([message.rkey, state, by]);
+		});
+
+		await connected(client);
+
+		for (const src of [ALICE, BOT]) {
+			socket().receive({
+				$type: `${PREFIX}labelEvent`,
+				event: "create",
+				space: GENERAL,
+				subject: {
+					did: ALICE,
+					collection: "social.colibri.beta.message",
+					rkey: "3abc",
+				},
+				val: "hidden",
+				src,
+			});
+		}
+
+		await flush();
+
+		expect(hidden).toEqual([["3abc", true, ALICE]]);
+		client.close();
+	});
+
+	it("checks permissions and refreshes them when the bot's roles change", async () => {
+		const { fake, client } = setup();
+		const channel = client.channel(GENERAL);
+
+		await channel.fetch();
+
+		expect(channel.can("label.apply")).toBe(false);
+
+		fake.on(
+			GET_CHANNEL,
+			json({ channel: channelView("general", ["label.apply"]) }),
+		);
+
+		await connected(client);
+
+		socket().receive({
+			$type: `${PREFIX}memberEvent`,
+			event: "update",
+			community: HQ,
+			member: {
+				actor: profile(BOT),
+				roles: ["mod"],
+				joinedAt: new Date(NOW).toISOString(),
+			},
+		});
+
+		await flush();
+
+		expect(channel.can("label.apply")).toBe(true);
+		client.close();
+	});
+
+	it("emits bans from the moderation log", async () => {
+		const { client } = setup();
+		const bans: [string, string, string | undefined][] = [];
+
+		client.on("memberBan", ({ member, by, reason }) => {
+			bans.push([member.did, by, reason]);
+		});
+
+		await connected(client);
+
+		socket().receive({
+			$type: `${PREFIX}moderationEvent`,
+			community: HQ,
+			entry: {
+				rkey: "3kmod",
+				action: "ban",
+				subject: profile(ALICE),
+				reason: "spam",
+				createdBy: "did:plc:mod",
+				createdAt: new Date(NOW).toISOString(),
+			},
+		});
+
+		await flush();
+
+		expect(bans).toEqual([[ALICE, "did:plc:mod", "spam"]]);
+		client.close();
+	});
+
+	it("hides a message with a reason and bans its author", async () => {
+		const { fake, client } = setup();
+		const APPLY = "social.colibri.beta.community.applyLabel";
+		const BAN = "social.colibri.beta.community.ban";
+
+		fake.on(APPLY, (call) => {
+			const { val } = call.body as { val: string };
+
+			return json({
+				label: { src: HQ, val, cts: new Date(NOW).toISOString() },
+			});
+		});
+
+		fake.on(BAN, json({}));
+
+		client.on("message", async (message) => {
+			await message.hide({ reason: "spam" });
+			await message.suppressEmbeds();
+			await message.member.ban("spam", { hideMessages: "lastHour" });
+		});
+
+		await connected(client);
+		receive(messageView(ALICE, tidAt(NOW), "buy now"));
+		await flush();
+
+		const labels = fake.callsTo(APPLY).map((call) => call.body);
+
+		expect(labels).toMatchObject([
+			{ val: "hidden", reason: "spam", subject: { did: ALICE } },
+			{ val: "embeds-suppressed" },
+		]);
+
+		expect(fake.callsTo(BAN)[0]?.body).toEqual({
+			community: HQ,
+			subject: ALICE,
+			reason: "spam",
+			hideMessages: "lastHour",
 		});
 
 		client.close();

@@ -1,9 +1,13 @@
 export {
-	type ClientEvents,
 	ColibriClient,
 	type ColibriClientOptions,
 	type LoginOptions,
 } from "./client.js";
+export type {
+	ClientEvents,
+	MessageHiddenEvent,
+	ModerationAction,
+} from "./events.js";
 export {
 	type InvitePreview,
 	type InviteRef,
@@ -11,7 +15,12 @@ export {
 	type JoinStatus,
 	parseInvite,
 } from "./invite.js";
-export { Message, MessageRef, Reaction } from "./message.js";
+export {
+	Message,
+	MessageRef,
+	type ModerationOptions,
+	Reaction,
+} from "./message.js";
 export {
 	Channel,
 	Member,

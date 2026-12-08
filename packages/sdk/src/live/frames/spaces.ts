@@ -10,6 +10,7 @@ import type {
 	ChannelView,
 	CommunityView,
 	MemberView,
+	ModerationView,
 	RoleView,
 } from "../../types.js";
 import {
@@ -183,6 +184,16 @@ export const spaceFrameEvents = (
 				$type: "memberUpdateEvent",
 				community: asDid(frame.community),
 				member: member as MemberView,
+			},
+		];
+	}
+
+	if (frameIs(frame, "moderationEvent")) {
+		return [
+			{
+				$type: "moderationEvent",
+				community: asDid(frame.community),
+				entry: frame.entry as ModerationView,
 			},
 		];
 	}

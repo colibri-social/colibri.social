@@ -8,6 +8,7 @@ import type {
 	Did,
 	MemberView,
 	MessageView,
+	ModerationView,
 	NotificationView,
 	Presence,
 	ProfileView,
@@ -141,6 +142,7 @@ export type LiveEvent =
 	| { $type: "memberJoinEvent"; community: Did; member: MemberView }
 	| { $type: "memberUpdateEvent"; community: Did; member: MemberView }
 	| { $type: "memberLeaveEvent"; community: Did; subject: Did }
+	| { $type: "moderationEvent"; community: Did; entry: ModerationView }
 	| {
 			$type: "bridgeUpdateEvent";
 			event: "rooms" | "backfill";

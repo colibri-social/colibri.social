@@ -70,11 +70,18 @@ The full example is [`examples/ping-bot.ts`](https://github.com/colibri-social/c
 | `reactionAdd`, `reactionRemove` | A `Reaction` |
 | `memberJoin`, `memberUpdate` | A `Member` |
 | `memberLeave` | `{ space, did }` |
+| `memberBan`, `memberKick`, `memberUnban` | `{ space, member, profile, reason, by, createdAt }` |
+| `messageHidden` | `{ message, hidden, by }` |
+| `channelCreate`, `channelUpdate`, `channelDelete` | A `Channel` |
 | `error` | Whatever the handler threw or rejected with |
 
 Handlers can be async. A failing handler doesn't stop the bot, with the error going to the `error` handlers instead, or to the log when there are none.
 
-The bot's own messages and reactions never reach the handlers, which keeps a bot from answering itself. Pass `ignoreSelf: false` to `login` to receive them as well!
+Events arrive in the order the AppView sent them. Before the first event from a channel, the client fetches the channel once, so `message.channel.name` is already set inside the handler.
+
+`memberBan`, `memberKick` and `memberUnban` come from the Space's moderation log, so the bot only receives them with the `moderation.viewLog` permission. `by` is the DID of the moderator. A kick or a ban also arrives as `memberLeave`.
+
+The bot's own messages, reactions, hidden messages and moderation actions never reach the handlers, which keeps a bot from answering itself. Pass `ignoreSelf: false` to `login` to receive them as well!
 
 ## Messages
 
@@ -121,6 +128,18 @@ const { messages, cursor } = await general.messages({ limit: 50 });
 
 `channel.messages()` pages through history, newest first. You can pass the returned `cursor` to get the next page.
 
+`channel.name` and `channel.view` hold the channel's name and full view once the client knows them. Channels handed to event handlers are always known. For a channel you got from `client.channel()` or `space.channel()`, call `channel.fetch()` first:
+
+```ts
+const announcements = client.channel(process.env.ANNOUNCEMENTS_CHANNEL);
+
+await announcements.fetch();
+
+console.log(announcements.name);
+```
+
+The client keeps these views current from live events, including renames and deletions.
+
 ## Moderation & Space Management
 
 A bot with the right roles can moderate and manage a Space through the same objects. `space.member(did)` returns a member to act on:
@@ -137,7 +156,38 @@ const [helpers] = await space.roles();
 await space.member("did:plc:helper").setRoles([helpers.rkey]);
 ```
 
-`message.hide()` hides a message for everyone in the Space, and `message.hide(false)` shows it again.
+`ban` can also take a `hideMessages` option that hides the member's messages in the Space from a time window up to now. It accepts `lastHour`, `lastDay`, `lastWeek` or `all`. The AppView hides the messages in the background after the ban returns:
+
+```ts
+await space.member("did:plc:spammer").ban("Spam", { hideMessages: "lastDay" });
+```
+
+### Moderating messages
+
+Each of these calls needs the `label.apply` permission and takes an optional `reason`:
+
+- `message.hide()` hides the message for everyone in the Space. `message.unhide()` shows it again.
+- `message.suppressEmbeds()` removes the message's link previews. `message.restoreEmbeds()` brings them back.
+
+These calls work on messages the client has received through events or `channel.messages()`.
+
+`message.member` returns the author as a member, so a handler can act on the message and its author together:
+
+```ts
+client.on("message", async (message) => {
+	if (!message.text.includes("free crypto")) return;
+	if (!message.channel.can("member.ban")) return;
+
+	await message.hide({ reason: "Scam link" });
+	await message.member.ban("Scam link", { hideMessages: "lastHour" });
+});
+```
+
+### Checking permissions
+
+`channel.can(permission)` reports whether the bot holds a permission in a channel, after the channel's and its category's overrides. It covers Space-wide permissions such as `member.ban` as well. The client updates it when the bot's roles, the Space's roles or the channel's overrides change. It returns `false` while the channel's view is unknown.
+
+### Managing the Space
 
 A Space also lists and creates the things it holds. `space.members()` pages through the member list, `space.roles()` and `space.createRole(input)` cover roles, `space.createChannel(input)` adds a channel, and `space.invite()` creates an invitation. `channel.update(input)` and `channel.delete()` change an existing channel. Everything else a Space can do is on `client.spaces`, covered in [SDK layers](/docs/developers/bots/sdk-layers/#spaces).
 

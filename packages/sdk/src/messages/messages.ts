@@ -11,6 +11,7 @@ import {
 	type Datetime,
 	type Did,
 	EMBEDS_SUPPRESSED_LABEL,
+	HIDDEN_LABEL,
 	type MessageView,
 	type ProfileView,
 	type SpaceRef,
@@ -25,6 +26,7 @@ import type {
 	EmbedSuppressionInput,
 	ForwardInput,
 	HiddenInput,
+	LabelInput,
 	ListMessagesParams,
 	MessagePage,
 	MessageTarget,
@@ -54,8 +56,6 @@ export type MessagesOptions = {
 	 */
 	viewer?: () => ProfileView | undefined;
 };
-
-const HIDDEN_LABEL = "hidden";
 
 const messageNotFound = (method: string) => {
 	return new ColibriError({ code: "MessageNotFound", method });
@@ -293,20 +293,24 @@ export class Messages {
 	 * @throws `ColibriError` with code `MessageNotFound` when the index doesn't
 	 * know the message.
 	 */
-	setHidden = async (input: HiddenInput): Promise<MessageView> => {
-		const message = this.require(input.channel, input.rkey, "message.hide");
+	setHidden = (input: HiddenInput): Promise<MessageView> => {
+		const { hidden, ...rest } = input;
 
-		const others = message.labels.filter((entry) => entry.val !== HIDDEN_LABEL);
+		return this.applyLabel(
+			{ ...rest, label: HIDDEN_LABEL, applied: hidden },
+			"message.hide",
+		);
+	};
 
-		if (!input.hidden) {
-			await this.labels.unlabel(message, HIDDEN_LABEL);
-
-			return this.patch(message, { labels: others });
-		}
-
-		const applied = await this.labels.label(message, HIDDEN_LABEL);
-
-		return this.patch(message, { labels: [...others, applied] });
+	/**
+	 * Applies or removes a moderation label on a message: `hidden` or
+	 * `embeds-suppressed`. Needs the `label.apply` permission.
+	 *
+	 * @throws `ColibriError` with code `MessageNotFound` when the index doesn't
+	 * know the message.
+	 */
+	setLabel = (input: LabelInput): Promise<MessageView> => {
+		return this.applyLabel(input, "message.label");
 	};
 
 	/**
@@ -368,11 +372,9 @@ export class Messages {
 
 		if (input.uris.length === 0) return this.patch(message, { labels: others });
 
-		const applied = await this.labels.label(
-			message,
-			EMBEDS_SUPPRESSED_LABEL,
-			input.uris,
-		);
+		const applied = await this.labels.label(message, EMBEDS_SUPPRESSED_LABEL, {
+			scope: input.uris,
+		});
 
 		return this.patch(message, { labels: [...others, applied] });
 	};
@@ -405,6 +407,26 @@ export class Messages {
 		if (!message) throw messageNotFound(method);
 
 		return message;
+	};
+
+	private applyLabel = async (
+		input: LabelInput,
+		method: string,
+	): Promise<MessageView> => {
+		const message = this.require(input.channel, input.rkey, method);
+		const others = message.labels.filter((entry) => entry.val !== input.label);
+
+		if (!input.applied) {
+			await this.labels.unlabel(message, input.label);
+
+			return this.patch(message, { labels: others });
+		}
+
+		const applied = await this.labels.label(message, input.label, {
+			reason: input.reason,
+		});
+
+		return this.patch(message, { labels: [...others, applied] });
 	};
 
 	private patch = (message: MessageView, next: Partial<MessageView>) => {

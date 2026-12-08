@@ -48,6 +48,11 @@ export type ApplicationView =
 export type BannedActorView =
 	social.colibri.beta.community.defs.BannedActorView;
 
+/**
+ * An entry in a Space's moderation log.
+ */
+export type ModerationView = social.colibri.beta.community.defs.ModerationView;
+
 export type ChannelView = social.colibri.beta.community.defs.ChannelView;
 export type RoleView = social.colibri.beta.community.defs.RoleView;
 export type MemberView = social.colibri.beta.community.defs.MemberView;
@@ -253,3 +258,53 @@ export type BlueskyPostView = {
  * The label that hides a message's link previews.
  */
 export const EMBEDS_SUPPRESSED_LABEL = "embeds-suppressed";
+
+/**
+ * The label that hides a message from everyone in the Space.
+ */
+export const HIDDEN_LABEL = "hidden";
+
+/**
+ * A moderation label a message can carry.
+ */
+export type MessageLabelValue =
+	| typeof HIDDEN_LABEL
+	| typeof EMBEDS_SUPPRESSED_LABEL;
+
+/**
+ * A permission a role or override can grant. `channel.can()` checks one.
+ */
+export type Permission =
+	| "community.admin"
+	| "community.manage"
+	| "community.delete"
+	| "category.create"
+	| "category.update"
+	| "category.delete"
+	| "channel.create"
+	| "channel.update"
+	| "channel.delete"
+	| "channel.view"
+	| "message.send"
+	| "message.react"
+	| "message.attach"
+	| "label.apply"
+	| "member.kick"
+	| "member.ban"
+	| "member.unban"
+	| "role.manage"
+	| "invitation.create"
+	| "invitation.delete"
+	| "moderation.viewLog"
+	| "approval.manage"
+	| "voice.moderate"
+	| "voice.connect"
+	| "voice.speak"
+	| "voice.listen"
+	| "voice.camera"
+	| "voice.screenshare"
+	| "voice.chat"
+	| "mention.roles"
+	| "thread.create"
+	| "thread.manage"
+	| "thread.move";

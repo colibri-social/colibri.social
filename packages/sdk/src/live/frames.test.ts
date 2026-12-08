@@ -542,6 +542,20 @@ describe("toLiveEvents", () => {
 		).toEqual([]);
 	});
 
+	it("maps moderation log entries", () => {
+		const entry = {
+			rkey: "3kmod",
+			action: "ban",
+			subject: { did: ALICE },
+			createdBy: BOB,
+			createdAt: "x",
+		};
+
+		expect(
+			toLiveEvents(frame("moderationEvent", { community: COMMUNITY, entry })),
+		).toEqual([{ $type: "moderationEvent", community: COMMUNITY, entry }]);
+	});
+
 	it("turns application changes into an access refresh", () => {
 		expect(
 			toLiveEvents(
