@@ -1,5 +1,11 @@
 # @colibri-social/app
 
+## 0.3.2
+
+### Patch Changes
+
+- 7374ecc: Fix screen shares from other people failing to load in the Windows and Chromium apps.
+
 ## 0.3.1
 
 ### Patch Changes
