@@ -1,5 +1,36 @@
 # @colibri-social/ui
 
+## 0.3.1
+
+### Patch Changes
+
+- a4c6fbb: Keep blank lines when you paste several lines into a code block.
+- 7321d8a: Images in a quoted post inside a Bluesky embed open in the image viewer.
+- f955ff8: Shows the blinking text cursor in the message composer on macOS right after you switch channels, without having to type first.
+- 4931402: Hold messages and reactions that would go over the AppView's rate limits. Once a few messages wait, the composer turns red and sending again asks you to slow down. A message the AppView drops for going too fast shows as not sent, with Retry and Delete.
+- eaddaaf: Bridge history imports no longer mark channels unread, and an open channel holds its place while an import adds earlier messages above what you're reading. Imported messages also stay in order after your own messages. When a bridge can't see a room or read its earlier messages, the failed import says so and tells you which permission to give. The room picker greys out rooms the bridge can't see and notes rooms it can't import from.
+- 4c3acbd: Keep a quote going when you press Shift+Enter on an empty `>` line.
+- 26dd3fb: When you ban someone, you can hide their messages from the last hour, 24 hours, 7 days, or all time.
+- 4c8814c: Find custom emoji even when you leave out underscores or dashes, so `:neofoxfloof` suggests `:neofox_floof:`.
+- eaddaaf: Settings has an Accessibility page. Reduce motion can follow your device, stay on, or stay off, and the choice syncs across your devices. The animated images setting moves there from Chat and now covers custom emoji, profile pictures, banners and role badges as well as GIFs. Haptics moves there from Appearance.
+- fc0c33b: Keep the keyboard open on Android when the cursor moves past the start or end of the message field, for example by swiping the spacebar. Moving down from the last line or up from the first line now jumps to the end or start of the message.
+- 8fa9348: Show line breaks in Space descriptions on invite cards.
+- ecf1f8b: The button that reconnects a self-hosted Space now reads "Sign in", so long account handles no longer push it past the edge of the screen.
+- cefa28c: Reduce lag with many animated custom emoji on screen. Animated emoji now redraw only when their next frame is due, decode at a smaller size, and pause while their pane is covered.
+- 7a9a511: The reactions list shows "Follow emoji" and "Show pack" right under a custom emoji, along with who made it and which pack it's from, so you no longer need to open the emoji first.
+- 01cc9a9: Code blocks in the composer use the same font size as inline code.
+- 1577cdb: Moving through emoji suggestions with the arrow keys no longer shifts the list sideways in the macOS app.
+- a4d3b6d: Open the Colibri feedback board on bloom.colibri.social from the "Send feedback" button.
+- 2f47327: On macOS, the message actions toolbar no longer stays drawn over the day divider after you move the pointer away from a message.
+- Updated dependencies [cc57438]
+- Updated dependencies [bf8b852]
+- Updated dependencies [693311a]
+- Updated dependencies [879e879]
+- Updated dependencies [4931402]
+- Updated dependencies [eaddaaf]
+- Updated dependencies [f569492]
+  - @colibri-social/lib@0.3.2
+
 ## 0.3.0
 
 ### Minor Changes

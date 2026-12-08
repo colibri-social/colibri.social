@@ -1,5 +1,81 @@
 # @colibri-social/app
 
+## 0.3.1
+
+### Patch Changes
+
+- cc57438: Screen shares of games and other fast-moving content look cleaner, and a share stops uploading while nobody is watching it. On Windows, shares use the graphics card's encoder, the picture arrives about half a second sooner, and the yellow capture border stays away when a game enters or leaves fullscreen. Viewers keep a share's sound and picture in sync, and a viewer on an unsteady connection settles on one quality.
+
+  <!-- whatsnew
+  title: At any rate...
+  icon: gamepad-minimalistic
+  body: Screen shares of games and other fast-moving content should look cleaner, and a share stops uploading while nobody is watching it.
+  platforms: desktop
+  kind: fix
+  -->
+
+- bf8b852: When Colibri signs you out on its own, it now records why your sign-in server ended the session and how long the session lasted, so early sign-outs can be tracked down.
+- 3589a1a: After a minute without traffic, Colibri sends one request to your PDS first and holds the rest until it answers. Waking the app no longer sends a burst of rejected requests to self-hosted PDSes, which could trip rate limiters such as Fail2ban.
+- 8d7a173: Turns the SDK's transport, node directory and live connection into the `Transport`, `NodeDirectory` and `LiveConnection` classes. A transport finds and measures the AppView's nodes on its own, and a live connection watches every Space the account belongs to and reports messages, reactions and member changes as named events.
+- 2173438: Finish moving a Space to another server once Colibri is reconnected. The move page shows the Space on its new server and no longer stays on "Restoring channels and members".
+- 7321d8a: Images in a quoted post inside a Bluesky embed open in the image viewer.
+- 879e879: `ColibriClient.login` labels the account's profile as a bot unless you pass `bot: false`, and Colibri shows the BOT badge for accounts that carry the label. The lexicons move to 2.51.4, which adds the `labels` field to the profile record.
+
+  The SDK gains services for the rest of Colibri's data layer: `Messages`, `Uploads`, `Outbox`, `Spaces` and `Emoji`, at `@colibri-social/sdk/messages`, `/uploads`, `/outbox`, `/spaces` and `/emoji`. `ColibriClient` exposes them as `client.messages`, `client.uploads`, `client.outbox`, `client.spaces` and `client.emoji`. Message writes from `Channel`, `MessageRef` and `Reaction` now go through the outbox and retry after short failures. `channel.send` accepts `files`, `message.hide()` hides a message, and `Space` and the new `MemberRef` cover kicks, bans, roles, channels and invitations. `message.unreact` now resolves with nothing. The app's data source is built on these services.
+
+- 28e2f30: Moving a message to another channel now updates both channel previews in the sidebar. The channel it left shows its newest remaining message, and the channel it moved to shows the moved message.
+- 4931402: Hold messages and reactions that would go over the AppView's rate limits. Once a few messages wait, the composer turns red and sending again asks you to slow down. A message the AppView drops for going too fast shows as not sent, with Retry and Delete.
+- 6f1c462: Sign in on macOS when the sign-in window does not open. Colibri now shows the waiting screen right away, with buttons to open the sign-in page in your default browser or copy its link.
+- eaddaaf: Bridge history imports no longer mark channels unread, and an open channel holds its place while an import adds earlier messages above what you're reading. Imported messages also stay in order after your own messages. When a bridge can't see a room or read its earlier messages, the failed import says so and tells you which permission to give. The room picker greys out rooms the bridge can't see and notes rooms it can't import from.
+- 26dd3fb: When you ban someone, you can hide their messages from the last hour, 24 hours, 7 days, or all time.
+- 4c8814c: Find custom emoji even when you leave out underscores or dashes, so `:neofoxfloof` suggests `:neofox_floof:`.
+- eaddaaf: Settings has an Accessibility page. Reduce motion can follow your device, stay on, or stay off, and the choice syncs across your devices. The animated images setting moves there from Chat and now covers custom emoji, profile pictures, banners and role badges as well as GIFs. Haptics moves there from Appearance.
+- 26b8727: Adds record writes, Space access grants and account tools to the SDK. `Records` writes messages, reactions and other records into Spaces and routes each call to the PDS or the AppView, depending on where the account's data lives. The SDK also exports the preferences Space, federation with other AppViews, account deletion, ownership transfer and read positions.
+- d6a0daf: Adds the live event socket to the SDK. Bots can now receive messages, reactions, member changes and other Space events as they happen, with reconnects, node drains and Spaces on other servers handled for them. The SDK also exports the emoji and synced preference types.
+- ecf1f8b: The button that reconnects a self-hosted Space now reads "Sign in", so long account handles no longer push it past the edge of the screen.
+- cefa28c: Reduce lag with many animated custom emoji on screen. Animated emoji now redraw only when their next frame is due, decode at a smaller size, and pause while their pane is covered.
+- 7a9a511: The reactions list shows "Follow emoji" and "Show pack" right under a custom emoji, along with who made it and which pack it's from, so you no longer need to open the emoji first.
+- fee357c: Members with the Administrator permission can assign every role below the Owner role, including their own, manage members who share their top role, and set channel permissions for their own role.
+- 01cc9a9: Code blocks in the composer use the same font size as inline code.
+- 9b55dc5: Timestamps older than a month now show months and years, such as `2y 5mo`, where they used to count weeks.
+- cc57438: Camera and screen share video in the floating call window keeps playing while you browse other channels
+- f569492: Adds the first release of the Colibri SDK for bots and integrations. It provides the view types for messages, channels and Spaces, node selection, and the request layer the Colibri app uses, which retries failed requests. The shared library is now published to npm so the SDK can depend on it.
+- a4d3b6d: Open the Colibri feedback board on bloom.colibri.social from the "Send feedback" button.
+- 8151816: Fixes updates for the Linux rpm and deb packages. Installing an update asks for your password once, and installs on Fedora versions that require signed packages. If an update can't be installed, Colibri tells you after it restarts and links to the download page.
+- 0418a46: Hovering a message no longer stutters when you're in many Spaces with lots of custom emoji. Quick reactions and custom emoji lookups reuse a cached list of the emoji available in the Space.
+- 2f47327: On macOS, the message actions toolbar no longer stays drawn over the day divider after you move the pointer away from a message.
+- Updated dependencies [a4c6fbb]
+- Updated dependencies [cc57438]
+- Updated dependencies [bf8b852]
+- Updated dependencies [693311a]
+- Updated dependencies [8d7a173]
+- Updated dependencies [7321d8a]
+- Updated dependencies [879e879]
+- Updated dependencies [f955ff8]
+- Updated dependencies [4931402]
+- Updated dependencies [eaddaaf]
+- Updated dependencies [4c3acbd]
+- Updated dependencies [26dd3fb]
+- Updated dependencies [4c8814c]
+- Updated dependencies [eaddaaf]
+- Updated dependencies [fc0c33b]
+- Updated dependencies [26b8727]
+- Updated dependencies [d6a0daf]
+- Updated dependencies [8fa9348]
+- Updated dependencies [ecf1f8b]
+- Updated dependencies [cefa28c]
+- Updated dependencies [7a9a511]
+- Updated dependencies [9c03590]
+- Updated dependencies [01cc9a9]
+- Updated dependencies [1577cdb]
+- Updated dependencies [f569492]
+- Updated dependencies [a4d3b6d]
+- Updated dependencies [2f47327]
+- Updated dependencies [c98a39d]
+  - @colibri-social/ui@0.3.1
+  - @colibri-social/lib@0.3.2
+  - @colibri-social/sdk@0.1.2
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,29 @@
 # @colibri-social/lib
 
+## 0.3.2
+
+### Patch Changes
+
+- cc57438: Screen shares of games and other fast-moving content look cleaner, and a share stops uploading while nobody is watching it. On Windows, shares use the graphics card's encoder, the picture arrives about half a second sooner, and the yellow capture border stays away when a game enters or leaves fullscreen. Viewers keep a share's sound and picture in sync, and a viewer on an unsteady connection settles on one quality.
+
+  <!-- whatsnew
+  title: At any rate...
+  icon: gamepad-minimalistic
+  body: Screen shares of games and other fast-moving content should look cleaner, and a share stops uploading while nobody is watching it.
+  platforms: desktop
+  kind: fix
+  -->
+
+- bf8b852: When Colibri signs you out on its own, it now records why your sign-in server ended the session and how long the session lasted, so early sign-outs can be tracked down.
+- 693311a: Adds `ColibriClient` for bots. `ColibriClient.login` signs in with a handle or DID and an app password, opens the live connection, and emits typed `message`, reaction and member events. Messages, reactions and channels come with methods such as `reply`, `react`, `edit`, `delete` and `send`, and `client.join` accepts an invite code or link. After a reconnect or restart, the client delivers the messages it missed. `FileStore` from `@colibri-social/sdk/file-store` keeps the session and catch-up state in a JSON file. `LiveConnection` adds `watchSpace`, `unwatchSpace`, `watchedSpaces`, `spacesListed` and `refreshSpaces`, and `@colibri-social/lib` adds `tidAt`.
+- 879e879: `ColibriClient.login` labels the account's profile as a bot unless you pass `bot: false`, and Colibri shows the BOT badge for accounts that carry the label. The lexicons move to 2.51.4, which adds the `labels` field to the profile record.
+
+  The SDK gains services for the rest of Colibri's data layer: `Messages`, `Uploads`, `Outbox`, `Spaces` and `Emoji`, at `@colibri-social/sdk/messages`, `/uploads`, `/outbox`, `/spaces` and `/emoji`. `ColibriClient` exposes them as `client.messages`, `client.uploads`, `client.outbox`, `client.spaces` and `client.emoji`. Message writes from `Channel`, `MessageRef` and `Reaction` now go through the outbox and retry after short failures. `channel.send` accepts `files`, `message.hide()` hides a message, and `Space` and the new `MemberRef` cover kicks, bans, roles, channels and invitations. `message.unreact` now resolves with nothing. The app's data source is built on these services.
+
+- 4931402: Hold messages and reactions that would go over the AppView's rate limits. Once a few messages wait, the composer turns red and sending again asks you to slow down. A message the AppView drops for going too fast shows as not sent, with Retry and Delete.
+- eaddaaf: Settings has an Accessibility page. Reduce motion can follow your device, stay on, or stay off, and the choice syncs across your devices. The animated images setting moves there from Chat and now covers custom emoji, profile pictures, banners and role badges as well as GIFs. Haptics moves there from Appearance.
+- f569492: Adds the first release of the Colibri SDK for bots and integrations. It provides the view types for messages, channels and Spaces, node selection, and the request layer the Colibri app uses, which retries failed requests. The shared library is now published to npm so the SDK can depend on it.
+
 ## 0.3.0
 
 ### Minor Changes

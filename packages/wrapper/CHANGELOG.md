@@ -1,5 +1,54 @@
 # @colibri-social/wrapper
 
+## 0.8.1
+
+### Patch Changes
+
+- cc57438: Screen shares of games and other fast-moving content look cleaner, and a share stops uploading while nobody is watching it. On Windows, shares use the graphics card's encoder, the picture arrives about half a second sooner, and the yellow capture border stays away when a game enters or leaves fullscreen. Viewers keep a share's sound and picture in sync, and a viewer on an unsteady connection settles on one quality.
+
+  <!-- whatsnew
+  title: At any rate...
+  icon: gamepad-minimalistic
+  body: Screen shares of games and other fast-moving content should look cleaner, and a share stops uploading while nobody is watching it.
+  platforms: desktop
+  kind: fix
+  -->
+
+- 757a51d: On Linux, the desktop app keeps your sign-in and other app data in `~/.local/share/social.colibri.app` (or your `XDG_DATA_HOME`). Clearing `~/.cache` no longer signs you out. Existing data moves there on the next launch.
+- f66ae74: The desktop window can now shrink to 560 px tall, so it fits on shorter screens and in half-height tiled layouts.
+- 6f1c462: Sign in on macOS when the sign-in window does not open. Colibri now shows the waiting screen right away, with buttons to open the sign-in page in your default browser or copy its link.
+- 8151816: Fixes updates for the Linux rpm and deb packages. Installing an update asks for your password once, and installs on Fedora versions that require signed packages. If an update can't be installed, Colibri tells you after it restarts and links to the download page.
+- 66eb0fe: Dragging the title bar moves the window again in the Linux app on X11 desktops such as Cinnamon and GNOME on Xorg. Dragging a window edge resizes it again too.
+- Updated dependencies [cc57438]
+- Updated dependencies [bf8b852]
+- Updated dependencies [3589a1a]
+- Updated dependencies [8d7a173]
+- Updated dependencies [2173438]
+- Updated dependencies [7321d8a]
+- Updated dependencies [879e879]
+- Updated dependencies [28e2f30]
+- Updated dependencies [4931402]
+- Updated dependencies [6f1c462]
+- Updated dependencies [eaddaaf]
+- Updated dependencies [26dd3fb]
+- Updated dependencies [4c8814c]
+- Updated dependencies [eaddaaf]
+- Updated dependencies [26b8727]
+- Updated dependencies [d6a0daf]
+- Updated dependencies [ecf1f8b]
+- Updated dependencies [cefa28c]
+- Updated dependencies [7a9a511]
+- Updated dependencies [fee357c]
+- Updated dependencies [01cc9a9]
+- Updated dependencies [9b55dc5]
+- Updated dependencies [cc57438]
+- Updated dependencies [f569492]
+- Updated dependencies [a4d3b6d]
+- Updated dependencies [8151816]
+- Updated dependencies [0418a46]
+- Updated dependencies [2f47327]
+  - @colibri-social/app@0.3.1
+
 ## 0.8.0
 
 ### Minor Changes
