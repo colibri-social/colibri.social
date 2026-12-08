@@ -453,9 +453,7 @@ export const StatusNeedsSignIn: Story = {
 			"Sign in again to keep Night Owls running",
 		);
 
-		await userEvent.click(
-			canvas.getByRole("button", { name: `Sign in as ${ACCOUNT}` }),
-		);
+		await userEvent.click(canvas.getByRole("button", { name: "Sign in" }));
 
 		await expect(onSignIn).toHaveBeenCalled();
 		await waitFor(() => expect(canvas.getByText("Connected")).toBeVisible());
@@ -540,9 +538,7 @@ export const AttentionDesktop: Story = {
 			screen.getByText(new RegExp(`Sign in as ${ACCOUNT}, the account`)),
 		).toBeVisible();
 
-		await userEvent.click(
-			screen.getByRole("button", { name: `Sign in as ${ACCOUNT}` }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
 		await expect(onSignIn).toHaveBeenCalled();
 

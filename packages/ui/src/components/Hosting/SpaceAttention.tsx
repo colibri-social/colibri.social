@@ -16,7 +16,7 @@ export const hostSignInAttention = (
 	return {
 		title: `Sign in to keep ${spaceName} running`,
 		description: `Sign in as ${account}, the account that hosts this Space. Until then, new messages can't be saved.`,
-		actionLabel: `Sign in as ${account}`,
+		actionLabel: "Sign in",
 		onAction: onSignIn,
 	};
 };

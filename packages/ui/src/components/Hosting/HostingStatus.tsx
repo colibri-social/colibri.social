@@ -129,9 +129,7 @@ export const HostingStatus = (props: HostingStatusProps) => {
 						disabled={props.busy}
 						onClick={() => props.onSignIn?.()}
 					>
-						{props.state === "needsSignIn"
-							? `Sign in as ${props.account}`
-							: "Sign in again"}
+						{props.state === "needsSignIn" ? "Sign in" : "Sign in again"}
 					</Button>
 				</Show>
 				<Show when={props.onMove}>

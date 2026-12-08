@@ -156,7 +156,7 @@ describe("Space hosting", () => {
 		const view = page(root) as HTMLElement;
 
 		expect(view.textContent).toContain("Needs sign-in");
-		buttonNamed(view, "Sign in as hq.example.com")?.click();
+		buttonNamed(view, "Sign in")?.click();
 
 		await until(
 			() => (page(root)?.textContent ?? "").includes("Connected"),
