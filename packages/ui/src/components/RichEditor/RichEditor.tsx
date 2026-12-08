@@ -42,6 +42,7 @@ import {
 import { MESSAGE_LINE_HEIGHT } from "../../utils/typography";
 import { mentionChipClass, timeChipClass } from "../Badge/Badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
+import { isAppleWebKit } from "./apple-webkit";
 import { codeContextAtPos } from "./block-projection";
 import { BoundaryArrows } from "./boundary-arrows";
 import { pastedLinkMarkdown, readClipboardFacets } from "./clipboard-facets";
@@ -1047,7 +1048,10 @@ export const RichEditor = (props: RichEditorProps) => {
 
 		if (untrack(() => props.autofocus)) {
 			queueMicrotask(() => {
-				if (!instance.isDestroyed) instance.commands.focus("end");
+				if (instance.isDestroyed) return;
+
+				instance.commands.focus("end");
+				scheduleCaretRepaint(instance);
 			});
 		}
 
@@ -1099,6 +1103,21 @@ export const RichEditor = (props: RichEditorProps) => {
 		instance.view.focus();
 	};
 
+	let caretRepaintPending = false;
+
+	const scheduleCaretRepaint = (instance: Editor) => {
+		if (caretRepaintPending || !isAppleWebKit()) return;
+
+		caretRepaintPending = true;
+
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				caretRepaintPending = false;
+				repaintCaret(instance);
+			});
+		});
+	};
+
 	createEffect(
 		on(appActive, (active, previous) => {
 			const instance = editor();
@@ -1112,7 +1131,14 @@ export const RichEditor = (props: RichEditorProps) => {
 	createEffect(
 		on(
 			() => props.disabled,
-			(disabled) => editor()?.setEditable(!disabled),
+			(disabled) => {
+				const instance = editor();
+
+				if (!instance) return;
+
+				instance.setEditable(!disabled);
+				scheduleCaretRepaint(instance);
+			},
 			{ defer: true },
 		),
 	);
@@ -1127,6 +1153,8 @@ export const RichEditor = (props: RichEditorProps) => {
 					instance.view.dispatch(
 						instance.state.tr.setMeta("placeholder", true),
 					);
+
+					scheduleCaretRepaint(instance);
 				}
 			},
 			{ defer: true },
@@ -1169,7 +1197,14 @@ export const RichEditor = (props: RichEditorProps) => {
 	});
 
 	const handle: RichEditorHandle = {
-		focus: (position = "end") => editor()?.commands.focus(position),
+		focus: (position = "end") => {
+			const instance = editor();
+
+			if (!instance) return;
+
+			instance.commands.focus(position);
+			scheduleCaretRepaint(instance);
+		},
 		blur: () => editor()?.commands.blur(),
 		clear: () => editor()?.commands.clearContent(true),
 		isEmpty: () => empty(),
@@ -1182,6 +1217,8 @@ export const RichEditor = (props: RichEditorProps) => {
 			instance.commands.setContent(toDoc(next, sources()), {
 				emitUpdate: false,
 			});
+
+			scheduleCaretRepaint(instance);
 		},
 		getJSON: () => editor()?.getJSON(),
 		setJSON: (json) => {
@@ -1195,6 +1232,8 @@ export const RichEditor = (props: RichEditorProps) => {
 					emitUpdate: false,
 				},
 			);
+
+			scheduleCaretRepaint(instance);
 		},
 		insertText: (text, options) => {
 			const instance = editor();

@@ -66,6 +66,7 @@ const Shells = (props: { store: DataStore }) => {
 
 const MockApp = () => {
 	const source = createMockSource();
+
 	const store = createDataStore(source, {
 		live: {
 			epoch: () => undefined,
