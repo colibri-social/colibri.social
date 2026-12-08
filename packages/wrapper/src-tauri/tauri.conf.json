@@ -16,7 +16,7 @@
 				"width": 1200,
 				"height": 800,
 				"minWidth": 768,
-				"minHeight": 768,
+				"minHeight": 560,
 				"titleBarStyle": "Overlay",
 				"hiddenTitle": true,
 				"generalAutofillEnabled": false,
