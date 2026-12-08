@@ -67,6 +67,7 @@ export * from "./components/DropdownMenu/DropdownMenu";
 export * from "./components/Emoji/Emoji";
 export { setSyncedAnimationsPaused } from "./components/Emoji/synced-scheduler";
 export * from "./components/EmojiPack/CustomEmojiDrawer";
+export * from "./components/EmojiPack/CustomEmojiSummary";
 export * from "./components/EmojiPack/EmojiDrawer";
 export * from "./components/EmojiPack/emoji-name";
 export * from "./components/EmojiPackCard/EmojiPackCard";

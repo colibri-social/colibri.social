@@ -208,3 +208,54 @@ it("names your own packed emoji after its pack", async () => {
 	await until(() => sourceLine() === "Atmologos");
 	expect(document.body.textContent).not.toContain("Your emoji");
 });
+
+it("gives reaction details with the owner and a follow action", async () => {
+	setLatency(0);
+
+	const data = createDataStore(createMockSource({ live: false }));
+
+	store = data;
+	await until(() => !!data.communities.value()?.length);
+
+	const catalog = data.emoji.catalog(HQ);
+
+	await until(() => !!catalog.value()?.emojis.length);
+
+	const emoji = catalog.value()?.emojis[0];
+
+	if (!emoji) throw new Error("no emoji");
+
+	const space = data.communities.value()?.find((entry) => entry.did === HQ);
+	let drawer: ReturnType<typeof createCustomEmojiDrawer> | undefined;
+	const host = document.createElement("div");
+
+	document.body.append(host);
+
+	dispose = render(
+		() => (
+			<DataContext.Provider value={data}>
+				<Providers>
+					{(() => {
+						drawer = createCustomEmojiDrawer({
+							data,
+							community: () => HQ,
+						});
+
+						return null;
+					})()}
+				</Providers>
+			</DataContext.Provider>
+		),
+		host,
+	);
+
+	const details = () => {
+		return drawer?.details(emoji.id, () => undefined);
+	};
+
+	drawer?.focus(emoji.id);
+	await until(() => details()?.handle === space?.handle);
+
+	expect(details()?.source).toBe(space?.name);
+	expect(details()?.onFollowChange).toBeTypeOf("function");
+});

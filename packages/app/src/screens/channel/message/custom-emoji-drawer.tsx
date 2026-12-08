@@ -3,10 +3,11 @@ import type { Did } from "@colibri-social/sdk";
 import { repoOfUri, rkeyOfUri } from "@colibri-social/sdk/emoji";
 import {
 	CustomEmojiDrawer,
+	type CustomEmojiSummaryDetails,
 	type RichTextCustomEmoji,
 	toast,
 } from "@colibri-social/ui";
-import { createMemo, createSignal, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import {
 	createFetchedOwner,
 	knownOwner,
@@ -23,17 +24,13 @@ export const createCustomEmojiDrawer = (options: {
 }) => {
 	const { data } = options;
 	const [target, setTarget] = createSignal<RichTextCustomEmoji>();
+	const [focused, setFocused] = createSignal<string>();
 	const [open, setOpen] = createSignal(false);
-	const [opens, setOpens] = createSignal(0);
+	const [focuses, setFocuses] = createSignal(0);
 	const [anchor, setAnchor] = createSignal<HTMLElement>();
 	const platform = usePlatform();
 
-	const details = createMemo(() => {
-		const current = target();
-
-		if (!current?.id) return undefined;
-
-		const source = current.id;
+	const infoOf = (source: string) => {
 		const owner = repoOfUri(source);
 		const packFollow = data.emoji.packFollowOf(source);
 
@@ -54,7 +51,6 @@ export const createCustomEmojiDrawer = (options: {
 		const own = owner === data.viewer.did;
 
 		return {
-			source,
 			own,
 			sourceLabel: own
 				? pack
@@ -66,24 +62,19 @@ export const createCustomEmojiDrawer = (options: {
 			coveredByPack: !direct && !!packFollow,
 			followed: !!direct || !!packFollow,
 		};
-	});
-
-	const ownerDid = createMemo(() => {
-		const source = target()?.id;
-
-		return source ? repoOfUri(source) || undefined : undefined;
-	});
+	};
 
 	const fetchedOwner = createFetchedOwner(data, () => {
-		opens();
+		focuses();
 
-		const did = ownerDid();
+		const source = focused();
+		const did = source ? repoOfUri(source) || undefined : undefined;
 
 		return did && !knownOwner(data, did) ? did : undefined;
 	});
 
-	const ownerHandle = () => {
-		const did = ownerDid();
+	const ownerHandle = (source: string) => {
+		const did = repoOfUri(source);
 
 		if (!did) return undefined;
 
@@ -101,11 +92,46 @@ export const createCustomEmojiDrawer = (options: {
 	};
 
 	const showPack = (id: string) => {
-		setOpen(false);
-
 		openAppLink(
 			`${clientOrigin()}${packPath({ did: repoOfUri(id), rkey: rkeyOfUri(id) })}`,
 		);
+	};
+
+	const details = (
+		source: string,
+		close: () => void,
+	): CustomEmojiSummaryDetails => {
+		const info = infoOf(source);
+		const pack = info.pack;
+
+		const onFollowChange = async (follow: boolean) => {
+			await (follow
+				? data.emoji.follow(source)
+				: data.emoji.unfollow(source)
+			).catch(fail("Couldn't update your emoji"));
+		};
+
+		return {
+			handle: ownerHandle(source),
+			source: info.sourceLabel,
+			packName: pack?.name,
+			followed: info.followed,
+			onFollowChange:
+				info.own || info.coveredByPack ? undefined : onFollowChange,
+			onShowPack: pack
+				? () => {
+						close();
+						showPack(pack.id);
+					}
+				: undefined,
+		};
+	};
+
+	const focus = (source: string) => {
+		setFocused(source);
+		setFocuses((count) => count + 1);
+		void data.emoji.library();
+		void data.emoji.ownerCatalog(source);
 	};
 
 	const Overlay = () => {
@@ -120,29 +146,9 @@ export const createCustomEmojiDrawer = (options: {
 						name={emoji().name}
 						src={emoji().src}
 						alt={emoji().alt}
-						source={details()?.sourceLabel}
-						handle={ownerHandle()}
-						packName={details()?.pack?.name}
-						followed={details()?.followed}
-						onFollowChange={
-							details() && !details()?.own && !details()?.coveredByPack
-								? async (follow) => {
-										const source = details()?.source;
-
-										if (!source) return;
-
-										await (follow
-											? data.emoji.follow(source)
-											: data.emoji.unfollow(source)
-										).catch(fail("Couldn't update your emoji"));
-									}
-								: undefined
-						}
-						onShowPack={() => {
-							const pack = details()?.pack;
-
-							if (pack) showPack(pack.id);
-						}}
+						{...(emoji().id
+							? details(emoji().id as string, () => setOpen(false))
+							: {})}
 					/>
 				)}
 			</Show>
@@ -154,11 +160,12 @@ export const createCustomEmojiDrawer = (options: {
 			setAnchor(element);
 			setTarget(emoji);
 			setOpen(true);
-			setOpens((count) => count + 1);
-			void data.emoji.library();
 
-			if (emoji.id) void data.emoji.ownerCatalog(emoji.id);
+			if (emoji.id) focus(emoji.id);
+			else void data.emoji.library();
 		},
 		Overlay,
+		details,
+		focus,
 	};
 };

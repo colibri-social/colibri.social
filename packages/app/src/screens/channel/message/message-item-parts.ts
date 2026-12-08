@@ -37,7 +37,7 @@ export const createMessageItemParts = (
 	const state = createMessageItemState(props);
 	const targets = createMessageContextTargets(state.chat);
 	const links = createMessageLinks(state);
-	const reactions = createMessageReactions(state, targets.row);
+	const reactions = createMessageReactions(state);
 	const actions = createMessageActions(state, links);
 	const previews = createMessageLinkPreviews(state, links);
 

@@ -4,6 +4,10 @@ import { cx } from "../../utils/cx";
 import { Avatar } from "../Avatar/Avatar";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { CustomEmojiImage } from "../Emoji/Emoji";
+import {
+	CustomEmojiSummary,
+	type CustomEmojiSummaryDetails,
+} from "../EmojiPack/CustomEmojiSummary";
 import { IconButton } from "../IconButton/IconButton";
 import { Modal, ModalContent } from "../Modal/Modal";
 import { AvatarSkeleton, SkeletonText } from "../Skeleton/Skeleton";
@@ -41,7 +45,9 @@ export type ReactionsViewerProps = {
 	onRemove?: (emoji: string) => void;
 	onOpenProfile?: (reactor: Reactor) => void;
 	onEmojiError?: (emoji: string, src: string) => Promise<boolean> | undefined;
-	onCustomEmojiOpen?: (reaction: ReactionGroup, anchor: HTMLElement) => void;
+	customEmoji?: (
+		reaction: ReactionGroup,
+	) => CustomEmojiSummaryDetails | undefined;
 	platform?: ReactionsViewerPlatform;
 };
 
@@ -53,9 +59,14 @@ const isCustomReaction = (reaction: ReactionGroup) => {
 	return !!reaction.src || !!reaction.custom;
 };
 
+const nameOf = (reaction: ReactionGroup) => {
+	return reaction.name ?? SHORTCODE.exec(reaction.emoji)?.[1] ?? reaction.emoji;
+};
+
 const ReactionGlyph = (props: {
 	reaction: ReactionGroup;
 	onEmojiError?: (emoji: string, src: string) => Promise<boolean> | undefined;
+	size?: number;
 	class?: string;
 }) => {
 	return (
@@ -73,12 +84,8 @@ const ReactionGlyph = (props: {
 			<span aria-hidden="true" class={cx("flex", props.class)}>
 				<CustomEmojiImage
 					src={props.reaction.src}
-					name={
-						props.reaction.name ??
-						SHORTCODE.exec(props.reaction.emoji)?.[1] ??
-						props.reaction.emoji
-					}
-					size={20}
+					name={nameOf(props.reaction)}
+					size={props.size ?? 20}
 					unavailable={props.reaction.unavailable}
 					onError={(src) => props.onEmojiError?.(props.reaction.emoji, src)}
 				/>
@@ -91,41 +98,34 @@ const shortcodeOf = (reaction: ReactionGroup) => {
 	return reaction.name ? `:${reaction.name}:` : reaction.emoji;
 };
 
-const CustomEmojiOpenRow = (props: {
+const CustomEmojiRow = (props: {
 	reaction: ReactionGroup;
+	details: CustomEmojiSummaryDetails;
 	platform: ReactionsViewerPlatform;
 	onEmojiError?: (emoji: string, src: string) => Promise<boolean> | undefined;
-	onOpen: (reaction: ReactionGroup, anchor: HTMLElement) => void;
 }) => {
 	const desktop = () => {
 		return props.platform === "desktop";
 	};
 
 	return (
-		<button
-			type="button"
-			data-reaction-emoji-open=""
-			onClick={(event) => props.onOpen(props.reaction, event.currentTarget)}
+		<CustomEmojiSummary
+			layout={desktop() ? "compact" : "stacked"}
+			name={nameOf(props.reaction)}
+			preview={
+				<ReactionGlyph
+					reaction={props.reaction}
+					onEmojiError={props.onEmojiError}
+					size={desktop() ? 32 : 40}
+					class="flex size-full items-center justify-center"
+				/>
+			}
+			{...props.details}
 			class={cx(
-				"flex w-full min-w-0 shrink-0 cursor-pointer items-center gap-3 text-left outline-none",
-				"hover:bg-secondary focus-ring-inset",
-				desktop()
-					? "h-11 rounded-control-lg py-1.5 pr-2 pl-1.5"
-					: "h-14 rounded-control p-2",
+				"mb-2 border-b border-border",
+				desktop() ? "pt-1.5 pr-1 pb-3 pl-1.5" : "px-2 pt-2 pb-4",
 			)}
-		>
-			<ReactionGlyph
-				reaction={props.reaction}
-				onEmojiError={props.onEmojiError}
-				class={cx(
-					"flex shrink-0 items-center justify-center",
-					desktop() ? "size-8" : "size-10",
-				)}
-			/>
-			<span class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-				{shortcodeOf(props.reaction)}
-			</span>
-		</button>
+		/>
 	);
 };
 
@@ -352,14 +352,16 @@ export const ReactionsViewer = (props: ReactionsViewerProps) => {
 							}
 						>
 							<Show
-								when={isCustomReaction(reaction) && props.onCustomEmojiOpen}
+								when={
+									isCustomReaction(reaction) && props.customEmoji?.(reaction)
+								}
 							>
-								{(open) => (
-									<CustomEmojiOpenRow
+								{(details) => (
+									<CustomEmojiRow
 										reaction={reaction}
+										details={details()}
 										platform={platform()}
 										onEmojiError={props.onEmojiError}
-										onOpen={open()}
 									/>
 								)}
 							</Show>

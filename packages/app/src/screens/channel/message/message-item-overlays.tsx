@@ -41,7 +41,7 @@ export const renderMessageOverlays = (
 		reactorsMounted,
 		pickerAnchor,
 		setPickerAnchor,
-		openReactionEmoji,
+		reactionEmojiId,
 		react,
 		reactWithPick,
 		toggleQuick,
@@ -187,11 +187,13 @@ export const renderMessageOverlays = (
 					active={reactorsEmoji()}
 					onActiveChange={setReactorsEmoji}
 					onRemove={reactable() ? (emoji) => react(emoji, false) : undefined}
-					onCustomEmojiOpen={
-						chat.onCustomEmojiOpen
-							? (reaction, anchor) => openReactionEmoji(reaction.emoji, anchor)
-							: undefined
-					}
+					customEmoji={(reaction) => {
+						const id = reactionEmojiId(reaction.emoji);
+
+						return id
+							? chat.customEmojiDetails?.(id, () => setReactorsEmoji(undefined))
+							: undefined;
+					}}
 					onOpenProfile={(reactor) => chat.onOpenProfile(reactor.id)}
 				/>
 			</Show>

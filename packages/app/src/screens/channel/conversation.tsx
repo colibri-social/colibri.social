@@ -1323,6 +1323,8 @@ export const createConversation = (options: ConversationOptions) => {
 			return state === "unavailable";
 		},
 		onCustomEmojiOpen: (emoji, anchor) => emojiDrawer.open(emoji, anchor),
+		customEmojiDetails: emojiDrawer.details,
+		onCustomEmojiFocus: emojiDrawer.focus,
 		customEmojiFeature: (feature) =>
 			data.emoji.mention(community()?.did, feature),
 		community: () => community() as NonNullable<ReturnType<typeof community>>,

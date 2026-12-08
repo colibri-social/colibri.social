@@ -11,6 +11,7 @@ import type {
 import {
 	ChipButton,
 	type CustomEmoji,
+	type CustomEmojiSummaryDetails,
 	type EmojiPack,
 	type GifSave,
 	GifSaveProvider,
@@ -80,6 +81,11 @@ export type ChatContextValue = {
 		emoji: RichTextCustomEmoji,
 		anchor?: HTMLElement,
 	) => void;
+	customEmojiDetails?: (
+		uri: string,
+		close: () => void,
+	) => CustomEmojiSummaryDetails | undefined;
+	onCustomEmojiFocus?: (uri: string) => void;
 	emojiPacks?: () => EmojiPack[];
 	community: Accessor<CommunityView>;
 	communities?: Accessor<ReadonlyMap<string, CommunityView>>;

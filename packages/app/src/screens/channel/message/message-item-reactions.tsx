@@ -4,7 +4,7 @@ import {
 	Emoji,
 	type EmojiPick,
 } from "@colibri-social/ui";
-import { createMemo, createSignal, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, untrack } from "solid-js";
 import {
 	customReactionResolver,
 	foreignReactionEmoji,
@@ -19,10 +19,7 @@ import type { MessageItemState } from "./message-item-state";
 
 export type MessageReactions = ReturnType<typeof createMessageReactions>;
 
-export const createMessageReactions = (
-	state: MessageItemState,
-	row: () => HTMLDivElement | undefined,
-) => {
+export const createMessageReactions = (state: MessageItemState) => {
 	const { chat, message, view, reactable } = state;
 
 	const resolveReactionEmoji = customReactionResolver(
@@ -90,24 +87,22 @@ export const createMessageReactions = (
 		setReactorsEmoji(emoji);
 	};
 
-	const openReactionEmoji = (key: string, fallback: HTMLElement) => {
-		const open = chat.onCustomEmojiOpen;
+	const reactionEmojiId = (key: string) => {
 		const reaction = reactionOf(key);
-		const custom = resolveReactionEmoji(reaction);
-		const id = reaction.customEmoji?.uri ?? custom?.id;
 
-		if (!open || !id || !custom) return;
-
-		setReactorsEmoji(undefined);
-
-		void whenOverlaysClosed().then(() => {
-			const chip = row()?.querySelector<HTMLElement>(
-				`[data-reaction="${CSS.escape(key)}"]`,
-			);
-
-			open({ id, name: custom.name, src: custom.src }, chip ?? fallback);
-		});
+		return reaction.customEmoji?.uri ?? resolveReactionEmoji(reaction)?.id;
 	};
+
+	createEffect(() => {
+		const key = reactorsEmoji();
+		const focus = chat.onCustomEmojiFocus;
+
+		if (!key || !focus) return;
+
+		const id = untrack(() => reactionEmojiId(key));
+
+		if (id) focus(id);
+	});
 
 	const react = (emoji: string, add: boolean, uri?: string) => {
 		if (!reactable()) return;
@@ -197,7 +192,7 @@ export const createMessageReactions = (
 		pickerAnchor,
 		setPickerAnchor,
 		openReactors,
-		openReactionEmoji,
+		reactionEmojiId,
 		react,
 		reactWithPick,
 		toggleQuick,

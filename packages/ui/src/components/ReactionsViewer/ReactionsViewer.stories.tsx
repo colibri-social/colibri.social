@@ -18,7 +18,8 @@ type Story = StoryObj<typeof meta>;
 const iphone = { viewport: { defaultViewport: "iphone" } };
 const onRemove = fn();
 const onOpenProfile = fn();
-const onCustomEmojiOpen = fn();
+const onFollowEmoji = fn();
+const onShowPack = fn();
 
 const fixtureReactions = (): ReactionGroup[] => {
 	return [
@@ -71,7 +72,17 @@ const Harness = (props: { platform: "mobile" | "desktop" }) => {
 				onActiveChange={setActive}
 				onRemove={onRemove}
 				onOpenProfile={onOpenProfile}
-				onCustomEmojiOpen={onCustomEmojiOpen}
+				customEmoji={(reaction) =>
+					reaction.name === "tux"
+						? {
+								handle: "pinguins.colibri.social",
+								source: "Penguin Club",
+								packName: "Linux mascots",
+								onFollowChange: onFollowEmoji,
+								onShowPack,
+							}
+						: undefined
+				}
 			/>
 		</>
 	);
@@ -128,23 +139,26 @@ export const Desktop: Story = {
 		);
 
 		await expect(within(dialog).getByText("2 more people")).toBeVisible();
-		onCustomEmojiOpen.mockClear();
+		onFollowEmoji.mockClear();
+		onShowPack.mockClear();
 
-		const emojiOpen = within(dialog).getByRole("button", { name: ":tux:" });
-
-		await expect(Math.round(emojiOpen.getBoundingClientRect().height)).toBe(44);
-		await userEvent.click(emojiOpen);
-
-		await expect(onCustomEmojiOpen).toHaveBeenCalledWith(
-			expect.objectContaining({ emoji: "tux", name: "tux" }),
-			emojiOpen,
+		const summary = dialog.querySelector<HTMLElement>(
+			"[data-custom-emoji-summary]",
 		);
 
-		await expect(
-			within(dialog)
-				.getByRole("tabpanel")
-				.querySelectorAll("[data-reaction-emoji-open]"),
-		).toHaveLength(1);
+		await expect(summary).toHaveAttribute("data-layout", "compact");
+
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Follow emoji" }),
+		);
+
+		await expect(onFollowEmoji).toHaveBeenCalledWith(true);
+
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Show pack" }),
+		);
+
+		await expect(onShowPack).toHaveBeenCalledOnce();
 
 		await expectNoLayoutIssues(dialog);
 	},
@@ -170,7 +184,7 @@ export const Mobile: Story = {
 		await expect(
 			within(dialog)
 				.getByRole("tabpanel")
-				.querySelector("[data-reaction-emoji-open]"),
+				.querySelector("[data-custom-emoji-summary]"),
 		).toBeNull();
 
 		const remove = within(dialog).getByRole("button", {
