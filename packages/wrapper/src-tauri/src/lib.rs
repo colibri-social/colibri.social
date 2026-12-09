@@ -481,17 +481,23 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|_window, _event| {
-            // TODO: Add settings that optionally let the close button do its thing before merging upstream
-            // #[cfg(desktop)]
-            // if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
-            //     if _window.label() == "main" && !quit_guard::released() {
-            //         api.prevent_close();
-            //         quit_guard::hold(_window.app_handle());
-            //     }
-            // }
+            #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
-                api.prevent_close();
-                desktop_settings::hide_window(_window.app_handle()).unwrap();
+                use crate::desktop_settings::{get_desktop_settings, hide_window};
+
+                // Check for "close to tray"
+                if let Ok(settings) = get_desktop_settings(_window.app_handle()) {
+                    if settings.close_to_tray {
+                        api.prevent_close();
+                        let _ = hide_window(_window.app_handle());
+                        return;
+                    }
+                }
+
+                if _window.label() == "main" && !quit_guard::released() {
+                    api.prevent_close();
+                    quit_guard::hold(_window.app_handle());
+                }
             }
         })
         .build(tauri::generate_context!());
