@@ -42,6 +42,7 @@
 			"icons/Assets.car"
 		],
 		"macOS": {
+			"minimumSystemVersion": "11.0",
 			"entitlements": "Entitlements.plist",
 			"files": {
 				"Resources/ping.caf": "./sounds/ping.caf"

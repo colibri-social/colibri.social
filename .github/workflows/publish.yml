@@ -389,6 +389,13 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           xcrun stapler validate "$APP"
           spctl --assess --type exec --verbose=4 "$APP"
+          BIN="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
+          for ARCH in x86_64 arm64; do
+            if otool -arch "$ARCH" -L "$BIN" | grep -F '@rpath/'; then
+              echo "::error::The $ARCH slice links an @rpath library that the bundle doesn't ship."
+              exit 1
+            fi
+          done
 
       - name: Upload Rust debug symbols to Sentry
         shell: bash
