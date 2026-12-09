@@ -338,6 +338,12 @@ jobs:
             echo "TAURI_SIGNING_RPM_KEY_PASSPHRASE=$RPM_KEY_PASSPHRASE"
           } >> "$GITHUB_ENV"
 
+      - name: Force CEF runtime files into target (Linux and Windows)
+        if: matrix.platform != 'xcode-27' && !matrix.is-android
+        shell: bash
+        working-directory: packages/wrapper/src-tauri
+        run: cargo clean --release -p cef-dll-sys
+
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -400,7 +406,7 @@ jobs:
           if [ "$INCLUDE_SOURCES" = "true" ]; then
             SOURCES_FLAG=(--include-sources)
           fi
-          pnpm dlx @sentry/cli debug-files upload "${SOURCES_FLAG[@]}" packages/wrapper/src-tauri/target
+          pnpm dlx --package=@sentry/cli sentry-cli debug-files upload "${SOURCES_FLAG[@]}" packages/wrapper/src-tauri/target
 
       - name: Route AAB to Play, remove from release (Android only)
         if: matrix.is-android
@@ -896,7 +902,7 @@ jobs:
             echo "No Sentry auth token or no dSYMs to upload, skipping."
             exit 0
           fi
-          pnpm dlx @sentry/cli debug-files upload "$DSYMS"
+          pnpm dlx --package=@sentry/cli sentry-cli debug-files upload "$DSYMS"
 
   package-managers:
     needs: publish-tauri
@@ -1073,6 +1079,11 @@ jobs:
             "mainBinaryName": "ColibriSocial"
           }
           JSON
+
+      - name: Force CEF runtime files into target
+        shell: bash
+        working-directory: packages/wrapper/src-tauri
+        run: cargo clean --release -p cef-dll-sys
 
       - name: Build MSIX bundle (x64)
         working-directory: packages/wrapper
