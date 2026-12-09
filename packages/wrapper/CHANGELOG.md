@@ -1,5 +1,11 @@
 # @colibri-social/wrapper
 
+## 0.8.3
+
+### Patch Changes
+
+- d747c1a: Fixes the macOS app not opening on Intel Macs.
+
 ## 0.8.2
 
 ### Patch Changes
