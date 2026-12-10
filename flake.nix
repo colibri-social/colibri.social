@@ -1,5 +1,5 @@
 {
-  description = "colibri.social dev environment";
+  description = "Colibri is a next-generation social chat app built on the AT protocol.";
 
   nixConfig = {
     extra-substituters = [ "https://colibri-social.cachix.org" ];
