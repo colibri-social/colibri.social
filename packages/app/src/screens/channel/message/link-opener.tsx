@@ -53,12 +53,17 @@ export const createLinkOpener = () => {
 	const [pending, setPending] = createSignal<{
 		url: string;
 		disguised: boolean;
+		fromTile: boolean;
 	}>();
 
 	const [open, setOpen] = createSignal(false);
 
 	const onExternalLink = (url: string, link: RichTextExternalLink) => {
-		if (!link.disguised && openAppLink(url)) return;
+		const fromTile = link.fromTile ?? false;
+
+		const alwaysAsk = link.disguised || fromTile;
+
+		if (!alwaysAsk && openAppLink(url)) return;
 
 		const host = linkWarningHost(url);
 
@@ -66,13 +71,13 @@ export const createLinkOpener = () => {
 
 		const warn = data.preferences.client().warnOnExternalLinks;
 
-		if (!link.disguised && (!warn || trustsHost(host, data.preferences))) {
+		if (!alwaysAsk && (!warn || trustsHost(host, data.preferences))) {
 			openExternalUrl(url);
 
 			return;
 		}
 
-		setPending({ url, disguised: link.disguised });
+		setPending({ url, disguised: link.disguised, fromTile });
 		setOpen(true);
 	};
 
@@ -83,6 +88,7 @@ export const createLinkOpener = () => {
 				onOpenChange={setOpen}
 				url={pending()?.url ?? ""}
 				disguised={pending()?.disguised}
+				fromTile={pending()?.fromTile}
 				platform={platform()}
 				onConfirm={({ trustHost: trust }) => {
 					const current = pending();

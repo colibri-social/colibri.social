@@ -8,6 +8,7 @@ export type ExperimentDefinition = {
 };
 
 export const VOICE_RELAY_EXPERIMENT = "voice-relay-only-v1";
+export const WEBTILES_EXPERIMENT = "webtiles-v1";
 
 const EXPERIMENTS: readonly ExperimentDefinition[] = [
 	{
@@ -15,6 +16,12 @@ const EXPERIMENTS: readonly ExperimentDefinition[] = [
 		name: "Route calls through the relay",
 		description:
 			"Sends call audio and video through Cloudflare's relay instead of directly, to test calls on strict networks.",
+	},
+	{
+		id: WEBTILES_EXPERIMENT,
+		name: "Webtiles",
+		description:
+			"Shows webtile links as chips and playable embeds. Outside Chromium-based browsers, tiles may be able to send what you type into them to third parties.",
 	},
 ];
 

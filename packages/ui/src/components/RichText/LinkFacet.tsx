@@ -1,3 +1,4 @@
+import { GamepadIcon } from "@solar-icons/solid/bold/gamepad";
 import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import { createMemo, type JSX, Match, Switch } from "solid-js";
 import {
@@ -13,9 +14,11 @@ import {
 	CHIP_GLYPH_CLASS,
 	LINK_CLASS,
 	PACK_CHIP_FALLBACK_LABEL,
+	WEBTILE_CHIP_FALLBACK_LABEL,
 } from "./facet-classes";
 
 type PackLinkTarget = Extract<RichTextLinkTarget, { kind: "pack" }>;
+type WebtileLinkTarget = Extract<RichTextLinkTarget, { kind: "webtile" }>;
 
 const PackChip = (props: {
 	target: PackLinkTarget;
@@ -34,6 +37,39 @@ const PackChip = (props: {
 		>
 			<SmileCircleIcon size="1em" class={CHIP_GLYPH_CLASS} aria-hidden="true" />
 			{props.target.name || PACK_CHIP_FALLBACK_LABEL}
+		</a>
+	);
+};
+
+const WebtileChip = (props: {
+	target: WebtileLinkTarget;
+	label: string;
+	ctx: RichTextResolvers;
+}) => {
+	const open = (event: MouseEvent) => {
+		const confirm = props.ctx.onExternalLink;
+
+		if (!confirm) return;
+
+		event.preventDefault();
+		confirm(props.target.href, { label: props.label, disguised: false });
+	};
+
+	return (
+		<a
+			data-facet-type="webtile"
+			data-chip=""
+			data-uri={props.target.uri}
+			data-loading={props.target.name ? undefined : ""}
+			href={props.target.href}
+			target="_blank"
+			rel="noreferrer noopener"
+			draggable={false}
+			class={CHANNEL_CLASS}
+			onClick={open}
+		>
+			<GamepadIcon size="1em" class={CHIP_GLYPH_CLASS} aria-hidden="true" />
+			{props.target.name || WEBTILE_CHIP_FALLBACK_LABEL}
 		</a>
 	);
 };
@@ -183,6 +219,17 @@ export const LinkFacet = (props: {
 				})()}
 			>
 				{(pack) => <PackChip target={pack()} ctx={props.ctx} />}
+			</Match>
+			<Match
+				when={(() => {
+					const value = target();
+
+					return value?.kind === "webtile" ? value : undefined;
+				})()}
+			>
+				{(tile) => (
+					<WebtileChip target={tile()} label={props.label} ctx={props.ctx} />
+				)}
 			</Match>
 			<Match
 				when={(() => {

@@ -1,6 +1,7 @@
 import type { LinkEmbed, ProfileView } from "@colibri-social/sdk";
 import type { RichTextCustomEmoji } from "@colibri-social/ui";
 import type { SplitAttachments } from "../../../data/adapters/attachments";
+import type { WebtileUri } from "./link-targets";
 import type { InviteLink } from "./MessageAttachments";
 import type { ReplyPartEmoji } from "./reply-parts";
 
@@ -9,6 +10,7 @@ export type ForwardLinks = {
 	blueskyLinks: string[];
 	inviteLinks: InviteLink[];
 	packLinks: string[];
+	webtileLinks: WebtileUri[];
 };
 
 export const reuseInviteLinks = (

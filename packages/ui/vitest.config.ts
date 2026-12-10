@@ -30,7 +30,12 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						headless: true,
-						provider: playwright(),
+						provider: playwright({
+							// Set by the Nix dev shell. unset elsewhere = playwrights own browser
+							launchOptions: {
+								executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+							},
+						}),
 						instances: [{ browser: "chromium" }],
 					},
 				},

@@ -78,6 +78,7 @@ export const renderMessageBody = (item: MessageItemParts) => {
 								inviteLinks={forwardLinks().inviteLinks}
 								onOpenSpace={chat.onOpenSpace}
 								packLinks={forwardLinks().packLinks}
+								webtileLinks={forwardLinks().webtileLinks}
 								platform={chat.platform?.()}
 								timestamp={value().display.createdAt}
 								locale={chat.locale}

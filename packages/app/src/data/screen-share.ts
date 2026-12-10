@@ -2,6 +2,7 @@ import type {
 	ScreenShareFramerate,
 	ScreenShareResolution,
 } from "@colibri-social/ui";
+import { isChromium } from "./browser";
 
 export type ScreenShareQuality = {
 	resolution: ScreenShareResolution;
@@ -291,16 +292,8 @@ export const supportsDisplayMedia = (): boolean => {
 	);
 };
 
-const currentUserAgent = (): string | undefined => {
-	return typeof navigator === "undefined" ? undefined : navigator.userAgent;
-};
-
-export const supportsDisplayAudio = (
-	userAgent: string | undefined = currentUserAgent(),
-): boolean => {
-	if (!userAgent || /\bFirefox\b/i.test(userAgent)) return false;
-
-	return /\b(?:Chrome|Chromium|Edg|OPR)\b/i.test(userAgent);
+export const supportsDisplayAudio = (userAgent?: string): boolean => {
+	return isChromium(userAgent, {});
 };
 
 export type DisplaySurfaceHint = "monitor" | "window";

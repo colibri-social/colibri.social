@@ -11,6 +11,7 @@ export type LinkWarningProps = {
 	onOpenChange: (open: boolean) => void;
 	url: string;
 	disguised?: boolean;
+	fromTile?: boolean;
 	platform?: LinkWarningPlatform;
 	onConfirm: (options: { trustHost: boolean }) => void;
 };
@@ -51,6 +52,10 @@ export const LinkWarning = (props: LinkWarningProps) => {
 	};
 
 	const description = () => {
+		if (props.fromTile) {
+			return "This tile wants to open a site outside of Colibri. Check the address before you continue.";
+		}
+
 		return props.disguised
 			? "The link text shows a different address than where it goes. Check the real address before you continue."
 			: "This link takes you to a site outside of Colibri. Check that you trust it before you continue.";
@@ -65,7 +70,7 @@ export const LinkWarning = (props: LinkWarningProps) => {
 		return (
 			<div data-link-warning="" class="flex flex-col gap-4">
 				<UrlPreview url={props.url} />
-				<Show when={host()}>
+				<Show when={host() && !props.fromTile}>
 					<Checkbox
 						checked={trust()}
 						onChange={setTrust}
