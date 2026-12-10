@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime, image::Image, menu::{CheckMenuItem, IconMenuItem, MenuBuilder, MenuItemBuilder, PredefinedMenuItem}, path::PathResolver, tray::TrayIconBuilder};
 
+use crate::quit_guard;
+
 #[derive(Serialize, Deserialize)]
 pub struct DesktopSettings {
     pub close_to_tray: bool
@@ -46,7 +48,7 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()>
                     Ok(())
                 },
                 "quit" => {
-                    app.exit(0);
+                    quit_guard::hold(app);
                     Ok(())
                 }
                 _ => Ok(())
