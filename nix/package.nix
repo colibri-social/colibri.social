@@ -53,7 +53,7 @@ rustPlatform.buildRustPackage (
   finalAttrs:
   {
     pname = "colibri-social";
-    version = (lib.importJSON ../packages/wrapper/src-tauri/tauri.conf.json).version;
+    version = (lib.importJSON ../packages/wrapper/package.json).version;
 
     src = lib.fileset.toSource {
       root = ../.;
