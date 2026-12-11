@@ -161,6 +161,7 @@ export const createTypeToFocus = (options: TypeToFocusOptions) => {
 		};
 
 		const onKeyDown = (event: KeyboardEvent) => {
+			const editor = options.editor();
 			const redirect =
 				redirectsToComposer(event) &&
 				!leadingSpace(event) &&
@@ -168,15 +169,17 @@ export const createTypeToFocus = (options: TypeToFocusOptions) => {
 				!layerOpen() &&
 				options.enabled() &&
 				options.ownsKeystroke() &&
-				onScreen(options.editor());
+				onScreen(editor);
 
 			if (redirect) {
 				options.focus();
+				// Tiptap defers DOM focus; the browser needs it before the key’s default action.
+				editor?.focus({ preventScroll: true });
 
 				return;
 			}
 
-			releaseStraySelection(options.editor());
+			releaseStraySelection(editor);
 		};
 
 		window.addEventListener("keydown", onKeyDown);
