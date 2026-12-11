@@ -2,6 +2,7 @@ import { cx } from "../../utils/cx";
 import { mentionChipClass } from "../Badge/Badge";
 
 export const PACK_CHIP_FALLBACK_LABEL = "Emoji pack";
+export const WEBTILE_CHIP_FALLBACK_LABEL = "Webtile";
 export const MESSAGE_CHIP_LABEL = "Message";
 
 export const LINK_CLASS =

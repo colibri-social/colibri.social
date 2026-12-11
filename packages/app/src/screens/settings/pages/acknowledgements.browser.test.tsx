@@ -89,9 +89,10 @@ it("opens contributors in the preferred Bluesky client", async () => {
 		"Matthew Justice",
 		"otterlord.dev",
 		"rman.dev",
+		"schro.mp",
 	]);
 
-	expect(document.querySelectorAll("[data-contributor-role]")).toHaveLength(4);
+	expect(document.querySelectorAll("[data-contributor-role]")).toHaveLength(5);
 });
 
 it("loads contributor avatars from their own server when Colibri has none", async () => {

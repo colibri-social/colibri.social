@@ -54,7 +54,12 @@ export type ChannelChip = {
 	category?: string;
 };
 
-export type LinkChipKind = "channel" | "thread" | "message" | "pack";
+export type LinkChipKind =
+	| "channel"
+	| "thread"
+	| "message"
+	| "pack"
+	| "webtile";
 
 export type LinkMatch = {
 	kind: LinkChipKind;

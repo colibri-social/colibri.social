@@ -4,6 +4,7 @@ import {
 	type LinkTargetContext,
 	linkTargetFor,
 	packLinkTarget,
+	webtileLinkOf,
 } from "./link-targets";
 
 const SPACE = "did:plc:space";
@@ -18,6 +19,10 @@ const context: LinkTargetContext = {
 	threadChannel: (thread) => (thread === THREAD_REF ? CHANNEL_REF : undefined),
 	pack: ({ rkey }) => (rkey === "3kowls" ? { name: "Owls" } : undefined),
 };
+
+const TILE = "at://did:plc:abc/ing.dasl.masl/game";
+const TILE_PAGE = "https://appmosphe.re/@did:plc:abc/game";
+const withTiles: LinkTargetContext = { ...context, webtiles: true };
 
 describe("message links", () => {
 	it("maps a channel message link to a message chip", () => {
@@ -132,6 +137,22 @@ describe("message links", () => {
 			href: `${clientOrigin()}/app/c/${OTHER}/${TEXT}/general`,
 		});
 	});
+
+	it("maps a webtile link to a webtile chip", () => {
+		const expected = { kind: "webtile", uri: TILE, href: TILE_PAGE };
+
+		expect(linkTargetFor(TILE, withTiles)).toEqual(expected);
+		expect(linkTargetFor(TILE_PAGE, withTiles)).toEqual(expected);
+	});
+
+	it("dont map a webtile link to a webtile chip when experiment is off", () => {
+		expect(linkTargetFor(TILE, context)).not.toMatchObject({
+			kind: "webtile",
+		});
+		expect(linkTargetFor(TILE_PAGE, context)).not.toMatchObject({
+			kind: "webtile",
+		});
+	});
 });
 
 describe("other at uris", () => {
@@ -200,5 +221,48 @@ describe("pack links", () => {
 		expect(
 			packLinkTarget("at://did:plc:lou/blue.moji.collection.item/owl"),
 		).toBe(undefined);
+	});
+});
+
+describe("webtile links", () => {
+	it.each([
+		[
+			"at://did:plc:schromp/ing.dasl.masl/tilename",
+			"at://did:plc:schromp/ing.dasl.masl/tilename",
+		],
+		[
+			"https://appmosphe.re/@did:plc:schromp/tilename",
+			"at://did:plc:schromp/ing.dasl.masl/tilename",
+		],
+		[
+			"https://appmosphe.re/@schr.mp/tilename",
+			"at://schr.mp/ing.dasl.masl/tilename",
+		],
+	])("reads webtile link %s", (uri, expected) => {
+		expect(webtileLinkOf(uri)).toBe(expected);
+	});
+
+	it.each([
+		"at://did:plc:abc/app.bsky.feed.post/snake", // wrong collection
+		"at://did:plc:abc/ing.dasl.masl", // no rkey
+		"at://did:plc:abc/ing.dasl.masl/", // empty rkey
+		"at://did:plc:abc/ing.dasl.masl/snake/", // trailing slash
+		"at://did:plc:abc/ing.dasl.masl/snake/extra", // extra segment
+		"at://did:plc:abc", // repo only
+		"at:///ing.dasl.masl/snake", // empty repo
+
+		"http://appmosphe.re/@alice.bsky.social/snake", // not https
+		"https://evil.example/@alice.bsky.social/snake", // other host
+		"https://appmosphe.re.evil.example/@alice.bsky.social/snake", // lookalike host
+		"https://sub.appmosphe.re/@alice.bsky.social/snake", // subdomain other than www
+		"https://appmosphe.re/alice.bsky.social/snake", // actor without @
+		"https://appmosphe.re/@/snake", // empty actor
+		"https://appmosphe.re/@alice.bsky.social", // no rkey
+		"https://appmosphe.re/@alice.bsky.social/snake/extra", // extra segment
+		"https://appmosphe.re/", // home page
+
+		"not a url",
+	])("ignores non webtile link %s", (uri) => {
+		expect(webtileLinkOf(uri)).toBe(undefined);
 	});
 });

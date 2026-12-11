@@ -1,4 +1,5 @@
 import type { ChannelChip, LinkMatch } from "@colibri-social/ui";
+import { getWebtileCard } from "../../../data/webtiles";
 import { routeFromLink } from "../../../native/deep-links";
 import { type LinkTargetContext, linkTargetFor } from "../message/link-targets";
 
@@ -20,6 +21,15 @@ export type ComposerLinkContext = LinkTargetContext & {
 const MESSAGE_LABEL = "Message";
 const THREAD_LABEL = "Thread";
 const PACK_LABEL = "Emoji pack";
+const WEBTILE_LABEL = "Webtile";
+
+const webtileChip = async (uri: string): Promise<ChannelChip> => {
+	const card = await getWebtileCard(uri).card.catch(() => false as const);
+
+	const name = card ? card.name : undefined;
+
+	return { label: name || WEBTILE_LABEL };
+};
 
 type ResolvedChannel = { chip: ChannelChip; name?: string };
 
@@ -125,6 +135,10 @@ export const composerLinkMatch = (
 				uri,
 				chip: { label: target.name ?? PACK_LABEL },
 			};
+		case "webtile":
+			return target.name
+				? { kind: "webtile", uri, chip: { label: target.name } }
+				: { kind: "webtile", uri, resolve: () => webtileChip(target.uri) };
 		default:
 			return null;
 	}

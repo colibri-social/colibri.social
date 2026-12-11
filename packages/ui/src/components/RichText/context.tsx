@@ -67,12 +67,19 @@ export type RichTextLinkTarget =
 			href: string;
 			name?: string;
 	  }
+	| {
+			kind: "webtile";
+			uri: string;
+			href: string;
+			name?: string;
+	  }
 	| { kind: "internal"; href: string }
 	| { kind: "external"; href: string };
 
 export type RichTextExternalLink = {
 	label: string;
 	disguised: boolean;
+	fromTile?: boolean;
 };
 
 export type RichTextHighlighter = (

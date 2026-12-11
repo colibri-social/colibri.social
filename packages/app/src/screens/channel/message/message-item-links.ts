@@ -19,8 +19,10 @@ import {
 	type ForwardDisplay,
 	toForwardDisplay,
 } from "../../../data/adapters/forward";
+import { isExperimentOn, WEBTILES_EXPERIMENT } from "../../../data/experiments";
 import { routeFromLink } from "../../../native/deep-links";
 import { inviteOf } from "./invite-embed";
+import { type WebtileUri, webtileLinkOf } from "./link-targets";
 import {
 	hasAttachmentContent,
 	type InviteLink,
@@ -33,7 +35,7 @@ import { packLinkOf } from "./pack-embed";
 export type MessageLinks = ReturnType<typeof createMessageLinks>;
 
 export const createMessageLinks = (state: MessageItemState) => {
-	const { chat, blueskyHost, message, view } = state;
+	const { chat, blueskyHost, message, view, data } = state;
 
 	const split = createMemo<SplitAttachments>((previous) =>
 		keepSplitIdentity(
@@ -49,6 +51,10 @@ export const createMessageLinks = (state: MessageItemState) => {
 
 	const embedsOn = () => {
 		return chat.linkEmbedsEnabled?.() !== false;
+	};
+
+	const webtilesOn = () => {
+		return isExperimentOn(data.preferences, WEBTILES_EXPERIMENT);
 	};
 
 	const spoileredLinks = createMemo(() => spoileredLinkUris(message().facets));
@@ -91,6 +97,26 @@ export const createMessageLinks = (state: MessageItemState) => {
 		return links;
 	});
 
+	const webtileLinks = createMemo(() => {
+		const links: { url: string; uri: WebtileUri }[] = [];
+
+		if (!webtilesOn()) return links;
+
+		for (const url of linkUris(message().facets)) {
+			if (spoileredLinks().has(url)) continue;
+
+			const uri = webtileLinkOf(url);
+
+			if (uri) links.push({ url, uri });
+		}
+
+		return links;
+	});
+
+	const webtileUris = createMemo(() => [
+		...new Set(webtileLinks().map((link) => link.uri)),
+	]);
+
 	const mediaAllowed = () => {
 		if (view()?.author.bridge) return true;
 
@@ -106,6 +132,7 @@ export const createMessageLinks = (state: MessageItemState) => {
 			new Set([
 				...inviteLinks().map((link) => link.url),
 				...packLinks().map((link) => link.url),
+				...webtileLinks().map((link) => link.url),
 			]),
 	);
 
@@ -184,6 +211,7 @@ export const createMessageLinks = (state: MessageItemState) => {
 			blueskyLinks(),
 			inviteLinks(),
 			packLinks().map((link) => link.share),
+			webtileUris(),
 		);
 	};
 
@@ -216,6 +244,7 @@ export const createMessageLinks = (state: MessageItemState) => {
 		const value = view()?.forward;
 		const found: InviteLink[] = [];
 		const packLinks: string[] = [];
+		const webtileLinks: WebtileUri[] = [];
 		const cards = new Set<string>();
 
 		if (!value) {
@@ -224,6 +253,7 @@ export const createMessageLinks = (state: MessageItemState) => {
 				blueskyLinks: [],
 				inviteLinks: found,
 				packLinks,
+				webtileLinks,
 			};
 		}
 
@@ -233,20 +263,30 @@ export const createMessageLinks = (state: MessageItemState) => {
 		for (const url of links) {
 			const invite = inviteOf(url);
 			const share = packLinkOf(url);
+			const webtileUri = webtilesOn() ? webtileLinkOf(url) : undefined;
 
-			if (invite || share) cards.add(url);
+			if (invite || share || webtileUri) cards.add(url);
 
 			if (invite && !found.some((link) => link.code === invite.code)) {
 				found.push({ url, ...invite });
 			}
 
 			if (share && !packLinks.includes(share)) packLinks.push(share);
+
+			if (webtileUri && !webtileLinks.includes(webtileUri))
+				webtileLinks.push(webtileUri);
 		}
 
 		const inviteLinks = reuseInviteLinks(found, previous?.inviteLinks);
 
 		if (!embedsOn()) {
-			return { embeds: [], blueskyLinks: [], inviteLinks, packLinks };
+			return {
+				embeds: [],
+				blueskyLinks: [],
+				inviteLinks,
+				packLinks,
+				webtileLinks,
+			};
 		}
 
 		const resolved = value.embeds ?? [];
@@ -266,7 +306,7 @@ export const createMessageLinks = (state: MessageItemState) => {
 				)
 			: [];
 
-		return { embeds, blueskyLinks, inviteLinks, packLinks };
+		return { embeds, blueskyLinks, inviteLinks, packLinks, webtileLinks };
 	});
 
 	const forwardHasLinks = () => {
@@ -276,7 +316,8 @@ export const createMessageLinks = (state: MessageItemState) => {
 			links.embeds.length > 0 ||
 			links.blueskyLinks.length > 0 ||
 			links.inviteLinks.length > 0 ||
-			links.packLinks.length > 0
+			links.packLinks.length > 0 ||
+			links.webtileLinks.length > 0
 		);
 	};
 
@@ -300,6 +341,7 @@ export const createMessageLinks = (state: MessageItemState) => {
 		embedsOn,
 		inviteLinks,
 		packLinks,
+		webtileUris,
 		embeds,
 		blueskyLinks,
 		embedUris,

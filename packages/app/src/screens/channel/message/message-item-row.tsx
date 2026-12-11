@@ -41,7 +41,8 @@ const highlight = (item: MessageItemParts): MessageHighlight | undefined => {
 
 const attachmentsView = (item: MessageItemParts) => {
 	const { chat, blueskyHost, message, author } = item.state;
-	const { split, embeds, blueskyLinks, inviteLinks, packLinks } = item.links;
+	const { split, embeds, blueskyLinks, inviteLinks, packLinks, webtileUris } =
+		item.links;
 
 	return (
 		<MessageAttachments
@@ -53,6 +54,7 @@ const attachmentsView = (item: MessageItemParts) => {
 			inviteLinks={inviteLinks()}
 			onOpenSpace={chat.onOpenSpace}
 			packLinks={packLinks().map((link) => link.share)}
+			webtileLinks={webtileUris()}
 			platform={chat.platform?.()}
 			onRemoveEmbed={item.previews.removeEmbed()}
 			author={author()}
