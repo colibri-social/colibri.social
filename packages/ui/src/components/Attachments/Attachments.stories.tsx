@@ -3114,7 +3114,7 @@ export const MediaVideoKeepsPlaybackOnResign: Story = {
 	},
 };
 
-export const MediaSingleContains: Story = {
+export const MediaSingleFills: Story = {
 	parameters: mobile,
 	render: () => (
 		<Screen>
@@ -3149,13 +3149,7 @@ export const MediaSingleContains: Story = {
 
 		const single = await imageIn("A photo taller than the tile allows");
 
-		await expect(getComputedStyle(single).objectFit).toBe("contain");
-
-		const tile = single.closest("[data-media-tile]") as HTMLElement;
-
-		await expect(getComputedStyle(tile).backgroundColor).not.toBe(
-			"rgba(0, 0, 0, 0)",
-		);
+		await expect(getComputedStyle(single).objectFit).toBe("cover");
 
 		const grid = await imageIn("Two in a grid");
 
@@ -3194,10 +3188,7 @@ const WideCases = (props: { desktop?: boolean }) => {
 	);
 };
 
-const expectWideGeometry = async (
-	canvasElement: HTMLElement,
-	desktop: boolean,
-) => {
+const expectWideGeometry = async (canvasElement: HTMLElement) => {
 	const host = within(canvasElement).getByTestId("wide-host");
 
 	for (const wide of WIDE_CASES) {
@@ -3215,40 +3206,22 @@ const expectWideGeometry = async (
 		const grid = tile.closest<HTMLElement>("[data-media-grid]");
 		const column = grid?.parentElement?.getBoundingClientRect().width ?? 0;
 		const box = tile.getBoundingClientRect();
-		const width = Math.min(column, wide.width);
-
-		const todayHeight =
-			Math.min(SINGLE_TILE_WIDTH, wide.height * SINGLE_TILE_ASPECT) /
-			SINGLE_TILE_ASPECT;
-
+		const width = Math.min(column, SINGLE_TILE_WIDTH);
 		const image = tile.querySelector("img") as HTMLImageElement;
 
-		await expect(grid).toHaveAttribute("data-media-wide", "");
+		await expect(grid).not.toHaveAttribute("data-media-wide");
 		await expect(Math.abs(box.width - width)).toBeLessThan(1);
 
 		await expect(
-			Math.abs(
-				box.height - Math.max((width * wide.height) / wide.width, todayHeight),
-			),
+			Math.abs(box.height - width / SINGLE_TILE_ASPECT),
 		).toBeLessThan(1);
 
-		await expect(getComputedStyle(image).objectFit).toBe("contain");
+		await expect(getComputedStyle(image).objectFit).toBe("cover");
 
 		const imageBox = image.getBoundingClientRect();
 
 		await expect(Math.abs(imageBox.width - box.width)).toBeLessThan(1);
 		await expect(Math.abs(imageBox.height - box.height)).toBeLessThan(1);
-	}
-
-	if (desktop) {
-		const banner = within(host)
-			.getByText("A 6:1 banner")
-			.closest("article")
-			?.querySelector<HTMLElement>("[data-media-tile]");
-
-		await expect(banner?.getBoundingClientRect().width).toBeGreaterThan(
-			SINGLE_TILE_WIDTH,
-		);
 	}
 
 	await expectNoLayoutIssues(host);
@@ -3258,14 +3231,14 @@ export const MediaSingleWide: Story = {
 	parameters: mobile,
 	render: () => <WideCases />,
 	play: async ({ canvasElement }) => {
-		await expectWideGeometry(canvasElement, false);
+		await expectWideGeometry(canvasElement);
 	},
 };
 
 export const MediaSingleWideDesktop: Story = {
 	render: () => <WideCases desktop />,
 	play: async ({ canvasElement }) => {
-		await expectWideGeometry(canvasElement, true);
+		await expectWideGeometry(canvasElement);
 	},
 };
 

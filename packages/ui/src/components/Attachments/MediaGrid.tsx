@@ -1,4 +1,4 @@
-import { createSignal, Index, type JSX, Show } from "solid-js";
+import { createSignal, Index, Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { MediaTile } from "./MediaTile";
 import type {
@@ -129,17 +129,9 @@ export const MediaGrid = (props: MediaGridProps) => {
 							return known() ? item() : (natural() ?? item());
 						};
 
-						const naturalAspect = () => {
-							return aspectOf(size());
-						};
-
-						const wide = () => {
-							return naturalAspect() > SINGLE_MAX_ASPECT;
-						};
-
 						const aspect = () => {
 							return clamp(
-								naturalAspect(),
+								aspectOf(size()),
 								item().kind === "video"
 									? SINGLE_VIDEO_MIN_ASPECT
 									: SINGLE_MIN_ASPECT,
@@ -156,32 +148,20 @@ export const MediaGrid = (props: MediaGridProps) => {
 							return Math.min(...limits);
 						};
 
-						const maxWidth = () => {
-							return wide() && size().width
-								? `${size().width}px`
-								: `${tileWidth()}px`;
-						};
-
-						const tileStyle = (): JSX.CSSProperties => {
-							if (!wide()) return { "aspect-ratio": String(aspect()) };
-
-							return {
-								"aspect-ratio": String(naturalAspect()),
-								"min-height": `${tileWidth() / SINGLE_MAX_ASPECT}px`,
-							};
+						const tileFit = () => {
+							return item().kind === "video" ? "contain" : "cover";
 						};
 
 						return (
 							<div
 								data-media-grid=""
-								data-media-wide={wide() ? "" : undefined}
 								class={cx("w-full", props.class)}
-								style={{ "max-width": maxWidth() }}
+								style={{ "max-width": `${tileWidth()}px` }}
 							>
 								<MediaTile
 									item={item()}
 									index={0}
-									fit="contain"
+									fit={tileFit()}
 									loading={props.loading}
 									onOpen={props.onOpen}
 									onMediaError={props.onMediaError}
@@ -190,7 +170,7 @@ export const MediaGrid = (props: MediaGridProps) => {
 									onOpenInPlayer={props.onOpenInPlayer}
 									onNaturalSize={known() ? undefined : setNatural}
 									class={cx("w-full", radius())}
-									style={tileStyle()}
+									style={{ "aspect-ratio": String(aspect()) }}
 								/>
 							</div>
 						);
