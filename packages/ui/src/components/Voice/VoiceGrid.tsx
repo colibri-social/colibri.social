@@ -24,6 +24,7 @@ import { KeyedFor } from "../../utils/keyed";
 import type { AvatarSize } from "../Avatar/Avatar";
 import { IconButton } from "../IconButton/IconButton";
 import { clampPaneWidth, PaneResizer } from "../Shell/PaneResizer";
+import { toast } from "../Toast/toast-store";
 import {
 	createTileFill,
 	hasVoiceStateIcons,
@@ -55,6 +56,7 @@ export type VoiceTileProps = {
 	focused?: boolean;
 	slot?: VoiceTileSlot;
 	ref?: (element: HTMLElement) => void;
+	videoRef?: (element: HTMLVideoElement) => void;
 	onSelect?: () => void;
 	onMenu?: () => void;
 	class?: string;
@@ -262,6 +264,7 @@ export const VoiceTile = (props: VoiceTileProps) => {
 						when={props.tile.video}
 						fallback={
 							<VideoSurface
+								ref={props.videoRef}
 								stream={props.tile.stream}
 								mirror={props.tile.mirror}
 								fit={isScreen() ? "contain" : "cover"}
@@ -398,7 +401,11 @@ export type VoiceGridProps = {
 	focusedKey?: string | null;
 	onFocusChange?: (key: string | null) => void;
 	portrait?: boolean;
-	tileMenu?: (tile: VoiceTileData, element: JSX.Element) => JSX.Element;
+	tileMenu?: (
+		tile: VoiceTileData,
+		element: JSX.Element,
+		fullscreen: () => (() => void) | undefined,
+	) => JSX.Element;
 	onTileMenu?: (tile: VoiceTileData) => void;
 	onOpenScreen?: (tile: VoiceTileData) => void;
 	stripHeight?: number;
@@ -606,14 +613,6 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 		};
 	};
 
-	const wrap = (tile: () => VoiceTileData, element: JSX.Element) => {
-		return untrack(() =>
-			props.tileMenu
-				? props.tileMenu(mergeProps(tile) as VoiceTileData, element)
-				: element,
-		);
-	};
-
 	const trackWidth = () => {
 		const tile = tileSize();
 
@@ -772,10 +771,31 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 			props.onVideoSize?.(untrack(key), { height: 0, visible: false });
 		});
 
-		return wrap(
-			tile,
+		let video: HTMLVideoElement | undefined;
+
+		const requestFullscreen = () => {
+			if (!video?.isConnected) return;
+
+			void video.requestFullscreen().catch(() => {
+				toast.error("Couldn't open the video in fullscreen");
+			});
+		};
+
+		const fullscreen = createMemo(() =>
+			tile().stream &&
+			!tile().video &&
+			typeof document !== "undefined" &&
+			document.fullscreenEnabled
+				? requestFullscreen
+				: undefined,
+		);
+
+		const tileElement = (
 			<VoiceTile
 				ref={setElement}
+				videoRef={(element) => {
+					video = element;
+				}}
 				tile={tile()}
 				portrait={props.portrait}
 				slot={slot()}
@@ -785,7 +805,17 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 				onMenu={openScreen(tile) ?? menuFor(tile)}
 				class={slot() === "strip" ? "shrink-0" : undefined}
 				style={tileStyle(slot(), key(), index())}
-			/>,
+			/>
+		);
+
+		return untrack(() =>
+			props.tileMenu
+				? props.tileMenu(
+						mergeProps(tile) as VoiceTileData,
+						tileElement,
+						fullscreen,
+					)
+				: tileElement,
 		);
 	};
 

@@ -915,6 +915,9 @@ it("opens the member menu with Volume when right-clicking a call tile", async ()
 	rightClick(peer);
 	await expect.poll(() => document.querySelector("[role='menu']")).toBeTruthy();
 	expect(menuSliders()).toContain("Volume");
+	await expect
+		.element(page.getByRole("menuitem", { name: "Fullscreen" }))
+		.not.toBeInTheDocument();
 	expect(document.querySelector("[role='dialog']")).toBeNull();
 
 	await expect
@@ -970,7 +973,10 @@ it("keeps the standard menu focus when a tile menu opens from the keyboard", asy
 	await expect.poll(() => document.querySelector("[role='menu']")).toBeNull();
 });
 
-it("offers only Stream volume when right-clicking a screen share tile", async () => {
+it.each([
+	"screen",
+	"cam",
+] as const)("opens a %s stream in fullscreen from its tile menu", async (source) => {
 	await mount("lounge");
 
 	const simulated = createSimulatedConnection({ connectMs: 30, tickMs: 60 });
@@ -991,30 +997,42 @@ it("offers only Stream volume when right-clicking a screen share tile", async ()
 		videos: () => {
 			const did = sharer();
 
-			return did ? [{ did, source: "screen", stream }] : [];
+			return did ? [{ did, source, stream }] : [];
 		},
 	});
 
 	await userEvent.click(button(stage(), "Join voice"));
 
-	await expect
-		.poll(() => stage().querySelector("[data-voice-tile][data-kind='screen']"))
-		.toBeTruthy();
+	const video = () =>
+		Array.from(stage().querySelectorAll("video")).find(
+			(element) => element.srcObject === stream,
+		);
 
-	rightClick(
-		stage().querySelector(
-			"[data-voice-tile][data-kind='screen']",
-		) as HTMLElement,
-	);
+	await expect.poll(video).toBeTruthy();
+	const surface = video() as HTMLVideoElement;
+	rightClick(surface.closest<HTMLElement>("[data-voice-tile]") as HTMLElement);
 
-	await expect.poll(() => document.querySelector("[role='menu']")).toBeTruthy();
-	expect(menuSliders()).toEqual(["Stream volume"]);
+	const fullscreen = page.getByRole("menuitem", { name: "Fullscreen" });
+	await expect.element(fullscreen).toBeVisible();
 
-	expect(document.querySelector("[role='menu']")?.textContent).not.toContain(
-		"View profile",
-	);
+	if (source === "screen") {
+		expect(menuSliders()).toEqual(["Stream volume"]);
+		expect(document.querySelector("[role='menu']")?.textContent).not.toContain(
+			"View profile",
+		);
+	} else {
+		expect(menuSliders()).toContain("Volume");
+	}
 
-	await userEvent.keyboard("{Escape}");
+	try {
+		await fullscreen.click();
+		await expect.poll(() => document.fullscreenElement).toBe(surface);
+		expect(getComputedStyle(surface).objectFit).toBe("contain");
+	} finally {
+		if (document.fullscreenElement) await document.exitFullscreen();
+	}
+
+	expect(video()).toBe(surface);
 });
 
 const mirrored = (video: Element | null | undefined) => {
