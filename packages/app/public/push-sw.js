@@ -51,8 +51,18 @@ const windowClients = () => {
 	return self.clients.matchAll({ type: "window", includeUncontrolled: true });
 };
 
+const isAppClient = (client) => {
+	const { pathname } = new URL(client.url);
+
+	return pathname === "/app" || pathname.startsWith("/app/");
+};
+
+const appClients = async () => {
+	return (await windowClients()).filter(isAppClient);
+};
+
 const hasFocusedClient = async () => {
-	const clientList = await windowClients();
+	const clientList = await appClients();
 
 	return clientList.some(
 		(client) => client.visibilityState === "visible" && client.focused,
@@ -292,14 +302,30 @@ const pickClient = (clientList) => {
 	);
 };
 
+const focusClient = async (client) => {
+	if (!("focus" in client)) return client;
+
+	try {
+		return (await client.focus()) || client;
+	} catch {
+		return undefined;
+	}
+};
+
 const activate = async (data) => {
 	const activation = activationFrom(data);
-	const target = pickClient(await windowClients());
+	const target = pickClient(await appClients());
 
 	if (target) {
-		if ("focus" in target) await target.focus();
+		const focused = await focusClient(target);
 
-		target.postMessage({
+		if (!focused) {
+			await self.clients.openWindow(coldStartUrl(activation));
+
+			return;
+		}
+
+		focused.postMessage({
 			type: "colibri-notification-activated",
 			channelUri: activation?.channelUri,
 			threadUri: activation?.threadUri,

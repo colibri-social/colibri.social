@@ -1,6 +1,7 @@
 ---
 import { Font } from "astro:assets";
 import Stars from "@/assets/landing/stars.webp";
+import StandaloneRedirect from "@/components/public/StandaloneRedirect.astro";
 import { NOINDEX } from "../site";
 
 interface Props {
@@ -38,6 +39,7 @@ const {
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-title" content="Colibri" />
 		<link rel="manifest" href="/site.webmanifest" />
+		<StandaloneRedirect />
 		<meta name="viewport" content="width=device-width, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		{NOINDEX && <meta name="robots" content="noindex, nofollow" />}

@@ -1,0 +1,11 @@
+<script is:inline>
+	(() => {
+		const standalone =
+			matchMedia("(display-mode: standalone)").matches ||
+			navigator.standalone === true;
+
+		const kept = /^\/(app|invite)(\/|$)/.test(location.pathname);
+
+		if (standalone && !kept) location.replace("/app");
+	})();
+</script>

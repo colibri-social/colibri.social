@@ -1,6 +1,9 @@
 {
+  "id": "/app",
   "name": "Colibri",
   "short_name": "Colibri",
+  "start_url": "/app",
+  "scope": "/app",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -17,5 +20,11 @@
   ],
   "theme_color": "#0a0a0a",
   "background_color": "#0a0a0a",
-  "display": "standalone"
+  "display": "standalone",
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }

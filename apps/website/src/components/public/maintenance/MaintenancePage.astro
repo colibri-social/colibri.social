@@ -3,6 +3,7 @@ import "@/styles/global.css";
 import { Font, Image } from "astro:assets";
 import MilkyWayWide from "@/assets/landing/milkyway-wide.webp";
 import AppMock from "@/assets/maintenance/app-mock.png";
+import StandaloneRedirect from "@/components/public/StandaloneRedirect.astro";
 import { ogImageFor } from "@/lib/og/url";
 import { NOINDEX } from "@/site";
 
@@ -28,6 +29,7 @@ const milkyWayVars = `--milkyway-wide: url(${MilkyWayWide.src});`;
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-title" content="Colibri" />
 		<link rel="manifest" href="/site.webmanifest" />
+		<StandaloneRedirect />
 		<meta name="viewport" content="width=device-width, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
 		{NOINDEX && <meta name="robots" content="noindex, nofollow" />}
