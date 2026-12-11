@@ -33,3 +33,11 @@ export const nativeCallbackParams = (
 		return undefined;
 	}
 };
+
+export const callbackIssuerHost = (params: URLSearchParams): string => {
+	try {
+		return new URL(params.get("iss") ?? "").host || "unknown";
+	} catch {
+		return "unknown";
+	}
+};

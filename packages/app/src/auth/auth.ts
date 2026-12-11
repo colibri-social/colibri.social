@@ -75,6 +75,7 @@ import type {
 	SignOutOptions,
 } from "./auth-types";
 import {
+	callbackIssuerHost,
 	callbackParamsFrom,
 	classifyCallback,
 	nativeCallbackParams,
@@ -556,6 +557,20 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		if (isReturnablePath(here)) session.set(RETURN_KEY, here);
 	};
 
+	const reportSignInFailure = (
+		failure: ColibriError,
+		params: URLSearchParams,
+	) => {
+		reportError(failure, {
+			stage: "sign-in-complete",
+			tags: {
+				"signin.native": String(native),
+				"signin.host": callbackIssuerHost(params),
+				"signin.oauth_error": params.get("error") ?? "none",
+			},
+		});
+	};
+
 	const completeCallback = async (params: URLSearchParams) => {
 		const active = client;
 
@@ -581,8 +596,12 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 				setBase(restingStatus());
 			});
 
-			if (isSignInDenial(failure)) log.info("sign-in was declined");
-			else log.warn("sign-in ended with an error", { code: failure.code });
+			if (isSignInDenial(failure)) {
+				log.info("sign-in was declined");
+			} else {
+				log.warn("sign-in ended with an error", { code: failure.code });
+				reportSignInFailure(failure, params);
+			}
 
 			return false;
 		}
@@ -601,6 +620,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			const failure = asSignInError(err);
 
 			log.error("finishing sign-in failed", { code: failure.code });
+			reportSignInFailure(failure, params);
 
 			batch(() => {
 				setPhase(undefined);
