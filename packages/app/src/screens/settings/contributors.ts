@@ -48,6 +48,12 @@ const ENTRIES: readonly ContributorEntry[] = [
 		did: "did:plc:cocpebhxzqhh2vxsp4ivzdbr",
 		role: "Sounds, Graphics",
 	},
+	{
+		name: "Schromp",
+		handle: "schro.mp",
+		did: "did:plc:ltd46vfzdow3gesucfihrqc2",
+		role: "Nix Maintainer",
+	},
 ];
 
 export const CONTRIBUTORS: readonly ContributorEntry[] = [...ENTRIES].sort(
