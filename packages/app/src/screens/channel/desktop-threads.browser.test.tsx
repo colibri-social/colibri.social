@@ -322,3 +322,34 @@ it("shows the thread's latest message on its card in the chat", async () => {
 			?.textContent,
 	).toBe("Fair. Keeping it fixed.");
 });
+
+it("sends typing to the composer of the pane that holds focus", async () => {
+	await mount();
+	(cardButton(await springCard()) as HTMLElement).click();
+
+	const editorIn = (pane: string) => {
+		return document.querySelector<HTMLElement>(
+			`${pane} [data-composer] [contenteditable='true']`,
+		);
+	};
+
+	await until(() => !!editorIn("[data-shell-thread]"));
+	await wait(1000);
+
+	const view = document.querySelector(
+		"[data-shell-thread] [data-thread-view]",
+	) as HTMLElement;
+
+	view.tabIndex = -1;
+	view.focus();
+	await userEvent.keyboard("t");
+
+	await until(() => editorIn("[data-shell-thread]")?.textContent === "t");
+	expect(editorIn("[data-shell-main]")?.textContent).toBe("");
+
+	(document.activeElement as HTMLElement | null)?.blur();
+	await userEvent.keyboard("m");
+
+	await until(() => editorIn("[data-shell-main]")?.textContent === "m");
+	expect(editorIn("[data-shell-thread]")?.textContent).toBe("t");
+});

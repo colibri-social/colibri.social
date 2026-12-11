@@ -135,6 +135,7 @@ import { lastLegacyKey, migrationSeamLabel } from "./migration-seam";
 import { createPendingMediaUrls } from "./pending-media";
 import { createMessageSelection } from "./selection/selection";
 import { indexThreadAnchors, threadAnchorKey } from "./thread-anchors";
+import { createTypeToFocus } from "./type-to-focus";
 
 export type ConversationOptions = {
 	space: string;
@@ -149,6 +150,7 @@ export type ConversationOptions = {
 export const DELETED_PING_COPY = "The message that pinged you was deleted.";
 
 const FOCUS_FRAMES = 30;
+const SHELL_PANE = "[data-shell-main], [data-shell-thread]";
 
 const CLOSED_THREAD_COPY =
 	"This thread is closed. Sending a message reopens it.";
@@ -759,11 +761,20 @@ export const createConversation = (options: ConversationOptions) => {
 	};
 
 	const focusInOtherPane = () => {
-		const pane = "[data-shell-main], [data-shell-thread]";
-		const own = editor?.element()?.closest(pane);
-		const focused = document.activeElement?.closest(pane);
+		const own = editor?.element()?.closest(SHELL_PANE);
+		const focused = document.activeElement?.closest(SHELL_PANE);
 
 		return !!own && !!focused && own !== focused;
+	};
+
+	const ownsKeystroke = () => {
+		const own = editor?.element()?.closest(SHELL_PANE);
+
+		if (!own) return false;
+
+		const focused = document.activeElement?.closest(SHELL_PANE);
+
+		return focused ? focused === own : own.hasAttribute("data-shell-main");
 	};
 
 	const overlayOpen = () => {
@@ -804,6 +815,15 @@ export const createConversation = (options: ConversationOptions) => {
 			},
 		),
 	);
+
+	createTypeToFocus({
+		listening: () => desktop() && isActive(),
+		enabled: () => !modalOpen() && writable() && !overlayOpen() && !editing(),
+		ownsKeystroke,
+		focus: () => editor?.focus("end"),
+		editor: () => editor?.element(),
+		empty: () => editor?.isEmpty() ?? true,
+	});
 
 	const canStartThread = () => {
 		const ref = options.target();

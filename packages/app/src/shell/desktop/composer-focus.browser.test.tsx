@@ -1,7 +1,7 @@
 import "../../app.css";
 import { render } from "solid-js/web";
 import { afterEach, describe, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext, type DataStore } from "../../data/store";
 import { openAppLink } from "../../native/deep-links";
@@ -74,6 +74,18 @@ const composerFocused = () => {
 	return !!document.activeElement?.closest("[data-composer] [contenteditable]");
 };
 
+const settle = async () => {
+	await until(composerFocused);
+	await new Promise((resolve) => setTimeout(resolve, 1000));
+};
+
+const composerText = () => {
+	return (
+		document.querySelector("[data-composer] [contenteditable]")?.textContent ??
+		""
+	);
+};
+
 const writableChannel = (store: DataStore, except: string) => {
 	const hq = store.communities.value()?.find((entry) => entry.did === HQ);
 	const channels = hq ? store.space(hq).channels.value() : undefined;
@@ -102,5 +114,44 @@ describe("desktop composer focus", () => {
 		openAppLink(`https://colibri.social/app/c/${HQ}/${TEXT}/${next}`);
 		await until(() => location.pathname.endsWith(`/${next}`));
 		await until(composerFocused);
+	});
+
+	it("sends typing from outside the composer into it", async () => {
+		await mount();
+		await until(composerFocused);
+
+		(document.activeElement as HTMLElement | null)?.blur();
+		await userEvent.keyboard("hi");
+
+		await until(composerFocused);
+		await until(() => composerText() === "hi");
+	});
+
+	it("keeps Space on a focused button", async () => {
+		await mount();
+		await settle();
+
+		const button = document.createElement("button");
+
+		document.body.append(button);
+		button.focus();
+		await userEvent.keyboard(" ");
+
+		if (document.activeElement !== button) throw new Error("focus moved");
+	});
+
+	it("leaves typing in other text fields alone", async () => {
+		await mount();
+		await settle();
+
+		const input = document.createElement("input");
+
+		document.body.append(input);
+		input.focus();
+		await userEvent.keyboard("hi");
+
+		if (document.activeElement !== input) throw new Error("focus moved");
+		if (input.value !== "hi") throw new Error("input lost text");
+		if (composerText() !== "") throw new Error("composer got text");
 	});
 });
