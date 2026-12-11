@@ -6,7 +6,6 @@ export type PanelDragHandlers = {
 	onStart: () => void;
 	onMove: (rise: number) => void;
 	onEnd: (velocity: number) => void;
-	onGridScroll: (scroller: HTMLElement, touching: boolean) => void;
 };
 
 type Sample = {
@@ -17,7 +16,6 @@ type Sample = {
 const CLAIM_PX = 8;
 const AXIS_RATIO = 1.2;
 const VELOCITY_WINDOW_MS = 80;
-const MOMENTUM_MS = 600;
 const SCROLLER = "[data-emoji-scroller], [data-gif-scroller]";
 
 const createVelocity = () => {
@@ -129,8 +127,6 @@ export const bindGridDrag = (
 	let startX = 0;
 	let startY = 0;
 	let claimed = false;
-	let touching = false;
-	let releasedAt = Number.NEGATIVE_INFINITY;
 
 	const scrollerOf = (target: EventTarget | null) => {
 		return target instanceof Element
@@ -141,7 +137,6 @@ export const bindGridDrag = (
 	const onStart = (event: TouchEvent) => {
 		const touch = event.touches[0];
 
-		touching = true;
 		claimed = false;
 		scroller = undefined;
 
@@ -189,24 +184,12 @@ export const bindGridDrag = (
 	const onEnd = (event: TouchEvent) => {
 		if (event.touches.length > 0) return;
 
-		touching = false;
-		releasedAt = performance.now();
 		scroller = undefined;
 
 		if (!claimed) return;
 
 		claimed = false;
 		handlers.onEnd(velocity.rise());
-	};
-
-	const onScroll = (event: Event) => {
-		const target = scrollerOf(event.target);
-
-		if (!target || target !== event.target || claimed) return;
-
-		const recent = performance.now() - releasedAt < MOMENTUM_MS;
-
-		handlers.onGridScroll(target, touching || recent);
 	};
 
 	panel.addEventListener("touchstart", onStart, { passive: true });
@@ -216,7 +199,6 @@ export const bindGridDrag = (
 
 	panel.addEventListener("touchend", onEnd);
 	panel.addEventListener("touchcancel", onEnd);
-	panel.addEventListener("scroll", onScroll, { capture: true, passive: true });
 
 	return () => {
 		unblock();
@@ -224,6 +206,5 @@ export const bindGridDrag = (
 		panel.removeEventListener("touchmove", onMove);
 		panel.removeEventListener("touchend", onEnd);
 		panel.removeEventListener("touchcancel", onEnd);
-		panel.removeEventListener("scroll", onScroll, { capture: true });
 	};
 };

@@ -43,7 +43,6 @@ type GifOptions = Omit<GifPickerProps, "platform" | "onPick" | "autofocus">;
 export const MEDIA_PANEL_SEARCH_STRIP = 176;
 
 const EXPANDED_GAP = 8;
-const EXPAND_SCROLL_PX = 24;
 const CLOSE_PULL_PX = 72;
 const FLING_VELOCITY = 0.5;
 const PROJECTION_MS = 160;
@@ -183,12 +182,6 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 			const projected = current + velocity * PROJECTION_MS;
 
 			setExpanded(projected > maxRise() / 2, velocity);
-		},
-		onGridScroll: (scroller: HTMLElement, touching: boolean) => {
-			if (props.expanded || dragging() || searching() || !touching) return;
-			if (scroller.scrollTop < EXPAND_SCROLL_PX) return;
-
-			setExpanded(true);
 		},
 	};
 

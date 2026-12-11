@@ -202,7 +202,7 @@ Set `VOICE_ENABLED=false` to run an AppView without voice.
 
 Your AppView forwards requests about Spaces on other AppViews for its users, and answers requests other AppViews forward for theirs. Clients open their event socket and voice connection to the AppView that manages a Space directly. [Federation](/docs/developers/architecture/federation) describes how it works.
 
-Federation is enabled by default. It needs nothing beyond a reachable `PUBLIC_URL` and the `#colibri_appview` service in your DID document. Set `FEDERATION_ENABLED=false` to turn it off. Spaces your users joined on other AppViews then show as unreachable, and other AppViews get `FederationDisabled` from yours.
+Federation is enabled by default. It needs nothing beyond a reachable `PUBLIC_URL` and the `#colibri_appview` service in your DID document. Set `FEDERATION_ENABLED=false` to close your AppView to users of other AppViews, for example when it serves a group of friends. Other AppViews then get `FederationDisabled` when they act for their users, and your users still join and use Spaces on other AppViews.
 
 Each other AppView can send `FEDERATION_PEER_RATE` requests per second, with bursts up to `FEDERATION_PEER_BURST`. A request over the limit gets `429 RateLimitExceeded`.
 
@@ -338,7 +338,7 @@ The AppView reads its configuration from environment variables, parsed in `apps/
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FEDERATION_ENABLED` | `true` | Set to `false` to stop forwarding requests to other AppViews and accepting theirs |
+| `FEDERATION_ENABLED` | `true` | Set to `false` to refuse requests other AppViews make for their users |
 | `FEDERATION_PEER_RATE` | `20` | Requests per second each other AppView may send |
 | `FEDERATION_PEER_BURST` | `200` | How many requests another AppView may send in a burst |
 

@@ -338,7 +338,7 @@ export const MobilePanelExpand: Story = {
 		);
 
 		scroller.scrollTop = 60;
-		await waitFor(() => expect(panel).toHaveAttribute("data-expanded"));
+		await new Promise((resolve) => setTimeout(resolve, 100));
 
 		scroller.dispatchEvent(
 			new TouchEvent("touchend", {
@@ -348,10 +348,12 @@ export const MobilePanelExpand: Story = {
 			}),
 		);
 
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		await expect(scroller.scrollTop).toBeGreaterThan(0);
+		await expect(panel).not.toHaveAttribute("data-expanded");
+		await expect(panelHeight(panel)).toBe(PANEL_HEIGHT);
+
 		scroller.scrollTop = 0;
-		handle.focus();
-		await userEvent.keyboard("{Escape}");
-		await waitFor(() => expect(panelHeight(panel)).toBe(PANEL_HEIGHT));
 
 		const collapsed = within(panel).getByRole("button", {
 			name: "Expand picker",

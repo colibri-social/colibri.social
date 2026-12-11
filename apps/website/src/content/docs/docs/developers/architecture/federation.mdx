@@ -298,13 +298,13 @@ the member, and returns their spaces with its own. The managing AppView doesn't 
 
 ## Turning federation off
 
-With `FEDERATION_ENABLED=false`, the reference implementation:
+`FEDERATION_ENABLED=false` closes an AppView to other AppViews' users, for example on a private AppView for a group of friends. Its own users still join and use Spaces on other AppViews. With the flag off, the reference implementation:
 
-- leaves `federation` out of the `describeServer` features
-- answers forwarded requests and `federation.*` calls with `403 FederationDisabled`
-- decides routing from its own Spaces only, with no outbound lookups. A Space it knows another AppView manages answers `403 FederationDisabled`, and any other request runs locally.
-- lists the user's remote Spaces as `unavailable`
-- sends no notification deliveries
+- answers requests forwarded with `colibri-acting-for` with `403 FederationDisabled`, so users of other AppViews can't join or read the Spaces it manages
+- sends no notification deliveries for the Spaces it manages
+- forwards its own users' requests to the AppViews that manage their remote Spaces, as usual
+- accepts `federation.*` deliveries for its own users' remote Spaces
+- lists `federation` in the `describeServer` features
 
 It still writes `community.host` records for the Spaces it manages.
 
