@@ -2275,6 +2275,13 @@ export const DesktopToolbarOverlays: Story = {
 
 		row.dispatchEvent(new PointerEvent("pointerenter"));
 		await waitFor(() => expect(layer.matches(":popover-open")).toBe(true));
+
+		const anchored = bar.getBoundingClientRect();
+
+		await expect(Math.abs(rowRect.right - 12 - anchored.right)).toBeLessThan(1);
+
+		await expect(anchored.left).toBeGreaterThan(rowRect.left);
+		await expect(layer.style.right).toBe("");
 		openUnrelatedDialog?.();
 
 		const dialog = await screen.findByRole("dialog", {

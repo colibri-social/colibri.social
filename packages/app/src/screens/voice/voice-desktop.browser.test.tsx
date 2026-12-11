@@ -915,9 +915,11 @@ it("opens the member menu with Volume when right-clicking a call tile", async ()
 	rightClick(peer);
 	await expect.poll(() => document.querySelector("[role='menu']")).toBeTruthy();
 	expect(menuSliders()).toContain("Volume");
+
 	await expect
 		.element(page.getByRole("menuitem", { name: "Fullscreen" }))
 		.not.toBeInTheDocument();
+
 	expect(document.querySelector("[role='dialog']")).toBeNull();
 
 	await expect
@@ -1003,20 +1005,25 @@ it.each([
 
 	await userEvent.click(button(stage(), "Join voice"));
 
-	const video = () =>
-		Array.from(stage().querySelectorAll("video")).find(
+	const video = () => {
+		return Array.from(stage().querySelectorAll("video")).find(
 			(element) => element.srcObject === stream,
 		);
+	};
 
 	await expect.poll(video).toBeTruthy();
+
 	const surface = video() as HTMLVideoElement;
+
 	rightClick(surface.closest<HTMLElement>("[data-voice-tile]") as HTMLElement);
 
 	const fullscreen = page.getByRole("menuitem", { name: "Fullscreen" });
+
 	await expect.element(fullscreen).toBeVisible();
 
 	if (source === "screen") {
 		expect(menuSliders()).toEqual(["Stream volume"]);
+
 		expect(document.querySelector("[role='menu']")?.textContent).not.toContain(
 			"View profile",
 		);
@@ -1036,11 +1043,15 @@ it.each([
 
 	if (source === "screen") {
 		const tile = surface.closest<HTMLButtonElement>("[data-voice-tile]");
+
 		const control = page.getByRole("button", {
 			name: "Fullscreen",
 			exact: true,
 		});
-		const opacity = () => getComputedStyle(control.element()).opacity;
+
+		const opacity = () => {
+			return getComputedStyle(control.element()).opacity;
+		};
 
 		await page.getByRole("button", { name: /'s screen/ }).hover();
 		await expect.poll(opacity).toBe("1");

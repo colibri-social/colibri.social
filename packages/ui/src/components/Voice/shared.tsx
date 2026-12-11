@@ -195,6 +195,7 @@ export const VideoSurface = (props: VideoSurfaceProps) => {
 		"class",
 		"ref",
 	]);
+
 	let video: HTMLVideoElement | undefined;
 	const source = createMemo(() => local.stream);
 

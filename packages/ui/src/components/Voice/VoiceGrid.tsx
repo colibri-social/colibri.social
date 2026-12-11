@@ -848,8 +848,13 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 				: undefined,
 		);
 
-		const className = () => (slot() === "strip" ? "shrink-0" : undefined);
-		const style = () => tileStyle(slot(), key(), index());
+		const className = () => {
+			return slot() === "strip" ? "shrink-0" : undefined;
+		};
+
+		const style = () => {
+			return tileStyle(slot(), key(), index());
+		};
 
 		const tileElement = (
 			<VoiceTile

@@ -216,8 +216,9 @@ export const voiceScreen = defineContract({
 		) => {
 			if (platform() !== "desktop") return element;
 
-			if (tile.kind !== "screen")
+			if (tile.kind !== "screen") {
 				return memberMenuFor(tile.id, element, fullscreen);
+			}
 
 			const menu = createMemo(() => streamVolumeMenu(data, tile.id));
 
