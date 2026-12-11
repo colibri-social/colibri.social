@@ -25,6 +25,16 @@ import { CountBadge } from "../Badge/Badge";
 import { SpaceIcon } from "../Space/SpaceIcon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 import { createRailReorder, type RailReorder } from "./rail-reorder";
+import {
+	createRailTint,
+	type RailTintLayers,
+	type RailTintSource,
+	railTabShape,
+	railTileGeometry,
+	railTintEdgeFade,
+	railTintFill,
+	railTintImage,
+} from "./rail-tint";
 
 const FOCUSABLE = "[data-rail-focusable]";
 
@@ -38,6 +48,7 @@ export const SPACE_RAIL_METRICS = {
 		paddingTop: 18,
 		tabLeft: 6,
 		tabRing: 2,
+		activeInset: 0,
 	},
 	desktop: {
 		width: 56,
@@ -46,6 +57,7 @@ export const SPACE_RAIL_METRICS = {
 		paddingTop: 0,
 		tabLeft: 8,
 		tabRing: 0,
+		activeInset: 2,
 	},
 } as const;
 
@@ -126,11 +138,22 @@ const RAIL_TAB_VARS = [
 	"--rail-tab-height",
 	"--rail-tab-visible",
 	"--rail-tab-duration",
+	"--rail-tab-front",
+	"--rail-tab-fade-duration",
+	"--rail-tab-tint-a",
+	"--rail-tab-tint-b",
+	"--rail-tab-fill-a",
+	"--rail-tab-fill-b",
+	"--rail-tab-tile",
+	"--rail-tab-tile-x",
+	"--rail-tab-tile-y",
 ] as const;
+
+const RAIL_FADE_DURATION = "calc(240ms * var(--motion-scale))";
 
 type RailContextValue = {
 	platform: Accessor<SpaceRailPlatform>;
-	setActive: (element: HTMLElement | undefined) => void;
+	setActive: (element: HTMLElement | undefined, src?: string) => void;
 	reorder: RailReorder;
 	instructionsId: string;
 };
@@ -184,15 +207,12 @@ const moveFocus = (rail: HTMLElement, event: KeyboardEvent) => {
 	target.focus();
 };
 
-const filletMask = (at: string) => {
-	return `radial-gradient(circle ${SPACE_RAIL_FILLET}px at ${at}, transparent ${SPACE_RAIL_FILLET - 0.5}px, #000 ${SPACE_RAIL_FILLET}px)`;
-};
-
 const ActiveTab = (props: {
 	platform: SpaceRailPlatform;
 	active: HTMLElement | undefined;
 	top: number | undefined;
 	animate: boolean;
+	tint: RailTintLayers;
 }) => {
 	const metrics = () => {
 		return SPACE_RAIL_METRICS[props.platform];
@@ -204,6 +224,36 @@ const ActiveTab = (props: {
 
 	const width = () => {
 		return metrics().width - metrics().tabLeft;
+	};
+
+	const shape = () => {
+		return railTabShape(
+			width(),
+			height() + SPACE_RAIL_FILLET * 2,
+			SPACE_RAIL_FILLET,
+			SPACE_RAIL_TAB_RADIUS,
+		);
+	};
+
+	const layerStyle = (tile: string | null, shown: boolean) => {
+		const geometry = railTileGeometry(metrics(), SPACE_RAIL_FILLET);
+
+		return {
+			"background-color": railTintFill(tile),
+			"background-image": railTintImage(tile),
+			"background-size": `${geometry.size}px ${geometry.size}px`,
+			"background-position": `${geometry.tabX}px ${geometry.tabY}px`,
+			"background-repeat": "no-repeat",
+			opacity: shown ? 1 : 0,
+		};
+	};
+
+	const layerClass = () => {
+		return cx(
+			"absolute inset-0",
+			props.animate &&
+				"transition-opacity duration-[calc(240ms*var(--motion-scale))] ease-[cubic-bezier(0.4,0,0.2,1)] reduced-motion:transition-none",
+		);
 	};
 
 	return (
@@ -225,40 +275,34 @@ const ActiveTab = (props: {
 			}}
 		>
 			<span
-				data-rail-tab-body=""
-				class="absolute inset-0 bg-primary"
+				data-rail-tab-paint=""
+				class="absolute inset-x-0"
 				style={{
-					"border-radius": `${SPACE_RAIL_TAB_RADIUS}px 0 0 ${SPACE_RAIL_TAB_RADIUS}px`,
-				}}
-			/>
-			<span
-				data-rail-tab-fillet="top"
-				class="absolute"
-				style={{
-					right: "0",
 					top: `-${SPACE_RAIL_FILLET}px`,
-					width: `${SPACE_RAIL_FILLET}px`,
-					height: `${SPACE_RAIL_FILLET}px`,
-					background:
-						"linear-gradient(to bottom, var(--muted), var(--primary))",
-					"mask-image": filletMask("0 0"),
-					"-webkit-mask-image": filletMask("0 0"),
+					bottom: `-${SPACE_RAIL_FILLET}px`,
+					"clip-path": `path('${shape()}')`,
 				}}
-			/>
-			<span
-				data-rail-tab-fillet="bottom"
-				class="absolute"
-				style={{
-					right: "0",
-					top: `${height()}px`,
-					width: `${SPACE_RAIL_FILLET}px`,
-					height: `${SPACE_RAIL_FILLET}px`,
-					background:
-						"linear-gradient(to bottom, var(--primary), var(--muted))",
-					"mask-image": filletMask("0 100%"),
-					"-webkit-mask-image": filletMask("0 100%"),
-				}}
-			/>
+			>
+				<span
+					data-rail-tab-layer="a"
+					class={layerClass()}
+					style={layerStyle(props.tint.a, props.tint.front === "a")}
+				/>
+				<span
+					data-rail-tab-layer="b"
+					class={layerClass()}
+					style={layerStyle(props.tint.b, props.tint.front === "b")}
+				/>
+				<span
+					class="absolute inset-0"
+					style={{
+						background: railTintEdgeFade(
+							`${SPACE_RAIL_FILLET}px`,
+							`${SPACE_RAIL_FILLET}px`,
+						),
+					}}
+				/>
+			</span>
 		</span>
 	);
 };
@@ -268,8 +312,18 @@ export const SpaceRail = (props: SpaceRailProps) => {
 		return props.platform ?? "mobile";
 	};
 
-	const [active, setActive] = createSignal<HTMLElement>();
+	const [active, setActiveElement] = createSignal<HTMLElement>();
+	const [activeSrc, setActiveSrc] = createSignal<string>();
 	const haptics = useHaptics();
+
+	const setActive = (element: HTMLElement | undefined, src?: string) => {
+		setActiveElement(element);
+		setActiveSrc(src);
+	};
+
+	const source = () => {
+		return active() ? { src: activeSrc() } : undefined;
+	};
 
 	const reorder = createRailReorder({
 		enabled: () => !!props.onReorder,
@@ -285,7 +339,12 @@ export const SpaceRail = (props: SpaceRailProps) => {
 		<RailContext.Provider
 			value={{ platform, setActive, reorder, instructionsId }}
 		>
-			<RailFrame {...props} platform={platform()} active={active()} />
+			<RailFrame
+				{...props}
+				platform={platform()}
+				active={active()}
+				source={source()}
+			/>
 		</RailContext.Provider>
 	);
 };
@@ -294,6 +353,7 @@ const RailFrame = (
 	props: SpaceRailProps & {
 		platform: SpaceRailPlatform;
 		active: HTMLElement | undefined;
+		source: RailTintSource | undefined;
 	},
 ) => {
 	const items = createSlot(() => props.children);
@@ -314,6 +374,12 @@ const RailFrame = (
 
 	const [top, setTop] = createSignal<number>();
 	const [animate, setAnimate] = createSignal(false);
+
+	const tint = createRailTint({
+		source: () => props.source,
+		animate,
+	});
+
 	let rail: HTMLElement | undefined;
 	let content: HTMLDivElement | undefined;
 	let scroller: HTMLDivElement | undefined;
@@ -360,13 +426,23 @@ const RailFrame = (
 			(value ?? 0) - metrics().tabRing - (scroller?.scrollTop ?? 0);
 
 		const shown = !!active() && value !== undefined && offset > -0.5;
+		const layers = tint();
+		const geometry = railTileGeometry(metrics(), SPACE_RAIL_FILLET);
 
 		written = {
 			"--rail-tab-offset": `${offset}px`,
 			"--rail-tab-height": `${tabHeight}px`,
 			"--rail-tab-visible": shown ? "1" : "0",
-			"--rail-tab-duration":
-				instant || !animate() ? "0ms" : "calc(240ms * var(--motion-scale))",
+			"--rail-tab-duration": instant || !animate() ? "0ms" : RAIL_FADE_DURATION,
+			"--rail-tab-front": layers.front === "a" ? "1" : "0",
+			"--rail-tab-fade-duration": animate() ? RAIL_FADE_DURATION : "0ms",
+			"--rail-tab-tint-a": railTintImage(layers.a),
+			"--rail-tab-tint-b": railTintImage(layers.b),
+			"--rail-tab-fill-a": railTintFill(layers.a),
+			"--rail-tab-fill-b": railTintFill(layers.b),
+			"--rail-tab-tile": `${geometry.size}px`,
+			"--rail-tab-tile-x": `${geometry.joinX}px`,
+			"--rail-tab-tile-y": `${geometry.joinY}px`,
 		};
 
 		for (const target of joinTargets) {
@@ -521,6 +597,7 @@ const RailFrame = (
 						active={active()}
 						top={top()}
 						animate={animate()}
+						tint={tint()}
 					/>
 					<Show when={leading.has()}>
 						<div class="relative flex flex-col items-center gap-2">
@@ -704,7 +781,7 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 	};
 
 	const inset = () => {
-		return platform() === "desktop" && props.active ? 2 : 0;
+		return props.active ? SPACE_RAIL_METRICS[platform()].activeInset : 0;
 	};
 
 	const sortable = () => {
@@ -722,7 +799,7 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 	let item: HTMLDivElement | undefined;
 
 	createEffect(() => {
-		if (props.active) rail?.setActive(item);
+		if (props.active) rail?.setActive(item, props.iconSrc);
 	});
 
 	onCleanup(() => {

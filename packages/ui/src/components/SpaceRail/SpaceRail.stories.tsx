@@ -154,7 +154,7 @@ const expectTabStaysJoined = async (canvasElement: HTMLElement) => {
 	}
 };
 
-const expectGrayBorderWithPrimaryJoin = async (canvasElement: HTMLElement) => {
+const expectGrayBorderWithTintedJoin = async (canvasElement: HTMLElement) => {
 	const panel = canvasElement.querySelector("[data-rail-panel]") as HTMLElement;
 	const probe = document.createElement("span");
 
@@ -175,15 +175,9 @@ const expectGrayBorderWithPrimaryJoin = async (canvasElement: HTMLElement) => {
 		const panelRect = panel.getBoundingClientRect();
 		const tab = tabElement.getBoundingClientRect();
 
-		const topFillet = rectOf(
-			tabElement.querySelector('[data-rail-tab-fillet="top"]'),
-		);
-
-		const bottomFillet = rectOf(
-			tabElement.querySelector('[data-rail-tab-fillet="bottom"]'),
-		);
-
+		const paint = rectOf(tabElement.querySelector("[data-rail-tab-paint]"));
 		const join = getComputedStyle(panel, "::before");
+		const joinBack = getComputedStyle(panel, "::after");
 		const offset = new DOMMatrixReadOnly(join.transform).m42;
 		const borderTop = Number.parseFloat(getComputedStyle(panel).borderTopWidth);
 
@@ -193,10 +187,21 @@ const expectGrayBorderWithPrimaryJoin = async (canvasElement: HTMLElement) => {
 		const joinBottom = joinTop + Number.parseFloat(join.height);
 		const atTop = tab.top - panelRect.top < 0.5;
 
-		near(joinTop, atTop ? tab.top : topFillet.top);
-		near(joinBottom, bottomFillet.bottom);
+		near(joinTop, atTop ? tab.top : paint.top);
+		near(joinBottom, paint.bottom);
 		expect(join.backgroundImage).toContain("linear-gradient");
-		expect(join.opacity).toBe("1");
+
+		expect(
+			Number.parseFloat(join.opacity) + Number.parseFloat(joinBack.opacity),
+		).toBeCloseTo(1);
+
+		expect(
+			Math.max(
+				Number.parseFloat(join.opacity),
+				Number.parseFloat(joinBack.opacity),
+			),
+		).toBe(1);
+
 		expect(Number.parseFloat(join.width)).toBe(1);
 	});
 };
@@ -216,7 +221,7 @@ export const States: Story = {
 		});
 
 		await expectTabStaysJoined(canvasElement);
-		await expectGrayBorderWithPrimaryJoin(canvasElement);
+		await expectGrayBorderWithTintedJoin(canvasElement);
 
 		const badge = canvasElement.querySelector("[data-rail-mentions]");
 
@@ -248,7 +253,7 @@ export const States: Story = {
 
 		await waitFor(() => near(rectOf(tab).top, rectOf(item).top - 2));
 		await expectTabStaysJoined(canvasElement);
-		await expectGrayBorderWithPrimaryJoin(canvasElement);
+		await expectGrayBorderWithTintedJoin(canvasElement);
 	},
 };
 
@@ -537,17 +542,11 @@ const measureFigma = async (
 	near(tabRect.right, rail.right);
 	near(tabRect.height, metrics.icon + metrics.tabRing * 2);
 
-	const bottomFillet = rectOf(
-		tab.querySelector('[data-rail-tab-fillet="bottom"]'),
-	);
+	const paint = rectOf(tab.querySelector("[data-rail-tab-paint]"));
 
-	near(bottomFillet.width, SPACE_RAIL_FILLET);
-	near(bottomFillet.right, rail.right);
-	near(bottomFillet.top, tabRect.bottom);
-
-	const topFillet = rectOf(tab.querySelector('[data-rail-tab-fillet="top"]'));
-
-	near(topFillet.bottom, tabRect.top);
+	near(paint.right, rail.right);
+	near(paint.top, tabRect.top - SPACE_RAIL_FILLET);
+	near(paint.bottom, tabRect.bottom + SPACE_RAIL_FILLET);
 
 	return { rail, tab, tabRect, activeIcon };
 };
@@ -1858,5 +1857,73 @@ export const ReorderAutoscroll: Story = {
 		const saved = reorderArgs.onReorder.mock.calls.at(-1)?.[0] as string[];
 
 		await expect(saved.at(-1)).toBe("flock");
+	},
+};
+
+const shownLayer = (canvasElement: HTMLElement) => {
+	const layers = Array.from(
+		canvasElement.querySelectorAll<HTMLElement>("[data-rail-tab-layer]"),
+	);
+
+	return layers.find((layer) => getComputedStyle(layer).opacity === "1");
+};
+
+const shownJoin = (canvasElement: HTMLElement) => {
+	const panel = canvasElement.querySelector("[data-rail-panel]") as HTMLElement;
+
+	return ["::before", "::after"]
+		.map((which) => getComputedStyle(panel, which))
+		.find((style) => style.opacity === "1");
+};
+
+const resolvedColor = (canvasElement: HTMLElement, value: string) => {
+	const probe = document.createElement("span");
+
+	probe.style.backgroundColor = value;
+	canvasElement.append(probe);
+
+	const color = getComputedStyle(probe).backgroundColor;
+
+	probe.remove();
+
+	return color;
+};
+
+export const TintFollowsSpaceImage: Story = {
+	render: () => <Rail platform="desktop" />,
+	play: async ({ canvasElement }) => {
+		const primary = resolvedColor(canvasElement, "var(--primary)");
+
+		await waitFor(() => {
+			expect(shownLayer(canvasElement)?.style.backgroundImage).toContain(
+				"data:image/png",
+			);
+
+			expect(shownJoin(canvasElement)?.backgroundImage).toContain(
+				"data:image/png",
+			);
+		});
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "AT Protocol devs" }),
+		);
+
+		await waitFor(() => {
+			const layer = shownLayer(canvasElement) as HTMLElement;
+
+			expect(layer.style.backgroundImage).toBe("none");
+			expect(getComputedStyle(layer).backgroundColor).toBe(primary);
+			expect(shownJoin(canvasElement)?.backgroundColor).toBe(primary);
+		});
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: /^Canal walks/ }),
+		);
+
+		await waitFor(() => {
+			expect(shownLayer(canvasElement)?.style.backgroundImage).toContain(
+				"data:image/png",
+			);
+		});
 	},
 };

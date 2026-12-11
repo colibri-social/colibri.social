@@ -22,15 +22,43 @@
 	initial-value: 0ms;
 }
 
+@property --rail-tab-fade-duration {
+	syntax: "<time>";
+	inherits: true;
+	initial-value: 0ms;
+}
+
+@property --rail-tab-front {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 1;
+}
+
+@property --rail-join-front {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+
 @utility rail-join {
 	& > * {
 		--rail-tab-offset: initial;
 		--rail-tab-height: initial;
 		--rail-tab-visible: initial;
 		--rail-tab-duration: initial;
+		--rail-tab-front: initial;
+		--rail-tab-fade-duration: initial;
+		--rail-tab-tint-a: initial;
+		--rail-tab-tint-b: initial;
+		--rail-tab-fill-a: initial;
+		--rail-tab-fill-b: initial;
+		--rail-tab-tile: initial;
+		--rail-tab-tile-x: initial;
+		--rail-tab-tile-y: initial;
 	}
 
-	&::before {
+	&::before,
+	&::after {
 		--rail-fade: 11px;
 		--rail-fade-top: clamp(0px, var(--rail-tab-offset), var(--rail-fade));
 		content: "";
@@ -43,33 +71,56 @@
 			var(--rail-fade-top) +
 			var(--rail-fade)
 		);
-		background: linear-gradient(
-			to bottom,
-			var(--muted) 0,
-			var(--primary) var(--rail-fade-top),
-			var(--primary) calc(100% - var(--rail-fade)),
-			var(--muted) 100%
-		);
-		opacity: var(--rail-tab-visible);
+		background:
+			linear-gradient(
+				to bottom,
+				var(--muted) 0,
+				transparent var(--rail-fade-top),
+				transparent calc(100% - var(--rail-fade)),
+				var(--muted) 100%
+			),
+			var(--rail-join-tint) var(--rail-tab-tile-x, 0px)
+			calc(var(--rail-fade-top) + var(--rail-tab-tile-y, 0px)) /
+			var(--rail-tab-tile, 100%) var(--rail-tab-tile, 100%) no-repeat,
+			var(--rail-join-fill);
+		opacity: calc(var(--rail-tab-visible) * var(--rail-join-front));
 		transform: translate3d(0, var(--rail-tab-offset), 0);
-		transition: transform var(--rail-tab-duration) cubic-bezier(0.4, 0, 0.2, 1);
+		transition:
+			transform var(--rail-tab-duration) cubic-bezier(0.4, 0, 0.2, 1),
+			--rail-join-front var(--rail-tab-fade-duration)
+			cubic-bezier(0.4, 0, 0.2, 1);
 		pointer-events: none;
 		z-index: 1;
+	}
+
+	&::before {
+		--rail-join-tint: var(--rail-tab-tint-a, none);
+		--rail-join-fill: var(--rail-tab-fill-a, var(--primary));
+		--rail-join-front: var(--rail-tab-front);
+	}
+
+	&::after {
+		--rail-join-tint: var(--rail-tab-tint-b, none);
+		--rail-join-fill: var(--rail-tab-fill-b, var(--primary));
+		--rail-join-front: calc(1 - var(--rail-tab-front));
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-reduced-motion="false"]) {
-		.rail-join::before {
+		.rail-join::before,
+		.rail-join::after {
 			transition: none;
 		}
 	}
 }
 
-:root[data-reduced-motion="true"] .rail-join::before {
+:root[data-reduced-motion="true"] .rail-join::before,
+:root[data-reduced-motion="true"] .rail-join::after {
 	transition: none;
 }
 
-[data-window-frame="system"] [data-shell-sidebar].rail-join::before {
+[data-window-frame="system"] [data-shell-sidebar].rail-join::before,
+[data-window-frame="system"] [data-shell-sidebar].rail-join::after {
 	top: calc(0px - var(--rail-fade-top));
 }

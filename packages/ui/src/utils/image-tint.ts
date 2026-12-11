@@ -1,18 +1,8 @@
+import { loadImage } from "./load-image";
+
 const SAMPLE_SIZE = 24;
 
 const tintCache = new Map<string, Promise<string | undefined>>();
-
-const loadImage = (url: string) => {
-	return new Promise<HTMLImageElement | undefined>((resolve) => {
-		const image = new Image();
-
-		image.crossOrigin = "anonymous";
-		image.decoding = "async";
-		image.onload = () => resolve(image);
-		image.onerror = () => resolve(undefined);
-		image.src = url;
-	});
-};
 
 const averageColor = (image: HTMLImageElement) => {
 	const canvas = document.createElement("canvas");
