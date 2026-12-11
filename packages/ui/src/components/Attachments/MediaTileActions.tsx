@@ -50,26 +50,6 @@ export const MediaTileActions = (props: {
 	return (
 		<Show when={savable() || downloadable()}>
 			<div class="absolute top-1.5 right-1.5 flex gap-1">
-				<Show when={savable()}>
-					<button
-						type="button"
-						aria-label={gifSaved() ? "Remove saved GIF" : "Save GIF"}
-						aria-pressed={gifSaved()}
-						data-gif-save=""
-						class={cx(
-							tileActionClass,
-							"cursor-pointer border-0",
-							gifSaved()
-								? "opacity-100"
-								: "opacity-0 group-hover/tile:opacity-100 pointer-coarse:opacity-70",
-						)}
-						onClick={toggleGif}
-					>
-						<Show when={gifSaved()} fallback={<StarOutlineIcon />}>
-							<StarIcon class="text-warning" />
-						</Show>
-					</button>
-				</Show>
 				<Show when={downloadable()}>
 					<Show
 						when={props.onDownload}
@@ -99,6 +79,26 @@ export const MediaTileActions = (props: {
 							</button>
 						)}
 					</Show>
+				</Show>
+				<Show when={savable()}>
+					<button
+						type="button"
+						aria-label={gifSaved() ? "Remove saved GIF" : "Save GIF"}
+						aria-pressed={gifSaved()}
+						data-gif-save=""
+						class={cx(
+							tileActionClass,
+							"cursor-pointer border-0",
+							gifSaved()
+								? "opacity-100"
+								: "opacity-0 group-hover/tile:opacity-100 pointer-coarse:opacity-70",
+						)}
+						onClick={toggleGif}
+					>
+						<Show when={gifSaved()} fallback={<StarOutlineIcon />}>
+							<StarIcon class="text-warning" />
+						</Show>
+					</button>
 				</Show>
 			</div>
 		</Show>

@@ -192,7 +192,7 @@ const insertChip = (editor: Editor, range: Range, attrs: MentionNodeAttrs) => {
 };
 
 const insertEmojiText = (editor: Editor, range: Range, emoji: string) => {
-	editor.chain().focus().insertContentAt(range, emoji).run();
+	editor.chain().focus().insertContentAt(range, `${emoji} `).run();
 };
 
 const renderer = (

@@ -550,7 +550,7 @@ export const EmojiShortcodes: Story = {
 
 		await userEvent.keyboard("{Enter}");
 		await waitFor(() => expect(currentValue(canvasElement).text).toBe("Hi 👋"));
-		await userEvent.keyboard(" :tada:");
+		await userEvent.keyboard(":tada:");
 
 		await waitFor(() =>
 			expect(currentValue(canvasElement).text).toBe("Hi 👋 🎉"),
