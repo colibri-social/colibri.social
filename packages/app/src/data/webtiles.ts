@@ -13,21 +13,6 @@ export const mothership = () => {
 	return tl;
 };
 
-const tileImageUrl = async (tile: Tile, src: string | undefined) => {
-	if (!src) return undefined;
-
-	const res = await tile.resolvePath(src);
-	if (!res.ok) return undefined;
-
-	const blob = new Blob([res.body as BlobPart], {
-		type: res.headers["content-type"] ?? "",
-	});
-
-	return URL.createObjectURL(blob);
-};
-
-export type WebtileImages = { banner?: string; icon?: string };
-
 export type WebtileFailure = "missing" | "failed";
 
 const MISSING_CODES = new Set(["not-found", "record-invalid"]);
@@ -38,48 +23,59 @@ export const failureOf = (error: unknown): WebtileFailure => {
 		: "failed";
 };
 
-type WebtileEntry = {
-	tile: Promise<Tile | false>;
-	images: Promise<WebtileImages>;
-	loadedTile?: Tile | false;
-	loadedImages?: WebtileImages;
+export type WebtileCard = {
+	name?: string;
+	manifest: Tile["manifest"];
+	banner?: Blob;
+	icon?: Blob;
+};
+
+export type CardEntry = {
+	card: Promise<WebtileCard | false>;
+	loaded?: WebtileCard | false;
 	failure?: WebtileFailure;
 };
 
-export const MAX_TILES = 10;
-const cache = new Map<string, WebtileEntry>();
+export const MAX_TILES = 50;
+
+const cache = new Map<string, CardEntry>();
 
 const [names, setNames] = createStore<Record<string, string>>({});
 
 export const webtileName = (uri: string): string | undefined => names[uri];
 
-const loadImages = async (tile: Tile | false): Promise<WebtileImages> => {
-	if (!tile) return {};
+const tileBlob = async (tile: Tile, src: string | undefined) => {
+	if (!src) return undefined;
 
-	const { screenshots, icons } = tile.manifest;
-	const [banner, icon] = await Promise.all([
-		tileImageUrl(tile, screenshots?.[0]?.src).catch(() => undefined),
-		tileImageUrl(tile, icons?.[0]?.src).catch(() => undefined),
-	]);
+	const res = await tile.resolvePath(src);
+	if (!res.ok) return undefined;
 
-	return { banner, icon };
-};
-
-const evict = (uri: string) => {
-	const entry = cache.get(uri);
-	cache.delete(uri);
-
-	void entry?.images.then(({ banner, icon }) => {
-		if (banner) URL.revokeObjectURL(banner);
-		if (icon) URL.revokeObjectURL(icon);
+	return new Blob([res.body as BlobPart], {
+		type: res.headers["content-type"] ?? "",
 	});
 };
 
-export const forgetWebtile = (uri: string) => {
-	evict(uri);
+const loadCard = async (uri: string): Promise<WebtileCard | false> => {
+	const tile = await mothership().loadTile(uri, {});
+	if (!tile) return false;
+
+	const { screenshots, icons, name } = tile.manifest;
+	const [banner, icon] = await Promise.all([
+		tileBlob(tile, screenshots?.[0]?.src).catch(() => undefined),
+		tileBlob(tile, icons?.[0]?.src).catch(() => undefined),
+	]);
+
+	void tile.close();
+
+	return {
+		name: name?.trim() || undefined,
+		manifest: tile.manifest,
+		banner,
+		icon,
+	};
 };
 
-export const getWebtile = (uri: string): WebtileEntry => {
+export const getWebtileCard = (uri: string): CardEntry => {
 	const hit = cache.get(uri);
 
 	if (hit) {
@@ -89,33 +85,31 @@ export const getWebtile = (uri: string): WebtileEntry => {
 		return hit;
 	}
 
-	const tile = mothership().loadTile(uri, {});
-	const entry: WebtileEntry = {
-		tile,
-		images: tile.then(loadImages, () => ({})),
-	};
+	const entry: CardEntry = { card: loadCard(uri) };
 
-	tile.then(
-		(loaded) => {
-			entry.loadedTile = loaded;
-
-			const name = loaded ? loaded.manifest.name?.trim() : undefined;
+	entry.card.then(
+		(card) => {
+			entry.loaded = card;
+			const name = card ? card.name : undefined;
 			if (name) setNames(uri, name);
 		},
 		(error: unknown) => {
 			entry.failure = failureOf(error);
 		},
 	);
-	void entry.images.then((images) => {
-		entry.loadedImages = images;
-	});
 
 	cache.set(uri, entry);
 
 	if (cache.size > MAX_TILES) {
 		const oldest = cache.keys().next().value;
-		if (oldest !== undefined) evict(oldest);
+		if (oldest !== undefined) cache.delete(oldest);
 	}
 
 	return entry;
 };
+
+export const forgetWebtile = (uri: string) => {
+	cache.delete(uri);
+};
+
+export const runWebtile = (uri: string) => mothership().loadTile(uri, {});

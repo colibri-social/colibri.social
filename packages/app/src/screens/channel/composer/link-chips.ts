@@ -1,5 +1,5 @@
 import type { ChannelChip, LinkMatch } from "@colibri-social/ui";
-import { getWebtile } from "../../../data/webtiles";
+import { getWebtileCard } from "../../../data/webtiles";
 import { routeFromLink } from "../../../native/deep-links";
 import { type LinkTargetContext, linkTargetFor } from "../message/link-targets";
 
@@ -24,8 +24,9 @@ const PACK_LABEL = "Emoji pack";
 const WEBTILE_LABEL = "Webtile";
 
 const webtileChip = async (uri: string): Promise<ChannelChip> => {
-	const tile = await getWebtile(uri).tile.catch(() => false as const);
-	const name = tile ? tile.manifest.name?.trim() : undefined;
+	const card = await getWebtileCard(uri).card.catch(() => false as const);
+
+	const name = card ? card.name : undefined;
 
 	return { label: name || WEBTILE_LABEL };
 };

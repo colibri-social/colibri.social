@@ -24,6 +24,7 @@ const fakeTile = (manifest: object = {}) =>
 	({
 		manifest,
 		resolvePath: vi.fn(async () => ({ ok: false, headers: {} })),
+		close: vi.fn(async () => true),
 	}) as unknown as Tile;
 
 let webtiles: typeof import("./webtiles");
@@ -46,42 +47,41 @@ describe("failureOf", () => {
 	});
 });
 
-describe("getWebtile", () => {
+describe("getWebtileCard", () => {
 	it("load a webtile not seen yet", async () => {
 		const fakedTile = fakeTile({ name: "game" });
 		loadTile().mockResolvedValue(fakedTile);
 
-		const tile = await webtiles.getWebtile(URI).tile;
+		const card = await webtiles.getWebtileCard(URI).card;
 
 		expect(loadTile()).toHaveBeenCalledTimes(1);
 		expect(loadTile()).toHaveBeenCalledWith(URI, {});
-		expect(tile).toBe(fakedTile);
+		expect(card).toMatchObject({ name: "game", manifest: { name: "game" } });
+		expect(fakedTile.close).toHaveBeenCalledTimes(1);
 		expect(webtiles.webtileName(URI)).toBe("game");
 	});
 
 	it("load webtile already seen", async () => {
-		const fakedTile = fakeTile({ name: "game" });
-		loadTile().mockResolvedValue(fakedTile);
+		loadTile().mockResolvedValue(fakeTile({ name: "game" }));
 
-		const first = webtiles.getWebtile(URI);
-		await first.tile;
+		const first = webtiles.getWebtileCard(URI);
+		await first.card;
 		expect(loadTile()).toHaveBeenCalledTimes(1);
 
-		expect(webtiles.getWebtile(URI)).toBe(first);
+		expect(webtiles.getWebtileCard(URI)).toBe(first);
 		expect(loadTile()).toHaveBeenCalledTimes(1);
 	});
 
 	it("drop oldest tile once the cache is full", async () => {
-		const first = fakeTile({ name: "first" });
-		loadTile().mockResolvedValue(first);
+		loadTile().mockResolvedValue(fakeTile({ name: "first" }));
 
-		await webtiles.getWebtile(URI).tile;
+		await webtiles.getWebtileCard(URI).card;
 		for (let i = 0; i < MAX_TILES; i++) {
-			webtiles.getWebtile(`${URI}${i}`);
+			webtiles.getWebtileCard(`${URI}${i}`);
 		}
 		expect(loadTile()).toHaveBeenCalledTimes(MAX_TILES + 1);
 
-		await webtiles.getWebtile(URI).tile;
+		await webtiles.getWebtileCard(URI).card;
 		expect(loadTile()).toHaveBeenCalledTimes(MAX_TILES + 2);
 	});
 });
@@ -89,10 +89,23 @@ describe("getWebtile", () => {
 describe("forgetWebtile", () => {
 	it("load webtile after having been forgotten", async () => {
 		loadTile().mockResolvedValue(fakeTile());
-		await webtiles.getWebtile(URI).tile;
+		await webtiles.getWebtileCard(URI).card;
 
 		webtiles.forgetWebtile(URI);
-		webtiles.getWebtile(URI);
+		webtiles.getWebtileCard(URI);
 		expect(loadTile()).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("runWebtile", () => {
+	it("load a separate tile for every run", async () => {
+		loadTile().mockImplementation(async () => fakeTile());
+		await webtiles.getWebtileCard(URI).card;
+
+		const first = await webtiles.runWebtile(URI);
+		const second = await webtiles.runWebtile(URI);
+
+		expect(first).not.toBe(second);
+		expect(loadTile()).toHaveBeenCalledTimes(3);
 	});
 });
