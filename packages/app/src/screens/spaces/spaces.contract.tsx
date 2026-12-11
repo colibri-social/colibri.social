@@ -107,6 +107,7 @@ import { openVoicePrompt } from "../voice/voice-prompt";
 import { createCategoryCollapse } from "./category-collapse";
 import { createDeleteDialogs } from "./delete-dialogs";
 import NotificationSettingsScreen from "./notification-settings/notification-settings.screen";
+import { createSidebarScroll } from "./sidebar-scroll";
 import { sidebarThreadsFor } from "./sidebar-threads";
 
 export type SpacesArgs = { slug?: string };
@@ -211,6 +212,16 @@ export const spaces = defineContract({
 
 			return current ? data.space(current) : undefined;
 		});
+
+		const sidebarScroll = createSidebarScroll(
+			data,
+			() => {
+				const current = community();
+
+				return current ? spaceKey(current) : undefined;
+			},
+			() => !!space() && !space()?.categories.loading(),
+		);
 
 		const viewedThread = createMemo<ThreadLayer | undefined>((previous) => {
 			if (platform() === "desktop") {
@@ -937,6 +948,7 @@ export const spaces = defineContract({
 			communities,
 			community,
 			space,
+			sidebarScroll,
 			activeChannel,
 			selectSpace,
 			railSpace,

@@ -31,6 +31,7 @@ export default spaces.view({
 				</Outlet>
 			</Show>
 			<div
+				ref={m.sidebarScroll.ref}
 				data-spaces-desktop=""
 				class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
 			>

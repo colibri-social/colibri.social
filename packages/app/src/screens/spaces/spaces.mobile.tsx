@@ -24,6 +24,7 @@ export default spaces.view({
 				<s.RailItems />
 			</SpaceRail>
 			<div
+				ref={m.sidebarScroll.ref}
 				data-scroll-y=""
 				class={`${spaceRailMobilePanelClass} min-w-0 flex-1 overflow-y-auto overscroll-contain pb-28 in-data-side-column:pb-safe-offset-4`}
 			>
