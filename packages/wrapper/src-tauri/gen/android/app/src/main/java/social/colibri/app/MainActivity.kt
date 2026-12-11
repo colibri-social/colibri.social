@@ -78,6 +78,7 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onNewIntent(intent: Intent) {
+    setIntent(intent)
     super.onNewIntent(intent)
     if (intent.action == CallService.ACTION_OPEN_CALL) CallEvents.dispatch("open")
   }
