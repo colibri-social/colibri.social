@@ -254,8 +254,10 @@ const ThreadSummary = (props: ThreadSummaryProps & { size: ThreadSize }) => {
 	const meta = () => {
 		const count = formatMessageCount(props.messageCount);
 
+		const lastReply = props.age === "now" ? "now" : `${props.age} ago`;
+
 		return hasReplies()
-			? `${count} · last reply ${props.age} ago`
+			? `${count} · last reply ${lastReply}`
 			: `${count} · ${props.age}`;
 	};
 

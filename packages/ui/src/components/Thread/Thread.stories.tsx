@@ -206,6 +206,10 @@ export const LongNames: Story = {
 		await expect(
 			within(canvasElement).getByText("12,480 messages · last reply 3w ago"),
 		).toBeVisible();
+
+		await expect(
+			within(canvasElement).getByText("2 messages · last reply now"),
+		).toBeVisible();
 	},
 };
 
