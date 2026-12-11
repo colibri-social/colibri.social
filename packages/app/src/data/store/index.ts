@@ -39,6 +39,7 @@ import { createMessageMoves } from "./message-moves";
 import { createOwnReactions } from "./own-reactions";
 import { createPresence } from "./presence";
 import { watchReadCursors } from "./read-cursors";
+import { watchSignedMedia } from "./signed-media";
 import { createSpaceBuilder } from "./space";
 import { createSpaceSetup } from "./space-setup";
 import { createSummaries } from "./summaries";
@@ -198,15 +199,18 @@ export const createDataStore = (
 			},
 		);
 
-		const { catchUp, pauseCatchUp } = createCatchUp(core, {
+		const { catchUp, refreshMedia, pauseCatchUp } = createCatchUp(core, {
 			communities,
 			loadUnread: unread.loadUnread,
 			loadSummaries: summaries.loadSummaries,
 			syncViewer: invalidation.syncViewer,
 			resumeEmoji: () => emojiStore.resume(),
+			refreshEmojiMedia: (before) => emojiStore.refreshMedia(before),
 			refreshNotifications: () => notifications.refresh(),
 			resumeAccess: () => accessStore.resume(),
 		});
+
+		watchSignedMedia(refreshMedia);
 
 		const bootReady = createBoot(core, communities, space);
 

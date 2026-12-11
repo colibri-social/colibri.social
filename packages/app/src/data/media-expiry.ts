@@ -1,4 +1,3 @@
-import type { CommunityView } from "@colibri-social/sdk";
 import { expiresAt } from "./media-link";
 
 export const MEDIA_REFRESH_LEAD_MS = 5 * 60_000;
@@ -21,28 +20,37 @@ export type MediaExpiryWatchOptions = {
 };
 
 export type MediaExpiryWatch = {
-	track: (views: readonly CommunityView[] | undefined) => void;
+	track: (urls: Iterable<string | null | undefined>) => void;
+	expired: (url: string) => void;
 	dispose: () => void;
 };
 
+export const isSignedMediaUrl = (url: string): boolean => {
+	try {
+		const params = new URL(url).searchParams;
+
+		return params.has("exp") && params.has("sig");
+	} catch {
+		return false;
+	}
+};
+
 export const earliestMediaExpiry = (
-	views: readonly CommunityView[] | undefined,
+	urls: Iterable<string | null | undefined>,
 ): number | undefined => {
 	let earliest: number | undefined;
 
-	for (const view of views ?? []) {
-		for (const url of [view.picture, view.banner]) {
-			const expiry = url ? expiresAt(url) : undefined;
+	for (const url of urls) {
+		const expiry = url ? expiresAt(url) : undefined;
 
-			if (expiry === undefined) continue;
-			if (earliest === undefined || expiry < earliest) earliest = expiry;
-		}
+		if (expiry === undefined) continue;
+		if (earliest === undefined || expiry < earliest) earliest = expiry;
 	}
 
 	return earliest;
 };
 
-export const watchCommunityMediaExpiry = (
+export const watchMediaExpiry = (
 	options: MediaExpiryWatchOptions,
 ): MediaExpiryWatch => {
 	const now = options.now ?? Date.now;
@@ -59,9 +67,13 @@ export const watchCommunityMediaExpiry = (
 		return expiry !== undefined && now() >= expiry - MEDIA_REFRESH_LEAD_MS;
 	};
 
+	const spaced = () => {
+		return now() - lastRefresh >= MEDIA_REFRESH_MIN_GAP_MS;
+	};
+
 	const wake = () => {
 		if (options.document?.visibilityState === "hidden") return;
-		if (!due() || now() - lastRefresh < MEDIA_REFRESH_MIN_GAP_MS) return;
+		if (!due() || !spaced()) return;
 
 		refresh();
 	};
@@ -84,9 +96,16 @@ export const watchCommunityMediaExpiry = (
 	options.document?.addEventListener("visibilitychange", wake);
 
 	return {
-		track: (views) => {
-			expiry = earliestMediaExpiry(views);
+		track: (urls) => {
+			expiry = earliestMediaExpiry(urls);
 			schedule();
+		},
+		expired: (url) => {
+			const lapsed = expiresAt(url);
+
+			if (lapsed === undefined || lapsed > now()) return;
+			if (lapsed <= lastRefresh) return;
+			if (spaced()) refresh();
 		},
 		dispose: () => {
 			clearTimeout(timer);

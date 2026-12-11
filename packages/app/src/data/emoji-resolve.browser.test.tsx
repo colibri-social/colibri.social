@@ -478,6 +478,34 @@ describe("emoji first sight", () => {
 		expect(resolved()?.image).toBe("badger-fresh.png");
 		expect(source.listEmoji).not.toHaveBeenCalledWith(ARTIST);
 	});
+
+	it("asks again for emoji whose signed links expire before a cutoff", async () => {
+		const signed = (name: string, exp: number) => {
+			return `https://api.test/xrpc/social.colibri.beta.blob.get?cid=${name}&exp=${exp}&sig=s`;
+		};
+
+		const expiring = { ...badger, image: signed("badger", 1_000) };
+		const lasting = { ...otter, image: signed("otter", 9_000) };
+		const fresh = { ...expiring, image: signed("badger", 5_000) };
+		let current = [expiring, lasting];
+
+		const { store, source } = setupBatch(async (uris) => ({
+			emojis: current.filter((entry) => uris.includes(entry.id)),
+			unreachable: [],
+		}));
+
+		const resolved = store.emojiByUri(badger.id);
+
+		store.emojiByUri(otter.id);
+		await flush();
+		current = [fresh, lasting];
+
+		store.refreshMedia(2_000_000);
+		await flush();
+		expect(source.getEmojis).toHaveBeenCalledTimes(2);
+		expect(source.getEmojis).toHaveBeenLastCalledWith([badger.id]);
+		expect(resolved()?.image).toBe(fresh.image);
+	});
 });
 
 describe("emoji from other apps", () => {

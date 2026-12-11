@@ -1,7 +1,9 @@
 import type { CommunityView, Did, SpaceRef } from "@colibri-social/sdk";
 import { onCleanup, untrack } from "solid-js";
+import { MEDIA_REFRESH_LEAD_MS } from "../media-expiry";
 import { type CatchUpTask, createCatchUpQueue } from "../resume";
 import type { StoreCore } from "./core";
+import { communityOfRef } from "./helpers";
 import type { MutableLoad } from "./types";
 
 const CATCH_UP_SPACING_MS = 1_000;
@@ -12,6 +14,7 @@ type CatchUpDeps = {
 	loadSummaries: (community: Did) => Promise<void>;
 	syncViewer: (community: Did) => void;
 	resumeEmoji: () => void;
+	refreshEmojiMedia: (before: number) => void;
 	refreshNotifications: () => Promise<unknown>;
 	resumeAccess: () => Promise<unknown>;
 };
@@ -24,6 +27,41 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 
 	let lastCatchUp = Number.NEGATIVE_INFINITY;
 
+	const shownRefs = () => {
+		const shown = new Set<SpaceRef>(core.holds.keys());
+		const current = untrack(core.viewing);
+
+		if (current) shown.add(current);
+
+		return shown;
+	};
+
+	const refreshShown = (shown: ReadonlySet<SpaceRef>) => {
+		for (const ref of shown) {
+			void feedControls.get(ref)?.refresh();
+			void threadLoads.get(ref)?.refresh();
+		}
+	};
+
+	const refreshMedia = () => {
+		const shown = shownRefs();
+		const communities = new Set<Did>();
+
+		refreshShown(shown);
+		void deps.communities.refresh();
+		deps.refreshEmojiMedia(Date.now() + MEDIA_REFRESH_LEAD_MS);
+
+		for (const ref of shown) {
+			const community = communityOfRef(ref);
+
+			if (community) communities.add(community);
+		}
+
+		for (const community of communities) {
+			void core.memberLoads.get(community)?.refresh();
+		}
+	};
+
 	const catchUp = () => {
 		core.bumpEpoch();
 
@@ -34,15 +72,9 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 		lastCatchUp = now;
 		backfill.cancel();
 
-		const shown = new Set<SpaceRef>(core.holds.keys());
-		const current = untrack(core.viewing);
+		const shown = shownRefs();
 
-		if (current) shown.add(current);
-
-		for (const ref of shown) {
-			void feedControls.get(ref)?.refresh();
-			void threadLoads.get(ref)?.refresh();
-		}
+		refreshShown(shown);
 
 		void deps.communities.refresh();
 		void source.preferences.refresh();
@@ -80,5 +112,5 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 		void backfill.run(queued);
 	};
 
-	return { catchUp, pauseCatchUp: backfill.cancel };
+	return { catchUp, refreshMedia, pauseCatchUp: backfill.cancel };
 };

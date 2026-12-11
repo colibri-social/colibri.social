@@ -6,7 +6,7 @@ import {
 	onCleanup,
 	runWithOwner,
 } from "solid-js";
-import { watchCommunityMediaExpiry } from "../community-media-expiry";
+import { watchMediaExpiry } from "../media-expiry";
 import { keepUnchanged } from "../merge";
 import { orderCommunities } from "../preferences/order";
 import type { StoreCore } from "./core";
@@ -113,13 +113,18 @@ export const createCommunities = (core: StoreCore) => {
 	});
 
 	runWithOwner(owner, () => {
-		const mediaExpiry = watchCommunityMediaExpiry({
+		const mediaExpiry = watchMediaExpiry({
 			refresh: () => void communities.refresh(),
 			window: typeof window === "undefined" ? undefined : window,
 			document: typeof document === "undefined" ? undefined : document,
 		});
 
-		createEffect(() => mediaExpiry.track(loadedCommunities.value()));
+		createEffect(() => {
+			const views = loadedCommunities.value() ?? [];
+
+			mediaExpiry.track(views.flatMap((view) => [view.picture, view.banner]));
+		});
+
 		onCleanup(() => mediaExpiry.dispose());
 	});
 

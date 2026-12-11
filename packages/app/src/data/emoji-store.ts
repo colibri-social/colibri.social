@@ -51,6 +51,7 @@ import {
 	type UpdateEmojiPackInput,
 	ungroupedEmoji,
 } from "./emoji";
+import { expiresAt } from "./media-link";
 import type { DataSource } from "./source";
 
 const log = createLogger("emoji-store");
@@ -1014,6 +1015,22 @@ export const createEmojiStore = (
 		}
 	};
 
+	const refreshMedia = (before: number) => {
+		resume();
+
+		if (batchUnsupported) return;
+
+		for (const [uri, [read]] of sightings) {
+			const seen = untrack(read);
+
+			if (seen.kind !== "found") continue;
+
+			const expiry = expiresAt(seen.emoji.image);
+
+			if (expiry !== undefined && expiry <= before) void enqueue(uri);
+		}
+	};
+
 	const ownerCatalog = (uri: string) => {
 		const owner = repoOfUri(uri);
 
@@ -1313,6 +1330,7 @@ export const createEmojiStore = (
 		resolve,
 		pickerEmoji,
 		resume,
+		refreshMedia,
 		refreshImage,
 		availability,
 		availabilityByName,
