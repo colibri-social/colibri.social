@@ -495,6 +495,7 @@ export const voiceScreen = defineContract({
 						focusedKey={sharedFocus(p.shareFocus, voice.focusedKey)}
 						onFocusChange={sharedFocus(p.shareFocus, () => voice.setFocusedKey)}
 						tileMenu={m.tileMenuFor}
+						showFullscreenControl={!m.mobile()}
 						onTileMenu={
 							m.mobile() ? (tile) => m.openMemberMenu(tile.id) : undefined
 						}

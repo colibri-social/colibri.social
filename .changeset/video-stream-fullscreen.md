@@ -3,4 +3,4 @@
 "@colibri-social/ui": patch
 ---
 
-Right-click a camera or screen share in a desktop voice call to open the video in fullscreen.
+Open a camera or screen share in fullscreen from its right-click menu or the button that appears when you move the pointer over the video in a desktop voice call.

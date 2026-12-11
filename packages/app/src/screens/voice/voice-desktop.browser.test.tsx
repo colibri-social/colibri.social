@@ -1033,6 +1033,31 @@ it.each([
 	}
 
 	expect(video()).toBe(surface);
+
+	if (source === "screen") {
+		const tile = surface.closest<HTMLButtonElement>("[data-voice-tile]");
+		const control = page.getByRole("button", {
+			name: "Fullscreen",
+			exact: true,
+		});
+		const opacity = () => getComputedStyle(control.element()).opacity;
+
+		await page.getByRole("button", { name: /'s screen/ }).hover();
+		await expect.poll(opacity).toBe("1");
+		await expect.poll(opacity, { timeout: 5000 }).toBe("0");
+
+		tile?.focus();
+		await userEvent.tab();
+		await expect.element(control).toHaveFocus();
+		await expect.poll(opacity).toBe("1");
+
+		try {
+			await userEvent.keyboard("{Enter}");
+			await expect.poll(() => document.fullscreenElement).toBe(surface);
+		} finally {
+			if (document.fullscreenElement) await document.exitFullscreen();
+		}
+	}
 });
 
 const mirrored = (video: Element | null | undefined) => {
