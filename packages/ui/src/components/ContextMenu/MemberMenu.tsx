@@ -1,5 +1,6 @@
 import { CameraIcon } from "@solar-icons/solid/bold/camera";
 import { EndCallRoundedIcon } from "@solar-icons/solid/bold/end-call-rounded";
+import { FullScreenIcon } from "@solar-icons/solid/bold/full-screen";
 import { MonitorCameraIcon } from "@solar-icons/solid/bold/monitor-camera";
 import { ShieldUserIcon } from "@solar-icons/solid/bold/shield-user";
 import { TransferHorizontalIcon } from "@solar-icons/solid/bold/transfer-horizontal";
@@ -73,6 +74,7 @@ export type MemberMenuVoiceChannel = {
 
 export type MemberMenuActions = DeveloperMenuActions & {
 	voice?: MemberMenuVoice;
+	onFullscreen?: () => void;
 	onViewProfile?: () => void;
 	roles?: MemberMenuRole[];
 	onRoleChange?: (id: string, assigned: boolean) => void;
@@ -344,6 +346,13 @@ export const memberMenuEntries = (
 		...memberVoiceEntries(name, actions),
 		{
 			items: [
+				actions.onFullscreen && {
+					label: "Fullscreen",
+					get icon() {
+						return <FullScreenIcon />;
+					},
+					onSelect: () => actions.onFullscreen?.(),
+				},
 				actions.onViewProfile && {
 					label: "View profile",
 					get icon() {
@@ -407,6 +416,7 @@ export type MemberContextMenuProps = MemberMenuActions &
 const menuShape = (props: MemberMenuActions & { name: string }) => {
 	return [
 		props.name,
+		!!props.onFullscreen,
 		!!props.onViewProfile,
 		canEditMemberRoles(props),
 		(props.roles ?? []).map((role) => role.id).join("\n"),

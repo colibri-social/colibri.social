@@ -191,27 +191,42 @@ export const voiceScreen = defineContract({
 		const platform = usePlatform();
 		const memberMenu = useMemberMenu();
 
-		const memberMenuFor = (did: string, element: JSX.Element) => {
+		const memberMenuFor = (
+			did: string,
+			element: JSX.Element,
+			fullscreen?: () => (() => void) | undefined,
+		) => {
 			const space = target()?.space;
 
 			if (!space || platform() !== "desktop") return element;
 
-			return memberMenu.contextMenu(did, space, element, "contents");
+			return memberMenu.contextMenu(
+				did,
+				space,
+				element,
+				"contents",
+				fullscreen,
+			);
 		};
 
-		const tileMenuFor = (tile: VoiceTileData, element: JSX.Element) => {
-			if (tile.kind !== "screen") return memberMenuFor(tile.id, element);
+		const tileMenuFor = (
+			tile: VoiceTileData,
+			element: JSX.Element,
+			fullscreen: () => (() => void) | undefined,
+		) => {
 			if (platform() !== "desktop") return element;
 
-			const menu = () => {
-				return streamVolumeMenu(data, tile.id);
-			};
+			if (tile.kind !== "screen")
+				return memberMenuFor(tile.id, element, fullscreen);
+
+			const menu = createMemo(() => streamVolumeMenu(data, tile.id));
 
 			return (
 				<MemberContextMenu
 					name={tile.name}
 					voice={menu()}
-					disabled={!menu()}
+					onFullscreen={fullscreen()}
+					disabled={!menu() && !fullscreen()}
 					class="contents"
 				>
 					{element}
@@ -480,6 +495,7 @@ export const voiceScreen = defineContract({
 						focusedKey={sharedFocus(p.shareFocus, voice.focusedKey)}
 						onFocusChange={sharedFocus(p.shareFocus, () => voice.setFocusedKey)}
 						tileMenu={m.tileMenuFor}
+						showFullscreenControl={!m.mobile()}
 						onTileMenu={
 							m.mobile() ? (tile) => m.openMemberMenu(tile.id) : undefined
 						}

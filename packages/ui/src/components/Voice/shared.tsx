@@ -177,14 +177,24 @@ export const createTileFill = (
 	};
 };
 
-export type VideoSurfaceProps = JSX.VideoHTMLAttributes<HTMLVideoElement> & {
+export type VideoSurfaceProps = Omit<
+	JSX.VideoHTMLAttributes<HTMLVideoElement>,
+	"ref"
+> & {
+	ref?: (element: HTMLVideoElement) => void;
 	stream?: MediaStream;
 	mirror?: boolean;
 	fit?: "cover" | "contain";
 };
 
 export const VideoSurface = (props: VideoSurfaceProps) => {
-	const [local, rest] = splitProps(props, ["stream", "mirror", "fit", "class"]);
+	const [local, rest] = splitProps(props, [
+		"stream",
+		"mirror",
+		"fit",
+		"class",
+		"ref",
+	]);
 	let video: HTMLVideoElement | undefined;
 	const source = createMemo(() => local.stream);
 
@@ -199,13 +209,16 @@ export const VideoSurface = (props: VideoSurfaceProps) => {
 	return (
 		<Video
 			{...rest}
-			ref={video}
+			ref={(element) => {
+				video = element;
+				local.ref?.(element);
+			}}
 			autoplay
 			muted
 			playsinline
 			data-video-surface=""
 			class={cx(
-				"absolute inset-0 size-full bg-black",
+				"absolute inset-0 size-full bg-black [&:fullscreen]:object-contain",
 				local.fit === "contain" ? "object-contain" : "object-cover",
 				local.mirror && "[transform:scaleX(-1)]",
 				local.class,

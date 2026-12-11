@@ -44,6 +44,7 @@ type MemberMenuApi = {
 		space: string,
 		row: JSX.Element,
 		wrapperClass?: string,
+		fullscreen?: () => (() => void) | undefined,
 	) => JSX.Element;
 	dropdown: (
 		did: string,
@@ -265,10 +266,15 @@ export const MemberMenuProvider = (props: ParentProps) => {
 	const DesktopMenu = (props: {
 		target: Target;
 		class?: string;
+		onFullscreen?: () => void;
 		children: JSX.Element;
 	}) => {
 		return (
-			<MemberContextMenu {...desktopActions(props.target)} class={props.class}>
+			<MemberContextMenu
+				{...desktopActions(props.target)}
+				class={props.class}
+				onFullscreen={props.onFullscreen}
+			>
 				{props.children}
 			</MemberContextMenu>
 		);
@@ -297,8 +303,12 @@ export const MemberMenuProvider = (props: ParentProps) => {
 			void whenOverlaysClosed().then(() => setOpen(true));
 		},
 		actions: desktopActions,
-		contextMenu: (did, space, row, wrapperClass) => (
-			<DesktopMenu target={{ did: did as Did, space }} class={wrapperClass}>
+		contextMenu: (did, space, row, wrapperClass, fullscreen) => (
+			<DesktopMenu
+				target={{ did: did as Did, space }}
+				class={wrapperClass}
+				onFullscreen={fullscreen?.()}
+			>
 				{row}
 			</DesktopMenu>
 		),

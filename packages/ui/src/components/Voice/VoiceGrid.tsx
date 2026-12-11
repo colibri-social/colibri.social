@@ -6,6 +6,7 @@ import {
 } from "@colibri-social/lib";
 import { AltArrowDownIcon } from "@solar-icons/solid/bold/alt-arrow-down";
 import { AltArrowUpIcon } from "@solar-icons/solid/bold/alt-arrow-up";
+import { FullScreenIcon } from "@solar-icons/solid/bold/full-screen";
 import { ScreenShareIcon } from "@solar-icons/solid/bold/screen-share";
 import {
 	createEffect,
@@ -24,6 +25,7 @@ import { KeyedFor } from "../../utils/keyed";
 import type { AvatarSize } from "../Avatar/Avatar";
 import { IconButton } from "../IconButton/IconButton";
 import { clampPaneWidth, PaneResizer } from "../Shell/PaneResizer";
+import { toast } from "../Toast/toast-store";
 import {
 	createTileFill,
 	hasVoiceStateIcons,
@@ -55,6 +57,7 @@ export type VoiceTileProps = {
 	focused?: boolean;
 	slot?: VoiceTileSlot;
 	ref?: (element: HTMLElement) => void;
+	videoRef?: (element: HTMLVideoElement) => void;
 	onSelect?: () => void;
 	onMenu?: () => void;
 	class?: string;
@@ -262,6 +265,7 @@ export const VoiceTile = (props: VoiceTileProps) => {
 						when={props.tile.video}
 						fallback={
 							<VideoSurface
+								ref={props.videoRef}
 								stream={props.tile.stream}
 								mirror={props.tile.mirror}
 								fit={isScreen() ? "contain" : "cover"}
@@ -392,15 +396,76 @@ export {
 
 export type VoiceTileView = { height: number; visible: boolean };
 
+const FULLSCREEN_CONTROL_IDLE_MS = 3000;
+
+const FullscreenTile = (props: {
+	onFullscreen?: () => void;
+	class?: string;
+	style: JSX.CSSProperties;
+	children: JSX.Element;
+}) => {
+	const [pointerActive, setPointerActive] = createSignal(false);
+	let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const hideControl = () => {
+		clearTimeout(idleTimer);
+		setPointerActive(false);
+	};
+
+	const showControl = (event: PointerEvent) => {
+		if (event.pointerType === "touch" || !props.onFullscreen) return;
+
+		clearTimeout(idleTimer);
+		setPointerActive(true);
+		idleTimer = setTimeout(hideControl, FULLSCREEN_CONTROL_IDLE_MS);
+	};
+
+	onCleanup(() => clearTimeout(idleTimer));
+
+	return (
+		<div
+			class={cx("relative", props.class)}
+			style={props.style}
+			on:pointerenter={showControl}
+			on:pointermove={showControl}
+			on:pointerleave={hideControl}
+		>
+			{props.children}
+			<Show when={props.onFullscreen}>
+				<button
+					type="button"
+					aria-label="Fullscreen"
+					class={cx(
+						"focus-ring absolute right-2 bottom-2 z-10 grid size-7 cursor-pointer place-items-center rounded-control-sm bg-black/75 text-white hover:bg-black",
+						"transition-opacity motion-reduce:transition-none focus-visible:pointer-events-auto focus-visible:opacity-100",
+						!pointerActive() && "pointer-events-none opacity-0",
+					)}
+					onClick={() => {
+						hideControl();
+						props.onFullscreen?.();
+					}}
+				>
+					<FullScreenIcon aria-hidden="true" class="size-4" />
+				</button>
+			</Show>
+		</div>
+	);
+};
+
 export type VoiceGridProps = {
 	tiles: VoiceTileData[];
 	gap?: number;
 	focusedKey?: string | null;
 	onFocusChange?: (key: string | null) => void;
 	portrait?: boolean;
-	tileMenu?: (tile: VoiceTileData, element: JSX.Element) => JSX.Element;
+	tileMenu?: (
+		tile: VoiceTileData,
+		element: JSX.Element,
+		fullscreen: () => (() => void) | undefined,
+	) => JSX.Element;
 	onTileMenu?: (tile: VoiceTileData) => void;
 	onOpenScreen?: (tile: VoiceTileData) => void;
+	showFullscreenControl?: boolean;
 	stripHeight?: number;
 	onStripHeightChange?: (height: number) => void;
 	onStripHeightCommit?: (height: number) => void;
@@ -606,14 +671,6 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 		};
 	};
 
-	const wrap = (tile: () => VoiceTileData, element: JSX.Element) => {
-		return untrack(() =>
-			props.tileMenu
-				? props.tileMenu(mergeProps(tile) as VoiceTileData, element)
-				: element,
-		);
-	};
-
 	const trackWidth = () => {
 		const tile = tileSize();
 
@@ -772,10 +829,34 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 			props.onVideoSize?.(untrack(key), { height: 0, visible: false });
 		});
 
-		return wrap(
-			tile,
+		let video: HTMLVideoElement | undefined;
+
+		const requestFullscreen = () => {
+			if (!video?.isConnected) return;
+
+			void video.requestFullscreen().catch(() => {
+				toast.error("Couldn't open the video in fullscreen");
+			});
+		};
+
+		const fullscreen = createMemo(() =>
+			tile().stream &&
+			!tile().video &&
+			typeof document !== "undefined" &&
+			document.fullscreenEnabled
+				? requestFullscreen
+				: undefined,
+		);
+
+		const className = () => (slot() === "strip" ? "shrink-0" : undefined);
+		const style = () => tileStyle(slot(), key(), index());
+
+		const tileElement = (
 			<VoiceTile
 				ref={setElement}
+				videoRef={(element) => {
+					video = element;
+				}}
 				tile={tile()}
 				portrait={props.portrait}
 				slot={slot()}
@@ -783,9 +864,31 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 				compact={slot() === "strip"}
 				onSelect={openScreen(tile) ?? toggle(tile)}
 				onMenu={openScreen(tile) ?? menuFor(tile)}
-				class={slot() === "strip" ? "shrink-0" : undefined}
-				style={tileStyle(slot(), key(), index())}
-			/>,
+				class={props.showFullscreenControl ? "size-full" : className()}
+				style={props.showFullscreenControl ? undefined : style()}
+			/>
+		);
+
+		const wrappedTile = untrack(() =>
+			props.tileMenu
+				? props.tileMenu(
+						mergeProps(tile) as VoiceTileData,
+						tileElement,
+						fullscreen,
+					)
+				: tileElement,
+		);
+
+		return (
+			<Show when={props.showFullscreenControl} fallback={wrappedTile}>
+				<FullscreenTile
+					onFullscreen={fullscreen()}
+					class={className()}
+					style={style()}
+				>
+					{wrappedTile}
+				</FullscreenTile>
+			</Show>
 		);
 	};
 
