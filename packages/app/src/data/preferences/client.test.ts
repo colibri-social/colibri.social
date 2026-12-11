@@ -29,3 +29,32 @@ describe("resolveClient reduceMotion", () => {
 		expect(client.reduceMotion).toBe("system");
 	});
 });
+
+describe("resolveClient time and date format", () => {
+	it("follows the region when nothing is stored", () => {
+		const client = resolveClient({}, DEFAULT_REMOTE_CONTROLS);
+
+		expect(client.timeFormat).toBe("auto");
+		expect(client.dateFormat).toBe("auto");
+	});
+
+	it("keeps a stored choice", () => {
+		const client = resolveClient(
+			{ timeFormat: "24h", dateFormat: "dayFirst" },
+			DEFAULT_REMOTE_CONTROLS,
+		);
+
+		expect(client.timeFormat).toBe("24h");
+		expect(client.dateFormat).toBe("dayFirst");
+	});
+
+	it("falls back to auto for an unknown value", () => {
+		const client = resolveClient(
+			{ timeFormat: "36h", dateFormat: "yearLast" },
+			DEFAULT_REMOTE_CONTROLS,
+		);
+
+		expect(client.timeFormat).toBe("auto");
+		expect(client.dateFormat).toBe("auto");
+	});
+});

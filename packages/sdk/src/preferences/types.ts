@@ -44,6 +44,20 @@ export const REDUCE_MOTION_CHOICES = ["system", "on", "off"] as const;
 export type ReduceMotion = (typeof REDUCE_MOTION_CHOICES)[number];
 
 /**
+ * How times show: following the device and region, or a fixed hour cycle.
+ */
+export const TIME_FORMATS = ["auto", "12h", "24h"] as const;
+
+export type TimeFormat = (typeof TIME_FORMATS)[number];
+
+/**
+ * How numeric dates show: following the region, or a fixed field order.
+ */
+export const DATE_FORMATS = ["auto", "iso", "dayFirst", "monthFirst"] as const;
+
+export type DateFormat = (typeof DATE_FORMATS)[number];
+
+/**
  * Bluesky clients that profile links can open in.
  */
 export const BLUESKY_CLIENTS = [
@@ -122,6 +136,8 @@ export type ClientPreferences = Omit<
 	voiceView?: Omit<NonNullable<ClientPreferencesWire["voiceView"]>, "$type">;
 	soundVolumes?: Partial<SoundVolumes>;
 	errorReports?: boolean;
+	timeFormat?: string;
+	dateFormat?: string;
 };
 
 /**

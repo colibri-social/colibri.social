@@ -5,13 +5,13 @@ import {
 	logEntries,
 	setVerboseLogging,
 } from "@colibri-social/lib";
-import type { LogLine } from "@colibri-social/ui";
+import { type LogLine, systemLocale } from "@colibri-social/ui";
 import { createSignal, onCleanup } from "solid-js";
 
 const LOG_REFRESH_MS = 1000;
 
 const timeOf = (atMs: number) => {
-	return new Date(atMs).toLocaleTimeString(undefined, {
+	return new Date(atMs).toLocaleTimeString(systemLocale(), {
 		hour: "2-digit",
 		minute: "2-digit",
 		second: "2-digit",

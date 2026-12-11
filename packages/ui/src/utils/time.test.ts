@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { setSystemLocale } from "./locale";
-import { formatMessageTime, formatShortTime } from "./time";
+import { setSystemLocale, setTimeDatePreference, systemLocale } from "./locale";
+import {
+	formatMessageTime,
+	formatShortDate,
+	formatShortDateTime,
+	formatShortTime,
+} from "./time";
 
 const plain = (value: string) => {
 	return value.replace(/[  ]/g, " ");
@@ -109,5 +114,61 @@ describe("formatMessageTime", () => {
 
 	it("returns an empty string for invalid input", () => {
 		expect(formatMessageTime("nope", NOW, "en-US")).toBe("");
+	});
+});
+
+describe("formatShortDate", () => {
+	const value = new Date(2026, 10, 24, 14, 30);
+
+	it("follows the locale's short date style on auto", () => {
+		expect(formatShortDate(value, "en-US", "auto")).toBe("11/24/26");
+		expect(formatShortDate(value, "de-DE", "auto")).toBe("24.11.26");
+	});
+
+	it("orders the fields for each fixed format", () => {
+		expect(formatShortDate(value, "de-DE", "iso")).toBe("2026-11-24");
+		expect(formatShortDate(value, "en-US", "dayFirst")).toBe("24/11/2026");
+		expect(formatShortDate(value, "de-DE", "monthFirst")).toBe("11/24/2026");
+	});
+
+	it("keeps the locale's digits", () => {
+		expect(formatShortDate(value, "ar-EG", "iso")).toBe("٢٠٢٦-١١-٢٤");
+	});
+});
+
+describe("formatShortDateTime", () => {
+	it("joins the date and the short time", () => {
+		const value = new Date(2026, 10, 24, 14, 30);
+
+		expect(formatShortDateTime(value, "en-US-u-hc-h23", "iso")).toBe(
+			"2026-11-24 14:30",
+		);
+
+		expect(plain(formatShortDateTime(value, "en-US", "auto"))).toBe(
+			"11/24/26, 2:30 PM",
+		);
+	});
+});
+
+describe("time and date preference", () => {
+	it("overrides the hour cycle and date order of the system locale", () => {
+		setSystemLocale("en-US");
+		setTimeDatePreference({ timeFormat: "24h", dateFormat: "dayFirst" });
+
+		expect(systemLocale()).toBe("en-US-u-hc-h23");
+
+		expect(format(new Date(2026, 9, 12, 21, 5), NOW, systemLocale())).toBe(
+			"12/10/2026 21:05",
+		);
+
+		setTimeDatePreference({ timeFormat: "12h", dateFormat: "auto" });
+
+		expect(systemLocale()).toBe("en-US-u-hc-h12");
+
+		setTimeDatePreference({ timeFormat: "auto", dateFormat: "auto" });
+
+		expect(systemLocale()).toBe("en-US");
+
+		setSystemLocale(undefined);
 	});
 });

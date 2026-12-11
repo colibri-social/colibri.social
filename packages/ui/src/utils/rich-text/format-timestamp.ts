@@ -1,6 +1,7 @@
 import type { TimestampStyle } from "@colibri-social/lib";
 import { dateTimeFormat, relativeTimeFormat } from "../intl-cache";
 import { systemLocale } from "../locale";
+import { formatShortDate, formatShortDateTime } from "../time";
 
 const RELATIVE_DIVISIONS: Array<{
 	amount: number;
@@ -63,14 +64,11 @@ export const formatTimestamp = (
 				second: "2-digit",
 			}).format(date);
 		case "date-short":
-			return dateTimeFormat(resolved, { dateStyle: "short" }).format(date);
+			return formatShortDate(date, resolved);
 		case "date-long":
 			return dateTimeFormat(resolved, { dateStyle: "long" }).format(date);
 		case "datetime-short":
-			return dateTimeFormat(resolved, {
-				dateStyle: "short",
-				timeStyle: "short",
-			}).format(date);
+			return formatShortDateTime(date, resolved);
 		case "datetime-long":
 			return dateTimeFormat(resolved, {
 				dateStyle: "long",
