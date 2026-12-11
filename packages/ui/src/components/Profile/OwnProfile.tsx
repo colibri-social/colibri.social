@@ -42,11 +42,18 @@ export const ownPresenceEntries = (
 	};
 
 	return [
-		{ kind: "radio", value, onChange, options: [presenceOption("online")] },
+		{
+			kind: "radio",
+			value,
+			closeOnSelect: false,
+			onChange,
+			options: [presenceOption("online")],
+		},
 		{ kind: "separator" },
 		{
 			kind: "radio",
 			value,
+			closeOnSelect: false,
 			onChange,
 			options: (["idle", "dnd", "offline"] as const).map(presenceOption),
 		},

@@ -162,6 +162,7 @@ export const createTypeToFocus = (options: TypeToFocusOptions) => {
 
 		const onKeyDown = (event: KeyboardEvent) => {
 			const editor = options.editor();
+
 			const redirect =
 				redirectsToComposer(event) &&
 				!leadingSpace(event) &&

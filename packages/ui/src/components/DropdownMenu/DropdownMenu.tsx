@@ -90,6 +90,7 @@ export type DropdownMenuRadioEntry = {
 	kind: "radio";
 	label?: string;
 	value?: string;
+	closeOnSelect?: boolean;
 	onChange: (value: string) => void;
 	options: DropdownMenuRadioOption[];
 };
@@ -344,7 +345,7 @@ export const MenuEntryGroups = (props: { entries: DropdownMenuEntry[] }) => {
 												<KobalteDropdownMenu.RadioItem
 													value={option.value}
 													disabled={option.disabled}
-													closeOnSelect
+													closeOnSelect={entry().closeOnSelect ?? true}
 													class={cx(
 														menuItemClass,
 														menuItemToneClass.default,

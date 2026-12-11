@@ -439,3 +439,72 @@ describe("bio parity", () => {
 		]);
 	});
 });
+
+describe("online status flyout", () => {
+	const flyout = () => {
+		return document.querySelector<HTMLElement>("[data-submenu]");
+	};
+
+	const presenceRow = () => {
+		return document.querySelector<HTMLElement>("[data-own-presence-row]");
+	};
+
+	it("stays open after you pick a status", async () => {
+		setLatency(0);
+		await page.viewport(1440, 900);
+		history.replaceState(null, "", `/app/c/${HQ}`);
+
+		const store = createDataStore(createMockSource({ live: false }));
+
+		await until(() => !!store.communities.value());
+
+		stops.push(
+			render(
+				() => (
+					<DataContext.Provider value={store}>
+						<Providers>
+							<DesktopShell />
+						</Providers>
+					</DataContext.Provider>
+				),
+				host(),
+			),
+		);
+
+		await userEvent.click(
+			page
+				.getByRole("region", { name: "Your account" })
+				.getByRole("button")
+				.first(),
+		);
+
+		await until(() => !!presenceRow());
+		await userEvent.click(presenceRow() as HTMLElement);
+		await until(() => !!flyout());
+
+		await userEvent.click(
+			page.getByRole("menuitemradio", { name: /Do not disturb/ }),
+		);
+
+		await until(
+			() => store.presenceOf(store.viewer.did)?.onlineState === "dnd",
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 400));
+
+		expect(flyout()).not.toBeNull();
+
+		await expect
+			.element(page.getByRole("menuitemradio", { name: /Do not disturb/ }))
+			.toHaveAttribute("aria-checked", "true");
+
+		expect(presenceRow()?.getAttribute("aria-label")).toBe(
+			"Online status: Do not disturb",
+		);
+
+		await userEvent.keyboard("{Escape}");
+		await until(() => !flyout());
+		await userEvent.click(presenceRow() as HTMLElement);
+		await until(() => !!flyout());
+	});
+});
