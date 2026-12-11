@@ -29,10 +29,10 @@
 let
   # nixpkgs cef-binary doesnt match the expected one by cef-dll-sys
   cef = cef-binary.override {
-    version = "150.0.14";
-    gitRevision = "7c1aa68";
-    chromiumVersion = "150.0.7871.129";
-    srcHashes.x86_64-linux = "sha256-QO9hPkVcrNB6p8gfQl76qLb3frg/E8wo1HDuuk5h+Y8=";
+    version = "158.0.7";
+    gitRevision = "8900448";
+    chromiumVersion = "158.0.8127.108";
+    srcHashes.x86_64-linux = "sha256-wwANHEBdCD7MhgeQihwhGh6gacIIoSneMtH99GI4EIU=";
   };
 
   # cef-dll-sys assumes a flat layout (like from download-cef)
@@ -174,7 +174,7 @@ rustPlatform.buildRustPackage (
 
       # copy over the runtime libraries from our cef install
       mkdir -p $out/lib/colibri-social
-      for f in libcef.so libEGL.so libGLESv2.so libvk_swiftshader.so libvulkan.so.1 \
+      for f in libcef.so libvk_swiftshader.so libvulkan.so.1 \
                vk_swiftshader_icd.json icudtl.dat v8_context_snapshot.bin \
                resources.pak chrome_100_percent.pak chrome_200_percent.pak locales; do
         cp -rL ${cefDir}/$f $out/lib/colibri-social/
@@ -199,7 +199,6 @@ rustPlatform.buildRustPackage (
           libGL
         ]
       } \
-        $out/lib/colibri-social/libGLESv2.so \
         $out/lib/colibri-social/libcef.so
     '';
   }
