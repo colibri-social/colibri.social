@@ -1,4 +1,5 @@
-export const FEEDBACK_URL = "https://bloom.colibri.social";
+export const FEEDBACK_URL =
+	"https://bloom.colibri.social/s/did:plc:mprdjqjluoswa7awzggaggj3/3msnhieoy7y2n";
 
 export const DOCUMENTATION_URL = "https://colibri.social/docs";
 

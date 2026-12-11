@@ -27,7 +27,7 @@ happened and we'll take it from there.
 Have an idea for Colibri, or curious what we're already working on? Our public
 feedback board lists everything that's planned or in development, and you can
 suggest and vote on features there:
-[Colibri Features on bloom.colibri.social](https://bloom.colibri.social).
+[Colibri Features on bloom.colibri.social](https://bloom.colibri.social/s/did:plc:mprdjqjluoswa7awzggaggj3/3msnhieoy7y2n).
 
 ## Report abuse or a safety concern
 
