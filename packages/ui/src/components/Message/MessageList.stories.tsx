@@ -2644,3 +2644,97 @@ export const JumpToPresentDuringHistoryJump: Story = {
 		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
 	},
 };
+
+const otherChannelSource = createListMessages(60, {
+	images: false,
+	seed: 11,
+}).map((message) => ({ ...message, id: `other-${message.id}` }));
+
+export const FocusOnChannelSwitch: Story = {
+	name: "Focus after switching channels",
+	render: () => {
+		const first = createChannel({
+			source: createListMessages(60, { images: false }),
+			paging: false,
+		});
+
+		const second = createChannel({
+			source: otherChannelSource,
+			paging: false,
+		});
+
+		const [switched, setSwitched] = createSignal(false);
+		const [removed, setRemoved] = createSignal<ReadonlySet<string>>(new Set());
+
+		const messages = createMemo(() => {
+			const gone = removed();
+			const current = switched() ? second : first;
+
+			return current.messages().filter((message) => !gone.has(message.id));
+		});
+
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "s") setSwitched(true);
+			if (event.key !== "x") return;
+
+			const key = (event.target as HTMLElement).dataset.messageKey;
+
+			if (key) setRemoved((gone) => new Set([...gone, key]));
+		};
+
+		return (
+			<div onKeyDown={onKeyDown}>
+				<ChannelView channel={{ ...first, messages }} height="700px" />
+			</div>
+		);
+	},
+	play: async ({ canvasElement, step }) => {
+		await settled(canvasElement);
+
+		const isArticle = () => {
+			return (
+				document.activeElement instanceof HTMLElement &&
+				document.activeElement.matches("article[data-message-key]")
+			);
+		};
+
+		await step("Switching channels leaves no message focused", async () => {
+			const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+
+			last.focus();
+			await userEvent.keyboard("{ArrowUp}s");
+
+			await waitFor(() =>
+				expect(
+					canvasElement.querySelector("[data-message-key^='other-']"),
+				).not.toBeNull(),
+			);
+
+			await frames(4);
+			await expect(isArticle()).toBe(false);
+		});
+
+		await step(
+			"Deleting a keyboard-focused message moves focus on",
+			async () => {
+				const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+
+				last.focus();
+				await userEvent.keyboard("{ArrowUp}");
+
+				const key = (document.activeElement as HTMLElement).dataset.messageKey;
+
+				await userEvent.keyboard("x");
+
+				await waitFor(() =>
+					expect(
+						canvasElement.querySelector(`[data-message-key='${key}']`),
+					).toBeNull(),
+				);
+
+				await frames(4);
+				await expect(isArticle()).toBe(true);
+			},
+		);
+	},
+};

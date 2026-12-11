@@ -25,6 +25,8 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 	const [activeKey, setActiveKey] = createSignal<string>();
 	const retainFocus = createFocusRetention();
 
+	let focusWasVisible = false;
+
 	const elementFor = (key: string) => {
 		return (
 			options
@@ -65,7 +67,17 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 		setFocusedKey(undefined);
 
-		if (key !== undefined) focusKey(key);
+		if (key !== undefined && focusWasVisible) focusKey(key);
+	};
+
+	const clear = () => {
+		focusWasVisible = false;
+
+		batch(() => {
+			setFocusedKey(undefined);
+			setTouchedKey(undefined);
+			setActiveKey(undefined);
+		});
 	};
 
 	const pageFrom = (index: number, direction: 1 | -1) => {
@@ -138,6 +150,8 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 		if (key === undefined) return;
 
+		focusWasVisible = !!(event.target as Element).matches?.(":focus-visible");
+
 		batch(() => {
 			setFocusedKey(key);
 			setTouchedKey(key);
@@ -169,6 +183,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 		elementFor,
 		focusKey,
 		restoreFocusNear,
+		clear,
 		onKeyDown,
 		onFocusIn,
 		onFocusOut,

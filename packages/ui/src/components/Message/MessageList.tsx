@@ -583,7 +583,9 @@ export const MessageList = <T extends GroupableMessage>(
 
 		const focused = focus.focusedKey();
 
-		if (focused !== undefined && !indexOf.has(focused)) {
+		if (change === "reset") {
+			focus.clear();
+		} else if (focused !== undefined && !indexOf.has(focused)) {
 			const oldIndex = previous.indexOf(focused);
 
 			queueMicrotask(() => focus.restoreFocusNear(oldIndex));
