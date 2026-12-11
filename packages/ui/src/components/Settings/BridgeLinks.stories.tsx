@@ -86,6 +86,24 @@ const runningChannels: BridgeLinkChannel[] = [
 	{ id: "dev", name: "dev", room: "r2" },
 ];
 
+const cappedChannels: BridgeLinkChannel[] = [
+	{
+		id: "general",
+		name: "general",
+		room: "r1",
+		saved: {
+			depth: "all",
+			requestedAt: "2026-11-22T18:00:00.000Z",
+			state: "running",
+			imported: 2048,
+			progress: 55,
+			reached: "2026-11-19T06:00:00.000Z",
+			limited: true,
+		},
+	},
+	{ id: "dev", name: "dev", room: "r2" },
+];
+
 const queuedChannels: BridgeLinkChannel[] = [
 	{
 		id: "general",
@@ -328,6 +346,32 @@ export const RunningImport: Story = {
 				name: /Import earlier messages into general/,
 			}),
 		).toHaveTextContent("Last 30 days");
+
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+export const LimitedImport: Story = {
+	name: "Import limited to 7 days",
+	parameters: desktop,
+	args: { channels: cappedChannels, rooms },
+	render: () => (
+		<Stateful platform="desktop" channels={cappedChannels} rooms={rooms} />
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.getByText(
+				"This server is large, so the import covers the last 7 days only.",
+			),
+		).toBeVisible();
+
+		await expect(
+			canvas.getByRole("button", {
+				name: /Import earlier messages into general/,
+			}),
+		).toHaveTextContent("All history");
 
 		await expectNoLayoutIssues(canvasElement);
 	},

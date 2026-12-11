@@ -20,6 +20,7 @@ import { channelIdentity } from "../../../data/channel-layout";
 import type { BridgeData } from "../../../data/space-directory";
 import {
 	historyDepth,
+	historyLimited,
 	historyPercent,
 	historyRequest,
 } from "../bridges/bridge-catalog";
@@ -80,6 +81,7 @@ const savedImport = (
 		state: importState(status),
 		imported: status?.imported ?? 0,
 		progress: status ? historyPercent(status) : 0,
+		...(status && historyLimited(request, status) ? { limited: true } : {}),
 		...(status?.reached ? { reached: status.reached } : {}),
 		...(failure ? { failure } : {}),
 	};

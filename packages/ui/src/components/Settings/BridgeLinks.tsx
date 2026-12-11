@@ -42,6 +42,7 @@ export type BridgeHistoryImport = {
 	progress?: number;
 	reached?: Date | string;
 	failure?: BridgeRoomAccess;
+	limited?: boolean;
 };
 
 export type BridgeLinkChannel = {

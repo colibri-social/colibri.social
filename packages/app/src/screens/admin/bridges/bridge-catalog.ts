@@ -135,6 +135,23 @@ export const historyDepth = (
 	);
 };
 
+const CAPPED_DAYS = 7;
+const MINUTE_MS = 60_000;
+
+export const historyLimited = (
+	backfill: { requestedAt: string; since?: string },
+	status: { from: string },
+) => {
+	const from = Date.parse(status.from);
+	const capped = Date.parse(backfill.requestedAt) - CAPPED_DAYS * DAY_MS;
+
+	const picked = backfill.since
+		? Date.parse(backfill.since)
+		: Number.NEGATIVE_INFINITY;
+
+	return Math.abs(from - capped) < MINUTE_MS && from > picked + MINUTE_MS;
+};
+
 export const historyPercent = (status: {
 	state: string;
 	from: string;

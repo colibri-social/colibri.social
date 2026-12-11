@@ -72,10 +72,16 @@ export const createFeedParts = <T extends GroupableMessage>(
 	};
 
 	const FeedItem = (item: CustomItemComponentProps) => {
+		const style = () => {
+			const { visibility: _, ...rest } = item.style;
+
+			return rest;
+		};
+
 		return (
 			<div
 				ref={item.ref}
-				style={item.style}
+				style={style()}
 				data-message-list-item=""
 				data-index={item.index}
 			>

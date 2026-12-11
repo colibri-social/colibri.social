@@ -578,6 +578,45 @@ export const ResizeAtTopEdgeKeepsPosition: Story = {
 	},
 };
 
+export const FastScrollShowsRows: Story = {
+	render: () => {
+		const channel = createChannel({
+			source: createListMessages(400, { images: false }),
+			paging: false,
+		});
+
+		return <ChannelView channel={channel} height="700px" />;
+	},
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+		const feed = canvasElement.querySelector("[role='feed']") as HTMLElement;
+		const hidden: string[] = [];
+
+		const watcher = new MutationObserver((records) => {
+			for (const record of records) {
+				for (const node of record.addedNodes) {
+					if (
+						node instanceof HTMLElement &&
+						node.style.visibility === "hidden"
+					) {
+						hidden.push(node.dataset.index ?? "");
+					}
+				}
+			}
+		});
+
+		watcher.observe(feed, { childList: true });
+
+		await scrollTo(scroller, scroller.scrollHeight / 2);
+		await scrollTo(scroller, scroller.scrollHeight / 4);
+		watcher.disconnect();
+
+		await expect(hidden).toEqual([]);
+	},
+};
+
 let importChannel: ReturnType<typeof createChannel> | undefined;
 
 const renderImportChannel = () => {

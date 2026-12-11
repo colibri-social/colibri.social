@@ -77,6 +77,11 @@ export const BridgeImportStatus = (props: { saved: BridgeHistoryImport }) => {
 			>
 				{importLabel(props.saved)}
 			</span>
+			<Show when={props.saved.limited && props.saved.state !== "failed"}>
+				<span class="text-xs text-pretty text-muted-foreground">
+					This server is large, so the import covers the last 7 days only.
+				</span>
+			</Show>
 		</div>
 	);
 };
