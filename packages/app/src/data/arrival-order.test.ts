@@ -1,5 +1,5 @@
 import type { MessageView, SpaceRef } from "@colibri-social/sdk";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createArrivalOrder, withArrivalOrder } from "./arrival-order";
 
 const channel = "at:space/did:plc:a/channel" as SpaceRef;
@@ -96,5 +96,87 @@ describe("arrival order", () => {
 
 		expect(shown()).toBe(shown());
 		expect(rkeysOf(shown())).toEqual(["3aac", "3aab"]);
+	});
+
+	describe("sends confirmed after a same-time arrival", () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+			vi.setSystemTime(10_000);
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it("keeps your send below a message that arrived right after it", () => {
+			const arrivals = createArrivalOrder();
+			const sentAt = Date.now();
+
+			vi.advanceTimersByTime(200);
+			arrivals.arrive(channel, "3aac");
+			vi.advanceTimersByTime(300);
+			arrivals.confirm(channel, "3aab", sentAt);
+			arrivals.arrive(channel, "3aab");
+
+			const ordered = arrivals.order(channel, [
+				message("3aaa"),
+				message("3aab"),
+				message("3aac"),
+			]);
+
+			expect(rkeysOf(ordered)).toEqual(["3aaa", "3aac", "3aab"]);
+		});
+
+		it("sorts your send above a message that arrived a second later", () => {
+			const arrivals = createArrivalOrder();
+			const sentAt = Date.now();
+			const list = [message("3aab"), message("3aac")];
+
+			vi.advanceTimersByTime(1000);
+			arrivals.arrive(channel, "3aac");
+			vi.advanceTimersByTime(1000);
+			arrivals.confirm(channel, "3aab", sentAt);
+			arrivals.arrive(channel, "3aab");
+
+			expect(arrivals.order(channel, list)).toBe(list);
+		});
+
+		it("only stays below the arrivals inside the window", () => {
+			const arrivals = createArrivalOrder();
+			const sentAt = Date.now();
+
+			vi.advanceTimersByTime(200);
+			arrivals.arrive(channel, "3aac");
+			vi.advanceTimersByTime(1000);
+			arrivals.arrive(channel, "3aad");
+			arrivals.confirm(channel, "3aab", sentAt);
+
+			const ordered = arrivals.order(channel, [
+				message("3aab"),
+				message("3aac"),
+				message("3aad"),
+			]);
+
+			expect(rkeysOf(ordered)).toEqual(["3aac", "3aab", "3aad"]);
+		});
+
+		it("holds a later arrival older than the shown send below it", () => {
+			const arrivals = createArrivalOrder();
+			const sentAt = Date.now();
+
+			vi.advanceTimersByTime(200);
+			arrivals.arrive(channel, "3aad");
+			arrivals.confirm(channel, "3aab", sentAt);
+			vi.advanceTimersByTime(2000);
+			arrivals.arrive(channel, "3aac");
+
+			const ordered = arrivals.order(channel, [
+				message("3aab"),
+				message("3aac"),
+				message("3aad"),
+			]);
+
+			expect(rkeysOf(ordered)).toEqual(["3aad", "3aab", "3aac"]);
+		});
 	});
 });

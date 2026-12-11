@@ -91,7 +91,11 @@ export const createFeedPending = (
 	const settlePending = (nonce: string, message: MessageView) => {
 		const settled = pending().find((entry) => entry.nonce === nonce);
 
-		writes.arrivals.confirm(ref, message.rkey);
+		writes.arrivals.confirm(
+			ref,
+			message.rkey,
+			settled ? Date.parse(settled.createdAt) : undefined,
+		);
 
 		batch(() => {
 			if (settled) {
