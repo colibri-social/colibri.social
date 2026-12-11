@@ -29,6 +29,7 @@ import {
 	Match,
 	Show,
 	Switch,
+	untrack,
 } from "solid-js";
 import {
 	inlineMediaOf,
@@ -48,6 +49,7 @@ import { blueskyClientOf } from "../../../data/bluesky-client";
 import { useMediaLinkRefresher } from "../../../data/media-link-context";
 import { useData } from "../../../data/store";
 import { externalAnchorOf } from "../../../native/open-external";
+import { recallBlueskyPost, rememberBlueskyPost } from "./bluesky-post-memory";
 import {
 	canOpenInPlayer,
 	downloadMedia,
@@ -385,12 +387,22 @@ export const BlueskyEmbed = (props: {
 		return blueskyClientOf(data.preferences);
 	};
 
+	const postUrl = () => {
+		return props.load
+			? canonicalBlueskyPostUrl(props.url, client().base)
+			: undefined;
+	};
+
 	const [post] = createResource(
-		() =>
-			props.load
-				? canonicalBlueskyPostUrl(props.url, client().base)
-				: undefined,
-		(url) => props.load?.(url).catch(() => undefined),
+		postUrl,
+		async (url) => {
+			const view = await props.load?.(url).catch(() => undefined);
+
+			if (view) rememberBlueskyPost(url, view);
+
+			return view;
+		},
+		{ initialValue: recallBlueskyPost(untrack(postUrl)) },
 	);
 
 	const [open, setOpen] = createSignal(false);
@@ -421,7 +433,7 @@ export const BlueskyEmbed = (props: {
 
 	return (
 		<Switch fallback={fallback()}>
-			<Match when={post.loading}>
+			<Match when={post.loading && !post()}>
 				<BlueskyPostEmbedSkeleton />
 			</Match>
 			<Match when={post()}>

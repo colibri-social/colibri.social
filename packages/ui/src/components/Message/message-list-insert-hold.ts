@@ -3,6 +3,8 @@ const TOLERANCE_PX = 0.5;
 
 type HeldRow = { key: string; top: number };
 
+export type VisibleRow = HeldRow & { element: HTMLElement };
+
 export type InsertHoldOptions = {
 	scroller: () => HTMLElement | undefined;
 	userScrolling: () => boolean;
@@ -14,17 +16,19 @@ const rowByKey = (scroller: HTMLElement, key: string) => {
 	);
 };
 
-const topVisibleRow = (scroller: HTMLElement): HeldRow | undefined => {
+export const topVisibleRow = (
+	scroller: HTMLElement,
+): VisibleRow | undefined => {
 	const box = scroller.getBoundingClientRect();
 	const rows = scroller.querySelectorAll<HTMLElement>("[data-message-key]");
-	let best: HeldRow | undefined;
+	let best: VisibleRow | undefined;
 
 	for (const row of rows) {
 		const top = row.getBoundingClientRect().top - box.top;
 		const key = row.dataset.messageKey;
 
 		if (!key || top < -TOLERANCE_PX || top >= box.height) continue;
-		if (!best || top < best.top) best = { key, top };
+		if (!best || top < best.top) best = { key, top, element: row };
 	}
 
 	return best;
@@ -85,7 +89,11 @@ export const createInsertHold = (options: InsertHoldOptions) => {
 
 		if (!scroller) return;
 
-		held ??= topVisibleRow(scroller);
+		if (!held) {
+			const row = topVisibleRow(scroller);
+
+			held = row && { key: row.key, top: row.top };
+		}
 
 		if (!held) return;
 

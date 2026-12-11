@@ -284,3 +284,28 @@ it("opens quoted post images in the lightbox after the post's own", async () => 
 		{ timeout: 3000 },
 	);
 });
+
+it("shows a loaded post right away when the embed mounts again", async () => {
+	const url = "https://bsky.app/profile/colibri.social/post/3remounted";
+	const remounted: BlueskyPostView = { ...view, url };
+	const load = vi.fn(async () => remounted);
+
+	const first = mount("bluesky", "", () => (
+		<BlueskyEmbed url={url} load={load} />
+	));
+
+	await vi.waitFor(() => expect(first.querySelector("article")).not.toBeNull());
+
+	stop?.();
+	host?.remove();
+
+	const pending = vi.fn(() => new Promise<BlueskyPostView>(() => {}));
+
+	const second = mount("bluesky", "", () => (
+		<BlueskyEmbed url={url} load={pending} />
+	));
+
+	expect(second.querySelector("article")?.getAttribute("aria-label")).toBe(
+		"Post by Colibri Social",
+	);
+});

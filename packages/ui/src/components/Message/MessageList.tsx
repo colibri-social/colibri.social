@@ -56,6 +56,7 @@ import {
 	OPEN_AT_UNREAD,
 } from "./message-list-jump";
 import { appendedCount, type MessageListEntry } from "./message-list-model";
+import { createReadingAnchor } from "./message-list-reading-anchor";
 import { createListModel, type ListChangeDetails } from "./message-list-rows";
 
 export {
@@ -252,6 +253,20 @@ export const MessageList = <T extends GroupableMessage>(
 		focus: (key) => focusKey(key),
 		releaseHold: () => hold.release(),
 		startAutoScroll: (done) => autoScroll.start(done),
+	});
+
+	const reading = createReadingAnchor({
+		scroller,
+		eligible: () =>
+			!untrack(pinned) &&
+			!untrack(settling) &&
+			!autoScroll.active() &&
+			!lock.active() &&
+			!input.touching() &&
+			jump.pending() === undefined &&
+			untrack(jump.jumpKey) === undefined &&
+			untrack(hold.heldKey) === undefined,
+		quietMs: SCROLL_QUIET_MS,
 	});
 
 	const loadedJump = () => {
@@ -673,6 +688,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 		updateJumpVisibility();
 		maybeLoad();
+		reading.onScroll();
 	};
 
 	const interrupt = () => {
@@ -764,7 +780,9 @@ export const MessageList = <T extends GroupableMessage>(
 		refreshStartMargin();
 
 		if (hold.follow()) return;
+
 		if (followsBottom()) stickToBottom();
+		else reading.correct();
 	};
 
 	const { FeedContainer, FeedItem, renderRow } = createFeedParts<T>({

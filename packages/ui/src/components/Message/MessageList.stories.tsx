@@ -526,6 +526,58 @@ export const ResizeAboveKeepsPosition: Story = {
 	},
 };
 
+export const ResizeAtTopEdgeKeepsPosition: Story = {
+	render: () => {
+		const channel = createChannel({
+			source: createListMessages(400, { images: false }),
+			paging: false,
+		});
+
+		return <ChannelView channel={channel} height="700px" />;
+	},
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await scrollTo(scroller, scroller.scrollHeight / 2);
+
+		const box = scroller.getBoundingClientRect();
+
+		const edge = articlesOf(canvasElement).find(
+			(article) => article.getBoundingClientRect().bottom > box.top + 4,
+		) as HTMLElement;
+
+		const rect = edge.getBoundingClientRect();
+
+		await scrollTo(
+			scroller,
+			scroller.scrollTop + rect.top + rect.height / 2 - box.top,
+		);
+
+		await sleep(250);
+
+		const anchor = visibleArticle(canvasElement) as HTMLElement;
+		const before = topWithin(anchor, scroller);
+		const growth = document.createElement("div");
+
+		growth.style.height = "120px";
+		edge.append(growth);
+		await frames(4);
+
+		await expect(Math.abs(topWithin(anchor, scroller) - before)).toBeLessThan(
+			1,
+		);
+
+		growth.style.height = "0px";
+		await frames(4);
+
+		await expect(Math.abs(topWithin(anchor, scroller) - before)).toBeLessThan(
+			1,
+		);
+	},
+};
+
 let importChannel: ReturnType<typeof createChannel> | undefined;
 
 const renderImportChannel = () => {
