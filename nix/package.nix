@@ -28,12 +28,20 @@
 
 let
   # nixpkgs cef-binary doesnt match the expected one by cef-dll-sys
-  cef = cef-binary.override {
-    version = "158.0.7";
-    gitRevision = "8900448";
-    chromiumVersion = "158.0.8127.108";
-    srcHashes.x86_64-linux = "sha256-wwANHEBdCD7MhgeQihwhGh6gacIIoSneMtH99GI4EIU=";
-  };
+  cef =
+    (cef-binary.override {
+      version = "158.0.7";
+      gitRevision = "8900448";
+      chromiumVersion = "158.0.8127.108";
+      srcHashes.x86_64-linux = "sha256-wwANHEBdCD7MhgeQihwhGh6gacIIoSneMtH99GI4EIU=";
+    }).overrideAttrs
+      (old: {
+        installPhase = lib.concatStringsSep "\n" (
+          lib.filter (
+            line: !(lib.hasInfix "/libEGL.so" line || lib.hasInfix "/libGLESv2.so" line)
+          ) (lib.splitString "\n" old.installPhase)
+        );
+      });
 
   # cef-dll-sys assumes a flat layout (like from download-cef)
   # nix doesnt download it that way so we symlink this into the correct structure
