@@ -23,6 +23,7 @@ describe("isChromium", () => {
 				brands: [{ brand: "Google Chrome" }, { brand: "Chromium" }],
 			}),
 		).toBe(true);
+
 		expect(isChromium(CHROME_DESKTOP, { brands: [{ brand: "Firefox" }] })).toBe(
 			false,
 		);

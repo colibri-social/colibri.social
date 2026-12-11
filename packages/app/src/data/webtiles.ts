@@ -10,6 +10,7 @@ export const mothership = () => {
 		tl.init();
 		tl.addLoader(new ATTileLoader());
 	}
+
 	return tl;
 };
 
@@ -42,12 +43,15 @@ const cache = new Map<string, CardEntry>();
 
 const [names, setNames] = createStore<Record<string, string>>({});
 
-export const webtileName = (uri: string): string | undefined => names[uri];
+export const webtileName = (uri: string): string | undefined => {
+	return names[uri];
+};
 
 const tileBlob = async (tile: Tile, src: string | undefined) => {
 	if (!src) return undefined;
 
 	const res = await tile.resolvePath(src);
+
 	if (!res.ok) return undefined;
 
 	return new Blob([res.body as BlobPart], {
@@ -57,9 +61,11 @@ const tileBlob = async (tile: Tile, src: string | undefined) => {
 
 const loadCard = async (uri: string): Promise<WebtileCard | false> => {
 	const tile = await mothership().loadTile(uri, {});
+
 	if (!tile) return false;
 
 	const { screenshots, icons, name } = tile.manifest;
+
 	const [banner, icon] = await Promise.all([
 		tileBlob(tile, screenshots?.[0]?.src).catch(() => undefined),
 		tileBlob(tile, icons?.[0]?.src).catch(() => undefined),
@@ -82,6 +88,7 @@ export const getWebtileCard = (uri: string): CardEntry => {
 		// Map keeps insertion order: re-inserting marks it as most recent
 		cache.delete(uri);
 		cache.set(uri, hit);
+
 		return hit;
 	}
 
@@ -90,7 +97,9 @@ export const getWebtileCard = (uri: string): CardEntry => {
 	entry.card.then(
 		(card) => {
 			entry.loaded = card;
+
 			const name = card ? card.name : undefined;
+
 			if (name) setNames(uri, name);
 		},
 		(error: unknown) => {
@@ -102,6 +111,7 @@ export const getWebtileCard = (uri: string): CardEntry => {
 
 	if (cache.size > MAX_TILES) {
 		const oldest = cache.keys().next().value;
+
 		if (oldest !== undefined) cache.delete(oldest);
 	}
 
@@ -112,4 +122,6 @@ export const forgetWebtile = (uri: string) => {
 	cache.delete(uri);
 };
 
-export const runWebtile = (uri: string) => mothership().loadTile(uri, {});
+export const runWebtile = (uri: string) => {
+	return mothership().loadTile(uri, {});
+};

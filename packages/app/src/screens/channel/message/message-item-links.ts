@@ -273,8 +273,9 @@ export const createMessageLinks = (state: MessageItemState) => {
 
 			if (share && !packLinks.includes(share)) packLinks.push(share);
 
-			if (webtileUri && !webtileLinks.includes(webtileUri))
+			if (webtileUri && !webtileLinks.includes(webtileUri)) {
 				webtileLinks.push(webtileUri);
+			}
 		}
 
 		const inviteLinks = reuseInviteLinks(found, previous?.inviteLinks);

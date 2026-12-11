@@ -43,10 +43,13 @@ const maxFrameHeight = () => {
 const objectUrl = (blob: Accessor<Blob | undefined>) => {
 	return createMemo(() => {
 		const b = blob();
+
 		if (!b) return undefined;
 
 		const url = URL.createObjectURL(b);
+
 		onCleanup(() => URL.revokeObjectURL(url));
+
 		return url;
 	});
 };
@@ -58,17 +61,23 @@ const mountTile = (
 	onStopped: () => void,
 ) => {
 	const frame = t.renderContent();
+
 	host.append(frame);
 
 	const size = tileSize(t, frame, {
 		limits: { maxHeight: maxFrameHeight() },
 	});
-	const onResize = () => size.setLimits({ maxHeight: maxFrameHeight() });
+
+	const onResize = () => {
+		return size.setLimits({ maxHeight: maxFrameHeight() });
+	};
+
 	window.addEventListener("resize", onResize);
 
 	const links = tileLinks(t, { frame, open });
 
 	const focus = guardFocus(t, frame);
+
 	t.addEventListener("stopped", onStopped);
 
 	return () => {
@@ -90,10 +99,12 @@ export const WebtileEmbed = (props: {
 	const initialState = (): State => {
 		if (cached.loaded) return "ready";
 		if (cached.loaded === false) return "missing";
+
 		return cached.failure ?? "loading";
 	};
 
 	const [state, setState] = createSignal<State>(initialState());
+
 	const [card, setCard] = createSignal<WebtileCardData | undefined>(
 		cached.loaded || undefined,
 	);
@@ -104,7 +115,9 @@ export const WebtileEmbed = (props: {
 	const load = async () => {
 		try {
 			const loaded = await getWebtileCard(props.uri).card;
+
 			if (!loaded) return setState("missing");
+
 			setCard(loaded);
 			setState("ready");
 		} catch (error) {
@@ -130,6 +143,7 @@ export const WebtileEmbed = (props: {
 			disguised: false,
 			fromTile: true,
 		});
+
 		return true;
 	};
 
@@ -140,9 +154,12 @@ export const WebtileEmbed = (props: {
 			(t) => {
 				if (!t) {
 					setState("missing");
+
 					return;
 				}
+
 				if (stopped) return void t.close();
+
 				return mountTile(host, t, openLink, () => setState("ready"));
 			},
 			(error: unknown) => {
@@ -161,6 +178,7 @@ export const WebtileEmbed = (props: {
 			<ErrorBoundary
 				fallback={(error) => {
 					console.error("webtile embed crashed", error);
+
 					return <WebtileCardUnavailable reason="failed" />;
 				}}
 			>

@@ -6,33 +6,50 @@ const pixelRatio = () => {
 		: 1;
 };
 
-const FRAME_CACHE_LIMIT = 64;
+const FRAME_CACHE_PIXELS = 4096 * 4096;
 const frameCache = new Map<string, HTMLCanvasElement>();
-const cachedKeys = new WeakMap<HTMLCanvasElement, string>();
+let cachedPixels = 0;
 
 const frameKey = (image: HTMLImageElement, frameSize?: number) => {
 	return `${image.src}|${frameSize ?? 0}|${pixelRatio()}`;
 };
 
-const rememberFrame = (key: string, canvas: HTMLCanvasElement) => {
-	if (frameCache.size >= FRAME_CACHE_LIMIT) {
-		const oldest = frameCache.keys().next().value;
-
-		if (oldest !== undefined) frameCache.delete(oldest);
-	}
-
-	frameCache.set(key, canvas);
-	cachedKeys.set(canvas, key);
+const pixelsOf = (canvas: HTMLCanvasElement) => {
+	return canvas.width * canvas.height;
 };
 
-const forgetFrame = (canvas: HTMLCanvasElement) => {
-	const key = cachedKeys.get(canvas);
+const evictOldest = () => {
+	const oldest = frameCache.keys().next().value;
 
-	if (key === undefined) return;
+	if (oldest === undefined) return;
 
-	cachedKeys.delete(canvas);
+	const evicted = frameCache.get(oldest);
 
-	if (frameCache.get(key) === canvas) frameCache.delete(key);
+	frameCache.delete(oldest);
+
+	if (!evicted) return;
+
+	cachedPixels -= pixelsOf(evicted);
+	evicted.width = 0;
+	evicted.height = 0;
+};
+
+const rememberFrame = (key: string, source: HTMLCanvasElement) => {
+	const copy = document.createElement("canvas");
+
+	copy.width = source.width;
+	copy.height = source.height;
+	copy.getContext("2d")?.drawImage(source, 0, 0);
+
+	while (
+		frameCache.size > 0 &&
+		cachedPixels + pixelsOf(copy) > FRAME_CACHE_PIXELS
+	) {
+		evictOldest();
+	}
+
+	frameCache.set(key, copy);
+	cachedPixels += pixelsOf(copy);
 };
 
 const frameContext = (canvas: HTMLCanvasElement) => {
@@ -92,11 +109,9 @@ export const drawFrame = (
 	const key = frameKey(image, frameSize);
 	const cached = frameCache.get(key);
 
-	if (cached === canvas) return;
-
-	forgetFrame(canvas);
-
 	if (cached) {
+		frameCache.delete(key);
+		frameCache.set(key, cached);
 		canvas.width = cached.width;
 		canvas.height = cached.height;
 		canvas.getContext("2d")?.drawImage(cached, 0, 0);

@@ -41,6 +41,7 @@ const highlight = (item: MessageItemParts): MessageHighlight | undefined => {
 
 const attachmentsView = (item: MessageItemParts) => {
 	const { chat, blueskyHost, message, author } = item.state;
+
 	const { split, embeds, blueskyLinks, inviteLinks, packLinks, webtileUris } =
 		item.links;
 

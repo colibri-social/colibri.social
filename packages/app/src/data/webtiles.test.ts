@@ -20,12 +20,13 @@ vi.mock(import("@dasl/tile-loader/at"), () => ({
 
 const URI = "at://did:plc:abc/ing.dasl.masl/game";
 
-const fakeTile = (manifest: object = {}) =>
-	({
+const fakeTile = (manifest: object = {}) => {
+	return {
 		manifest,
 		resolvePath: vi.fn(async () => ({ ok: false, headers: {} })),
 		close: vi.fn(async () => true),
-	}) as unknown as Tile;
+	} as unknown as Tile;
+};
 
 let webtiles: typeof import("./webtiles");
 
@@ -34,7 +35,9 @@ beforeEach(async () => {
 	webtiles = await import("./webtiles");
 });
 
-const loadTile = () => vi.mocked(webtiles.mothership().loadTile);
+const loadTile = () => {
+	return vi.mocked(webtiles.mothership().loadTile);
+};
 
 describe("failureOf", () => {
 	it.each([
@@ -50,6 +53,7 @@ describe("failureOf", () => {
 describe("getWebtileCard", () => {
 	it("load a webtile not seen yet", async () => {
 		const fakedTile = fakeTile({ name: "game" });
+
 		loadTile().mockResolvedValue(fakedTile);
 
 		const card = await webtiles.getWebtileCard(URI).card;
@@ -65,6 +69,7 @@ describe("getWebtileCard", () => {
 		loadTile().mockResolvedValue(fakeTile({ name: "game" }));
 
 		const first = webtiles.getWebtileCard(URI);
+
 		await first.card;
 		expect(loadTile()).toHaveBeenCalledTimes(1);
 
@@ -76,9 +81,11 @@ describe("getWebtileCard", () => {
 		loadTile().mockResolvedValue(fakeTile({ name: "first" }));
 
 		await webtiles.getWebtileCard(URI).card;
+
 		for (let i = 0; i < MAX_TILES; i++) {
 			webtiles.getWebtileCard(`${URI}${i}`);
 		}
+
 		expect(loadTile()).toHaveBeenCalledTimes(MAX_TILES + 1);
 
 		await webtiles.getWebtileCard(URI).card;

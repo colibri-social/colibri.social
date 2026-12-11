@@ -57,14 +57,16 @@ export const installReceiveFiles = (
 	if (typeof window === "undefined") return () => {};
 
 	const fetchFile = options.fetchFile ?? download;
-	let lastEditor: HTMLElement | undefined;
+	let lastEditor: WeakRef<HTMLElement> | undefined;
 
 	const target = () => {
 		const focused = editorOf(document.activeElement);
 
 		if (focused) return focused;
 
-		return lastEditor?.isConnected ? lastEditor : undefined;
+		const remembered = lastEditor?.deref();
+
+		return remembered?.isConnected ? remembered : undefined;
 	};
 
 	const deliver = (files: File[]) => {
@@ -88,7 +90,7 @@ export const installReceiveFiles = (
 	const onFocusIn = (event: FocusEvent) => {
 		const editor = editorOf(event.target);
 
-		if (editor) lastEditor = editor;
+		if (editor) lastEditor = new WeakRef(editor);
 	};
 
 	const onReceive = (event: Event) => {

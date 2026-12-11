@@ -149,6 +149,7 @@ describe("message links", () => {
 		expect(linkTargetFor(TILE, context)).not.toMatchObject({
 			kind: "webtile",
 		});
+
 		expect(linkTargetFor(TILE_PAGE, context)).not.toMatchObject({
 			kind: "webtile",
 		});

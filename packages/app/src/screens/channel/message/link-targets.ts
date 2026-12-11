@@ -21,6 +21,7 @@ import { channelPath, type Layer, packPath } from "../../../shell/layers";
 const MOJI_BLUE_HOSTS = new Set(["moji.blue", "www.moji.blue"]);
 const TILE_COLLECTION = "ing.dasl.masl";
 const APPMOSPHERE_HOST = "appmosphe.re";
+
 const APPMOSPHERE_HOSTS = new Set([
 	APPMOSPHERE_HOST,
 	`www.${APPMOSPHERE_HOST}`,
@@ -31,8 +32,9 @@ type PackSummary = { name?: string };
 export type PackLinkTarget = { did: string; rkey: string };
 export type WebtileUri = `at://${string}/ing.dasl.masl/${string}`;
 
-const tileUri = (repo: string, rkey: string): WebtileUri =>
-	`at://${repo}/${TILE_COLLECTION}/${rkey}`;
+const tileUri = (repo: string, rkey: string): WebtileUri => {
+	return `at://${repo}/${TILE_COLLECTION}/${rkey}`;
+};
 
 export type LinkTargetContext = {
 	space: string;
@@ -119,6 +121,7 @@ const atUriTileTarget = (uri: string): WebtileUri | undefined => {
 	if (!isAtUri(uri)) return undefined;
 
 	const [repo, collection, rkey, ...rest] = uri.slice(5).split("/");
+
 	if (!repo || collection !== TILE_COLLECTION || !rkey || rest.length > 0) {
 		return undefined;
 	}
@@ -333,6 +336,7 @@ const webtileTarget = (tile: WebtileUri): RichTextLinkTarget => {
 	};
 
 	const name = webtileName(tile);
+
 	if (name) target.name = name;
 
 	return target;
@@ -347,6 +351,7 @@ export const linkTargetFor = (
 	if (pack) return packTarget(pack, context);
 
 	const tile = context.webtiles ? webtileLinkOf(uri) : undefined;
+
 	if (tile) return webtileTarget(tile);
 
 	if (isAtUri(uri)) {
