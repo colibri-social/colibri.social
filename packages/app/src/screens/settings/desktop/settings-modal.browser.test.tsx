@@ -507,6 +507,13 @@ describe("own profile popover", () => {
 			.poll(() => store.presenceOf(store.viewer.did)?.onlineState)
 			.toBe("dnd");
 
+		await expect.element(flyout).toBeVisible();
+
+		await expect
+			.element(flyout.getByRole("menuitemradio", { name: /Do not disturb/ }))
+			.toHaveAttribute("aria-checked", "true");
+
+		await userEvent.keyboard("{Escape}");
 		await expect.poll(() => document.querySelector('[role="menu"]')).toBeNull();
 		await expect.element(popover).toBeVisible();
 

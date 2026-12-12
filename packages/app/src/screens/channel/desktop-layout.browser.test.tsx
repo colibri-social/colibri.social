@@ -343,7 +343,10 @@ it("swaps More actions for Delete while Shift is held and keeps the regular butt
 	await until(() => !!bar().querySelector("[data-toolbar-action='delete']"));
 	expect(bar().querySelector("button[aria-label='More actions']")).toBeNull();
 	expect(bar().querySelector("[data-toolbar-action='react']")).toBeNull();
-	expect(["add-reaction", "edit", "forward"].map(xOf)).toEqual(before);
+
+	await expect
+		.poll(() => ["add-reaction", "edit", "forward"].map(xOf))
+		.toEqual(before);
 
 	(
 		bar().querySelector("[data-toolbar-action='delete']") as HTMLElement
