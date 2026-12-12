@@ -293,8 +293,8 @@ export const createDataStore = (
 			bootReady,
 			lastMessage: (ref: SpaceRef) => summaries.lastMessages[ref],
 			setLastChannel: viewing.setLastChannel,
-			rememberedThread: viewing.rememberedThread,
-			rememberThread: viewing.rememberThread,
+			rememberedPane: viewing.rememberedPane,
+			rememberPane: viewing.rememberPane,
 			isMuted: (ref: SpaceRef) =>
 				source.preferences.isMuted(muteSubjectOf(ref)),
 			setMuted: (ref: SpaceRef, muted: boolean) => {

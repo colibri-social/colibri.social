@@ -6,7 +6,7 @@ import { createRecordStore } from "../record-store";
 import { appVisible, trackActivity } from "../visibility";
 import type { StoreCore } from "./core";
 import { reportsActivity, watchesChannels } from "./helpers";
-import type { RememberedThread } from "./types";
+import type { RememberedPane } from "./types";
 
 export const createViewing = (core: StoreCore) => {
 	const { source, viewing, holds, feedControls } = core;
@@ -72,7 +72,7 @@ export const createViewing = (core: StoreCore) => {
 
 	const lastChannels = createRecordStore<string>();
 	const [lastSpace, setLastSpace] = deviceString(DEVICE_KEYS.lastSpace);
-	const rememberedThreads = new Map<string, RememberedThread>();
+	const rememberedPanes = new Map<string, RememberedPane>();
 
 	return {
 		holdChannel,
@@ -87,12 +87,12 @@ export const createViewing = (core: StoreCore) => {
 			setLastSpace(space);
 			writeStored(DEVICE_KEYS.lastChannel(space), channel);
 		},
-		rememberedThread: (space: string) => {
-			return rememberedThreads.get(space);
+		rememberedPane: (space: string) => {
+			return rememberedPanes.get(space);
 		},
-		rememberThread: (space: string, thread?: RememberedThread) => {
-			if (thread) rememberedThreads.set(space, thread);
-			else rememberedThreads.delete(space);
+		rememberPane: (space: string, pane?: RememberedPane) => {
+			if (pane) rememberedPanes.set(space, pane);
+			else rememberedPanes.delete(space);
 		},
 	};
 };

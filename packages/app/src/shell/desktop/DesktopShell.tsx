@@ -29,7 +29,7 @@ import { AppLinkHost } from "../AppLinkHost";
 import { claimBlockingDialog } from "../blocking-dialogs";
 import { lastViewedSpace } from "../cold-start";
 import { HostReturnHost } from "../HostReturnHost";
-import { type Layer, sameLayer, type ThreadLayer } from "../layers";
+import { type Layer, sameLayer } from "../layers";
 import { LoadErrorState, NotFoundScreen } from "../load-error";
 import { NotificationHost } from "../NotificationHost";
 import { followRemovedSpaces } from "../removed-space";
@@ -45,6 +45,7 @@ import { Dock } from "./Dock";
 import { isModalLayer } from "./desktop-route";
 import { createDesktopStack } from "./desktop-stack";
 import { ModalHost } from "./modal-areas";
+import { paneLayerOf, rememberedPaneOf } from "./pane-memory";
 import {
 	storedSidebarWidth,
 	storedThreadWidth,
@@ -158,22 +159,12 @@ export const DesktopShell = () => {
 		saveThreadWidth();
 	});
 
-	const rememberedThreadLayers = (space: string, chat: string): Layer[] => {
-		const remembered = data.rememberedThread(space);
+	const rememberedPaneLayers = (space: string, chat: string): Layer[] => {
+		const remembered = data.rememberedPane(space);
 
 		if (!remembered || remembered.chat !== chat) return [];
 
-		const layer: ThreadLayer = {
-			kind: "thread",
-			space,
-			channel: remembered.channel,
-			thread: remembered.thread,
-			channelType: remembered.channelType,
-		};
-
-		if (remembered.presentation) layer.presentation = remembered.presentation;
-
-		return [layer];
+		return [paneLayerOf(space, remembered)];
 	};
 
 	createEffect(() => {
@@ -219,7 +210,7 @@ export const DesktopShell = () => {
 		untrack(() =>
 			stack.openBase(
 				chatLayer,
-				rememberedThreadLayers(spaceKey(community), chatLayer.channel),
+				rememberedPaneLayers(spaceKey(community), chatLayer.channel),
 			),
 		);
 	});
@@ -274,23 +265,7 @@ export const DesktopShell = () => {
 
 		if (!current) return;
 
-		const pane = currentPane();
-
-		const open =
-			pane?.kind === "thread" && pane.space === current.space
-				? pane
-				: undefined;
-
-		data.rememberThread(
-			current.space,
-			open && {
-				chat: current.channel,
-				channel: open.channel,
-				thread: open.thread,
-				channelType: open.channelType,
-				presentation: open.presentation,
-			},
-		);
+		data.rememberPane(current.space, rememberedPaneOf(current, currentPane()));
 	});
 
 	const threadsOverlay = createMemo(() => route().overlay, undefined, {

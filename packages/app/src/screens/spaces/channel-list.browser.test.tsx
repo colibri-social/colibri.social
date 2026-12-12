@@ -346,7 +346,7 @@ describe("threads in the channel list", () => {
 		await until(() => !document.querySelector("[data-shell-thread]"));
 	});
 
-	it("highlights only the thread open in the desktop pane and keeps its row after the pane closes", async () => {
+	it("highlights the thread in the desktop pane next to its channel and keeps its row after the pane closes", async () => {
 		await mount("desktop", `/app/c/${HQ}/${TEXT}/general`);
 		await until(() => !!threadRow("Spring tuning"));
 		shiftClick(threadRow("Spring tuning"));
@@ -365,9 +365,9 @@ describe("threads in the channel list", () => {
 			document.querySelectorAll(
 				"[data-channel-row][data-active], [data-channel-thread][data-active]",
 			),
-		).toHaveLength(1);
+		).toHaveLength(2);
 
-		expect(channelRow("dev")?.hasAttribute("data-active")).toBe(false);
+		expect(channelRow("dev")?.hasAttribute("data-active")).toBe(true);
 		await userEvent.click(page.getByRole("button", { name: "Close thread" }));
 		await until(() => !document.querySelector("[data-shell-thread]"));
 		await until(() => !!channelRow("dev")?.hasAttribute("data-active"));
@@ -380,6 +380,27 @@ describe("threads in the channel list", () => {
 		await until(() => !!channelRow("general")?.hasAttribute("data-active"));
 		expect(threadRow("Spring tuning")).toBeDefined();
 		expect(threadRow("Spring tuning")?.hasAttribute("data-active")).toBe(false);
+	});
+
+	it("highlights only the thread when it fills the desktop view", async () => {
+		await mount("desktop", `/app/c/${HQ}/${TEXT}/general`);
+		await until(() => !!threadRow("Spring tuning"));
+
+		(
+			threadRow("Spring tuning")?.querySelector("button") as HTMLButtonElement
+		).click();
+
+		await until(() => location.pathname.endsWith("/full"));
+
+		await until(
+			() => !!threadRow("Spring tuning")?.hasAttribute("data-active"),
+		);
+
+		expect(
+			document.querySelectorAll(
+				"[data-channel-row][data-active], [data-channel-thread][data-active]",
+			),
+		).toHaveLength(1);
 	});
 
 	it("highlights only the thread on mobile until a channel is opened", async () => {

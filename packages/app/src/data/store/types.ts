@@ -51,13 +51,22 @@ export type LoadOptions = { replay?: boolean };
 
 export type UnreadState = { hasUnread: boolean; mentions: number };
 
-export type RememberedThread = {
-	chat: string;
-	channel: string;
-	thread: string;
-	channelType?: string;
-	presentation?: "full";
-};
+export type RememberedPane =
+	| {
+			kind: "thread";
+			chat: string;
+			channel: string;
+			thread: string;
+			channelType?: string;
+			presentation?: "full";
+	  }
+	| {
+			kind: "threadDraft";
+			chat: string;
+			channel: string;
+			channelType?: string;
+			anchor?: string;
+	  };
 
 export type PendingMessage = {
 	nonce: string;

@@ -249,15 +249,19 @@ export const spaces = defineContract({
 		const activeChannel = () => {
 			const current = community();
 
-			if (!current || viewedThreadHere()) return undefined;
+			if (!current) return undefined;
 
 			if (platform() === "desktop") {
+				if (viewedThreadHere()?.presentation === "full") return undefined;
+
 				const chat = stack.mounted().find((layer) => layer.kind === "chat");
 
 				return chat?.kind === "chat" && chat.space === spaceKey(current)
 					? chat.channel
 					: undefined;
 			}
+
+			if (viewedThreadHere()) return undefined;
 
 			return data.lastChannel(spaceKey(current));
 		};
