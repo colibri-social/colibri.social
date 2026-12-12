@@ -157,7 +157,10 @@ export const insertEscapedPick = (
 
 	if (!escaped || text === null) return false;
 
-	const keepsBackslash = item.kind === "emoji" || item.kind === "customEmoji";
+	const keepsBackslash =
+		item.kind === "emoji" ||
+		item.kind === "customEmoji" ||
+		item.kind === "channel";
 
 	session.editor
 		.chain()

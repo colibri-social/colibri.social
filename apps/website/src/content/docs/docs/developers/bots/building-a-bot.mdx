@@ -22,9 +22,7 @@ A bot is a regular Atmosphere account that joins Spaces like anyone else. To get
 
 1. Create an account for the bot on a PDS with spaces support.
 
-2. Create an app password for it with `com.atproto.server.createAppPassword`.
-
-3. Create an invite for the Space you want the bot in. The bot accepts it with `client.join()`. See [Joining Spaces](#joining-spaces) for more. **We will provide a better UX for this in future versions, for now, please handle invitations yourself.**
+2. Create an invite for the Space you want the bot in. The bot accepts it with `client.join()`. See [Joining Spaces](#joining-spaces) for more. **We will provide a better UX for this in future versions, for now, please handle invitations yourself.**
 
 </Steps>
 
@@ -36,7 +34,7 @@ Install the SDK:
 npm install @colibri-social/sdk
 ```
 
-The example below answers `!ping` in every Space the bot belongs to:
+The example below answers `!ping` in every Space the bot belongs to. It has to use the account's main password, as spaces do not support app passwords.
 
 ```ts title="bot.ts"
 import { ColibriClient } from "@colibri-social/sdk";

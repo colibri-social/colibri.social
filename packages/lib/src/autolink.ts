@@ -53,8 +53,9 @@ export const findAutolinks = (source: string): Autolink[] => {
 		const start = match.index + match[1].length;
 		const uri = trimTrailingPunctuation(match[2]);
 
-		if (/^at:/i.test(uri) && !isAtUri(uri)) continue;
-		if (!/^[a-z]+:\/\/./i.test(uri)) continue;
+		const valid = /^at:/i.test(uri) ? isAtUri(uri) : /^[a-z]+:\/\/./i.test(uri);
+
+		if (!valid) continue;
 
 		links.push({ start, end: start + uri.length, uri });
 	}

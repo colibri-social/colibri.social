@@ -1112,7 +1112,7 @@ export const isSingleLineGap = (
 	return breaks === 1;
 };
 
-const AUTOLINK_URI_RE = /^(https?|at):\/\/\S+$/i;
+const AUTOLINK_URI_RE = /^(?:https?:\/\/|at:\/\/|at:space\/)\S+$/i;
 const AUTOLINK_TRAILING_RE = /[.,;:!?'"\u2018\u2019\u201c\u201d\])}]$/;
 
 const isAutolinkable = (

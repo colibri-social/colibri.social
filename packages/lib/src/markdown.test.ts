@@ -580,6 +580,14 @@ describe("bare link source", () => {
 		).toBe(uri);
 	});
 
+	it("writes a bare space uri as plain text", () => {
+		const uri = "at:space/did:plc:abc/social.colibri.beta.channel.text/general";
+
+		expect(
+			facetsToSource(uri, [buildFacet(0, uri.length, link(uri))]).source,
+		).toBe(uri);
+	});
+
 	it("keeps the markdown when the label differs", () => {
 		expect(facetsToSource("docs", [buildFacet(0, 4, link(URI))]).source).toBe(
 			`[docs](${URI})`,
@@ -755,6 +763,26 @@ describe("autolink option", () => {
 		});
 
 		expect(summarize(parsed.facets)).toEqual(["0-1:link"]);
+	});
+
+	it("links a bare space uri", () => {
+		const uri = "at:space/did:plc:abc/social.colibri.beta.channel.text/general";
+		const parsed = parseMarkdown(`see ${uri}.`, [], { autolink: true });
+
+		expect(parsed.facets).toEqual([
+			buildFacet(4, 4 + uri.length, {
+				$type: "social.colibri.beta.richtext.facet#link",
+				uri,
+			} as Feature),
+		]);
+	});
+
+	it("leaves a space uri without a valid authority alone", () => {
+		const parsed = parseMarkdown("at:space/not_a_did/x", [], {
+			autolink: true,
+		});
+
+		expect(parsed.facets).toEqual([]);
 	});
 });
 

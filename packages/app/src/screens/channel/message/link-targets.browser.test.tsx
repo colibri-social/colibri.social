@@ -175,6 +175,15 @@ describe("other at uris", () => {
 		});
 	});
 
+	it("opens a space record outside the message collection on pdsls", () => {
+		const uri = `${CHANNEL_REF}/did:plc:lou/social.colibri.beta.reaction/3kr`;
+
+		expect(linkTargetFor(uri, context)).toEqual({
+			kind: "external",
+			href: `https://pdsls.dev/${uri}`,
+		});
+	});
+
 	it("opens a message outside a space on pdsls", () => {
 		const uri = "at://did:plc:lou/social.colibri.beta.message/3kmsg";
 
