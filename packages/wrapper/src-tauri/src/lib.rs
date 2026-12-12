@@ -262,11 +262,11 @@ pub fn run() {
     {
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-                if let Some(window) = app.get_webview_window("main") {
-                    if window.is_minimized().unwrap_or(false) {
-                        let _ = window.unminimize();
-                    }
-                    let _ = window.set_focus();
+                // On Windows and Linux a second launch lands here. macOS normally
+                // reuses the running instance and sends `RunEvent::Reopen`
+                // instead, but route both through the same restore path.
+                if let Err(error) = desktop_settings::show_window(app) {
+                    diag!("could not show the main window: {error}");
                 }
 
                 #[cfg(any(target_os = "linux", windows))]
@@ -508,6 +508,13 @@ pub fn run() {
     };
 
     let on_event = |_app: &tauri::AppHandle<AppRuntime>, _event: tauri::RunEvent| {
+        // Open from finder, spotlight, etc. on MacOS
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = &_event {
+            if let Err(error) = desktop_settings::show_window(_app) {
+                diag!("could not reopen the main window: {error}");
+            }
+        }
         #[cfg(target_os = "linux")]
         if let tauri::RunEvent::ExitRequested { code: Some(_), .. } = &_event {
             use tauri_plugin_window_state::AppHandleExt;

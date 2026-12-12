@@ -1,5 +1,5 @@
 use tauri::menu::{Menu, MenuEvent, MenuItem, MenuItemKind, PredefinedMenuItem};
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Runtime};
 
 const SETTINGS_ID: &str = "colibri-open-settings";
 const SETTINGS_EVENT: &str = "colibri-open-settings";
@@ -19,10 +19,8 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     if event.id() != SETTINGS_ID {
         return;
     }
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+    if let Err(error) = crate::desktop_settings::show_window(app) {
+        diag!("showing the window from the menu failed: {error}");
     }
     if let Err(error) = app.emit(SETTINGS_EVENT, ()) {
         diag!("opening settings from the menu failed: {error}");

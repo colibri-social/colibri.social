@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use tauri::{
     image::Image,
     menu::{CheckMenuItem, IconMenuItem, MenuBuilder, MenuItemBuilder, PredefinedMenuItem},
-    path::PathResolver,
     tray::TrayIconBuilder,
     AppHandle, Manager, Runtime,
 };
@@ -139,7 +138,14 @@ pub fn show_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| tauri::Error::WebviewNotFound)?;
-    window.show().and_then(|_| window.set_focus())
+
+    // MacOS needs windows to be unminimized before set_focus() works properly
+    if window.is_minimized().unwrap_or(false) {
+        let _ = window.unminimize();
+    }
+
+    window.show()?;
+    window.set_focus()
 }
 
 pub fn hide_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
