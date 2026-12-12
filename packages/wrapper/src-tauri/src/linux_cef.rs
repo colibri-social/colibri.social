@@ -17,6 +17,13 @@ const DEEP_LINK_SCHEMES: [&str; 2] = ["social.colibri", "social.colibri.spaces"]
 const ACTIVATE: &str = "activate";
 const MAIN_WINDOW: &str = "main";
 const PIPEWIRE_CAPTURER: &str = "WebRTCPipeWireCapturer";
+const VAAPI_FEATURES: [&str; 4] = [
+    "AcceleratedVideoEncoder",
+    "VaapiVideoEncoder",
+    "VaapiVideoDecoder",
+    "VaapiIgnoreDriverChecks",
+];
+const NO_VAAPI: &str = "COLIBRI_NO_VAAPI";
 const APPARMOR_USERNS_SYSCTL: &str = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
 const USERNS_CLONE_SYSCTL: &str = "/proc/sys/kernel/unprivileged_userns_clone";
 
@@ -68,6 +75,7 @@ pub fn bootstrap() -> Launch {
     let mut command_line_args = chromium_switches(
         wayland_session(|name| std::env::var_os(name)),
         sandbox_unavailable(),
+        std::env::var_os(NO_VAAPI).is_none(),
     );
 
     if let Some(profile) = &profile {
@@ -261,7 +269,11 @@ fn userns_restricted(read: impl Fn(&str) -> Option<String>) -> bool {
     reads(APPARMOR_USERNS_SYSCTL, "1") || reads(USERNS_CLONE_SYSCTL, "0")
 }
 
-fn chromium_switches(wayland_session: bool, no_sandbox: bool) -> Vec<(String, Option<String>)> {
+fn chromium_switches(
+    wayland_session: bool,
+    no_sandbox: bool,
+    vaapi: bool,
+) -> Vec<(String, Option<String>)> {
     let mut switches = vec![
         ("--no-first-run".to_owned(), None),
         ("disable-pinch".to_owned(), None),
@@ -274,11 +286,15 @@ fn chromium_switches(wayland_session: bool, no_sandbox: bool) -> Vec<(String, Op
             Some("LocalNetworkAccessChecksWebSockets".to_owned()),
         ),
     ];
+    let mut features: Vec<&str> = Vec::new();
     if wayland_session {
-        switches.push((
-            "enable-features".to_owned(),
-            Some(PIPEWIRE_CAPTURER.to_owned()),
-        ));
+        features.push(PIPEWIRE_CAPTURER);
+    }
+    if vaapi {
+        features.extend(VAAPI_FEATURES);
+    }
+    if !features.is_empty() {
+        switches.push(("enable-features".to_owned(), Some(features.join(","))));
     }
     if no_sandbox {
         switches.push(("--no-sandbox".to_owned(), None));
@@ -402,11 +418,19 @@ mod tests {
         }
     }
 
+    fn enable_features_switches(switches: &[(String, Option<String>)]) -> usize {
+        switches
+            .iter()
+            .filter(|(name, _)| name == "enable-features")
+            .count()
+    }
+
     fn enabled_features(switches: &[(String, Option<String>)]) -> Vec<&str> {
         switches
             .iter()
             .filter(|(name, _)| name == "enable-features")
             .filter_map(|(_, value)| value.as_deref())
+            .flat_map(|value| value.split(','))
             .collect()
     }
 
@@ -435,14 +459,33 @@ mod tests {
     #[test]
     fn wayland_sessions_enable_the_pipewire_capturer() {
         assert_eq!(
-            enabled_features(&chromium_switches(true, false)),
+            enabled_features(&chromium_switches(true, false, false)),
             [PIPEWIRE_CAPTURER]
         );
     }
 
     #[test]
-    fn x11_sessions_leave_enable_features_alone() {
-        assert!(enabled_features(&chromium_switches(false, false)).is_empty());
+    fn x11_sessions_without_vaapi_leave_enable_features_alone() {
+        assert!(enabled_features(&chromium_switches(false, false, false)).is_empty());
+    }
+
+    #[test]
+    fn vaapi_features_join_the_pipewire_capturer_in_one_switch() {
+        let switches = chromium_switches(true, false, true);
+        let mut expected = vec![PIPEWIRE_CAPTURER];
+
+        expected.extend(VAAPI_FEATURES);
+
+        assert_eq!(enable_features_switches(&switches), 1);
+        assert_eq!(enabled_features(&switches), expected);
+    }
+
+    #[test]
+    fn x11_sessions_enable_vaapi() {
+        assert_eq!(
+            enabled_features(&chromium_switches(false, false, true)),
+            VAAPI_FEATURES
+        );
     }
 
     fn sysctls(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
@@ -480,7 +523,7 @@ mod tests {
             switches.iter().any(|(name, _)| name == "--no-sandbox")
         };
 
-        assert!(has_switch(chromium_switches(false, true)));
-        assert!(!has_switch(chromium_switches(false, false)));
+        assert!(has_switch(chromium_switches(false, true, true)));
+        assert!(!has_switch(chromium_switches(false, false, true)));
     }
 }

@@ -235,7 +235,7 @@ describe("screen share encoding", () => {
 		} as unknown as RTCRtpSender);
 
 		expect(setParameters).toHaveBeenCalledWith(
-			expect.objectContaining({ degradationPreference: "maintain-framerate" }),
+			expect.objectContaining({ degradationPreference: "maintain-resolution" }),
 		);
 
 		await vi.advanceTimersByTimeAsync(2_100);

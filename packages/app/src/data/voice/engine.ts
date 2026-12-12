@@ -48,10 +48,10 @@ import {
 	openMicrophone,
 } from "../media-devices";
 import {
+	SCREEN_DEGRADATION_PREFERENCE,
 	type ScreenShareQuality,
 	screenCodecOptions,
 	screenContentHint,
-	screenDegradationPreference,
 	screenEncodings,
 	screenEncodingTarget,
 	screenSourceSize,
@@ -2798,7 +2798,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					tuned.bitrateCodec,
 				);
 
-				tuned.degradation = screenDegradationPreference(quality);
+				tuned.degradation = SCREEN_DEGRADATION_PREFERENCE;
 
 				const motion =
 					screenContentHint(quality) === "detail" || tuned.base.length > 1
@@ -2816,16 +2816,13 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			applySenderTuning(producer);
 		};
 
-		const presetDegradation = (
-			sender: RTCRtpSender,
-			quality: ScreenShareQuality,
-		) => {
+		const presetDegradation = (sender: RTCRtpSender) => {
 			try {
 				const params = sender.getParameters() as RTCRtpSendParameters & {
 					degradationPreference?: RTCDegradationPreference;
 				};
 
-				params.degradationPreference = screenDegradationPreference(quality);
+				params.degradationPreference = SCREEN_DEGRADATION_PREFERENCE;
 
 				void sender.setParameters(params).catch((error: unknown) => {
 					log.debug("screen degradation preset rejected", {
@@ -2902,7 +2899,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 					codecOptions: screenCodecOptions(quality, bitrateCodec),
 					stopTracks: false,
 					...(choice.codec ? { codec: choice.codec } : {}),
-					onRtpSender: (sender) => presetDegradation(sender, quality),
+					onRtpSender: (sender) => presetDegradation(sender),
 				},
 				screenEncodings(
 					quality,

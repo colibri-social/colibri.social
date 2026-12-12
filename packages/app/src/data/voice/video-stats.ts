@@ -324,7 +324,9 @@ const probeText = (
 		if (probe.supported === undefined) return "?";
 		if (!probe.supported) return "no";
 
-		return probe.powerEfficient ? "hw" : "sw";
+		if (!probe.powerEfficient) return "sw";
+
+		return probe.unlayered ? "hw unlayered" : "hw";
 	};
 
 	const entries = probes.map(

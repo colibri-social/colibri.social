@@ -11,11 +11,11 @@ import {
 	fitScreenSize,
 	isLinuxApp,
 	isScreenShareOptions,
+	SCREEN_DEGRADATION_PREFERENCE,
 	SCREEN_SHARE_FRAMERATES,
 	SCREEN_SHARE_RESOLUTIONS,
 	screenCodecOptions,
 	screenContentHint,
-	screenDegradationPreference,
 	screenEncodings,
 	screenEncodingTarget,
 	screenIntermediateBitrate,
@@ -227,7 +227,6 @@ describe("content hint and degradation preference", () => {
 			const quality = { resolution: "1080", framerate } as const;
 
 			expect(screenContentHint(quality)).toBe("detail");
-			expect(screenDegradationPreference(quality)).toBe("maintain-resolution");
 		}
 	});
 
@@ -235,7 +234,10 @@ describe("content hint and degradation preference", () => {
 		const quality = { resolution: "1080", framerate: 60 } as const;
 
 		expect(screenContentHint(quality)).toBe("motion");
-		expect(screenDegradationPreference(quality)).toBe("maintain-framerate");
+	});
+
+	it("drops frames before resolution at every frame rate", () => {
+		expect(SCREEN_DEGRADATION_PREFERENCE).toBe("maintain-resolution");
 	});
 });
 
