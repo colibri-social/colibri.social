@@ -6,6 +6,7 @@ import {
 	hostReturnFailureMessage,
 	listenForHostReturn,
 } from "../data/host-return";
+import { waitForHostAuthorization } from "../data/hosting";
 import { useData } from "../data/store";
 import { claimBlockingDialog } from "./blocking-dialogs";
 
@@ -22,10 +23,19 @@ export const HostReturnHost = () => {
 
 	claimBlockingDialog(() => connected() !== undefined);
 
-	const describe = async (request: string): Promise<Connected> => {
-		const outcome = await data.source.getCommunityHostAuthorization(request);
+	const waiting = new AbortController();
 
-		if (outcome.status !== "done") return {};
+	const describe = async (request: string): Promise<Connected> => {
+		const outcome = await waitForHostAuthorization(data.source, request, {
+			signal: waiting.signal,
+		});
+
+		if (outcome.status === "failed") {
+			setConnected(undefined);
+			toast.error(hostReturnFailureMessage(outcome.failure));
+
+			return {};
+		}
 
 		const [community, hosting] = await Promise.all([
 			data.source.getCommunity(outcome.community),
@@ -59,6 +69,7 @@ export const HostReturnHost = () => {
 	};
 
 	onCleanup(listenForHostReturn(settle));
+	onCleanup(() => waiting.abort());
 
 	return (
 		<Show when={connected()}>

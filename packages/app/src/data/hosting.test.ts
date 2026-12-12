@@ -19,6 +19,14 @@ describe("host sign-in outcomes", () => {
 			status: "pending",
 		});
 
+		expect(toHostAuthorization({ status: "signedIn" })).toEqual({
+			status: "signedIn",
+		});
+
+		expect(toHostAuthorization({ status: "somethingNew" })).toEqual({
+			status: "pending",
+		});
+
 		expect(
 			toHostAuthorization({ status: "done", community: "did:plc:owls" }),
 		).toEqual({ status: "done", community: "did:plc:owls" });
@@ -59,6 +67,33 @@ describe("host sign-in outcomes", () => {
 		expect(source.getCommunityHostAuthorization).toHaveBeenCalledWith(
 			"request-1",
 		);
+	});
+
+	it("reports the sign-in once while the AppView sets up the Space", async () => {
+		const answers: HostAuthorization[] = [
+			{ status: "pending" },
+			{ status: "signedIn" },
+			{ status: "signedIn" },
+			{ status: "done", community: "did:plc:owls" as never },
+		];
+
+		const source = {
+			getCommunityHostAuthorization: vi.fn(
+				async () => answers.shift() ?? { status: "pending" as const },
+			),
+		};
+
+		const onSignedIn = vi.fn();
+
+		await expect(
+			waitForHostAuthorization(source, "request-1", {
+				intervalMs: 5,
+				onSignedIn,
+			}),
+		).resolves.toEqual({ status: "done", community: "did:plc:owls" });
+
+		expect(onSignedIn).toHaveBeenCalledTimes(1);
+		expect(source.getCommunityHostAuthorization).toHaveBeenCalledTimes(4);
 	});
 
 	it("stops waiting when the user goes back", async () => {

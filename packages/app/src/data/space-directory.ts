@@ -27,6 +27,7 @@ export type CreateSpaceRequest = CreateCommunityInput & {
 		open: (url: string) => void;
 		returnTo?: string;
 		onSignedIn?: () => void;
+		onSetUp?: () => void;
 		signal?: AbortSignal;
 	};
 };
@@ -245,13 +246,14 @@ export const createSpaceDirectory = (
 
 			const outcome = await waitForHostAuthorization(source, request, {
 				signal: host.signal,
+				onSignedIn: host.onSignedIn,
 			});
 
 			if (outcome.status === "failed") {
 				throw new HostSignInError(outcome.failure, outcome.signedInAs);
 			}
 
-			host.onSignedIn?.();
+			host.onSetUp?.();
 
 			return source.getCommunity(outcome.community);
 		};
