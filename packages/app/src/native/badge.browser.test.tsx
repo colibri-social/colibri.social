@@ -1,6 +1,7 @@
 import type { NotificationView } from "@colibri-social/sdk";
+import { setAppActive } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
-import { expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { badgeCount, installBadge } from "./badge";
 
 const view = (
@@ -18,6 +19,25 @@ const view = (
 const wait = (ms: number) => {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 };
+
+const install = (items: () => NotificationView[], counts: number[]) => {
+	return installBadge(
+		{
+			notifications: { items },
+			spaceNotifications: { isMuted: () => false },
+		} as never,
+		{
+			delayMs: 20,
+			set: async (count) => {
+				counts.push(count);
+			},
+		},
+	);
+};
+
+afterEach(() => {
+	setAppActive(undefined);
+});
 
 it("counts unread mentions and replies outside muted Spaces", () => {
 	const items = [
@@ -57,4 +77,33 @@ it("debounces updates and clears the badge on uninstall", async () => {
 	expect(counts).toEqual([3]);
 	uninstall();
 	expect(counts).toEqual([3, 0]);
+});
+
+it("writes a first count of zero to clear a badge set by a push", async () => {
+	const counts: number[] = [];
+	const uninstall = install(() => [], counts);
+
+	await wait(60);
+	expect(counts).toEqual([0]);
+	uninstall();
+});
+
+it("rewrites the count when the app comes back to the foreground", async () => {
+	setAppActive(true);
+
+	const counts: number[] = [];
+
+	const uninstall = install(
+		() => [view("a", { seenAt: "2026-10-17T00:00:00.000Z" })],
+		counts,
+	);
+
+	await wait(60);
+	setAppActive(false);
+	await wait(60);
+	expect(counts).toEqual([0]);
+	setAppActive(true);
+	await wait(60);
+	expect(counts).toEqual([0, 0]);
+	uninstall();
 });

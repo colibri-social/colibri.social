@@ -1,4 +1,5 @@
 import type { NotificationView } from "@colibri-social/sdk";
+import { appActive } from "@colibri-social/ui";
 import { createEffect, createRoot } from "solid-js";
 import { isUnreadPing, spaceNotificationPrefs } from "../data/notifications";
 import { currentReleasePlatform } from "../data/release-notes";
@@ -47,7 +48,8 @@ export const installBadge = (
 	const set = options.set ?? setPlatformBadge;
 	const delay = options.delayMs ?? BADGE_DELAY_MS;
 	const prefs = spaceNotificationPrefs(store);
-	let applied = 0;
+	let applied: number | undefined;
+	let wasActive = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	const apply = (count: number) => {
@@ -59,7 +61,12 @@ export const installBadge = (
 
 	const dispose = createRoot((dispose) => {
 		createEffect(() => {
+			const active = appActive();
 			const count = badgeCount(store.notifications.items(), prefs.isMuted);
+
+			if (active && !wasActive) applied = undefined;
+
+			wasActive = active;
 
 			clearTimeout(timer);
 			timer = setTimeout(() => apply(count), delay);
@@ -71,6 +78,7 @@ export const installBadge = (
 	return () => {
 		dispose();
 		clearTimeout(timer);
+		applied = undefined;
 		apply(0);
 	};
 };
