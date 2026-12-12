@@ -2,6 +2,7 @@ package social.colibri.app
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +14,7 @@ import android.view.inputmethod.InputMethodManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -28,6 +30,7 @@ import org.json.JSONObject
 class MainActivity : TauriActivity() {
   private val handler = Handler(Looper.getMainLooper())
   private var lastBars: Insets = Insets.NONE
+  private var lastNavButtons = false
   private var lastImeBottom: Int = -1
   private var committedImeBottom: Int = -1
   private var imeAnimating = false
@@ -40,7 +43,13 @@ class MainActivity : TauriActivity() {
   private val frameRate by lazy { FrameRateBoost(this, handler) }
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge()
+    enableEdgeToEdge(
+      statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      window.isNavigationBarContrastEnforced = false
+    }
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
     super.onCreate(savedInstanceState)
     pendingOpenCall = intent?.action == CallService.ACTION_OPEN_CALL
@@ -112,6 +121,7 @@ class MainActivity : TauriActivity() {
         WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
       )
       lastBars = bars
+      lastNavButtons = insets.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom > 0
       registerBarsScript(webView, bars)
       lastImeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       if (!imeAnimating && lastImeBottom != committedImeBottom) {
@@ -223,6 +233,8 @@ class MainActivity : TauriActivity() {
         s.setProperty('--safe-area-bottom', '${if (lastImeBottom > 0) 0f else px(webView, bars.bottom)}px');
         s.setProperty('--safe-area-left', '${px(webView, bars.left)}px');
         s.setProperty('--safe-area-right', '${px(webView, bars.right)}px');
+        if ($lastNavButtons) document.documentElement.dataset.navButtons = '';
+        else delete document.documentElement.dataset.navButtons;
         window.dispatchEvent(new CustomEvent('colibri-safe-area-change'));
       })();
     """.trimIndent()

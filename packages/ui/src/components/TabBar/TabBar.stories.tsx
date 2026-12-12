@@ -100,6 +100,14 @@ export const Playground: Story = {
 	render: (args) => <MainTabs onChange={args.onChange} />,
 };
 
+export const ButtonNavigation: Story = {
+	render: (args) => (
+		<div data-nav-buttons="" style={{ "--safe-area-bottom": "48px" }}>
+			<MainTabs onChange={args.onChange} />
+		</div>
+	),
+};
+
 export const SelectTab: Story = {
 	render: (args) => <MainTabs onChange={args.onChange} />,
 	play: async ({ canvasElement, args }) => {

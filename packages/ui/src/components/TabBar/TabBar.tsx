@@ -101,7 +101,7 @@ export const TabBar = (props: TabBarProps) => {
 				class={cx(
 					variant() === "side"
 						? "pointer-events-none fixed right-[calc(var(--side-column-center,22px)-22px)] bottom-[calc(var(--safe-area-bottom,0px)+70px)] z-40 w-11"
-						: "pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-b from-transparent to-background px-safe-even-offset-2 pt-4 pb-safe-offset-2",
+						: "pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-b from-transparent to-background px-safe-even-offset-2 pt-4 pb-safe-offset-2 nav-buttons:bg-[linear-gradient(to_bottom,transparent,var(--color-background)_calc(100%-var(--safe-area-bottom,0px)))]",
 					local.class,
 				)}
 			>

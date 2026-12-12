@@ -565,6 +565,12 @@ export const DrawerContent = (props: DrawerContentProps) => {
 					</div>
 				</Show>
 			</CorvuDrawer.Content>
+			<div
+				data-nav-buttons-scrim=""
+				aria-hidden="true"
+				class="pointer-events-none fixed inset-x-0 bottom-0 z-50 hidden h-(--safe-area-bottom) bg-black/75 nav-buttons:block"
+				style={{ opacity: context.openPercentage() }}
+			/>
 		</CorvuDrawer.Portal>
 	);
 };

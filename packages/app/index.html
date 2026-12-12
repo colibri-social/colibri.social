@@ -34,6 +34,7 @@
 					(theme === "system" &&
 						matchMedia("(prefers-color-scheme: light)").matches);
 				if (light) document.documentElement.dataset.theme = "light";
+				window.__colibriWindow?.setLightBars(light);
 				const motion = localStorage.getItem("colibri:reduce-motion");
 				if (motion === "on" || motion === "off") {
 					document.documentElement.dataset.reducedMotion =

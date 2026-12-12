@@ -19,6 +19,7 @@
 @source "../";
 
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+@custom-variant nav-buttons (&:where([data-nav-buttons], [data-nav-buttons] *));
 @custom-variant reduced-motion {
 	&:where([data-reduced-motion="true"], [data-reduced-motion="true"] *) {
 		@slot;
