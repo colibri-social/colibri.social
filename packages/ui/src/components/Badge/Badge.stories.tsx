@@ -304,7 +304,7 @@ export const BadgeInfoOnProfile: Story = {
 			await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 		});
 
-		await step("A tap opens a popover on touch", async () => {
+		await step("A tap opens a drawer on touch", async () => {
 			await tap(app());
 
 			const dialog = await screen.findByRole("dialog", {
@@ -315,11 +315,39 @@ export const BadgeInfoOnProfile: Story = {
 				"Helped test the Colibri App for the Play Store release",
 			);
 
+			await expect(
+				dialog.closest("[data-corvu-drawer-content]"),
+			).not.toBeNull();
+
 			await expect(app()).toHaveAttribute("aria-expanded", "true");
 			await expect(screen.queryByRole("tooltip")).toBeNull();
-			await tap(app());
+			await userEvent.keyboard("{Escape}");
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 			await expect(app()).toHaveAttribute("aria-expanded", "false");
 		});
+	},
+};
+
+export const BadgeInfoFirstTap: Story = {
+	render: () => (
+		<div class="flex items-center gap-2 p-16 text-2xl font-bold">
+			Lou
+			<TeamBadge size="sm" />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const badge = within(canvasElement).getByRole("button", {
+			name: "TEAM",
+		});
+
+		await tap(badge);
+
+		const dialog = await screen.findByRole("dialog", { name: "TEAM" });
+
+		await expect(dialog).toHaveTextContent("Official Colibri Maintainer");
+		await expect(dialog.closest("[data-corvu-drawer-content]")).not.toBeNull();
+		await expect(screen.queryByRole("tooltip")).toBeNull();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	},
 };

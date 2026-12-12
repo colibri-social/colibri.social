@@ -1,5 +1,6 @@
 import { createSignal, type JSX, onMount, Show } from "solid-js";
 import { cx } from "../../utils/cx";
+import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { Popover, PopoverAnchor, PopoverContent } from "../Popover/Popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 
@@ -12,6 +13,10 @@ export type BadgeInfoProps = {
 };
 
 type ArmedBy = "hover" | "focus" | "press";
+
+const isTouchPointer = (pointerType: string | undefined) => {
+	return pointerType === "touch" || pointerType === "pen";
+};
 
 const BadgeInfoBody = (props: { name: string; description?: string }) => {
 	return (
@@ -35,7 +40,9 @@ const triggerClass = (extra?: string) => {
 
 export const BadgeInfo = (props: BadgeInfoProps) => {
 	const [armed, setArmed] = createSignal(false);
+	const [drawerOpen, setDrawerOpen] = createSignal(false);
 	let armedBy: ArmedBy = "hover";
+	let pointerType: string | undefined;
 
 	const arm = (by: ArmedBy) => {
 		armedBy = by;
@@ -56,39 +63,71 @@ export const BadgeInfo = (props: BadgeInfoProps) => {
 		arm("focus");
 	};
 
+	const onPointerDown = (event: PointerEvent) => {
+		pointerType = event.pointerType;
+	};
+
 	const onClick = (event: MouseEvent) => {
 		event.stopPropagation();
+
+		const fromTouch = isTouchPointer(pointerType);
+
+		pointerType = undefined;
+
+		if (fromTouch) {
+			setDrawerOpen(true);
+
+			return;
+		}
+
 		arm("press");
 	};
 
 	return (
-		<Show
-			when={armed()}
-			fallback={
-				<span class="inline-flex shrink-0">
-					<button
-						type="button"
-						data-badge-info=""
-						aria-label={props.label}
-						aria-expanded={false}
-						class={triggerClass(props.class)}
-						onPointerEnter={onPointerEnter}
-						onFocus={onFocus}
-						onClick={onClick}
-					>
-						{props.children}
-					</button>
-				</span>
-			}
-		>
-			<ArmedBadgeInfo {...props} armedBy={armedBy} />
-		</Show>
+		<>
+			<Show
+				when={armed()}
+				fallback={
+					<span class="inline-flex shrink-0">
+						<button
+							type="button"
+							data-badge-info=""
+							aria-label={props.label}
+							aria-expanded={drawerOpen()}
+							class={triggerClass(props.class)}
+							onPointerEnter={onPointerEnter}
+							onPointerDown={onPointerDown}
+							onFocus={onFocus}
+							onClick={onClick}
+						>
+							{props.children}
+						</button>
+					</span>
+				}
+			>
+				<ArmedBadgeInfo
+					{...props}
+					armedBy={armedBy}
+					drawerOpen={drawerOpen()}
+					onTouchPress={() => setDrawerOpen(true)}
+				/>
+			</Show>
+			<Drawer open={drawerOpen()} onOpenChange={setDrawerOpen}>
+				<DrawerContent
+					aria-label={props.name}
+					title={props.name}
+					description={props.description}
+				/>
+			</Drawer>
+		</>
 	);
 };
 
 const ArmedBadgeInfo = (
 	props: BadgeInfoProps & {
 		armedBy: ArmedBy;
+		drawerOpen: boolean;
+		onTouchPress: () => void;
 	},
 ) => {
 	const [popoverOpen, setPopoverOpen] = createSignal(props.armedBy === "press");
@@ -105,10 +144,19 @@ const ArmedBadgeInfo = (
 		event.stopPropagation();
 
 		const fromMouse = pointerType === "mouse" && event.detail > 0;
+		const fromTouch = isTouchPointer(pointerType);
 
 		pointerType = undefined;
 
 		if (fromMouse) return;
+
+		if (fromTouch) {
+			closedByTriggerPress = false;
+			setPopoverOpen(false);
+			props.onTouchPress();
+
+			return;
+		}
 
 		if (closedByTriggerPress) {
 			closedByTriggerPress = false;
@@ -149,7 +197,7 @@ const ArmedBadgeInfo = (
 						type="button"
 						data-badge-info=""
 						aria-label={props.label}
-						aria-expanded={popoverOpen()}
+						aria-expanded={popoverOpen() || props.drawerOpen}
 						class={triggerClass(props.class)}
 						onPointerDown={onPointerDown}
 						onClick={onClick}

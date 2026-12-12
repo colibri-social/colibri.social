@@ -192,13 +192,18 @@ export const BadgeHint: Story = {
 			await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 		});
 
-		await step("A tap opens a popover on touch", async () => {
+		await step("A tap opens a drawer on touch", async () => {
 			await tap(badge());
 
 			const dialog = await screen.findByRole("dialog", { name: "Moderators" });
 
 			await expect(dialog).toHaveTextContent("Role");
-			await tap(badge());
+
+			await expect(
+				dialog.closest("[data-corvu-drawer-content]"),
+			).not.toBeNull();
+
+			await userEvent.keyboard("{Escape}");
 			await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		});
 	},
