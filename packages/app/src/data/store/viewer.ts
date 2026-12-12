@@ -22,7 +22,7 @@ export const persistViewer = (core: StoreCore) => {
 
 export const createViewerActions = (core: StoreCore, state: PresenceState) => {
 	const { source, viewer, setViewer, memberLoads } = core;
-	const { presences, presence, seededPresence } = state;
+	const { presences, presence, seededPresence, setOwnCall } = state;
 
 	const applyViewer = (next: ProfileView) => {
 		const { presence: nextPresence, ...profile } = next;
@@ -117,6 +117,7 @@ export const createViewerActions = (core: StoreCore, state: PresenceState) => {
 		if (voice) optimistic.voice = voice;
 		else delete optimistic.voice;
 
+		setOwnCall(!!voice);
 		presences.put(viewer.did, optimistic);
 
 		try {
@@ -124,6 +125,7 @@ export const createViewerActions = (core: StoreCore, state: PresenceState) => {
 
 			presences.put(viewer.did, next);
 		} catch (error) {
+			setOwnCall(!!previous?.voice);
 			presences.put(viewer.did, previous ?? { onlineState: "online" });
 
 			throw error;
