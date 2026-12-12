@@ -35,6 +35,7 @@ import { MobileShell } from "./shell/MobileShell";
 import { MotionSync } from "./shell/motion-sync";
 import { RecordExplorerSync } from "./shell/record-explorer-sync";
 import { ThemeSync } from "./shell/theme-sync";
+import { TimeFormatSync } from "./shell/time-format-sync";
 
 const DesktopShell = lazy(() =>
 	import("./shell/desktop/DesktopShell").then((module) => ({
@@ -53,6 +54,7 @@ const Shells = (props: { store: DataStore }) => {
 		<DataContext.Provider value={props.store}>
 			<ThemeSync />
 			<MotionSync />
+			<TimeFormatSync />
 			<RecordExplorerSync />
 			<ErrorReportsSync />
 			<Show when={platform() === "desktop"} fallback={<MobileShell />}>

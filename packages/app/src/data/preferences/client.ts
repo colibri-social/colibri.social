@@ -3,6 +3,8 @@ import {
 	BLUESKY_CLIENTS,
 	type BlueskyClient,
 	type ClientPreferences,
+	DATE_FORMATS,
+	type DateFormat,
 	DEFAULT_SOUND_VOLUMES,
 	GIF_LOOP_LIMITS,
 	INBOX_PRESENTATIONS,
@@ -15,6 +17,8 @@ import {
 	type SoundVolumes,
 	THEMES,
 	type Theme,
+	TIME_FORMATS,
+	type TimeFormat,
 } from "@colibri-social/sdk/preferences";
 import type { ControlsPreferences } from "../source";
 
@@ -34,6 +38,8 @@ export type ResolvedClient = {
 	gifLoopLimit: number | undefined;
 	autoplayGifs: boolean;
 	reduceMotion: ReduceMotion;
+	timeFormat: TimeFormat;
+	dateFormat: DateFormat;
 	soundVolumes: SoundVolumes;
 	controls: {
 		swipeLeftAction: ControlsPreferences["swipeLeftAction"];
@@ -114,6 +120,8 @@ export const resolveClient = (
 			: undefined,
 		autoplayGifs: client.autoplayGifs ?? true,
 		reduceMotion: oneOf(REDUCE_MOTION_CHOICES, client.reduceMotion, "system"),
+		timeFormat: oneOf(TIME_FORMATS, client.timeFormat, "auto"),
+		dateFormat: oneOf(DATE_FORMATS, client.dateFormat, "auto"),
 		soundVolumes: soundVolumesOf(client),
 		controls: {
 			swipeLeftAction: oneOf(

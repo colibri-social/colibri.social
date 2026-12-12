@@ -8,6 +8,7 @@ import {
 	AudioAttachment,
 	BlueskyPostEmbed,
 	BlueskyPostEmbedSkeleton,
+	dateFormatPreference,
 	FileAttachment,
 	Lightbox,
 	type LightboxAuthor,
@@ -307,6 +308,7 @@ const EmbedWithLightbox = (props: {
 	const post = () => {
 		return toSocialPostProps(props.embed, {
 			locale: props.locale ?? systemLocale(),
+			dateFormat: dateFormatPreference(),
 		});
 	};
 

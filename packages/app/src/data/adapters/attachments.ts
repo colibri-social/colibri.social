@@ -1,4 +1,8 @@
 import {
+	type DateFormatChoice,
+	formatNumericDateTime,
+} from "@colibri-social/lib";
+import {
 	type AttachmentView,
 	EMBEDS_SUPPRESSED_LABEL,
 	type EmbedAuthor,
@@ -485,16 +489,17 @@ const postAuthor = (author: EmbedAuthor): SocialPostAuthor => {
 	};
 };
 
-const formatPublished = (value: string, locale?: string) => {
+const formatPublished = (
+	value: string,
+	locale: string | undefined,
+	dateFormat: DateFormatChoice,
+) => {
 	const date = new Date(value);
 
 	if (Number.isNaN(date.getTime())) return undefined;
 
 	try {
-		return new Intl.DateTimeFormat(locale, {
-			dateStyle: "short",
-			timeStyle: "short",
-		}).format(date);
+		return formatNumericDateTime(date, locale, dateFormat);
 	} catch {
 		return date.toLocaleString();
 	}
@@ -502,7 +507,11 @@ const formatPublished = (value: string, locale?: string) => {
 
 export const toSocialPostProps = (
 	embed: LinkEmbed,
-	options: { locale?: string; now?: Date } = {},
+	options: {
+		locale?: string;
+		now?: Date;
+		dateFormat?: DateFormatChoice;
+	} = {},
 ): SocialPostEmbedProps | undefined => {
 	const post = embed.post;
 	const author = embed.author;
@@ -540,7 +549,11 @@ export const toSocialPostProps = (
 					url: embed.provider?.url,
 					iconSrc: embed.provider?.icon,
 					time: embed.publishedAt
-						? formatPublished(embed.publishedAt, options.locale)
+						? formatPublished(
+								embed.publishedAt,
+								options.locale,
+								options.dateFormat ?? "auto",
+							)
 						: undefined,
 				}
 			: undefined,

@@ -469,15 +469,28 @@ export const Appearance: Story = {
 		const [theme, setTheme] = createSignal<ThemePreference>("system");
 		const [previews, setPreviews] = createSignal(true);
 
+		const [timeFormat, setTimeFormat] = createSignal<"auto" | "12h" | "24h">(
+			"auto",
+		);
+
+		const [dateFormat, setDateFormat] = createSignal<
+			"auto" | "iso" | "dayFirst" | "monthFirst"
+		>("auto");
+
 		return (
 			<Page>
 				<AppearanceSettings
 					theme={theme()}
 					onThemeChange={setTheme}
+					timeFormat={timeFormat()}
+					onTimeFormatChange={setTimeFormat}
+					dateFormat={dateFormat()}
+					onDateFormatChange={setDateFormat}
 					messagePreviews={previews()}
 					onMessagePreviewsChange={setPreviews}
 				/>
 				<output data-testid="theme">{theme()}</output>
+				<output data-testid="formats">{`${timeFormat()} ${dateFormat()}`}</output>
 			</Page>
 		);
 	},
@@ -494,6 +507,17 @@ export const Appearance: Story = {
 			expect(canvas.getByTestId("theme")).toHaveTextContent("light"),
 		);
 
+		await expect(canvas.getByText("14:30")).toBeInTheDocument();
+		await expect(canvas.getByText(/^2:30\s*pm$/i)).toBeInTheDocument();
+		await expect(canvas.getByText(/^2026-11-24 /)).toBeInTheDocument();
+
+		await userEvent.click(canvas.getByText("24-hour"));
+		await userEvent.click(canvas.getByText("ISO 8601"));
+
+		await waitFor(() =>
+			expect(canvas.getByTestId("formats")).toHaveTextContent("24h iso"),
+		);
+
 		await expect(canvas.queryByText("Haptics")).toBeNull();
 		await expectNoLayoutIssues(pageRoot(canvasElement));
 	},
@@ -508,6 +532,10 @@ export const AppearanceInboxWindow: Story = {
 				<AppearanceSettings
 					theme="system"
 					onThemeChange={fn()}
+					timeFormat="auto"
+					onTimeFormatChange={fn()}
+					dateFormat="auto"
+					onDateFormatChange={fn()}
 					messagePreviews
 					onMessagePreviewsChange={fn()}
 					inboxAsModal={modal()}
@@ -517,6 +545,10 @@ export const AppearanceInboxWindow: Story = {
 				<AppearanceSettings
 					theme="system"
 					onThemeChange={fn()}
+					timeFormat="auto"
+					onTimeFormatChange={fn()}
+					dateFormat="auto"
+					onDateFormatChange={fn()}
 					messagePreviews
 					onMessagePreviewsChange={fn()}
 					class="mobile-appearance"

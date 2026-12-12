@@ -1,5 +1,10 @@
+import { formatNumericDate, formatNumericDateTime } from "@colibri-social/lib";
 import { dateTimeFormat } from "./intl-cache";
-import { systemLocale } from "./locale";
+import {
+	type DateFormatPreference,
+	dateFormatPreference,
+	systemLocale,
+} from "./locale";
 
 export type TimeInput = Date | string | number;
 
@@ -27,6 +32,32 @@ export const formatShortTime = (value: TimeInput, locale?: string) => {
 	}).format(toDate(value));
 };
 
+export const formatShortDate = (
+	value: TimeInput,
+	locale?: string,
+	format: DateFormatPreference = dateFormatPreference(),
+) => {
+	return formatNumericDate(
+		toDate(value),
+		locale ?? systemLocale(),
+		format,
+		dateTimeFormat,
+	);
+};
+
+export const formatShortDateTime = (
+	value: TimeInput,
+	locale?: string,
+	format: DateFormatPreference = dateFormatPreference(),
+) => {
+	return formatNumericDateTime(
+		toDate(value),
+		locale ?? systemLocale(),
+		format,
+		dateTimeFormat,
+	);
+};
+
 export const formatMessageTime = (
 	value: TimeInput,
 	now: TimeInput = new Date(),
@@ -43,10 +74,7 @@ export const formatMessageTime = (
 	if (days === 0) return time;
 	if (days === 1) return `Yesterday at ${time}`;
 
-	return dateTimeFormat(locale ?? systemLocale(), {
-		dateStyle: "short",
-		timeStyle: "short",
-	}).format(date);
+	return formatShortDateTime(date, locale);
 };
 
 export const formatFullTimestamp = (value: TimeInput, locale?: string) => {

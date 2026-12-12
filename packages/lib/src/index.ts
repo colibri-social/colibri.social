@@ -12,6 +12,8 @@ export * from "./errors/delivery.js";
 export * from "./errors/error.js";
 export * from "./errors/oauth.js";
 export * from "./facets.js";
+export * from "./intl/date-format.js";
+export * from "./intl/hour-cycle.js";
 export * from "./logging/logger.js";
 export * from "./logging/redact.js";
 export * from "./markdown.js";
