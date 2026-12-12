@@ -216,6 +216,7 @@ export * from "./components/SettingsPages/AdvancedSettings";
 export * from "./components/SettingsPages/DebugInformation";
 export * from "./components/SettingsPages/LogsSettings";
 export * from "./components/SettingsPages/links";
+export * from "./components/SettingsPages/ScreenCodecSetting";
 export * from "./components/SettingsPages/ServerSettings";
 export * from "./components/SettingsPages/SupportColibriSettings";
 export * from "./components/SettingsPages/VoiceVideoSettings";

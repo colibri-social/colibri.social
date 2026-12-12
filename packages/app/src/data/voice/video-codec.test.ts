@@ -2,6 +2,7 @@ import type { types } from "mediasoup-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	browserEncodingProbe,
+	forcedScreenCodec,
 	H264_HIGH_CANDIDATE,
 	layersFor,
 	pickScreenCodec,
@@ -530,5 +531,58 @@ describe("pickScreenCodec with the High profile", () => {
 		});
 
 		expect(choice.codec).toBe(H264);
+	});
+});
+
+describe("forcedScreenCodec", () => {
+	const HIGH = codec("video/H264", { "profile-level-id": "640028" });
+
+	it("returns the codec with layers for the forced candidate", () => {
+		const choice = forcedScreenCodec({
+			codecs: [VP8, VP9, H264],
+			handlerName: "Chrome111",
+			candidate: "video/vp9",
+		});
+
+		expect(choice?.codec).toBe(VP9);
+		expect(choice?.mimeType).toBe("video/vp9");
+		expect(choice?.scalabilityMode).toBe(layersFor("video/vp9", "Chrome111"));
+	});
+
+	it("tells the High profile apart from Baseline", () => {
+		const high = forcedScreenCodec({
+			codecs: [H264, HIGH],
+			handlerName: "Chrome111",
+			candidate: H264_HIGH_CANDIDATE,
+		});
+
+		const baseline = forcedScreenCodec({
+			codecs: [H264, HIGH],
+			handlerName: "Chrome111",
+			candidate: "video/h264",
+		});
+
+		expect(high?.codec).toBe(HIGH);
+		expect(baseline?.codec).toBe(H264);
+	});
+
+	it("returns nothing when the device can't send the candidate", () => {
+		expect(
+			forcedScreenCodec({
+				codecs: [VP8],
+				handlerName: "Chrome111",
+				candidate: "video/av1",
+			}),
+		).toBeUndefined();
+	});
+
+	it("returns nothing for the High profile outside Chromium", () => {
+		expect(
+			forcedScreenCodec({
+				codecs: [H264, HIGH],
+				handlerName: "Safari12",
+				candidate: H264_HIGH_CANDIDATE,
+			}),
+		).toBeUndefined();
 	});
 });

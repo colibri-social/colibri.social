@@ -1,6 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DEVICE_KEYS } from "../../../data/device-prefs";
+import {
+	AUTOMATIC_SCREEN_CODEC,
+	screenCodecOverride,
+} from "../../../data/screen-codec-override";
 import { voiceSettings } from "../../../data/voice-settings";
 import { cleanup, mountPage } from "./page-test-kit";
 import VoiceVideoPage from "./voice-video";
@@ -62,6 +66,8 @@ afterEach(() => {
 	deviceListeners.clear();
 	voiceSettings().update({ microphone: undefined });
 	localStorage.removeItem(DEVICE_KEYS.voiceSettings);
+	screenCodecOverride()[1](AUTOMATIC_SCREEN_CODEC);
+	localStorage.removeItem(DEVICE_KEYS.screenCodec);
 
 	Object.defineProperty(navigator, "mediaDevices", {
 		configurable: true,
@@ -191,4 +197,41 @@ it("keeps the microphone test running when the device list refreshes", async () 
 	await expect
 		.element(page.getByRole("button", { name: "Stop test" }))
 		.toBeVisible();
+});
+
+it("offers the screen codec override only in developer mode", async () => {
+	stubDevices();
+
+	Object.assign(navigator.mediaDevices, {
+		getDisplayMedia: async () => fakeStream("video"),
+	});
+
+	const { store } = await mountPage(
+		() => <VoiceVideoPage platform="desktop" />,
+		{
+			width: 1280,
+			height: 900,
+		},
+	);
+
+	await expect.element(page.getByText("Screen sharing")).toBeVisible();
+	expect(document.querySelector("[data-screen-codec]")).toBeNull();
+
+	await store.preferences.setClient({ developerMode: true });
+
+	const codec = page.getByRole("button", { name: /Codec/ });
+
+	await expect.element(codec).toBeVisible();
+	await codec.click();
+	await page.getByRole("option", { name: "VP9" }).click();
+
+	await expect
+		.poll(() => localStorage.getItem(DEVICE_KEYS.screenCodec))
+		.toBe(JSON.stringify("video/vp9"));
+
+	await store.preferences.setClient({ developerMode: false });
+
+	await expect
+		.poll(() => document.querySelector("[data-screen-codec]"))
+		.toBeNull();
 });

@@ -77,7 +77,8 @@ export type VoiceNotice =
 	| "noMicrophone"
 	| "streamFailed"
 	| "cameraFailed"
-	| "screenFailed";
+	| "screenFailed"
+	| "screenCodecFailed";
 
 export type ScreenSyncReading = {
 	videoLagMs: number | null;

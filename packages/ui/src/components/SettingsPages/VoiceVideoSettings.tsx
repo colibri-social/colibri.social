@@ -6,6 +6,10 @@ import { ListGroup, ToggleRow } from "../List/List";
 import { Select, type SelectPlatform } from "../Select/Select";
 import { Slider } from "../Slider/Slider";
 import { Spinner } from "../Spinner/Spinner";
+import {
+	ScreenCodecSetting,
+	type ScreenCodecSettingValue,
+} from "./ScreenCodecSetting";
 import { SettingsField, SettingsPage } from "./shared";
 
 export type DeviceOption = { id: string; label: string };
@@ -138,6 +142,7 @@ export type VoiceVideoSettingsProps = {
 	cameraError?: JSX.Element;
 	screenShare?: ScreenShareSettings;
 	onScreenShareChange?: (patch: Partial<ScreenShareSettings>) => void;
+	screenCodec?: ScreenCodecSettingValue;
 	class?: string;
 };
 
@@ -398,6 +403,11 @@ export const VoiceVideoSettings = (props: VoiceVideoSettingsProps) => {
 									}
 								/>
 							</ListGroup>
+						</Show>
+						<Show when={props.screenCodec}>
+							{(codec) => (
+								<ScreenCodecSetting platform={props.platform} codec={codec()} />
+							)}
 						</Show>
 					</SettingsField>
 				)}

@@ -442,6 +442,11 @@ export const VOICE_NOTICE_COPY: Record<VoiceNoticeKey, VoiceNoticeCopy> = {
 		description:
 			"Your call is still connected. Try sharing a different screen or window.",
 	},
+	screenCodecFailed: {
+		title: "Couldn't share with the codec you picked",
+		description:
+			"Your call is still connected. Choose Automatic under Voice & video, then share again.",
+	},
 	serverMuted: {
 		title: "A moderator muted you",
 		description: "You can talk again once they unmute you.",

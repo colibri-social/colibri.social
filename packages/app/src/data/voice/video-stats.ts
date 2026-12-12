@@ -20,6 +20,7 @@ export type VideoStatsSample = {
 	trackFps?: number;
 	targetFps?: number;
 	codecProbes?: readonly CodecProbe[];
+	forcedCodec?: string;
 	bitrate?: number;
 	qp?: number;
 	limitation?: string;
@@ -389,6 +390,8 @@ export const formatVideoSample = (sample: VideoStatsSample): string => {
 		const probes = probeText(sample.codecProbes);
 
 		if (probes) parts.push(probes);
+
+		if (sample.forcedCodec) parts.push(`forced ${sample.forcedCodec}`);
 
 		const network = networkText(sample);
 

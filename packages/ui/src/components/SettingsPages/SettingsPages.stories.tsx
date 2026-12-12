@@ -2,7 +2,7 @@ import { BugIcon } from "@solar-icons/solid/bold/bug";
 import { ChatRoundLineIcon } from "@solar-icons/solid/bold/chat-round-line";
 import { StarsIcon } from "@solar-icons/solid/bold/stars";
 import { createSignal, type JSX } from "solid-js";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import {
@@ -115,6 +115,7 @@ const VoiceVideoStory = (props: {
 	speakers?: boolean;
 	screen?: boolean;
 	screenSettings?: ScreenShareSettings;
+	codec?: boolean;
 	previewState?: CameraPreviewState;
 	onChange?: (key: string, value: unknown) => void;
 }) => {
@@ -133,13 +134,15 @@ const VoiceVideoStory = (props: {
 	const [nonVideo, setNonVideo] = createSignal(true);
 	const [ownCamera, setOwnCamera] = createSignal(true);
 
-	const [screen, setScreen] = createSignal<ScreenShareSettings>(
+	const [screenSettings, setScreen] = createSignal<ScreenShareSettings>(
 		props.screenSettings ?? {
 			resolution: "1080",
 			framerate: 30,
 			shareAudio: true,
 		},
 	);
+
+	const [codec, setCodec] = createSignal("auto");
 
 	const report = (key: string) => {
 		return (value: unknown) => props.onChange?.(key, value);
@@ -194,11 +197,22 @@ const VoiceVideoStory = (props: {
 						? "Colibri isn't allowed to use your camera. Allow it in your system settings, then come back."
 						: undefined
 				}
-				screenShare={props.screen ? screen() : undefined}
+				screenShare={props.screen ? screenSettings() : undefined}
 				onScreenShareChange={(patch) => {
 					setScreen((current) => ({ ...current, ...patch }));
 					report("screenShare")(patch);
 				}}
+				screenCodec={
+					props.codec
+						? {
+								value: codec(),
+								onChange: (value) => {
+									setCodec(value);
+									report("screenCodec")(value);
+								},
+							}
+						: undefined
+				}
 			/>
 		</Frame>
 	);
@@ -324,6 +338,32 @@ export const VoiceVideoFixedFramerate: Story = {
 			shareAudio: true,
 		});
 
+		await expectNoLayoutIssues(frameOf(canvasElement));
+	},
+};
+
+export const VoiceVideoScreenCodec: Story = {
+	name: "Voice video with the developer codec override",
+	parameters: desktop,
+	render: (args) => (
+		<VoiceVideoStory platform="desktop" screen codec onChange={args.onChange} />
+	),
+	args: { onChange: fn() },
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+
+		await userEvent.click(canvas.getByRole("button", { name: /Codec/ }));
+
+		const listbox = await screen.findByRole("listbox");
+
+		await userEvent.click(within(listbox).getByRole("option", { name: "VP9" }));
+
+		await expect(args.onChange).toHaveBeenCalledWith(
+			"screenCodec",
+			"video/vp9",
+		);
+
+		await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
 };

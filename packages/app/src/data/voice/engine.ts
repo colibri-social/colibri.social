@@ -162,6 +162,7 @@ import {
 import {
 	browserEncodingProbe,
 	type CodecProbe,
+	forcedScreenCodec,
 	pickScreenCodec,
 	SCREEN_CODEC_CANDIDATES,
 	SCREEN_SCALABILITY_MODE,
@@ -262,6 +263,7 @@ export type VoiceEngineOptions = VoiceServer & {
 	webRtc?: () => boolean;
 	handlerName?: () => types.BuiltinHandlerName | undefined;
 	probeVideoEncoding?: VideoEncodingProbe;
+	screenCodec?: () => string | undefined;
 	probe?: (url: string) => Promise<number | null>;
 	forceRelay?: () => boolean;
 };
@@ -570,6 +572,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		let screenCodecProbes: readonly CodecProbe[] = [];
 		let screenCandidates: readonly string[] = SCREEN_CODEC_CANDIDATES;
 		let screenCandidate: string | null = null;
+		let screenForced: string | null = null;
 		let screenEndedListener: (() => void) | null = null;
 		let micStream: MediaStream | null = null;
 		let suppressor: NoiseSuppressor | null = null;
@@ -858,6 +861,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				...(screenCodecProbes.length > 0
 					? { codecProbes: screenCodecProbes }
 					: {}),
+				...(screenForced ? { forcedCodec: screenForced } : {}),
 			};
 		};
 
@@ -1424,6 +1428,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			screenCapture = null;
 			screenQuality = null;
 			screenCodecProbes = [];
+			screenForced = null;
 
 			if (capture && screenEndedListener) {
 				capture.video.removeEventListener("ended", screenEndedListener);
@@ -2738,6 +2743,29 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 		};
 
+		const forceScreenCodec = (
+			quality: ScreenShareQuality,
+		): ScreenCodecChoice | null | undefined => {
+			const candidate = options.screenCodec?.();
+
+			if (!candidate) return undefined;
+
+			const loaded = device;
+
+			if (!loaded) return null;
+
+			screenCodecProbes = [];
+
+			return (
+				forcedScreenCodec({
+					codecs: sendableVideoCodecs(loaded),
+					handlerName: loaded.handlerName,
+					candidate,
+					detail: screenContentHint(quality) === "detail",
+				}) ?? null
+			);
+		};
+
 		const chooseScreenCodec = async (
 			track: MediaStreamTrack,
 			quality: ScreenShareQuality,
@@ -2852,9 +2880,26 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				local: true,
 			});
 
-			const choice = await chooseScreenCodec(capture.video, quality);
+			const forced = forceScreenCodec(quality);
+
+			if (forced === null) {
+				releaseScreenCapture();
+
+				log.warn("the forced screen codec is unavailable", {
+					codec: options.screenCodec?.(),
+				});
+
+				notice("screenCodecFailed");
+
+				return false;
+			}
+
+			const choice =
+				forced ?? (await chooseScreenCodec(capture.video, quality));
 
 			if (!live()) return false;
+
+			screenForced = forced ? candidateIdOf(forced) : null;
 
 			log.info("sending the screen", {
 				codec: choice.mimeType,
@@ -2878,9 +2923,10 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 				log.warn("could not send the screen", {
 					code: classifyThrown(error).code,
+					forced: !!forced,
 				});
 
-				notice("screenFailed");
+				notice(forced ? "screenCodecFailed" : "screenFailed");
 
 				return false;
 			}
@@ -2948,6 +2994,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				!transport ||
 				!current
 			) {
+				return;
+			}
+
+			if (screenForced) {
+				log.warn("the forced screen codec failed", { codec: screenForced });
+				stopScreen();
+				notice("screenCodecFailed");
+
 				return;
 			}
 

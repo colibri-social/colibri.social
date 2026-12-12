@@ -190,6 +190,36 @@ export const screenHintFor = (
 		: hint;
 };
 
+export const forcedScreenCodec = (input: {
+	codecs: readonly types.RtpCodecCapability[];
+	handlerName: string | undefined;
+	candidate: string;
+	detail?: boolean;
+}): ScreenCodecChoice | undefined => {
+	const candidate = input.candidate.toLowerCase();
+
+	if (
+		candidate === H264_HIGH_CANDIDATE &&
+		!sendsHighProfile(input.handlerName)
+	) {
+		return undefined;
+	}
+
+	const codec = input.codecs.find((entry) => candidateOf(entry) === candidate);
+
+	if (!codec) return undefined;
+
+	const mimeType = mimeOf(codec);
+	const scalabilityMode = layersFor(mimeType, input.handlerName, input.detail);
+
+	return {
+		codec,
+		candidate,
+		mimeType,
+		...(scalabilityMode ? { scalabilityMode } : {}),
+	};
+};
+
 export const pickScreenCodec = async (input: {
 	codecs: readonly types.RtpCodecCapability[];
 	handlerName: string | undefined;

@@ -15,6 +15,7 @@ import {
 	stopMediaStream,
 	watchMediaDevices,
 } from "../../../data/media-devices";
+import { screenCodecOverride } from "../../../data/screen-codec-override";
 import { useData } from "../../../data/store";
 import { voiceSettings } from "../../../data/voice-settings";
 import type { Platform } from "../../../screen/platform";
@@ -35,6 +36,7 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 	const data = useData();
 	const voice = voiceSettings();
 	const media = hasMediaDevices();
+	const [screenCodec, setScreenCodec] = screenCodecOverride();
 
 	const [devices, setDevices] = createSignal<MediaDeviceLists>({
 		microphones: [],
@@ -229,6 +231,11 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 			cameraError={cameraError()}
 			screenShare={screenShareAvailable() ? screenShareSettings() : undefined}
 			onScreenShareChange={changeScreenShareSettings}
+			screenCodec={
+				screenShareAvailable() && data.preferences.client().developerMode
+					? { value: screenCodec(), onChange: setScreenCodec }
+					: undefined
+			}
 			cameraPreview={
 				<Video
 					data-camera-video=""

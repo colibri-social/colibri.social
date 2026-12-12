@@ -43,6 +43,7 @@ import { createOutboxQueue } from "./data/outbox/queue";
 import { setMediaOrigins } from "./data/remote/media-origin";
 import { createRemoteSource } from "./data/remote/source";
 import { installResumeSync } from "./data/resume";
+import { effectiveScreenCodec } from "./data/screen-codec-override";
 import { createSpaceCache } from "./data/space-cache";
 import { createDataStore, type DataStore } from "./data/store";
 import { installVoiceEngine } from "./data/voice/install";
@@ -284,6 +285,8 @@ export const createSignedInSession = (
 						describeNode: nodes.nodeAt,
 						forceRelay: () =>
 							isExperimentOn(store.preferences, VOICE_RELAY_EXPERIMENT),
+						screenCodec: () =>
+							effectiveScreenCodec(store.preferences.client().developerMode),
 						serviceRef: appViewServiceRef(),
 						serverFor: (channel) => {
 							const app = live.managingApp(spaceAuthority(channel));

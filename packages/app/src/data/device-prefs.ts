@@ -28,6 +28,7 @@ export const DEVICE_KEYS = {
 	webPushEndpoint: "colibri:webpush:last-endpoint",
 	pendingLink: "colibri:pending-link",
 	customRecordExplorer: "colibri:custom-record-explorer",
+	screenCodec: "colibri:screen-codec",
 	appView: "colibri:appview",
 } as const;
 
