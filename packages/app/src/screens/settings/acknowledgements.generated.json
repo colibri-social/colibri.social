@@ -2305,14 +2305,14 @@
 		},
 		{
 			"name": "cef",
-			"version": "150.2.1+150.0.14",
+			"version": "158.1.0+158.0.7",
 			"license": "Apache-2.0 OR MIT",
 			"href": "https://github.com/tauri-apps/cef-rs",
 			"ecosystem": "rust"
 		},
 		{
 			"name": "cef-dll-sys",
-			"version": "150.2.1+150.0.14",
+			"version": "158.1.0+158.0.7",
 			"license": "Apache-2.0 OR MIT",
 			"href": "https://github.com/tauri-apps/cef-rs",
 			"ecosystem": "rust"

@@ -433,10 +433,10 @@ export const BlueskyEmbed = (props: {
 
 	return (
 		<Switch fallback={fallback()}>
-			<Match when={post.loading && !post()}>
+			<Match when={post.loading && !post.latest}>
 				<BlueskyPostEmbedSkeleton />
 			</Match>
-			<Match when={post()}>
+			<Match when={post.latest}>
 				{(view) => {
 					const postItems = () => {
 						return blueskyMediaItems(view());

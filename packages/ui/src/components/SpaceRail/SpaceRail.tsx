@@ -29,7 +29,7 @@ import {
 	createRailTint,
 	type RailTintLayers,
 	type RailTintSource,
-	railTabShape,
+	railTabMask,
 	railTileGeometry,
 	railTintEdgeFade,
 	railTintFill,
@@ -226,19 +226,29 @@ const ActiveTab = (props: {
 		return metrics().width - metrics().tabLeft;
 	};
 
-	const shape = () => {
-		return railTabShape(
+	const shapeMask = () => {
+		const mask = railTabMask(
 			width(),
 			height() + SPACE_RAIL_FILLET * 2,
 			SPACE_RAIL_FILLET,
 			SPACE_RAIL_TAB_RADIUS,
 		);
+
+		return {
+			"mask-image": mask,
+			"-webkit-mask-image": mask,
+			"mask-size": "100% 100%",
+			"-webkit-mask-size": "100% 100%",
+			"mask-repeat": "no-repeat",
+			"-webkit-mask-repeat": "no-repeat",
+		};
 	};
 
 	const layerStyle = (tile: string | null, shown: boolean) => {
 		const geometry = railTileGeometry(metrics(), SPACE_RAIL_FILLET);
 
 		return {
+			...shapeMask(),
 			"background-color": railTintFill(tile),
 			"background-image": railTintImage(tile),
 			"background-size": `${geometry.size}px ${geometry.size}px`,
@@ -280,7 +290,6 @@ const ActiveTab = (props: {
 				style={{
 					top: `-${SPACE_RAIL_FILLET}px`,
 					bottom: `-${SPACE_RAIL_FILLET}px`,
-					"clip-path": `path('${shape()}')`,
 				}}
 			>
 				<span
@@ -296,6 +305,7 @@ const ActiveTab = (props: {
 				<span
 					class="absolute inset-0"
 					style={{
+						...shapeMask(),
 						background: railTintEdgeFade(
 							`${SPACE_RAIL_FILLET}px`,
 							`${SPACE_RAIL_FILLET}px`,

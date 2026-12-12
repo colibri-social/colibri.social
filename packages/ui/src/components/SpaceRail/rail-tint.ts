@@ -52,7 +52,7 @@ export const railTileGeometry = (metrics: RailTileMetrics, fillet: number) => {
 	};
 };
 
-export const railTabShape = (
+const railTabShape = (
 	width: number,
 	height: number,
 	fillet: number,
@@ -72,6 +72,18 @@ export const railTabShape = (
 		`A ${radius} ${radius} 0 0 1 ${radius} ${fillet}`,
 		"Z",
 	].join(" ");
+};
+
+export const railTabMask = (
+	width: number,
+	height: number,
+	fillet: number,
+	radius: number,
+) => {
+	const path = railTabShape(width, height, fillet, radius);
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path d="${path}"/></svg>`;
+
+	return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 };
 
 export const railTintImage = (tile: string | null) => {

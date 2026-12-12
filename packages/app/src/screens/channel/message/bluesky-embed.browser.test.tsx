@@ -1,5 +1,6 @@
 import "../../../app.css";
 import type { BlueskyPostView, Datetime, Did } from "@colibri-social/sdk";
+import { Suspense } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -308,4 +309,34 @@ it("shows a loaded post right away when the embed mounts again", async () => {
 	expect(second.querySelector("article")?.getAttribute("aria-label")).toBe(
 		"Post by Colibri Social",
 	);
+});
+
+it("keeps the surrounding view mounted while a post loads", async () => {
+	const url = "https://bsky.app/profile/colibri.social/post/3suspense";
+	let resolve: ((post: BlueskyPostView) => void) | undefined;
+
+	const load = vi.fn(
+		() =>
+			new Promise<BlueskyPostView>((done) => {
+				resolve = done;
+			}),
+	);
+
+	const root = mount("bluesky", "", () => (
+		<Suspense fallback={<span data-suspended="" />}>
+			<div data-surrounding="">
+				<BlueskyEmbed url={url} load={load} />
+			</div>
+		</Suspense>
+	));
+
+	await vi.waitFor(() => expect(load).toHaveBeenCalled());
+
+	expect(root.querySelector("[data-suspended]")).toBeNull();
+	expect(root.querySelector("[data-surrounding]")).not.toBeNull();
+
+	resolve?.({ ...view, url });
+
+	await vi.waitFor(() => expect(root.querySelector("article")).not.toBeNull());
+	expect(root.querySelector("[data-suspended]")).toBeNull();
 });
