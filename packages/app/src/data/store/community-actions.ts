@@ -1,7 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
 import type { Did } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
-import { isVoiceChannel, skeyOf } from "../ids";
+import { skeyOf } from "../ids";
 import type { createNotificationStore } from "../notifications";
 import type { CommunityImageKind, UpdateCommunityInput } from "../source";
 import type { Communities } from "./communities";
@@ -229,8 +229,6 @@ export const createCommunityActions = (
 				(await source.listChannels(community));
 
 			for (const view of views) {
-				if (isVoiceChannel(view)) continue;
-
 				const feed = channels.get(view.space);
 
 				feed?.markRead();

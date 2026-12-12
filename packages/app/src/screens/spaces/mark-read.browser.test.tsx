@@ -1,4 +1,5 @@
 import "../../app.css";
+import { VOICE_CHANNEL } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "../../data/mock/source";
@@ -136,5 +137,43 @@ describe("channel mark as read", () => {
 		const design = statuses.find((entry) => entry.channel === marked[0]);
 
 		expect(design?.hasUnread ?? false).toBe(false);
+	});
+});
+
+describe("Space mark as read", () => {
+	it("marks voice channels as read", async () => {
+		setLatency(0);
+
+		const source = createMockSource({ live: false });
+		const marked: string[] = [];
+		const markRead = source.markRead;
+
+		source.markRead = (channel) => {
+			marked.push(channel);
+
+			return markRead(channel);
+		};
+
+		const store = createDataStore(source);
+		const channels = await source.listChannels(HQ);
+
+		const voice = channels
+			.filter((channel) => channel.type === VOICE_CHANNEL)
+			.map((channel) => channel.space);
+
+		expect(voice.length).toBeGreaterThan(0);
+
+		await store.community.markRead(HQ);
+		await until(() => voice.every((ref) => marked.includes(ref)));
+
+		const statuses = await source.listUnreadStatus(HQ);
+
+		for (const ref of voice) {
+			const status = statuses.find((entry) => entry.channel === ref);
+
+			expect(status?.hasUnread ?? false).toBe(false);
+		}
+
+		store.dispose();
 	});
 });
