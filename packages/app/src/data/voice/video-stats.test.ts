@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { videoSection } from "../debug-info";
 import {
 	formatVideoSample,
@@ -8,6 +8,8 @@ import {
 	type StatsLike,
 	withTransportStats,
 } from "./video-stats";
+
+vi.mock("@colibri-social/ui", () => ({ systemLocale: () => undefined }));
 
 const report = (stats: Record<string, unknown>[]): StatsLike => {
 	return new Map(stats.map((stat) => [stat.id as string, stat])) as StatsLike;

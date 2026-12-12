@@ -1386,10 +1386,23 @@ export const PopoverOwnProfile: Story = {
 			within(menu).getByRole("menuitemradio", { name: /Do not disturb/ }),
 		);
 
-		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+		await waitFor(() =>
+			expect(
+				within(menu).getByRole("menuitemradio", { name: /Do not disturb/ }),
+			).toHaveAttribute("aria-checked", "true"),
+		);
+
+		await expect(menu.isConnected).toBe(true);
 
 		await expect(statusRow).toHaveAccessibleName(
 			"Online status: Do not disturb",
+		);
+
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+		await expect(screen.getByRole("dialog", { name: "Your profile" })).toBe(
+			popover,
 		);
 
 		await expectNoLayoutIssues(card);
