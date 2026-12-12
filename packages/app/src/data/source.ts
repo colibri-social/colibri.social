@@ -115,7 +115,7 @@ export type Simulation = { slowNetwork: boolean; offline: boolean };
 
 export type ControlsPreferences = {
 	showMessagePreviews: boolean;
-	swipeLeftAction: "members" | "reply";
+	swipeLeftAction: "members" | "threads" | "reply";
 	doubleTapEnabled: boolean;
 	doubleTapAction: "react" | "editOrReply";
 	doubleTapReactionEmoji: string;

@@ -50,7 +50,7 @@ export type BlueskyClientChoice =
 	| "witchsky"
 	| "custom";
 
-export type SwipeLeftAction = "members" | "reply";
+export type SwipeLeftAction = "members" | "threads" | "reply";
 
 export type TouchGestures = {
 	swipeLeftAction: SwipeLeftAction;

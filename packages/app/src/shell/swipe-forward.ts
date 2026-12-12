@@ -1,12 +1,18 @@
 import { channelSlug } from "../data/ids";
 import type { ControlsPreferences } from "../data/source";
 import type { DataStore } from "../data/store";
-import type { ChatLayer, Layer, MembersLayer, Root } from "./layers";
+import type {
+	ChatLayer,
+	Layer,
+	MembersLayer,
+	Root,
+	ThreadsLayer,
+} from "./layers";
 import { lastViewedChannel, topmostTextChannel } from "./text-channel";
 
 export type ForwardData = Pick<
 	DataStore,
-	"spaceByKey" | "space" | "lastChannel"
+	"spaceByKey" | "space" | "lastChannel" | "controls"
 >;
 
 export const membersForward = (
@@ -23,6 +29,17 @@ export const membersForward = (
 	if (top.kind === "thread") members.thread = top.thread;
 
 	return members;
+};
+
+const threadsForward = (top: Layer | undefined): ThreadsLayer | undefined => {
+	if (top?.kind !== "chat") return undefined;
+
+	return {
+		kind: "threads",
+		space: top.space,
+		channel: top.channel,
+		channelType: top.channelType,
+	};
 };
 
 const channelForward = (
@@ -56,8 +73,14 @@ const channelForward = (
 };
 
 export const swipeForward = (data: ForwardData) => {
-	return (top: Layer | undefined, root: Root) =>
-		membersForward(top) ?? channelForward(top, root, data);
+	return (top: Layer | undefined, root: Root) => {
+		const threads =
+			data.controls().swipeLeftAction === "threads"
+				? threadsForward(top)
+				: undefined;
+
+		return threads ?? membersForward(top) ?? channelForward(top, root, data);
+	};
 };
 
 export const canSwipeForward = (

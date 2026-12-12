@@ -127,7 +127,7 @@ describe("desktop settings modal", () => {
 			.element(modal.getByRole("button", { name: /Delete my Colibri data/ }))
 			.toBeVisible();
 
-		expect(document.body.textContent).not.toContain("Swipe left");
+		expect(document.body.textContent).not.toContain("When I swipe left");
 		expect(modal.element().querySelector("[data-modal-back]")).toBeNull();
 		await expectNoLayoutIssues(modal.element() as HTMLElement);
 

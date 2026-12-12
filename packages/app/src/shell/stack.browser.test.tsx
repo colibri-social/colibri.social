@@ -6,6 +6,7 @@ import type {
 } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ControlsPreferences } from "../data/source";
 import type { SpaceData } from "../data/store";
 import type { HistoryPort } from "./history-sync";
 import { LayerStack } from "./LayerStack";
@@ -738,6 +739,7 @@ const fakeData = (spaces: Record<string, FakeSpace>) => {
 				categories: { value: () => spaces[community.did]?.categories },
 			}) as unknown as SpaceData,
 		lastChannel: (key: string) => spaces[key]?.last,
+		controls: () => ({ swipeLeftAction: "members" }) as ControlsPreferences,
 	};
 
 	return data;

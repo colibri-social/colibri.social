@@ -630,6 +630,7 @@ const ChatStory = (props: {
 				listeningSource={listening()}
 				onListeningSourceChange={setListening}
 			/>
+			<output data-testid="swipe">{gestures().swipeLeftAction}</output>
 			<output data-testid="client">{client()}</output>
 			<output data-testid="listening">{listening()}</output>
 			<output data-testid="domain">{domain()}</output>
@@ -654,6 +655,22 @@ export const Chat: Story = {
 
 			await waitFor(() =>
 				expect(canvas.queryByText("When I double tap")).toBeNull(),
+			);
+		});
+
+		await step("swipe left opens threads", async () => {
+			await userEvent.click(
+				canvas.getByRole("button", { name: /When I swipe left in a channel/ }),
+			);
+
+			const listbox = await screen.findByRole("listbox");
+
+			await userEvent.click(
+				within(listbox).getByRole("option", { name: /Open threads/ }),
+			);
+
+			await waitFor(() =>
+				expect(canvas.getByTestId("swipe")).toHaveTextContent("threads"),
 			);
 		});
 

@@ -125,7 +125,7 @@ export const resolveClient = (
 		soundVolumes: soundVolumesOf(client),
 		controls: {
 			swipeLeftAction: oneOf(
-				["members", "reply"],
+				["members", "threads", "reply"],
 				client.controls?.swipeLeftAction,
 				defaults.swipeLeftAction,
 			),

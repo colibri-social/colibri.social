@@ -40,7 +40,7 @@ export const LAUNCH_TIPS: readonly LaunchTip[] = [
 		platform: "mobile",
 	},
 	{
-		text: "Turn on Swipe left to reply in Settings to answer a message with one swipe.",
+		text: "Pick what swiping left in a channel does in Settings, like opening threads or replying to a message.",
 		platform: "mobile",
 	},
 	{

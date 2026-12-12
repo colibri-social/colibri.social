@@ -26,6 +26,7 @@ import { TextField } from "../TextField/TextField";
 import type {
 	BlueskyClientChoice,
 	ListeningSource,
+	SwipeLeftAction,
 	TouchGestures,
 } from "./types";
 
@@ -148,6 +149,32 @@ const listeningSourceOptions = (): SelectOption[] => {
 	}));
 };
 
+const SWIPE_LEFT_ACTIONS: {
+	value: SwipeLeftAction;
+	label: string;
+	description: string;
+}[] = [
+	{
+		value: "members",
+		label: "Open the member list",
+		description: "Shows who's in the channel.",
+	},
+	{
+		value: "threads",
+		label: "Open threads",
+		description: "Shows the channel's threads.",
+	},
+	{
+		value: "reply",
+		label: "Reply to the message",
+		description: "Starts a reply to the message you swiped.",
+	},
+];
+
+const isSwipeLeftAction = (value: string): value is SwipeLeftAction => {
+	return SWIPE_LEFT_ACTIONS.some((action) => action.value === value);
+};
+
 export const CHAT_SETTINGS_COPY = {
 	links: "Links",
 	linkPreviews: "Show link previews on messages I send",
@@ -164,9 +191,9 @@ export const CHAT_SETTINGS_COPY = {
 	customDomainDescription: "For example bsky.app.",
 	customDomainSave: "Save",
 	gestures: "Touch gestures",
-	swipeToReply: "Swipe left to reply",
-	swipeToReplyDescription:
-		"Swiping left on a message replies to it. When this is off, it opens the member list.",
+	swipeLeft: "When I swipe left in a channel",
+	swipeLeftDescription:
+		"Reply only works when you swipe on a message you can answer.",
 	doubleTap: "Double tap a message",
 	doubleTapDescription:
 		"Reacts or replies without opening the long-press menu.",
@@ -322,18 +349,22 @@ export const ChatSettings = (props: ChatSettingsProps) => {
 			<Show when={props.gestures}>
 				{(gestures) => (
 					<div data-gesture-settings="" class="flex flex-col gap-6">
-						<ListGroup label={CHAT_SETTINGS_COPY.gestures}>
-							<ToggleRow
-								title={CHAT_SETTINGS_COPY.swipeToReply}
-								description={CHAT_SETTINGS_COPY.swipeToReplyDescription}
-								keywords={["gestures", "swipe"]}
-								checked={gestures().swipeLeftAction === "reply"}
-								onChange={(checked) =>
-									props.onGesturesChange?.({
-										swipeLeftAction: checked ? "reply" : "members",
-									})
-								}
+						<section class="flex flex-col gap-2">
+							<SectionLabel label={CHAT_SETTINGS_COPY.gestures} />
+							<Select
+								platform={props.platform}
+								options={SWIPE_LEFT_ACTIONS}
+								value={gestures().swipeLeftAction}
+								onChange={(value) => {
+									if (isSwipeLeftAction(value)) {
+										props.onGesturesChange?.({ swipeLeftAction: value });
+									}
+								}}
+								label={CHAT_SETTINGS_COPY.swipeLeft}
+								description={CHAT_SETTINGS_COPY.swipeLeftDescription}
 							/>
+						</section>
+						<ListGroup>
 							<ToggleRow
 								title={CHAT_SETTINGS_COPY.doubleTap}
 								description={CHAT_SETTINGS_COPY.doubleTapDescription}

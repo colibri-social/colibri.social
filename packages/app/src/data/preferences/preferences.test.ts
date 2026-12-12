@@ -130,6 +130,13 @@ describe("createPreferenceStore", () => {
 		expect(create(backend).controls().swipeLeftAction).toBe("reply");
 	});
 
+	it("keeps the threads swipe across a reload", () => {
+		const backend = createMemoryPreferenceBackend().backend;
+
+		create(backend).setControls({ swipeLeftAction: "threads" });
+		expect(create(backend).controls().swipeLeftAction).toBe("threads");
+	});
+
 	it("applies preferences from another session", () => {
 		const store = create(createMemoryPreferenceBackend().backend);
 
