@@ -83,7 +83,7 @@ describe("voice engine settings", () => {
 			inputVolume: 150,
 		});
 
-		expect(graph.setInputGain).toHaveBeenLastCalledWith(1.5);
+		expect(graph.setInputGain).toHaveBeenLastCalledWith(2.25);
 	});
 
 	it("captures from the saved microphone", async () => {
@@ -203,9 +203,9 @@ describe("voice engine settings", () => {
 		await vi.waitFor(() => expect(test.audio).toHaveLength(1));
 		expect(test.audio[0].volume).toBe(1);
 		test.setVolumes({ [PEER]: { voice: 40 } });
-		expect(test.audio[0].volume).toBeCloseTo(0.4);
+		expect(test.audio[0].volume).toBeCloseTo(0.16);
 		test.setSettings({ ...BASE, outputVolume: 50 });
-		expect(test.audio[0].volume).toBeCloseTo(0.2);
+		expect(test.audio[0].volume).toBeCloseTo(0.04);
 	});
 
 	it("mutes and unmutes a screen share's sound without touching the voice", async () => {
@@ -240,13 +240,13 @@ describe("voice engine settings", () => {
 		const [mic, stream] = test.audio;
 
 		test.setVolumes({ [PEER]: { voice: 50, stream: 80 } });
-		expect(stream.volume).toBeCloseTo(0.8);
+		expect(stream.volume).toBeCloseTo(0.64);
 		test.setVolumes({ [PEER]: { voice: 50, stream: 80, streamMuted: true } });
 		expect(stream.volume).toBe(0);
-		expect(mic.volume).toBeCloseTo(0.5);
+		expect(mic.volume).toBeCloseTo(0.25);
 		test.setVolumes({ [PEER]: { voice: 50, stream: 80 } });
-		expect(stream.volume).toBeCloseTo(0.8);
-		expect(mic.volume).toBeCloseTo(0.5);
+		expect(stream.volume).toBeCloseTo(0.64);
+		expect(mic.volume).toBeCloseTo(0.25);
 	});
 
 	it("keeps the camera and microphone when other settings change", async () => {

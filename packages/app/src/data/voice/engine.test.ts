@@ -161,7 +161,7 @@ describe("voice engine", () => {
 
 		await reply(socket, "resumeConsumer", { $type: `${DEFS}ack` });
 		await vi.waitFor(() => expect(harness.audio).toHaveLength(1));
-		expect(harness.audio[0].volume).toBe(0.25);
+		expect(harness.audio[0].volume).toBe(0.0625);
 		expect(harness.audio[0].playing).toBe(true);
 		harness.engine.setDeafened(true);
 
@@ -214,7 +214,7 @@ describe("voice engine", () => {
 		await vi.waitFor(() => expect(harness.audio.length).toBeGreaterThan(0));
 		expect(harness.audio[0].volume).toBe(1);
 		expect(harness.audio[0].srcObject).toBe(boosted);
-		expect(gain.gain.value).toBe(1.5);
+		expect(gain.gain.value).toBe(2.25);
 	});
 
 	it("starts a muted screen share silent and keeps the sharer's voice playing", async () => {
@@ -255,7 +255,7 @@ describe("voice engine", () => {
 
 		const [mic, stream] = harness.audio;
 
-		expect(mic.volume).toBe(0.5);
+		expect(mic.volume).toBe(0.25);
 		expect(stream.volume).toBe(0);
 		expect(stream.playing).toBe(true);
 	});
