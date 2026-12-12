@@ -7,7 +7,7 @@ import {
 	type RichTextCustomEmoji,
 	toast,
 } from "@colibri-social/ui";
-import { createSignal, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import {
 	createFetchedOwner,
 	knownOwner,
@@ -134,6 +134,12 @@ export const createCustomEmojiDrawer = (options: {
 		void data.emoji.ownerCatalog(source);
 	};
 
+	const targetDetails = createMemo(() => {
+		const id = target()?.id;
+
+		return id ? details(id, () => setOpen(false)) : undefined;
+	});
+
 	const Overlay = () => {
 		return (
 			<Show when={target()}>
@@ -146,9 +152,12 @@ export const createCustomEmojiDrawer = (options: {
 						name={emoji().name}
 						src={emoji().src}
 						alt={emoji().alt}
-						{...(emoji().id
-							? details(emoji().id as string, () => setOpen(false))
-							: {})}
+						handle={targetDetails()?.handle}
+						source={targetDetails()?.source}
+						packName={targetDetails()?.packName}
+						followed={targetDetails()?.followed}
+						onFollowChange={targetDetails()?.onFollowChange}
+						onShowPack={targetDetails()?.onShowPack}
 					/>
 				)}
 			</Show>

@@ -206,9 +206,17 @@ export const createLiveAnchor = (options: LiveAnchorOptions): LiveAnchor => {
 		if (!box || !overlapsBox(box, clipBox(origins))) options.onLost();
 	};
 
+	const [trackedElement, setTrackedElement] = createSignal<HTMLElement>();
+	const [trackedActive, setTrackedActive] = createSignal(false);
+
 	createEffect(() => {
-		const element = options.element();
-		const active = options.active();
+		setTrackedElement(() => options.element());
+		setTrackedActive(options.active());
+	});
+
+	createEffect(() => {
+		const element = trackedElement();
+		const active = trackedActive();
 
 		if (!element || !active) {
 			setAnchor((current) =>

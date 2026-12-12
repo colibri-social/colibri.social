@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
@@ -847,5 +847,111 @@ export const EmojiInfoDesktop: Story = {
 				screen.queryByRole("dialog", { name: `:${LONG_NAME}:` }),
 			).toBeNull(),
 		);
+	},
+};
+
+const RerenderedAnchorEmojiInfo = () => {
+	const [anchor, setAnchor] = createSignal<HTMLElement>();
+	const [followed, setFollowed] = createSignal(false);
+
+	const details = () => {
+		return {
+			followed: followed(),
+			handle: followed() ? "nightowls.example.social" : undefined,
+			onFollowChange: async (next: boolean) => {
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				setFollowed(next);
+			},
+		};
+	};
+
+	return (
+		<div class="flex min-h-dvh items-center justify-center bg-card p-4 text-foreground">
+			<p data-message-key="message" class="m-0 text-base">
+				Look at this{" "}
+				<Show when={followed() ? "followed" : "unfollowed"} keyed>
+					{(state) => (
+						<button
+							type="button"
+							aria-label=":parrot:"
+							data-state={state}
+							class="inline-flex size-6 cursor-pointer border-0 bg-transparent p-0 align-middle"
+							onClick={(event) => setAnchor(event.currentTarget)}
+						>
+							<img src={parrot} alt="" class="size-6" />
+						</button>
+					)}
+				</Show>
+			</p>
+			<CustomEmojiDrawer
+				platform="desktop"
+				open={!!anchor()}
+				onOpenChange={(open) => {
+					if (!open) setAnchor(undefined);
+				}}
+				anchorElement={anchor()}
+				name="parrot"
+				src={parrot}
+				source="The Night Owls Art Club"
+				{...details()}
+			/>
+		</div>
+	);
+};
+
+export const EmojiInfoKeepsPositionAfterFollow: Story = {
+	name: "Emoji info keeps its position after follow",
+	parameters: { viewport: { defaultViewport: "responsive" } },
+	render: () => <RerenderedAnchorEmojiInfo />,
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: ":parrot:" }),
+		);
+
+		const popover = await screen.findByRole("dialog", { name: ":parrot:" });
+
+		await waitFor(() => expect(popover).toBeVisible());
+
+		await userEvent.click(
+			within(popover).getByRole("button", { name: "Follow emoji" }),
+		);
+
+		await within(popover).findByRole("button", { name: "Unfollow emoji" });
+
+		const trigger = canvasElement.querySelector<HTMLElement>(
+			'[data-state="followed"]',
+		);
+
+		await expect(trigger).not.toBeNull();
+
+		await waitFor(
+			() => {
+				const box = popover.getBoundingClientRect();
+				const anchorBox = (trigger as HTMLElement).getBoundingClientRect();
+
+				expect(box.left).toBeGreaterThan(0);
+				expect(box.bottom).toBeLessThanOrEqual(anchorBox.top);
+				expect(box.right).toBeGreaterThan(anchorBox.left);
+			},
+			{ timeout: 3000 },
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 300));
+
+		const box = popover.getBoundingClientRect();
+		const anchorBox = (trigger as HTMLElement).getBoundingClientRect();
+
+		await expect(box.left).toBeGreaterThan(0);
+		await expect(box.bottom).toBeLessThanOrEqual(anchorBox.top);
+
+		const positioner = popover.parentElement as HTMLElement;
+		const placed = positioner.style.transform;
+
+		await userEvent.click(document.body, { pointerEventsCheck: 0 });
+
+		while (popover.isConnected) {
+			await expect(positioner.style.transform).toBe(placed);
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+		}
 	},
 };

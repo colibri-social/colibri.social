@@ -52,7 +52,12 @@ export const AnchoredPicker = (
 	trackOpenOverlay(desktopOpen, () => props.onOpenChange(false));
 
 	const live = createLiveAnchor({
-		element: () => props.anchorElement ?? wrapper,
+		element: () => {
+			return (
+				props.anchorElement ??
+				(wrapper?.childElementCount ? wrapper : undefined)
+			);
+		},
 		active: desktopOpen,
 		onLost: () => props.onOpenChange(false),
 	});
