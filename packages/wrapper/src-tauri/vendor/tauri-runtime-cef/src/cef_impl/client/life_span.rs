@@ -56,9 +56,13 @@ wrap_life_span_handler! {
 
   impl LifeSpanHandler {
     fn on_after_created(&self, browser: Option<&mut Browser>) {
-      if let Some(browser) = browser
-        && let Some(initial_url) = &self.initial_url
-      {
+      let Some(browser) = browser else {
+        return;
+      };
+
+      crate::popup::browser_created(self.webview_id, browser);
+
+      if let Some(initial_url) = &self.initial_url {
         check_and_reload_if_blank(browser.clone(), initial_url.clone());
       }
     }
@@ -73,16 +77,44 @@ wrap_life_span_handler! {
       _target_disposition: WindowOpenDisposition,
       _user_gesture: std::os::raw::c_int,
       _popup_features: Option<&PopupFeatures>,
-      _window_info: Option<&mut WindowInfo>,
-      _client: Option<&mut Option<Client>>,
+      window_info: Option<&mut WindowInfo>,
+      client: Option<&mut Option<Client>>,
       _settings: Option<&mut BrowserSettings>,
       _extra_info: Option<&mut Option<DictionaryValue>>,
-      _no_javascript_access: Option<&mut i32>,
+      no_javascript_access: Option<&mut i32>,
     ) -> std::os::raw::c_int {
       // Return value: 0 = allow the popup, 1 = cancel it.
       // A crate-level popup policy (set_popup_policy) decides per URL/label
       // when installed.
       let url = target_url.map(|u| u.to_string()).unwrap_or_default();
+
+      if let Some((popup_client, child)) = crate::popup::claim(&url) {
+        if let Some(client) = client {
+          *client = Some(popup_client);
+        }
+
+        if let Some(child) = child
+          && let Some(window_info) = window_info
+        {
+          let bounds = cef::Rect {
+            x: 0,
+            y: 0,
+            width: child.size.width as i32,
+            height: child.size.height as i32,
+          };
+          let mut info = WindowInfo::default().set_as_child(child.parent, &bounds);
+
+          info.runtime_style = cef::RuntimeStyle::CHROME;
+          *window_info = info;
+        }
+
+        if let Some(no_javascript_access) = no_javascript_access {
+          *no_javascript_access = 0;
+        }
+
+        return 0;
+      }
+
       if let Some(allow) = crate::policy::popup_allowed(&crate::policy::PopupRequest {
         webview_label: &self.webview_label,
         url: &url,

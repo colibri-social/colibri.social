@@ -33,7 +33,7 @@ pub(super) enum Event {
 }
 
 #[derive(Clone)]
-pub(super) struct WindowConfig {
+pub(crate) struct WindowConfig {
   title: String,
   bounds: Rect,
   show_state: ShowState,
@@ -117,7 +117,7 @@ pub(crate) struct NativeWindow {
 }
 
 impl NativeWindow {
-  pub(super) fn force_close(&self) {
+  pub(crate) fn force_close(&self) {
     self.allow_close.store(true, Ordering::Release);
     self.window.close();
   }
@@ -434,9 +434,15 @@ wrap_browser_view_delegate! {
       popup_browser_view: Option<&mut BrowserView>,
       _is_devtools: i32,
     ) -> i32 {
-      // Sable has one top-level window. A popup policy can redirect navigation;
-      // an allowed native popup is closed instead of creating a second window.
-      if let Some(browser) = popup_browser_view.and_then(|view| view.browser())
+      let Some(popup_browser_view) = popup_browser_view else {
+        return 1;
+      };
+
+      if crate::popup::adopt_view(popup_browser_view) {
+        return 1;
+      }
+
+      if let Some(browser) = popup_browser_view.browser()
         && let Some(host) = browser.host()
       {
         host.close_browser(1);
@@ -569,4 +575,22 @@ pub(crate) fn create(
     NativeWindowDelegate::new(browser_view.clone(), config, allow_close.clone());
   window_create_top_level(Some(&mut window_delegate))?;
   Some(())
+}
+
+pub(crate) fn create_popup_window(
+  browser_view: &BrowserView,
+  config: WindowConfig,
+) -> Option<NativeWindow> {
+  let allow_close = Arc::new(AtomicBool::new(false));
+
+  let mut window_delegate =
+    NativeWindowDelegate::new(browser_view.clone(), config, allow_close.clone());
+
+  let window = window_create_top_level(Some(&mut window_delegate))?;
+
+  Some(NativeWindow {
+    window,
+    browser_view: browser_view.clone(),
+    allow_close,
+  })
 }

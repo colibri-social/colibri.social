@@ -3,6 +3,7 @@ import { EndCallRoundedIcon } from "@solar-icons/solid/bold/end-call-rounded";
 import { FullScreenIcon } from "@solar-icons/solid/bold/full-screen";
 import { MonitorCameraIcon } from "@solar-icons/solid/bold/monitor-camera";
 import { ShieldUserIcon } from "@solar-icons/solid/bold/shield-user";
+import { SquareArrowRightUpIcon } from "@solar-icons/solid/bold/square-arrow-right-up";
 import { TransferHorizontalIcon } from "@solar-icons/solid/bold/transfer-horizontal";
 import { UserBlockIcon } from "@solar-icons/solid/bold/user-block";
 import { UserBlockRoundedIcon } from "@solar-icons/solid/bold/user-block-rounded";
@@ -75,6 +76,7 @@ export type MemberMenuVoiceChannel = {
 export type MemberMenuActions = DeveloperMenuActions & {
 	voice?: MemberMenuVoice;
 	onFullscreen?: () => void;
+	onPopout?: () => void;
 	onViewProfile?: () => void;
 	roles?: MemberMenuRole[];
 	onRoleChange?: (id: string, assigned: boolean) => void;
@@ -353,6 +355,13 @@ export const memberMenuEntries = (
 					},
 					onSelect: () => actions.onFullscreen?.(),
 				},
+				actions.onPopout && {
+					label: "Open in new window",
+					get icon() {
+						return <SquareArrowRightUpIcon />;
+					},
+					onSelect: () => actions.onPopout?.(),
+				},
 				actions.onViewProfile && {
 					label: "View profile",
 					get icon() {
@@ -417,6 +426,7 @@ const menuShape = (props: MemberMenuActions & { name: string }) => {
 	return [
 		props.name,
 		!!props.onFullscreen,
+		!!props.onPopout,
 		!!props.onViewProfile,
 		canEditMemberRoles(props),
 		(props.roles ?? []).map((role) => role.id).join("\n"),

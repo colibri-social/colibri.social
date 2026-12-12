@@ -278,6 +278,7 @@ pub(crate) type AfterWindowCreationCallback = Box<dyn for<'a> Fn(RawWindow<'a>) 
 pub(crate) enum Message<T: UserEvent> {
   EventLoop(EventLoopMessage),
   BrowserClosed(WindowId, u32),
+  PopupReady(WindowId),
   Opened(Vec<url::Url>),
   #[cfg(target_os = "macos")]
   Reopen {
@@ -518,20 +519,43 @@ impl<T: UserEvent> WinitCefApp<T> {
         // window rather than trusting the message's window_id — otherwise a
         // reparented webview's scheme-handler entries would leak and its
         // AppWebview would linger in the target window forever.
-        let child = self.state.windows.values_mut().find_map(|appwindow| {
-          appwindow
-            .children
-            .iter()
-            .position(|child| child.webview_id == webview_id)
-            .map(|index| appwindow.children.remove(index))
-        });
-        if let Some(child) = child {
+        let removed = self
+          .state
+          .windows
+          .iter_mut()
+          .find_map(|(window_id, appwindow)| {
+            appwindow
+              .children
+              .iter()
+              .position(|child| child.webview_id == webview_id)
+              .map(|index| (*window_id, appwindow.children.remove(index)))
+          });
+
+        let mut emptied_popup = None;
+
+        if let Some((window_id, child)) = removed {
           self.remove_scheme_handler_entries(&child);
+
+          let emptied = self
+            .state
+            .windows
+            .get(&window_id)
+            .is_some_and(|appwindow| appwindow.children.is_empty());
+
+          if emptied && crate::popup::is_popup_window(window_id) {
+            emptied_popup = Some(window_id);
+          }
         }
 
         self.state.live_browsers = self.state.live_browsers.saturating_sub(1);
+
+        if let Some(window_id) = emptied_popup {
+          self.close_window(window_id, event_loop);
+        }
+
         self.exit_if_done(event_loop);
       }
+      Message::PopupReady(window_id) => self.adopt_popup(window_id),
       Message::CreateWindow {
         window_id,
         webview_id,
@@ -661,6 +685,26 @@ impl<T: UserEvent> WinitCefApp<T> {
   }
 
   /// Removes the webview's `(browser_id, scheme)` entries from the scheme registry.
+  fn adopt_popup(&mut self, window_id: WindowId) {
+    let Some(appwindow) = self.state.windows.get_mut(&window_id) else {
+      return;
+    };
+    let Some(adopted) = crate::popup::take_ready(window_id, &self.scheme_registry) else {
+      return;
+    };
+
+    self.state.live_browsers += 1;
+    appwindow.children.push(adopted.webview);
+    crate::webview::layout_app_window(appwindow);
+
+    if appwindow.reported_focus
+      && let Some(child) = appwindow.children.last()
+    {
+      child.host.set_focus(1);
+      child.take_input_focus();
+    }
+  }
+
   fn remove_scheme_handler_entries(&self, child: &AppWebview) {
     let mut registry = self.scheme_registry.lock().unwrap();
     for scheme in child.uri_scheme_protocols.keys() {
@@ -824,6 +868,7 @@ impl<T: UserEvent> WinitCefApp<T> {
     let Some(appwindow) = self.state.windows.remove(&window_id) else {
       return;
     };
+    crate::popup::forget_window(window_id);
     self
       .state
       .winid_id_to_window_id_map
