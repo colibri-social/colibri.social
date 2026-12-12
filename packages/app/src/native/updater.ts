@@ -3,7 +3,7 @@ import { toast, type UpdateState } from "@colibri-social/ui";
 import { createSignal } from "solid-js";
 import { openExternalUrl } from "./open-external";
 
-export type InstallChannel = "direct" | "homebrew" | "scoop";
+export type InstallChannel = "direct" | "homebrew" | "scoop" | "msstore";
 
 export type InstallFailure = {
 	version: string;
@@ -52,8 +52,10 @@ export const detectInstallChannel = async (): Promise<InstallChannel> => {
 			}
 		} else if (navigator.userAgent.includes("Windows")) {
 			const { resourceDir } = await import("@tauri-apps/api/path");
+			const dir = await resourceDir();
 
-			if (/[\\/]scoop[\\/]apps[\\/]/i.test(await resourceDir())) return "scoop";
+			if (/[\\/]scoop[\\/]apps[\\/]/i.test(dir)) return "scoop";
+			if (/[\\/]WindowsApps[\\/]/i.test(dir)) return "msstore";
 		}
 	} catch {}
 

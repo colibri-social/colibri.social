@@ -215,3 +215,42 @@ export const audioAheadMs = (
 
 	return Math.round(audioPlayout - videoPlayout);
 };
+
+export type VoiceCandidateGathering = {
+	local: string[];
+	remote: string[];
+	pairStates: string[];
+};
+
+const uniqueSorted = (values: Iterable<string>): string[] => {
+	return [...new Set(values)].sort();
+};
+
+export const readCandidateGathering = (
+	report: StatsLike,
+): VoiceCandidateGathering => {
+	const { all } = collect(report);
+
+	const typesOf = (kind: string) => {
+		return uniqueSorted(
+			all
+				.filter((stat) => stat.type === kind)
+				.map((stat) => {
+					const type = str(stat.candidateType) ?? "unknown";
+					const protocol = str(stat.protocol);
+
+					return protocol ? `${type}/${protocol}` : type;
+				}),
+		);
+	};
+
+	return {
+		local: typesOf("local-candidate"),
+		remote: typesOf("remote-candidate"),
+		pairStates: uniqueSorted(
+			all
+				.filter((stat) => stat.type === "candidate-pair")
+				.map((stat) => str(stat.state) ?? "unknown"),
+		),
+	};
+};

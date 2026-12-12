@@ -11,6 +11,7 @@ import { installSystemTimeFormat } from "./native/time-format";
 import { installUpdater } from "./native/updater";
 import { logBreadcrumb } from "./sentry/init";
 import { startSentry } from "./sentry/opt-out";
+import { installSignalReporting } from "./sentry/signals";
 import { installChunkReload } from "./shell/chunk-load-error";
 import {
 	markChromeMode,
@@ -20,6 +21,7 @@ import {
 import { dismissDocumentLaunchScreen } from "./shell/launch/LaunchScreen";
 
 startSentry();
+installSignalReporting();
 
 configureLogger({ dev: import.meta.env.DEV, breadcrumb: logBreadcrumb });
 void preloadEmojiFont();

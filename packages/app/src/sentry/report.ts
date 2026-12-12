@@ -221,3 +221,47 @@ export const attachAccountToReport = (
 
 	return true;
 };
+
+export interface SignalOptions {
+	level?: "info" | "warning" | "error";
+	tags?: Record<string, string>;
+	contexts?: Record<string, Record<string, unknown>>;
+}
+
+export const reportSignal = (
+	name: string,
+	options: SignalOptions = {},
+): string | undefined => {
+	const fingerprint = `signal|${name}`;
+	const throttle = suppressedEventId(fingerprint, Date.now(), 1);
+
+	if (throttle.suppressed) return throttle.eventId;
+
+	const eventId = Sentry.withScope((scope) => {
+		scope.setFingerprint([fingerprint]);
+		scope.setTag("signal", name);
+
+		for (const [key, value] of Object.entries(options.tags ?? {})) {
+			scope.setTag(key, value);
+		}
+
+		for (const [key, values] of Object.entries(options.contexts ?? {})) {
+			scope.setContext(key, values);
+		}
+
+		scope.setLevel(options.level ?? "warning");
+
+		return Sentry.captureMessage(name);
+	});
+
+	const delivered =
+		typeof eventId === "string" && eventId !== "" ? eventId : undefined;
+
+	remember(fingerprint, delivered);
+
+	return delivered;
+};
+
+export const setReportTag = (key: string, value: string): void => {
+	Sentry.setTag(key, value);
+};

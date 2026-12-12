@@ -103,6 +103,16 @@ describe("detectInstallChannel", () => {
 		expect(await detectInstallChannel()).toBe("scoop");
 	});
 
+	it("finds Microsoft Store installs on Windows", async () => {
+		agent(WINDOWS);
+
+		plugins.resourceDir.mockResolvedValue(
+			"C:\\Program Files\\WindowsApps\\LouisEscher.ColibriSocial_1.0.0.0_x64__abc",
+		);
+
+		expect(await detectInstallChannel()).toBe("msstore");
+	});
+
 	it("falls back to a direct install", async () => {
 		agent(WINDOWS);
 		expect(await detectInstallChannel()).toBe("direct");

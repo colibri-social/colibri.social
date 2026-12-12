@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CallSignal } from "./call-health";
 import type { VoiceEngine } from "./engine";
 import {
 	CHANNEL,
@@ -137,6 +138,40 @@ describe("voice node fallback", () => {
 		expect(harness.ended).toEqual([]);
 	});
 
+	it("reports a media connection that never connects, then sums up the call", async () => {
+		const signals: CallSignal[] = [];
+		const harness = twoNodes({ report: (signal) => signals.push(signal) });
+
+		await connect(harness);
+
+		const onState = harness.devices[0]?.send?.handlers.get(
+			"connectionstatechange",
+		) as ((state: string) => void) | undefined;
+
+		onState?.("failed");
+
+		await vi.waitFor(() =>
+			expect(signals.map((signal) => signal.name)).toContain(
+				"voice ice failed",
+			),
+		);
+
+		const failure = signals.find(
+			(signal) => signal.name === "voice ice failed",
+		);
+
+		expect(failure?.tags["voice.transport"]).toBe("sendTransport");
+		expect(failure?.tags["voice.local_candidates"]).toBe("none");
+
+		harness.engine.stop();
+
+		await vi.waitFor(() =>
+			expect(signals.map((signal) => signal.name)).toContain(
+				"voice call summary",
+			),
+		);
+	});
+
 	it("ends with nodesDown once every voice node failed", async () => {
 		const harness = twoNodes();
 
@@ -172,7 +207,10 @@ describe("voice node fallback", () => {
 	});
 
 	it("doesn't move on when the microphone is blocked", async () => {
+		const signals: CallSignal[] = [];
+
 		const harness = twoNodes({
+			report: (signal) => signals.push(signal),
 			media: {
 				getUserMedia: async () => {
 					throw new DOMException("denied", "NotAllowedError");
@@ -216,6 +254,15 @@ describe("voice node fallback", () => {
 
 		expect(harness.engine.micAvailable()).toBe(false);
 		expect(harness.notices).toContain("noMicrophone");
+
+		await vi.waitFor(() =>
+			expect(
+				signals.find((signal) => signal.name === "voice mic unavailable")?.tags[
+					"voice.mic_error"
+				],
+			).toBe("NotAllowedError"),
+		);
+
 		expect(harness.sockets).toHaveLength(1);
 		expect(harness.ended).toEqual([]);
 	});

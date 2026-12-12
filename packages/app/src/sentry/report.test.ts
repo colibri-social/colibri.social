@@ -8,11 +8,18 @@ const captureException = vi.fn((_err: unknown) => {
 	return `event-${captured}`;
 });
 
+const captureMessage = vi.fn((_message: string) => "message-1");
+
 let fingerprints: Array<Array<string>> = [];
+let tags: Array<[string, string]> = [];
 
 vi.mock("@sentry/solid", () => {
 	const scope = {
-		setTag: () => scope,
+		setTag: (key: string, value: string) => {
+			tags.push([key, value]);
+
+			return scope;
+		},
 		setUser: () => scope,
 		setContext: () => scope,
 		setExtra: () => scope,
@@ -26,7 +33,7 @@ vi.mock("@sentry/solid", () => {
 
 	return {
 		captureException: (err: unknown) => captureException(err),
-		captureMessage: () => "",
+		captureMessage: (message: string) => captureMessage(message),
 		captureFeedback: () => "",
 		addBreadcrumb: () => {},
 		setUser: () => {},
@@ -34,7 +41,10 @@ vi.mock("@sentry/solid", () => {
 	};
 });
 
-const { reportError, resetReportSuppression } = await import("./report");
+const { reportError, reportSignal, resetReportSuppression } = await import(
+	"./report"
+);
+
 const { ColibriError } = await import("@colibri-social/lib");
 const { classifyResponse } = await import("@colibri-social/lib");
 
@@ -42,7 +52,9 @@ beforeEach(() => {
 	resetReportSuppression();
 	captured = 0;
 	fingerprints = [];
+	tags = [];
 	captureException.mockClear();
+	captureMessage.mockClear();
 });
 
 afterEach(() => vi.useRealTimers());
@@ -318,5 +330,26 @@ describe("reportError", () => {
 		reportError(new ColibriError({ code: "MalformedResponse" }));
 
 		expect(captureException).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("reportSignal", () => {
+	it("sends a named signal with its tags", () => {
+		const eventId = reportSignal("voice ice failed", {
+			tags: { "voice.transport": "send" },
+		});
+
+		expect(eventId).toBe("message-1");
+		expect(captureMessage).toHaveBeenCalledWith("voice ice failed");
+		expect(fingerprints).toEqual([["signal|voice ice failed"]]);
+		expect(tags).toContainEqual(["voice.transport", "send"]);
+	});
+
+	it("sends the same signal once per window", () => {
+		reportSignal("voice ice failed");
+		reportSignal("voice ice failed");
+		reportSignal("voice media lost");
+
+		expect(captureMessage).toHaveBeenCalledTimes(2);
 	});
 });

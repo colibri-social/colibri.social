@@ -87,6 +87,7 @@ export type ScreenSyncReading = {
 };
 
 export type ScreenCapture = {
+	origin?: "native" | "browser";
 	video: MediaStreamTrack;
 	audio: MediaStreamTrack | null;
 	sync?: () => ScreenSyncReading;

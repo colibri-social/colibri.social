@@ -57,11 +57,18 @@ import {
 	screenSourceSize,
 	screenVideoConstraints,
 } from "../screen-share";
+import { emitSignal } from "../signals";
 import { DEFAULT_VOICE_SETTINGS, type VoiceSettings } from "../voice-settings";
 import { applyAudioSink, type SinkableMediaElement } from "./audio-sink";
 import {
+	type CallProblem,
+	type CallReporter,
+	createCallHealth,
+} from "./call-health";
+import {
 	audioAheadMs,
 	readAudioDebug,
+	readCandidateGathering,
 	readInboundAudioLevel,
 	readPlayoutTimestamp,
 	readTransportDebug,
@@ -266,6 +273,7 @@ export type VoiceEngineOptions = VoiceServer & {
 	screenCodec?: () => string | undefined;
 	probe?: (url: string) => Promise<number | null>;
 	forceRelay?: () => boolean;
+	report?: CallReporter;
 };
 
 export type VoiceMove = VoiceMoveNotice;
@@ -431,6 +439,20 @@ const readRtt = async (
 
 const MAX_ELSEWHERE_HOPS = 2;
 
+const reportCallSignal: CallReporter = (signal) => {
+	emitSignal(signal.name, {
+		level: signal.level,
+		tags: signal.tags,
+		details: signal.details,
+	});
+};
+
+const errorName = (error: unknown): string => {
+	if (error instanceof Error && error.name) return error.name;
+
+	return classifyThrown(error).code;
+};
+
 const toTransportOptions = (
 	frame: TransportOptionsFrame,
 	relayOnly = false,
@@ -595,6 +617,45 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		let sendChain: Promise<void> = Promise.resolve();
 		let pendingReplies: Waiter[] = [];
 		let pendingVideoTeardown: Promise<void> | null = null;
+
+		const callHealth = createCallHealth({
+			report: options.report ?? reportCallSignal,
+			context: () => {
+				return {
+					"voice.node": wsHost ? hostKey(wsHost) : "none",
+					"voice.relay_only": String(relayOnly()),
+					"voice.handler": handlerName() ?? "default",
+				};
+			},
+		});
+
+		const transportEvidence = async (
+			label: "sendTransport" | "recvTransport",
+			transport: types.Transport,
+		) => {
+			const state = transport.connectionState;
+
+			const gathering = await transport
+				.getStats()
+				.then(readCandidateGathering)
+				.catch(() => undefined);
+
+			return {
+				details: { transport: label, connectionState: state, ...gathering },
+				tags: {
+					"voice.transport": label,
+					"voice.local_candidates": gathering?.local.join(",") || "none",
+				},
+			};
+		};
+
+		const reportTransportProblem = (
+			name: CallProblem,
+			label: "sendTransport" | "recvTransport",
+			transport: types.Transport,
+		) => {
+			callHealth.problem(name, transportEvidence(label, transport));
+		};
 
 		const consumers = new Map<string, types.Consumer>();
 		const audioEls = new Map<string, AudioEntry>();
@@ -800,6 +861,12 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				log.warn(`${label} not connected after ${ICE_WATCHDOG_MS}ms`, {
 					connectionState: transport.connectionState,
 				});
+
+				reportTransportProblem(
+					"voice ice not connected",
+					label === "sendTransport" ? "sendTransport" : "recvTransport",
+					transport,
+				);
 			}, ICE_WATCHDOG_MS);
 		};
 
@@ -1020,6 +1087,15 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 							codec: sample?.codec,
 							layers: tuned.scalabilityMode ?? "none",
 							hint: producer.track?.contentHint,
+						});
+
+						callHealth.problem("screen encoder no frames", {
+							details: {
+								codec: sample?.codec,
+								layers: tuned.scalabilityMode ?? "none",
+								implementation: sample?.implementation,
+							},
+							tags: { "screen.capture": screenCapture?.origin ?? "browser" },
 						});
 
 						void fallBackScreenCodec(id);
@@ -1319,6 +1395,12 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			if (changed) schedulePreferences();
 		};
 
+		const watchedConsumer = (id: string) => {
+			const sent = sentPreferences.get(id);
+
+			return !!sent && !sent.paused;
+		};
+
 		const stopVideoStats = () => {
 			videoStatsGen += 1;
 
@@ -1343,6 +1425,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				if (gen !== videoStatsGen) return;
 
 				publishVideoStats(samples);
+				callHealth.video(samples, watchedConsumer);
 				tuneSenders(samples);
 				adoptReceivedHeights(samples);
 				void alignScreenPlayout();
@@ -1535,6 +1618,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		};
 
 		const finish = (reason: VoiceEndReason) => {
+			callHealth.end();
 			intentionalClose = true;
 			session = null;
 			recovery.clearOverride();
@@ -1881,12 +1965,14 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				label === "sendTransport" ? sendConnected : recvConnected;
 
 			if (!wasConnected) {
+				reportTransportProblem("voice ice failed", label, transport);
 				recovery.failNode(wsHost, "ice");
 
 				return;
 			}
 
 			log.warn(`${label} lost its media connection`);
+			reportTransportProblem("voice media lost", label, transport);
 			recovery.shun(wsHost);
 			teardownMedia();
 			recovery.scheduleReconnect();
@@ -1915,6 +2001,8 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				}
 
 				if (state !== "connected") return;
+
+				callHealth.connected(label === "sendTransport" ? "send" : "recv");
 
 				if (label === "sendTransport") sendConnected = true;
 				else recvConnected = true;
@@ -2025,6 +2113,11 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 					log.warn("microphone unavailable, joining listen-only", {
 						code: classifyThrown(error).code,
+					});
+
+					callHealth.problem("voice mic unavailable", {
+						details: { code: classifyThrown(error).code },
+						tags: { "voice.mic_error": errorName(error) },
 					});
 
 					if (!isMissingDevice(error)) notice("noMicrophone");
@@ -2538,6 +2631,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 			sessionId += 1;
 			session = { ...next };
+			callHealth.start();
 			server = options.serverFor?.(next.channel) ?? options;
 			recovery.reset();
 			elsewhereHops = 0;
@@ -2558,6 +2652,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		};
 
 		const stop = () => {
+			callHealth.end();
 			intentionalClose = true;
 			session = null;
 			recovery.clearOverride();

@@ -33,6 +33,7 @@ import {
 	supportsDisplayAudio,
 	supportsDisplayMedia,
 } from "../../data/screen-share";
+import { emitSignal } from "../../data/signals";
 import { voice } from "../../data/voice";
 import { voiceSettings } from "../../data/voice-settings";
 import {
@@ -82,6 +83,20 @@ const [surface, setSurface] = createSignal<ScreenShareSurface>("screen");
 const [picker, setPicker] = createSignal<NativeCapturePicker>();
 
 const CANCELLED_CAPTURE = new Set(["NotAllowedError", "AbortError"]);
+
+const reportDisplayCaptureFailure = (error: unknown) => {
+	const code = classifyThrown(error).code;
+
+	log.warn("display capture failed", { code });
+
+	emitSignal("screen capture failed", {
+		tags: {
+			"screen.capture": "browser",
+			"error.code": code,
+			"error.name": error instanceof Error ? error.name : "unknown",
+		},
+	});
+};
 
 const native = createRoot(() => {
 	const [supported] = createResource(supportsNativeCapture, {
@@ -224,7 +239,7 @@ const shareBrowser = async () => {
 			return;
 		}
 
-		log.warn("display capture failed", { code: classifyThrown(error).code });
+		reportDisplayCaptureFailure(error);
 		failed();
 
 		return;
@@ -319,6 +334,7 @@ const shareNative = async (
 
 		await voice.shareScreen(
 			{
+				origin: "native",
 				video: bridge.track,
 				audio: bridge.audioTrack,
 				sync: bridge.audioTrack ? bridge.sync : undefined,
@@ -340,10 +356,23 @@ const shareNative = async (
 			return;
 		}
 
+		const failedStage =
+			error instanceof CaptureBridgeError ? error.stage : stage;
+
 		log.warn("native capture failed", {
 			code: failure.code,
-			stage: error instanceof CaptureBridgeError ? error.stage : stage,
+			stage: failedStage,
 			...(failure.serverMessage ? { reason: failure.serverMessage } : {}),
+		});
+
+		emitSignal("screen capture failed", {
+			tags: {
+				"screen.capture": "native",
+				"screen.kind": source.kind,
+				"screen.stage": failedStage,
+				"error.code": failure.code,
+			},
+			details: failure.serverMessage ? { reason: failure.serverMessage } : {},
 		});
 
 		failed();
@@ -476,7 +505,7 @@ const shareLinux = async (request: LinuxShareRequest) => {
 			return;
 		}
 
-		log.warn("display capture failed", { code: classifyThrown(error).code });
+		reportDisplayCaptureFailure(error);
 		failed();
 
 		return;

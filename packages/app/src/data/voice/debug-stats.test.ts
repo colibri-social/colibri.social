@@ -3,6 +3,7 @@ import { voiceDebugSections } from "./debug-sections";
 import {
 	audioAheadMs,
 	readAudioDebug,
+	readCandidateGathering,
 	readPlayoutTimestamp,
 	readTransportDebug,
 } from "./debug-stats";
@@ -16,6 +17,25 @@ const report = (stats: Record<string, unknown>[]) => {
 };
 
 describe("voice debug stats", () => {
+	it("lists the candidate kinds gathered on both sides", () => {
+		const gathering = readCandidateGathering(
+			report([
+				{ type: "local-candidate", candidateType: "host", protocol: "udp" },
+				{ type: "local-candidate", candidateType: "host", protocol: "udp" },
+				{ type: "local-candidate", candidateType: "srflx", protocol: "udp" },
+				{ type: "remote-candidate", candidateType: "host", protocol: "tcp" },
+				{ type: "candidate-pair", state: "failed" },
+				{ type: "candidate-pair", state: "in-progress" },
+			]),
+		);
+
+		expect(gathering).toEqual({
+			local: ["host/udp", "srflx/udp"],
+			remote: ["host/tcp"],
+			pairStates: ["failed", "in-progress"],
+		});
+	});
+
 	it("reads the selected candidate pair of a transport", () => {
 		const transport = readTransportDebug(
 			report([

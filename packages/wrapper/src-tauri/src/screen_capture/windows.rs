@@ -13,6 +13,7 @@ mod border;
 mod capture;
 mod encoder;
 mod enumerate;
+mod frame_health;
 mod item;
 mod own_audio;
 mod sessions;
@@ -287,7 +288,15 @@ pub fn start(
         own_audio::report();
     }
 
-    capture::start(handle, quality, capture_audio, targets, sender, shared)
+    capture::start(
+        handle,
+        source.kind,
+        quality,
+        capture_audio,
+        targets,
+        sender,
+        shared,
+    )
 }
 
 #[cfg(test)]

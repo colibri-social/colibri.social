@@ -38,9 +38,10 @@ use windows::Win32::System::WinRT::Direct3D11::{
 use super::audio;
 use super::border;
 use super::encoder::Encoder;
+use super::frame_health::{self, CaptureContext, Deadline, FrameHealth};
 use super::shared_frames::{self, SharedFrames};
 use crate::native_error::NativeError;
-use crate::screen_capture::{clock, CaptureMessage, CaptureQuality, FrameSender};
+use crate::screen_capture::{clock, CaptureMessage, CaptureQuality, FrameSender, SourceKind};
 
 const FRAME_POOL_BUFFERS: i32 = 2;
 const MICROS_PER_SECOND: i64 = 1_000_000;
@@ -67,8 +68,17 @@ fn fit(source: (u32, u32), target: (u32, u32)) -> RECT {
     }
 }
 
-fn create_device() -> Result<(ID3D11Device, ID3D11DeviceContext), NativeError> {
-    for driver in [D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP] {
+struct CaptureDevice {
+    device: ID3D11Device,
+    context: ID3D11DeviceContext,
+    driver: &'static str,
+}
+
+fn create_device() -> Result<CaptureDevice, NativeError> {
+    for (driver, label) in [
+        (D3D_DRIVER_TYPE_HARDWARE, "hardware"),
+        (D3D_DRIVER_TYPE_WARP, "warp"),
+    ] {
         let mut device: Option<ID3D11Device> = None;
         let mut context: Option<ID3D11DeviceContext> = None;
 
@@ -91,7 +101,11 @@ fn create_device() -> Result<(ID3D11Device, ID3D11DeviceContext), NativeError> {
                 if let Ok(guard) = device.cast::<ID3D11Multithread>() {
                     let _ = unsafe { guard.SetMultithreadProtected(true) };
                 }
-                return Ok((device, context));
+                return Ok(CaptureDevice {
+                    device,
+                    context,
+                    driver: label,
+                });
             }
         }
     }
@@ -417,6 +431,7 @@ struct Pipeline {
     converter: Mutex<Converter>,
     quality: CaptureQuality,
     clock: Mutex<Clock>,
+    health: Arc<FrameHealth>,
 }
 
 #[derive(Default)]
@@ -487,6 +502,8 @@ impl Pipeline {
         };
         let captured_micros = clock::now_micros();
 
+        self.health.arrived();
+
         let content = frame.ContentSize().unwrap_or_default();
         let matches = self
             .converter
@@ -532,16 +549,30 @@ impl Pipeline {
 
         match &self.sink {
             Sink::Encoded(encoder) => {
-                let Some(nv12) = converter.convert(&self.context, &texture) else {
+                let converted = converter.convert(&self.context, &texture);
+                drop(converter);
+
+                let sample = self.health.converted(converted.is_some());
+                let Some(nv12) = converted else {
                     return;
                 };
-                drop(converter);
+
+                if sample {
+                    self.health.sampled(&nv12);
+                }
 
                 encoder.encode(&nv12, timestamp, self.interval_micros(), captured_micros);
             }
             Sink::Shared { frames, sender } => {
-                let slot =
-                    frames.write(|target| converter.convert_into(&self.context, &texture, target));
+                let slot = frames.write(|target| {
+                    let ok = converter.convert_into(&self.context, &texture, target);
+
+                    if self.health.converted(ok) {
+                        self.health.sampled(target);
+                    }
+
+                    ok
+                });
                 drop(converter);
 
                 if let Some(slot) = slot {
@@ -568,6 +599,7 @@ pub struct Capture {
     audio: Option<audio::Capture>,
     border: Option<border::Watcher>,
     pipeline: Arc<Pipeline>,
+    _deadline: Deadline,
 }
 
 unsafe impl Send for Capture {}
@@ -590,13 +622,18 @@ impl Capture {
 
 pub fn start(
     item: GraphicsCaptureItem,
+    kind: SourceKind,
     quality: CaptureQuality,
     capture_audio: bool,
     targets: Vec<audio::Target>,
     sender: FrameSender,
     shared: Option<SharedFrames>,
 ) -> Result<Capture, NativeError> {
-    let (device, context) = create_device()?;
+    let CaptureDevice {
+        device,
+        context,
+        driver,
+    } = create_device()?;
     let winrt = winrt_device(&device).map_err(|error| {
         NativeError::failed(format!("could not prepare the capture device: {error}"))
     })?;
@@ -605,6 +642,22 @@ pub fn start(
         .Size()
         .map_err(|_| NativeError::invalid_request("that source is no longer available"))?;
     let source_size = (size.Width.max(2) as u32, size.Height.max(2) as u32);
+
+    let (adapter, vendor, driver_version) = frame_health::adapter_context(&device);
+
+    let health = FrameHealth::new(CaptureContext {
+        kind: kind.prefix(),
+        driver,
+        adapter,
+        vendor,
+        driver_version,
+        sink: if shared.is_some() {
+            "shared"
+        } else {
+            "encoded"
+        },
+        target_size: (quality.width, quality.height),
+    });
 
     let sink = match shared {
         Some(frames) => Sink::Shared {
@@ -646,6 +699,7 @@ pub fn start(
         converter: Mutex::new(converter),
         quality,
         clock: Mutex::new(Clock::default()),
+        health,
     });
 
     let handler = pipeline.clone();
@@ -671,6 +725,7 @@ pub fn start(
     })?;
 
     let border = borderless.then(|| border::watch(&session));
+    let deadline = pipeline.health.watch();
 
     Ok(Capture {
         session,
@@ -678,6 +733,7 @@ pub fn start(
         audio,
         border,
         pipeline,
+        _deadline: deadline,
     })
 }
 

@@ -40,6 +40,12 @@ export function captureFeedback(_feedback: unknown): string {
 	return "";
 }
 
+export function captureMessage(_message: string): string {
+	return "";
+}
+
+export function setTag(_key: string, _value: string): void {}
+
 export function withScope<T>(callback: (scope: StubScope) => T): T {
 	return callback(stubScope);
 }
