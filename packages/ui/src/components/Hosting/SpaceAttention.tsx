@@ -50,10 +50,10 @@ export const SpaceAttentionNotice = (props: {
 				props.class,
 			)}
 		>
-			<span class="font-semibold text-foreground text-sm">
+			<span class="font-semibold text-foreground text-sm wrap-anywhere">
 				{props.attention.title}
 			</span>
-			<span class="text-foreground/85 text-sm leading-prose">
+			<span class="text-foreground/85 text-sm leading-prose wrap-anywhere">
 				{props.attention.description}
 			</span>
 			<Button
