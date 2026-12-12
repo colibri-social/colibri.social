@@ -2227,6 +2227,13 @@
 			"ecosystem": "rust"
 		},
 		{
+			"name": "byteorder-lite",
+			"version": "0.1.0",
+			"license": "Unlicense OR MIT",
+			"href": "https://github.com/image-rs/byteorder-lite",
+			"ecosystem": "rust"
+		},
+		{
 			"name": "bytes",
 			"version": "1.12.1",
 			"license": "MIT",
@@ -3480,6 +3487,13 @@
 			"ecosystem": "rust"
 		},
 		{
+			"name": "image",
+			"version": "0.25.10",
+			"license": "MIT OR Apache-2.0",
+			"href": "https://github.com/image-rs/image",
+			"ecosystem": "rust"
+		},
+		{
 			"name": "impl-more",
 			"version": "0.3.1",
 			"license": "MIT OR Apache-2.0",
@@ -3876,6 +3890,13 @@
 			"version": "1.2.1",
 			"license": "MIT",
 			"href": "https://github.com/tokio-rs/mio",
+			"ecosystem": "rust"
+		},
+		{
+			"name": "moxcms",
+			"version": "0.8.1",
+			"license": "BSD-3-Clause OR Apache-2.0",
+			"href": "https://github.com/awxkee/moxcms",
 			"ecosystem": "rust"
 		},
 		{
@@ -4597,6 +4618,13 @@
 			"version": "2.3.0",
 			"license": "MIT OR Apache-2.0",
 			"href": "https://github.com/rushmorem/publicsuffix",
+			"ecosystem": "rust"
+		},
+		{
+			"name": "pxfm",
+			"version": "0.1.30",
+			"license": "BSD-3-Clause OR Apache-2.0",
+			"href": "https://github.com/awxkee/pxfm",
 			"ecosystem": "rust"
 		},
 		{

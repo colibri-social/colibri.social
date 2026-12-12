@@ -1,0 +1,131 @@
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager, Runtime, image::Image, menu::{CheckMenuItem, IconMenuItem, MenuBuilder, MenuItemBuilder, PredefinedMenuItem}, path::PathResolver, tray::TrayIconBuilder};
+
+#[derive(Serialize, Deserialize)]
+pub struct DesktopSettings {
+    pub close_to_tray: bool
+}
+
+impl Default for DesktopSettings {
+    fn default() -> Self {
+        Self {
+            close_to_tray: true
+        }
+    }
+}
+
+pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()>
+{
+    let banner = IconMenuItem::with_id(app, "banner", "Open Colibri", true, app.default_window_icon().cloned(), None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+
+    let settings = get_desktop_settings(app)?;
+
+
+    let toggle = CheckMenuItem::with_id(app, "toggle", "Close to tray", true, settings.close_to_tray, None::<&str>)?;
+    let toggle_handle = toggle.clone();
+    let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
+
+    let menu = MenuBuilder::new(app).items(&[&banner, &separator, &toggle, &separator, &quit]).build()?;
+    let _tray = TrayIconBuilder::new()
+        .menu(&menu)
+        .icon(Image::from_bytes(include_bytes!("../icons/tray-44x44.png"))?)
+        .icon_as_template(true)
+        .on_menu_event(move |app, event| {
+            let _: Result<(), tauri::Error> = match event.id().as_ref() {
+                "banner" => show_window(app),
+                "toggle" => {
+                    if let Ok(checked) = toggle_handle.is_checked() {
+                        if let Ok(mut settings) = get_desktop_settings(app) {
+                            settings.close_to_tray = checked;
+                            let _ = set_desktop_settings(app, settings);
+                        }
+                    }
+                    Ok(())
+                },
+                "quit" => {
+                    app.exit(0);
+                    Ok(())
+                }
+                _ => Ok(())
+            };
+        })
+        .build(app)?;
+
+    Ok(())
+}
+
+pub fn get_desktop_settings<R: Runtime>(app: &AppHandle<R>) -> Result<DesktopSettings, tauri::Error> {
+    let config_path = get_config_path(app)?;
+
+    let exist_check = match std::fs::exists(&config_path) {
+        Ok(x) => x,
+        Err(e) => {
+            return Err(tauri::Error::from(e))
+        }
+    };
+
+    if !exist_check {
+        return Ok(DesktopSettings::default())
+    }
+
+    match std::fs::read_to_string(&config_path) {
+        Ok(string) => {
+           match serde_json::from_str(&string) {
+               Ok(x) => Ok(x),
+               Err(e) => Err(tauri::Error::from(e))
+           }
+        }
+        Err(e) => {
+            Err(tauri::Error::from(e))
+        }
+    }
+}
+
+pub fn set_desktop_settings<R: Runtime>(app: &AppHandle<R>, settings: DesktopSettings) -> Result<(), tauri::Error> {
+    let config_path = get_config_path(app)?;
+
+    let json = match serde_json::to_string(&settings) {
+        Ok(x) => x,
+        Err(e) => return Err(tauri::Error::from(e))
+    };
+
+    if let Err(e) = std::fs::write(config_path, json) {
+        return Err(tauri::Error::from(e));
+    }
+
+    Ok(())
+}
+
+fn get_config_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, tauri::Error> {
+    let mut config_path = app.path().app_config_dir()?.clone();
+    config_path.push("desktop-settings");
+    config_path.set_extension("json");
+    Ok(config_path)
+}
+
+pub fn show_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
+	#[cfg(target_os = "macos")]
+	{
+		use tauri::ActivationPolicy;
+		let _ = app.set_activation_policy(ActivationPolicy::Regular);
+	}
+
+	let window = app.get_webview_window("main").ok_or_else(|| tauri::Error::WebviewNotFound)?;
+	window.show().and_then(|_| window.set_focus())
+}
+
+pub fn hide_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
+	let window = app.get_webview_window("main").ok_or_else(|| tauri::Error::WebviewNotFound)?;
+	window.hide()?;
+
+	#[cfg(target_os = "macos")]
+	{
+		use tauri::ActivationPolicy;
+		let _ = app.set_activation_policy(ActivationPolicy::Accessory);
+	}
+
+	Ok(())
+}
