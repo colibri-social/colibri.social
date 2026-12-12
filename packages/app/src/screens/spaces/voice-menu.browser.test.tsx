@@ -1,7 +1,9 @@
 import "../../app.css";
+import type { NotificationView, SpaceRef } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { expectNoLayoutIssues } from "../../../../ui/src/foundations/layout-test";
+import { skeyOf } from "../../data/ids";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext } from "../../data/store";
 import { setVoiceSoundPlayer, voice } from "../../data/voice";
@@ -52,7 +54,8 @@ const mount = async () => {
 	setVoiceSoundPlayer(() => {});
 	history.replaceState(null, "", `/app/c/${HQ}`);
 
-	const store = createDataStore(createMockSource({ live: false }));
+	const source = createMockSource({ live: false });
+	const store = createDataStore(source);
 
 	host = document.createElement("div");
 	host.style.cssText = "position:fixed;inset:0;width:402px;height:874px";
@@ -71,7 +74,40 @@ const mount = async () => {
 
 	await until(() => !!loungeButton());
 
-	return { root: host };
+	const hq = source.world.spaces.find((space) => space.seed.key === "hq");
+
+	const lounge = hq?.channels.find(
+		(channel) => skeyOf(channel.view.space) === "lounge",
+	)?.view.space as SpaceRef;
+
+	return { root: host, source, store, lounge };
+};
+
+const ping = (channel: SpaceRef, id: string): NotificationView => {
+	const now = new Date().toISOString();
+
+	return {
+		id,
+		kind: "mention",
+		author: { did: "did:plc:pingauthor", handle: "ping.test" },
+		channel,
+		community: HQ,
+		indexedAt: now,
+		message: {
+			rkey: id,
+			text: "Ping in the voice chat",
+			attachments: [],
+			reactions: [],
+			labels: [],
+			channel,
+			author: { did: "did:plc:pingauthor", handle: "ping.test" },
+			createdAt: now,
+		},
+	} as unknown as NotificationView;
+};
+
+const loungeMentions = () => {
+	return loungeRow()?.querySelector("[data-channel-mentions]")?.textContent;
 };
 
 const textOf = (element: Element) => {
@@ -164,11 +200,10 @@ describe("voice channel menu", () => {
 
 		expect(sectionsOf(menu).slice(0, 3)).toEqual([
 			["Join voice", "Open chat"],
-			["Copy channel link"],
+			["Mark as read", "Mute channel", "Copy channel link"],
 			["Duplicate", "Edit channel"],
 		]);
 
-		expect(buttonNamed(menu, "Mark as read")).toBeUndefined();
 		buttonNamed(menu, "Join voice")?.click();
 		await until(() => voice.current() !== undefined);
 		voice.collapse();
@@ -181,6 +216,89 @@ describe("voice channel menu", () => {
 		expect(buttonNamed(reopened, "Join voice")).toBeUndefined();
 		buttonNamed(reopened, "Open call")?.click();
 		await until(() => voice.expanded());
+	});
+
+	it("shows a ping on the row and clears it with Mark as read", async () => {
+		const { source, lounge } = await mount();
+
+		source.emit({
+			$type: "notificationEvent",
+			notification: ping(lounge, "voice-ping-1"),
+		});
+
+		await until(() => loungeMentions() === "1");
+		expect(loungeRow()?.dataset.unread).toBe("mentions");
+
+		const menu = await openMenu();
+
+		buttonNamed(menu, "Mark as read")?.click();
+		await until(() => loungeMentions() === undefined);
+		expect(loungeRow()?.dataset.unread).toBeUndefined();
+	});
+
+	it("clears a voice channel ping with the category Mark as read", async () => {
+		const { source, lounge } = await mount();
+
+		source.emit({
+			$type: "notificationEvent",
+			notification: ping(lounge, "voice-ping-3"),
+		});
+
+		await until(() => loungeMentions() === "1");
+
+		const header = Array.from(
+			document.querySelectorAll<HTMLElement>(
+				'[data-pane-index="0"] [data-category-toggle]',
+			),
+		).find((toggle) => toggle.textContent?.trim() === "Voice");
+
+		await hold(header as HTMLElement);
+		await until(() => !!dialogNamed("Voice options"));
+		await wait(400);
+
+		buttonNamed(
+			dialogNamed("Voice options") as HTMLElement,
+			"Mark as read",
+		)?.click();
+
+		await until(() => loungeMentions() === undefined);
+	});
+
+	it("mutes the voice channel from the menu", async () => {
+		const { store, lounge } = await mount();
+		const menu = await openMenu();
+
+		buttonNamed(menu, "Mute channel")?.click();
+		await until(() => store.isMuted(lounge));
+		await until(() => !!loungeRow()?.hasAttribute("data-muted"));
+		await wait(600);
+
+		const reopened = await openMenu();
+
+		await until(() => !!buttonNamed(reopened, "Unmute channel"));
+	});
+
+	it("shows the ping on the chat button in the voice drawer", async () => {
+		const { source, lounge } = await mount();
+
+		source.emit({
+			$type: "notificationEvent",
+			notification: ping(lounge, "voice-ping-2"),
+		});
+
+		await until(() => loungeMentions() === "1");
+		loungeButton()?.click();
+		await until(() => !!voicePrompt());
+		await until(() => !!dialogNamed("Join Lounge"));
+
+		const prompt = dialogNamed("Join Lounge") as HTMLElement;
+
+		await until(
+			() =>
+				prompt.querySelector("[data-voice-chat-mentions]")?.textContent === "1",
+		);
+
+		expect(buttonNamed(prompt, "Open chat, 1 mention")).toBeDefined();
 	});
 
 	it("opens the voice chat as a page", async () => {

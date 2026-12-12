@@ -545,6 +545,8 @@ export type VoiceChannelRowProps = RowEvents & {
 	href?: string;
 	joined?: boolean;
 	active?: boolean;
+	unread?: boolean;
+	mentions?: number;
 	muted?: boolean;
 	private?: boolean;
 	participants?: VoiceParticipant[];
@@ -571,6 +573,15 @@ export const voiceIconState = (props: {
 			: "empty";
 };
 
+const voicePillOffset = (props: {
+	density?: ChannelRowDensity;
+	platform?: ChannelPlatform;
+}) => {
+	if (props.density !== "compact") return "top-3";
+
+	return props.platform === "desktop" ? "top-4" : "top-[18px]";
+};
+
 const joinedHighlight =
 	"linear-gradient(90deg, color-mix(in srgb, var(--primary) 32%, transparent), color-mix(in srgb, var(--primary) 6%, transparent))";
 
@@ -583,6 +594,14 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 
 	const participants = () => {
 		return props.participants ?? [];
+	};
+
+	const mentions = () => {
+		return props.mentions ?? 0;
+	};
+
+	const lit = () => {
+		return !!props.joined || mentions() > 0 || (!!props.unread && !props.muted);
 	};
 
 	const desktop = () => {
@@ -605,8 +624,15 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 			data-density={compact() ? "compact" : "default"}
 			data-state={state()}
 			data-joined={props.joined || undefined}
+			data-unread={
+				mentions() > 0 ? "mentions" : props.unread ? "unread" : undefined
+			}
+			data-muted={props.muted || undefined}
 			class={cx("group/channel relative flex w-full flex-col", props.class)}
 		>
+			<Show when={showsUnreadPill(props)}>
+				<UnreadPill class={voicePillOffset(props)} />
+			</Show>
 			<Dynamic
 				component={props.href ? "a" : "button"}
 				ref={bindGestures(props, ripple)}
@@ -632,7 +658,10 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 			>
 				<ChannelIcon
 					private={props.private}
-					class={state() === "empty" ? "text-muted-foreground" : "text-primary"}
+					class={cx(
+						state() === "empty" ? "text-muted-foreground" : "text-primary",
+						props.muted && "opacity-60",
+					)}
 				>
 					<Show
 						when={state() === "joined"}
@@ -649,11 +678,32 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 					data-channel-name=""
 					class={cx(
 						"min-w-0 flex-1 truncate text-base leading-5 font-semibold",
-						props.joined ? "text-foreground" : "text-muted-foreground",
+						lit() ? "text-foreground" : "text-muted-foreground",
 					)}
 				>
 					{props.name}
 				</span>
+				<Show when={props.muted}>
+					<span
+						role="img"
+						aria-label="Muted"
+						class="flex size-3 shrink-0 text-muted-foreground [&>svg]:size-3"
+					>
+						<BellOffIcon />
+					</span>
+				</Show>
+				<Show when={mentions() > 0}>
+					<CountBadge
+						data-channel-mentions=""
+						aria-hidden="true"
+						count={mentions()}
+						max={9}
+					/>
+					<span class="sr-only">{`, ${pluralMentions(mentions())}`}</span>
+				</Show>
+				<Show when={!mentions() && props.unread}>
+					<span class="sr-only">, unread</span>
+				</Show>
 				<Show when={props.joined}>
 					<span class="sr-only">, connected</span>
 				</Show>

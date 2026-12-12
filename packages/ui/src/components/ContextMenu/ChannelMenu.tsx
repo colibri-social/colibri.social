@@ -136,6 +136,9 @@ export const ChannelContextMenu = (props: ChannelContextMenuProps) => {
 };
 
 export type VoiceChannelMenuActions = ChannelManageActions & {
+	onMarkAsRead?: () => void;
+	muted?: boolean;
+	onMutedChange?: (muted: boolean) => void;
 	connected?: boolean;
 	onConnectedChange?: (connected: boolean) => void;
 	onOpenChat?: () => void;
@@ -159,6 +162,13 @@ export const voiceChannelMenuEntries = (
 	actions: VoiceChannelMenuActions,
 ): DropdownMenuEntry[] => {
 	return sectionEntries([
+		{
+			label: "Notifications",
+			items: [
+				actions.onMarkAsRead && markAsReadEntry("single", actions.onMarkAsRead),
+				actions.onMutedChange && muteEntry("channel", actions),
+			],
+		},
 		{
 			label: "Voice",
 			items: [

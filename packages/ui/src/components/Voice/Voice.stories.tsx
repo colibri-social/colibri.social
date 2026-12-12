@@ -2321,6 +2321,99 @@ export const ChatToggle: Story = {
 	},
 };
 
+type ChatMarker = {
+	id: string;
+	unread?: boolean;
+	mentions?: number;
+	open?: boolean;
+};
+
+const chatMarkers: ChatMarker[] = [
+	{ id: "none" },
+	{ id: "unread", unread: true },
+	{ id: "mentions", unread: true, mentions: 3 },
+	{ id: "many", unread: true, mentions: 12 },
+	{ id: "open", unread: true, mentions: 3, open: true },
+];
+
+const ChatButtonPingsDemo = () => {
+	return (
+		<Screen class="flex flex-col gap-6 bg-popover p-4 text-foreground">
+			<For each={chatMarkers}>
+				{(marker) => (
+					<div class="flex flex-col gap-4">
+						<div data-testid={`join-${marker.id}`} class="w-[360px]">
+							<VoiceJoinActions
+								onJoin={() => {}}
+								onOpenChat={() => {}}
+								chatOpen={marker.open}
+								chatUnread={marker.unread}
+								chatMentions={marker.mentions}
+							/>
+						</div>
+						<div data-testid={`call-${marker.id}`}>
+							<CallControls
+								onToggleMute={() => {}}
+								onToggleDeafen={() => {}}
+								onOpenChat={() => {}}
+								chatOpen={marker.open}
+								chatUnread={marker.unread}
+								chatMentions={marker.mentions}
+								onLeave={() => {}}
+							/>
+						</div>
+					</div>
+				)}
+			</For>
+		</Screen>
+	);
+};
+
+export const ChatButtonPings: Story = {
+	name: "Chat button pings",
+	parameters: { viewport: { defaultViewport: "iphone" } },
+	render: () => <ChatButtonPingsDemo />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expected: Record<string, [string, string | null, boolean]> = {
+			none: ["Open chat", null, false],
+			unread: ["Open chat, unread", null, true],
+			mentions: ["Open chat, 3 mentions", "3", false],
+			many: ["Open chat, 12 mentions", "9+", false],
+			open: ["Close chat", null, false],
+		};
+
+		for (const [id, [label, count, dot]] of Object.entries(expected)) {
+			for (const prefix of ["join", "call"]) {
+				const scope = canvas.getByTestId(`${prefix}-${id}`);
+				const button = within(scope).getByRole("button", { name: label });
+
+				const badge = scope.querySelector(
+					"[data-voice-chat-mentions]",
+				) as HTMLElement | null;
+
+				await expect(badge?.textContent ?? null).toBe(count);
+
+				await expect(!!scope.querySelector("[data-voice-chat-unread]")).toBe(
+					dot,
+				);
+
+				if (badge) {
+					const badgeBox = badge.getBoundingClientRect();
+					const buttonBox = button.getBoundingClientRect();
+
+					await expect(badgeBox.top).toBeLessThan(buttonBox.top + 8);
+					await expect(badgeBox.right).toBeGreaterThan(buttonBox.right - 8);
+					await expect(getComputedStyle(badge).pointerEvents).toBe("none");
+				}
+
+				await expectNoLayoutIssues(scope);
+			}
+		}
+	},
+};
+
 const restrictedToggles = {
 	mute: fn(),
 	deafen: fn(),

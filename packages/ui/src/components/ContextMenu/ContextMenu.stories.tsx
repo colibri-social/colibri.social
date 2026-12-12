@@ -386,6 +386,8 @@ const spy = {
 	deleteCategory: fn(),
 	leave: fn(),
 	openChat: fn(),
+	markVoiceRead: fn(),
+	muteVoice: fn(),
 	clearInbox: fn(),
 	markInboxRead: fn(),
 };
@@ -428,6 +430,7 @@ const Sidebar = (props: {
 	const [categoryMuted, setCategoryMuted] = createSignal(false);
 	const [spaceMuted, setSpaceMuted] = createSignal(false);
 	const [connected, setConnected] = createSignal(false);
+	const [voiceMuted, setVoiceMuted] = createSignal(false);
 
 	const channel = (name: string, preview: string) => {
 		return (
@@ -547,6 +550,12 @@ const Sidebar = (props: {
 					{channel("photos", "Heron at dawn")}
 					<VoiceChannelContextMenu
 						name="Birdwatch call"
+						onMarkAsRead={spy.markVoiceRead}
+						muted={voiceMuted()}
+						onMutedChange={(muted) => {
+							spy.muteVoice(muted);
+							setVoiceMuted(muted);
+						}}
 						connected={connected()}
 						onConnectedChange={setConnected}
 						onOpenChat={spy.openChat}
@@ -561,6 +570,9 @@ const Sidebar = (props: {
 							name="Birdwatch call"
 							platform="desktop"
 							joined={connected()}
+							unread
+							mentions={2}
+							muted={voiceMuted()}
 							onOpenSettings={manage()}
 						/>
 					</VoiceChannelContextMenu>
@@ -790,11 +802,20 @@ export const VoiceChannelMenu: Story = {
 	render: () => <Sidebar />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
+
+		resetSpies();
+
 		const menu = await openMenu(voiceRow(canvas), "Birdwatch call options");
 
-		await expect(groupNames(menu)).toEqual(["Voice", "Share", "Manage"]);
+		await expect(groupNames(menu)).toEqual([
+			"Notifications",
+			"Voice",
+			"Share",
+			"Manage",
+		]);
 
 		await expect(itemNames(menu)).toEqual([
+			"Mark as read",
 			"Join voice",
 			"Open chat",
 			"Copy channel link",
@@ -804,8 +825,29 @@ export const VoiceChannelMenu: Story = {
 			"Delete channel",
 		]);
 
+		const mute = within(menu).getByRole("menuitemcheckbox", {
+			name: "Mute channel",
+		});
+
+		await expect(mute).toHaveAttribute("aria-checked", "false");
+		await userEvent.click(mute);
+		await expect(spy.muteVoice).toHaveBeenCalledWith(true);
+		await waitFor(() => expect(mute).toHaveAttribute("aria-checked", "true"));
+		await closeWithEscape();
+
+		const marking = await openMenu(voiceRow(canvas), "Birdwatch call options");
+
 		await userEvent.click(
-			within(menu).getByRole("menuitem", { name: "Join voice" }),
+			within(marking).getByRole("menuitem", { name: "Mark as read" }),
+		);
+
+		await expect(spy.markVoiceRead).toHaveBeenCalledTimes(1);
+		await waitForClosed();
+
+		const joining = await openMenu(voiceRow(canvas), "Birdwatch call options");
+
+		await userEvent.click(
+			within(joining).getByRole("menuitem", { name: "Join voice" }),
 		);
 
 		await waitForClosed();
@@ -1107,6 +1149,7 @@ export const MemberPermissions: Story = {
 		const voice = await openMenu(voiceRow(canvas), "Birdwatch call options");
 
 		await expect(itemNames(voice)).toEqual([
+			"Mark as read",
 			"Join voice",
 			"Open chat",
 			"Copy channel link",

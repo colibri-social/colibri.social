@@ -1,4 +1,3 @@
-import { ChatRoundDotsIcon } from "@solar-icons/solid/bold/chat-round-dots";
 import { CloseIcon } from "@solar-icons/solid/bold/close";
 import { SettingsIcon } from "@solar-icons/solid/bold/settings";
 import { createSignal, type JSX, Show, untrack } from "solid-js";
@@ -10,7 +9,7 @@ import { Button } from "../Button/Button";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { IconButton } from "../IconButton/IconButton";
 import { SkeletonCircle, SkeletonText } from "../Skeleton/Skeleton";
-import { CallControlButton, chatToggleProps } from "./CallControls";
+import { CallChatButton, CallControlButton } from "./CallControls";
 import {
 	SpeakingAvatar,
 	type VoiceParticipant,
@@ -174,6 +173,8 @@ export type VoiceJoinPanelProps = {
 	onOpenChat?: () => void;
 	chatOpen?: boolean;
 	chatAvailable?: boolean;
+	chatUnread?: boolean;
+	chatMentions?: number;
 	onOpenSettings?: () => void;
 	onClose?: () => void;
 	emptyText?: JSX.Element;
@@ -272,6 +273,8 @@ export type VoiceJoinActionsProps = Pick<
 	| "onOpenChat"
 	| "chatOpen"
 	| "chatAvailable"
+	| "chatUnread"
+	| "chatMentions"
 >;
 
 export const VoiceJoinActions = (props: VoiceJoinActionsProps) => {
@@ -306,11 +309,10 @@ export const VoiceJoinActions = (props: VoiceJoinActionsProps) => {
 				</Button>
 			</Show>
 			<Show when={props.chatAvailable !== false && props.onOpenChat}>
-				<CallControlButton
-					label={chatToggleProps(props.chatOpen).label}
-					pressed={chatToggleProps(props.chatOpen).pressed}
-					tone={chatToggleProps(props.chatOpen).tone}
-					icon={<ChatRoundDotsIcon />}
+				<CallChatButton
+					open={props.chatOpen}
+					unread={props.chatUnread}
+					mentions={props.chatMentions}
 					onClick={props.onOpenChat}
 				/>
 			</Show>

@@ -1456,10 +1456,13 @@ export const ChannelDrawerLongName: Story = {
 
 const joinVoice = fn();
 const openChat = fn();
+const markVoiceRead = fn();
+const muteVoice = fn();
 
 const VoiceChannelDrawerDemo = () => {
 	const [open, setOpen] = createSignal(false);
 	const [inCall, setInCall] = createSignal(false);
+	const [muted, setMuted] = createSignal(false);
 
 	return (
 		<div class="min-h-dvh bg-background p-4">
@@ -1477,6 +1480,12 @@ const VoiceChannelDrawerDemo = () => {
 				}}
 				onOpenCall={inCall() ? () => {} : undefined}
 				onOpenChat={openChat}
+				onMarkAsRead={markVoiceRead}
+				muted={muted()}
+				onMutedChange={(next) => {
+					muteVoice(next);
+					setMuted(next);
+				}}
 				onCopyLink={() => {}}
 				onDuplicate={() => {}}
 				onEdit={() => {}}
@@ -1497,6 +1506,8 @@ export const VoiceChannelDrawer: Story = {
 	play: async ({ canvasElement }) => {
 		joinVoice.mockClear();
 		openChat.mockClear();
+		markVoiceRead.mockClear();
+		muteVoice.mockClear();
 
 		const dialog = await openChannelDrawer(canvasElement, "lounge");
 
@@ -1510,16 +1521,32 @@ export const VoiceChannelDrawer: Story = {
 
 		await expect(groups.slice(0, 3)).toEqual([
 			["Join voice", "Open chat"],
-			["Copy channel link"],
+			["Mark as read", "Mute channel", "Copy channel link"],
 			["Duplicate", "Edit channel"],
 		]);
 
-		await expect(
-			within(dialog).queryByRole("button", { name: "Mark as read" }),
-		).toBeNull();
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Mark as read" }),
+		);
+
+		await expect(markVoiceRead).toHaveBeenCalledTimes(1);
+
+		const muting = await openChannelDrawer(canvasElement, "lounge");
 
 		await userEvent.click(
-			within(dialog).getByRole("button", { name: "Join voice" }),
+			within(muting).getByRole("button", { name: "Mute channel" }),
+		);
+
+		await expect(muteVoice).toHaveBeenCalledWith(true);
+
+		const joining = await openChannelDrawer(canvasElement, "lounge");
+
+		await expect(
+			within(joining).getByRole("button", { name: "Unmute channel" }),
+		).toBeInTheDocument();
+
+		await userEvent.click(
+			within(joining).getByRole("button", { name: "Join voice" }),
 		);
 
 		await expect(joinVoice).toHaveBeenCalledTimes(1);
@@ -2768,6 +2795,131 @@ export const DesktopVoiceRowActions: Story = {
 		await expect(openVoiceChat).toHaveBeenCalledTimes(1);
 		await expect(openVoiceRow).not.toHaveBeenCalled();
 		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+const VoicePingRows = (props: { platform: "mobile" | "desktop" }) => {
+	return (
+		<section
+			aria-label={`Voice pings ${props.platform}`}
+			class="flex flex-col gap-1 px-2"
+		>
+			<VoiceChannelRow name="read" platform={props.platform} />
+			<VoiceChannelRow name="unread" platform={props.platform} unread />
+			<VoiceChannelRow
+				name="unread-muted"
+				platform={props.platform}
+				unread
+				muted
+			/>
+			<VoiceChannelRow
+				name="three-pings"
+				platform={props.platform}
+				unread
+				mentions={3}
+			/>
+			<VoiceChannelRow
+				name="many-pings"
+				platform={props.platform}
+				unread
+				mentions={12}
+				density="compact"
+			/>
+			<VoiceChannelRow
+				name="a-joined-voice-channel-with-a-long-name"
+				platform={props.platform}
+				joined
+				unread
+				mentions={2}
+				participants={[lis]}
+				onOpenChat={() => {}}
+				onOpenSettings={() => {}}
+			/>
+		</section>
+	);
+};
+
+const checkVoicePings = async (canvasElement: HTMLElement) => {
+	const rows = Array.from(
+		canvasElement.querySelectorAll<HTMLElement>("[data-voice-row]"),
+	);
+
+	const rowNamed = (name: string) => {
+		return rows.find(
+			(row) => row.querySelector("[data-channel-name]")?.textContent === name,
+		) as HTMLElement;
+	};
+
+	const badgeOf = (name: string) => {
+		return rowNamed(name).querySelector("[data-channel-mentions]");
+	};
+
+	const pillOf = (name: string) => {
+		return rowNamed(name).querySelector("[data-unread-pill]");
+	};
+
+	await expect(badgeOf("read")).toBeNull();
+	await expect(pillOf("read")).toBeNull();
+	await expect(pillOf("unread")).not.toBeNull();
+	await expect(rowNamed("unread").textContent).toContain(", unread");
+	await expect(pillOf("unread-muted")).toBeNull();
+	await expect(pillOf("three-pings")).toBeNull();
+	await expect(badgeOf("three-pings")?.textContent).toBe("3");
+	await expect(rowNamed("three-pings").textContent).toContain(", 3 mentions");
+	await expect(badgeOf("many-pings")?.textContent).toBe("9+");
+
+	const joined = rowNamed("a-joined-voice-channel-with-a-long-name");
+	const badge = badgeOf("a-joined-voice-channel-with-a-long-name");
+
+	await expect(badge?.textContent).toBe("2");
+
+	const chat = joined.querySelector("[data-channel-chat]");
+
+	if (chat) {
+		await expect(
+			(badge as HTMLElement).getBoundingClientRect().right,
+		).toBeLessThanOrEqual(chat.getBoundingClientRect().left);
+	}
+
+	for (const row of rows) {
+		const pill = row.querySelector("[data-unread-pill]");
+		const name = row.querySelector("[data-channel-name]") as HTMLElement;
+
+		if (!pill) continue;
+
+		const pillBox = pill.getBoundingClientRect();
+		const nameBox = name.getBoundingClientRect();
+
+		await expect(
+			Math.abs(
+				pillBox.top + pillBox.height / 2 - (nameBox.top + nameBox.height / 2),
+			),
+		).toBeLessThanOrEqual(0.5);
+	}
+
+	await expectNoLayoutIssues(canvasElement);
+};
+
+export const VoiceRowPingsMobile: Story = {
+	render: () => (
+		<Panel class="px-0">
+			<VoicePingRows platform="mobile" />
+		</Panel>
+	),
+	play: async ({ canvasElement }) => {
+		await checkVoicePings(canvasElement);
+	},
+};
+
+export const VoiceRowPingsDesktop: Story = {
+	parameters: desktop,
+	render: () => (
+		<div class="w-72 bg-background py-2 text-foreground">
+			<VoicePingRows platform="desktop" />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		await checkVoicePings(canvasElement);
 	},
 };
 

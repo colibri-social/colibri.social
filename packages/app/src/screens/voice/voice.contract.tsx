@@ -159,6 +159,15 @@ export const voiceScreen = defineContract({
 			return voiceChatAvailable(data, community(), channel());
 		};
 
+		const chatUnread = () => {
+			const current = target();
+			const space = community();
+
+			if (!current || !space) return undefined;
+
+			return data.space(space).unread(skeyOf(current.channel));
+		};
+
 		const canJoin = () => {
 			const current = channel();
 
@@ -384,6 +393,7 @@ export const voiceScreen = defineContract({
 			pinned,
 			chatOpen,
 			chatAvailable,
+			chatUnread,
 			joined,
 			name,
 			participants,
@@ -479,6 +489,8 @@ export const voiceScreen = defineContract({
 				onOpenChat={m.openChat}
 				chatAvailable={m.chatAvailable()}
 				chatOpen={m.pinned() ? m.chatOpen() : undefined}
+				chatUnread={m.chatUnread()?.hasUnread}
+				chatMentions={m.chatUnread()?.mentions || undefined}
 			/>
 		)),
 		Stage: slot((m, p: { portrait?: boolean; shareFocus?: boolean }) => {
@@ -536,6 +548,8 @@ export const voiceScreen = defineContract({
 				onOpenChat={m.openChat}
 				chatAvailable={m.chatAvailable()}
 				chatOpen={m.pinned() ? m.chatOpen() : undefined}
+				chatUnread={m.chatUnread()?.hasUnread}
+				chatMentions={m.chatUnread()?.mentions || undefined}
 				onLeave={m.leave}
 			/>
 		)),

@@ -9,6 +9,7 @@ import {
 } from "../../icons/animated/media";
 import { cx } from "../../utils/cx";
 import { useHaptics } from "../../utils/haptics";
+import { CountBadge } from "../Badge/Badge";
 import { IconButton } from "../IconButton/IconButton";
 import {
 	ScreenShareControl,
@@ -258,6 +259,8 @@ export type CallControlsProps = CallMediaState & {
 	onOpenChat?: () => void;
 	chatOpen?: boolean;
 	chatAvailable?: boolean;
+	chatUnread?: boolean;
+	chatMentions?: number;
 	onLeave?: () => void;
 	class?: string;
 };
@@ -268,6 +271,66 @@ export const chatToggleProps = (open: boolean | undefined) => {
 		pressed: open === undefined ? undefined : open,
 		tone: (open ? "active" : "default") as CallControlTone,
 	};
+};
+
+export type CallChatButtonProps = {
+	open?: boolean;
+	unread?: boolean;
+	mentions?: number;
+	size?: CallControlSize;
+	onClick?: () => void;
+};
+
+const chatMarkerLabel = (props: {
+	open?: boolean;
+	unread?: boolean;
+	mentions?: number;
+}) => {
+	const label = chatToggleProps(props.open).label;
+	const mentions = props.mentions ?? 0;
+
+	if (props.open) return label;
+
+	if (mentions > 0) {
+		return `${label}, ${mentions} ${mentions === 1 ? "mention" : "mentions"}`;
+	}
+
+	return props.unread ? `${label}, unread` : label;
+};
+
+export const CallChatButton = (props: CallChatButtonProps) => {
+	const mentions = () => {
+		return props.open ? 0 : (props.mentions ?? 0);
+	};
+
+	return (
+		<span data-call-chat="" class="relative flex shrink-0">
+			<CallControlButton
+				label={chatMarkerLabel(props)}
+				pressed={chatToggleProps(props.open).pressed}
+				tone={chatToggleProps(props.open).tone}
+				size={props.size}
+				icon={<ChatRoundDotsIcon />}
+				onClick={props.onClick}
+			/>
+			<Show when={mentions() > 0}>
+				<CountBadge
+					data-voice-chat-mentions=""
+					aria-hidden="true"
+					count={mentions()}
+					max={9}
+					class="pointer-events-none absolute -top-1 right-0"
+				/>
+			</Show>
+			<Show when={!props.open && !mentions() && props.unread}>
+				<span
+					data-voice-chat-unread=""
+					aria-hidden="true"
+					class="pointer-events-none absolute top-0 right-0 size-2.5 rounded-full bg-foreground"
+				/>
+			</Show>
+		</span>
+	);
 };
 
 export const CallControls = (props: CallControlsProps) => {
@@ -338,12 +401,11 @@ export const CallControls = (props: CallControlsProps) => {
 				</ScreenShareControl>
 			</Show>
 			<Show when={props.chatAvailable !== false && props.onOpenChat}>
-				<CallControlButton
-					label={chatToggleProps(props.chatOpen).label}
-					pressed={chatToggleProps(props.chatOpen).pressed}
-					tone={chatToggleProps(props.chatOpen).tone}
+				<CallChatButton
+					open={props.chatOpen}
+					unread={props.chatUnread}
+					mentions={props.chatMentions}
 					size={props.size}
-					icon={<ChatRoundDotsIcon />}
 					onClick={props.onOpenChat}
 				/>
 			</Show>

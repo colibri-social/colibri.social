@@ -771,9 +771,7 @@ export const spaces = defineContract({
 		};
 
 		const markCategoryRead = (category: CategoryView) => {
-			for (const channel of category.channels) {
-				if (!isVoiceChannel(channel)) markChannelRead(channel);
-			}
+			for (const channel of category.channels) markChannelRead(channel);
 		};
 
 		const copyChannelLink = (channel: ChannelView) => {
@@ -1197,12 +1195,19 @@ export const spaces = defineContract({
 			};
 
 			const voiceRow = (channel: ChannelView) => {
+				const unread = () => {
+					return m.space()?.unread(channelSlug(channel));
+				};
+
 				return (
 					<VoiceChannelRow
 						name={channel.name}
 						platform={platform()}
 						density={density()}
 						private={channel.private}
+						unread={unread()?.hasUnread}
+						mentions={unread()?.mentions || undefined}
+						muted={m.data.isMuted(channel.space)}
 						joined={m.joinedVoice(channel)}
 						active={desktop() && m.activeChannel() === channelSlug(channel)}
 						participants={m.participants(channel)}
@@ -1295,6 +1300,9 @@ export const spaces = defineContract({
 				return isVoiceChannel(channel) ? (
 					<VoiceChannelContextMenu
 						name={channel.name}
+						onMarkAsRead={() => m.markChannelRead(channel)}
+						muted={m.data.isMuted(channel.space)}
+						onMutedChange={(muted) => m.data.setMuted(channel.space, muted)}
 						connected={m.joinedVoice(channel)}
 						onConnectedChange={
 							canJoinVoice(channel) || m.joinedVoice(channel)
@@ -1605,16 +1613,10 @@ export const spaces = defineContract({
 										? () => m.openVoiceChat(channel())
 										: undefined
 								}
-								onMarkAsRead={
-									isVoiceChannel(channel())
-										? undefined
-										: () => m.markChannelRead(channel())
-								}
+								onMarkAsRead={() => m.markChannelRead(channel())}
 								muted={m.data.isMuted(channel().space)}
-								onMutedChange={
-									isVoiceChannel(channel())
-										? undefined
-										: (muted) => m.data.setMuted(channel().space, muted)
+								onMutedChange={(muted) =>
+									m.data.setMuted(channel().space, muted)
 								}
 								onStartThread={
 									!isVoiceChannel(channel()) && m.can("thread.create")
