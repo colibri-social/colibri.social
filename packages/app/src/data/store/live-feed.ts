@@ -232,6 +232,8 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 				return;
 			case "messagesMovedEvent": {
 				summaries.movedOut(event.space, event.rkeys);
+				notifications.markMoved(event.space, event.rkeys);
+				void notifications.refresh();
 
 				for (const rkey of event.rkeys) {
 					forgetNotified(event.space, rkey);

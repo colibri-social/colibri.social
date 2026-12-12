@@ -45,6 +45,7 @@ export const createNotificationStore = (
 	const [clearedAt, setClearedAt] = createSignal<number>();
 	const forgotten = new Set<string>();
 	const marking = new Set<string>();
+	const moved = new Set<string>();
 
 	const fromUnblocked = (entry: NotificationView) => {
 		return !source.preferences.isBlocked(entry.author.did);
@@ -133,6 +134,24 @@ export const createNotificationStore = (
 				(entry.thread ?? entry.channel) === channel &&
 				entry.message?.rkey === rkey,
 		);
+	};
+
+	const movedKey = (place: SpaceRef, rkey: string) => {
+		return `${place} ${rkey}`;
+	};
+
+	const markMoved = (place: SpaceRef, rkeys: readonly string[]) => {
+		for (const rkey of rkeys) moved.add(movedKey(place, rkey));
+	};
+
+	const unmarkMoved = (place: SpaceRef, rkeys: readonly string[]) => {
+		for (const rkey of rkeys) moved.delete(movedKey(place, rkey));
+	};
+
+	const isMoved = (entry: NotificationView) => {
+		const rkey = entry.message?.rkey;
+
+		return !!rkey && moved.has(movedKey(entry.thread ?? entry.channel, rkey));
 	};
 
 	const adoptRead = (channel: SpaceRef, through: string) => {
@@ -383,6 +402,9 @@ export const createNotificationStore = (
 		adoptRead,
 		clear,
 		dropMessage,
+		markMoved,
+		unmarkMoved,
+		isMoved,
 		forget,
 	};
 };

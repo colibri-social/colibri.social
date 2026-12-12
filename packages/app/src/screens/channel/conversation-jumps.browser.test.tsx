@@ -23,8 +23,9 @@ afterEach(() => {
 	dispose = undefined;
 });
 
-const setup = () => {
+const setup = (moved = false) => {
 	const showDeletedPing = vi.fn();
+	const openMovedPing = vi.fn(() => moved);
 	const jumpToLatest = vi.fn();
 	const loadAround = vi.fn(async () => false);
 	const jumps = createJumpRequests();
@@ -43,10 +44,18 @@ const setup = () => {
 			keyFor: (rkey) => rkey,
 			setJumping: () => {},
 			showDeletedPing,
+			openMovedPing,
 		});
 	});
 
-	return { handle, jumps, loadAround, jumpToLatest, showDeletedPing };
+	return {
+		handle,
+		jumps,
+		loadAround,
+		jumpToLatest,
+		showDeletedPing,
+		openMovedPing,
+	};
 };
 
 it("shows the deleted-ping notice for a missing notification target", async () => {
@@ -57,6 +66,16 @@ it("shows the deleted-ping notice for a missing notification target", async () =
 	await until(() => showDeletedPing.mock.calls.length > 0);
 	expect(loadAround).toHaveBeenCalledWith("gone");
 	expect(jumpToLatest).not.toHaveBeenCalled();
+});
+
+it("opens a moved notification target in its new place", async () => {
+	const { jumps, showDeletedPing, openMovedPing } = setup(true);
+
+	jumps.request({ channel: CHANNEL, rkey: "moved", via: "notification" });
+
+	await until(() => openMovedPing.mock.calls.length > 0);
+	expect(openMovedPing).toHaveBeenCalledWith("moved");
+	expect(showDeletedPing).not.toHaveBeenCalled();
 });
 
 it("treats a missing reply parent as a missing message", async () => {

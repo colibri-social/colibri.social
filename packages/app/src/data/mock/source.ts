@@ -1260,6 +1260,27 @@ export const createMockSource = (
 					}
 				}
 
+				if (notifications) {
+					const thread = threadRecord(input.destination)?.view;
+
+					notifications = notifications.map((view) => {
+						if (
+							(view.thread ?? view.channel) !== input.source ||
+							!view.message ||
+							!rkeys.has(view.message.rkey)
+						) {
+							return view;
+						}
+
+						return {
+							...view,
+							channel: thread?.channel ?? input.destination,
+							thread: thread ? input.destination : undefined,
+							threadName: thread?.name,
+						};
+					});
+				}
+
 				for (const ref of [input.source, input.destination]) {
 					const record = threadRecord(ref);
 

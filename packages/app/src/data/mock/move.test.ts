@@ -91,6 +91,42 @@ describe("mock message moves", () => {
 		expect([...back].sort().reverse()).toEqual(back);
 	});
 
+	it("points a ping at the place its message moved to", async () => {
+		const { mock, dev, general, spring } = await setup();
+		const { items } = await mock.listNotifications({ limit: 100 });
+
+		const ping = items.find(
+			(entry) =>
+				!entry.thread &&
+				!!entry.message &&
+				(entry.channel === dev.space || entry.channel === general.space),
+		);
+
+		if (!ping?.message) throw new Error("Seed changed");
+
+		const destination =
+			ping.channel === dev.space ? general.space : spring.space;
+
+		await mock.moveMessages({
+			source: ping.channel,
+			destination,
+			subjects: subjects([ping.message]),
+		});
+
+		const after = (await mock.listNotifications({ limit: 100 })).items.find(
+			(entry) => entry.id === ping.id,
+		);
+
+		if (destination === spring.space) {
+			expect(after?.channel).toBe(dev.space);
+			expect(after?.thread).toBe(spring.space);
+			expect(after?.threadName).toBe("Spring tuning");
+		} else {
+			expect(after?.channel).toBe(general.space);
+			expect(after?.thread).toBeUndefined();
+		}
+	});
+
 	it("rejects empty, oversized and cross-Space moves", async () => {
 		const { mock, dev, spring } = await setup();
 

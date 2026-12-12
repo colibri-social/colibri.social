@@ -33,6 +33,7 @@ export type ConversationJumpOptions = {
 	keyFor: (rkey: string) => string;
 	setJumping: (update: (count: number) => number) => void;
 	showDeletedPing: () => void;
+	openMovedPing: (rkey: string) => boolean;
 };
 
 const nextFrame = () => {
@@ -82,8 +83,8 @@ export const createConversationJumps = (options: ConversationJumpOptions) => {
 		}
 
 		if (!found) {
-			if (via === "notification") options.showDeletedPing();
-			else missingLinkedMessage();
+			if (via !== "notification") missingLinkedMessage();
+			else if (!options.openMovedPing(rkey)) options.showDeletedPing();
 
 			return;
 		}

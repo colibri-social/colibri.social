@@ -8,6 +8,7 @@ import {
 } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { summarizeMessage } from "../channel-summary";
+import type { createNotificationStore } from "../notifications";
 import type { ForwardInput } from "../source";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
@@ -18,6 +19,7 @@ export const createMessageMoves = (
 	core: StoreCore,
 	writes: Writes,
 	summaries: Summaries,
+	notifications: ReturnType<typeof createNotificationStore>,
 ) => {
 	const { source, channels } = core;
 
@@ -28,6 +30,9 @@ export const createMessageMoves = (
 			messages: readonly MessageView[];
 		}) => {
 			const rkeys = input.messages.map((message) => message.rkey);
+
+			notifications.markMoved(input.source, rkeys);
+
 			const from = channels.get(input.source);
 			const to = channels.get(input.destination);
 			const removed = from?.detach(rkeys) ?? [];
@@ -59,6 +64,7 @@ export const createMessageMoves = (
 					})),
 				});
 			} catch (error) {
+				notifications.unmarkMoved(input.source, rkeys);
 				to?.detach(rkeys);
 				from?.attach(moving);
 

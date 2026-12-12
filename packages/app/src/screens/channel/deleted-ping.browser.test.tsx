@@ -1,9 +1,10 @@
 import "../../app.css";
-import type {
-	Datetime,
-	MessageView,
-	NotificationView,
-	SpaceRef,
+import {
+	type Datetime,
+	MESSAGE_COLLECTION,
+	type MessageView,
+	type NotificationView,
+	type SpaceRef,
 } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
@@ -290,6 +291,54 @@ it("ignores a non-ping notification whose message is gone", async () => {
 
 	channelButton("welcome")?.click();
 	await until(() => store.channel(welcome).confirmed());
+	await new Promise((resolve) => setTimeout(resolve, 600));
+
+	expect(banner()?.dataset.open).toBeUndefined();
+});
+
+it("leaves a ping alone when its message moves to another channel", async () => {
+	let general: SpaceRef | undefined;
+	let moved: MessageView | undefined;
+	let mock: ReturnType<typeof createMockSource> | undefined;
+
+	const { store, welcome } = await mountWelcome((source, welcome, messages) => {
+		mock = source;
+		moved = messages.at(-2) as MessageView;
+
+		general = source.world.spaces
+			.find((entry) => entry.did === HQ)
+			?.channels.find((entry) => entry.view.name === "general")?.view.space;
+
+		return { ping: pingFor(moved, welcome) };
+	});
+
+	if (!mock || !moved || !general) throw new Error("Seed changed");
+
+	channelButton("welcome")?.click();
+	await until(() => store.channel(welcome).confirmed());
+
+	await mock.moveMessages({
+		source: welcome,
+		destination: general,
+		subjects: [
+			{
+				did: moved.author.did,
+				collection: MESSAGE_COLLECTION,
+				rkey: moved.rkey,
+			},
+		],
+	});
+
+	const rkey = moved.rkey;
+
+	await until(
+		() =>
+			!store
+				.channel(welcome)
+				.messages()
+				.some((message) => message.rkey === rkey),
+	);
+
 	await new Promise((resolve) => setTimeout(resolve, 600));
 
 	expect(banner()?.dataset.open).toBeUndefined();

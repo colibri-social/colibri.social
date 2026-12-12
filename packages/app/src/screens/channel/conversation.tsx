@@ -98,6 +98,7 @@ import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { isCovered } from "../../shell/desktop/desktop-route";
 import { useStack } from "../../shell/stack";
 import { markStartup } from "../../startup-timing";
+import { openNotificationTarget } from "../inbox/inbox-adapter";
 import { uiPresence } from "../members/member-adapter";
 import { useMemberMenu } from "../members/member-menu";
 import { useProfileSheet } from "../profile/profile-sheet";
@@ -529,6 +530,7 @@ export const createConversation = (options: ConversationOptions) => {
 		const orphans = data.notifications.items().filter((entry) => {
 			if (!isPingNotification(entry)) return false;
 			if (handledOrphans.has(entry.id)) return false;
+			if (data.notifications.isMoved(entry)) return false;
 			if (entry.seenAt && entry.seenAt < openedAt) return false;
 			if ((entry.thread ?? entry.channel) !== ref) return false;
 
@@ -780,6 +782,23 @@ export const createConversation = (options: ConversationOptions) => {
 		keyFor: (rkey) => keyFor(rkey),
 		setJumping,
 		showDeletedPing: () => setDeletedPing(true),
+		openMovedPing: (rkey) => {
+			const ref = options.target();
+
+			const moved = data.notifications
+				.items()
+				.find(
+					(entry) =>
+						entry.message?.rkey === rkey &&
+						(entry.thread ?? entry.channel) !== ref,
+				);
+
+			if (!moved) return false;
+
+			openNotificationTarget(stack, data.jumps.request, moved, shell);
+
+			return true;
+		},
 	});
 
 	const focusMoved = (before: Element | null) => {
