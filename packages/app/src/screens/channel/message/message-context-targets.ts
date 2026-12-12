@@ -205,11 +205,9 @@ export const createMessageContextTargets = (chat: ChatContextValue) => {
 		anchorElement.click();
 	};
 
-	const linkActions = (): MessageMenuLink | undefined => {
-		const anchorElement = contextLink();
-
-		if (!anchorElement) return undefined;
-
+	const linkActionsFor = (
+		anchorElement: HTMLAnchorElement,
+	): MessageMenuLink => {
 		return {
 			onOpen: () => openLink(anchorElement),
 			onCopy: async () => {
@@ -219,6 +217,37 @@ export const createMessageContextTargets = (chat: ChatContextValue) => {
 				else toast.error("Couldn't copy link");
 			},
 		};
+	};
+
+	const linkActions = (): MessageMenuLink | undefined => {
+		const anchorElement = contextLink();
+
+		return anchorElement ? linkActionsFor(anchorElement) : undefined;
+	};
+
+	const [pressedLink, setPressedLink] = createSignal<HTMLAnchorElement>();
+	const [linkDrawerOpen, setLinkDrawerOpen] = createSignal(false);
+
+	const openLinkDrawer = (event: Event) => {
+		const target = event.target;
+
+		const anchorElement =
+			target instanceof Element
+				? target.closest<HTMLAnchorElement>("a[href]:not([download])")
+				: null;
+
+		if (!anchorElement) return false;
+
+		setPressedLink(anchorElement);
+		setLinkDrawerOpen(true);
+
+		return true;
+	};
+
+	const pressedLinkActions = () => {
+		const anchorElement = pressedLink();
+
+		return anchorElement ? linkActionsFor(anchorElement) : undefined;
 	};
 
 	const onMenuOpenChange = (open: boolean) => {
@@ -244,6 +273,11 @@ export const createMessageContextTargets = (chat: ChatContextValue) => {
 		contextOffset: () => contextOffset,
 		imageActions,
 		linkActions,
+		pressedLink,
+		pressedLinkActions,
+		openLinkDrawer,
+		linkDrawerOpen,
+		setLinkDrawerOpen,
 		copySelectionAction,
 		onMenuOpenChange,
 	};

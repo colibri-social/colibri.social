@@ -1,6 +1,7 @@
 import {
 	ConfirmDialog,
 	EmojiPickerPopover,
+	LinkActionsDrawer,
 	MessageActionsDrawer,
 	ReactionsViewer,
 } from "@colibri-social/ui";
@@ -168,6 +169,16 @@ export const renderMessageOverlays = (
 					onUnhide={unhideAction()}
 					developer={developer()}
 				/>
+			</Show>
+			<Show when={!desktop() && targets.pressedLink()}>
+				{(anchorElement) => (
+					<LinkActionsDrawer
+						open={targets.linkDrawerOpen()}
+						onOpenChange={targets.setLinkDrawerOpen}
+						url={anchorElement().href}
+						{...targets.pressedLinkActions()}
+					/>
+				)}
 			</Show>
 			<Show when={reactorsMounted()}>
 				<ReactionsViewer

@@ -1,10 +1,16 @@
 import { createEffect, createSignal, type JSX, on, Show } from "solid-js";
-import { Button } from "../Button/Button";
+import { cx } from "../../utils/cx";
+import { Button, buttonVariants } from "../Button/Button";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { Modal, ModalContent } from "../Modal/Modal";
 
 export type LinkWarningPlatform = "mobile" | "desktop";
+
+export type LinkWarningConfirm = {
+	trustHost: boolean;
+	opened?: boolean;
+};
 
 export type LinkWarningProps = {
 	open: boolean;
@@ -13,7 +19,8 @@ export type LinkWarningProps = {
 	disguised?: boolean;
 	fromTile?: boolean;
 	platform?: LinkWarningPlatform;
-	onConfirm: (options: { trustHost: boolean }) => void;
+	openAsAnchor?: boolean;
+	onConfirm: (options: LinkWarningConfirm) => void;
 };
 
 export const linkWarningHost = (url: string) => {
@@ -61,14 +68,23 @@ export const LinkWarning = (props: LinkWarningProps) => {
 			: "This link takes you to a site outside of Colibri. Check that you trust it before you continue.";
 	};
 
-	const confirm = () => {
-		props.onConfirm({ trustHost: trust() });
+	const confirm = (opened?: boolean) => {
+		props.onConfirm(
+			opened ? { trustHost: trust(), opened } : { trustHost: trust() },
+		);
+
 		props.onOpenChange(false);
 	};
 
 	const body = (): JSX.Element => {
 		return (
-			<div data-link-warning="" class="flex flex-col gap-4">
+			<div
+				data-link-warning=""
+				class={cx(
+					"flex flex-col gap-4",
+					props.platform !== "desktop" && "-mb-2",
+				)}
+			>
 				<UrlPreview url={props.url} />
 				<Show when={host() && !props.fromTile}>
 					<Checkbox
@@ -91,9 +107,28 @@ export const LinkWarning = (props: LinkWarningProps) => {
 				>
 					Cancel
 				</Button>
-				<Button block={block} onClick={confirm}>
-					Open link
-				</Button>
+				<Show
+					when={props.openAsAnchor}
+					fallback={
+						<Button block={block} onClick={() => confirm()}>
+							Open link
+						</Button>
+					}
+				>
+					<a
+						data-link-warning-open=""
+						href={props.url}
+						target="_blank"
+						rel="noreferrer noopener"
+						class={cx(
+							buttonVariants({ block }),
+							"no-underline hover:bg-primary-fill-highlight active:bg-primary-fill-highlight",
+						)}
+						onClick={() => confirm(true)}
+					>
+						Open link
+					</a>
+				</Show>
 			</>
 		);
 	};
@@ -109,7 +144,7 @@ export const LinkWarning = (props: LinkWarningProps) => {
 				>
 					<DrawerContent
 						title="Open external link?"
-						description={description()}
+						description={<span class="-mb-2 block">{description()}</span>}
 						footer={<div class="grid grid-cols-2 gap-2">{actions(true)}</div>}
 					>
 						{body()}

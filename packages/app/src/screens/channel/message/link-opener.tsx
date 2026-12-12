@@ -4,6 +4,7 @@ import {
 	type RichTextExternalLink,
 } from "@colibri-social/ui";
 import { createRoot, createSignal } from "solid-js";
+import { isNativeShell } from "../../../auth/native";
 import { blueskyClientOf } from "../../../data/bluesky-client";
 import type { PreferenceStore } from "../../../data/preferences/store";
 import { useData } from "../../../data/store";
@@ -90,13 +91,13 @@ export const createLinkOpener = () => {
 				disguised={pending()?.disguised}
 				fromTile={pending()?.fromTile}
 				platform={platform()}
-				onConfirm={({ trustHost: trust }) => {
+				openAsAnchor={!isNativeShell()}
+				onConfirm={({ trustHost: trust, opened }) => {
 					const current = pending();
 
 					if (!current) return;
 					if (trust) trustHost(linkWarningHost(current.url));
-
-					openExternalUrl(current.url);
+					if (!opened) openExternalUrl(current.url);
 				}}
 			/>
 		);

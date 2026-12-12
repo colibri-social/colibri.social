@@ -3,9 +3,13 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import { Button } from "../Button/Button";
-import { LinkWarning, type LinkWarningPlatform } from "./LinkWarning";
+import {
+	LinkWarning,
+	type LinkWarningConfirm,
+	type LinkWarningPlatform,
+} from "./LinkWarning";
 
-type Args = { onConfirm: (options: { trustHost: boolean }) => void };
+type Args = { onConfirm: (options: LinkWarningConfirm) => void };
 
 const meta: Meta<Args> = {
 	title: "Messaging/Link warning",
@@ -25,6 +29,7 @@ const Demo = (props: {
 	platform: LinkWarningPlatform;
 	url?: string;
 	disguised?: boolean;
+	openAsAnchor?: boolean;
 	onConfirm: Args["onConfirm"];
 }) => {
 	const [open, setOpen] = createSignal(false);
@@ -40,6 +45,7 @@ const Demo = (props: {
 				url={props.url ?? URL_VALUE}
 				disguised={props.disguised}
 				platform={props.platform}
+				openAsAnchor={props.openAsAnchor}
 				onConfirm={props.onConfirm}
 			/>
 		</div>
@@ -155,5 +161,38 @@ export const MixedCaseUrl: Story = {
 				name: "Always trust sharedcomputer.network",
 			}),
 		).toBeVisible();
+	},
+};
+
+export const MobileWebAnchor: Story = {
+	parameters: { viewport: { defaultViewport: "iphone" } },
+	render: (args) => (
+		<Demo platform="mobile" openAsAnchor onConfirm={args.onConfirm} />
+	),
+	play: async ({ canvasElement, args }) => {
+		const dialog = await openWarning(canvasElement);
+		const open = within(dialog).getByRole("link", { name: "Open link" });
+
+		await expect(open).toHaveAttribute("href", URL_VALUE);
+		await expect(open).toHaveAttribute("target", "_blank");
+
+		const blockNavigation = (event: MouseEvent) => {
+			return event.preventDefault();
+		};
+
+		window.addEventListener("click", blockNavigation);
+		await userEvent.click(open);
+		window.removeEventListener("click", blockNavigation);
+
+		await expect(args.onConfirm).toHaveBeenCalledWith({
+			trustHost: false,
+			opened: true,
+		});
+
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("dialog", { name: "Open external link?" }),
+			).toBeNull(),
+		);
 	},
 };

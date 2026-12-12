@@ -110,6 +110,9 @@ const TextFile = (props: { file: MessageFile; onDownload?: () => void }) => {
 	);
 };
 
+const CONFIRMED_EMBED_SELECTOR =
+	"[data-link-embed], [data-bluesky-embed], [data-social-embed]";
+
 const routeEmbedLink = (
 	event: MouseEvent,
 	onExternalLink?: (href: string, link: RichTextExternalLink) => void,
@@ -118,7 +121,7 @@ const routeEmbedLink = (
 
 	const anchor = externalAnchorOf(event);
 
-	if (!anchor?.closest("[data-link-embed], [data-bluesky-embed]")) return;
+	if (!anchor?.closest(CONFIRMED_EMBED_SELECTOR)) return;
 
 	event.preventDefault();
 

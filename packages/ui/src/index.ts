@@ -152,6 +152,7 @@ export * from "./components/Message/MessageRow";
 export * from "./components/Message/MessageSkeletons";
 export * from "./components/Message/MigrationDivider";
 export type { MessageListEntry } from "./components/Message/message-list-model";
+export * from "./components/MessageActions/LinkActionsDrawer";
 export * from "./components/MessageActions/MessageActionsDrawer";
 export * from "./components/MessageActions/MessageGestures";
 export * from "./components/MessageActions/MessageToolbar";

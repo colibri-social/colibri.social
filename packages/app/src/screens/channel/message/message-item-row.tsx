@@ -19,7 +19,10 @@ import { isVisibleParent } from "./types";
 const highlight = (item: MessageItemParts): MessageHighlight | undefined => {
 	const { props, chat, message, own, collapsed } = item.state;
 
-	if (item.actions.drawerOpen()) return "menu";
+	if (item.actions.drawerOpen() || item.targets.linkDrawerOpen()) {
+		return "menu";
+	}
+
 	if (props.highlight) return props.highlight;
 	if (own() || collapsed()) return undefined;
 
@@ -241,7 +244,9 @@ export const renderMobileRow = (item: MessageItemParts) => {
 		>
 			<MessageGestures
 				longPress
-				onLongPress={item.actions.openDrawer}
+				onLongPress={(event) => {
+					if (!item.targets.openLinkDrawer(event)) item.actions.openDrawer();
+				}}
 				doubleTap={
 					sent() &&
 					controls().doubleTapEnabled &&

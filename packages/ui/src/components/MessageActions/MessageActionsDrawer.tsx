@@ -13,15 +13,7 @@ import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import { StarIcon } from "@solar-icons/solid/bold/star";
 import { TrashBinTrashIcon } from "@solar-icons/solid/bold/trash-bin-trash";
 import { ArrowLeftIcon } from "@solar-icons/solid/linear/arrow-left";
-import {
-	createEffect,
-	createSignal,
-	For,
-	on,
-	onCleanup,
-	onMount,
-	Show,
-} from "solid-js";
+import { createEffect, createSignal, For, on, Show } from "solid-js";
 import { ThreadIcon } from "../../icons/custom";
 import type {
 	MessageMenuGif,
@@ -38,6 +30,7 @@ import {
 import { IconButton } from "../IconButton/IconButton";
 import { DestructiveRow, ListGroup } from "../List/List";
 import { ActionRow, QuickReaction } from "./ActionRow";
+import { createFreshInputGuard } from "./fresh-input";
 import { MediaActionRows } from "./MediaActionRows";
 import type { RenderEmoji } from "./ReactionBar";
 
@@ -88,18 +81,13 @@ export type MessageActionsView = "actions" | "reactions";
 export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 	const [view, setView] = createSignal<MessageActionsView>("actions");
 	const [restoreFocus, setRestoreFocus] = createSignal(true);
-	let freshInput = false;
-
-	const markFresh = () => {
-		freshInput = true;
-	};
+	const guard = createFreshInputGuard(() => props.open);
 
 	createEffect(
 		on(
 			() => props.open,
 			(open) => {
 				if (open) {
-					freshInput = false;
 					setRestoreFocus(true);
 					setView("actions");
 				}
@@ -107,18 +95,8 @@ export const MessageActionsDrawer = (props: MessageActionsDrawerProps) => {
 		),
 	);
 
-	onMount(() => {
-		window.addEventListener("pointerdown", markFresh, true);
-		window.addEventListener("keydown", markFresh, true);
-
-		onCleanup(() => {
-			window.removeEventListener("pointerdown", markFresh, true);
-			window.removeEventListener("keydown", markFresh, true);
-		});
-	});
-
 	const handleOpenChange = (next: boolean) => {
-		if (!next && !freshInput) return;
+		if (!next && !guard.allowsClose()) return;
 
 		props.onOpenChange(next);
 	};
