@@ -1,5 +1,36 @@
 # @colibri-social/website
 
+## 0.4.6
+
+### Patch Changes
+
+- Updated dependencies [7d0d892]
+- Updated dependencies [bb85e96]
+- Updated dependencies [7f01c6e]
+- Updated dependencies [75e7703]
+- Updated dependencies [a310b38]
+- Updated dependencies [977bf3a]
+- Updated dependencies [7030222]
+- Updated dependencies [cb9bf90]
+- Updated dependencies [efa494c]
+- Updated dependencies [31dff4f]
+- Updated dependencies [cbedfa3]
+- Updated dependencies [9cfb21b]
+- Updated dependencies [3568066]
+- Updated dependencies [39e37dc]
+- Updated dependencies [e4c035c]
+- Updated dependencies [360de60]
+- Updated dependencies [aecc6d4]
+- Updated dependencies [0215a98]
+- Updated dependencies [e8db2d5]
+- Updated dependencies [d2c74d8]
+- Updated dependencies [24b0303]
+- Updated dependencies [96f82f8]
+- Updated dependencies [3a5f0e6]
+- Updated dependencies [b8e7b57]
+  - @colibri-social/app@0.3.3
+  - @colibri-social/lib@0.3.3
+
 ## 0.4.5
 
 ### Patch Changes

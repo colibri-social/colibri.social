@@ -1,5 +1,37 @@
 # @colibri-social/ui
 
+## 0.3.2
+
+### Patch Changes
+
+- 7d0d892: The online status menu in your profile stays open after you pick a status, so you can see the change and pick again.
+- bb85e96: Shows the participant's avatar while a video loads when you switch back to a voice channel, and resumes the video sooner.
+- 7f01c6e: Emoji in reactions, emoji suggestions, role badges and the message action bar show in full again instead of losing a slice off their top edge.
+- b482899: Thread cards with a reply in the last minute now read "last reply now" instead of "last reply now ago".
+- 977bf3a: Fixed memory usage that kept growing while you switched between Spaces and channels. Channels you left stayed in memory along with their images. The app now levels off at about half of what it used before.
+- d6779e2: Tapping a badge on a touch screen opens its name and description in a bottom drawer. The info no longer stays on screen after you leave the channel.
+- d1b9c68: Keeps the saved GIF star in the top-right corner of a media tile, with the download button appearing to its left on hover.
+- d1b9c68: Adds a space after an emoji picked from the `:` suggestions in the composer, so you can keep typing right away.
+- 7030222: Avatars and Space icons can be up to 5 MB, and banners up to 10 MB. Profile images stay within what your PDS accepts. Animated WebP avatars, icons and banners keep their animation. Animated banners and Space icons follow your autoplay, loop and reduced motion settings.
+- efa494c: On macOS, the message actions toolbar stays at the top-right corner of the message you hover instead of jumping to the top left.
+- d4f8163: Colors the Space rail's active indicator from the Space's image, so each side of the ring matches the image edge next to it and flows into the panel edge. The color crossfades when you switch Spaces. Spaces without an image keep the purple indicator.
+- e46c11d: Very wide images in a message keep the same maximum width as other images and fill their preview, so they no longer stretch across the whole chat.
+- b8e7b57: Fixes black blocks above and below the Space rail's active indicator on iPhone and iPad.
+- e4c035c: Fixed channels opening at the wrong scroll position. A channel with unread messages now opens with the "New messages" divider in the middle of the screen, and a channel you've read opens at the bottom.
+- 360de60: Fixed messages jumping while you read. When a message at the top of the screen grew or shrank, for example because an image or link preview finished loading, the text you were reading moved. It now stays in place with Bluesky post previews no longer flashing a placeholder when you scroll back to them.
+- aecc6d4: Added experimental support for webtiles
+- 0215a98: Voice call tiles fill a tall or wide call area: the grid picks the number of columns that gives each tile the most room.
+- e8db2d5: Space URIs (`at:space/...`) in messages turn into links. Channel, thread and message URIs open in Colibri, and other records open in the record explorer chosen in Advanced settings. Picking a channel after `\#` still inserts its URI as plain text.
+- d2c74d8: Fixed messages turning invisible when you scroll quickly. Messages that just came into view stayed blank until the app finished measuring them, which left empty gaps in the channel. They now show right away.
+- d2c74d8: The bridge settings show a note on history imports that the bridge cut to the last 7 days because the remote server is large.
+- 24b0303: Voice channels show unread markers and mention counts for their chat in the channel list and on the chat button of the mobile voice screen. Their menu now has Mark as read and Mute channel, and marking a category as read clears its voice channels too.
+- 1e83c97: Switching Spaces no longer leaves a focus ring on a message in the new channel.
+- 3a5f0e6: Open a camera or screen share in fullscreen from its right-click menu or the button that appears when you move the pointer over the video in a desktop voice call.
+- ef175b6: Scrolling the emoji and GIF grid in the mobile composer picker scrolls the grid without expanding the picker. Pulling down with the grid at the top still shrinks or closes it.
+- Updated dependencies [7030222]
+- Updated dependencies [e8db2d5]
+  - @colibri-social/lib@0.3.3
+
 ## 0.3.1
 
 ### Patch Changes
