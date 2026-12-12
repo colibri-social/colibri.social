@@ -1,5 +1,38 @@
 # @colibri-social/lib
 
+## 0.3.3
+
+### Patch Changes
+
+- aa056f0: Orders messages by the placement the AppView assigns, so a reply from a device with a slow clock sorts below its parent and moved messages appear at the bottom of the destination. Read positions and unread markers follow the same order. The SDK exports `placementOf` and `byPlacement`, gives `Message` a `placement`, and orders catch-up and `MessageIndex.latest()` by placement.
+- c40c869: Creating a private channel or category keeps you in its audience, so you no longer land on an error screen when your own role isn't picked. Saving channel or category permissions that would hide it from you stops with a message explaining how to keep access.
+
+  Roles you can't change for a member show greyed out, as they do for roles above yours. That covers members at or above your highest role. On a role's members page, those members can't be added or removed. Failed role changes explain why.
+
+  Permission previews match the AppView's override order: the default role's override first, then the other roles' overrides together, where any role's Allow beats any role's Deny, then the member override.
+
+- f13389c: Settings > Appearance has a time format (auto, 12-hour or 24-hour) and a date format (auto, ISO 8601, day first or month first). Your choice applies to every timestamp and syncs to your other devices.
+
+  <!-- whatsnew
+  title: Your clock, your way
+  icon: clock-circle
+  body: Pick 12-hour or 24-hour times and your favorite date format in Settings > Appearance.
+  platforms: all
+  kind: feature
+  -->
+
+- 7030222: Avatars and Space icons can be up to 5 MB, and banners up to 10 MB. Profile images stay within what your PDS accepts. Animated WebP avatars, icons and banners keep their animation. Animated banners and Space icons follow your autoplay, loop and reduced motion settings.
+
+  <!-- whatsnew
+  title: Bigger, livelier pictures
+  icon: gallery
+  body: Avatars and Space icons can be up to 5 MB, banners up to 10 MB, and animated WebP images keep their animation!
+  platforms: all
+  kind: fix
+  -->
+
+- e8db2d5: Space URIs (`at:space/...`) in messages turn into links. Channel, thread and message URIs open in Colibri, and other records open in the record explorer chosen in Advanced settings. Picking a channel after `\#` still inserts its URI as plain text.
+
 ## 0.3.2
 
 ### Patch Changes

@@ -1,5 +1,100 @@
 # @colibri-social/ui
 
+## 0.3.2
+
+### Patch Changes
+
+- d8926dc: Screen shares in a call can open in their own window from the stream's context menu on macOS, Windows, Linux and the web. While the window is open, the stream leaves the call view in the main window. The window can go fullscreen from its button, a double click or the system controls, and Escape leaves fullscreen. It keeps playing while you move around the app and closes when the share ends.
+- 7d0d892: The online status menu in your profile stays open after you pick a status, so you can see the change and pick again.
+- bb85e96: Shows the participant's avatar while a video loads when you switch back to a voice channel, and resumes the video sooner.
+- 7f01c6e: Emoji in reactions, emoji suggestions, role badges and the message action bar show in full again instead of losing a slice off their top edge.
+- c40c869: Creating a private channel or category keeps you in its audience, so you no longer land on an error screen when your own role isn't picked. Saving channel or category permissions that would hide it from you stops with a message explaining how to keep access.
+
+  Roles you can't change for a member show greyed out, as they do for roles above yours. That covers members at or above your highest role. On a role's members page, those members can't be added or removed. Failed role changes explain why.
+
+  Permission previews match the AppView's override order: the default role's override first, then the other roles' overrides together, where any role's Allow beats any role's Deny, then the member override.
+
+- b482899: Thread cards with a reply in the last minute now read "last reply now" instead of "last reply now ago".
+- 83a8fdf: Keeps the indentation of text files in the expanded file viewer, and stops right clicks inside a modal from opening the menu of the message behind it.
+- f13389c: Settings > Appearance has a time format (auto, 12-hour or 24-hour) and a date format (auto, ISO 8601, day first or month first). Your choice applies to every timestamp and syncs to your other devices.
+
+  <!-- whatsnew
+  title: Your clock, your way
+  icon: clock-circle
+  body: Pick 12-hour or 24-hour times and your favorite date format in Settings > Appearance.
+  platforms: all
+  kind: feature
+  -->
+
+- 977bf3a: Fixed memory usage that kept growing while you switched between Spaces and channels. Channels you left stayed in memory along with their images. The app now levels off at about half of what it used before.
+
+  <!-- whatsnew
+  title: Do you remember?
+  icon: cpu-bolt
+  body: Switching between Spaces and channels no longer makes Colibri use more and more memory. It now needs about half of what it used before!
+  platforms: all
+  kind: fix
+  -->
+
+- d6779e2: Tapping a badge on a touch screen opens its name and description in a bottom drawer. The info no longer stays on screen after you leave the channel.
+- d1b9c68: Keeps the saved GIF star in the top-right corner of a media tile, with the download button appearing to its left on hover.
+- d1b9c68: Adds a space after an emoji picked from the `:` suggestions in the composer, so you can keep typing right away.
+- 7030222: Avatars and Space icons can be up to 5 MB, and banners up to 10 MB. Profile images stay within what your PDS accepts. Animated WebP avatars, icons and banners keep their animation. Animated banners and Space icons follow your autoplay, loop and reduced motion settings.
+
+  <!-- whatsnew
+  title: Bigger, livelier pictures
+  icon: gallery
+  body: Avatars and Space icons can be up to 5 MB, banners up to 10 MB, and animated WebP images keep their animation!
+  platforms: all
+  kind: fix
+  -->
+
+- efa494c: On macOS, the message actions toolbar stays at the top-right corner of the message you hover instead of jumping to the top left.
+- bd0a185: Fixed new badges showing up gray until you restarted the app. Badge colors now update while the app is open, and the member list dims every badge next to offline members.
+- d4f8163: Colors the Space rail's active indicator from the Space's image, so each side of the ring matches the image edge next to it and flows into the panel edge. The color crossfades when you switch Spaces. Spaces without an image keep the purple indicator.
+- a693e61: Holding a link in a message on mobile opens link options with Open link and Copy link. In mobile browsers, holding Open link in the external link warning shows the browser's own link menu. Links in social post previews now ask before opening, like other external links.
+- 5dae850: Swiping left in a channel can open its threads. Pick it in Settings under Touch gestures, next to opening the member list and replying to a message.
+- 351e85d: With developer mode on, Voice & video settings let you force the codec for your screen share. If your device or a viewer can't handle the codec you picked, the share stops and tells you.
+- e46c11d: Very wide images in a message keep the same maximum width as other images and fill their preview, so they no longer stretch across the whole chat.
+- b8e7b57: Fixes black blocks above and below the Space rail's active indicator on iPhone and iPad.
+- 77d1d83: Following or unfollowing a custom emoji from its info popover in a message no longer moves the popover to the top left corner of the window.
+- e4c035c: Fixed channels opening at the wrong scroll position. A channel with unread messages now opens with the "New messages" divider in the middle of the screen, and a channel you've read opens at the bottom.
+- 360de60: Fixed messages jumping while you read. When a message at the top of the screen grew or shrank, for example because an image or link preview finished loading, the text you were reading moved. It now stays in place with Bluesky post previews no longer flashing a placeholder when you scroll back to them.
+- aecc6d4: Added experimental support for webtiles
+- 0215a98: Voice call tiles fill a tall or wide call area: the grid picks the number of columns that gives each tile the most room.
+- c6d591a: On Android, the navigation bar no longer shows a white or grey strip. It's transparent and takes the app's background color, and with button navigation the channel list no longer shows through behind the buttons. While a drawer is open, the buttons sit on a dimmed strip.
+- e8db2d5: Space URIs (`at:space/...`) in messages turn into links. Channel, thread and message URIs open in Colibri, and other records open in the record explorer chosen in Advanced settings. Picking a channel after `\#` still inserts its URI as plain text.
+- d2c74d8: Fixed messages turning invisible when you scroll quickly. Messages that just came into view stayed blank until the app finished measuring them, which left empty gaps in the channel. They now show right away.
+- d2c74d8: The bridge settings show a note on history imports that the bridge cut to the last 7 days because the remote server is large.
+- 24b0303: Voice channels show unread markers and mention counts for their chat in the channel list and on the chat button of the mobile voice screen. Their menu now has Mark as read and Mute channel, and marking a category as read clears its voice channels too.
+
+  <!-- whatsnew
+  title: Voice chat catches up
+  icon: chat-round-dots
+  body: Voice channels show unread messages and mentions from their chat, and you can mark them as read or mute them.
+  platforms: all
+  kind: fix
+  -->
+
+- 1e83c97: Switching Spaces no longer leaves a focus ring on a message in the new channel.
+- 3a5f0e6: Open a camera or screen share in fullscreen from its right-click menu or the button that appears when you move the pointer over the video in a desktop voice call.
+
+  <!-- whatsnew
+  title: Fill the screen
+  icon: full-screen
+  body: Open a camera or screen share in fullscreen from its right-click menu or the button that appears over the video.
+  platforms: web, desktop
+  kind: fix
+  -->
+
+- ef175b6: Scrolling the emoji and GIF grid in the mobile composer picker scrolls the grid without expanding the picker. Pulling down with the grid at the top still shrinks or closes it.
+- Updated dependencies [aa056f0]
+- Updated dependencies [c40c869]
+- Updated dependencies [f13389c]
+- Updated dependencies [7030222]
+- Updated dependencies [e8db2d5]
+  - @colibri-social/lib@0.3.3
+
 ## 0.3.1
 
 ### Patch Changes
