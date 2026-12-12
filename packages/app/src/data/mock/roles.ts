@@ -1,5 +1,5 @@
 import type { Did, LiveEvent, RoleView } from "@colibri-social/sdk";
-import { viewerRankOf } from "../member-permissions";
+import { rankOf } from "../member-permissions";
 import { isDefaultRole } from "../role-flags";
 import type {
 	CreateRoleInput,
@@ -65,7 +65,7 @@ export const createRoleOps = (options: {
 	};
 
 	const viewerRank = (space: SpaceRecord) => {
-		return viewerRankOf(
+		return rankOf(
 			space.view.viewer.roles ?? [],
 			space.roles,
 			!!space.view.viewer.isOwner,

@@ -2,7 +2,7 @@ import type { CommunityView, Did } from "@colibri-social/sdk";
 import type { AudienceRole, MemberIdentityData } from "@colibri-social/ui";
 import { createMemo } from "solid-js";
 import { displayNameOf } from "../../../data/adapters/authors";
-import { rankOf, viewerRankOf } from "../../../data/member-permissions";
+import { rankOf } from "../../../data/member-permissions";
 import {
 	displayRoleIdentity,
 	isVisibleRole,
@@ -29,7 +29,7 @@ export const createAudienceOptions = (
 	};
 
 	const rank = createMemo(() =>
-		viewerRankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
+		rankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
 	);
 
 	const roleOptions = createMemo((): AudienceRole[] =>

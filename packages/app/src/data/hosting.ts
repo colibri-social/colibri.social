@@ -41,6 +41,7 @@ export type HostSignInFailure =
 
 export type HostAuthorization =
 	| { status: "pending" }
+	| { status: "signedIn" }
 	| { status: "done"; community: Did }
 	| { status: "failed"; failure: HostSignInFailure; signedInAs?: string };
 
@@ -124,6 +125,8 @@ export const toHostAuthorization = (wire: {
 		};
 	}
 
+	if (wire.status === "signedIn") return { status: "signedIn" };
+
 	return { status: "pending" };
 };
 
@@ -151,12 +154,17 @@ export const checkHostAuthorizationNow = () => {
 export const waitForHostAuthorization = (
 	source: Pick<HostingSource, "getCommunityHostAuthorization">,
 	request: string,
-	options: { signal?: AbortSignal; intervalMs?: number } = {},
+	options: {
+		signal?: AbortSignal;
+		intervalMs?: number;
+		onSignedIn?: () => void;
+	} = {},
 ): Promise<HostAuthorization & { status: "done" | "failed" }> => {
 	return new Promise((resolve, reject) => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let checking = false;
 		let finished = false;
+		let signedIn = false;
 
 		const finish = () => {
 			finished = true;
@@ -187,11 +195,16 @@ export const waitForHostAuthorization = (
 
 				if (finished) return;
 
-				if (result.status !== "pending") {
+				if (result.status === "done" || result.status === "failed") {
 					finish();
 					resolve(result);
 
 					return;
+				}
+
+				if (result.status === "signedIn" && !signedIn) {
+					signedIn = true;
+					options.onSignedIn?.();
 				}
 			} catch (error) {
 				if (finished) return;

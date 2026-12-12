@@ -24,7 +24,7 @@ export const Spinner = (props: SpinnerProps) => {
 				role={local.label ? "img" : undefined}
 				aria-label={local.label}
 				aria-hidden={local.label ? undefined : "true"}
-				class="size-full"
+				class="size-full!"
 				{...rest}
 			>
 				<path

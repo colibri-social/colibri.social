@@ -48,6 +48,13 @@ export const iconButtonVariants = cva({
 	},
 });
 
+const spinnerSize = {
+	sm: 16,
+	md: 20,
+	lg: 24,
+	xl: 24,
+} as const;
+
 export const iconButtonTouchTarget = [
 	"-m-1.5 size-11 border-0 bg-transparent not-aria-disabled:hover:bg-transparent data-pressed:bg-transparent",
 	"before:pointer-events-none before:absolute before:inset-1.5 before:rounded-control-sm before:content-['']",
@@ -198,7 +205,7 @@ export const IconButton = (props: IconButtonProps) => {
 						</Show>
 					}
 				>
-					<Spinner />
+					<Spinner size={spinnerSize[local.size ?? "md"]} />
 				</Show>
 			</TooltipTrigger>
 			<Show when={local.tooltip !== false}>

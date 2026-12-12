@@ -334,7 +334,8 @@ export const createSpace = defineContract({
 							setSignInUrl(url);
 							tab.go(url);
 						},
-						onSignedIn: () => setSetupStep("creating"),
+						onSignedIn: () => setSetupStep("checkingServer"),
+						onSetUp: () => setSetupStep("creating"),
 					},
 				});
 

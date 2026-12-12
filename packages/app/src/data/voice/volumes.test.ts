@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	clampVolume,
 	isParticipantVolumes,
+	loudnessGain,
 	playbackGain,
 	playbackVolumeOf,
 	streamMutedOf,
@@ -55,11 +56,19 @@ describe("participant volumes", () => {
 		expect(clampVolume(33.6)).toBe(34);
 	});
 
+	it("maps the slider percentage to perceived loudness", () => {
+		expect(loudnessGain(0)).toBe(0);
+		expect(loudnessGain(50)).toBe(0.25);
+		expect(loudnessGain(100)).toBe(1);
+		expect(loudnessGain(200)).toBe(4);
+		expect(loudnessGain(-10)).toBe(0);
+	});
+
 	it("combines the output and participant volume for playback", () => {
 		expect(playbackGain(100, 100)).toBe(1);
-		expect(playbackGain(50, 50)).toBe(0.25);
-		expect(playbackGain(200, 200)).toBe(4);
-		expect(playbackGain(100, 150)).toBe(1.5);
+		expect(playbackGain(50, 50)).toBe(0.0625);
+		expect(playbackGain(200, 200)).toBe(16);
+		expect(playbackGain(100, 150)).toBe(2.25);
 		expect(playbackGain(0, 150)).toBe(0);
 	});
 

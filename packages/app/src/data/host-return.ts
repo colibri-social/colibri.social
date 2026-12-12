@@ -4,6 +4,7 @@ import type { HostSignInFailure } from "./hosting";
 const log = createLogger("host-return");
 
 export type HostReturn =
+	| { status: "signedIn"; request: string }
 	| { status: "done"; request?: string }
 	| { status: "failed"; request?: string; failure: HostSignInFailure };
 
@@ -28,6 +29,12 @@ export const readHostReturn = (
 ): HostReturn | undefined => {
 	const status = params.get("hostStatus");
 	const request = params.get("hostRequest") || undefined;
+
+	if (status === "signedIn" && request) {
+		log.info("returned from a host sign-in that is still setting up");
+
+		return { status: "signedIn", request };
+	}
 
 	if (status === "done") {
 		log.info("returned from a finished host sign-in");

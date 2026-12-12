@@ -1,6 +1,6 @@
 import type { RoleView } from "@colibri-social/sdk";
 import { createMemo } from "solid-js";
-import { viewerRankOf } from "../../../data/member-permissions";
+import { rankOf } from "../../../data/member-permissions";
 import { isDefaultRole, roleIdentity } from "../../../data/roles";
 import { useData } from "../../../data/store";
 
@@ -39,7 +39,7 @@ export const useRoleAccess = (spaceKey: () => string) => {
 	};
 
 	const rank = createMemo(() =>
-		viewerRankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
+		rankOf(community()?.viewer.roles ?? [], roles(), isOwner()),
 	);
 
 	const editable = (role: RoleView) => {

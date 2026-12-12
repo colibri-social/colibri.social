@@ -4,7 +4,6 @@ import {
 	canModerateVoice,
 	memberPermissions,
 	rankOf,
-	viewerRankOf,
 } from "./member-permissions";
 
 const role = (
@@ -162,16 +161,25 @@ describe("administrator rank", () => {
 		roles: ranked,
 	};
 
-	it("ranks an administrator just below the protected role", () => {
-		expect(viewerRankOf(["staff"], ranked)).toBe(100);
-		expect(viewerRankOf(["mod"], ranked)).toBe(30);
+	it("ranks an administrator at their own highest role", () => {
+		expect(rankOf(["staff"], ranked)).toBe(50);
 	});
 
-	it("lets an administrator act at their own level", () => {
+	it("keeps an administrator's own role and peers out of reach", () => {
 		const result = memberPermissions(admin);
 
-		expect(result.canKick).toBe(true);
-		expect([...result.manageableRoles]).toEqual(["staff", "mod"]);
+		expect(result.canKick).toBe(false);
+		expect([...result.manageableRoles]).toEqual([]);
+
+		const own = memberPermissions({ ...admin, targetDid: admin.viewerDid });
+
+		expect([...own.manageableRoles]).toEqual(["mod"]);
+	});
+
+	it("lets an administrator act below their own level", () => {
+		expect(memberPermissions({ ...admin, targetRoles: ["mod"] }).canKick).toBe(
+			true,
+		);
 	});
 
 	it("keeps owner role holders out of reach", () => {

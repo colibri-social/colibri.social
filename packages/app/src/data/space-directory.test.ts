@@ -17,6 +17,7 @@ const view = {
 
 let listeners: Set<(event: LiveEvent) => void>;
 let createCommunity: () => Promise<CommunityView>;
+let hostAnswers: Array<{ status: string; community?: Did }>;
 
 const emit = (step: string, community?: Did) => {
 	for (const listener of listeners) {
@@ -39,6 +40,13 @@ const directory = () => {
 		},
 		createCommunity: () => createCommunity(),
 		getCommunity: async () => view,
+		authorizeCommunityHost: async () => ({
+			authorizeUrl: "https://auth.test/authorize",
+			request: "request-1",
+		}),
+		getCommunityHostAuthorization: async () => {
+			return hostAnswers.shift() ?? { status: "pending" };
+		},
 	} as unknown as DataSource;
 
 	const communities = {
@@ -60,6 +68,7 @@ const upstreamTimeout = () => {
 
 beforeEach(() => {
 	listeners = new Set();
+	hostAnswers = [];
 	vi.useFakeTimers();
 });
 
@@ -124,5 +133,37 @@ describe("creating a Space", () => {
 		await expect(
 			directory().create({ name: "Night Owls" }),
 		).rejects.toMatchObject({ code: "InvalidRequest" });
+	});
+});
+
+describe("creating a Space on the user's own account", () => {
+	it("reports the sign-in, then the finished setup", async () => {
+		const steps: string[] = [];
+
+		hostAnswers = [
+			{ status: "pending" },
+			{ status: "signedIn" },
+			{ status: "done", community: CREATED },
+		];
+
+		const result = directory().create({
+			name: "Night Owls",
+			host: {
+				identifier: "nightowls.example.com",
+				open: (url) => steps.push(`open ${url}`),
+				onSignedIn: () => steps.push("signedIn"),
+				onSetUp: () => steps.push("setUp"),
+			},
+		});
+
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		await expect(result).resolves.toMatchObject({ community: view });
+
+		expect(steps).toEqual([
+			"open https://auth.test/authorize",
+			"signedIn",
+			"setUp",
+		]);
 	});
 });

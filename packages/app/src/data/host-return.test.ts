@@ -28,6 +28,16 @@ describe("returning from a host sign-in", () => {
 		expect(readHostReturn(new URLSearchParams("oc=linked"))).toBeUndefined();
 	});
 
+	it("reads a sign-in that is still setting up the Space", () => {
+		expect(
+			readHostReturn(new URLSearchParams("hostRequest=r1&hostStatus=signedIn")),
+		).toEqual({ status: "signedIn", request: "r1" });
+
+		expect(
+			readHostReturn(new URLSearchParams("hostStatus=signedIn")),
+		).toBeUndefined();
+	});
+
 	it("removes the parameters and hands the outcome over", () => {
 		const replaced: string[] = [];
 		const received: HostReturn[] = [];

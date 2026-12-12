@@ -32,6 +32,8 @@ import {
 	isVoiceSettings,
 } from "./voice-settings";
 
+vi.mock("@colibri-social/ui", () => ({ systemLocale: () => undefined }));
+
 const storage = new Map<string, string>();
 
 beforeEach(() => {

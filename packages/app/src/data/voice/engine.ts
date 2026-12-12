@@ -194,6 +194,7 @@ import {
 	withTransportStats,
 } from "./video-stats";
 import {
+	loudnessGain,
 	type ParticipantVolumes,
 	playbackGain,
 	playbackVolumeOf,
@@ -1636,7 +1637,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			return createSuppressor(stream.getAudioTracks()[0], {
 				suppression: input.noiseSuppression,
 				gate: input.voiceGate,
-				inputGain: input.inputVolume / 100,
+				inputGain: loudnessGain(input.inputVolume),
 				onSpeaking: (speaking) => {
 					setLocalSpeaking(speaking && !!session && !session.muted);
 				},
@@ -3693,7 +3694,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 		createEffect(
 			on(
 				() => settings().inputVolume,
-				(volume) => suppressor?.setInputGain(volume / 100),
+				(volume) => suppressor?.setInputGain(loudnessGain(volume)),
 				{ defer: true },
 			),
 		);

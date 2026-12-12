@@ -107,8 +107,12 @@ export const withStreamMuted = (
 	return withEntry(volumes, did, entry);
 };
 
+export const loudnessGain = (percent: number) => {
+	return Math.max(0, percent / 100) ** 2;
+};
+
 export const playbackGain = (output: number, participant: number) => {
-	return Math.max(0, (output / 100) * (participant / 100));
+	return loudnessGain(output) * loudnessGain(participant);
 };
 
 const createParticipantVolumes = () => {

@@ -17,6 +17,7 @@ import {
 } from "../../../data/media-devices";
 import { screenCodecOverride } from "../../../data/screen-codec-override";
 import { useData } from "../../../data/store";
+import { loudnessGain } from "../../../data/voice/volumes";
 import { voiceSettings } from "../../../data/voice-settings";
 import type { Platform } from "../../../screen/platform";
 import {
@@ -70,7 +71,7 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 			const started = await startMicTest({
 				microphone: voice.settings().microphone,
 				noiseSuppression: voice.settings().noiseSuppression,
-				gain: () => voice.settings().inputVolume / 100,
+				gain: () => loudnessGain(voice.settings().inputVolume),
 				onLevel: setMicLevel,
 			});
 
