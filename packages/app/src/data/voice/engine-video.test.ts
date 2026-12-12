@@ -782,6 +782,38 @@ describe("viewer layer preferences", () => {
 		expect(paused).toMatchObject({ spatialLayer: 0, paused: true });
 	});
 
+	it("unpauses a hidden tile without waiting for the debounce", async () => {
+		const harness = setup();
+
+		running.push(harness.engine);
+
+		const { socket } = await connect(harness);
+
+		await consumePeerCamera(socket);
+
+		harness.engine.reportTileView(`p:${PEER}`, { height: 400, visible: true });
+		await reply(socket, "setConsumerPreference", { $type: `${DEFS}ack` });
+
+		harness.engine.reportTileView(`p:${PEER}`, { height: 0, visible: false });
+
+		const paused = await reply(socket, "setConsumerPreference", {
+			$type: `${DEFS}ack`,
+		});
+
+		expect(paused).toMatchObject({ paused: true });
+
+		harness.engine.reportTileView(`p:${PEER}`, { height: 400, visible: true });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(socket.sent.slice(socket.answered)).toMatchObject([
+			{
+				$type: `${DEFS}setConsumerPreference`,
+				consumerId: "consumer-cam",
+				paused: false,
+			},
+		]);
+	});
+
 	it("stops sending preferences once the server does not know the frame", async () => {
 		const harness = setup();
 

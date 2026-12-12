@@ -3002,3 +3002,76 @@ export const TileBannerFill: Story = {
 		await expect(tile.style.background).toContain("rgb(17, 34, 51)");
 	},
 };
+
+const silentCamera = () => {
+	const canvas = document.createElement("canvas");
+	const stream = canvas.captureStream(0);
+
+	onCleanup(() => {
+		for (const track of stream.getTracks()) track.stop();
+	});
+
+	return stream;
+};
+
+export const AvatarUntilFirstFrame: Story = {
+	parameters: { viewport: { defaultViewport: "responsive" } },
+	render: () => (
+		<Screen class="flex min-h-dvh gap-4 bg-background p-4">
+			<div data-story-tile="waiting" class="h-60 w-96">
+				<VoiceTile
+					tile={{
+						id: "waiting",
+						name: "Waiting",
+						color: "#0f766e",
+						stream: silentCamera(),
+					}}
+				/>
+			</div>
+			<div data-story-tile="live" class="h-60 w-96">
+				<VoiceTile
+					tile={{
+						id: "live",
+						name: "Live",
+						color: "#7c2d12",
+						stream: fakeCamera("Live", 30),
+					}}
+				/>
+			</div>
+		</Screen>
+	),
+	play: async ({ canvasElement }) => {
+		const tile = (name: string) => {
+			return canvasElement.querySelector(
+				`[data-story-tile="${name}"]`,
+			) as HTMLElement;
+		};
+
+		await waitFor(() =>
+			expect(
+				tile("live").querySelector("video[data-video-surface][data-painted]"),
+			).not.toBeNull(),
+		);
+
+		await expect(
+			tile("live").querySelector("[data-tile-avatar-area]"),
+		).toBeNull();
+
+		const waiting = tile("waiting");
+
+		const video = waiting.querySelector(
+			"video[data-video-surface]",
+		) as HTMLVideoElement;
+
+		await expect(
+			waiting.querySelector("[data-tile-avatar-area]"),
+		).not.toBeNull();
+
+		await expect(video.hasAttribute("data-painted")).toBe(false);
+		await expect(getComputedStyle(video).opacity).toBe("0");
+
+		const shell = waiting.querySelector("[data-voice-tile]") as HTMLElement;
+
+		await expect(shell.style.background).toContain("rgb(15, 118, 110)");
+	},
+};

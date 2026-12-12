@@ -219,6 +219,12 @@ export const VoiceTile = (props: VoiceTileProps) => {
 		return !!(props.tile.stream || props.tile.video);
 	};
 
+	const [painted, setPainted] = createSignal(false);
+
+	const showsAvatar = () => {
+		return !hasVideo() || (!props.tile.video && !painted());
+	};
+
 	const isScreen = () => {
 		return props.tile.kind === "screen";
 	};
@@ -238,29 +244,7 @@ export const VoiceTile = (props: VoiceTileProps) => {
 	const content = () => {
 		return (
 			<>
-				<Show
-					when={hasVideo()}
-					fallback={
-						<span
-							data-tile-avatar-area=""
-							class="absolute flex items-center justify-center"
-							style={{
-								top: `${layout()?.padding ?? 12}px`,
-								left: `${layout()?.padding ?? 12}px`,
-								right: `${layout()?.padding ?? 12}px`,
-								bottom: `${layout()?.areaBottom ?? 44}px`,
-							}}
-						>
-							<SpeakingAvatar
-								name={props.tile.name}
-								seed={props.tile.id}
-								src={props.tile.avatarSrc}
-								size={avatarSizeFor(layout()?.avatar ?? 40)}
-								pixels={layout()?.avatar ?? (props.compact ? 40 : 88)}
-							/>
-						</span>
-					}
-				>
+				<Show when={hasVideo()}>
 					<Show
 						when={props.tile.video}
 						fallback={
@@ -269,11 +253,32 @@ export const VoiceTile = (props: VoiceTileProps) => {
 								stream={props.tile.stream}
 								mirror={props.tile.mirror}
 								fit={isScreen() ? "contain" : "cover"}
+								onPaintedChange={setPainted}
 							/>
 						}
 					>
 						{props.tile.video}
 					</Show>
+				</Show>
+				<Show when={showsAvatar()}>
+					<span
+						data-tile-avatar-area=""
+						class="absolute flex items-center justify-center"
+						style={{
+							top: `${layout()?.padding ?? 12}px`,
+							left: `${layout()?.padding ?? 12}px`,
+							right: `${layout()?.padding ?? 12}px`,
+							bottom: `${layout()?.areaBottom ?? 44}px`,
+						}}
+					>
+						<SpeakingAvatar
+							name={props.tile.name}
+							seed={props.tile.id}
+							src={props.tile.avatarSrc}
+							size={avatarSizeFor(layout()?.avatar ?? 40)}
+							pixels={layout()?.avatar ?? (props.compact ? 40 : 88)}
+						/>
+					</span>
 				</Show>
 				<span
 					data-tile-label=""
@@ -326,7 +331,7 @@ export const VoiceTile = (props: VoiceTileProps) => {
 
 	const shellStyle = (): JSX.CSSProperties => {
 		return {
-			...(hasVideo()
+			...(!showsAvatar()
 				? {}
 				: fill()
 					? { background: fill() }

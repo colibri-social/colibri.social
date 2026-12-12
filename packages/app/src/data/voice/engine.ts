@@ -1242,7 +1242,17 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			}
 
 			tileViews.set(key, { height: view.height, visible: view.visible });
-			schedulePreferences();
+
+			if (previous?.visible !== false || !view.visible) {
+				schedulePreferences();
+
+				return;
+			}
+
+			if (preferenceTimer) clearTimeout(preferenceTimer);
+
+			preferenceTimer = null;
+			flushPreferences();
 		};
 
 		const holdLayer = (consumerId: string, height: number): boolean => {

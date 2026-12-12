@@ -185,6 +185,20 @@ export type VideoSurfaceProps = Omit<
 	stream?: MediaStream;
 	mirror?: boolean;
 	fit?: "cover" | "contain";
+	onPaintedChange?: (painted: boolean) => void;
+};
+
+const watchFirstFrame = (target: HTMLVideoElement, paint: () => void) => {
+	if (typeof target.requestVideoFrameCallback === "function") {
+		const handle = target.requestVideoFrameCallback(paint);
+
+		onCleanup(() => target.cancelVideoFrameCallback(handle));
+
+		return;
+	}
+
+	target.addEventListener("loadeddata", paint, { once: true });
+	onCleanup(() => target.removeEventListener("loadeddata", paint));
 };
 
 export const VideoSurface = (props: VideoSurfaceProps) => {
@@ -194,18 +208,27 @@ export const VideoSurface = (props: VideoSurfaceProps) => {
 		"fit",
 		"class",
 		"ref",
+		"onPaintedChange",
 	]);
 
+	const [painted, setPainted] = createSignal(false);
 	let video: HTMLVideoElement | undefined;
 	const source = createMemo(() => local.stream);
 
 	createEffect(() => {
 		const stream = source();
 
+		setPainted(false);
+
 		if (!video) return;
 		if (video.srcObject !== (stream ?? null)) video.srcObject = stream ?? null;
-		if (stream) void video.play().catch(() => {});
+		if (!stream) return;
+
+		watchFirstFrame(video, () => setPainted(true));
+		void video.play().catch(() => {});
 	});
+
+	createEffect(() => local.onPaintedChange?.(painted()));
 
 	return (
 		<Video
@@ -218,8 +241,10 @@ export const VideoSurface = (props: VideoSurfaceProps) => {
 			muted
 			playsinline
 			data-video-surface=""
+			data-painted={painted() ? "" : undefined}
 			class={cx(
-				"absolute inset-0 size-full bg-black [&:fullscreen]:object-contain",
+				"absolute inset-0 size-full [&:fullscreen]:object-contain",
+				painted() ? "bg-black" : "opacity-0",
 				local.fit === "contain" ? "object-contain" : "object-cover",
 				local.mirror && "[transform:scaleX(-1)]",
 				local.class,
