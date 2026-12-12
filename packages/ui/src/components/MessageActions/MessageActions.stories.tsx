@@ -121,6 +121,14 @@ export const Reactions: Story = {
 			canvasElement.querySelectorAll('[data-reaction] [data-emoji="unicode"]'),
 		).toHaveLength(3);
 
+		for (const glyph of canvasElement.querySelectorAll(
+			'[data-reaction] [data-emoji="unicode"]',
+		)) {
+			const slot = glyph.parentElement as HTMLElement;
+
+			await expect(getComputedStyle(slot).overflow).toBe("visible");
+		}
+
 		const others = ["👀", "🔥"].map(
 			(emoji) =>
 				canvasElement.querySelector(

@@ -15,6 +15,7 @@ import {
 	useTypingSincePointer,
 } from "../../utils/gestures/shift-held";
 import { DropdownMenu } from "../DropdownMenu/DropdownMenu";
+import { Emoji } from "../Emoji/Emoji";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 import type { RenderEmoji } from "./ReactionBar";
 
@@ -86,7 +87,7 @@ const MoreActionsTrigger = (
 };
 
 const defaultRenderEmoji: RenderEmoji = (emoji) => {
-	return <span class="text-base leading-none">{emoji}</span>;
+	return <Emoji emoji={emoji} size={20} />;
 };
 
 export type MessageToolbarProps = {

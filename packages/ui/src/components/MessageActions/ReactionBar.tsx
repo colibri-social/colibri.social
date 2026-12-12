@@ -182,7 +182,7 @@ export const ReactionChip = (props: ReactionChipProps) => {
 				<span
 					ref={emojiElement}
 					aria-hidden="true"
-					class="flex size-4 items-center justify-center overflow-hidden [&>img]:size-4"
+					class="flex size-4 items-center justify-center [&>img]:size-4"
 				>
 					{(props.renderEmoji ?? defaultRenderEmoji)(props.emoji)}
 				</span>

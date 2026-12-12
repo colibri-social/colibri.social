@@ -15,6 +15,7 @@ import {
 import { ThreadIcon } from "../../icons/custom";
 import { cx } from "../../utils/cx";
 import { Avatar } from "../Avatar/Avatar";
+import { Emoji } from "../Emoji/Emoji";
 import {
 	type MemberIdentityData,
 	MemberNameLine,
@@ -199,11 +200,8 @@ const SuggestionRow = (props: { item: SuggestionItem }): JSX.Element => {
 			>
 				{(emoji) => (
 					<>
-						<span
-							aria-hidden="true"
-							class="flex size-6 shrink-0 items-center justify-center overflow-hidden text-xl leading-none"
-						>
-							{emoji().emoji}
+						<span aria-hidden="true" class="flex size-6 shrink-0">
+							<Emoji emoji={emoji().emoji} size={24} />
 						</span>
 						<span class="min-w-0 flex-1 truncate text-sm text-foreground">
 							:{emoji().name}:

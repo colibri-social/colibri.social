@@ -89,6 +89,10 @@ const customEmojiOf = (badge: RoleBadgeValue) => {
 	return badge.kind === "emoji" ? badge.custom : undefined;
 };
 
+const unicodeEmojiOf = (badge: RoleBadgeValue) => {
+	return badge.kind === "emoji" && !badge.custom ? badge.emoji : undefined;
+};
+
 export const shownRoleBadge = (badge: RoleBadgeValue | undefined) => {
 	return isRoleBadgeShown(badge) ? badge : undefined;
 };
@@ -159,8 +163,9 @@ export const RoleBadgeGlyph = (props: RoleBadgeGlyphProps) => {
 			aria-hidden="true"
 			data-role-badge-glyph={props.badge.kind}
 			class={cx(
-				"inline-flex shrink-0 items-center justify-center overflow-hidden",
+				"inline-flex shrink-0 items-center justify-center",
 				sizeClass[size()],
+				!unicodeEmojiOf(props.badge) && "overflow-hidden",
 				props.badge.kind === "icon" &&
 					"text-(--role-badge-dark) light:text-(--role-badge-light) [&>svg]:size-full",
 				(props.badge.kind === "image" || customEmojiOf(props.badge)) &&

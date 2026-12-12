@@ -29,6 +29,7 @@ import type {
 } from "../ContextMenu/MessageMenu";
 import { DeveloperModeCard } from "../DeveloperMode/DeveloperModeCard";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
+import { Emoji } from "../Emoji/Emoji";
 import {
 	type EmojiPick,
 	EmojiPicker,
@@ -43,7 +44,7 @@ import type { RenderEmoji } from "./ReactionBar";
 export { ActionRow, type ActionRowProps } from "./ActionRow";
 
 const defaultRenderEmoji: RenderEmoji = (emoji) => {
-	return <span class="text-2xl leading-none">{emoji}</span>;
+	return <Emoji emoji={emoji} size={30} />;
 };
 
 export type MessageActionsDrawerProps = {

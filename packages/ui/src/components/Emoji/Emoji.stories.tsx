@@ -178,3 +178,74 @@ export const Segmenting: Story = {
 		await expect(toEmojiCodepoint("✈️")).toBe("2708");
 	},
 };
+
+const FIT_SIZES = [16, 20, 24, 30, 40];
+const GLYPH_ASCENT_EM = 1997 / 2048;
+const GLYPH_DESCENT_EM = 563 / 2048;
+
+const GlyphFitGallery = () => {
+	return (
+		<div class="flex min-h-dvh items-center gap-3 bg-background p-4 font-sans text-base">
+			<For each={FIT_SIZES}>
+				{(size) => (
+					<span data-fit-size={size} class="flex">
+						<Emoji emoji="😀" size={size} />
+					</span>
+				)}
+			</For>
+		</div>
+	);
+};
+
+const inkBoxOf = (frame: HTMLElement) => {
+	const holder = document.createElement("span");
+	const marker = document.createElement("i");
+
+	marker.style.cssText = "display:inline-block;width:0;height:0";
+	holder.append(...frame.childNodes, marker);
+	frame.append(holder);
+
+	const fontSize = Number.parseFloat(getComputedStyle(frame).fontSize);
+	const baseline = marker.getBoundingClientRect().bottom;
+
+	return {
+		top: baseline - GLYPH_ASCENT_EM * fontSize,
+		bottom: baseline + GLYPH_DESCENT_EM * fontSize,
+	};
+};
+
+export const GlyphFit: Story = {
+	render: () => <GlyphFitGallery />,
+	play: async ({ canvasElement }) => {
+		await document.fonts.load(`16px "${EMOJI_FONT_FAMILY}"`, "😀");
+		await document.fonts.ready;
+
+		for (const size of FIT_SIZES) {
+			const frame = canvasElement.querySelector<HTMLElement>(
+				`[data-fit-size="${size}"] [data-emoji="unicode"]`,
+			);
+
+			if (!frame) throw new Error(`Missing ${size}px emoji frame`);
+
+			const box = frame.getBoundingClientRect();
+			const ink = inkBoxOf(frame);
+
+			await expect(box.height, `${size}px frame height`).toBe(size);
+
+			await expect(
+				getComputedStyle(frame).lineHeight,
+				`${size}px frame line height`,
+			).toBe(`${size}px`);
+
+			await expect(
+				box.top - ink.top,
+				`${size}px glyph overhang above its frame`,
+			).toBeLessThan(1);
+
+			await expect(
+				ink.bottom - box.bottom,
+				`${size}px glyph overhang below its frame`,
+			).toBeLessThan(1);
+		}
+	},
+};

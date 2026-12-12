@@ -126,18 +126,26 @@ export const JUMBO_FONT_SCALE = 2;
 const frameClass =
 	"inline-flex shrink-0 items-center justify-center align-middle leading-none select-none";
 
-const sizeStyle = (size: EmojiSize): JSX.CSSProperties | undefined => {
+const glyphFrameStyle: JSX.CSSProperties = {
+	"font-family": "var(--font-emoji-stack)",
+};
+
+const sizeStyle = (size: EmojiSize): JSX.CSSProperties => {
 	if (typeof size === "number") {
 		return {
+			...glyphFrameStyle,
+			"line-height": EMOJI_GLYPH_EM,
 			"font-size": `${size / EMOJI_GLYPH_EM}px`,
 			width: `${size}px`,
 			height: `${size}px`,
 		};
 	}
 
-	if (size === "jumbo") return { "font-size": `${JUMBO_FONT_SCALE}em` };
+	if (size === "jumbo") {
+		return { ...glyphFrameStyle, "font-size": `${JUMBO_FONT_SCALE}em` };
+	}
 
-	return undefined;
+	return glyphFrameStyle;
 };
 
 const imageSizeStyle = (size: EmojiSize): JSX.CSSProperties => {

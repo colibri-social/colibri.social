@@ -41,6 +41,7 @@
 		"Hanken Grotesk", "Hanken Grotesk Fallback", "Colibri Emoji", sans-serif;
 	--font-mono-stack:
 		"Geist Mono", "Geist Mono Fallback", "Colibri Emoji", monospace;
+	--font-emoji-stack: "Colibri Emoji", sans-serif;
 }
 
 @supports (font: -apple-system-body) {
@@ -52,6 +53,7 @@
 			sans-serif;
 		--font-mono-stack:
 			"Geist Mono", "Geist Mono Fallback", "Colibri Emoji Bitmap", monospace;
+		--font-emoji-stack: "Colibri Emoji Bitmap", sans-serif;
 	}
 }
 
