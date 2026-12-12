@@ -27,6 +27,7 @@ import {
 	VoiceTile,
 	type VoiceTileData,
 	voiceGridColumns,
+	voiceGridFit,
 } from "./VoiceGrid";
 import {
 	VoiceDrawer,
@@ -407,9 +408,29 @@ export const Grid: Story = {
 				.getByTestId(`grid-${count}`)
 				.querySelector("[data-voice-grid]") as HTMLElement;
 
-			await expect(grid).toHaveAttribute(
-				"data-columns",
-				String(voiceGridColumns(count)),
+			const area = grid.querySelector("[data-voice-tiles]") as HTMLElement;
+			const style = getComputedStyle(area);
+
+			const inner = {
+				width:
+					area.clientWidth -
+					Number.parseFloat(style.paddingLeft) -
+					Number.parseFloat(style.paddingRight),
+				height:
+					area.clientHeight -
+					Number.parseFloat(style.paddingTop) -
+					Number.parseFloat(style.paddingBottom),
+			};
+
+			const expected = voiceGridFit({
+				count,
+				gap: 12,
+				ratio: 16 / 9,
+				...inner,
+			});
+
+			await waitFor(() =>
+				expect(grid).toHaveAttribute("data-columns", String(expected)),
 			);
 
 			await expect(grid.querySelectorAll("[data-voice-tile]").length).toBe(
@@ -444,6 +465,111 @@ export const Grid: Story = {
 	},
 };
 
+const StageFrame = (props: { testId: string; class: string }) => {
+	return (
+		<div
+			data-testid={props.testId}
+			class={`rounded-surface border border-border bg-background p-3 ${props.class}`}
+		>
+			<VoiceGrid tiles={tilesFor(3)} />
+		</div>
+	);
+};
+
+const tileTopsIn = (frame: HTMLElement) => {
+	return Array.from(
+		frame.querySelectorAll<HTMLElement>("[data-voice-tile]"),
+	).map((tile) => Math.round(tile.getBoundingClientRect().top));
+};
+
+export const TallStage: Story = {
+	render: () => (
+		<Screen>
+			<StageFrame testId="tall-stage" class="h-[900px] w-120" />
+		</Screen>
+	),
+	play: async ({ canvasElement }) => {
+		const frame = within(canvasElement).getByTestId("tall-stage");
+		const grid = frame.querySelector("[data-voice-grid]") as HTMLElement;
+
+		await waitFor(() => expect(grid).toHaveAttribute("data-columns", "1"));
+
+		await waitFor(() => {
+			const [first, second, third] = tileTopsIn(frame);
+
+			expect(second).toBeGreaterThan(first as number);
+			expect(third).toBeGreaterThan(second as number);
+		});
+
+		await expectNoLayoutIssues(frame);
+	},
+};
+
+export const WideStage: Story = {
+	render: () => (
+		<Screen>
+			<StageFrame testId="wide-stage" class="h-28 w-90" />
+		</Screen>
+	),
+	play: async ({ canvasElement }) => {
+		const frame = within(canvasElement).getByTestId("wide-stage");
+		const grid = frame.querySelector("[data-voice-grid]") as HTMLElement;
+
+		await waitFor(() => expect(grid).toHaveAttribute("data-columns", "3"));
+
+		await waitFor(() => {
+			const [first, ...rest] = tileTopsIn(frame);
+
+			for (const top of rest) expect(top).toBe(first);
+		});
+
+		await expectNoLayoutIssues(frame);
+	},
+};
+
+const ResizableStageDemo = () => {
+	const [count, setCount] = createSignal(3);
+
+	return (
+		<Screen>
+			<label class="flex items-center gap-3 text-sm text-foreground">
+				{`${count()} ${count() === 1 ? "participant" : "participants"}`}
+				<input
+					type="range"
+					min="1"
+					max={String(people.length)}
+					value={count()}
+					onInput={(event) => setCount(Number(event.currentTarget.value))}
+				/>
+			</label>
+			<div
+				data-testid="resizable-stage"
+				class="h-[480px] w-[720px] min-h-40 min-w-40 max-w-full resize overflow-hidden rounded-surface border border-border bg-background p-3"
+			>
+				<VoiceGrid tiles={tilesFor(count())} />
+			</div>
+		</Screen>
+	);
+};
+
+export const ResizableStage: Story = {
+	render: () => <ResizableStageDemo />,
+	play: async ({ canvasElement }) => {
+		const frame = within(canvasElement).getByTestId("resizable-stage");
+		const grid = frame.querySelector("[data-voice-grid]") as HTMLElement;
+
+		await waitFor(() => expect(grid).toHaveAttribute("data-columns", "2"));
+
+		frame.style.width = "360px";
+		frame.style.height = "900px";
+
+		await waitFor(() => expect(grid).toHaveAttribute("data-columns", "1"));
+
+		frame.style.width = "";
+		frame.style.height = "";
+	},
+};
+
 const JoinReflowDemo = () => {
 	const [count, setCount] = createSignal(4);
 	const camera = fakeCamera("Moving camera", 120);
@@ -463,7 +589,7 @@ const JoinReflowDemo = () => {
 			</button>
 			<div
 				data-testid="reflow-grid"
-				class="h-80 rounded-surface border border-border bg-background p-3"
+				class="h-80 w-160 rounded-surface border border-border bg-background p-3"
 			>
 				<VoiceGrid tiles={tiles()} />
 			</div>
@@ -2989,6 +3115,7 @@ export const TileBannerFill: Story = {
 						avatarSrc: storyImages.tealIcon(),
 						bannerFill: "linear-gradient(135deg, #112233, #445566)",
 					}}
+					class="size-full"
 				/>
 			</div>
 		</Screen>
@@ -3026,6 +3153,7 @@ export const AvatarUntilFirstFrame: Story = {
 						color: "#0f766e",
 						stream: silentCamera(),
 					}}
+					class="size-full"
 				/>
 			</div>
 			<div data-story-tile="live" class="h-60 w-96">
@@ -3036,6 +3164,7 @@ export const AvatarUntilFirstFrame: Story = {
 						color: "#7c2d12",
 						stream: fakeCamera("Live", 30),
 					}}
+					class="size-full"
 				/>
 			</div>
 		</Screen>
@@ -3073,5 +3202,15 @@ export const AvatarUntilFirstFrame: Story = {
 		const shell = waiting.querySelector("[data-voice-tile]") as HTMLElement;
 
 		await expect(shell.style.background).toContain("rgb(15, 118, 110)");
+
+		const box = shell.getBoundingClientRect();
+		const avatar = waiting.querySelector("[data-tile-avatar-area] > *");
+
+		await expect(Math.round(box.width)).toBe(384);
+		await expect(Math.round(box.height)).toBe(240);
+
+		await expect(avatar?.getBoundingClientRect().height ?? 0).toBeGreaterThan(
+			40,
+		);
 	},
 };

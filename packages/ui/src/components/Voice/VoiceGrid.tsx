@@ -35,6 +35,7 @@ import {
 	type VoiceParticipant,
 	VoiceStateIcons,
 } from "./shared";
+import { voiceGridColumns, voiceGridFit } from "./voice-grid-fit";
 
 export type VoiceTileData = VoiceParticipant & {
 	key?: string;
@@ -378,25 +379,13 @@ export const VoiceTile = (props: VoiceTileProps) => {
 	);
 };
 
-export const voiceGridColumns = (count: number, portrait = false) => {
-	return portrait
-		? count <= 2
-			? 1
-			: count <= 8
-				? 2
-				: 3
-		: count <= 1
-			? 1
-			: count <= 6
-				? 2
-				: 3;
-};
-
 export {
 	clampStripHeight,
 	DEFAULT_VOICE_STRIP_HEIGHT,
 	MAX_VOICE_STRIP_HEIGHT,
 	MIN_VOICE_STRIP_HEIGHT,
+	voiceGridColumns,
+	voiceGridFit,
 };
 
 export type VoiceTileView = { height: number; visible: boolean };
@@ -594,7 +583,17 @@ export const VoiceGrid = (props: VoiceGridProps) => {
 	};
 
 	const columns = () => {
-		return voiceGridColumns(props.tiles.length, props.portrait);
+		const count = props.tiles.length;
+
+		if (props.portrait) return voiceGridColumns(count, true);
+
+		return voiceGridFit({
+			count,
+			width: size().w,
+			height: size().h,
+			gap: gap(),
+			ratio: ratio(),
+		});
 	};
 
 	const ratio = () => {
