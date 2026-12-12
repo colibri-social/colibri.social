@@ -1,5 +1,59 @@
 # @colibri-social/app
 
+## 0.3.3
+
+### Patch Changes
+
+- 7d0d892: The online status menu in your profile stays open after you pick a status, so you can see the change and pick again.
+- bb85e96: Shows the participant's avatar while a video loads when you switch back to a voice channel, and resumes the video sooner.
+- 7f01c6e: Emoji in reactions, emoji suggestions, role badges and the message action bar show in full again instead of losing a slice off their top edge.
+- 75e7703: Reopens a thread draft when you switch back to its Space on desktop, and keeps the channel highlighted in the sidebar while a thread is open beside it.
+- a310b38: Keep the first character when you start typing outside the desktop message composer.
+- 977bf3a: Fixed memory usage that kept growing while you switched between Spaces and channels. Channels you left stayed in memory along with their images. The app now levels off at about half of what it used before.
+- 7030222: Avatars and Space icons can be up to 5 MB, and banners up to 10 MB. Profile images stay within what your PDS accepts. Animated WebP avatars, icons and banners keep their animation. Animated banners and Space icons follow your autoplay, loop and reduced motion settings.
+- cb9bf90: Your message no longer jumps above a message someone else sent at the same moment once it finishes sending.
+- efa494c: On macOS, the message actions toolbar stays at the top-right corner of the message you hover instead of jumping to the top left.
+- 31dff4f: Avatars and custom emoji keep loading when the app stays open for more than an hour. Their links are renewed before they expire, and an image whose link already expired fetches a new one.
+- cbedfa3: Sends a crash report when finishing a sign-in fails, including the sign-in server's address, so failed sign-ins on the desktop and mobile apps can be traced.
+- 9cfb21b: Typing anywhere in an open channel on desktop now writes into the message box, so you no longer need to click into it first.
+- 3568066: Fixed web notifications that sometimes opened a Colibri website tab instead of the app. Adding Colibri to your home screen now always opens the app, from any page you add it.
+- 39e37dc: Each Space now keeps its own channel list scroll position, so switching back to a Space returns you to where you left it.
+- e4c035c: Fixed channels opening at the wrong scroll position. A channel with unread messages now opens with the "New messages" divider in the middle of the screen, and a channel you've read opens at the bottom.
+- 360de60: Fixed messages jumping while you read. When a message at the top of the screen grew or shrank, for example because an image or link preview finished loading, the text you were reading moved. It now stays in place with Bluesky post previews no longer flashing a placeholder when you scroll back to them.
+- aecc6d4: Added experimental support for webtiles
+- 0215a98: Voice call tiles fill a tall or wide call area: the grid picks the number of columns that gives each tile the most room.
+- d2c74d8: The bridge settings show a note on history imports that the bridge cut to the last 7 days because the remote server is large.
+- 24b0303: Voice channels show unread markers and mention counts for their chat in the channel list and on the chat button of the mobile voice screen. Their menu now has Mark as read and Mute channel, and marking a category as read clears its voice channels too.
+- 96f82f8: Marking a Space as read now also marks the chat in its voice channels as read.
+- 3a5f0e6: Open a camera or screen share in fullscreen from its right-click menu or the button that appears when you move the pointer over the video in a desktop voice call.
+- b8e7b57: Fixes channels with a Bluesky post link opening at the top on iPhone and iPad and refusing to scroll.
+- Updated dependencies [7d0d892]
+- Updated dependencies [bb85e96]
+- Updated dependencies [7f01c6e]
+- Updated dependencies [b482899]
+- Updated dependencies [977bf3a]
+- Updated dependencies [d6779e2]
+- Updated dependencies [d1b9c68]
+- Updated dependencies [d1b9c68]
+- Updated dependencies [7030222]
+- Updated dependencies [efa494c]
+- Updated dependencies [d4f8163]
+- Updated dependencies [e46c11d]
+- Updated dependencies [b8e7b57]
+- Updated dependencies [e4c035c]
+- Updated dependencies [360de60]
+- Updated dependencies [aecc6d4]
+- Updated dependencies [0215a98]
+- Updated dependencies [e8db2d5]
+- Updated dependencies [d2c74d8]
+- Updated dependencies [d2c74d8]
+- Updated dependencies [24b0303]
+- Updated dependencies [1e83c97]
+- Updated dependencies [3a5f0e6]
+- Updated dependencies [ef175b6]
+  - @colibri-social/ui@0.3.2
+  - @colibri-social/lib@0.3.3
+
 ## 0.3.2
 
 ### Patch Changes
