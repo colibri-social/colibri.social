@@ -31,6 +31,8 @@ import {
 	onCleanup,
 	Show,
 } from "solid-js";
+import { viewerSees } from "../../../data/channel-permissions";
+import { copyForCode, permissionFailureCopy } from "../../../data/error-copy";
 import { channelSlug, isVoiceChannel } from "../../../data/ids";
 import type {
 	CreateChannelInput,
@@ -42,7 +44,10 @@ import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";
 import { useUnsavedChanges } from "../../../shell/unsaved-changes";
 import { createUnsavedForm, UnsavedBar } from "../../settings/unsaved-form";
-import { isRestricted } from "../category/category-audience";
+import {
+	audienceWithCreator,
+	isRestricted,
+} from "../category/category-audience";
 import { AdminNavHeader } from "../desktop/page-header";
 import { AdminDeveloper } from "../developer";
 import { createOverrideTargets } from "../permissions/override-targets";
@@ -327,12 +332,30 @@ export const adminChannel = defineContract({
 			return stack.forcePop();
 		};
 
-		const pickedAudience = () => {
-			const picked = visible();
+		const sees = (
+			permissionOverrides: PermissionOverride[],
+			categoryKey: string,
+		) => {
+			return viewerSees(
+				community(),
+				data.viewer.did,
+				space()?.roles.value() ?? [],
+				{ permissionOverrides },
+				categories().find((entry) => entry.rkey === categoryKey),
+			);
+		};
 
-			return isRestricted(picked)
-				? picked
-				: { roles: [], members: [data.viewer.did] };
+		const pickedAudience = (fallback: string) => {
+			return audienceWithCreator(visible(), data.viewer.did, (picked) =>
+				sees(privateOverrides(fallback, picked), category()),
+			);
+		};
+
+		const locksViewerOut = (view: ChannelView) => {
+			return (
+				sees(overridesOf(view), view.category ?? NO_CATEGORY) &&
+				!sees(cleanOverrides(overrides()), category())
+			);
 		};
 
 		const create = async () => {
@@ -353,7 +376,7 @@ export const adminChannel = defineContract({
 			if (restricted() && fallback) {
 				input.permissionOverrides = privateOverrides(
 					fallback,
-					pickedAudience(),
+					pickedAudience(fallback),
 				);
 			}
 
@@ -380,8 +403,10 @@ export const adminChannel = defineContract({
 
 			try {
 				await work();
-			} catch {
-				toast.error(failure);
+			} catch (error) {
+				const copy = permissionFailureCopy(error, failure);
+
+				toast.error(copy.title, { description: copy.description });
 			} finally {
 				setSaving(false);
 			}
@@ -413,6 +438,14 @@ export const adminChannel = defineContract({
 			const view = channel();
 
 			if (saving() || !view || !trimmedName() || !dirty()) return;
+
+			if (locksViewerOut(view)) {
+				const copy = copyForCode("SelfLockout");
+
+				toast.error(copy.title, { description: copy.description });
+
+				return;
+			}
 
 			void run(async () => {
 				const updated = await data.channels.update({

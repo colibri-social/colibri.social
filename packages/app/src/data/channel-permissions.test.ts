@@ -84,4 +84,78 @@ describe("channel permissions", () => {
 		expect(holderCan(admin, roles, "message.send", hidden)).toBe(true);
 		expect(canReadChannel(hidden, undefined, roles, member())).toBe(false);
 	});
+
+	describe("override order", () => {
+		const roles = [
+			role("everyone", 0, {
+				default: true,
+				permissions: ["channel.view", "message.send"],
+			}),
+			role("mods", 3, { permissions: [] }),
+			role("admins", 5, { permissions: [] }),
+		];
+
+		const category = (permissionOverrides: PermissionOverride[]) => {
+			return { permissionOverrides };
+		};
+
+		const canSend = (
+			holder: ReturnType<typeof member>,
+			view: ChannelView,
+			scope?: { permissionOverrides: PermissionOverride[] },
+		) => {
+			return holderCan(holder, roles, "message.send", view, scope);
+		};
+
+		it("lets any role's Allow beat another role's Deny, whatever their rank", () => {
+			const view = channel([
+				{ role: "mods", allow: ["message.send"], deny: [] },
+				{ role: "admins", allow: [], deny: ["message.send"] },
+			]);
+
+			expect(canSend(member(["mods"]), view)).toBe(true);
+			expect(canSend(member(["admins"]), view)).toBe(false);
+			expect(canSend(member(["mods", "admins"]), view)).toBe(true);
+		});
+
+		it("applies the default role's override before every other role's", () => {
+			const view = channel([
+				{ role: "everyone", allow: ["message.send"], deny: [] },
+				{ role: "mods", allow: [], deny: ["message.send"] },
+			]);
+
+			expect(canSend(member(), view)).toBe(true);
+			expect(canSend(member(["mods"]), view)).toBe(false);
+		});
+
+		it("lets a member override beat every role override", () => {
+			const view = channel([
+				{ role: "admins", allow: ["message.send"], deny: [] },
+				{ member: "did:plc:member", allow: [], deny: ["message.send"] },
+			]);
+
+			expect(canSend(member(["admins"]), view)).toBe(false);
+		});
+
+		it("lets a channel's role Allow lift a category's role Deny", () => {
+			const view = channel([
+				{ role: "mods", allow: ["message.send"], deny: [] },
+			]);
+
+			const scope = category([
+				{ role: "admins", allow: [], deny: ["message.send"] },
+			]);
+
+			expect(canSend(member(["admins"]), view, scope)).toBe(false);
+			expect(canSend(member(["mods", "admins"]), view, scope)).toBe(true);
+		});
+
+		it("falls back to the category when the channel doesn't mention it", () => {
+			const scope = category([
+				{ role: "everyone", allow: [], deny: ["message.send"] },
+			]);
+
+			expect(canSend(member(), channel(), scope)).toBe(false);
+		});
+	});
 });

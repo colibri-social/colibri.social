@@ -21,6 +21,7 @@ import {
 	useContext,
 } from "solid-js";
 import { displayNameOf } from "../../data/adapters/authors";
+import { permissionFailureCopy } from "../../data/error-copy";
 import {
 	type MemberPermissions,
 	memberPermissions,
@@ -158,7 +159,11 @@ export const MemberMenuProvider = (props: ParentProps) => {
 
 		current.space
 			.setMemberRoles(current.member.actor.did, roles)
-			.catch(() => toast.error("Couldn't update roles"));
+			.catch((error: unknown) => {
+				const copy = permissionFailureCopy(error, "Couldn't update roles");
+
+				toast.error(copy.title, { description: copy.description });
+			});
 	};
 
 	const moderated = (kind: Moderation, label: string, hiding: boolean) => {

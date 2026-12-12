@@ -830,7 +830,10 @@ const people: MemberIdentityData[] = [
 const onAdd = fn();
 const onRemove = fn();
 
-const MembersHarness = (props: { platform?: "desktop" | "mobile" }) => {
+const MembersHarness = (props: {
+	platform?: "desktop" | "mobile";
+	canRemove?: (member: { id: string }) => boolean;
+}) => {
 	const [ids, setIds] = createSignal(["did:plc:kris", "did:plc:tim"]);
 
 	const members = () => {
@@ -844,6 +847,7 @@ const MembersHarness = (props: { platform?: "desktop" | "mobile" }) => {
 				members={members()}
 				candidates={people}
 				platform={props.platform}
+				canRemove={props.canRemove}
 				onRemove={async (member) => {
 					onRemove(member.id);
 					await new Promise((resolve) => setTimeout(resolve, 30));
@@ -932,6 +936,37 @@ export const MembersDesktop: Story = {
 				"did:plc:lou",
 				"did:plc:ana",
 			]);
+		});
+	},
+};
+
+export const MembersAboveYou: Story = {
+	parameters: { viewport: { defaultViewport: "responsive" } },
+	render: () => (
+		<MembersHarness canRemove={(member) => member.id !== "did:plc:kris"} />
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		onRemove.mockClear();
+
+		await step("Remove is disabled for a member above you", async () => {
+			const kris = await canvas.findByRole("button", {
+				name: "Remove Kris from Moderators",
+			});
+
+			await expect(kris).toHaveAttribute("aria-disabled", "true");
+			await userEvent.click(kris);
+			await expect(onRemove).not.toHaveBeenCalled();
+			await expect(memberRows(canvasElement)).toContain("did:plc:kris");
+		});
+
+		await step("Remove still works for a member below you", async () => {
+			const tim = canvas.getByRole("button", {
+				name: "Remove Tim from Moderators",
+			});
+
+			await expect(tim).not.toHaveAttribute("aria-disabled", "true");
 		});
 	},
 };

@@ -134,6 +134,7 @@ export type RoleMembersProps = {
 	onAdd?: (ids: string[]) => void | Promise<void>;
 	platform?: "desktop" | "mobile";
 	canManage?: boolean;
+	canRemove?: (member: MemberIdentityData) => boolean;
 	class?: string;
 };
 
@@ -274,6 +275,7 @@ export const RoleMembers = (props: RoleMembersProps) => {
 									label={`Remove ${member.name} from ${props.roleName}`}
 									icon={<UserMinusIcon />}
 									loading={removing().includes(member.id)}
+									disabled={props.canRemove?.(member) === false}
 									onClick={() => remove(member)}
 									class="text-muted-foreground hover:text-destructive"
 								/>

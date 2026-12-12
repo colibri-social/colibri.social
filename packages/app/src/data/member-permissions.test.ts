@@ -73,6 +73,24 @@ describe("member permissions", () => {
 		expect(result.manageableRoles.has("admin")).toBe(true);
 	});
 
+	it("offers no roles on a member of equal or higher rank", () => {
+		const peer = memberPermissions({ ...base, targetRoles: ["mod"] });
+		const higher = memberPermissions({ ...base, targetRoles: ["admin"] });
+
+		expect(peer.manageableRoles.size).toBe(0);
+		expect(higher.manageableRoles.size).toBe(0);
+	});
+
+	it("lets the owner manage roles on an owner role holder", () => {
+		const result = memberPermissions({
+			...base,
+			viewerIsOwner: true,
+			targetRoles: ["owner"],
+		});
+
+		expect([...result.manageableRoles]).toEqual(["admin", "mod", "member"]);
+	});
+
 	it("offers kick to a moderator who outranks the member", () => {
 		expect(memberPermissions(base).canKick).toBe(true);
 	});

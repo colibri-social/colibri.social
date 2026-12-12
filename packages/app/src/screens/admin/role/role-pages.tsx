@@ -23,6 +23,7 @@ export type RoleDraft = {
 	canManage: () => boolean;
 	addHolders: (ids: string[]) => Promise<void>;
 	removeHolder: (id: string) => Promise<void>;
+	canRemoveHolder: (id: string) => boolean;
 	form?: UnsavedForm;
 };
 
@@ -111,6 +112,7 @@ export const adminRoleMembers = defineContract({
 						canManage={draft().canManage()}
 						onAdd={draft().addHolders}
 						onRemove={(member) => draft().removeHolder(member.id)}
+						canRemove={(member) => draft().canRemoveHolder(member.id)}
 					/>
 				)}
 			</Show>

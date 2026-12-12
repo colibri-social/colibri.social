@@ -21,6 +21,8 @@ import {
 	onCleanup,
 	Show,
 } from "solid-js";
+import { viewerSees } from "../../../data/channel-permissions";
+import { copyForCode, permissionFailureCopy } from "../../../data/error-copy";
 import { defineContract, slot } from "../../../screen/define";
 import { NEW_ENTRY } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";
@@ -39,7 +41,7 @@ import {
 	sameOverrides,
 } from "../permissions/permissions";
 import { useAdminSpace } from "../space-admin";
-import { isRestricted } from "./category-audience";
+import { audienceWithCreator, isRestricted } from "./category-audience";
 
 const CATEGORY_NAME_MAX = 32;
 
@@ -204,11 +206,23 @@ export const adminCategory = defineContract({
 
 			try {
 				await work();
-			} catch {
-				toast.error(failure);
+			} catch (error) {
+				const copy = permissionFailureCopy(error, failure);
+
+				toast.error(copy.title, { description: copy.description });
 			} finally {
 				setSaving(false);
 			}
+		};
+
+		const sees = (permissionOverrides: PermissionOverride[]) => {
+			return viewerSees(
+				community(),
+				data.viewer.did,
+				space()?.roles.value() ?? [],
+				{},
+				{ permissionOverrides },
+			);
 		};
 
 		const create = async () => {
@@ -219,9 +233,11 @@ export const adminCategory = defineContract({
 			const picked = audience();
 			const fallback = targets.defaultRole();
 
-			const visibility = isRestricted(picked)
-				? picked
-				: { roles: [], members: [data.viewer.did] };
+			const visibility = audienceWithCreator(
+				picked,
+				data.viewer.did,
+				(audience) => !fallback || sees(privateOverrides(fallback, audience)),
+			);
 
 			const created = await data.categories.create(
 				current.did,
@@ -284,6 +300,14 @@ export const adminCategory = defineContract({
 			const view = category();
 
 			if (!current || !view || saving() || !trimmed() || !dirty()) return;
+
+			if (sees(savedOverrides()) && !sees(cleanOverrides(overrides()))) {
+				const copy = copyForCode("SelfLockout");
+
+				toast.error(copy.title, { description: copy.description });
+
+				return;
+			}
 
 			void run(async () => {
 				const updated = await data.categories.update(current.did, view.rkey, {

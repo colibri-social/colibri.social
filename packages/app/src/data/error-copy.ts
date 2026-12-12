@@ -1,7 +1,10 @@
 import {
+	type ColibriErrorCode,
+	classifyThrown,
 	createErrorCopy,
 	type ErrorCopy,
 	type ErrorCopyCatalog,
+	isColibriError,
 } from "@colibri-social/lib";
 import type { VoiceEndReason, VoiceNotice } from "./voice/types";
 
@@ -161,8 +164,8 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	NotVoiceChannel: { title: "That's not a voice channel" },
 	PushNotConfigured: FEATURE_UNAVAILABLE("Notifications"),
 	RoleHierarchy: {
-		title: "That role is above yours",
-		description: "You can only manage roles below your own.",
+		title: "That's above your highest role",
+		description: "You can only manage roles and members below your own.",
 	},
 	RoleNotFound: {
 		title: "That role isn't there anymore",
@@ -170,6 +173,10 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	},
 	RoleProtected: {
 		title: "The owner role can't be changed",
+	},
+	SelfLockout: {
+		title: "That would hide this channel from you",
+		description: "Add yourself or one of your roles to who can see it.",
 	},
 	SoleOwner: {
 		title: "You're the only owner",
@@ -498,4 +505,19 @@ export const CHANNEL_ORDER_NOT_SAVED: ErrorCopy = {
 	title: "Your new channel order wasn't saved",
 	description:
 		"Your channels are back where they were. Check your internet connection and try again.",
+};
+
+const PERMISSION_CODES: ReadonlySet<ColibriErrorCode> = new Set([
+	"Forbidden",
+	"RoleHierarchy",
+	"SelfLockout",
+]);
+
+export const permissionFailureCopy = (
+	error: unknown,
+	fallback: string,
+): ErrorCopy => {
+	const { code } = isColibriError(error) ? error : classifyThrown(error);
+
+	return PERMISSION_CODES.has(code) ? copyForCode(code) : { title: fallback };
 };

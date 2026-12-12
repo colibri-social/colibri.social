@@ -80,8 +80,10 @@ export const memberPermissions = (
 	const self = input.viewerDid === input.targetDid;
 	const outranks = !self && viewerRank > targetRank;
 
+	const reachable = self || input.viewerIsOwner || viewerRank > targetRank;
+
 	const manageableRoles = new Set(
-		allowed("role.manage")
+		allowed("role.manage") && reachable
 			? input.roles
 					.filter((role) => !role.protected && role.position < viewerRank)
 					.map((role) => role.rkey)

@@ -16,7 +16,9 @@ export type { ChannelPermission };
 
 type Answer = "allow" | "deny" | undefined;
 
-type OverrideScope = { permissionOverrides?: readonly PermissionOverride[] };
+export type OverrideScope = {
+	permissionOverrides?: readonly PermissionOverride[];
+};
 
 export type PermissionHolder = {
 	did: Did;
@@ -60,42 +62,63 @@ const answerOf = (
 };
 
 const heldRoles = (holder: PermissionHolder, roles: SpaceRoles) => {
-	return roles
-		.filter((role) => role.default || holder.roles.includes(role.rkey))
-		.sort((left, right) => {
-			if (!!left.default !== !!right.default) return left.default ? 1 : -1;
-
-			return right.position - left.position;
-		});
+	return roles.filter(
+		(role) => role.default || holder.roles.includes(role.rkey),
+	);
 };
 
-const scopeAnswer = (
+const applyAnswer = (inherited: boolean, answer: Answer) => {
+	return answer ? answer === "allow" : inherited;
+};
+
+const roleAnswer = (
+	held: readonly RoleView[],
+	overrides: readonly PermissionOverride[],
+	permission: string,
+): Answer => {
+	const answers = held.map((role) =>
+		answerOf(
+			overrides.find((override) => override.role === role.rkey),
+			permission,
+		),
+	);
+
+	if (answers.includes("allow")) return "allow";
+	if (answers.includes("deny")) return "deny";
+
+	return undefined;
+};
+
+const scopeAllows = (
 	holder: PermissionHolder,
 	held: readonly RoleView[],
 	scope: OverrideScope | undefined,
 	permission: string,
-): Answer => {
+	inherited: boolean,
+) => {
 	const overrides = scope?.permissionOverrides ?? [];
 
-	if (overrides.length === 0) return undefined;
+	if (overrides.length === 0) return inherited;
+
+	const everyone = held.filter((role) => role.default);
+	const others = held.filter((role) => !role.default);
 
 	const personal = answerOf(
 		overrides.find((override) => override.member === holder.did),
 		permission,
 	);
 
-	if (personal) return personal;
+	const afterEveryone = applyAnswer(
+		inherited,
+		roleAnswer(everyone, overrides, permission),
+	);
 
-	for (const role of held) {
-		const answer = answerOf(
-			overrides.find((override) => override.role === role.rkey),
-			permission,
-		);
+	const afterRoles = applyAnswer(
+		afterEveryone,
+		roleAnswer(others, overrides, permission),
+	);
 
-		if (answer) return answer;
-	}
-
-	return undefined;
+	return applyAnswer(afterRoles, personal);
 };
 
 const holdsBase = (
@@ -123,7 +146,7 @@ export const holderCan = (
 	holder: PermissionHolder,
 	roles: SpaceRoles,
 	permission: string,
-	channel: ChannelView,
+	channel: OverrideScope,
 	category?: OverrideScope,
 	base?: BasePermission,
 ): boolean => {
@@ -134,11 +157,9 @@ export const holderCan = (
 	const holds = base ?? ((key: string) => holdsBase(held, roles, key));
 
 	const allowedIn = (key: string) => {
-		const answer =
-			scopeAnswer(holder, held, channel, key) ??
-			scopeAnswer(holder, held, category, key);
+		const inherited = scopeAllows(holder, held, category, key, holds(key));
 
-		return answer ? answer === "allow" : holds(key);
+		return scopeAllows(holder, held, channel, key, inherited);
 	};
 
 	if (!allowedIn("channel.view")) return false;
@@ -199,6 +220,24 @@ export const canReadChannel = (
 	holder: PermissionHolder,
 ) => {
 	return holderCan(holder, roles, "channel.view", channel, category);
+};
+
+export const viewerSees = (
+	community: CommunityView | undefined,
+	did: Did,
+	roles: SpaceRoles,
+	scope: OverrideScope,
+	category?: OverrideScope,
+) => {
+	if (!community) return true;
+
+	const holder = {
+		did,
+		roles: community.viewer.roles ?? [],
+		owner: community.viewer.isOwner,
+	};
+
+	return holderCan(holder, roles, "channel.view", scope, category);
 };
 
 export const viewerCan = (

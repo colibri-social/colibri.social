@@ -160,8 +160,8 @@ const CATALOG: ErrorCopyCatalog = {
 		description: "This AppView has no push keys set up.",
 	},
 	RoleHierarchy: {
-		title: "That role outranks yours.",
-		description: "You can only manage roles below your own.",
+		title: "That's above your highest role.",
+		description: "You can only manage roles and members below your own.",
 	},
 	RoleNotFound: {
 		title: "That role is gone.",
@@ -169,6 +169,10 @@ const CATALOG: ErrorCopyCatalog = {
 	RoleProtected: {
 		title: "That role can't be changed.",
 		description: "The owner role is protected.",
+	},
+	SelfLockout: {
+		title: "That would hide this channel from you.",
+		description: "Add yourself or one of your roles to who can see it.",
 	},
 	SoleOwner: {
 		title: "You're the last owner.",

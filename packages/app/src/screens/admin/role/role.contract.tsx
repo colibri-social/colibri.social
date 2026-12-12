@@ -30,6 +30,8 @@ import {
 } from "solid-js";
 import { createStore } from "solid-js/store";
 import { displayNameOf } from "../../../data/adapters/authors";
+import { permissionFailureCopy } from "../../../data/error-copy";
+import { rankOf } from "../../../data/member-permissions";
 import { isDefaultRole, isVisibleRole } from "../../../data/roles";
 import { settleLimited } from "../../../data/settle-limited";
 import { defineContract, slot } from "../../../screen/define";
@@ -328,6 +330,19 @@ export const adminRole = defineContract({
 			);
 		};
 
+		const reachable = (member: MemberView) => {
+			if (access.community()?.viewer.isOwner) return true;
+			if (member.actor.did === access.data.viewer.did) return true;
+
+			return access.rank() > rankOf(member.roles ?? [], access.roles());
+		};
+
+		const canRemoveHolder = (id: string) => {
+			const member = members().find((entry) => entry.actor.did === id);
+
+			return !!member && reachable(member);
+		};
+
 		const holders = createMemo(() => {
 			const current = role();
 
@@ -338,7 +353,9 @@ export const adminRole = defineContract({
 				.map(identityOf);
 		});
 
-		const candidates = createMemo(() => members().map(identityOf));
+		const candidates = createMemo(() =>
+			members().filter(reachable).map(identityOf),
+		);
 
 		const setHolding = async (dids: readonly string[], holding: boolean) => {
 			const space = access.space();
@@ -376,11 +393,14 @@ export const adminRole = defineContract({
 
 			if (!first) return;
 
-			toast.error(
+			const copy = permissionFailureCopy(
+				first.reason,
 				holding
 					? addFailureMessage(failures.length, current.name)
 					: "Couldn't remove the member from the role",
 			);
+
+			toast.error(copy.title, { description: copy.description });
 
 			throw first.reason;
 		};
@@ -396,6 +416,7 @@ export const adminRole = defineContract({
 			canManage: () => editable() && !isDefault(),
 			addHolders: (ids) => setHolding(ids, true),
 			removeHolder: (id) => setHolding([id], false),
+			canRemoveHolder,
 			form: unsavedForm,
 		});
 

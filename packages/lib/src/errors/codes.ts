@@ -46,6 +46,7 @@ export type AppViewErrorCode =
 	| "RoleHierarchy"
 	| "RoleNotFound"
 	| "RoleProtected"
+	| "SelfLockout"
 	| "SoleOwner"
 	| "SoleOwnerOfCommunity"
 	| "SpaceNotFound"
@@ -179,6 +180,7 @@ const APPVIEW_CODES = new Set<string>([
 	"RoleHierarchy",
 	"RoleNotFound",
 	"RoleProtected",
+	"SelfLockout",
 	"SoleOwner",
 	"SoleOwnerOfCommunity",
 	"SpaceNotFound",
