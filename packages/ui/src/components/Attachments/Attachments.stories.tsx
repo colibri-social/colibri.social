@@ -538,6 +538,23 @@ const LONG_PASTE = Array.from(
 		}, 3 subscribers`,
 ).join("\n");
 
+const INDENTED_PASTE = `method call member=OpenFile
+   string "wayland:f3ba9730"
+   array [
+      dict entry(
+         string "multiple"
+         variant boolean false
+      )
+   ]`;
+
+const INDENTED_NOTES = `## Nested
+
+- Top level
+  - Second level
+    - Third level
+
+    four spaces before this line`;
+
 const MARKDOWN_NOTES = `# Release checklist
 
 Before tagging, go through **every** item below.
@@ -790,6 +807,92 @@ export const TextViewerLongPaste: Story = {
 		);
 
 		await expectNoLayoutIssues(dialog);
+	},
+};
+
+const IndentedViewerCase = () => {
+	return (
+		<Screen>
+			<Message
+				attachments={
+					<TextAttachment
+						name="dbus.txt"
+						size={byteSize(INDENTED_PASTE)}
+						text={INDENTED_PASTE}
+					/>
+				}
+			/>
+			<Message
+				name="Lis"
+				attachments={
+					<TextAttachment
+						name="nested.md"
+						size={byteSize(INDENTED_NOTES)}
+						text={INDENTED_NOTES}
+					/>
+				}
+			/>
+		</Screen>
+	);
+};
+
+const textLineStart = (root: HTMLElement, needle: string) => {
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		const offset = node.textContent?.indexOf(needle) ?? -1;
+
+		if (offset < 0) continue;
+
+		const range = document.createRange();
+
+		range.setStart(node, offset);
+		range.setEnd(node, offset + needle.length);
+
+		return range.getBoundingClientRect().left;
+	}
+
+	throw new Error(`Text not found: ${needle}`);
+};
+
+export const TextViewerKeepsIndentation: Story = {
+	parameters: mobile,
+	render: () => <IndentedViewerCase />,
+	play: async ({ canvasElement }) => {
+		const dialog = await openViewer(canvasElement, "dbus.txt");
+
+		const body = dialog.querySelector<HTMLElement>(
+			"[data-text-attachment-viewer] [data-rich-text]",
+		);
+
+		if (!body) throw new Error("Viewer body missing");
+
+		await expect(getComputedStyle(body).whiteSpace).toBe("pre-wrap");
+
+		const array = textLineStart(body, "array [");
+		const entry = textLineStart(body, "dict entry(");
+		const multiple = textLineStart(body, 'string "multiple"');
+
+		await expect(entry).toBeGreaterThan(array);
+		await expect(multiple).toBeGreaterThan(entry);
+		await expectNoLayoutIssues(dialog);
+		await userEvent.keyboard("{Escape}");
+
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
+
+		const notes = await openViewer(canvasElement, "nested.md");
+
+		const lists = notes.querySelectorAll('ul[data-facet-type="list"]');
+
+		await expect(lists.length).toBeGreaterThan(0);
+
+		for (const item of notes.querySelectorAll("li")) {
+			await expect(item.textContent ?? "").not.toMatch(/^\s/);
+		}
+
+		await expectNoLayoutIssues(notes);
 	},
 };
 

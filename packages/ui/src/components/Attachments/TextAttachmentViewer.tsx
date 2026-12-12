@@ -48,7 +48,7 @@ export const TextAttachmentViewer = (props: TextAttachmentViewerProps) => {
 					<RichTextRenderer
 						value={parsed()}
 						jumbo={false}
-						class="text-base leading-prose break-words"
+						class="text-base leading-prose break-words whitespace-pre-wrap"
 					/>
 				</section>
 			</LargeModalContent>

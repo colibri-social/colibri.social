@@ -3,7 +3,7 @@ import { BellIcon } from "@solar-icons/solid/bold/bell";
 import { PaletteIcon } from "@solar-icons/solid/bold/palette";
 import { UserIdIcon } from "@solar-icons/solid/bold/user-id";
 import { createSignal, For, type JSX, Show } from "solid-js";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import {
@@ -65,6 +65,64 @@ export const Small: Story = {
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
+	},
+};
+
+const onParentContextMenu = fn();
+
+const rightClick = (target: Element) => {
+	target.dispatchEvent(
+		new MouseEvent("contextmenu", {
+			bubbles: true,
+			cancelable: true,
+			button: 2,
+		}),
+	);
+};
+
+export const RightClickStaysInModal: Story = {
+	render: () => (
+		<div onContextMenu={() => onParentContextMenu()}>
+			<Modal>
+				<ModalTrigger as={Button}>Open small</ModalTrigger>
+				<ModalContent title="Small modal">
+					<p>Small body</p>
+				</ModalContent>
+			</Modal>
+			<Modal>
+				<ModalTrigger as={Button}>Open large</ModalTrigger>
+				<LargeModalContent title="Large modal">
+					<p>Large body</p>
+				</LargeModalContent>
+			</Modal>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		onParentContextMenu.mockClear();
+		rightClick(canvas.getByRole("button", { name: "Open small" }));
+		await expect(onParentContextMenu).toHaveBeenCalledTimes(1);
+		onParentContextMenu.mockClear();
+
+		for (const [trigger, title, body] of [
+			["Open small", "Small modal", "Small body"],
+			["Open large", "Large modal", "Large body"],
+		]) {
+			await userEvent.click(canvas.getByRole("button", { name: trigger }));
+
+			const dialog = await screen.findByRole("dialog", { name: title });
+
+			rightClick(within(dialog).getByText(body));
+			rightClick(dialog);
+			rightClick(dialog.parentElement ?? dialog);
+			await expect(onParentContextMenu).not.toHaveBeenCalled();
+			await userEvent.keyboard("{Escape}");
+
+			await waitFor(() =>
+				expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+			);
+		}
 	},
 };
 

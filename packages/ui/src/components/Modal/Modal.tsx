@@ -246,9 +246,16 @@ const ModalCloseButton = (props: { label?: string; class?: string }) => {
 	);
 };
 
+const stopContextMenu = (event: MouseEvent) => {
+	event.stopPropagation();
+};
+
 const Overlay = () => {
 	return (
-		<Dialog.Overlay class="overlay-motion fixed inset-0 z-50 bg-overlay" />
+		<Dialog.Overlay
+			class="overlay-motion fixed inset-0 z-50 bg-overlay"
+			onContextMenu={stopContextMenu}
+		/>
 	);
 };
 
@@ -307,6 +314,7 @@ const ModalContentBody = (props: ModalContentProps) => {
 			<Overlay />
 			<div
 				{...keyboardLiftAttrs}
+				onContextMenu={stopContextMenu}
 				class="fixed inset-x-0 top-0 bottom-(--keyboard-lift,0px) z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-10 pb-safe-offset-4 md:pt-overlay-offset-4"
 			>
 				<WindowChromeStrip />
@@ -394,6 +402,7 @@ const LargeModalContentBody = (props: LargeModalContentProps) => {
 			<Overlay />
 			<div
 				{...keyboardLiftAttrs}
+				onContextMenu={stopContextMenu}
 				class="fixed inset-x-0 top-0 bottom-(--keyboard-lift,0px) z-50 flex items-center justify-center px-safe-offset-4 pt-overlay-offset-4 pb-safe-offset-4"
 			>
 				<WindowChromeStrip />
