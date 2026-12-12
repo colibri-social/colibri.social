@@ -1,4 +1,8 @@
-import type { MessageView, SpaceRef } from "@colibri-social/sdk";
+import {
+	type MessageView,
+	placementOf,
+	type SpaceRef,
+} from "@colibri-social/sdk";
 
 export type ArrivalOrder = {
 	confirm: (channel: SpaceRef, rkey: string, sentAt?: number) => void;
@@ -22,7 +26,7 @@ export const createArrivalOrder = (): ArrivalOrder => {
 	let seq = 0;
 
 	const keyOf = (held: Map<string, string>, message: MessageView) => {
-		return held.get(message.rkey) ?? message.rkey;
+		return held.get(message.rkey) ?? placementOf(message);
 	};
 
 	const placementsOf = (channel: SpaceRef) => {

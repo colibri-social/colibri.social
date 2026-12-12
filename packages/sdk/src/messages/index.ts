@@ -1,5 +1,6 @@
 export { MessageIndex } from "./message-index.js";
 export { Messages, type MessagesOptions } from "./messages.js";
+export { byPlacement, placementOf } from "./order.js";
 export type {
 	EditMessageInput,
 	EmbedSuppressionInput,

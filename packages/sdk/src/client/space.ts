@@ -44,7 +44,8 @@ export type MessagePageOptions = {
 	 */
 	reverse?: boolean;
 	/**
-	 * Centres the page on this record key, newest first.
+	 * Centres the page on the message with this record key, or on this
+	 * placement when no message has that key, newest first.
 	 * `cursor` and `reverse` are ignored when it's set.
 	 */
 	around?: string;
@@ -56,7 +57,8 @@ export type MessagePageOptions = {
 export type MessagePage = {
 	messages: Message[];
 	/**
-	 * Pass as `cursor` for the next page. Missing on the last page.
+	 * Pass as `cursor` for the next page. Missing on the last page. It's the
+	 * placement of the page's last message.
 	 */
 	cursor: string | undefined;
 	/**
@@ -147,7 +149,8 @@ export class Channel {
 	};
 
 	/**
-	 * Fetches a page of history, newest first unless `reverse` is set.
+	 * Fetches a page of history in channel order, newest first unless
+	 * `reverse` is set. Channel order follows each message's `placement`.
 	 */
 	messages = async (options: MessagePageOptions = {}): Promise<MessagePage> => {
 		const page = await this.context.messages.list({

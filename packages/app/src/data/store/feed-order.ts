@@ -1,4 +1,8 @@
-import type { MessageView } from "@colibri-social/sdk";
+import {
+	byPlacement,
+	type MessageView,
+	placementOf,
+} from "@colibri-social/sdk";
 
 export const newerCursor = (...cursors: (string | undefined)[]) => {
 	let newest: string | undefined;
@@ -12,28 +16,25 @@ export const newerCursor = (...cursors: (string | undefined)[]) => {
 	return newest;
 };
 
-export const byRkey = (left: MessageView, right: MessageView) => {
-	return left.rkey < right.rkey ? -1 : left.rkey > right.rkey ? 1 : 0;
-};
-
-export const mergeByRkey = (...lists: (readonly MessageView[])[]) => {
+export const mergeByPlacement = (...lists: (readonly MessageView[])[]) => {
 	return [
 		...new Map(lists.flat().map((message) => [message.rkey, message])).values(),
-	].sort(byRkey);
+	].sort(byPlacement);
 };
 
-export const oldestRkey = (items: readonly MessageView[]) => {
-	return items.reduce<string | undefined>(
-		(min, message) => (!min || message.rkey < min ? message.rkey : min),
-		undefined,
-	);
+export const oldestPlacement = (items: readonly MessageView[]) => {
+	return items.reduce<string | undefined>((min, message) => {
+		const placement = placementOf(message);
+
+		return !min || placement < min ? placement : min;
+	}, undefined);
 };
 
 export const isBehind = (
 	newest: string,
 	page: { items: readonly MessageView[]; cursor?: string },
 ) => {
-	const oldest = oldestRkey(page.items);
+	const oldest = oldestPlacement(page.items);
 
 	return !!page.cursor && !!oldest && oldest > newest;
 };
@@ -44,10 +45,9 @@ export const insertSorted = (
 ): MessageView[] => {
 	const next = list.slice();
 
-	for (const message of [...incoming].sort((a, b) =>
-		a.rkey < b.rkey ? -1 : 1,
-	)) {
-		const at = next.findIndex((entry) => entry.rkey > message.rkey);
+	for (const message of [...incoming].sort(byPlacement)) {
+		const placement = placementOf(message);
+		const at = next.findIndex((entry) => placementOf(entry) > placement);
 
 		if (at < 0) next.push(message);
 		else next.splice(at, 0, message);

@@ -38,7 +38,7 @@ You can find a full example in [`examples/ping-bot.ts`](./examples/ping-bot.ts)!
 - `@colibri-social/sdk/live` exports `LiveConnection`, which keeps the event socket open across reconnects, node drains and other servers that manage a Space.
 - `@colibri-social/sdk/emoji` exports `Emoji`, which reads and writes custom emoji and packs, the emoji providers, the emoji views and the decoders for the AppView's emoji responses.
 - `@colibri-social/sdk/records` exports `Records`, which reads and writes records in Spaces and in the account's repository, and `HostMode`, which tracks whether the account's Space data lives on its PDS or with the AppView.
-- `@colibri-social/sdk/messages` exports `Messages`, which reads channels and writes messages, reactions and labels, and `MessageIndex`, which keeps the messages it has seen.
+- `@colibri-social/sdk/messages` exports `Messages`, which reads channels and writes messages, reactions and labels, `MessageIndex`, which keeps the messages it has seen, and `placementOf` and `byPlacement`, which put messages in channel order.
 - `@colibri-social/sdk/uploads` exports `Uploads`, which stores files as attachments, and `AttachmentRegistry`.
 - `@colibri-social/sdk/outbox` exports `Outbox`, which queues writes and retries them, and the memory and key-value queues it stores them in.
 - `@colibri-social/sdk/spaces` exports `Spaces` and its parts for communities, channels, categories, roles, members, access, threads and bridges.

@@ -3,6 +3,7 @@ import {
 	FUTURE_SLACK_MS,
 	isFutureDated,
 	nextTid,
+	nextTidAfter,
 	tidAt,
 	tidMillis,
 } from "./tid.js";
@@ -143,5 +144,32 @@ describe("tidAt", () => {
 		vi.useRealTimers();
 
 		expect(tidAt(Date.parse("2026-12-07T09:30:00.000Z")) <= minted).toBe(true);
+	});
+});
+
+describe("nextTidAfter", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("mints above a floor minted by a clock that runs ahead", () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2026-07-26T12:00:00.000Z"));
+
+		const floor = tidAt(Date.parse("2026-07-26T12:05:00.000Z"), 7);
+
+		expect(nextTidAfter(floor) > floor).toBe(true);
+		expect(nextTid() > floor).toBe(true);
+	});
+
+	it("mints at the current time when the floor is older", () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date("2027-01-01T00:00:00.000Z"));
+
+		const floor = tidAt(Date.parse("2026-12-31T00:00:00.000Z"));
+
+		expect(Math.floor(tidMillis(nextTidAfter(floor)) ?? 0)).toBe(
+			Date.parse("2027-01-01T00:00:00.000Z"),
+		);
 	});
 });

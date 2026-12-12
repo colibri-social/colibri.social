@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeAppViewUrl } from "./appview";
+import { normalizeAppViewUrl } from "./appview.js";
 
 describe("normalizeAppViewUrl", () => {
 	it("adds https to a bare host and keeps only the origin", () => {

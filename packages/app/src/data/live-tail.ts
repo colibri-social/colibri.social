@@ -1,9 +1,10 @@
-import type {
-	Did,
-	MessageView,
-	ReactionEmojiRef,
-	ReactionView,
-	SpaceRef,
+import {
+	type Did,
+	type MessageView,
+	placementOf,
+	type ReactionEmojiRef,
+	type ReactionView,
+	type SpaceRef,
 } from "@colibri-social/sdk";
 
 export const TAIL_PER_CHANNEL = 50;
@@ -41,7 +42,8 @@ export const placeMessage = (
 	}
 
 	const next = list.slice();
-	const at = next.findIndex((entry) => entry.rkey > message.rkey);
+	const placement = placementOf(message);
+	const at = next.findIndex((entry) => placementOf(entry) > placement);
 
 	if (at < 0) next.push(message);
 	else next.splice(at, 0, message);
@@ -123,12 +125,13 @@ const trimmed = (tail: Tail, limit: number): Tail => {
 	if (tail.messages.length <= limit) return tail;
 
 	const messages = tail.messages.slice(-limit);
-	const after = tail.messages[tail.messages.length - limit - 1]?.rkey;
+	const before = tail.messages[tail.messages.length - limit - 1];
+	const after = before && placementOf(before);
 
 	return {
 		...tail,
 		messages,
-		cursor: messages[0]?.rkey,
+		cursor: messages[0] && placementOf(messages[0]),
 		...(after ? { after } : {}),
 	};
 };
@@ -206,7 +209,11 @@ export const createLiveTails = (
 				return;
 			}
 
-			put(ref, { messages: [message], cursor: message.rkey, ...start });
+			put(ref, {
+				messages: [message],
+				cursor: placementOf(message),
+				...start,
+			});
 		},
 		update: (ref: SpaceRef, message: MessageView) =>
 			edit(ref, (messages) =>

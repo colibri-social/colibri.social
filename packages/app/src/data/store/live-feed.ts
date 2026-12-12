@@ -3,12 +3,13 @@ import {
 	createLogger,
 	isFutureDated,
 } from "@colibri-social/lib";
-import type {
-	LiveEvent,
-	MessageView,
-	NotificationView,
-	ProfileView,
-	SpaceRef,
+import {
+	type LiveEvent,
+	type MessageView,
+	type NotificationView,
+	type ProfileView,
+	placementOf,
+	type SpaceRef,
 } from "@colibri-social/sdk";
 import { onCleanup, untrack } from "solid-js";
 import { summarizeMessage } from "../channel-summary";
@@ -58,7 +59,7 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 			return undefined;
 		}
 
-		return message.rkey > anchor.rkey
+		return placementOf(message) > anchor.rkey
 			? { epoch, after: anchor.rkey }
 			: undefined;
 	};

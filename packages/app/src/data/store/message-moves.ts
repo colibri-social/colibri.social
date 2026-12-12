@@ -1,6 +1,11 @@
-import { nextTid } from "@colibri-social/lib";
-import type { MessageView, SpaceRef } from "@colibri-social/sdk";
-import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
+import { nextTid, nextTidAfter } from "@colibri-social/lib";
+import {
+	byPlacement,
+	MESSAGE_COLLECTION,
+	type MessageView,
+	placementOf,
+	type SpaceRef,
+} from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { summarizeMessage } from "../channel-summary";
 import type { ForwardInput } from "../source";
@@ -27,14 +32,17 @@ export const createMessageMoves = (
 			const to = channels.get(input.destination);
 			const removed = from?.detach(rkeys) ?? [];
 			const moving = removed.length > 0 ? removed : input.messages;
+			const bottom = untrack(() => to?.messages())?.at(-1);
+			const floor = bottom && placementOf(bottom);
 
-			to?.attach(moving);
+			const placed = [...moving]
+				.sort(byPlacement)
+				.map((message) => ({ ...message, placement: nextTidAfter(floor) }));
+
+			to?.attach(placed);
 			summaries.movedOut(input.source, rkeys);
 
-			const newest = input.messages.reduce<MessageView | undefined>(
-				(best, message) => (!best || message.rkey > best.rkey ? message : best),
-				undefined,
-			);
+			const newest = placed.at(-1);
 
 			if (newest) {
 				summaries.putSummary(summarizeMessage(newest, input.destination));

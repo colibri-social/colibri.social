@@ -555,7 +555,7 @@ describe("parseMarkdown link policy", () => {
 });
 
 describe("bare link source", () => {
-	const link = (uri: string): Feature => {
+	const link = (uri: `${string}:${string}`): Feature => {
 		return {
 			$type: "social.colibri.beta.richtext.facet#link",
 			uri,
@@ -844,7 +844,7 @@ describe("escaped shortcodes", () => {
 describe("embed suppression", () => {
 	const URI = "https://colibri.social/docs";
 
-	const link = (uri: string): Feature => {
+	const link = (uri: `${string}:${string}`): Feature => {
 		return {
 			$type: "social.colibri.beta.richtext.facet#link",
 			uri,

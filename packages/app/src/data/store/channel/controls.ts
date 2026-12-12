@@ -4,6 +4,7 @@ import {
 	isThreadSpace,
 	refreshMessageWindow,
 } from "@colibri-social/lib";
+import { placementOf } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { TAIL_PER_CHANNEL } from "../../live-tail";
 import { PAGE_SIZE } from "../feeds";
@@ -128,7 +129,13 @@ export const createFeedControl = (
 
 			const marker = untrack(state.unreadAfter);
 
-			if (marker === undefined || marker >= next) return;
+			const anchor = untrack(state.messages).find(
+				(message) => message.rkey === marker,
+			);
+
+			const markerPlacement = anchor ? placementOf(anchor) : marker;
+
+			if (markerPlacement === undefined || markerPlacement >= next) return;
 
 			state.setUnreadAfter(untrack(() => read.unreadFrom(next))?.before);
 		},

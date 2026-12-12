@@ -4166,3 +4166,79 @@ describe("moved messages", () => {
 		expect(store.lastMessage(channel.channel)?.rkey).toBe(latest.rkey);
 	});
 });
+
+describe("message placement", () => {
+	it("shows moved messages at the bottom before the server answers", async () => {
+		const { store, hq } = await setup();
+		const space = store.space(hq);
+		const dev = space.channelBySlug("dev");
+		const general = space.channelBySlug("general");
+
+		if (!dev || !general) throw new Error("channels missing");
+
+		const devFeed = store.channel(dev.space);
+		const generalFeed = store.channel(general.space);
+
+		await until(() => devFeed.ready() && generalFeed.ready());
+
+		const picked = devFeed.messages()[0];
+
+		if (!picked) throw new Error("fixtures missing");
+
+		const moving = store.moveMessages({
+			source: dev.space,
+			destination: general.space,
+			messages: [picked],
+		});
+
+		expect(generalFeed.messages().at(-1)?.rkey).toBe(picked.rkey);
+
+		await moving;
+
+		expect(generalFeed.messages().at(-1)?.rkey).toBe(picked.rkey);
+		store.dispose();
+	});
+
+	it("finds an unread message whose rkey sorts below the read position", async () => {
+		const { store, space, emit } = await setupWithEvents();
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready());
+		store.setViewing(general.space);
+		feed.markRead();
+		store.setViewing(undefined);
+
+		const last = feed.messages().at(-1);
+		const earlier = feed.messages().at(-2);
+
+		const author = feed
+			.messages()
+			.find((entry) => entry.author.did !== store.viewer.did)?.author;
+
+		if (!last || !earlier || !author) throw new Error("fixtures missing");
+
+		const skewed = `${earlier.rkey}z`;
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: general.space,
+			message: {
+				...last,
+				rkey: skewed,
+				uri: `${last.uri}s`,
+				placement: `${last.rkey}z`,
+				author,
+				text: "sent from a slow clock",
+			},
+		});
+
+		expect(feed.messages().at(-1)?.rkey).toBe(skewed);
+		expect(feed.enter(true)).toBe(skewed);
+		store.dispose();
+	});
+});

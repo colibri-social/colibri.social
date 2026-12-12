@@ -1,23 +1,29 @@
-import { ColibriError, spaceAuthority } from "@colibri-social/lib";
-import type {
-	AttachmentView,
-	CategoryView,
-	ChannelView,
-	CommunityView,
-	Did,
-	Facet,
-	LegacyCommunityView,
-	MemberView,
-	MessageView,
-	NotificationView,
-	Presence,
-	ReactionEmojiRef,
-	SpaceRef,
-	Status,
-	ThreadView,
-	UnreadStatus,
+import {
+	ColibriError,
+	nextTidAfter,
+	spaceAuthority,
+} from "@colibri-social/lib";
+import {
+	type AttachmentView,
+	type CategoryView,
+	type ChannelView,
+	type CommunityView,
+	type Did,
+	EMBEDS_SUPPRESSED_LABEL,
+	type Facet,
+	type LegacyCommunityView,
+	type LiveEvent,
+	type MemberView,
+	type MessageView,
+	type NotificationView,
+	type Presence,
+	placementOf,
+	type ReactionEmojiRef,
+	type SpaceRef,
+	type Status,
+	type ThreadView,
+	type UnreadStatus,
 } from "@colibri-social/sdk";
-import { EMBEDS_SUPPRESSED_LABEL, type LiveEvent } from "@colibri-social/sdk";
 import type { Preferences } from "@colibri-social/sdk/preferences";
 import type { HideMessagesWindow } from "@colibri-social/sdk/spaces";
 import { mentionedDids } from "../adapters/facets";
@@ -604,15 +610,24 @@ export const createMockSource = (
 		return true;
 	};
 
+	const movedHomes = new Map<
+		string,
+		{ channel: SpaceRef; placement: string | undefined }
+	>();
+
 	const page = (params: ListMessagesParams): MessagePage => {
 		const list = messagesFor(params.channel);
 		const limit = Math.max(1, Math.min(100, params.limit ?? DEFAULT_PAGE));
 
 		if (params.around) {
-			const around = params.around;
-			const newerAll = list.filter((message) => message.rkey > around);
+			const target = list.find((message) => message.rkey === params.around);
+			const around = target ? placementOf(target) : params.around;
+
+			const newerAll = list.filter((message) => placementOf(message) > around);
+
 			const newer = newerAll.slice(0, Math.floor(limit / 2));
-			const olderAll = list.filter((message) => message.rkey <= around);
+
+			const olderAll = list.filter((message) => placementOf(message) <= around);
 
 			const older = olderAll.slice(
 				Math.max(0, olderAll.length - (limit - newer.length)),
@@ -622,11 +637,13 @@ export const createMockSource = (
 			const result: MessagePage = { items };
 
 			if (older.length < olderAll.length && older[0]) {
-				result.cursor = older[0].rkey;
+				result.cursor = placementOf(older[0]);
 			}
 
 			if (newer.length < newerAll.length) {
-				result.forwardCursor = newer.at(-1)?.rkey ?? around;
+				const last = newer.at(-1);
+
+				result.forwardCursor = last ? placementOf(last) : around;
 			}
 
 			return result;
@@ -634,22 +651,25 @@ export const createMockSource = (
 
 		if (params.reverse) {
 			const start = params.cursor
-				? list.findIndex((message) => message.rkey > (params.cursor as string))
+				? list.findIndex(
+						(message) => placementOf(message) > (params.cursor as string),
+					)
 				: 0;
 
 			if (start < 0) return { items: [] };
 
 			const items = list.slice(start, start + limit);
 			const more = start + limit < list.length;
+			const last = items.at(-1);
 
-			return more ? { items, cursor: items.at(-1)?.rkey } : { items };
+			return more && last ? { items, cursor: placementOf(last) } : { items };
 		}
 
 		let end = list.length;
 
 		if (params.cursor) {
 			end = list.findIndex(
-				(message) => message.rkey >= (params.cursor as string),
+				(message) => placementOf(message) >= (params.cursor as string),
 			);
 
 			if (end < 0) end = list.length;
@@ -657,8 +677,11 @@ export const createMockSource = (
 
 		const start = Math.max(0, end - limit);
 		const items = list.slice(start, end).reverse();
+		const oldest = items.at(-1);
 
-		return start > 0 ? { items, cursor: items.at(-1)?.rkey } : { items };
+		return start > 0 && oldest
+			? { items, cursor: placementOf(oldest) }
+			: { items };
 	};
 
 	const unseenMentions = (channel: SpaceRef) => {
@@ -1182,10 +1205,35 @@ export const createMockSource = (
 					.reverse();
 
 				for (const message of moved) {
-					const at = to.findIndex((entry) => entry.rkey > message.rkey);
+					const key = `${message.author.did}/${message.rkey}`;
+					const home = movedHomes.get(key);
 
-					if (at < 0) to.push(message);
-					else to.splice(at, 0, message);
+					if (home?.channel === input.destination) {
+						movedHomes.delete(key);
+
+						const placed = { ...message, placement: home.placement };
+						const order = placementOf(placed);
+						const at = to.findIndex((entry) => placementOf(entry) > order);
+
+						if (at < 0) to.push(placed);
+						else to.splice(at, 0, placed);
+
+						continue;
+					}
+
+					if (!home) {
+						movedHomes.set(key, {
+							channel: input.source,
+							placement: message.placement,
+						});
+					}
+
+					const bottom = to.at(-1);
+
+					to.push({
+						...message,
+						placement: nextTidAfter(bottom && placementOf(bottom)),
+					});
 				}
 
 				const rkeys = new Set(moved.map((message) => message.rkey));

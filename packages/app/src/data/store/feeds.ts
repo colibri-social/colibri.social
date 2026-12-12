@@ -1,7 +1,7 @@
 import { createLru, MEMORY_WINDOW_COUNT } from "@colibri-social/lib";
 import type { MessageView, SpaceRef } from "@colibri-social/sdk";
 import type { StoreCore } from "./core";
-import { oldestRkey } from "./feed-order";
+import { oldestPlacement } from "./feed-order";
 
 export const PAGE_SIZE = 60;
 
@@ -41,7 +41,7 @@ export const createFeeds = (core: StoreCore) => {
 			next = page.cursor;
 			pages += 1;
 
-			const oldest = oldestRkey(page.items);
+			const oldest = oldestPlacement(page.items);
 
 			if (!newestKnown || !oldest || oldest <= newestKnown) break;
 		} while (next && pages < CATCH_UP_PAGES);

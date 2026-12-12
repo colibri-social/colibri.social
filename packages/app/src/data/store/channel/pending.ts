@@ -1,5 +1,5 @@
 import { isVisibleParent, nextTid } from "@colibri-social/lib";
-import type { MessageView } from "@colibri-social/sdk";
+import { type MessageView, placementOf } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import {
 	type ChannelSummary,
@@ -40,7 +40,9 @@ export const createFeedPending = (
 			const index = list.findIndex((entry) => entry.rkey === message.rkey);
 
 			if (index === -1) {
-				if (!imported) writes.arrivals.arrive(ref, message.rkey);
+				if (!imported && !message.placement) {
+					writes.arrivals.arrive(ref, message.rkey);
+				}
 
 				return insertSorted(list, [message]);
 			}
@@ -58,18 +60,18 @@ export const createFeedPending = (
 
 		const after = untrack(state.gap)?.after;
 
-		if (after && message.rkey > after) state.editLatest(place);
+		if (after && placementOf(message) > after) state.editLatest(place);
 		else state.setMessages(place);
 	};
 
 	const beforeWindow = (message: MessageView) => {
 		const list = untrack(state.messages);
-		const oldest = list[0]?.rkey;
+		const oldest = list[0] && placementOf(list[0]);
 
 		return (
 			!!untrack(state.cursor) &&
 			!!oldest &&
-			message.rkey < oldest &&
+			placementOf(message) < oldest &&
 			!list.some((entry) => entry.rkey === message.rkey)
 		);
 	};
@@ -91,11 +93,13 @@ export const createFeedPending = (
 	const settlePending = (nonce: string, message: MessageView) => {
 		const settled = pending().find((entry) => entry.nonce === nonce);
 
-		writes.arrivals.confirm(
-			ref,
-			message.rkey,
-			settled ? Date.parse(settled.createdAt) : undefined,
-		);
+		if (!message.placement) {
+			writes.arrivals.confirm(
+				ref,
+				message.rkey,
+				settled ? Date.parse(settled.createdAt) : undefined,
+			);
+		}
 
 		batch(() => {
 			if (settled) {

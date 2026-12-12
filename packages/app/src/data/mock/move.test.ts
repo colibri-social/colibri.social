@@ -70,7 +70,7 @@ describe("mock message moves", () => {
 
 		const ascending = [...inThread].reverse();
 
-		expect([...ascending].sort()).toEqual(ascending);
+		expect(ascending.slice(-2)).toEqual(picked.map((m) => m.rkey).sort());
 
 		const left = (await list(dev.space)).map((message) => message.rkey);
 
@@ -85,9 +85,10 @@ describe("mock message moves", () => {
 			subjects: subjects(picked.slice(0, 1)),
 		});
 
-		const back = await list(dev.space);
+		const back = (await list(dev.space)).map((message) => message.rkey);
 
-		expect(back.some((message) => message.rkey === picked[0]?.rkey)).toBe(true);
+		expect(back).toContain(picked[0]?.rkey);
+		expect([...back].sort().reverse()).toEqual(back);
 	});
 
 	it("rejects empty, oversized and cross-Space moves", async () => {

@@ -1,17 +1,18 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import type {
-	AttachmentView,
-	BlueskyPostView,
-	ChannelView,
-	Did,
-	GifView,
-	MemberView,
-	MessageView,
-	ProfileView,
-	ReactionEmojiRef,
-	RoleView,
-	SpaceRef,
-	ThreadView,
+import {
+	type AttachmentView,
+	type BlueskyPostView,
+	type ChannelView,
+	type Did,
+	type GifView,
+	type MemberView,
+	type MessageView,
+	type ProfileView,
+	placementOf,
+	type ReactionEmojiRef,
+	type RoleView,
+	type SpaceRef,
+	type ThreadView,
 } from "@colibri-social/sdk";
 import {
 	Button,
@@ -515,8 +516,10 @@ export const createConversation = (options: ConversationOptions) => {
 		if (jumping() > 0 || data.jumps.pending()?.channel === ref) return;
 
 		const messages = current.messages();
-		const oldest = messages[0]?.rkey;
-		const newest = messages.at(-1)?.rkey;
+		const first = messages[0];
+		const last = messages.at(-1);
+		const oldest = first && placementOf(first);
+		const newest = last && placementOf(last);
 
 		if (!newest) return;
 
@@ -529,12 +532,15 @@ export const createConversation = (options: ConversationOptions) => {
 			if (entry.seenAt && entry.seenAt < openedAt) return false;
 			if ((entry.thread ?? entry.channel) !== ref) return false;
 
-			const rkey = entry.message?.rkey;
+			const message = entry.message;
 
-			if (!rkey) return true;
-			if (present.has(rkey) || rkey > newest) return false;
+			if (!message) return true;
 
-			return complete || (!!oldest && rkey > oldest);
+			const placement = placementOf(message);
+
+			if (present.has(message.rkey) || placement > newest) return false;
+
+			return complete || (!!oldest && placement > oldest);
 		});
 
 		if (orphans.length === 0) return;

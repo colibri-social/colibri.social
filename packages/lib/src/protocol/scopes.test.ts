@@ -1,15 +1,25 @@
-import permissionAccount from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionAccount.json";
-import permissionCommunity from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionCommunity.json";
-import permissionMessaging from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionMessaging.json";
-import permissionNotification from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionNotification.json";
-import permissionPush from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionPush.json";
+import permissionAccount from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionAccount.json" with {
+	type: "json",
+};
+import permissionCommunity from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionCommunity.json" with {
+	type: "json",
+};
+import permissionMessaging from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionMessaging.json" with {
+	type: "json",
+};
+import permissionNotification from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionNotification.json" with {
+	type: "json",
+};
+import permissionPush from "@colibri-social/lexicons/lexicons/social/colibri/beta/permissionPush.json" with {
+	type: "json",
+};
 import { describe, expect, it } from "vitest";
 import {
 	APPVIEW_FRAGMENT,
 	DEFAULT_APPVIEW_URL,
 	didWebForHost,
 	NOTIF_FRAGMENT,
-} from "./appview";
+} from "./appview.js";
 import {
 	buildScopes,
 	EMOJI_COLLECTIONS,
@@ -25,7 +35,7 @@ import {
 	scopeSetLabel,
 	scopes,
 	WILDCARD_RPC,
-} from "./scopes";
+} from "./scopes.js";
 
 const APPVIEW = "did:web:appview.example";
 

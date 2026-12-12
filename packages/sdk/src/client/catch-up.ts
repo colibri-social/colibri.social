@@ -7,6 +7,7 @@ import {
 import type { LiveConnection } from "../live/live-connection.js";
 import type { MessageEvent } from "../live/typed-events.js";
 import type { LiveStatus } from "../live/types.js";
+import { byPlacement, placementOf } from "../messages/order.js";
 import type { KeyValueStore } from "../store.js";
 import type { Transport } from "../transport.js";
 import { type ChannelView, type MessageView, TEXT_CHANNEL } from "../types.js";
@@ -171,7 +172,7 @@ export class CatchUp {
 				);
 
 				const views = output.messages as MessageView[];
-				const newer = views.filter((view) => view.rkey > after);
+				const newer = views.filter((view) => placementOf(view) > after);
 
 				missed.push(...newer);
 				cursor = output.cursor;
@@ -184,7 +185,7 @@ export class CatchUp {
 			});
 		}
 
-		missed.sort((a, b) => (a.rkey < b.rkey ? -1 : a.rkey > b.rkey ? 1 : 0));
+		missed.sort(byPlacement);
 
 		for (const message of missed) {
 			if (this.closed) return;
@@ -201,8 +202,10 @@ export class CatchUp {
 
 		this.remember(id);
 
-		if (message.rkey > (this.state.channels[channel] ?? "")) {
-			this.state.channels[channel] = message.rkey;
+		const order = placementOf(message);
+
+		if (order > (this.state.channels[channel] ?? "")) {
+			this.state.channels[channel] = order;
 			this.dirty = true;
 		}
 

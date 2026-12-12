@@ -1,9 +1,10 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import type {
-	Datetime,
-	Did,
-	NotificationView,
-	SpaceRef,
+import {
+	type Datetime,
+	type Did,
+	type NotificationView,
+	placementOf,
+	type SpaceRef,
 } from "@colibri-social/sdk";
 import type { NotificationLevel } from "@colibri-social/sdk/preferences";
 import { batch, createSignal } from "solid-js";
@@ -141,7 +142,7 @@ export const createNotificationStore = (
 				entry.channel === channel &&
 				!entry.thread &&
 				!!entry.message &&
-				entry.message.rkey <= through,
+				placementOf(entry.message) <= through,
 		);
 
 		if (targets.length === 0) return;

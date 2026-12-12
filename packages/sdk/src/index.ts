@@ -31,9 +31,11 @@ export {
 	type WatchScope,
 } from "./live/index.js";
 export {
+	byPlacement,
 	MessageIndex,
 	Messages,
 	type MessagesOptions,
+	placementOf,
 } from "./messages/index.js";
 export { NodeDirectory, type NodeDirectoryOptions } from "./nodes.js";
 export { Outbox, type OutboxOptions } from "./outbox/index.js";

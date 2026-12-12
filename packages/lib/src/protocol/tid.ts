@@ -18,6 +18,18 @@ const encodeTid = (micros: number, clock: number) => {
 	return str;
 };
 
+const tidMicros = (tid: string): number | undefined => {
+	if (!TID_PATTERN.test(tid)) return undefined;
+
+	let value = 0n;
+
+	for (const char of tid) {
+		value = (value << 5n) | BigInt(S32_CHARS.indexOf(char));
+	}
+
+	return Number(value >> 10n);
+};
+
 export const nextTid = (): string => {
 	if (clockId < 0) clockId = Math.floor(Math.random() * 1024);
 
@@ -30,20 +42,22 @@ export const nextTid = (): string => {
 	return encodeTid(micros, clockId);
 };
 
+export const nextTidAfter = (floor: string | undefined): string => {
+	const micros = floor ? tidMicros(floor) : undefined;
+
+	if (micros !== undefined && micros > lastMicros) lastMicros = micros;
+
+	return nextTid();
+};
+
 export const tidAt = (millis: number, clock = 0): string => {
 	return encodeTid(Math.max(0, Math.floor(millis * 1000)), clock);
 };
 
 export const tidMillis = (tid: string): number | undefined => {
-	if (!TID_PATTERN.test(tid)) return undefined;
+	const micros = tidMicros(tid);
 
-	let value = 0n;
-
-	for (const char of tid) {
-		value = (value << 5n) | BigInt(S32_CHARS.indexOf(char));
-	}
-
-	return Number(value >> 10n) / 1000;
+	return micros === undefined ? undefined : micros / 1000;
 };
 
 export const FUTURE_SLACK_MS = 15 * 60 * 1000;

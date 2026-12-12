@@ -1,3 +1,4 @@
+import { placementOf } from "../messages/order.js";
 import {
 	type Did,
 	EMBEDS_SUPPRESSED_LABEL,
@@ -217,6 +218,11 @@ export class Message extends MessageRef {
 	readonly reactions: ReactionView[];
 	readonly labels: MessageView["labels"];
 	/**
+	 * The message's place in its channel, a TID. Messages sort by it, and read
+	 * positions and page cursors use it.
+	 */
+	readonly placement: string;
+	/**
 	 * Whether catch-up delivered the message after a restart, instead of the live
 	 * socket.
 	 */
@@ -241,6 +247,7 @@ export class Message extends MessageRef {
 		this.attachments = view.attachments;
 		this.reactions = view.reactions;
 		this.labels = view.labels;
+		this.placement = placementOf(view);
 		this.caughtUp = caughtUp;
 	}
 

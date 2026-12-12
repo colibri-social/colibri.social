@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CLIENT_ORIGIN, clientOrigin } from "./client-origin";
+import { CLIENT_ORIGIN, clientOrigin } from "./client-origin.js";
 
 afterEach(() => {
 	vi.unstubAllGlobals();

@@ -14,7 +14,8 @@ import type {
 export type MessagePage = {
 	items: MessageView[];
 	/**
-	 * Pass as `cursor` for the next page. Missing on the last page.
+	 * Pass as `cursor` for the next page. Missing on the last page. It's the
+	 * placement of the page's last message, see `placementOf`.
 	 */
 	cursor?: string;
 	/**
@@ -39,8 +40,9 @@ export type ListMessagesParams = {
 	 */
 	reverse?: boolean;
 	/**
-	 * Centres the page on this record key. `cursor` and `reverse` are ignored
-	 * when it's set.
+	 * Centres the page on the message with this record key, or on this
+	 * placement when no message has that key. `cursor` and `reverse` are
+	 * ignored when it's set.
 	 */
 	around?: string;
 };

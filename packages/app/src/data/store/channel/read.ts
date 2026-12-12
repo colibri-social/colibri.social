@@ -1,4 +1,5 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import { placementOf } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { skeyOf } from "../../ids";
 import { newerCursor } from "../feed-order";
@@ -16,7 +17,8 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 
 		const first = list.findIndex(
 			(message) =>
-				message.rkey > through && message.author.did !== core.viewer.did,
+				placementOf(message) > through &&
+				message.author.did !== core.viewer.did,
 		);
 
 		if (first < 0) return undefined;
@@ -81,7 +83,9 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 		const behind = !!untrack(state.gap);
 
 		if (state.provisionalFrom === undefined) {
-			state.readThrough = messages().at(-1)?.rkey ?? state.readThrough;
+			const newest = messages().at(-1);
+
+			state.readThrough = newest ? placementOf(newest) : state.readThrough;
 		}
 
 		const through = state.readThrough;
@@ -107,7 +111,7 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 						!entry.thread &&
 						!entry.seenAt &&
 						!!entry.message &&
-						entry.message.rkey <= through,
+						placementOf(entry.message) <= through,
 				)
 				.map((entry) => entry.id);
 

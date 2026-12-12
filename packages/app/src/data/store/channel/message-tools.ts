@@ -1,5 +1,10 @@
 import { nextTid } from "@colibri-social/lib";
-import type { Did, MessageView, ReactionEmojiRef } from "@colibri-social/sdk";
+import {
+	type Did,
+	type MessageView,
+	placementOf,
+	type ReactionEmojiRef,
+} from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { insertSorted } from "../feed-order";
 import { reactionKeyOf } from "../own-reactions";
@@ -115,10 +120,12 @@ export const createMessageTools = (
 		const keys = new Set(incoming.map((entry) => entry.rkey));
 		const after = untrack(state.gap)?.after;
 
-		const newer = after ? incoming.filter((entry) => entry.rkey > after) : [];
+		const newer = after
+			? incoming.filter((entry) => placementOf(entry) > after)
+			: [];
 
 		const older = after
-			? incoming.filter((entry) => entry.rkey <= after)
+			? incoming.filter((entry) => placementOf(entry) <= after)
 			: incoming;
 
 		const merge = (add: readonly MessageView[]) => {

@@ -4,16 +4,19 @@ import {
 	isThreadSpace,
 	refreshMessageWindow,
 } from "@colibri-social/lib";
-import type { MessageView } from "@colibri-social/sdk";
+import {
+	byPlacement,
+	type MessageView,
+	placementOf,
+} from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { skeyOf } from "../../ids";
 import {
-	byRkey,
 	insertSorted,
 	isBehind,
-	mergeByRkey,
+	mergeByPlacement,
 	newerCursor,
-	oldestRkey,
+	oldestPlacement,
 } from "../feed-order";
 import { PAGE_SIZE } from "../feeds";
 import type { FeedGap } from "../types";
@@ -52,7 +55,7 @@ export const createFeedWindow = (
 		}
 
 		const through = unread.knownReadState(ref)?.cursor;
-		const floor = after ?? list[0]?.rkey;
+		const floor = after ?? (list[0] && placementOf(list[0]));
 
 		return !!through && !!floor && through >= floor;
 	};
@@ -72,8 +75,9 @@ export const createFeedWindow = (
 			!isThreadSpace(ref) && epoch !== undefined && tail.epoch === epoch;
 
 		const stored = window?.messages ?? [];
-		const storedNewest = stored.at(-1)?.rkey;
-		const overlaps = !!storedNewest && storedNewest >= first.rkey;
+		const storedLast = stored.at(-1);
+		const storedNewest = storedLast && placementOf(storedLast);
+		const overlaps = !!storedNewest && storedNewest >= placementOf(first);
 		const target = jumps.peek(ref);
 
 		const targetInTail =
@@ -85,7 +89,7 @@ export const createFeedWindow = (
 				: undefined;
 
 		const list = overlaps
-			? mergeByRkey(stored, latest)
+			? mergeByPlacement(stored, latest)
 			: held
 				? stored.slice()
 				: latest.slice();
@@ -113,7 +117,7 @@ export const createFeedWindow = (
 		});
 
 		state.confirmedEpoch = continuous ? epoch : undefined;
-		state.provisionalFrom = continuous ? undefined : first.rkey;
+		state.provisionalFrom = continuous ? undefined : placementOf(first);
 		state.predecessor = after;
 
 		if (continuous) state.setConfirmed(true);
@@ -137,9 +141,10 @@ export const createFeedWindow = (
 		const held = untrack(gap);
 		const patchy = state.provisionalFrom;
 
-		const newestKnown = patchy
-			? undefined
-			: (held ? held.latest : untrack(messages)).at(-1)?.rkey;
+		const knownLast = (held ? held.latest : untrack(messages)).at(-1);
+
+		const newestKnown =
+			patchy || !knownLast ? undefined : placementOf(knownLast);
 
 		const knownBefore = new Set(
 			[...untrack(messages), ...(held?.latest ?? [])].map(
@@ -157,7 +162,9 @@ export const createFeedWindow = (
 				(message) => !knownBefore.has(message.rkey) && !kept.has(message.rkey),
 			);
 
-			for (const message of arrived) writes.arrivals.arrive(ref, message.rkey);
+			for (const message of arrived) {
+				if (!message.placement) writes.arrivals.arrive(ref, message.rkey);
+			}
 
 			return arrived.length > 0 ? insertSorted(merged, arrived) : merged;
 		};
@@ -177,7 +184,7 @@ export const createFeedWindow = (
 		state.provisionalFrom = undefined;
 
 		const replaces =
-			!!patchy && !!page.cursor && (oldestRkey(page.items) ?? "") > patchy;
+			!!patchy && !!page.cursor && (oldestPlacement(page.items) ?? "") > patchy;
 
 		if (replaces) state.predecessor = undefined;
 
@@ -186,7 +193,7 @@ export const createFeedWindow = (
 			cachedCursor: string | undefined,
 		) => {
 			return replaces
-				? { messages: [...page.items].sort(byRkey), cursor: page.cursor }
+				? { messages: [...page.items].sort(byPlacement), cursor: page.cursor }
 				: refreshMessageWindow(list, page, {
 						pageSize: PAGE_SIZE,
 						cachedCursor,
@@ -209,12 +216,13 @@ export const createFeedWindow = (
 			return;
 		}
 
-		const newest = untrack(messages).at(-1)?.rkey;
+		const last = untrack(messages).at(-1);
+		const newest = last && placementOf(last);
 
 		if (keepPlace && newest && isBehind(newest, page)) {
 			state.setGap({
 				after: newest,
-				latest: [...page.items].sort(byRkey),
+				latest: [...page.items].sort(byPlacement),
 				cursor: page.cursor,
 			});
 
@@ -276,10 +284,11 @@ export const createFeedWindow = (
 		]);
 
 		const readCursor = status?.hasUnread ? status.cursor : undefined;
-		const latest = latestPage.items.slice().sort(byRkey);
-		const around = aroundPage?.items.slice().sort(byRkey) ?? [];
-		const aroundNewest = around.at(-1)?.rkey;
-		const joinAt = latest[0]?.rkey;
+		const latest = latestPage.items.slice().sort(byPlacement);
+		const around = aroundPage?.items.slice().sort(byPlacement) ?? [];
+		const aroundLast = around.at(-1);
+		const aroundNewest = aroundLast && placementOf(aroundLast);
+		const joinAt = latest[0] && placementOf(latest[0]);
 
 		const detached =
 			!!aroundPage?.forwardCursor &&
@@ -287,9 +296,9 @@ export const createFeedWindow = (
 			!!joinAt &&
 			aroundNewest < joinAt;
 
-		const collected = detached ? around : mergeByRkey(around, latest);
+		const collected = detached ? around : mergeByPlacement(around, latest);
 
-		const oldest = collected[0]?.rkey;
+		const oldest = collected[0] && placementOf(collected[0]);
 
 		const next =
 			aroundPage && (detached || (oldest && joinAt && oldest < joinAt))
@@ -297,10 +306,13 @@ export const createFeedWindow = (
 				: latestPage.cursor;
 
 		const firstUnread = readCursor
-			? collected.find((message) => message.rkey > readCursor)
+			? collected.find((message) => placementOf(message) > readCursor)
 			: undefined;
 
-		state.readThrough = status?.cursor ?? latest.at(-1)?.rkey;
+		const newestLatest = latest.at(-1);
+
+		state.readThrough =
+			status?.cursor ?? (newestLatest && placementOf(newestLatest));
 
 		const late = tails.take(ref);
 

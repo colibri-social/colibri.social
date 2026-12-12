@@ -1,6 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
+import { byPlacement, placementOf } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
-import { byRkey, mergeByRkey } from "../feed-order";
+import { mergeByPlacement } from "../feed-order";
 import { PAGE_SIZE } from "../feeds";
 import type { ChannelDeps } from "./deps";
 import type { FeedState } from "./state";
@@ -26,7 +27,7 @@ export const createFeedPaging = (state: FeedState, deps: ChannelDeps) => {
 				(page) =>
 					batch(() => {
 						if (untrack(cursor) === before) {
-							setMessages((list) => mergeByRkey(page.items, list));
+							setMessages((list) => mergeByPlacement(page.items, list));
 							setCursor(page.cursor);
 						}
 
@@ -69,11 +70,13 @@ export const createFeedPaging = (state: FeedState, deps: ChannelDeps) => {
 					}
 
 					const items = page.items
-						.filter((message) => message.rkey > current.after)
-						.sort(byRkey);
+						.filter((message) => placementOf(message) > current.after)
+						.sort(byPlacement);
 
-					const joinAt = current.latest[0]?.rkey;
-					const newest = items.at(-1)?.rkey;
+					const first = current.latest[0];
+					const last = items.at(-1);
+					const joinAt = first && placementOf(first);
+					const newest = last && placementOf(last);
 
 					const joined =
 						!page.cursor || !newest || (!!joinAt && newest >= joinAt);
@@ -82,10 +85,12 @@ export const createFeedPaging = (state: FeedState, deps: ChannelDeps) => {
 						if (joined) {
 							setGap(undefined);
 
-							setMessages((list) => mergeByRkey(items, list, current.latest));
+							setMessages((list) =>
+								mergeByPlacement(items, list, current.latest),
+							);
 						} else {
 							setGap({ ...current, after: newest });
-							setMessages((list) => mergeByRkey(items, list));
+							setMessages((list) => mergeByPlacement(items, list));
 						}
 
 						state.setLoadingNewer(false);
@@ -114,7 +119,7 @@ export const createFeedPaging = (state: FeedState, deps: ChannelDeps) => {
 			around: rkey,
 		});
 
-		const items = page.items.slice().sort(byRkey);
+		const items = page.items.slice().sort(byPlacement);
 		const oldest = items[0]?.rkey;
 		const newest = items.at(-1)?.rkey;
 
@@ -130,7 +135,7 @@ export const createFeedPaging = (state: FeedState, deps: ChannelDeps) => {
 			if (joined) {
 				setGap(undefined);
 
-				setMessages(mergeByRkey(items, latest));
+				setMessages(mergeByPlacement(items, latest));
 
 				setCursor(!joinAt || oldest < joinAt ? page.cursor : latestCursor);
 			} else {

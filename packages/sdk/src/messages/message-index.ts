@@ -1,5 +1,6 @@
 import type { LiveEvent } from "../events.js";
 import type { MessageView } from "../types.js";
+import { placementOf } from "./order.js";
 
 const keyOf = (channel: string, rkey: string) => {
 	return `${channel}\n${rkey}`;
@@ -28,8 +29,9 @@ export class MessageIndex {
 		else this.homes.set(message.rkey, new Set([message.channel]));
 
 		const current = this.newest.get(message.channel);
+		const newest = current && this.get(message.channel, current);
 
-		if (!current || message.rkey > current) {
+		if (!newest || placementOf(message) >= placementOf(newest)) {
 			this.newest.set(message.channel, message.rkey);
 		}
 	};
@@ -69,7 +71,8 @@ export class MessageIndex {
 	};
 
 	/**
-	 * Returns the record key of the newest message seen in a channel.
+	 * Returns the record key of the newest message seen in a channel, in
+	 * channel order.
 	 */
 	latest = (channel: string): string | undefined => {
 		return this.newest.get(channel);
