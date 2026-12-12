@@ -91,6 +91,21 @@ const divider = (root: HTMLElement) => {
 	);
 };
 
+const scroller = (root: HTMLElement) => {
+	return root.querySelector<HTMLElement>("[data-message-list-scroller]");
+};
+
+const expectNearMiddle = (root: HTMLElement, element: HTMLElement) => {
+	const box = scroller(root)?.getBoundingClientRect();
+
+	if (!box) throw new Error("No message list");
+
+	const ratio = (element.getBoundingClientRect().top - box.top) / box.height;
+
+	expect(ratio).toBeGreaterThan(0.3);
+	expect(ratio).toBeLessThan(0.6);
+};
+
 const chatOpen = () => {
 	return location.pathname.endsWith("/general");
 };
@@ -126,6 +141,14 @@ describe("unread marker", () => {
 			text: "Fresh news from while you were away",
 		});
 
+		for (let index = 0; index < 15; index++) {
+			source.simulateMessage({
+				author,
+				channel: general.view.space,
+				text: `Follow-up number ${index + 1}`,
+			});
+		}
+
 		await wait(100);
 
 		channelButton(root, "general")?.click();
@@ -151,6 +174,83 @@ describe("unread marker", () => {
 
 		expect(freshTop).toBeGreaterThan(markerTop);
 		expect(freshTop - markerTop).toBeLessThan(200);
+
+		if (marker) expectNearMiddle(root, marker);
+	});
+
+	it("opens a read channel at the bottom", async () => {
+		const seed = createMockSource({ live: false });
+
+		const generalRef = seed.world.spaces
+			.find((entry) => entry.did === HQ)
+			?.channels.find((entry) => skeyOf(entry.view.space) === "general")
+			?.view.space;
+
+		if (!generalRef) throw new Error("Seed changed");
+
+		const { root } = await mount({
+			prepare: (mock) => mock.markRead(generalRef),
+		});
+
+		await until(() => !!channelButton(root, "general"));
+		await wait(300);
+		channelButton(root, "general")?.click();
+		await until(() => chatOpen() && !!scroller(root));
+		await wait(600);
+
+		const element = scroller(root);
+
+		if (!element) throw new Error("No message list");
+
+		const gap = element.scrollHeight - element.scrollTop - element.clientHeight;
+
+		expect(divider(root)).toBeFalsy();
+		expect(gap).toBeLessThan(80);
+	});
+
+	it("opens at the marker when the channel loads after it opened", async () => {
+		const seed = createMockSource({ live: false });
+
+		const generalRef = seed.world.spaces
+			.find((entry) => entry.did === HQ)
+			?.channels.find((entry) => skeyOf(entry.view.space) === "general")
+			?.view.space;
+
+		if (!generalRef) throw new Error("Seed changed");
+
+		const { root } = await mount({
+			prepare: async (mock) => {
+				await mock.markRead(generalRef);
+
+				const author = mock.world.spaces
+					.find((entry) => entry.did === HQ)
+					?.members.find((member) => member.actor.did !== mock.world.viewerDid)
+					?.actor.did;
+
+				if (!author) throw new Error("Seed changed");
+
+				for (let index = 0; index < 16; index++) {
+					mock.simulateMessage({
+						author,
+						channel: generalRef,
+						text: `Waiting message ${index + 1}`,
+					});
+				}
+			},
+		});
+
+		await until(() => !!channelButton(root, "general"));
+		await wait(300);
+		setLatency(400);
+		channelButton(root, "general")?.click();
+		await until(() => chatOpen() && !!divider(root));
+		await wait(600);
+
+		const marker = divider(root);
+
+		expect(marker).toBeTruthy();
+
+		if (marker) expectNearMiddle(root, marker);
 	});
 
 	it("opens a never-opened channel at the marker from the live tail", async () => {

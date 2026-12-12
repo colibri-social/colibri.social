@@ -71,7 +71,10 @@ export {
 	SKELETON_ROWS,
 } from "./message-list-constants";
 
-export type { MessageListJumpOptions } from "./message-list-jump";
+export {
+	type MessageListJumpOptions,
+	OPEN_AT_UNREAD,
+} from "./message-list-jump";
 
 export type MessageListHandle = {
 	scrollToBottom: (options?: { smooth?: boolean }) => void;
@@ -148,6 +151,7 @@ export const MessageList = <T extends GroupableMessage>(
 	let pinOnArrival = false;
 	let awaitingUnread = false;
 	let openAtTop = false;
+	let openedUnread: string | undefined;
 	const [pillsAnimate, setPillsAnimate] = createSignal(false);
 	const announcer = createArrivalAnnouncer();
 
@@ -563,6 +567,16 @@ export const MessageList = <T extends GroupableMessage>(
 		}
 	};
 
+	const canOpenAtLateMarker = () => {
+		return (
+			settling() &&
+			!openAtTop &&
+			jump.pending() === undefined &&
+			jump.jumpKey() === undefined &&
+			!input.userScrolling()
+		);
+	};
+
 	function prepareChange({
 		change,
 		previous,
@@ -571,7 +585,19 @@ export const MessageList = <T extends GroupableMessage>(
 		firstUnread,
 		appended,
 	}: ListChangeDetails<T>) {
-		if (change === "none") return;
+		const markerArrived =
+			firstUnread !== undefined && openedUnread === undefined;
+
+		openedUnread = firstUnread;
+
+		if (change === "none") {
+			if (markerArrived && canOpenAtLateMarker()) {
+				jump.queue({ key: firstUnread, options: OPEN_AT_UNREAD });
+				setPinned(false);
+			}
+
+			return;
+		}
 
 		if (awaitingUnread && firstUnread !== undefined) {
 			awaitingUnread = false;

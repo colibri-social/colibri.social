@@ -2103,7 +2103,7 @@ export const OpensAtUnread: Story = {
 
 		const scroller = scrollerOf(canvasElement);
 
-		await step("The divider sits near the top with context above", async () => {
+		await step("The divider sits in the middle of the list", async () => {
 			await waitFor(() => {
 				const divider = dividerOf(canvasElement);
 
@@ -2111,8 +2111,8 @@ export const OpensAtUnread: Story = {
 
 				const top = topWithin(divider, scroller);
 
-				expect(top).toBeGreaterThanOrEqual(40);
-				expect(top).toBeLessThanOrEqual(130);
+				expect(top).toBeGreaterThanOrEqual(scroller.clientHeight * 0.35);
+				expect(top).toBeLessThanOrEqual(scroller.clientHeight * 0.55);
 			});
 
 			await expect(distanceOf(scroller)).toBeGreaterThan(200);
@@ -2211,8 +2211,8 @@ export const OpensAtUnloadedUnread: Story = {
 
 				const top = topWithin(divider, scroller);
 
-				expect(top).toBeGreaterThanOrEqual(40);
-				expect(top).toBeLessThanOrEqual(130);
+				expect(top).toBeGreaterThanOrEqual(scroller.clientHeight * 0.35);
+				expect(top).toBeLessThanOrEqual(scroller.clientHeight * 0.55);
 			},
 			{ timeout: 3000 },
 		);

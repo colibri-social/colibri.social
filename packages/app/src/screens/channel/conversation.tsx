@@ -24,6 +24,7 @@ import {
 	type MessageListHandle,
 	NameColorProvider,
 	NESTED_LAYER_ATTR,
+	OPEN_AT_UNREAD,
 	ReplyBar,
 	type RichEditorHandle,
 	type RichEditorSources,
@@ -549,8 +550,18 @@ export const createConversation = (options: ConversationOptions) => {
 	let ownDepth = 0;
 	let covered = false;
 	let leftForFullThread = false;
+	let enteredUnready = false;
 	const [activeFeed, setActiveFeed] = createSignal<ChannelData>();
 	let readWhenShown: ChannelData | undefined;
+
+	const readOnEntry = (current: ChannelData) => {
+		if (untrack(appVisible)) {
+			readWhenShown = undefined;
+			untrack(() => current.markRead());
+		} else {
+			readWhenShown = current;
+		}
+	};
 
 	createEffect(
 		on(appVisible, (shown) => {
@@ -575,6 +586,8 @@ export const createConversation = (options: ConversationOptions) => {
 		entered = current;
 		ownDepth = untrack(stack.activeDepth);
 
+		enteredUnready = !untrack(current.ready);
+
 		const firstUnread = untrack(() => current.enter(fresh));
 
 		if (
@@ -583,9 +596,7 @@ export const createConversation = (options: ConversationOptions) => {
 		) {
 			const key = data.nonceFor(firstUnread) ?? firstUnread;
 
-			requestAnimationFrame(() =>
-				list?.jumpTo(key, { align: "start", smooth: false, highlight: false }),
-			);
+			requestAnimationFrame(() => list?.jumpTo(key, OPEN_AT_UNREAD));
 		}
 
 		onCleanup(() => {
@@ -602,13 +613,7 @@ export const createConversation = (options: ConversationOptions) => {
 			data.setLastChannel(options.space, options.channel);
 		}
 
-		if (untrack(appVisible)) {
-			readWhenShown = undefined;
-			current.markRead();
-		} else {
-			readWhenShown = current;
-		}
-
+		readOnEntry(current);
 		setActiveFeed(current);
 
 		onCleanup(() => {
@@ -617,6 +622,23 @@ export const createConversation = (options: ConversationOptions) => {
 			if (untrack(data.viewing) === current.channel) data.setViewing(undefined);
 		});
 	});
+
+	createEffect(
+		on(
+			() => feed()?.ready() ?? false,
+			(ready) => {
+				const current = untrack(activeFeed);
+
+				if (!ready || !enteredUnready || !current) return;
+				if (current !== untrack(feed)) return;
+
+				enteredUnready = false;
+				untrack(() => current.enter(true));
+				readOnEntry(current);
+			},
+			{ defer: true },
+		),
+	);
 
 	const memberMap = createMemo(
 		() =>

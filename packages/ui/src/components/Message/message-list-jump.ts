@@ -11,11 +11,10 @@ export type MessageListJumpOptions = {
 	smooth?: boolean;
 	highlight?: boolean;
 	focus?: boolean;
+	middle?: boolean;
 };
 
-export type JumpRequestOptions = MessageListJumpOptions & { context?: boolean };
-
-export type JumpRequest = { key: string; options: JumpRequestOptions };
+export type JumpRequest = { key: string; options: MessageListJumpOptions };
 
 export type JumpControlOptions = {
 	scroller: () => HTMLElement | undefined;
@@ -33,15 +32,11 @@ export type JumpControlOptions = {
 	startAutoScroll: (done: (interrupted: boolean) => void) => void;
 };
 
-export const OPEN_AT_UNREAD: JumpRequestOptions = {
+export const OPEN_AT_UNREAD: MessageListJumpOptions = {
 	align: "start",
 	highlight: false,
 	smooth: false,
-	context: true,
-};
-
-const openingContext = (viewport: number) => {
-	return Math.round(Math.min(120, Math.max(48, viewport * 0.15)));
+	middle: true,
 };
 
 export const createJumpControl = (options: JumpControlOptions) => {
@@ -83,7 +78,7 @@ export const createJumpControl = (options: JumpControlOptions) => {
 	const alignFor = (
 		index: number,
 		viewport: number,
-		jump: JumpRequestOptions,
+		jump: MessageListJumpOptions,
 	) => {
 		const handle = options.handle();
 		const atPresent = index === options.count() - 1 && !options.hasNewer();
@@ -99,16 +94,18 @@ export const createJumpControl = (options: JumpControlOptions) => {
 	const offsetFor = (
 		align: "start" | "center" | "end",
 		viewport: number,
-		jump: JumpRequestOptions,
+		jump: MessageListJumpOptions,
 	) => {
-		if (align === "start") {
-			return -(jump.context ? openingContext(viewport) : JUMP_START_INSET);
+		if (align === "start" && jump.middle) {
+			return -Math.round((viewport - options.bottomPadding()) / 2);
 		}
+
+		if (align === "start") return -JUMP_START_INSET;
 
 		return align === "end" ? options.bottomPadding() : 0;
 	};
 
-	const perform = (key: string, jump: JumpRequestOptions) => {
+	const perform = (key: string, jump: MessageListJumpOptions) => {
 		const element = options.scroller();
 		const handle = options.handle();
 		const index = options.indexOf().get(key);
