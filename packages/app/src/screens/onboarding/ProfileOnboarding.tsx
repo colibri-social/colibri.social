@@ -287,6 +287,7 @@ export const ProfileOnboarding = (props: ProfileOnboardingProps) => {
 							<ProfileEditorScreen
 								platform={props.platform}
 								handle={props.store.viewer.handle}
+								uploadLimit={props.store.uploadLimit()}
 								displayName={displayName()}
 								onDisplayNameChange={setDisplayName}
 								nameColor={nameColor()}

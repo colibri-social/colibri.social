@@ -28,7 +28,7 @@
 							"embeds-suppressed",
 							"moved"
 						],
-						"description": "The label value. `hidden` is enforced: the AppView withholds a hidden record instead of serving it. `moved` is enforced too: the AppView withholds the record from this space and serves it in the space named by `destination` instead, at its own record key, so it reads in the order it was written. `spoiler` and `embeds-suppressed` are display hints the AppView passes through for the client to honour."
+						"description": "The label value. `hidden` is enforced: the AppView withholds a hidden record instead of serving it. `moved` is enforced too: the AppView withholds the record from this space and serves it in the space named by `destination` instead, placed at its move, so it reads below the messages that were there before it arrived. `spoiler` and `embeds-suppressed` are display hints the AppView passes through for the client to honour."
 					},
 					"scope": {
 						"type": "array",
@@ -46,7 +46,7 @@
 					"batch": {
 						"type": "string",
 						"format": "tid",
-						"description": "Shared by every `moved` label written in one move, which is what groups a move for auditing. It does not affect the order the records read in."
+						"description": "Shared by every `moved` label written in one move, which is what groups a move for auditing. The moved records read in the destination at this TID, in the order they had in their source."
 					},
 					"neg": {
 						"type": "boolean",

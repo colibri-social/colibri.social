@@ -2,6 +2,7 @@ import { classifyThrown, createLogger } from "@colibri-social/lib";
 import type { CommunityView } from "@colibri-social/sdk";
 import {
 	Button,
+	formatSizeLimit,
 	type HostingMode,
 	HostingPicker,
 	HostSetup,
@@ -11,6 +12,8 @@ import {
 	IconButton,
 	ImageCropper,
 	ImageUploadTile,
+	inspectAnimation,
+	isAnimatableType,
 	PROFILE_AVATAR_MAX_BYTES,
 	PROFILE_CROP_INPUT_MAX_BYTES,
 	PROFILE_IMAGE_ACCEPT,
@@ -53,7 +56,7 @@ const createPreview = () => {
 	return {
 		file,
 		src,
-		animated: () => file()?.type === "image/gif",
+		animated: () => isAnimatableType(file()?.type ?? ""),
 		set: (next: File | undefined) => {
 			release();
 			setFile(next);
@@ -137,12 +140,16 @@ export const createSpace = defineContract({
 			return !!setupStep() || !!setupError();
 		};
 
-		const pickIcon = (file: File) => {
+		const pickIcon = async (file: File) => {
 			setImageError(undefined);
 
-			if (file.type === "image/gif") {
+			const animation = await inspectAnimation(file);
+
+			if (animation.animated) {
 				if (file.size > PROFILE_AVATAR_MAX_BYTES) {
-					setImageError("This image is too large. Pick one under 1 MB.");
+					setImageError(
+						`This image is too large. Pick one under ${formatSizeLimit(PROFILE_AVATAR_MAX_BYTES)}.`,
+					);
 
 					return;
 				}

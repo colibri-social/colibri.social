@@ -3,6 +3,7 @@ import { GIFEncoder } from "gifenc";
 import { createSignal, Show } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { bouncingDotWebp, stillDotWebp } from "../AnimatedImage/fixtures";
 import { Button } from "../Button/Button";
 import { ProfileImagePicker } from "./OnboardingScreens";
 
@@ -263,6 +264,45 @@ export const AnimatedGifSkipsCropper: Story = {
 	},
 };
 
+const webpFile = (dataUrl: string, name: string) => {
+	const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
+	const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+
+	return new File([bytes], name, { type: "image/webp" });
+};
+
+export const AnimatedWebpSkipsCropper: Story = {
+	render: () => <CropHarness />,
+	play: async ({ canvasElement }) => {
+		onCropped.mockClear();
+
+		const webp = webpFile(bouncingDotWebp, "party.webp");
+
+		pick(fileInput(canvasElement), webp);
+		await waitFor(() => expect(onCropped).toHaveBeenCalledOnce());
+		await expect(onCropped).toHaveBeenCalledWith(webp);
+		await expect(screen.queryByRole("dialog")).toBeNull();
+	},
+};
+
+export const StillWebpOpensCropper: Story = {
+	render: () => <CropHarness />,
+	play: async ({ canvasElement }) => {
+		onCropped.mockClear();
+		pick(fileInput(canvasElement), webpFile(stillDotWebp, "still.webp"));
+
+		const dialog = await screen.findByRole("dialog");
+
+		await expect(dialog).toBeVisible();
+
+		await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0), {
+			timeout: 5000,
+		});
+
+		await expect(onCropped).not.toHaveBeenCalled();
+	},
+};
+
 export const StillGifOpensCropper: Story = {
 	render: () => <CropHarness />,
 	play: async ({ canvasElement }) => {
@@ -321,7 +361,9 @@ export const AsksBeforeLoweringQuality: Story = {
 		});
 
 		await waitFor(() =>
-			expect(within(dialog).getByText("This GIF is too large")).toBeVisible(),
+			expect(
+				within(dialog).getByText("This animation is too large"),
+			).toBeVisible(),
 		);
 
 		await expect(onCropped).not.toHaveBeenCalled();

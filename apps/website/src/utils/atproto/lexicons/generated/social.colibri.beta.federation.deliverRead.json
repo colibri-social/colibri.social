@@ -32,7 +32,7 @@
 						},
 						"through": {
 							"type": "string",
-							"description": "The record key of the last message read."
+							"description": "The placement of the last message read."
 						}
 					}
 				}

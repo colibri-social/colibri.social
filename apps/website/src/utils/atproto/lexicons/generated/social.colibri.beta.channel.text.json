@@ -11,7 +11,8 @@
 				"social.colibri.beta.channel",
 				"social.colibri.beta.message",
 				"social.colibri.beta.reaction",
-				"social.colibri.beta.label"
+				"social.colibri.beta.label",
+				"social.colibri.beta.channel.placement"
 			]
 		}
 	}

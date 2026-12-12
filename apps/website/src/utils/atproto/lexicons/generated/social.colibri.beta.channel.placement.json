@@ -1,0 +1,44 @@
+{
+	"lexicon": 1,
+	"id": "social.colibri.beta.channel.placement",
+	"defs": {
+		"main": {
+			"type": "record",
+			"description": "Where a message sits in its channel or thread. The record key is the placement: messages read in placement order, so a message sorts by when its host received it and a reply always sorts below the message it answers. Written only by the community, into the space that holds the message. A message without a placement record sits at its own record key, or directly below its parent when that key would put it above.",
+			"key": "tid",
+			"record": {
+				"type": "object",
+				"required": [
+					"subject"
+				],
+				"properties": {
+					"subject": {
+						"type": "ref",
+						"ref": "#subject",
+						"description": "The message this record places."
+					}
+				}
+			}
+		},
+		"subject": {
+			"type": "object",
+			"description": "A message in the same space, by its author and record key.",
+			"required": [
+				"did",
+				"rkey"
+			],
+			"properties": {
+				"did": {
+					"type": "string",
+					"format": "did",
+					"description": "The message's author."
+				},
+				"rkey": {
+					"type": "string",
+					"format": "record-key",
+					"description": "The message's record key."
+				}
+			}
+		}
+	}
+}

@@ -526,6 +526,25 @@
 					],
 					"description": "Whether the app reduces motion. system follows the operating system. Absent means system."
 				},
+				"timeFormat": {
+					"type": "string",
+					"knownValues": [
+						"auto",
+						"12h",
+						"24h"
+					],
+					"description": "How the app shows times. auto follows the device and its region. Absent means auto."
+				},
+				"dateFormat": {
+					"type": "string",
+					"knownValues": [
+						"auto",
+						"iso",
+						"dayFirst",
+						"monthFirst"
+					],
+					"description": "How the app shows numeric dates. auto follows the region. Absent means auto."
+				},
 				"autoplayGifs": {
 					"type": "boolean",
 					"description": "Whether animated images play on their own: GIFs, custom emoji, avatars, banners and role badges. Absent means they do."
@@ -640,9 +659,10 @@
 					"type": "string",
 					"knownValues": [
 						"members",
+						"threads",
 						"reply"
 					],
-					"description": "What swiping left on a message does."
+					"description": "What swiping left in a channel does."
 				},
 				"doubleTapEnabled": {
 					"type": "boolean",

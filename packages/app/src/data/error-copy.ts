@@ -114,7 +114,7 @@ export const APP_ERROR_COPY: ErrorCopyCatalog = {
 	},
 	ImageTooLarge: {
 		title: "That image is too big",
-		description: "Icons can be up to 1 MB and banners up to 4 MB.",
+		description: "Icons can be up to 5 MB and banners up to 10 MB.",
 	},
 	InsufficientPermissions: NO_PERMISSION,
 	InvalidDelegationToken: {

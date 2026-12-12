@@ -4,7 +4,7 @@
 	"defs": {
 		"main": {
 			"type": "query",
-			"description": "Lists messages in a channel or in a thread, newest first by default. Messages from the repo-backed channel this one was migrated from are included and marked legacy. Messages moved in from another space are included in their move order, and messages moved out are absent.",
+			"description": "Lists messages in a channel or in a thread, newest first by default. Messages read in placement order. Messages from the repo-backed channel this one was migrated from are included and marked legacy. Messages moved in from another space are included at the move, and messages moved out are absent.",
 			"parameters": {
 				"type": "params",
 				"required": [
@@ -35,7 +35,7 @@
 					"around": {
 						"type": "string",
 						"format": "record-key",
-						"description": "Centres the page on this message record key. The page holds up to limit messages, newest first: the newer half, then the message itself and the older half. cursor and reverse are ignored when this is set."
+						"description": "Centres the page on the message with this record key, or on this placement when no message in the channel has it as its key. The page holds up to limit messages, newest first: the newer half, then the message itself and the older half. cursor and reverse are ignored when this is set."
 					}
 				}
 			},

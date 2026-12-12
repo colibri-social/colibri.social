@@ -1,8 +1,10 @@
 /// <reference path="../../gifenc.d.ts" />
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
+import { isAnimatedImageData } from "../../utils/animation-sniff";
 import type { Size } from "./crop-math";
 
 const MAX_FRAMES = 300;
+const ANIMATABLE_TYPES = new Set(["image/gif", "image/webp"]);
 const DEFAULT_DELAY_MS = 100;
 
 type AnimationFrame = { rgba: Uint8ClampedArray; delay: number };
@@ -12,6 +14,11 @@ type DecodedAnimation = {
 	height: number;
 	source: Size;
 	frames: AnimationFrame[];
+};
+
+export type AnimationInspection = {
+	animated: boolean;
+	frames?: number;
 };
 
 type AnimationQuality = { step: number; colors: number };
@@ -42,7 +49,7 @@ const openDecoder = async (file: File) => {
 	return decoder;
 };
 
-export const frameCountOf = async (file: File) => {
+const frameCountOf = async (file: File) => {
 	if (!canDecodeAnimation()) return undefined;
 
 	try {
@@ -55,6 +62,24 @@ export const frameCountOf = async (file: File) => {
 	} catch {
 		return undefined;
 	}
+};
+
+export const isAnimatableType = (type: string) => {
+	return ANIMATABLE_TYPES.has(type);
+};
+
+export const inspectAnimation = async (
+	file: File,
+): Promise<AnimationInspection> => {
+	if (!isAnimatableType(file.type)) return { animated: false };
+
+	const frames = await frameCountOf(file);
+
+	if (frames !== undefined) return { animated: frames > 1, frames };
+
+	const bytes = new Uint8Array(await file.arrayBuffer());
+
+	return { animated: isAnimatedImageData(bytes) };
 };
 
 const fitInside = (size: Size, box: Size): Size => {

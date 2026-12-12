@@ -2,6 +2,7 @@ import {
 	AnimatedImage,
 	Avatar,
 	Button,
+	capToUploadLimit,
 	createLocalPreview,
 	DisplayNameField,
 	ListGroup,
@@ -233,6 +234,7 @@ export const editProfile = defineContract({
 			},
 			imageError,
 			setImageError,
+			uploadLimit: data.uploadLimit,
 			saving,
 			progress,
 			nameError: () => (attempted() ? nameError() : undefined),
@@ -260,7 +262,7 @@ export const editProfile = defineContract({
 		Images: slot((m, p: Platform) => (
 			<div data-profile-edit-images="" class="relative">
 				<ProfileImagePicker
-					maxBytes={PROFILE_BANNER_MAX_BYTES}
+					maxBytes={capToUploadLimit(PROFILE_BANNER_MAX_BYTES, m.uploadLimit())}
 					crop="banner"
 					platform={p.platform ?? "mobile"}
 					onFile={m.pickBanner}
@@ -318,7 +320,10 @@ export const editProfile = defineContract({
 				</ProfileImagePicker>
 				<div class="flex items-end justify-between gap-3 px-4">
 					<ProfileImagePicker
-						maxBytes={PROFILE_AVATAR_MAX_BYTES}
+						maxBytes={capToUploadLimit(
+							PROFILE_AVATAR_MAX_BYTES,
+							m.uploadLimit(),
+						)}
 						crop="avatar"
 						platform={p.platform ?? "mobile"}
 						onFile={m.pickAvatar}

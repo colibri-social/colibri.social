@@ -21,7 +21,7 @@ import {
 	type ImageCropperPlatform,
 } from "../ImageCropper/ImageCropper";
 import {
-	frameCountOf,
+	inspectAnimation,
 	shrinkAnimation,
 } from "../ImageCropper/shrink-animation";
 import { ToggleRow } from "../List/List";
@@ -41,8 +41,12 @@ import {
 
 export const ATMOSPHERE_ACCOUNT_URL = "https://atmosphereaccount.com/";
 export const PROFILE_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
-export const PROFILE_AVATAR_MAX_BYTES = 1_000_000;
-export const PROFILE_BANNER_MAX_BYTES = 1_000_000;
+export const PROFILE_AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+export const PROFILE_BANNER_MAX_BYTES = 10 * 1024 * 1024;
+
+export const capToUploadLimit = (maxBytes: number, uploadLimit?: number) => {
+	return uploadLimit === undefined ? maxBytes : Math.min(maxBytes, uploadLimit);
+};
 
 const titleClass =
 	"m-0 w-full text-center text-4xl leading-tight font-extrabold text-balance";
@@ -309,7 +313,7 @@ export const ProfileImagePicker = (props: ProfileImagePickerProps) => {
 
 			setReduce(() => result.reduce);
 		} catch {
-			props.onError("This GIF couldn't be read.");
+			props.onError("This animation couldn't be read.");
 		}
 	};
 
@@ -318,7 +322,7 @@ export const ProfileImagePicker = (props: ProfileImagePickerProps) => {
 
 		if (!reduced) {
 			props.onError(
-				"This GIF is still too large, even at lower quality. Try a shorter or smaller one.",
+				"This animation is still too large, even at lower quality. Try a shorter or smaller one.",
 			);
 
 			return;
@@ -331,11 +335,12 @@ export const ProfileImagePicker = (props: ProfileImagePickerProps) => {
 	const pick = async (file: File | undefined) => {
 		if (!file) return;
 
-		const gif = file.type === "image/gif";
-		const frames = props.crop && gif ? await frameCountOf(file) : undefined;
-		const animated = gif && frames !== 1;
-		const crops = !!props.crop && !animated;
-		const shrinks = !!props.crop && animated && frames !== undefined;
+		const animation = props.crop
+			? await inspectAnimation(file)
+			: { animated: false };
+
+		const crops = !!props.crop && !animation.animated;
+		const shrinks = animation.animated && animation.frames !== undefined;
 
 		const rejection = await validateImageFile(
 			file,
@@ -394,7 +399,7 @@ export const ProfileImagePicker = (props: ProfileImagePickerProps) => {
 				onOpenChange={(next) => {
 					if (!next) setReduce(undefined);
 				}}
-				title="This GIF is too large"
+				title="This animation is too large"
 				description="Colibri can lower its quality so it fits. It may play less smoothly and show fewer colors."
 				confirmLabel="Lower quality"
 				onConfirm={applyReduced}
@@ -435,6 +440,7 @@ export type ProfileEditorScreenProps = {
 	onBannerRemove?: () => void;
 	syncWithBluesky?: boolean;
 	onSyncWithBlueskyChange?: (sync: boolean) => void;
+	uploadLimit?: number;
 	platform?: "desktop" | "mobile";
 	onBack?: () => void;
 	onNext: (profile: OnboardingProfile) => void;
@@ -487,7 +493,10 @@ export const ProfileEditorScreen = (props: ProfileEditorScreenProps) => {
 					class="relative w-full overflow-hidden rounded-sheet border border-border bg-popover shadow-overlay"
 				>
 					<ProfileImagePicker
-						maxBytes={PROFILE_BANNER_MAX_BYTES}
+						maxBytes={capToUploadLimit(
+							PROFILE_BANNER_MAX_BYTES,
+							props.uploadLimit,
+						)}
 						crop="banner"
 						platform={docked() ? "desktop" : "mobile"}
 						onFile={(file) => {
@@ -537,7 +546,10 @@ export const ProfileEditorScreen = (props: ProfileEditorScreenProps) => {
 						)}
 					</ProfileImagePicker>
 					<ProfileImagePicker
-						maxBytes={PROFILE_AVATAR_MAX_BYTES}
+						maxBytes={capToUploadLimit(
+							PROFILE_AVATAR_MAX_BYTES,
+							props.uploadLimit,
+						)}
 						crop="avatar"
 						platform={docked() ? "desktop" : "mobile"}
 						onFile={(file) => {

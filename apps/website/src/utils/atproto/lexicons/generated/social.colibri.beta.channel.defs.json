@@ -27,6 +27,11 @@
 					"format": "record-key",
 					"description": "The message's record key, for addressing it as a reply target."
 				},
+				"placement": {
+					"type": "string",
+					"format": "tid",
+					"description": "Where the message sits in the channel it is read in. Messages read in placement order, and read cursors and listMessages cursors are placements. A message moved in from another space sits at the move."
+				},
 				"channel": {
 					"type": "string",
 					"format": "space-ref",

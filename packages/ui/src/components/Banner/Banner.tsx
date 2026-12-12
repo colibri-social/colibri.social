@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import { cx } from "../../utils/cx";
 import { getImageTint, tintGradient } from "../../utils/image-tint";
+import { isStaticSource } from "../../utils/playback";
 import { createSlot } from "../../utils/slot";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { sameMediaSource } from "../Media/VideoSource";
@@ -151,6 +152,7 @@ export const Banner = (props: BannerProps) => {
 				{(current) => (
 					<AnimatedImage
 						src={current}
+						animated={!isStaticSource(current)}
 						alt={props.alt ?? ""}
 						decoding="async"
 						draggable={false}

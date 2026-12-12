@@ -101,6 +101,11 @@ export {
 	type ImageCropShape,
 } from "./components/ImageCropper/crop-math";
 export * from "./components/ImageCropper/ImageCropper";
+export {
+	type AnimationInspection,
+	inspectAnimation,
+	isAnimatableType,
+} from "./components/ImageCropper/shrink-animation";
 export * from "./components/Inbox/InboxGroupCard";
 export {
 	InboxEmpty,

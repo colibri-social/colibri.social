@@ -279,8 +279,8 @@ importers:
         specifier: workspace:0.0.3
         version: link:../../packages/assets
       '@colibri-social/lexicons':
-        specifier: ^2.51.5
-        version: 2.51.5
+        specifier: ^2.52.0
+        version: 2.52.0
       '@colibri-social/lib':
         specifier: workspace:*
         version: link:../../packages/lib
@@ -431,8 +431,8 @@ importers:
         version: 1.9.15
     devDependencies:
       '@colibri-social/lexicons':
-        specifier: ^2.51.5
-        version: 2.51.5
+        specifier: ^2.52.0
+        version: 2.52.0
       '@sentry/vite-plugin':
         specifier: ^5.3.0
         version: 5.4.0(supports-color@11.0.0)
@@ -486,8 +486,8 @@ importers:
         specifier: 0.0.0-spaces-alpha-20261124235736
         version: 0.0.0-spaces-alpha-20261124235736
       '@colibri-social/lexicons':
-        specifier: ^2.51.5
-        version: 2.51.5
+        specifier: ^2.52.0
+        version: 2.52.0
       mdast-util-from-markdown:
         specifier: ^2.0.2
         version: 2.0.3(supports-color@11.0.0)
@@ -1363,6 +1363,9 @@ packages:
 
   '@colibri-social/lexicons@2.51.5':
     resolution: {integrity: sha512-khq6sEXQQiM6fAdYVhu4Z7SOMSUXDE/yC5e/o+AslhcaTA7NTmcMZS71fbQ+PsS+RA4hM8YEBdMsGs5zgp7dWg==}
+
+  '@colibri-social/lexicons@2.52.0':
+    resolution: {integrity: sha512-gKXQgqu8WzKj/2TFGEADYySJkaCSON++d3wxuWUppayC0Xp7vS1bMti1zWGYIQo+5gcGR4CKWwTAevrFoFWsWQ==}
 
   '@corvu/dialog@0.2.4':
     resolution: {integrity: sha512-n54vJq+fOy8GVrnYBdJpD6JXNuyx7LOeMrRxwzAvZnYGpW8+AA12tnb/P/2emJj/HjOO5otheGKb0breshdFlA==}
@@ -7403,6 +7406,13 @@ snapshots:
       sisteransi: 2.0.0
 
   '@colibri-social/lexicons@2.51.5':
+    dependencies:
+      '@atproto/lex': 0.0.0-spaces-alpha-20261124235736
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
+  '@colibri-social/lexicons@2.52.0':
     dependencies:
       '@atproto/lex': 0.0.0-spaces-alpha-20261124235736
     transitivePeerDependencies:

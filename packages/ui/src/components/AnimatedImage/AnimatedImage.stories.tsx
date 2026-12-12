@@ -5,12 +5,14 @@ import { GifAutoplayContext, GifLoopContext } from "../../utils/gif-loops";
 import { setAppActive } from "../../utils/playback";
 import { MediaGrid } from "../Attachments/MediaGrid";
 import { Avatar } from "../Avatar/Avatar";
+import { Banner } from "../Banner/Banner";
 import { Lightbox } from "../Lightbox/Lightbox";
 import { MemberRow } from "../Members/MemberRow";
 import { MessageRow } from "../Message/MessageRow";
+import { SpaceIcon } from "../Space/SpaceIcon";
 import { StatusText } from "../StatusField/StatusText";
 import { AnimatedImage } from "./AnimatedImage";
-import { bouncingDotGif } from "./fixtures";
+import { bouncingDotGif, bouncingDotWebp } from "./fixtures";
 
 const staticImage =
 	"data:image/svg+xml;utf8," +
@@ -453,6 +455,39 @@ export const AvatarPlaysWithHost: Story = {
 		await hoverCycle(canvasElement, row);
 		await hoverCycle(canvasElement, label);
 		await withReducedMotion(() => hoverCycle(canvasElement, row));
+	},
+};
+
+const bouncingDotWebpBlobUrl = (() => {
+	const binary = atob(bouncingDotWebp.slice(bouncingDotWebp.indexOf(",") + 1));
+	const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+
+	return URL.createObjectURL(new Blob([bytes], { type: "image/webp" }));
+})();
+
+export const BannerAndSpaceIconFollowAutoplay: Story = {
+	render: () => (
+		<GifAutoplayContext.Provider value={() => false}>
+			<div class="flex w-72 flex-col gap-3">
+				<div data-banner-host="">
+					<Banner src={bouncingDotWebpBlobUrl} />
+				</div>
+				<div data-space-icon-host="">
+					<SpaceIcon name="Animated Space" src={bouncingDotWebpBlobUrl} />
+				</div>
+			</div>
+		</GifAutoplayContext.Provider>
+	),
+	play: async ({ canvasElement }) => {
+		for (const host of ["[data-banner-host]", "[data-space-icon-host]"]) {
+			const root = canvasElement.querySelector<HTMLElement>(host);
+
+			if (!root) throw new Error(`Missing ${host}`);
+
+			await waitFor(() => expect(mediaState(root)).toBe("paused"), {
+				timeout: 3000,
+			});
+		}
 	},
 };
 

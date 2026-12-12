@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { createImageRetry } from "../../utils/image-retry";
+import { isStaticSource } from "../../utils/playback";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 
 export type SpaceIconSize = 20 | 32 | 48 | 64;
@@ -49,6 +50,7 @@ export const SpaceIcon = (props: SpaceIconProps) => {
 				{(key) => (
 					<AnimatedImage
 						src={props.src}
+						animated={!isStaticSource(props.src)}
 						data-space-icon-attempt={key}
 						alt=""
 						decoding="async"
