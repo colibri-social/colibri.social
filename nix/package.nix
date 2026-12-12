@@ -65,7 +65,27 @@ rustPlatform.buildRustPackage (
 
     src = lib.fileset.toSource {
       root = ../.;
-      fileset = lib.fileset.gitTracked ../.;
+      fileset = lib.fileset.intersection (lib.fileset.gitTracked ../.) (
+        lib.fileset.unions [
+          ../package.json
+          ../pnpm-lock.yaml
+          ../pnpm-workspace.yaml
+          ../patches
+          ../packages/wrapper
+          ../packages/app
+          ../packages/ui
+          ../packages/lib
+          ../packages/sdk
+          ../packages/assets
+          (lib.fileset.fileFilter (file: file.name == "package.json") ../apps)
+          (lib.fileset.fileFilter (file: file.name == "package.json") ../packages)
+          # the root tsconfig references the other projects and rolldown follows
+          # those references, so all of them have to exist
+          (lib.fileset.fileFilter (
+            file: lib.hasPrefix "tsconfig" file.name && file.hasExt "json"
+          ) ../.)
+        ]
+      );
     };
 
     cargoRoot = "packages/wrapper/src-tauri";
@@ -134,8 +154,12 @@ rustPlatform.buildRustPackage (
       makeBinaryWrapper "$out/Applications/Colibri Social.app/Contents/MacOS/colibri-social" $out/bin/colibri-social
     '';
 
+    # staticlib and cdylib are only needed for the mobile builds and on desktop
+    # they just make the final crate take much longer
     postPatch = ''
       rm ${finalAttrs.cargoRoot}/capabilities/updater.json
+      substituteInPlace ${finalAttrs.cargoRoot}/Cargo.toml \
+        --replace-fail 'crate-type = ["staticlib", "cdylib", "rlib"]' 'crate-type = ["rlib"]'
     '';
 
     desktopItems = lib.optionals stdenv.hostPlatform.isLinux [
