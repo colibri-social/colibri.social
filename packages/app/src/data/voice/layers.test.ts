@@ -53,8 +53,8 @@ describe("layerHeight", () => {
 });
 
 describe("preferredLayers", () => {
-	it("pauses tiles that are off screen or in a hidden document", () => {
-		expect(preferredLayers({ height: 400, visible: false }, camera)).toEqual({
+	it("pauses screens that are off screen and anything in a hidden document", () => {
+		expect(preferredLayers({ height: 400, visible: false }, screen)).toEqual({
 			spatialLayer: 0,
 			paused: true,
 		});
@@ -66,8 +66,24 @@ describe("preferredLayers", () => {
 			),
 		).toEqual({ spatialLayer: 0, paused: true });
 
-		expect(preferredLayers({ height: 0, visible: true }, camera).paused).toBe(
+		expect(preferredLayers({ height: 0, visible: true }, screen).paused).toBe(
 			true,
+		);
+	});
+
+	it("keeps off-screen cameras on the lowest layer", () => {
+		const lowest = {
+			spatialLayer: 0,
+			temporalLayer: 1,
+			paused: false,
+		};
+
+		expect(preferredLayers({ height: 400, visible: false }, camera)).toEqual(
+			lowest,
+		);
+
+		expect(preferredLayers({ height: 0, visible: false }, camera)).toEqual(
+			lowest,
 		);
 	});
 

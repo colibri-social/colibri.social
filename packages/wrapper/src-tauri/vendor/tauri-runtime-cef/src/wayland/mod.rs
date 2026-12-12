@@ -33,7 +33,8 @@ use crate::{
   window_handle::SendRawDisplayHandle,
 };
 
-use window::{WaylandWindow, WindowConfig};
+use window::WaylandWindow;
+pub(crate) use window::{NativeWindow, WindowConfig, create_popup_window};
 
 const CEF_WORK_INTERVAL: Duration = Duration::from_millis(4);
 
@@ -42,10 +43,10 @@ pub(crate) struct App<T: UserEvent> {
   receiver: Receiver<Message<T>>,
   native_event_sender: Sender<(WindowId, window::Event)>,
   native_event_receiver: Receiver<(WindowId, window::Event)>,
-  window: Option<WaylandWindow>,
+  windows: Vec<WaylandWindow>,
   callback: Box<dyn FnMut(RunEvent<T>)>,
   scheme_registry: request_handler::SchemeRegistry,
-  browser_live: bool,
+  live_browsers: usize,
   exiting: bool,
   exit_code: Arc<AtomicI32>,
 }
@@ -64,10 +65,10 @@ impl<T: UserEvent> App<T> {
       receiver,
       native_event_sender,
       native_event_receiver,
-      window: None,
+      windows: Vec::new(),
       callback,
       scheme_registry,
-      browser_live: false,
+      live_browsers: 0,
       exiting: false,
       exit_code,
     }
@@ -94,6 +95,14 @@ impl<T: UserEvent> App<T> {
     (self.callback)(event);
   }
 
+  fn window(&self, window_id: WindowId) -> Option<&WaylandWindow> {
+    self.windows.iter().find(|window| window.id == window_id)
+  }
+
+  fn window_mut(&mut self, window_id: WindowId) -> Option<&mut WaylandWindow> {
+    self.windows.iter_mut().find(|window| window.id == window_id)
+  }
+
   fn drain_messages(&mut self, event_loop: &dyn ActiveEventLoop) {
     while let Ok(message) = self.receiver.try_recv() {
       self.handle_message(event_loop, message);
@@ -106,14 +115,37 @@ impl<T: UserEvent> App<T> {
   fn handle_message(&mut self, event_loop: &dyn ActiveEventLoop, message: Message<T>) {
     match message {
       Message::EventLoop(message) => self.handle_event_loop_message(event_loop, message),
-      Message::BrowserClosed(..) => {
-        let child = self.window.as_mut().and_then(|window| window.child.take());
-        if let Some(child) = child {
-          self.remove_scheme_entries(&child);
+      Message::BrowserClosed(_, webview_id) => {
+        let closed = self.windows.iter_mut().find_map(|window| {
+          let owns = window
+            .child
+            .as_ref()
+            .is_some_and(|child| child.webview_id == webview_id);
+
+          owns.then(|| (window.id, window.child.take()))
+        });
+
+        let mut emptied_popup = None;
+
+        if let Some((window_id, child)) = closed {
+          if let Some(child) = child {
+            self.remove_scheme_entries(&child);
+          }
+
+          if crate::popup::is_popup_window(window_id) {
+            emptied_popup = Some(window_id);
+          }
         }
-        self.browser_live = false;
+
+        self.live_browsers = self.live_browsers.saturating_sub(1);
+
+        if let Some(window_id) = emptied_popup {
+          self.close_window(window_id, event_loop, true);
+        }
+
         self.exit_if_done(event_loop);
       }
+      Message::PopupReady(window_id) => self.adopt_popup(window_id),
       Message::CreateWindow {
         window_id,
         webview_id,
@@ -149,7 +181,7 @@ impl<T: UserEvent> App<T> {
         message,
       } => {
         if !self.exiting
-          && let Some(window) = self.window.as_mut().filter(|window| window.id == window_id)
+          && let Some(window) = self.windows.iter_mut().find(|window| window.id == window_id)
           && window.child.is_some()
         {
           webview::handle_message(window_id, window, message);
@@ -160,9 +192,14 @@ impl<T: UserEvent> App<T> {
       Message::RequestExit(code) => {
         if self.request_exit(Some(code)) {
           self.exit_code.store(code, Ordering::Release);
-          match self.window.as_ref().map(|window| window.id) {
-            Some(window_id) => self.close_window(window_id, event_loop, true),
-            None => self.exit_if_done(event_loop),
+          let window_ids: Vec<WindowId> = self.windows.iter().map(|window| window.id).collect();
+
+          if window_ids.is_empty() {
+            self.exit_if_done(event_loop);
+          }
+
+          for window_id in window_ids {
+            self.close_window(window_id, event_loop, true);
           }
         }
       }
@@ -181,12 +218,16 @@ impl<T: UserEvent> App<T> {
     pending: PendingWindow<T, CefRuntime<T>>,
     after_window_creation: Option<AfterWindowCreationCallback>,
   ) -> Result<()> {
-    if self.window.is_some() || after_window_creation.is_some() {
+    if after_window_creation.is_some() {
       return Err(Error::CreateWindow);
     }
     let (Some(webview_id), Some(pending_webview)) = (webview_id, pending.webview) else {
       return Err(Error::CreateWindow);
     };
+    let popup_url = crate::popup::target_url(&pending_webview);
+    if popup_url.is_none() && !self.windows.is_empty() {
+      return Err(Error::CreateWindow);
+    }
 
     let attrs = pending.window_builder.attrs.clone();
     let scale = event_loop
@@ -232,6 +273,32 @@ impl<T: UserEvent> App<T> {
         }
       },
     );
+    if let Some(url) = popup_url {
+      let label = pending_webview.label.clone();
+
+      let (client, uri_scheme_protocols) = crate::popup::client_for(
+        &self.context,
+        window_id,
+        webview_id,
+        crate::cef_impl::client::DragDropEventTarget::Window,
+        pending_webview,
+      );
+
+      crate::popup::register(
+        &self.context,
+        url,
+        window_id,
+        webview_id,
+        label,
+        client,
+        uri_scheme_protocols,
+        crate::popup::Placement::View(config),
+      );
+      self.windows.push(window);
+
+      return Ok(());
+    }
+
     // Theme is always resolved as system: nothing sets `preferred_theme` or
     // calls `set_theme` in practice, so this never diverges from ColorVariant::SYSTEM.
     let Some((child, native)) = webview::build(
@@ -249,9 +316,27 @@ impl<T: UserEvent> App<T> {
     };
     window.native = Some(native);
     window.child = Some(child);
-    self.browser_live = true;
-    self.window = Some(window);
+    self.live_browsers += 1;
+    self.windows.push(window);
     Ok(())
+  }
+
+  fn adopt_popup(&mut self, window_id: WindowId) {
+    if self.window(window_id).is_none() {
+      return;
+    }
+
+    let Some(adopted) = crate::popup::take_ready(window_id, &self.scheme_registry) else {
+      return;
+    };
+
+    let Some(window) = self.window_mut(window_id) else {
+      return;
+    };
+
+    window.native = adopted.native;
+    window.child = Some(adopted.webview);
+    self.live_browsers += 1;
   }
 
   fn handle_window_message(
@@ -265,7 +350,7 @@ impl<T: UserEvent> App<T> {
       WindowMessage::Destroy => return self.close_window(window_id, event_loop, true),
       _ => {}
     }
-    if let Some(window) = self.window.as_mut().filter(|window| window.id == window_id) {
+    if let Some(window) = self.windows.iter_mut().find(|window| window.id == window_id) {
       window::handle_window_message(window, event_loop, message);
     }
   }
@@ -280,7 +365,7 @@ impl<T: UserEvent> App<T> {
       window::Event::CloseRequested => self.request_window_close(window_id, event_loop),
       window::Event::Destroyed => self.close_window(window_id, event_loop, false),
       window::Event::Focused(focused) => {
-        let Some(window) = self.window.as_mut().filter(|window| window.id == window_id) else {
+        let Some(window) = self.windows.iter_mut().find(|window| window.id == window_id) else {
           return;
         };
         if window.reported_focus == focused {
@@ -305,19 +390,17 @@ impl<T: UserEvent> App<T> {
     event_loop: &dyn ActiveEventLoop,
     close_native: bool,
   ) {
-    if self
-      .window
-      .as_ref()
-      .is_none_or(|window| window.id != window_id)
-    {
+    if self.window(window_id).is_none() {
       return;
     }
     if !self.exiting {
       self.emit_window_event(window_id, WindowEvent::Destroyed);
     }
-    let Some(window) = self.window.take() else {
+    let Some(index) = self.windows.iter().position(|window| window.id == window_id) else {
       return;
     };
+    let window = self.windows.remove(index);
+    crate::popup::forget_window(window_id);
     if let Some(child) = &window.child {
       self.remove_scheme_entries(child);
       child.host.close_browser(1);
@@ -332,7 +415,7 @@ impl<T: UserEvent> App<T> {
     if self.exiting {
       return self.close_window(window_id, event_loop, true);
     }
-    let Some(window) = self.window.as_ref().filter(|window| window.id == window_id) else {
+    let Some(window) = self.window(window_id) else {
       return;
     };
     let label = window.label.clone();
@@ -360,7 +443,7 @@ impl<T: UserEvent> App<T> {
   }
 
   fn emit_window_event(&mut self, window_id: WindowId, event: WindowEvent) {
-    let Some(window) = self.window.as_ref().filter(|window| window.id == window_id) else {
+    let Some(window) = self.window(window_id) else {
       return;
     };
     let label = window.label.clone();
@@ -389,10 +472,10 @@ impl<T: UserEvent> App<T> {
   }
 
   fn exit_if_done(&mut self, event_loop: &dyn ActiveEventLoop) {
-    if self.browser_live {
+    if self.live_browsers > 0 {
       return;
     }
-    if self.exiting || (self.window.is_none() && self.request_exit(None)) {
+    if self.exiting || (self.windows.is_empty() && self.request_exit(None)) {
       self.run_callback(RunEvent::Exit);
       event_loop.exit();
     }

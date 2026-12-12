@@ -745,6 +745,26 @@ describe("viewer layer preferences", () => {
 		await reply(socket, "resumeConsumer", { $type: `${DEFS}ack` });
 	};
 
+	const consumePeerScreen = async (socket: Parameters<typeof reply>[0]) => {
+		socket.serve({
+			$type: `${DEFS}producerInfo`,
+			producerId: "peer-screen",
+			did: PEER,
+			kind: "video",
+			source: "screen",
+		});
+
+		await reply(socket, "consume", {
+			$type: `${DEFS}consumerOptions`,
+			id: "consumer-screen",
+			producerId: "peer-screen",
+			kind: "video",
+			rtpParameters: { codecs: [] },
+		});
+
+		await reply(socket, "resumeConsumer", { $type: `${DEFS}ack` });
+	};
+
 	it("sends a debounced, deduplicated preference for the tile's consumer", async () => {
 		const harness = setup();
 
@@ -774,15 +794,11 @@ describe("viewer layer preferences", () => {
 		expect(socket.sent.slice(socket.answered)).toEqual([]);
 
 		harness.engine.reportTileView(`p:${PEER}`, { height: 90, visible: false });
-
-		const paused = await reply(socket, "setConsumerPreference", {
-			$type: `${DEFS}ack`,
-		});
-
-		expect(paused).toMatchObject({ spatialLayer: 0, paused: true });
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(socket.sent.slice(socket.answered)).toEqual([]);
 	});
 
-	it("unpauses a hidden tile without waiting for the debounce", async () => {
+	it("keeps a hidden camera on the lowest layer", async () => {
 		const harness = setup();
 
 		running.push(harness.engine);
@@ -796,19 +812,44 @@ describe("viewer layer preferences", () => {
 
 		harness.engine.reportTileView(`p:${PEER}`, { height: 0, visible: false });
 
+		const hidden = await reply(socket, "setConsumerPreference", {
+			$type: `${DEFS}ack`,
+		});
+
+		expect(hidden).toMatchObject({
+			spatialLayer: 0,
+			temporalLayer: 1,
+			paused: false,
+		});
+	});
+
+	it("unpauses a hidden tile without waiting for the debounce", async () => {
+		const harness = setup();
+
+		running.push(harness.engine);
+
+		const { socket } = await connect(harness);
+
+		await consumePeerScreen(socket);
+
+		harness.engine.reportTileView(`s:${PEER}`, { height: 400, visible: true });
+		await reply(socket, "setConsumerPreference", { $type: `${DEFS}ack` });
+
+		harness.engine.reportTileView(`s:${PEER}`, { height: 0, visible: false });
+
 		const paused = await reply(socket, "setConsumerPreference", {
 			$type: `${DEFS}ack`,
 		});
 
 		expect(paused).toMatchObject({ paused: true });
 
-		harness.engine.reportTileView(`p:${PEER}`, { height: 400, visible: true });
+		harness.engine.reportTileView(`s:${PEER}`, { height: 400, visible: true });
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
 		expect(socket.sent.slice(socket.answered)).toMatchObject([
 			{
 				$type: `${DEFS}setConsumerPreference`,
-				consumerId: "consumer-cam",
+				consumerId: "consumer-screen",
 				paused: false,
 			},
 		]);

@@ -33,6 +33,7 @@ import {
 	screenShareMenu,
 	toggleScreenShare,
 } from "./screen-share";
+import { reportStreamView, withoutPoppedOut } from "./stream-popout";
 import { callTiles, floatingSubject } from "./tiles";
 
 const CORNER_KEY = "colibri:voice-floating-corner";
@@ -69,7 +70,7 @@ const reportFloatingTile = (
 	createEffect(
 		on(key, (current) => {
 			onCleanup(() => {
-				voice.reportTileView(current, { height: 0, visible: false });
+				reportStreamView("inline", current, { height: 0, visible: false });
 			});
 		}),
 	);
@@ -79,7 +80,7 @@ const reportFloatingTile = (
 
 		const floatingWidth = clampFloatingWidth(width() ?? FLOATING_DEFAULT_WIDTH);
 
-		voice.reportTileView(key(), {
+		reportStreamView("inline", key(), {
 			height: Math.round((floatingWidth * 9) / 16),
 			visible: true,
 		});
@@ -135,12 +136,14 @@ export default function VoiceDock() {
 
 		if (!current) return [];
 
-		return callTiles({
-			participants: voice.participants(current.channel),
-			videos: voice.videos(),
-			viewer: data.viewer.did,
-			view: data.preferences.client().voiceView,
-		});
+		return withoutPoppedOut(
+			callTiles({
+				participants: voice.participants(current.channel),
+				videos: voice.videos(),
+				viewer: data.viewer.did,
+				view: data.preferences.client().voiceView,
+			}),
+		);
 	});
 
 	const [lastSpeaker, setLastSpeaker] = createSignal<string>();
