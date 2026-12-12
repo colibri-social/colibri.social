@@ -1,5 +1,5 @@
 ---
-"@colibri-social/wrapper": minor
+"@colibri-social/wrapper": patch
 ---
 
 System tray/status bar support
