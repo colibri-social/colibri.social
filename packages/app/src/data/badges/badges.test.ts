@@ -11,9 +11,11 @@ import {
 } from "./parse";
 import {
 	createBadgeStore,
+	DEFINITIONS_TTL_MS,
 	FAILURE_TTL_MS,
 	FLUSH_WINDOW_MS,
 	LABELS_TTL_MS,
+	MISS_REFETCH_MS,
 } from "./store";
 
 const BOT: BadgeDefinition = {
@@ -379,6 +381,144 @@ describe("createBadgeStore", () => {
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		expect(store.primary({ did: "did:a" })?.name).toBe("EARLY BIRD");
+	});
+
+	it("refreshes a fresh snapshot in the background", async () => {
+		const definitions = vi.fn(async () => [
+			{
+				identifier: "team",
+				name: "TEAM",
+				description: "",
+				appearance: {
+					variant: "solid" as const,
+					colors: ["#111111"],
+					foreground: "#ffffff",
+				},
+			},
+		]);
+
+		const store = createBadgeStore({
+			transport: {
+				queryLabels: async (dids) => ({
+					labels: dids.map((did) => label(did, "team")),
+					truncated: false,
+				}),
+				definitions,
+			},
+			fallbacks: FALLBACKS,
+			bot: BOT,
+			now: () => clock,
+			readSnapshot: () => ({
+				ts: clock,
+				definitions: [
+					{
+						identifier: "team",
+						name: "TEAM",
+						description: "",
+						appearance: {
+							variant: "solid",
+							colors: ["#222222"],
+							foreground: "#ffffff",
+						},
+					},
+				],
+			}),
+		});
+
+		expect(store.primary({ did: "did:a" })).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+		await store.ensureDefinitions();
+		expect(definitions).toHaveBeenCalledTimes(1);
+
+		expect(store.primary({ did: "did:a" })?.appearance?.colors).toEqual([
+			"#111111",
+		]);
+	});
+
+	it("reloads the badge list when a label has no definition", async () => {
+		const published: BadgeDefinition[] = [];
+		const definitions = vi.fn(async () => [...published]);
+
+		const store = createBadgeStore({
+			transport: {
+				queryLabels: async (dids) => ({
+					labels: dids.map((did) => label(did, "early-bird")),
+					truncated: false,
+				}),
+				definitions,
+			},
+			fallbacks: FALLBACKS,
+			bot: BOT,
+			now: () => clock,
+		});
+
+		store.all({ did: "did:a" });
+		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+		expect(definitions).toHaveBeenCalledTimes(1);
+
+		published.push({
+			identifier: "early-bird",
+			name: "EARLY BIRD",
+			description: "",
+			appearance: {
+				variant: "solid",
+				colors: ["#333333"],
+				foreground: "#ffffff",
+			},
+		});
+
+		clock += MISS_REFETCH_MS;
+		store.all({ did: "did:b" });
+		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+		await store.ensureDefinitions();
+		expect(definitions).toHaveBeenCalledTimes(2);
+
+		expect(store.primary({ did: "did:b" })?.appearance?.colors).toEqual([
+			"#333333",
+		]);
+	});
+
+	it("reloads the badge list for an unknown label at most once a minute", async () => {
+		const definitions = vi.fn(async () => []);
+
+		const store = createBadgeStore({
+			transport: {
+				queryLabels: async (dids) => ({
+					labels: dids.map((did) => label(did, "early-bird")),
+					truncated: false,
+				}),
+				definitions,
+			},
+			fallbacks: FALLBACKS,
+			bot: BOT,
+			now: () => clock,
+		});
+
+		store.all({ did: "did:a" });
+		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+		clock += MISS_REFETCH_MS - 1000;
+		store.all({ did: "did:b" });
+		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+		expect(definitions).toHaveBeenCalledTimes(1);
+	});
+
+	it("reloads the badge list once it goes stale", async () => {
+		const definitions = vi.fn(async () => []);
+
+		const store = storeFor(
+			transportWith(
+				async () => ({ labels: [], truncated: false }),
+				definitions,
+			),
+		);
+
+		store.all({ did: "did:a" });
+		store.all({ did: "did:a" });
+		expect(definitions).toHaveBeenCalledTimes(1);
+
+		clock += DEFINITIONS_TTL_MS;
+		store.all({ did: "did:a" });
+		expect(definitions).toHaveBeenCalledTimes(2);
 	});
 
 	it("leaves the bot badge out on request", async () => {

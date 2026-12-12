@@ -6,6 +6,7 @@ import { For } from "solid-js";
 import { expect, fn, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
+import { TeamBadge } from "../Badge/Badge";
 import { fixturePacks } from "../EmojiPicker/fixtures";
 import { IconButton } from "../IconButton/IconButton";
 import { SectionLabel } from "../List/List";
@@ -251,6 +252,43 @@ export const RowStates: Story = {
 			</div>
 		</div>
 	),
+};
+
+export const OfflineBadges: Story = {
+	parameters: {
+		a11y: {
+			config: { rules: [{ id: "color-contrast", enabled: false }] },
+		},
+	},
+	render: () => (
+		<div class="flex w-80 flex-col bg-card p-2 text-foreground">
+			<MemberRow
+				name="Sol"
+				avatarColor="#525252"
+				presence="offline"
+				owner
+				bot
+				badge={<TeamBadge describe={false} />}
+				offline
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const badges = canvasElement.querySelector<HTMLElement>(
+			"[data-member-row][data-offline] [data-member-badges]",
+		);
+
+		await expect(badges).not.toBeNull();
+		await expect(getComputedStyle(badges as HTMLElement).opacity).toBe("0.5");
+
+		await expect(
+			within(badges as HTMLElement).getByText("TEAM"),
+		).toBeInTheDocument();
+
+		await expect(
+			within(badges as HTMLElement).getByText("BOT"),
+		).toBeInTheDocument();
+	},
 };
 
 export const SizeParity: Story = {

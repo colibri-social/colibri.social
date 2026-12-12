@@ -23,7 +23,8 @@ const log = createLogger("badges");
 export const LABELS_TTL_MS = 15 * 60 * 1000;
 export const FAILURE_TTL_MS = 30_000;
 const TRUNCATED_TTL_MS = 60_000;
-const DEFINITIONS_TTL_MS = 60 * 60 * 1000;
+export const DEFINITIONS_TTL_MS = 60 * 60 * 1000;
+export const MISS_REFETCH_MS = 60_000;
 export const FLUSH_WINDOW_MS = 48;
 const MAX_FLUSH_DELAY_MS = 150;
 
@@ -66,13 +67,12 @@ export const createBadgeStore = (options: BadgeStoreOptions) => {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let firstQueuedAt: number | undefined;
 	let definitionsLoad: Promise<void> | undefined;
+	let definitionsStartedAt = Number.NEGATIVE_INFINITY;
 
-	if (snapshot && now() - snapshot.ts < DEFINITIONS_TTL_MS) {
-		definitionsLoad = Promise.resolve();
-	}
+	const loadDefinitions = () => {
+		definitionsStartedAt = now();
 
-	const ensureDefinitions = () => {
-		definitionsLoad ??= options.transport
+		definitionsLoad = options.transport
 			.definitions()
 			.then((published) => {
 				if (published.length === 0) return;
@@ -87,6 +87,28 @@ export const createBadgeStore = (options: BadgeStoreOptions) => {
 			});
 
 		return definitionsLoad;
+	};
+
+	const ensureDefinitions = () => {
+		if (definitionsLoad && now() - definitionsStartedAt < DEFINITIONS_TTL_MS) {
+			return definitionsLoad;
+		}
+
+		return loadDefinitions();
+	};
+
+	const refreshForUnknown = (dids: readonly string[]) => {
+		const known = definitions();
+
+		const unknown = dids.some((did) => {
+			return entries
+				.get(did)
+				?.values.some((val) => val !== BOT_BADGE && !known.has(val));
+		});
+
+		if (!unknown || now() - definitionsStartedAt < MISS_REFETCH_MS) return;
+
+		void loadDefinitions();
 	};
 
 	const settle = (did: string, values: string[], ttl: number) => {
@@ -144,6 +166,7 @@ export const createBadgeStore = (options: BadgeStoreOptions) => {
 
 		await Promise.all(chunks.map(queryChunk));
 		setVersion((value) => value + 1);
+		refreshForUnknown(dids);
 	};
 
 	const schedule = () => {

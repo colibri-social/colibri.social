@@ -174,13 +174,23 @@ export const MemberRow = (props: MemberRowProps) => {
 							/>
 						)}
 					</Show>
-					<Show when={local.owner}>
-						<OwnerBadge interactive={!interactive()} />
+					<Show when={local.owner || local.bot || badge.has()}>
+						<span
+							data-member-badges=""
+							class={cx(
+								"flex shrink-0 items-center gap-1",
+								local.offline && "opacity-50",
+							)}
+						>
+							<Show when={local.owner}>
+								<OwnerBadge interactive={!interactive()} />
+							</Show>
+							<Show when={local.bot}>
+								<BotBadge describe={false} />
+							</Show>
+							<Show when={badge.has()}>{badge()}</Show>
+						</span>
 					</Show>
-					<Show when={local.bot}>
-						<BotBadge describe={false} />
-					</Show>
-					<Show when={badge.has()}>{badge()}</Show>
 				</span>
 				<Show when={statusVisible()}>
 					<span class="truncate text-xs leading-4 text-muted-foreground">
