@@ -31,6 +31,12 @@ export const createPresence = (core: StoreCore) => {
 	const seededPresence = new Set(Object.keys(snapshot?.presence ?? {}));
 	const voiceTouchedAt = new Map<string, number>();
 
+	let ownCall = false;
+
+	const setOwnCall = (active: boolean) => {
+		ownCall = active;
+	};
+
 	persist(() => {
 		const known: Record<string, Presence> = {};
 
@@ -95,7 +101,7 @@ export const createPresence = (core: StoreCore) => {
 				const fetched = member.actor.presence?.voice;
 				const touched = voiceTouchedAt.get(did);
 
-				if (!current || did === viewer.did) continue;
+				if (!current || (did === viewer.did && ownCall)) continue;
 				if (touched !== undefined && touched >= startedAt) continue;
 				if (!inCommunity(fetched) && !inCommunity(current.voice)) continue;
 				if (current.voice?.channel === fetched?.channel) continue;
@@ -117,6 +123,7 @@ export const createPresence = (core: StoreCore) => {
 		voiceRoster,
 		applyVoiceState,
 		reconcileVoice,
+		setOwnCall,
 	};
 };
 

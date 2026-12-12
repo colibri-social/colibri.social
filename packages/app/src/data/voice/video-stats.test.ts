@@ -162,11 +162,17 @@ describe("readVideoStats", () => {
 				{ mimeType: "video/h264", supported: true, powerEfficient: true },
 				{ mimeType: "video/av1", supported: false, powerEfficient: false },
 				{ mimeType: "video/vp8" },
+				{
+					mimeType: "video/av1",
+					supported: true,
+					powerEfficient: true,
+					unlayered: true,
+				},
 			],
 		};
 
 		expect(formatVideoSample(detailed)).toBe(
-			"screen send | ? | 960x540 | 22 fps | capture ? fps (track ?) | target 60 fps | ? | limit ? | L2T3_KEY | probe vp9 sw, h264 hw, av1 no, vp8 ? | encoder ? hw ? | nack ? pli ? lost ?",
+			"screen send | ? | 960x540 | 22 fps | capture ? fps (track ?) | target 60 fps | ? | limit ? | L2T3_KEY | probe vp9 sw, h264 hw, av1 no, vp8 ?, av1 hw unlayered | encoder ? hw ? | nack ? pli ? lost ?",
 		);
 	});
 

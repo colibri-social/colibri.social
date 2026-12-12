@@ -165,13 +165,8 @@ export const screenContentHint = (quality: ScreenShareQuality): string => {
 	return quality.framerate <= DETAIL_FRAMERATE_CEILING ? "detail" : "motion";
 };
 
-export const screenDegradationPreference = (
-	quality: ScreenShareQuality,
-): RTCDegradationPreference => {
-	return quality.framerate <= DETAIL_FRAMERATE_CEILING
-		? "maintain-resolution"
-		: "maintain-framerate";
-};
+export const SCREEN_DEGRADATION_PREFERENCE: RTCDegradationPreference =
+	"maintain-resolution";
 
 export const screenVideoConstraints = (
 	quality: ScreenShareQuality,
