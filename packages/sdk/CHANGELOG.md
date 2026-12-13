@@ -1,5 +1,27 @@
 # @colibri-social/sdk
 
+## 0.1.3
+
+### Patch Changes
+
+- aa056f0: Orders messages by the placement the AppView assigns, so a reply from a device with a slow clock sorts below its parent and moved messages appear at the bottom of the destination. Read positions and unread markers follow the same order. The SDK exports `placementOf` and `byPlacement`, gives `Message` a `placement`, and orders catch-up and `MessageIndex.latest()` by placement.
+- f13389c: Settings > Appearance has a time format (auto, 12-hour or 24-hour) and a date format (auto, ISO 8601, day first or month first). Your choice applies to every timestamp and syncs to your other devices.
+
+  <!-- whatsnew
+  title: Your clock, your way
+  icon: clock-circle
+  body: Pick 12-hour or 24-hour times and your favorite date format in Settings > Appearance.
+  platforms: all
+  kind: feature
+  -->
+
+- Updated dependencies [aa056f0]
+- Updated dependencies [c40c869]
+- Updated dependencies [f13389c]
+- Updated dependencies [7030222]
+- Updated dependencies [e8db2d5]
+  - @colibri-social/lib@0.3.3
+
 ## 0.1.2
 
 ### Patch Changes
