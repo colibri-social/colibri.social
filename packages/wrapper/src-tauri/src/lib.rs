@@ -481,7 +481,7 @@ pub fn run() {
 
                 // Check for "close to tray"
                 if let Ok(settings) = get_desktop_settings(_window.app_handle()) {
-                    if settings.close_to_tray {
+                    if settings.close_to_tray && _window.label() == "main" {
                         api.prevent_close();
                         let _ = hide_window(_window.app_handle());
                         return;
