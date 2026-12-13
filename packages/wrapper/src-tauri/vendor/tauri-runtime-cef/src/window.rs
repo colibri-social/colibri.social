@@ -513,15 +513,42 @@ impl<T: UserEvent> WinitCefApp<T> {
     // creation failure surfaces to the caller without leaving the window in
     // state to roll back.
     if let (Some(webview_id), Some(webview)) = (webview_id, pending.webview) {
-      Self::build_and_attach_webview(
-        &self.context,
-        &self.scheme_registry,
-        &mut self.state.live_browsers,
-        &mut appwindow,
-        webview_id,
-        browser_client::DragDropEventTarget::Window,
-        webview,
-      )?;
+      match crate::popup::target_url(&webview) {
+        Some(url) => {
+          let label = webview.label.clone();
+
+          let (client, uri_scheme_protocols) = crate::popup::client_for(
+            &self.context,
+            window_id,
+            webview_id,
+            browser_client::DragDropEventTarget::Window,
+            webview,
+          );
+
+          crate::popup::register(
+            &self.context,
+            url,
+            window_id,
+            webview_id,
+            label,
+            client,
+            uri_scheme_protocols,
+            crate::popup::Placement::Child {
+              parent: appwindow.raw_cef_handle(),
+              size: appwindow.window.surface_size(),
+            },
+          );
+        }
+        None => Self::build_and_attach_webview(
+          &self.context,
+          &self.scheme_registry,
+          &mut self.state.live_browsers,
+          &mut appwindow,
+          webview_id,
+          browser_client::DragDropEventTarget::Window,
+          webview,
+        )?,
+      }
     }
 
     self

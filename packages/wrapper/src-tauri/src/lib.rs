@@ -26,6 +26,8 @@ mod macos_media;
 #[cfg(desktop)]
 mod notifications;
 mod open_external;
+#[cfg(desktop)]
+mod popout;
 mod push;
 #[cfg(desktop)]
 mod quit_guard;
@@ -51,6 +53,28 @@ mod webview2_check;
 pub type AppRuntime = tauri_runtime_cef::CefRuntime<tauri::EventLoopMessage>;
 #[cfg(not(target_os = "linux"))]
 pub type AppRuntime = tauri::Wry;
+
+fn build_main_window(app: &tauri::AppHandle<AppRuntime>) -> tauri::Result<()> {
+    let Some(config) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .cloned()
+    else {
+        return Ok(());
+    };
+
+    let builder = tauri::WebviewWindowBuilder::from_config(app, &config)?;
+
+    #[cfg(all(desktop, not(target_os = "linux")))]
+    let builder = popout::attach(builder, app);
+
+    builder.build()?;
+
+    Ok(())
+}
 
 #[cfg(desktop)]
 const WINDOW_STATE_FLAGS: tauri_plugin_window_state::StateFlags =
@@ -284,6 +308,7 @@ pub fn run() {
             .plugin(
                 tauri_plugin_window_state::Builder::default()
                     .with_state_flags(WINDOW_STATE_FLAGS)
+                    .with_filter(|label| !popout::is_popout(label))
                     .build(),
             )
             .plugin(tauri_plugin_dialog::init())
@@ -397,6 +422,10 @@ pub fn run() {
             desktop_settings::desktop_get_settings,
             #[cfg(desktop)]
             desktop_settings::desktop_set_settings,
+            #[cfg(desktop)]
+            popout::popout_fullscreen,
+            #[cfg(target_os = "linux")]
+            popout::popout_prepare,
             #[cfg(all(desktop, feature = "updater"))]
             update_restart::update_installs_on_restart,
             #[cfg(all(desktop, feature = "updater"))]
@@ -436,6 +465,7 @@ pub fn run() {
         })
         .setup(|app| {
             telemetry::setup(app.handle());
+            build_main_window(app.handle())?;
 
             // On Linux and Windows deep-link schemes aren't registered by an
             // installer during development, so register them at runtime.
@@ -493,6 +523,13 @@ pub fn run() {
                 if _window.label() == "main" && !quit_guard::released() {
                     api.prevent_close();
                     quit_guard::hold(_window.app_handle());
+                }
+            }
+
+            #[cfg(desktop)]
+            if let tauri::WindowEvent::Destroyed = _event {
+                if _window.label() == "main" {
+                    popout::close_all(_window.app_handle());
                 }
             }
         })

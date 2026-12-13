@@ -72,7 +72,18 @@ const withHq = async () => {
 		refresh: () => Promise<void>;
 	};
 
-	return { ...context, member, setRemote, refresh: members.refresh };
+	const setOwnRemote = (presence: Presence) => {
+		source.world.people.setPresence(viewer, presence);
+	};
+
+	return {
+		...context,
+		member,
+		viewer,
+		setRemote,
+		setOwnRemote,
+		refresh: members.refresh,
+	};
 };
 
 describe("voice state live events", () => {
@@ -268,5 +279,32 @@ describe("voice state live events", () => {
 		await refresh();
 
 		expect(store.inVoice(ELSEWHERE)).toContain(member);
+	});
+
+	it("shows the viewer in a call held on another device", async () => {
+		const { store, refresh, viewer, setOwnRemote, clock } = await withHq();
+
+		await until(() => !!store.presenceOf(viewer));
+
+		clock.now = 10_000;
+		setOwnRemote({ onlineState: "online", voice: { channel: LOUNGE } });
+		await refresh();
+
+		await until(() => store.inVoice(LOUNGE).includes(viewer));
+	});
+
+	it("keeps the viewer's own call through a member refresh", async () => {
+		const { store, refresh, viewer, setOwnRemote, clock } = await withHq();
+
+		await until(() => !!store.presenceOf(viewer));
+
+		clock.now = 1_000;
+		await store.setVoice({ channel: LOUNGE });
+
+		clock.now = 10_000;
+		setOwnRemote({ onlineState: "online" });
+		await refresh();
+
+		expect(store.inVoice(LOUNGE)).toContain(viewer);
 	});
 });

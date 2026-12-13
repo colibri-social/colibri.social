@@ -95,8 +95,16 @@ export const preferredLayers = (
 ): ConsumerPreference => {
 	const top = Math.max(0, context.spatialLayers - 1);
 
-	if (!view.visible || context.documentHidden || view.height <= 0) {
-		return { spatialLayer: 0, paused: true };
+	if (context.documentHidden) return { spatialLayer: 0, paused: true };
+
+	if (!view.visible || view.height <= 0) {
+		return context.source === "cam"
+			? {
+					spatialLayer: 0,
+					temporalLayer: THUMBNAIL_TEMPORAL_LAYER,
+					paused: false,
+				}
+			: { spatialLayer: 0, paused: true };
 	}
 
 	const pixels = view.height * Math.max(1, context.pixelRatio);

@@ -1,5 +1,119 @@
 # @colibri-social/wrapper
 
+## 0.9.0
+
+### Minor Changes
+
+- f13389c: Settings > Appearance has a time format (auto, 12-hour or 24-hour) and a date format (auto, ISO 8601, day first or month first). Your choice applies to every timestamp and syncs to your other devices.
+
+  <!-- whatsnew
+  title: Your clock, your way
+  icon: clock-circle
+  body: Pick 12-hour or 24-hour times and your favorite date format in Settings > Appearance.
+  platforms: all
+  kind: feature
+  -->
+
+### Patch Changes
+
+- d8926dc: Screen shares in a call can open in their own window from the stream's context menu on macOS, Windows, Linux and the web. While the window is open, the stream leaves the call view in the main window. The window can go fullscreen from its button, a double click or the system controls, and Escape leaves fullscreen. It keeps playing while you move around the app and closes when the share ends.
+- 4f85056: Calls that can't connect, a blocked microphone, screen shares that fail to start or show no picture, and Windows captures that stay black now send a report to the crash reporter. Healthy calls send nothing.
+- 977bf3a: Fixed memory usage that kept growing while you switched between Spaces and channels. Channels you left stayed in memory along with their images. The app now levels off at about half of what it used before.
+
+  <!-- whatsnew
+  title: Do you remember?
+  icon: cpu-bolt
+  body: Switching between Spaces and channels no longer makes Colibri use more and more memory. It now needs about half of what it used before!
+  platforms: all
+  kind: fix
+  -->
+
+- 7030222: Avatars and Space icons can be up to 5 MB, and banners up to 10 MB. Profile images stay within what your PDS accepts. Animated WebP avatars, icons and banners keep their animation. Animated banners and Space icons follow your autoplay, loop and reduced motion settings.
+
+  <!-- whatsnew
+  title: Bigger, livelier pictures
+  icon: gallery
+  body: Avatars and Space icons can be up to 5 MB, banners up to 10 MB, and animated WebP images keep their animation!
+  platforms: all
+  kind: fix
+  -->
+
+- 9cfb21b: Typing anywhere in an open channel on desktop now writes into the message box, so you no longer need to click into it first.
+
+  <!-- whatsnew
+  title: Keyboard warriors, unite!
+  icon: keyboard
+  body: Typing anywhere in an open channel goes straight into the message box, so you don't need to click into it first.
+  platforms: web, desktop
+  kind: fix
+  -->
+
+- e4e195f: Use the GPU video encoder on Linux when the driver offers one through VA-API, which lowers CPU use during screen shares. Screen shares also use a GPU encoder that only works without layered video, and drop frames before resolution when bandwidth runs short, at every frame rate. Set `COLIBRI_NO_VAAPI=1` to encode in software on Linux.
+- c6d591a: On Android, the navigation bar no longer shows a white or grey strip. It's transparent and takes the app's background color, and with button navigation the channel list no longer shows through behind the buttons. While a drawer is open, the buttons sit on a dimmed strip.
+- 24b0303: Voice channels show unread markers and mention counts for their chat in the channel list and on the chat button of the mobile voice screen. Their menu now has Mark as read and Mute channel, and marking a category as read clears its voice channels too.
+
+  <!-- whatsnew
+  title: Voice chat catches up
+  icon: chat-round-dots
+  body: Voice channels show unread messages and mentions from their chat, and you can mark them as read or mute them.
+  platforms: all
+  kind: fix
+  -->
+
+- 3a5f0e6: Open a camera or screen share in fullscreen from its right-click menu or the button that appears when you move the pointer over the video in a desktop voice call.
+
+  <!-- whatsnew
+  title: Fill the screen
+  icon: full-screen
+  body: Open a camera or screen share in fullscreen from its right-click menu or the button that appears over the video.
+  platforms: web, desktop
+  kind: fix
+  -->
+
+- Updated dependencies [d8926dc]
+- Updated dependencies [7d0d892]
+- Updated dependencies [bb85e96]
+- Updated dependencies [7f01c6e]
+- Updated dependencies [4f85056]
+- Updated dependencies [aa056f0]
+- Updated dependencies [c40c869]
+- Updated dependencies [75e7703]
+- Updated dependencies [a310b38]
+- Updated dependencies [54f5da6]
+- Updated dependencies [f13389c]
+- Updated dependencies [977bf3a]
+- Updated dependencies [7030222]
+- Updated dependencies [cb9bf90]
+- Updated dependencies [efa494c]
+- Updated dependencies [31dff4f]
+- Updated dependencies [18a46b5]
+- Updated dependencies [bd0a185]
+- Updated dependencies [cbedfa3]
+- Updated dependencies [a693e61]
+- Updated dependencies [9cfb21b]
+- Updated dependencies [3568066]
+- Updated dependencies [5dae850]
+- Updated dependencies [55b1ad9]
+- Updated dependencies [351e85d]
+- Updated dependencies [c72174c]
+- Updated dependencies [e4e195f]
+- Updated dependencies [eb73e4a]
+- Updated dependencies [39e37dc]
+- Updated dependencies [77d1d83]
+- Updated dependencies [e4c035c]
+- Updated dependencies [360de60]
+- Updated dependencies [288a302]
+- Updated dependencies [aecc6d4]
+- Updated dependencies [0215a98]
+- Updated dependencies [c6d591a]
+- Updated dependencies [d2c74d8]
+- Updated dependencies [24b0303]
+- Updated dependencies [96f82f8]
+- Updated dependencies [3a5f0e6]
+- Updated dependencies [d8926dc]
+- Updated dependencies [b8e7b57]
+  - @colibri-social/app@0.4.0
+
 ## 0.8.3
 
 ### Patch Changes

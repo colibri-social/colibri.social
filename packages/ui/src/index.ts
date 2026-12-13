@@ -279,6 +279,7 @@ export * from "./components/Voice/ScreenShareMenu";
 export * from "./components/Voice/ScreenSharePicker";
 export * from "./components/Voice/ScreenShareViewer";
 export * from "./components/Voice/shared";
+export * from "./components/Voice/VideoWindow";
 export * from "./components/Voice/VoiceFloatingWindow";
 export * from "./components/Voice/VoiceGrid";
 export * from "./components/Voice/VoiceJoin";

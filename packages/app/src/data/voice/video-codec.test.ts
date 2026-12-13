@@ -349,6 +349,73 @@ describe("pickScreenCodec", () => {
 		expect(probe).toHaveBeenCalledWith("video/vp9", TARGET, "L1T3");
 	});
 
+	it("sends AV1 without layers when only that reaches the hardware encoder", async () => {
+		const AV1 = codec("video/AV1");
+
+		const probe = vi.fn<VideoEncodingProbe>(async (contentType, _, mode) => {
+			return contentType === "video/av1"
+				? { supported: true, powerEfficient: mode === undefined }
+				: { supported: true, powerEfficient: false };
+		});
+
+		const choice = await pickScreenCodec({
+			codecs: [VP8, VP9, AV1],
+			handlerName: "Chrome111",
+			target: TARGET,
+			probe,
+			candidates: ["video/av1", "video/vp9", "video/vp8"],
+		});
+
+		expect(choice).toEqual({
+			codec: AV1,
+			candidate: "video/av1",
+			mimeType: "video/av1",
+			powerEfficient: true,
+			probes: [
+				{
+					mimeType: "video/av1",
+					supported: true,
+					powerEfficient: true,
+					unlayered: true,
+				},
+				{ mimeType: "video/vp9", supported: true, powerEfficient: false },
+				{ mimeType: "video/vp8", supported: true, powerEfficient: false },
+			],
+		});
+
+		expect(probe).toHaveBeenCalledWith("video/av1", TARGET, "L1T3");
+		expect(probe).toHaveBeenCalledWith("video/av1", TARGET, undefined);
+	});
+
+	it("keeps the layers when the unlayered probe is software too", async () => {
+		const AV1 = codec("video/AV1");
+
+		const probe = vi.fn(
+			probeWith({
+				"video/av1": { supported: true, powerEfficient: false },
+				"video/vp9": { supported: true, powerEfficient: false },
+				"video/vp8": { supported: true, powerEfficient: false },
+			}),
+		);
+
+		const choice = await pickScreenCodec({
+			codecs: [VP8, VP9, AV1],
+			handlerName: "Chrome111",
+			target: TARGET,
+			probe,
+			candidates: ["video/av1", "video/vp9", "video/vp8"],
+		});
+
+		expect(choice).toMatchObject({
+			codec: VP9,
+			scalabilityMode: "L2T3_KEY",
+		});
+
+		expect(choice.probes).not.toContainEqual(
+			expect.objectContaining({ unlayered: true }),
+		);
+	});
+
 	it("falls back to H264, then VP9, then VP8, when nothing is power efficient", async () => {
 		const software = probeWith({
 			"video/h264": { supported: true, powerEfficient: false },

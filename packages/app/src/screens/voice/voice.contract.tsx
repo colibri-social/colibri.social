@@ -30,6 +30,7 @@ import { type VoiceCall, voice } from "../../data/voice";
 import { defineContract, slot } from "../../screen/define";
 import { usePlatform } from "../../screen/platform";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
+import { popoutsAvailable } from "../../shell/popout/popout";
 import { useStack } from "../../shell/stack";
 import { canInSpace } from "../admin/space-admin";
 import { whenOverlaysClosed } from "../channel/forward/overlay-wait";
@@ -43,6 +44,11 @@ import {
 	toggleScreenShare,
 } from "./screen-share";
 import { createScreenViewer } from "./screen-viewer";
+import {
+	openStreamPopout,
+	reportStreamView,
+	withoutPoppedOut,
+} from "./stream-popout";
 import { callTiles } from "./tiles";
 import { voiceChatAvailable } from "./voice-chat";
 import { canJoinVoice } from "./voice-click";
@@ -189,12 +195,14 @@ export const voiceScreen = defineContract({
 
 			if (!current || !joined()) return participants();
 
-			return callTiles({
-				participants: participants(),
-				videos: voice.videos(),
-				viewer: data.viewer.did,
-				view: data.preferences.client().voiceView,
-			});
+			return withoutPoppedOut(
+				callTiles({
+					participants: participants(),
+					videos: voice.videos(),
+					viewer: data.viewer.did,
+					view: data.preferences.client().voiceView,
+				}),
+			);
 		};
 
 		const platform = usePlatform();
@@ -236,7 +244,10 @@ export const voiceScreen = defineContract({
 					name={tile.name}
 					voice={menu()}
 					onFullscreen={fullscreen()}
-					disabled={!menu() && !fullscreen()}
+					onPopout={
+						popoutsAvailable() ? () => void openStreamPopout(tile) : undefined
+					}
+					disabled={!menu() && !fullscreen() && !popoutsAvailable()}
 					class="contents"
 				>
 					{element}
@@ -497,7 +508,7 @@ export const voiceScreen = defineContract({
 			const viewer = createScreenViewer({
 				tiles: m.tiles,
 				enabled: m.mobile,
-				report: (key, view) => voice.reportTileView(key, view),
+				report: (key, view) => reportStreamView("inline", key, view),
 			});
 
 			return (

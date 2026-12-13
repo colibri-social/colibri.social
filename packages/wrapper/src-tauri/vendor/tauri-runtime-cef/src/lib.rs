@@ -11,6 +11,7 @@ mod config;
 mod external_message_pump;
 mod platform;
 mod policy;
+mod popup;
 mod runtime;
 mod streaming;
 #[cfg(target_os = "linux")]

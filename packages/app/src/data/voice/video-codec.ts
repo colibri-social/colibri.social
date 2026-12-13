@@ -51,6 +51,7 @@ export type CodecProbe = {
 	mimeType: string;
 	supported?: boolean;
 	powerEfficient?: boolean;
+	unlayered?: boolean;
 };
 
 export type ScreenCodecChoice = {
@@ -241,17 +242,20 @@ export const pickScreenCodec = async (input: {
 		)
 		.filter((codec): codec is types.RtpCodecCapability => !!codec);
 
+	const layersOf = (codec: types.RtpCodecCapability) => {
+		return layersFor(mimeOf(codec), input.handlerName, input.detail);
+	};
+
 	const choose = (
 		codec: types.RtpCodecCapability | undefined,
 		powerEfficient?: boolean,
+		unlayered = false,
 	): ScreenCodecChoice => {
 		const mimeType = codec ? mimeOf(codec) : "video/vp8";
 
-		const scalabilityMode = layersFor(
-			mimeType,
-			input.handlerName,
-			input.detail,
-		);
+		const scalabilityMode = unlayered
+			? undefined
+			: layersFor(mimeType, input.handlerName, input.detail);
 
 		return {
 			...(codec ? { codec, candidate: candidateOf(codec) } : {}),
@@ -263,18 +267,30 @@ export const pickScreenCodec = async (input: {
 
 	if (available.length <= 1) return choose(available[0]);
 
-	const probed = await Promise.all(
-		available.map(async (codec) => ({
-			codec,
-			support: await input.probe(
-				probeContentType(codec),
-				input.target,
-				layersFor(mimeOf(codec), input.handlerName, input.detail),
-			),
-		})),
-	);
+	const probeCodec = async (codec: types.RtpCodecCapability) => {
+		const scalabilityMode = layersOf(codec);
+		const contentType = probeContentType(codec);
 
-	const probes = probed.map(({ codec, support }) => ({
+		const support = await input.probe(
+			contentType,
+			input.target,
+			scalabilityMode,
+		);
+
+		if (!scalabilityMode || support?.powerEfficient) {
+			return { codec, support, unlayered: false };
+		}
+
+		const plain = await input.probe(contentType, input.target, undefined);
+
+		return plain?.supported && plain.powerEfficient
+			? { codec, support: plain, unlayered: true }
+			: { codec, support, unlayered: false };
+	};
+
+	const probed = await Promise.all(available.map(probeCodec));
+
+	const probes = probed.map(({ codec, support, unlayered }) => ({
 		mimeType: mimeOf(codec),
 		...(support
 			? {
@@ -282,13 +298,19 @@ export const pickScreenCodec = async (input: {
 					powerEfficient: support.powerEfficient,
 				}
 			: {}),
+		...(unlayered ? { unlayered } : {}),
 	}));
 
 	const efficient = probed.find(
 		(entry) => entry.support?.supported && entry.support.powerEfficient,
 	);
 
-	if (efficient) return { ...choose(efficient.codec, true), probes };
+	if (efficient) {
+		return {
+			...choose(efficient.codec, true, efficient.unlayered),
+			probes,
+		};
+	}
 
 	const supported = (candidate: string) => {
 		return probed.find(
