@@ -55,15 +55,15 @@ const DISPLAY_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
 	channelCount: 2,
 };
 
-const RESOLUTION_SHORT_SIDES: Record<
-	ScreenShareResolution,
-	number | undefined
-> = {
-	"720": 720,
-	"1080": 1080,
-	"1440": 1440,
-	source: undefined,
-};
+const RESOLUTION_BOXES: Record<ScreenShareResolution, ScreenSize | undefined> =
+	{
+		"720": { width: 1280, height: 720 },
+		"1080": { width: 1920, height: 1080 },
+		"1440": { width: 2560, height: 1440 },
+		source: undefined,
+	};
+
+const ASPECT_TOLERANCE = 0.02;
 
 const MAX_BITRATES: Record<
 	ScreenShareResolution,
@@ -79,9 +79,15 @@ export const fitScreenSize = (
 	resolution: ScreenShareResolution,
 	source: ScreenSize,
 ): ScreenSize => {
-	const target = RESOLUTION_SHORT_SIDES[resolution];
-	const shortSide = Math.min(source.width, source.height);
-	const scale = target === undefined ? 1 : Math.min(1, target / shortSide);
+	const box = RESOLUTION_BOXES[resolution];
+	const portrait = source.height > source.width;
+	const boxWidth = box && (portrait ? box.height : box.width);
+	const boxHeight = box && (portrait ? box.width : box.height);
+
+	const scale =
+		boxWidth === undefined || boxHeight === undefined
+			? 1
+			: Math.min(1, boxWidth / source.width, boxHeight / source.height);
 
 	const even = (value: number) => {
 		return Math.max(2, Math.round(value * scale) & ~1);
@@ -94,19 +100,35 @@ const positive = (value: unknown): number | undefined => {
 	return typeof value === "number" && value > 0 ? value : undefined;
 };
 
+const sameShape = (a: ScreenSize, b: ScreenSize): boolean => {
+	const ratio = a.width / a.height / (b.width / b.height);
+
+	return Math.abs(ratio - 1) <= ASPECT_TOLERANCE;
+};
+
 export const screenSourceSize = (
 	track: MediaStreamTrack,
 ): ScreenSize | undefined => {
 	const capabilities = track.getCapabilities?.() ?? {};
 	const settings = track.getSettings?.() ?? {};
-	const width = positive(capabilities.width?.max) ?? positive(settings.width);
+	const surfaceWidth = positive(capabilities.width?.max);
+	const surfaceHeight = positive(capabilities.height?.max);
+	const frameWidth = positive(settings.width);
+	const frameHeight = positive(settings.height);
 
-	const height =
-		positive(capabilities.height?.max) ?? positive(settings.height);
+	const surface =
+		surfaceWidth !== undefined && surfaceHeight !== undefined
+			? { width: surfaceWidth, height: surfaceHeight }
+			: undefined;
 
-	if (width === undefined || height === undefined) return undefined;
+	const frame =
+		frameWidth !== undefined && frameHeight !== undefined
+			? { width: frameWidth, height: frameHeight }
+			: undefined;
 
-	return { width, height };
+	if (!surface || !frame) return surface ?? frame;
+
+	return sameShape(surface, frame) ? surface : frame;
 };
 
 export const isScreenShareOptions = (
@@ -176,7 +198,7 @@ export const screenVideoConstraints = (
 		frameRate: { ideal: quality.framerate, max: quality.framerate },
 	};
 
-	if (!source || RESOLUTION_SHORT_SIDES[quality.resolution] === undefined) {
+	if (!source || RESOLUTION_BOXES[quality.resolution] === undefined) {
 		return constraints;
 	}
 
@@ -223,7 +245,7 @@ export const screenEncodingTarget = (
 	settings: { width?: number; height?: number } = {},
 ): { width: number; height: number; framerate: number; bitrate: number } => {
 	const height =
-		settings.height ?? RESOLUTION_SHORT_SIDES[quality.resolution] ?? 1080;
+		settings.height ?? RESOLUTION_BOXES[quality.resolution]?.height ?? 1080;
 
 	const width = settings.width ?? Math.round((height * 16) / 9);
 

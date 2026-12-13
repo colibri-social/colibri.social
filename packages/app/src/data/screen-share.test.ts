@@ -51,6 +51,24 @@ describe("screenVideoConstraints", () => {
 		expect(constraints.height).toEqual({ ideal: 1080, max: 1080 });
 	});
 
+	it("sends a 16:9 window at 1920x1080 for the 1080 preset", () => {
+		const track = {
+			getCapabilities: () => ({
+				width: { max: 4096 },
+				height: { max: 4096 },
+			}),
+			getSettings: () => ({ width: 2560, height: 1440 }),
+		} as unknown as MediaStreamTrack;
+
+		const constraints = screenVideoConstraints(
+			{ resolution: "1080", framerate: 30 },
+			screenSourceSize(track),
+		);
+
+		expect(constraints.width).toEqual({ ideal: 1920, max: 1920 });
+		expect(constraints.height).toEqual({ ideal: 1080, max: 1080 });
+	});
+
 	it("sends no size before the source is known", () => {
 		const constraints = screenVideoConstraints({
 			resolution: "1080",
@@ -379,10 +397,18 @@ describe("fitScreenSize", () => {
 		});
 	});
 
-	it("keeps an ultrawide source at its own size when it fits", () => {
-		const source = { width: 3440, height: 1440 };
+	it("fits an ultrawide source inside the 16:9 box", () => {
+		expect(fitScreenSize("1080", { width: 3440, height: 1440 })).toEqual({
+			width: 1920,
+			height: 804,
+		});
+	});
 
-		expect(fitScreenSize("1440", source)).toEqual(source);
+	it("scales a 4:3 source to the box height", () => {
+		expect(fitScreenSize("1080", { width: 2048, height: 1536 })).toEqual({
+			width: 1440,
+			height: 1080,
+		});
 	});
 
 	it("never scales a smaller source up", () => {
@@ -414,6 +440,15 @@ describe("screenSourceSize", () => {
 		const track = fakeTrack(
 			{ width: { max: 2560 }, height: { max: 1440 } },
 			{ width: 1280, height: 720 },
+		);
+
+		expect(screenSourceSize(track)).toEqual({ width: 2560, height: 1440 });
+	});
+
+	it("uses the frame size when the capabilities have another shape", () => {
+		const track = fakeTrack(
+			{ width: { max: 4096 }, height: { max: 4096 } },
+			{ width: 2560, height: 1440 },
 		);
 
 		expect(screenSourceSize(track)).toEqual({ width: 2560, height: 1440 });
