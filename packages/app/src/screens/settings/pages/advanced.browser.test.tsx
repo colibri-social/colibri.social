@@ -216,3 +216,36 @@ it("hands the window frame to the system on desktop", async () => {
 
 	expect(localStorage.getItem(DEVICE_KEYS.systemWindowControls)).toBe("true");
 });
+
+it("shows and persists close to tray on desktop", async () => {
+	vi.spyOn(Navigator.prototype, "userAgent", "get").mockReturnValue(
+		"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/130.0",
+	);
+
+	const invoke = vi.fn(async (command: string) => {
+		if (command === "desktop_get_settings") return { closeToTray: false };
+
+		return null;
+	});
+
+	(window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ =
+		{ invoke };
+
+	const { mounted } = mountAdvanced();
+
+	await mounted;
+
+	const toggle = page.getByRole("switch", { name: /Close to tray/ });
+
+	await expect.element(toggle).not.toBeChecked();
+	await userEvent.click(page.getByText("Close to tray"));
+	await expect.element(toggle).toBeChecked();
+
+	await expect
+		.poll(() => invoke.mock.calls)
+		.toContainEqual([
+			"desktop_set_settings",
+			{ settings: { closeToTray: true } },
+			undefined,
+		]);
+});

@@ -15,10 +15,10 @@ mod apns;
 mod app_menu;
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod appimage_env;
-#[cfg(desktop)]
-mod desktop_settings;
 #[cfg(target_os = "linux")]
 mod cef_profile;
+#[cfg(desktop)]
+mod desktop_settings;
 #[cfg(target_os = "linux")]
 mod linux_cef;
 #[cfg(target_os = "macos")]
@@ -393,6 +393,10 @@ pub fn run() {
             notifications::native_notify_clear_all,
             #[cfg(desktop)]
             quit_guard::ready_to_exit,
+            #[cfg(desktop)]
+            desktop_settings::desktop_get_settings,
+            #[cfg(desktop)]
+            desktop_settings::desktop_set_settings,
             #[cfg(all(desktop, feature = "updater"))]
             update_restart::update_installs_on_restart,
             #[cfg(all(desktop, feature = "updater"))]
@@ -477,15 +481,13 @@ pub fn run() {
         .on_window_event(|_window, _event| {
             #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
-                use crate::desktop_settings::{get_desktop_settings, hide_window};
+                use crate::desktop_settings::{hide_window, should_close_window};
 
                 // Check for "close to tray"
-                if let Ok(settings) = get_desktop_settings(_window.app_handle()) {
-                    if settings.close_to_tray && _window.label() == "main" {
-                        api.prevent_close();
-                        let _ = hide_window(_window.app_handle());
-                        return;
-                    }
+                if should_close_window(_window) {
+                    api.prevent_close();
+                    let _ = hide_window(_window.app_handle());
+                    return;
                 }
 
                 if _window.label() == "main" && !quit_guard::released() {

@@ -3,7 +3,7 @@ import {
 	type RecordExplorerChoice,
 	type ServerSection,
 } from "@colibri-social/ui";
-import { createResource } from "solid-js";
+import { createResource, onCleanup } from "solid-js";
 import { useAccountActions } from "../../../auth/account-actions";
 import {
 	appViewUrl,
@@ -24,7 +24,11 @@ import {
 import type { Platform } from "../../../screen/platform";
 import { sentryAvailable } from "../../../sentry/opt-out";
 import {
+	DEFAULT_DESKTOP_SETTINGS,
+	DESKTOP_SETTINGS_EVENT,
+	type DesktopSettings,
 	fixedFrame,
+	isNativeShell,
 	nativeWindow,
 	resolveChromeMode,
 } from "../../../shell/desktop/window-chrome";
@@ -67,6 +71,16 @@ export default function AdvancedPage(props: { platform: Platform }) {
 	const [includeAccount, setIncludeAccount] = reportAttribution();
 	const [systemControls, setSystemControls] = systemWindowControls();
 	const [customExplorer, setCustomExplorer] = customRecordExplorer();
+	const [desktopSettings, { mutate: setDesktopSettings }] = createResource(
+		() => isNativeShell() || undefined,
+		() => nativeWindow.getDesktopSettings(),
+	);
+
+	const stopListening = nativeWindow.listen<DesktopSettings>(
+		DESKTOP_SETTINGS_EVENT,
+		(settings) => setDesktopSettings(settings),
+	);
+	onCleanup(() => void stopListening.then((stop) => stop()));
 
 	const changeRecordExplorer = (explorer: RecordExplorerChoice) => {
 		if (explorer === "custom") {
@@ -83,6 +97,16 @@ export default function AdvancedPage(props: { platform: Platform }) {
 	const changeSystemControls = (enabled: boolean) => {
 		setSystemControls(enabled);
 		void nativeWindow.setSystemControls(enabled);
+	};
+
+	const changeCloseToTray = (enabled: boolean) => {
+		const next = {
+			...(desktopSettings() ?? DEFAULT_DESKTOP_SETTINGS),
+			closeToTray: enabled,
+		};
+
+		setDesktopSettings(next);
+		void nativeWindow.setDesktopSettings(next);
 	};
 
 	const [version] = createResource(
@@ -136,6 +160,8 @@ export default function AdvancedPage(props: { platform: Platform }) {
 					: systemControls()
 			}
 			onSystemWindowControlsChange={changeSystemControls}
+			closeToTray={desktopSettings()?.closeToTray}
+			onCloseToTray={changeCloseToTray}
 			onDeleteAccount={() => nav.open("deleteAccount")}
 		/>
 	);

@@ -218,6 +218,8 @@ export type AdvancedSettingsProps = {
 	onIncludeAccountInReportsChange?: (enabled: boolean) => void;
 	systemWindowControls?: boolean;
 	onSystemWindowControlsChange?: (enabled: boolean) => void;
+	closeToTray?: boolean;
+	onCloseToTray?: (enabled: boolean) => void;
 	onDeleteAccount?: () => void;
 	class?: string;
 };
@@ -295,16 +297,31 @@ export const AdvancedSettings = (props: AdvancedSettingsProps) => {
 					</Show>
 				</ListGroup>
 			</Show>
-			<Show when={props.systemWindowControls !== undefined}>
+			<Show
+				when={
+					props.systemWindowControls !== undefined ||
+					props.closeToTray !== undefined
+				}
+			>
 				<ListGroup label="Window">
-					<ToggleRow
-						title="Use system window controls"
-						description="Lets your computer draw the window frame and its buttons."
-						checked={props.systemWindowControls}
-						onChange={(checked) =>
-							props.onSystemWindowControlsChange?.(checked)
-						}
-					/>
+					<Show when={props.systemWindowControls !== undefined}>
+						<ToggleRow
+							title="Use system window controls"
+							description="Lets your computer draw the window frame and its buttons."
+							checked={props.systemWindowControls}
+							onChange={(checked) =>
+								props.onSystemWindowControlsChange?.(checked)
+							}
+						/>
+					</Show>
+					<Show when={props.closeToTray !== undefined}>
+						<ToggleRow
+							title="Close to tray"
+							description="Hides this window instead of quitting. Open it again from the tray menu."
+							checked={props.closeToTray}
+							onChange={(checked) => props.onCloseToTray?.(checked)}
+						/>
+					</Show>
 				</ListGroup>
 			</Show>
 			<Show when={props.onDeleteAccount}>

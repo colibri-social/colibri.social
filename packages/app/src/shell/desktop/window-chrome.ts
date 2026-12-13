@@ -174,11 +174,19 @@ export type TitlebarInfo = {
 	fixedFrame?: boolean;
 };
 
+export type DesktopSettings = {
+	closeToTray: boolean;
+};
+
+export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = { closeToTray: true };
+
 export const WINDOW_STATE_EVENT = "colibri-titlebar-state";
 
 export const WINDOW_CONTROLS_EVENT = "colibri-titlebar-controls";
 
 export const WINDOW_RESIZED_EVENT = "tauri://resize";
+
+export const DESKTOP_SETTINGS_EVENT = "colibri-desktop-settings";
 
 const tauriWindow = async () => {
 	if (!isNativeShell()) throw new Error("No native shell");
@@ -247,6 +255,17 @@ export const nativeWindow = {
 		tauriInvoke<WindowState>("titlebar_set_native_decorations", {
 			enabled,
 		}).catch(() => undefined),
+	getDesktopSettings: async (): Promise<DesktopSettings | undefined> => {
+		if (!isNativeShell()) return undefined;
+
+		try {
+			return await tauriInvoke<DesktopSettings>("desktop_get_settings");
+		} catch {
+			return undefined;
+		}
+	},
+	setDesktopSettings: (settings: DesktopSettings) =>
+		tauriInvoke("desktop_set_settings", { settings }).catch(() => undefined),
 	showSystemMenu: () =>
 		tauriInvoke("titlebar_show_system_menu").catch(() => {}),
 	setSnapRect: (rect: PhysicalRect) =>

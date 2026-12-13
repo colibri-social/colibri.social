@@ -5,13 +5,17 @@ use tauri::{
     image::Image,
     menu::{CheckMenuItem, IconMenuItem, MenuBuilder, MenuItemBuilder, PredefinedMenuItem},
     tray::TrayIconBuilder,
-    AppHandle, Manager, Runtime,
+    AppHandle, Emitter, Listener, Manager, Runtime, Window,
 };
 
 use crate::quit_guard;
 
-#[derive(Serialize, Deserialize)]
+const WINDOW_DESKTOP_SETTINGS_EVENT: &str = "colibri-desktop-settings";
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
 pub struct DesktopSettings {
+    #[serde(alias = "close_to_tray")]
     pub close_to_tray: bool,
 }
 
@@ -44,7 +48,16 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         settings.close_to_tray,
         None::<&str>,
     )?;
-    let toggle_handle = toggle.clone();
+    let menu_toggle = toggle.clone();
+    let settings_toggle = toggle.clone();
+    app.listen(WINDOW_DESKTOP_SETTINGS_EVENT, move |event| {
+        if let Ok(settings) = serde_json::from_str::<DesktopSettings>(event.payload()) {
+            if let Err(error) = settings_toggle.set_checked(settings.close_to_tray) {
+                eprintln!("failed to sync the tray toggle: {error}");
+            }
+        }
+    });
+
     let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
 
     let menu = MenuBuilder::new(app)
@@ -60,7 +73,7 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             let _: Result<(), tauri::Error> = match event.id().as_ref() {
                 "banner" => show_window(app),
                 "toggle" => {
-                    if let Ok(checked) = toggle_handle.is_checked() {
+                    if let Ok(checked) = menu_toggle.is_checked() {
                         if let Ok(mut settings) = get_desktop_settings(app) {
                             settings.close_to_tray = checked;
                             let _ = set_desktop_settings(app, settings);
@@ -80,9 +93,7 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn get_desktop_settings<R: Runtime>(
-    app: &AppHandle<R>,
-) -> Result<DesktopSettings, tauri::Error> {
+fn get_desktop_settings<R: Runtime>(app: &AppHandle<R>) -> Result<DesktopSettings, tauri::Error> {
     let config_path = get_config_path(app)?;
 
     let exist_check = match std::fs::exists(&config_path) {
@@ -103,7 +114,7 @@ pub fn get_desktop_settings<R: Runtime>(
     }
 }
 
-pub fn set_desktop_settings<R: Runtime>(
+fn set_desktop_settings<R: Runtime>(
     app: &AppHandle<R>,
     settings: DesktopSettings,
 ) -> Result<(), tauri::Error> {
@@ -117,6 +128,8 @@ pub fn set_desktop_settings<R: Runtime>(
     if let Err(e) = std::fs::write(config_path, json) {
         return Err(tauri::Error::from(e));
     }
+
+    app.emit(WINDOW_DESKTOP_SETTINGS_EVENT, settings)?;
 
     Ok(())
 }
@@ -161,4 +174,28 @@ pub fn hide_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
     }
 
     Ok(())
+}
+
+pub fn should_close_window<R: Runtime>(window: &Window<R>) -> bool {
+    if let Ok(settings) = get_desktop_settings(window.app_handle()) {
+        settings.close_to_tray && window.label() == "main"
+    } else {
+        false
+    }
+}
+
+// Tauri Commands
+#[tauri::command]
+pub fn desktop_get_settings<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<DesktopSettings, tauri::Error> {
+    get_desktop_settings(&app)
+}
+
+#[tauri::command]
+pub fn desktop_set_settings<R: Runtime>(
+    app: AppHandle<R>,
+    settings: DesktopSettings,
+) -> Result<(), tauri::Error> {
+    set_desktop_settings(&app, settings)
 }
