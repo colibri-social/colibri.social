@@ -842,6 +842,38 @@ describe("channel creation", () => {
 
 		await until(() => location.pathname === `/app/c/${HQ}`);
 	});
+
+	it("starts fresh when creating another voice channel", async () => {
+		const { root, space } = await mount(`/app/c/${HQ}`);
+
+		await openSpaceMenuEntry(root, "Create channel");
+
+		const page = await openPage(root, "Create new channel");
+
+		typeInto(field(page, "Channel name") as HTMLInputElement, "hangout");
+
+		Array.from(page.querySelectorAll<HTMLElement>("label"))
+			.find((element) => element.textContent?.trim().startsWith("Voice"))
+			?.click();
+
+		buttonNamed(page, "Create")?.click();
+
+		await until(() =>
+			(space.channels.value() ?? []).some(
+				(channel) =>
+					channel.name === "hangout" &&
+					channel.type === "social.colibri.beta.channel.voice",
+			),
+		);
+
+		await until(() => location.pathname === `/app/c/${HQ}`);
+
+		await openSpaceMenuEntry(root, "Create channel");
+
+		const next = await openPage(root, "Create new channel");
+
+		expect((field(next, "Channel name") as HTMLInputElement).value).toBe("");
+	});
 });
 
 describe("categories", () => {
@@ -1053,6 +1085,31 @@ describe("categories", () => {
 		expect(events?.private).toBe(true);
 		expect(created?.permissionOverrides ?? []).toEqual([]);
 		expect(created?.private).toBe(true);
+	});
+
+	it("starts fresh when creating another category", async () => {
+		const { root, space } = await mount(`/app/c/${HQ}`);
+
+		await openSpaceMenuEntry(root, "Create category");
+
+		const page = await openPage(root, "Create new category");
+
+		typeInto(field(page, "Category name") as HTMLInputElement, "Events");
+		buttonNamed(page, "Create")?.click();
+
+		await until(() =>
+			(space.categories.value() ?? []).some(
+				(category) => category.name === "Events",
+			),
+		);
+
+		await until(() => location.pathname === `/app/c/${HQ}`);
+
+		await openSpaceMenuEntry(root, "Create category");
+
+		const next = await openPage(root, "Create new category");
+
+		expect((field(next, "Category name") as HTMLInputElement).value).toBe("");
 	});
 
 	it("deletes a category from its settings and keeps its channels", async () => {

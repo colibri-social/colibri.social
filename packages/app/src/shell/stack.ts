@@ -621,7 +621,7 @@ export const createStack = (options: StackOptions) => {
 		if (sameLayer(top, layer)) return;
 
 		const existing = list[target];
-		const reused = sameLayer(existing, layer);
+		const reused = parkable(existing) && sameLayer(existing, layer);
 		const next = target + 1;
 
 		setMounted([
@@ -950,6 +950,10 @@ export const createStack = (options: StackOptions) => {
 		popTo,
 		forcePop: () => {
 			if (target === 0) return;
+
+			const top = mounted()[target - 1];
+
+			if (top) staleLayers.add(top);
 
 			animateTo(target - 1, 0);
 		},
