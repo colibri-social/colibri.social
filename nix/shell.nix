@@ -31,6 +31,13 @@ mkShell (
     rustfmt
     desktop-file-utils
   ];
+
+  # NixOS can't run the generic pnpm binary downloaded for package.json's version.
+  shellHook = lib.optionalString stdenv.hostPlatform.isLinux ''
+    if [ -e /etc/NIXOS ]; then
+      export npm_config_manage_package_manager_versions=false
+    fi
+  '';
 }
 // lib.optionalAttrs stdenv.hostPlatform.isLinux {
   PLAYWRIGHT_CHROMIUM_EXECUTABLE = "${playwright-driver.components.chromium-headless-shell}/chrome-headless-shell-linux64/chrome-headless-shell";
