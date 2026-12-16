@@ -219,6 +219,57 @@ describe("layered stack", () => {
 		);
 	});
 
+	it("drops a force-popped layer instead of parking it for reuse", async () => {
+		const { stack, root } = mount();
+
+		const admin = (): Layer => {
+			return {
+				kind: "admin",
+				space: "did:plc:hq",
+				page: "category",
+				id: "new",
+			};
+		};
+
+		stack.push(admin());
+		await until(settledAt(stack, 1));
+
+		const first = root.querySelector('[data-testid="admin"]');
+
+		stack.forcePop();
+		await until(settledAt(stack, 0));
+		expect(stack.mounted()).toEqual([]);
+		expect(first?.isConnected).toBe(false);
+
+		stack.push(admin());
+		await until(settledAt(stack, 1));
+		expect(root.querySelector('[data-testid="admin"]')).not.toBe(first);
+	});
+
+	it("does not reuse a force-popped layer while it is still leaving", async () => {
+		const { stack, root } = mount();
+
+		const admin = (): Layer => {
+			return {
+				kind: "admin",
+				space: "did:plc:hq",
+				page: "category",
+				id: "new",
+			};
+		};
+
+		stack.push(admin());
+		await until(settledAt(stack, 1));
+
+		const first = root.querySelector('[data-testid="admin"]');
+
+		stack.forcePop();
+		stack.push(admin());
+		await until(settledAt(stack, 1));
+		expect(stack.mounted()).toHaveLength(1);
+		expect(root.querySelector('[data-testid="admin"]')).not.toBe(first);
+	});
+
 	it("ignores taps on the pane that is leaving while layers move", async () => {
 		const { stack, root } = mount();
 		let clicks = 0;
