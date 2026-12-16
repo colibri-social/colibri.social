@@ -89,7 +89,7 @@ export class Records {
 		options: UploadOptions,
 	): Promise<BlobRef> => {
 		try {
-			const result = await this.transport.appViewProcedure<{ blob: BlobRef }>(
+			const result = await this.transport.appViewUpload<{ blob: BlobRef }>(
 				colibri.polyfill.uploadBlob.main.nsid,
 				{
 					...(options.space ? { params: { space: options.space } } : {}),

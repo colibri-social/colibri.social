@@ -68,6 +68,12 @@ export type TransportOptions = {
 	 */
 	fetch?: typeof fetch;
 	/**
+	 * Sends file uploads that go straight to the AppView. Use it to report
+	 * upload progress. It receives the `x-colibri-upload-id` header and must
+	 * remove it before the request leaves. Defaults to `fetch`, without progress.
+	 */
+	uploadFetch?: typeof fetch;
+	/**
 	 * Caches the node list between runs.
 	 */
 	store?: KeyValueStore;
@@ -80,7 +86,14 @@ export type TransportOptions = {
 type ServiceAuthRequest = {
 	aud: string;
 	lxm: string;
+	/**
+	 * When the token expires, in seconds since the epoch. The PDS picks a short
+	 * lifetime by default.
+	 */
+	exp?: number;
 };
+
+type Send = RemoteSession["fetchHandler"];
 
 /**
  * Options for a single XRPC call.
@@ -162,6 +175,17 @@ const readBody = async (response: Response): Promise<unknown> => {
 };
 
 const SERVICE_AUTH = "com.atproto.server.getServiceAuth";
+const UPLOAD_TOKEN_LIFETIME_SECONDS = 240;
+
+const PROXY_FALLBACK = new Set([
+	"AuthRequired",
+	"NetworkFailed",
+	"Unreachable",
+]);
+
+const worksThroughPds = (error: unknown) => {
+	return error instanceof ColibriError && PROXY_FALLBACK.has(error.code);
+};
 
 const sessionDid = (session: RemoteSession): string => {
 	if (session.did) return session.did;
@@ -217,6 +241,7 @@ export class Transport {
 	private appViewProxy: string;
 	private notifProxy: string;
 	private request: typeof fetch | undefined;
+	private uploadRequest: typeof fetch | undefined;
 	private storage: NodeStorage | undefined;
 	private remoteNodes = new Map<string, NodeDirectory>();
 	private onScopesRejected: ((method: string) => void) | undefined;
@@ -256,6 +281,7 @@ export class Transport {
 		this.appViewProxy = appViewServiceRef(appView.did);
 		this.notifProxy = notifServiceRef(appView.did);
 		this.request = options.fetch;
+		this.uploadRequest = options.uploadFetch;
 		this.storage = nodeStorage(options.store);
 		this.onScopesRejected = options.onScopesRejected;
 
@@ -339,6 +365,25 @@ export class Transport {
 	};
 
 	/**
+	 * Uploads a file to an AppView procedure. The file goes straight to the
+	 * AppView with a service auth token. When the PDS issues no token, or the
+	 * AppView can't be reached or rejects the token, it goes through the PDS.
+	 */
+	appViewUpload = async <T>(nsid: string, init: CallInit): Promise<T> => {
+		const direct = await this.directSend(nsid);
+
+		if (!direct) return this.appViewProcedure<T>(nsid, init);
+
+		try {
+			return (await this.send(nsid, "procedure", init, undefined, direct)) as T;
+		} catch (error) {
+			if (!worksThroughPds(error) || init.signal?.aborted) throw error;
+
+			return this.appViewProcedure<T>(nsid, init);
+		}
+	};
+
+	/**
 	 * Downloads a blob from the account's own repository.
 	 */
 	pdsBlob = (cid: string) => {
@@ -399,11 +444,39 @@ export class Transport {
 		return directory;
 	};
 
+	private directSend = async (nsid: string): Promise<Send | undefined> => {
+		let token: string;
+
+		try {
+			token = await this.serviceAuth({
+				aud: this.appViewProxy,
+				lxm: nsid,
+				exp: Math.floor(Date.now() / 1000) + UPLOAD_TOKEN_LIFETIME_SECONDS,
+			});
+		} catch {
+			return undefined;
+		}
+
+		const request = this.uploadRequest ?? this.request ?? fetch;
+
+		return (path, init) => {
+			const headers = new Headers(init.headers);
+
+			headers.set("authorization", `Bearer ${token}`);
+
+			if (!this.uploadRequest) headers.delete(UPLOAD_ID_HEADER);
+
+			return request(`${this.appView}${path}`, { ...init, headers });
+		};
+	};
+
 	private send = async (
 		nsid: string,
 		kind: "query" | "procedure",
 		init: CallInit,
 		proxy: string | undefined,
+		dispatch: Send = (path, request) =>
+			this.session.fetchHandler(path, request),
 	): Promise<unknown> => {
 		const headers = new Headers();
 
@@ -433,7 +506,7 @@ export class Transport {
 		try {
 			for (let attempt = 1; attempt <= attempts; attempt++) {
 				try {
-					const response = await this.session.fetchHandler(path, {
+					const response = await dispatch(path, {
 						method: kind === "query" ? "GET" : "POST",
 						headers,
 						body,

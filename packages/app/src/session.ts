@@ -29,6 +29,7 @@ import {
 	appViewUrl,
 } from "./auth";
 import { withDeadline } from "./auth/deadline";
+import { createOAuthFetch } from "./auth/fetch";
 import { endsSession } from "./auth/session-health";
 import { isExperimentOn, VOICE_RELAY_EXPERIMENT } from "./data/experiments";
 import { clearFederationCache } from "./data/federation-storage";
@@ -140,6 +141,7 @@ export const createSignedInSession = (
 				appView: appViewUrl(),
 				nodes,
 				fetch,
+				uploadFetch: createOAuthFetch(),
 				onScopesRejected: (method) => auth.health.noteScopesRejected(method),
 			});
 

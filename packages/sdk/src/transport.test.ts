@@ -28,6 +28,41 @@ const setup = () => {
 	return { fake, transport };
 };
 
+const UPLOAD = colibri.polyfill.uploadBlob.main.nsid;
+
+const uploadSetup = (
+	answer: () => Promise<Response>,
+	option: "fetch" | "uploadFetch" = "uploadFetch",
+) => {
+	const fake = createFakeSession();
+	const direct = vi.fn<typeof fetch>(answer);
+
+	const transport = new Transport({
+		nodes: false,
+		session: fake.session,
+		appViewDid: APPVIEW,
+		[option]: direct,
+	});
+
+	fake.on("com.atproto.server.getServiceAuth", json({ token: "token-1" }));
+	fake.on(UPLOAD, json({ via: "pds" }));
+
+	const upload = (init: { signal?: AbortSignal } = {}) => {
+		return transport.appViewUpload(UPLOAD, {
+			params: { space: "at:space/x" },
+			raw: { data: new Blob(["png"]), encoding: "image/png" },
+			onProgress: () => {},
+			...init,
+		});
+	};
+
+	const sentHeaders = () => {
+		return new Headers(direct.mock.calls[0]?.[1]?.headers);
+	};
+
+	return { fake, direct, upload, sentHeaders };
+};
+
 describe("encodeParams", () => {
 	it("skips undefined values and repeats arrays", () => {
 		expect(encodeParams({ a: "x", b: undefined, c: ["1", "2"], d: 3 })).toBe(
@@ -458,5 +493,93 @@ describe("Transport defaults", () => {
 
 		expect(call?.headers.get("atproto-proxy")).toBeNull();
 		expect(call?.params.get("lxm")).toBe("x.y");
+	});
+});
+
+describe("appViewUpload", () => {
+	it("sends the file straight to the AppView with a service token", async () => {
+		const { fake, direct, upload, sentHeaders } = uploadSetup(async () =>
+			json({ via: "direct" }),
+		);
+
+		await expect(upload()).resolves.toEqual({ via: "direct" });
+
+		const url = new URL(String(direct.mock.calls[0]?.[0]));
+		const [mint] = fake.callsTo("com.atproto.server.getServiceAuth");
+		const lifetime = Number(mint?.params.get("exp")) - Date.now() / 1000;
+
+		expect(url.origin).toBe("https://api.colibri.social");
+		expect(url.pathname).toBe(`/xrpc/${UPLOAD}`);
+		expect(url.searchParams.get("space")).toBe("at:space/x");
+		expect(direct.mock.calls[0]?.[1]?.body).toBeInstanceOf(Blob);
+		expect(sentHeaders().get("authorization")).toBe("Bearer token-1");
+		expect(sentHeaders().get("content-type")).toBe("image/png");
+		expect(sentHeaders().has("atproto-proxy")).toBe(false);
+		expect(sentHeaders().has(UPLOAD_ID_HEADER)).toBe(true);
+		expect(mint?.params.get("aud")).toBe(`${APPVIEW}#colibri_appview`);
+		expect(mint?.params.get("lxm")).toBe(UPLOAD);
+		expect(lifetime).toBeGreaterThan(200);
+		expect(lifetime).toBeLessThan(300);
+		expect(fake.callsTo(UPLOAD)).toHaveLength(0);
+	});
+
+	it("leaves the upload ID off a fetch that doesn't report progress", async () => {
+		const { upload, sentHeaders } = uploadSetup(
+			async () => json({ via: "direct" }),
+			"fetch",
+		);
+
+		await upload();
+
+		expect(sentHeaders().has(UPLOAD_ID_HEADER)).toBe(false);
+	});
+
+	it.each([
+		[
+			"can't be reached",
+			() => Promise.reject(new TypeError("Failed to fetch")),
+		],
+		["rejects the token", async () => xrpcError(401, "AuthRequired")],
+	])("goes through the PDS when the AppView %s", async (_, answer) => {
+		const { fake, upload } = uploadSetup(answer);
+
+		await expect(upload()).resolves.toEqual({ via: "pds" });
+
+		expect(fake.callsTo(UPLOAD)[0]?.headers.get("atproto-proxy")).toBe(
+			`${APPVIEW}#colibri_appview`,
+		);
+	});
+
+	it("goes through the PDS when it issues no token", async () => {
+		const { fake, direct, upload } = uploadSetup(async () => json({}));
+
+		fake.on(
+			"com.atproto.server.getServiceAuth",
+			xrpcError(400, "InvalidRequest"),
+		);
+
+		await expect(upload()).resolves.toEqual({ via: "pds" });
+		expect(direct).not.toHaveBeenCalled();
+	});
+
+	it("doesn't send the file again after a rejection or an abort", async () => {
+		const rejected = uploadSetup(async () => xrpcError(413, "BlobTooLarge"));
+
+		await expect(rejected.upload()).rejects.toMatchObject({ status: 413 });
+		expect(rejected.fake.callsTo(UPLOAD)).toHaveLength(0);
+
+		const controller = new AbortController();
+
+		const aborted = uploadSetup(async () => {
+			controller.abort();
+
+			throw new TypeError("Failed to fetch");
+		});
+
+		await expect(
+			aborted.upload({ signal: controller.signal }),
+		).rejects.toBeInstanceOf(ColibriError);
+
+		expect(aborted.fake.callsTo(UPLOAD)).toHaveLength(0);
 	});
 });

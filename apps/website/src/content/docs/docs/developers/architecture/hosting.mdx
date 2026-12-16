@@ -31,7 +31,8 @@ For a Space on another AppView, the member's own AppView forwards the
 
 The AppView probes a member's PDS to learn whether it serves spaces. It first
 reads the method list from `community.lexicon.service.describe` and looks for
-`com.atproto.space.getDelegationToken`. When the PDS offers no method list, the
+both `com.atproto.space.getDelegationToken` and `com.atproto.space.createSpace`.
+When the PDS offers no method list, the
 AppView compares the PDS's answer to that method with its answer to a method
 that does not exist.
 
@@ -96,7 +97,13 @@ its records, the same hash a PDS signs in a commit. The
 ### Blobs
 
 `social.colibri.beta.polyfill.uploadBlob` stores an attachment for a member the
-AppView hosts. Blobs go to an S3-compatible bucket, configured with the
+AppView hosts. The client sends the file straight to the AppView with a service
+auth token from the member's PDS. When that fails because the AppView can't be
+reached or rejects the token, or the PDS issues none, the client sends the file
+through the PDS. A browser client on another origin needs its origin in
+`CORS_ORIGINS` for the direct route.
+
+Blobs go to an S3-compatible bucket, configured with the
 `POLYFILL_S3_*` variables:
 
 | Variable | Purpose |
