@@ -48,8 +48,8 @@ export type HostMoveProps = {
 	class?: string;
 };
 
-export const pdsMooverUrl = (server: string) => {
-	return `https://pdsmoover.com/moover/${encodeURIComponent(server.trim())}`;
+export const pdsMooverUrl = (server: string, account: string) => {
+	return `https://pdsmoover.com/moover/${encodeURIComponent(server.trim())}?identifier=${encodeURIComponent(account)}`;
 };
 
 export const HAND_OVER_MINUTES = 60;

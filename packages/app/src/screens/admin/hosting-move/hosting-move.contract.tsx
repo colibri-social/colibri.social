@@ -182,7 +182,8 @@ export const spaceHostingMove = defineContract({
 				setExpiresAt(undefined);
 				setLocalStep(2);
 			},
-			openMoover: () => openExternalUrl(pdsMooverUrl(server())),
+			openMoover: () =>
+				openExternalUrl(pdsMooverUrl(server(), view()?.account ?? "")),
 			moved: () => {
 				const current = community();
 
