@@ -209,7 +209,12 @@ export const searchAccounts = async (
 	try {
 		const res = await fetch(
 			`${TYPEAHEAD_SERVICE}/xrpc/app.bsky.actor.searchActorsTypeahead?q=${encodeURIComponent(trimmed)}&limit=${TYPEAHEAD_LIMIT * 2}`,
-			{ signal },
+			{
+				signal,
+				headers: new Headers({
+					"x-client": "colibri.social",
+				}),
+			},
 		);
 
 		if (!res.ok) return [];
