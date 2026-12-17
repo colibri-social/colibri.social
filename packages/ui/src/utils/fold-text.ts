@@ -42,7 +42,7 @@ export const foldText = (value: string): string => {
 	if (hit !== undefined) return hit;
 
 	const folded = value
-		.normalize("NFD")
+		.normalize("NFKD")
 		.replace(COMBINING_MARKS, "")
 		.replace(EXTENDED_PATTERN, (char) => EXTENDED_LETTERS[char])
 		.toLowerCase();
