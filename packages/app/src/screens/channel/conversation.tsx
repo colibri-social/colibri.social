@@ -97,6 +97,7 @@ import { usePlatform } from "../../screen/platform";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { isCovered } from "../../shell/desktop/desktop-route";
 import { useStack } from "../../shell/stack";
+import { displayOrder } from "../../shell/text-channel";
 import { markStartup } from "../../startup-timing";
 import { openNotificationTarget } from "../inbox/inbox-adapter";
 import { uiPresence } from "../members/member-adapter";
@@ -1766,7 +1767,10 @@ export const createConversation = (options: ConversationOptions) => {
 				.filter(isMentionableRole)
 				.map((role) => ({ id: role.rkey, name: role.name, color: role.color })),
 		channels: () => {
-			const entries = [...channelMap().entries()];
+			const entries = displayOrder(
+				space()?.channels.value() ?? [],
+				space()?.categories.value(),
+			).map((entry) => [channelSlug(entry), entry] as const);
 
 			const categoryNames = new Map(
 				(space()?.categories.value() ?? []).map((category) => [

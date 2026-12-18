@@ -20,16 +20,23 @@ export const lastViewedChannel = (
 	return target && !isVoiceChannel(target) ? target : undefined;
 };
 
-export const topmostTextChannel = (
+export const displayOrder = (
 	channels: readonly ChannelView[],
 	categories: readonly CategoryView[] | undefined,
-) => {
-	const listed = categories
+): readonly ChannelView[] => {
+	return categories
 		? [
 				...channels.filter((channel) => !channel.category),
 				...categories.flatMap((category) => category.channels),
 			]
 		: channels;
+};
 
-	return listed.find((channel) => !isVoiceChannel(channel));
+export const topmostTextChannel = (
+	channels: readonly ChannelView[],
+	categories: readonly CategoryView[] | undefined,
+) => {
+	return displayOrder(channels, categories).find(
+		(channel) => !isVoiceChannel(channel),
+	);
 };
