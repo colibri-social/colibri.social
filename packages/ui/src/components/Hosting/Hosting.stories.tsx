@@ -650,7 +650,9 @@ const MoveMock = (props: MoveArgs & { start?: HostMoveStep }) => {
 						setExpiresAt(undefined);
 						setStep(2);
 					}}
-					onOpenMoover={() => onOpenMoover(pdsMooverUrl(server()))}
+					onOpenMoover={() =>
+						onOpenMoover(pdsMooverUrl(server(), COLIBRI_ACCOUNT))
+					}
 					onMoved={() => setStep(4)}
 					reconnectBusy={busy()}
 					onReconnect={async () => {
@@ -722,7 +724,7 @@ export const MoveFlow: StoryObj<MoveArgs> = {
 		);
 
 		await expect(onOpenMoover).toHaveBeenCalledWith(
-			"https://pdsmoover.com/moover/pds.example.com",
+			`https://pdsmoover.com/moover/pds.example.com?identifier=${encodeURIComponent(COLIBRI_ACCOUNT)}`,
 		);
 
 		await userEvent.click(
