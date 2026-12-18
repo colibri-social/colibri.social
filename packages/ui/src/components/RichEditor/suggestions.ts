@@ -51,7 +51,7 @@ export const EMOJI_MIN_QUERY = 2;
 const MEMBER_LIMIT = 6;
 const ROLE_LIMIT = 3;
 const BRIDGED_LIMIT = 3;
-const CHANNEL_LIMIT = 5;
+const CHANNEL_LIMIT = 10;
 
 const KIND_RANK: Record<SuggestionItem["kind"], number> = {
 	member: 0,
@@ -65,6 +65,33 @@ const KIND_RANK: Record<SuggestionItem["kind"], number> = {
 
 const sortSuggestions = (items: ReadonlyArray<SuggestionItem>) => {
 	return [...items].sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind]);
+};
+
+const matchScore = (name: string, needle: string) => {
+	if (name.startsWith(needle)) return 0;
+	if (name.includes(needle)) return 1;
+
+	return undefined;
+};
+
+const rankByName = <T>(
+	candidates: ReadonlyArray<T>,
+	getName: (candidate: T) => string,
+	needle: string,
+	limit: number,
+): T[] => {
+	const scored: { candidate: T; score: number }[] = [];
+
+	for (const candidate of candidates) {
+		const score = matchScore(foldText(getName(candidate)), needle);
+
+		if (score !== undefined) scored.push({ candidate, score });
+	}
+
+	return scored
+		.sort((a, b) => a.score - b.score)
+		.slice(0, limit)
+		.map(({ candidate }) => candidate);
 };
 
 export const suggestionAttrs = (
@@ -247,10 +274,12 @@ export const buildSuggestions = (
 					source.searchBridged?.(query, BRIDGED_LIMIT) ?? []
 				).map((person) => ({ kind: "bridged", person }));
 
-				const roles: SuggestionItem[] = (source.roles?.() ?? [])
-					.filter((role) => foldText(role.name).startsWith(folded))
-					.slice(0, ROLE_LIMIT)
-					.map((role) => ({ kind: "role", role }));
+				const roles: SuggestionItem[] = rankByName(
+					source.roles?.() ?? [],
+					(role) => role.name,
+					folded,
+					ROLE_LIMIT,
+				).map((role) => ({ kind: "role", role }));
 
 				const time: SuggestionItem[] =
 					source.timeShortcut !== false && "time".startsWith(folded)
@@ -269,10 +298,12 @@ export const buildSuggestions = (
 			items: ({ query }) => {
 				const folded = foldText(query);
 
-				return (sources().channels?.() ?? [])
-					.filter((channel) => foldText(channel.name).startsWith(folded))
-					.slice(0, CHANNEL_LIMIT)
-					.map((channel) => ({ kind: "channel", channel }));
+				return rankByName(
+					sources().channels?.() ?? [],
+					(channel) => channel.name,
+					folded,
+					CHANNEL_LIMIT,
+				).map((channel) => ({ kind: "channel", channel }));
 			},
 			render: renderer("#", controller),
 			command: ({ editor, range, props }) => insertChip(editor, range, props),
