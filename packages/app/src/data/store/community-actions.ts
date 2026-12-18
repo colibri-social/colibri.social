@@ -90,22 +90,26 @@ export const createCommunityActions = (
 		void communities.refresh();
 	});
 
+	const refreshedForTyping = new Set<string>();
+
+	source.subscribe((event) => {
+		if (event.$type !== "typingEvent") return;
+
+		const community = communityOfRef(event.channel);
+		const members = memberLoads.get(community);
+		const loaded = untrack(() => members?.peek?.());
+		const key = `${community} ${event.did}`;
+
+		if (!members || !loaded || refreshedForTyping.has(key)) return;
+		if (loaded.some((member) => member.actor.did === event.did)) return;
+
+		refreshedForTyping.add(key);
+		void members.refresh();
+	});
+
 	source.subscribe((event) => {
 		if (event.$type === "memberJoinEvent") {
-			if (event.member.actor.did === viewer.did) {
-				void communities.refresh();
-
-				return;
-			}
-
 			const joined = event.member.actor;
-
-			invalidate(event.community, "community");
-
-			if (joined.presence && !untrack(() => presence.presence[joined.did])) {
-				presence.seededPresence.delete(joined.did);
-				presence.presences.put(joined.did, joined.presence);
-			}
 
 			memberLoads
 				.get(event.community)
@@ -114,6 +118,19 @@ export const createCommunityActions = (
 						? list
 						: [...list, event.member],
 				);
+
+			if (joined.did === viewer.did) {
+				void communities.refresh();
+
+				return;
+			}
+
+			invalidate(event.community, "community");
+
+			if (joined.presence && !untrack(() => presence.presence[joined.did])) {
+				presence.seededPresence.delete(joined.did);
+				presence.presences.put(joined.did, joined.presence);
+			}
 
 			return;
 		}

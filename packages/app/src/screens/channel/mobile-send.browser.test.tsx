@@ -53,11 +53,14 @@ afterEach(() => {
 	setLatency(80, 260);
 });
 
-const mount = async () => {
+const mount = async (prepare?: (source: MockSource) => void) => {
 	setLatency(0);
 	history.replaceState(null, "", GENERAL);
 
 	const source = createMockSource({ live: false });
+
+	prepare?.(source);
+
 	const store = createDataStore(source);
 
 	host = document.createElement("div");
@@ -141,8 +144,8 @@ const generalRef = (store: DataStore) => {
 	return hq ? store.space(hq).channelBySlug("general")?.space : undefined;
 };
 
-const openGeneral = async () => {
-	const mounted = await mount();
+const openGeneral = async (prepare?: (source: MockSource) => void) => {
+	const mounted = await mount(prepare);
 	const { store, root } = mounted;
 
 	await until(() => !!generalRef(store));
@@ -350,5 +353,49 @@ describe("mobile channel bottom", () => {
 			expect(entry.below).toBeLessThanOrEqual(-7.5);
 			expect(entry.distance).toBeLessThanOrEqual(1);
 		}
+	});
+
+	it("shows the viewer's own profile on a pending message before joining the member list", async () => {
+		const { root, store, feed } = await openGeneral((source) => {
+			const hq = source.world.spaces.find((space) => space.did === HQ);
+
+			if (!hq) throw new Error("no HQ");
+
+			hq.members = hq.members.filter(
+				(member) => member.actor.did !== source.world.viewerDid,
+			);
+		});
+
+		setLatency(400);
+
+		const text = "Sent before the member list knows me";
+		const editor = chat(root).querySelector<HTMLElement>('[role="textbox"]');
+
+		if (!editor) throw new Error("no composer");
+
+		editor.focus();
+		await userEvent.keyboard(text);
+
+		const send = button(chat(root), "Send message");
+
+		if (!send) throw new Error("no send button");
+
+		send.click();
+
+		await until(() => {
+			const row = lastRow(root);
+
+			return (
+				row.dataset.state === "pending" && !!row.textContent?.includes(text)
+			);
+		});
+
+		const pendingRow = lastRow(root);
+		const name = pendingRow.querySelector("[data-author-name]");
+
+		expect(pendingRow.textContent).not.toContain("Unknown user");
+		expect(name?.textContent).toContain(store.viewer.displayName);
+
+		await until(() => feed.messages().some((message) => message.text === text));
 	});
 });

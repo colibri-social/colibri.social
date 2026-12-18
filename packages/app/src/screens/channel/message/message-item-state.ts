@@ -78,6 +78,7 @@ export const createMessageItemState = (props: MessageItemProps) => {
 	const profile = createMemo(
 		() =>
 			view()?.author ??
+			(own() ? data.viewer : undefined) ??
 			chat.members().get(message().author)?.actor ??
 			unknownProfile(message().author),
 	);

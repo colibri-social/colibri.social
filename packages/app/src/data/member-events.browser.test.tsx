@@ -1,7 +1,7 @@
 import type { Did, LiveEvent, MemberView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import { isVoiceChannel } from "./ids";
-import { createMockSource, setLatency } from "./mock/source";
+import { createMockSource, type MockSource, setLatency } from "./mock/source";
 import type { DataSource } from "./source";
 import { createDataStore } from "./store";
 
@@ -25,10 +25,13 @@ const newcomer = (did: Did) => {
 	} as unknown as MemberView;
 };
 
-const setup = async () => {
+const setup = async (prepare?: (source: MockSource) => void) => {
 	setLatency(0);
 
 	const source = createMockSource({ live: false });
+
+	prepare?.(source);
+
 	let listed = 0;
 	const listCommunities = source.listCommunities;
 
@@ -310,5 +313,68 @@ describe("member live events", () => {
 
 		expect(feed.typing()).toContain(did);
 		expect(space.memberByDid(did)?.actor.displayName).toBe("Newcomer");
+	});
+
+	it("adds the viewer to the member list when the viewer joins", async () => {
+		const { source, store, space } = await setup((mock) => {
+			const hq = mock.world.spaces.find((entry) => entry.did === HQ);
+
+			if (!hq) throw new Error("Seed changed");
+
+			hq.members = hq.members.filter(
+				(member) => member.actor.did !== mock.world.viewerDid,
+			);
+		});
+
+		const did = store.viewer.did as Did;
+
+		expect(space.memberByDid(did)).toBeUndefined();
+
+		source.emit({
+			$type: "memberJoinEvent",
+			community: HQ,
+			member: { ...newcomer(did), actor: store.viewer },
+		});
+
+		expect(space.memberByDid(did)?.actor.did).toBe(did);
+	});
+
+	it("reloads the member list when an unknown member starts typing", async () => {
+		let held: MemberView | undefined;
+
+		const { source, store, space } = await setup((mock) => {
+			const hq = mock.world.spaces.find((entry) => entry.did === HQ);
+
+			held = hq?.members.find(
+				(member) => member.actor.did !== mock.world.viewerDid,
+			);
+
+			if (!hq || !held) throw new Error("Seed changed");
+
+			hq.members = hq.members.filter((member) => member !== held);
+		});
+
+		await until(() => !!space.channels.value()?.length);
+
+		const text = space.channels
+			.value()
+			?.find((entry) => !isVoiceChannel(entry));
+
+		const hq = source.world.spaces.find((entry) => entry.did === HQ);
+
+		if (!text || !hq || !held) throw new Error("Seed changed");
+
+		const feed = store.channel(text.space);
+
+		await until(() => feed.ready());
+
+		const did = held.actor.did as Did;
+
+		expect(space.memberByDid(did)).toBeUndefined();
+
+		hq.members.push(held);
+		source.emit({ $type: "typingEvent", did, channel: text.space });
+
+		await until(() => !!space.memberByDid(did));
 	});
 });
