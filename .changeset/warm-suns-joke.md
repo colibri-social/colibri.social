@@ -8,7 +8,7 @@ System tray/status bar support, including a "Close to tray" setting in Settings 
 
 <!-- whatsnew
 title: Here when you need me
-icon: tray-fill
+icon: download-fill
 body: Colibri can now close to your system tray, letting you continue to recieve notifications and open back up whenever you need it.
 platforms: desktop
 kind: feature
