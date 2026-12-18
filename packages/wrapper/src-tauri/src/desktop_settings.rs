@@ -63,7 +63,8 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .items(&[&banner, &separator, &toggle, &separator, &quit])
         .build()?;
-    let builder = TrayIconBuilder::new()
+    #[allow(unused_mut)] // Mutable needed for macos build
+    let mut builder = TrayIconBuilder::new()
         .menu(&menu)
         .icon(Image::from_bytes(include_bytes!("../icons/tray-44x44.png"))?)
         .on_menu_event(move |app, event| {
@@ -86,7 +87,9 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             };
         });
     #[cfg(target_os = "macos")]
-    builder.icon_as_template(true);
+    {
+        builder = builder.icon_as_template(true);
+    }
 
     builder.build(app)?;
 
