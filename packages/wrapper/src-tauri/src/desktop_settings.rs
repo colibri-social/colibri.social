@@ -165,11 +165,6 @@ fn get_config_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, tauri::Err
 }
 
 pub fn show_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
-    #[cfg(target_os = "macos")]
-    {
-        use tauri::ActivationPolicy;
-        let _ = app.set_activation_policy(ActivationPolicy::Regular);
-    }
 
     let window = app
         .get_webview_window("main")
@@ -190,11 +185,6 @@ pub fn hide_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
         .ok_or_else(|| tauri::Error::WebviewNotFound)?;
     window.hide()?;
 
-    #[cfg(target_os = "macos")]
-    {
-        use tauri::ActivationPolicy;
-        let _ = app.set_activation_policy(ActivationPolicy::Accessory);
-    }
 
     Ok(())
 }
