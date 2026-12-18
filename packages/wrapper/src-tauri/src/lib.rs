@@ -17,6 +17,8 @@ mod app_menu;
 mod appimage_env;
 #[cfg(target_os = "linux")]
 mod cef_profile;
+#[cfg(desktop)]
+mod desktop_settings;
 #[cfg(target_os = "linux")]
 mod linux_cef;
 #[cfg(target_os = "macos")]
@@ -284,11 +286,11 @@ pub fn run() {
     {
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-                if let Some(window) = app.get_webview_window("main") {
-                    if window.is_minimized().unwrap_or(false) {
-                        let _ = window.unminimize();
-                    }
-                    let _ = window.set_focus();
+                // On Windows and Linux a second launch lands here. macOS normally
+                // reuses the running instance and sends `RunEvent::Reopen`
+                // instead, but route both through the same restore path.
+                if let Err(error) = desktop_settings::show_window(app) {
+                    diag!("could not show the main window: {error}");
                 }
 
                 #[cfg(any(target_os = "linux", windows))]
@@ -417,6 +419,10 @@ pub fn run() {
             #[cfg(desktop)]
             quit_guard::ready_to_exit,
             #[cfg(desktop)]
+            desktop_settings::desktop_get_settings,
+            #[cfg(desktop)]
+            desktop_settings::desktop_set_settings,
+            #[cfg(desktop)]
             popout::popout_fullscreen,
             #[cfg(target_os = "linux")]
             popout::popout_prepare,
@@ -484,6 +490,11 @@ pub fn run() {
             }
 
             #[cfg(desktop)]
+            if let Err(error) = desktop_settings::system_tray(app.handle()) {
+                diag!("failed to register system-tray: {error}");
+            }
+
+            #[cfg(desktop)]
             notifications::setup(app.handle());
 
             #[cfg(target_os = "ios")]
@@ -500,6 +511,15 @@ pub fn run() {
         .on_window_event(|_window, _event| {
             #[cfg(desktop)]
             if let tauri::WindowEvent::CloseRequested { api, .. } = _event {
+                use crate::desktop_settings::{hide_window, should_close_window};
+
+                // Check for "close to tray"
+                if should_close_window(_window) {
+                    api.prevent_close();
+                    let _ = hide_window(_window.app_handle());
+                    return;
+                }
+
                 if _window.label() == "main" && !quit_guard::released() {
                     api.prevent_close();
                     quit_guard::hold(_window.app_handle());
@@ -527,6 +547,13 @@ pub fn run() {
     };
 
     let on_event = |_app: &tauri::AppHandle<AppRuntime>, _event: tauri::RunEvent| {
+        // Open from finder, spotlight, etc. on MacOS
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = &_event {
+            if let Err(error) = desktop_settings::show_window(_app) {
+                diag!("could not reopen the main window: {error}");
+            }
+        }
         #[cfg(target_os = "linux")]
         if let tauri::RunEvent::ExitRequested { code: Some(_), .. } = &_event {
             use tauri_plugin_window_state::AppHandleExt;
