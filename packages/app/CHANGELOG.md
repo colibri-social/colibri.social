@@ -1,5 +1,20 @@
 # @colibri-social/app
 
+## 0.4.1
+
+### Patch Changes
+
+- e31d668: Creating another category, voice channel, or other completed admin screen right after one succeeds now starts fresh instead of reusing the previous form state.
+- 0e1386c: Images and files upload again for accounts on providers that only pass JSON through, such as Blacksky. While Colibri hosts an account's Space data, uploads go straight to the AppView and fall back to the account's provider. `Transport` has a new `appViewUpload()` method and an `uploadFetch` option for reporting progress.
+- 504d612: Screen share quality presets now send the matching 16:9 size, so 1080p sends a 16:9 window at 1920x1080 instead of a smaller picture such as 1080x608. Sources with another shape fit inside that size.
+- 8432eb5: Your first message in a Space now shows your own name and avatar while it sends. People who just joined a Space show their name in the typing indicator before they post anything.
+- 0dbf1c0: Added fuzzy matching for channel and role typeaheads. Channel suggestions are now listed by set order.
+- Updated dependencies [0e1386c]
+- Updated dependencies [12a0233]
+- Updated dependencies [0dbf1c0]
+  - @colibri-social/sdk@0.1.4
+  - @colibri-social/ui@0.3.3
+
 ## 0.4.0
 
 ### Minor Changes

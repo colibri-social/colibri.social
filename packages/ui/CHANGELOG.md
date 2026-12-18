@@ -1,5 +1,12 @@
 # @colibri-social/ui
 
+## 0.3.3
+
+### Patch Changes
+
+- 12a0233: Unicode compatibility characters (e.g. rich text "fonts") will now also be flattened in the mention typeahead
+- 0dbf1c0: Added fuzzy matching for channel and role typeaheads. Channel suggestions are now listed by set order.
+
 ## 0.3.2
 
 ### Patch Changes
