@@ -86,6 +86,21 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 _ => Ok(()),
             };
         });
+    #[cfg(not(target_os = "linux"))]
+    {
+       builder = builder.show_menu_on_left_click(false).on_tray_icon_event(|icon, event| {
+        use tauri::tray::{MouseButton, TrayIconEvent};
+
+           match event {
+               TrayIconEvent::Click { button: MouseButton::Left, ..} => {
+                   if let Err(e) = show_window(icon.app_handle()) {
+                       eprintln!("Failed to show the main window! {e}")
+                   }
+               }
+               _ => ()
+           }
+       })
+    }
     #[cfg(target_os = "macos")]
     {
         builder = builder.icon_as_template(true);

@@ -138,11 +138,10 @@ fn app_icon_path<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 fn emit_activation<R: Runtime>(app: &AppHandle<R>, activation: Activation) {
     remember_activation(activation.clone());
+    if let Err(error) = crate::desktop_settings::show_window(app) {
+        diag!("Failed to reopen the window! {error}");
+    }
     if let Some(window) = app.get_webview_window("main") {
-        if window.is_minimized().unwrap_or(false) {
-            let _ = window.unminimize();
-        }
-        let _ = window.set_focus();
         let _ = window.emit(ACTIVATION_EVENT, activation);
     }
 }
