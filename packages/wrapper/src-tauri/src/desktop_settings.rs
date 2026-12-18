@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{fs::create_dir_all, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -38,7 +38,7 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     )?;
     let separator = PredefinedMenuItem::separator(app)?;
 
-    let settings = get_desktop_settings(app)?;
+    let settings = get_desktop_settings(app).unwrap_or(DesktopSettings::default());
 
     let toggle = CheckMenuItem::with_id(
         app,
@@ -63,12 +63,9 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let menu = MenuBuilder::new(app)
         .items(&[&banner, &separator, &toggle, &separator, &quit])
         .build()?;
-    let _tray = TrayIconBuilder::new()
+    let builder = TrayIconBuilder::new()
         .menu(&menu)
-        .icon(Image::from_bytes(include_bytes!(
-            "../icons/tray-44x44.png"
-        ))?)
-        .icon_as_template(true)
+        .icon(Image::from_bytes(include_bytes!("../icons/tray-44x44.png"))?)
         .on_menu_event(move |app, event| {
             let _: Result<(), tauri::Error> = match event.id().as_ref() {
                 "banner" => show_window(app),
@@ -87,8 +84,11 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 }
                 _ => Ok(()),
             };
-        })
-        .build(app)?;
+        });
+    #[cfg(target_os = "macos")]
+    builder.icon_as_template(true);
+
+    builder.build(app)?;
 
     Ok(())
 }
@@ -136,6 +136,11 @@ fn set_desktop_settings<R: Runtime>(
 
 fn get_config_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, tauri::Error> {
     let mut config_path = app.path().app_config_dir()?.clone();
+
+    if !config_path.exists() {
+        create_dir_all(&config_path).map_err(|e| tauri::Error::from(e))?;
+    }
+
     config_path.push("desktop-settings");
     config_path.set_extension("json");
     Ok(config_path)
