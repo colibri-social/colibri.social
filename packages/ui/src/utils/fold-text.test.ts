@@ -28,6 +28,13 @@ describe("foldText", () => {
 		expect(foldText("Þór")).toBe("thor");
 	});
 
+	it("folds compatibility characters", () => {
+		expect(foldText("𝙧𝙪")).toBe("ru");
+		expect(foldText("ﬁ")).toBe("fi");
+		expect(foldText("x²")).toBe("x2");
+		expect(foldText("Ａ")).toBe("a");
+	});
+
 	it("folds precomposed and decomposed input identically", () => {
 		const precomposed = "Jos\u00e9";
 		const decomposed = "Jose\u0301";
