@@ -22,7 +22,7 @@ pub struct DesktopSettings {
 impl Default for DesktopSettings {
     fn default() -> Self {
         Self {
-            close_to_tray: true,
+            close_to_tray: false,
         }
     }
 }

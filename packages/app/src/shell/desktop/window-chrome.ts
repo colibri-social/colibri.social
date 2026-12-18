@@ -178,7 +178,7 @@ export type DesktopSettings = {
 	closeToTray: boolean;
 };
 
-export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = { closeToTray: true };
+export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = { closeToTray: false };
 
 export const WINDOW_STATE_EVENT = "colibri-titlebar-state";
 
