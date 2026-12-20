@@ -20,10 +20,14 @@ import { mediaSession } from "./session";
 
 const KEYBOARD_SWAP_MS = 350;
 
+type InsertOptions = {
+	focus?: boolean;
+};
+
 export type ComposerMediaOptions = {
 	gifs: GifData;
-	onInsertEmoji: (emoji: string) => void;
-	onInsertCustomEmoji?: (emoji: CustomEmoji) => void;
+	onInsertEmoji: (emoji: string, options?: InsertOptions) => void;
+	onInsertCustomEmoji?: (emoji: CustomEmoji, options?: InsertOptions) => void;
 	packs?: () => EmojiPack[];
 	customEmoji?: (uri: string) => CustomEmoji | undefined;
 	onSendGif: (gif: GifView) => void;
@@ -181,23 +185,32 @@ export const createComposerMedia = (
 		reservation = undefined;
 	});
 
-	const insertEmoji = (pick: EmojiPick) => {
+	const insertEmoji = (pick: EmojiPick, insert?: InsertOptions) => {
 		if (pick.kind === "unicode") {
 			session.recordEmoji(pick.emoji);
-			options.onInsertEmoji(pick.emoji);
+			options.onInsertEmoji(pick.emoji, insert);
 
 			return;
 		}
 
 		session.recordEmoji(pick.emoji.id);
 
-		if (options.onInsertCustomEmoji) options.onInsertCustomEmoji(pick.emoji);
-		else options.onInsertEmoji(`:${pick.emoji.name}:`);
+		if (options.onInsertCustomEmoji) {
+			options.onInsertCustomEmoji(pick.emoji, insert);
+		} else {
+			options.onInsertEmoji(`:${pick.emoji.name}:`, insert);
+		}
 	};
 
-	const pickEmoji = (pick: EmojiPick) => {
+	const pickEmoji = (pick: EmojiPick, event?: MouseEvent) => {
 		if (mobile()) {
 			insertEmoji(pick);
+
+			return;
+		}
+
+		if (event?.shiftKey) {
+			insertEmoji(pick, { focus: false });
 
 			return;
 		}

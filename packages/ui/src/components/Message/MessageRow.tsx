@@ -1,10 +1,6 @@
-import { RefreshIcon } from "@solar-icons/solid/bold/refresh";
-import { TrashBinTrashIcon } from "@solar-icons/solid/bold/trash-bin-trash";
 import {
 	createEffect,
-	createMemo,
 	createSignal,
-	For,
 	type JSX,
 	on,
 	onCleanup,
@@ -12,200 +8,34 @@ import {
 	splitProps,
 } from "solid-js";
 import { cx } from "../../utils/cx";
-import { createMenuTrigger, useTypingSincePointer } from "../../utils/gestures";
+import { createMenuTrigger } from "../../utils/gestures";
 import { useKeyboardModality } from "../../utils/keyboard-modality";
 import { motionScale, prefersReducedMotion } from "../../utils/motion";
-import {
-	nameColorClass,
-	nameColorStyle,
-	useNameColor,
-} from "../../utils/name-color";
-import { isStaticSource } from "../../utils/playback";
+import { nameColorClass, nameColorStyle } from "../../utils/name-color";
 import { createSlot } from "../../utils/slot";
 import {
 	formatFullTimestamp,
 	formatMessageTime,
 	formatShortTime,
-	type TimeInput,
 } from "../../utils/time";
-import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { Avatar } from "../Avatar/Avatar";
-import { Drawer, DrawerContent } from "../Drawer/Drawer";
-import { DestructiveRow, ListGroup } from "../List/List";
 import { mediaCoversPage } from "../Media/media-cover";
-import type { PreviewSpoilerPart } from "../RichText/context";
-import { PreviewSpoiler } from "../RichText/facets";
 import { OwnerBadge } from "../Roles/OwnerBadge";
-import { RoleBadge, type RoleIdentity } from "../Roles/RoleBadge";
+import { RoleBadge } from "../Roles/RoleBadge";
+import { FailedMessageDrawer } from "./FailedMessageDrawer";
 import { chatLayoutVars } from "./layout";
-import { type MessageEditing, MessageEditor } from "./MessageEditor";
+import { MessageEditor } from "./MessageEditor";
 import { useMessageListItem } from "./message-list-context";
-
-export type MessageAuthor = {
-	name: string;
-	seed?: string;
-	avatarSrc?: string;
-	color?: string;
-	nameColor?: string;
-	role?: RoleIdentity;
-	owner?: boolean;
-};
-
-export const useAuthorNameColor = (author: () => MessageAuthor | undefined) => {
-	return useNameColor(() => ({
-		userColor: author()?.nameColor,
-		roleColor: author()?.role?.color,
-		context: "chat",
-	}));
-};
-
-export type MessageReplyEmoji = { name: string; src: string; alt?: string };
-
-export type MessageReply = {
-	author?: MessageAuthor;
-	text?: JSX.Element;
-	parts?: (string | MessageReplyEmoji | PreviewSpoilerPart)[];
-	unavailable?: boolean;
-	blocked?: boolean;
-	onClick?: () => void;
-};
-
-export type MessageHighlight = "mention" | "replying" | "jumped" | "menu";
-
-export type MessageState = "sent" | "pending" | "failed";
-
-export type MessagePlatform = "desktop" | "mobile";
-
-export type MessageRowProps = Omit<
-	JSX.HTMLAttributes<HTMLElement>,
-	"children" | "ref"
-> & {
-	ref?: (element: HTMLElement) => void;
-	author: MessageAuthor;
-	badge?: JSX.Element;
-	via?: string;
-	timestamp: TimeInput;
-	now?: TimeInput;
-	locale?: string;
-	continuation?: boolean;
-	anonymous?: boolean;
-	showTime?: boolean;
-	edited?: boolean;
-	reply?: MessageReply;
-	children?: JSX.Element;
-	attachments?: JSX.Element;
-	reactions?: JSX.Element;
-	thread?: JSX.Element;
-	toolbar?: JSX.Element;
-	toolbarOpen?: boolean;
-	highlight?: MessageHighlight;
-	editing?: MessageEditing;
-	state?: MessageState;
-	failedReason?: string;
-	platform?: MessagePlatform;
-	onFailedPress?: () => void;
-	onRetry?: () => void;
-	onDelete?: () => void;
-	onAuthorClick?: (event: MouseEvent) => void;
-	onAuthorMenu?: (event: Event) => void;
-	wrapAuthor?: (trigger: JSX.Element, wrapperClass: string) => JSX.Element;
-};
-
-export const JUMP_HIGHLIGHT_MS = 1500;
-export const JUMP_FADE_MS = 600;
-
-const TOOLBAR_END_INSET = 12;
-const FOCUS_RETURN_MS = 1000;
-
-const supportsTopLayer =
-	typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
-
-const clippingAncestors = (element: HTMLElement) => {
-	const found: HTMLElement[] = [];
-
-	for (
-		let node = element.parentElement;
-		node && node !== document.documentElement;
-		node = node.parentElement
-	) {
-		if (getComputedStyle(node).overflowY !== "visible") found.push(node);
-	}
-
-	return found;
-};
-
-const OVERLAY_SELECTOR =
-	'[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], dialog[open]';
-
-const bodyChildOf = (element: HTMLElement) => {
-	let node = element;
-
-	while (node.parentElement && node.parentElement !== document.body) {
-		node = node.parentElement;
-	}
-
-	return node;
-};
-
-const overlayOutside = (host: HTMLElement) => {
-	for (const child of Array.from(document.body.children)) {
-		if (child === host) continue;
-
-		if (
-			child.matches(OVERLAY_SELECTOR) ||
-			child.querySelector(OVERLAY_SELECTOR)
-		) {
-			return true;
-		}
-	}
-
-	return false;
-};
-
-const COVER_SAMPLES = [0.25, 0.5, 0.75];
-
-const coveredInPage = (row: HTMLElement, layer: HTMLElement | undefined) => {
-	const rect = row.getBoundingClientRect();
-	const top = Math.max(rect.top, 0);
-	const bottom = Math.min(rect.bottom, window.innerHeight);
-	const left = Math.max(rect.left, 0);
-	const right = Math.min(rect.right, window.innerWidth);
-
-	if (bottom <= top || right <= left) return false;
-
-	const y = (top + bottom) / 2;
-
-	return COVER_SAMPLES.every((share) => {
-		const stack = document.elementsFromPoint(left + (right - left) * share, y);
-		const topmost = stack.find((element) => !layer?.contains(element));
-
-		return !!topmost && !row.contains(topmost);
-	});
-};
-
-const clipTopOf = (clippers: HTMLElement[]) => {
-	let top = Number.NEGATIVE_INFINITY;
-
-	for (const clipper of clippers) {
-		top = Math.max(top, clipper.getBoundingClientRect().top);
-	}
-
-	return top;
-};
-
-const clipBottomOf = (clippers: HTMLElement[]) => {
-	let bottom = window.innerHeight;
-
-	for (const clipper of clippers) {
-		bottom = Math.min(bottom, clipper.getBoundingClientRect().bottom);
-	}
-
-	return bottom;
-};
-
-const containsPoint = (rect: DOMRect, x: number, y: number) => {
-	return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-};
+import {
+	JUMP_FADE_MS,
+	JUMP_HIGHLIGHT_MS,
+	type MessageHighlight,
+	type MessageRowProps,
+	useAuthorNameColor,
+} from "./message-row-types";
+import { supportsTopLayer } from "./message-toolbar-geometry";
+import { ReplyLine } from "./ReplyLine";
+import { useMessageToolbar } from "./use-message-toolbar";
 
 const highlightClass: Record<MessageHighlight, string> = {
 	mention:
@@ -220,132 +50,6 @@ const failedLinkButton =
 
 const contentText =
 	"text-base leading-message select-text [overflow-wrap:anywhere] [&>[data-rich-text]]:inline [&_a:not([data-chip])]:text-primary-highlight [&_a:not([data-chip])]:underline-offset-2 [&_a:not([data-chip])]:decoration-1 [&_a:not([data-chip]):hover]:underline";
-
-export const REPLY_BLOCKED_TEXT = "Replying to someone you blocked.";
-
-const ReplyLine = (props: { reply: MessageReply }) => {
-	const masked = () => {
-		return !!props.reply.unavailable || !!props.reply.blocked;
-	};
-
-	const interactive = () => {
-		return !!props.reply.onClick && !props.reply.unavailable;
-	};
-
-	const replyNameColor = useAuthorNameColor(() => props.reply.author);
-
-	return (
-		<div
-			data-message-reply=""
-			class="relative flex h-4 items-center pl-[calc(40px+var(--chat-avatar-gap,12px))] select-none"
-		>
-			<span
-				aria-hidden="true"
-				data-reply-connector=""
-				class="pointer-events-none absolute top-[7.5px] left-[19.5px] h-4 w-[calc(16px+var(--chat-avatar-gap,12px))] rounded-tl-[8px] border-t border-l border-secondary group-hover/reply:border-muted-foreground"
-			/>
-			<Show
-				when={!masked()}
-				fallback={
-					<Show
-						when={props.reply.blocked && interactive()}
-						fallback={
-							<span
-								data-reply-masked={
-									props.reply.blocked ? "blocked" : "unavailable"
-								}
-								class="truncate text-xs leading-4 text-muted-foreground italic"
-							>
-								{props.reply.blocked
-									? REPLY_BLOCKED_TEXT
-									: "This message is no longer available."}
-							</span>
-						}
-					>
-						<button
-							type="button"
-							data-reply-masked="blocked"
-							onClick={() => props.reply.onClick?.()}
-							class="group/reply min-w-0 cursor-pointer truncate text-left text-xs leading-4 text-muted-foreground italic outline-none hover:text-foreground focus-visible:rounded-control-xs focus-ring"
-						>
-							{REPLY_BLOCKED_TEXT}
-						</button>
-					</Show>
-				}
-			>
-				<button
-					type="button"
-					disabled={!interactive()}
-					onClick={() => props.reply.onClick?.()}
-					class={cx(
-						"group/reply flex min-w-0 flex-1 items-center gap-2 text-left text-xs leading-4 text-foreground",
-						"outline-none focus-visible:rounded-control-xs focus-ring",
-						interactive() ? "cursor-pointer" : "cursor-default",
-					)}
-				>
-					<Show when={props.reply.author}>
-						{(author) => (
-							<span class="flex shrink-0 items-center gap-1">
-								<span class="relative size-4 shrink-0 overflow-hidden rounded-full bg-accent">
-									<Show when={author().avatarSrc} keyed>
-										{(src) => (
-											<AnimatedImage
-												src={src}
-												alt=""
-												animated={!isStaticSource(src)}
-												playback="demand"
-												frameSize={16}
-												class="size-full object-cover"
-												draggable={false}
-											/>
-										)}
-									</Show>
-								</span>
-								<span
-									data-author-name=""
-									class={cx(
-										"font-semibold whitespace-nowrap",
-										replyNameColor() && nameColorClass,
-									)}
-									style={nameColorStyle(replyNameColor())}
-								>
-									{author().name}
-								</span>
-							</span>
-						)}
-					</Show>
-					<span
-						data-reply-text=""
-						class="min-w-0 flex-1 truncate text-muted-foreground group-hover/reply:text-foreground"
-					>
-						<Show when={props.reply.parts} fallback={props.reply.text}>
-							{(parts) => (
-								<For each={parts()}>
-									{(part) =>
-										typeof part === "string" ? (
-											part
-										) : "spoiler" in part ? (
-											<PreviewSpoiler text={part.spoiler} />
-										) : (
-											<img
-												data-reply-emoji=""
-												src={part.src}
-												alt={part.alt ?? `:${part.name}:`}
-												title={`:${part.name}:`}
-												draggable={false}
-												class="inline-block size-4 align-[-0.1875rem] object-contain"
-											/>
-										)
-									}
-								</For>
-							)}
-						</Show>
-					</span>
-				</button>
-			</Show>
-		</div>
-	);
-};
 
 export const MessageRow = (props: MessageRowProps) => {
 	const [local, rest] = splitProps(props, [
@@ -412,64 +116,6 @@ export const MessageRow = (props: MessageRowProps) => {
 	const attachments = createSlot(() => local.attachments);
 	const reactions = createSlot(() => local.reactions);
 	const thread = createSlot(() => local.thread);
-	const [toolbarArmed, setToolbarArmed] = createSignal(false);
-
-	const armToolbar = () => {
-		if (!toolbarArmed()) setToolbarArmed(true);
-	};
-
-	const toolbarMounted = createMemo(
-		() => toolbarArmed() || !!local.toolbarOpen,
-	);
-
-	const toolbar = createSlot(() =>
-		toolbarMounted() ? local.toolbar : undefined,
-	);
-
-	const showToolbar = () => {
-		return !editing() && (toolbarMounted() ? toolbar.has() : !mobile());
-	};
-
-	const typing = useTypingSincePointer();
-	const [pointerInside, setPointerInside] = createSignal(false);
-	const [pointerOnToolbar, setPointerOnToolbar] = createSignal(false);
-	const [focusInside, setFocusInside] = createSignal(false);
-	const [returning, setReturning] = createSignal(false);
-	const [outOfClip, setOutOfClip] = createSignal(false);
-	let pointer: { x: number; y: number } | undefined;
-
-	const toolbarHeld = () => {
-		return !!local.toolbarOpen || returning();
-	};
-
-	const toolbarActive = () => {
-		return (
-			toolbarHeld() ||
-			(!typing() && (pointerInside() || pointerOnToolbar() || focusInside()))
-		);
-	};
-
-	const [toolbarLayer, setToolbarLayer] = createSignal<HTMLDivElement>();
-	const [overlayOpen, setOverlayOpen] = createSignal(false);
-
-	const inTopLayer = () => {
-		return supportsTopLayer && !local.toolbarOpen;
-	};
-
-	const pointedOrKeyboardFocused = () => {
-		return pointerInside() || pointerOnToolbar() || keyboardFocus();
-	};
-
-	const toolbarShown = () => {
-		return (
-			toolbarActive() &&
-			(!inTopLayer() || toolbarHeld() || pointedOrKeyboardFocused())
-		);
-	};
-
-	const overlayHides = () => {
-		return overlayOpen() && !toolbarHeld();
-	};
 
 	const dimmed = () => {
 		return local.state === "pending";
@@ -485,6 +131,15 @@ export const MessageRow = (props: MessageRowProps) => {
 	};
 
 	let root: HTMLElement | undefined;
+
+	const toolbar = useMessageToolbar({
+		row: () => root,
+		toolbar: () => local.toolbar,
+		toolbarOpen: () => !!local.toolbarOpen,
+		editing: () => !!editing(),
+		mobile: () => mobile(),
+		keyboardFocus,
+	});
 
 	createEffect(
 		on(highlight, (value) => {
@@ -512,31 +167,6 @@ export const MessageRow = (props: MessageRowProps) => {
 		}),
 	);
 
-	createEffect(
-		on(
-			() => !!local.toolbarOpen,
-			(open, wasOpen) => {
-				if (open || !wasOpen) return;
-
-				setReturning(true);
-
-				const release = () => {
-					return queueMicrotask(() => setReturning(false));
-				};
-
-				const timer = setTimeout(release, FOCUS_RETURN_MS);
-
-				document.addEventListener("focusin", release, true);
-
-				onCleanup(() => {
-					clearTimeout(timer);
-					document.removeEventListener("focusin", release, true);
-				});
-			},
-			{ defer: true },
-		),
-	);
-
 	createEffect(() => {
 		if (!keyboardFocus()) return;
 
@@ -556,150 +186,6 @@ export const MessageRow = (props: MessageRowProps) => {
 			document.removeEventListener("pointermove", dropOnMouseMove, {
 				capture: true,
 			});
-		});
-	});
-
-	createEffect(() => {
-		const row = root;
-
-		if (!showToolbar() || !toolbarActive() || !row?.isConnected) {
-			setOverlayOpen(false);
-
-			return;
-		}
-
-		const host = bodyChildOf(row);
-
-		const check = () => {
-			return setOverlayOpen(
-				overlayOutside(host) || coveredInPage(row, toolbarLayer()),
-			);
-		};
-
-		check();
-
-		let frame: number | undefined;
-
-		const recheck = () => {
-			if (frame !== undefined) return;
-
-			frame = requestAnimationFrame(() => {
-				frame = undefined;
-
-				if (row.isConnected) check();
-			});
-		};
-
-		const observer = new MutationObserver((records) => {
-			if (records.some((record) => !host.contains(record.target))) check();
-			else if (records.some((record) => !row.contains(record.target))) {
-				recheck();
-			}
-		});
-
-		observer.observe(document.body, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: ["open", "role"],
-		});
-
-		onCleanup(() => {
-			observer.disconnect();
-
-			if (frame !== undefined) cancelAnimationFrame(frame);
-		});
-	});
-
-	createEffect(() => {
-		const layer = toolbarLayer();
-
-		if (!layer || !showToolbar() || !toolbarShown() || mediaCoversPage()) {
-			return;
-		}
-
-		const row = root;
-
-		if (!row || !layer.isConnected) return;
-
-		const topLayer = inTopLayer();
-		const clippers = clippingAncestors(row);
-		let height = 0;
-		let width = 0;
-
-		const placeInTopLayer = () => {
-			const rect = row.getBoundingClientRect();
-			const clipTop = clipTopOf(clippers);
-
-			height = layer.offsetHeight || height;
-			width = layer.offsetWidth || width;
-
-			const lifted = Math.max(rect.top + 1, clipTop + height);
-			const anchor = Math.min(lifted, rect.bottom);
-
-			const clipBottom = clipBottomOf(clippers);
-			const cut = rect.top < clipTop || rect.bottom > clipBottom;
-
-			setOutOfClip(
-				cut &&
-					(anchor - height * 0.75 < clipTop ||
-						anchor + height * 0.25 > clipBottom),
-			);
-
-			layer.style.top = `calc(max(${anchor}px, calc(var(--overlay-top, 0px) + ${height}px)) - ${height * 0.75}px)`;
-			layer.style.left = `${rect.right - TOOLBAR_END_INSET - width}px`;
-			layer.style.right = "";
-		};
-
-		const placeInRow = () => {
-			const rect = row.getBoundingClientRect();
-			const clipTop = clipTopOf(clippers);
-			const offset = Math.max(1, clipTop - rect.top + layer.offsetHeight);
-
-			layer.style.top = `${Math.min(offset, rect.height)}px`;
-			layer.style.left = "";
-			layer.style.right = "";
-		};
-
-		const place = topLayer ? placeInTopLayer : placeInRow;
-
-		const scrolled = () => {
-			if (
-				pointer &&
-				!containsPoint(row.getBoundingClientRect(), pointer.x, pointer.y)
-			) {
-				pointer = undefined;
-				setPointerInside(false);
-			}
-
-			place();
-		};
-
-		if (topLayer && !layer.matches(":popover-open")) layer.showPopover();
-
-		place();
-
-		const observer = new ResizeObserver(place);
-
-		observer.observe(row);
-		observer.observe(layer);
-
-		window.addEventListener("scroll", scrolled, {
-			capture: true,
-			passive: true,
-		});
-
-		window.addEventListener("resize", place);
-
-		onCleanup(() => {
-			observer.disconnect();
-			window.removeEventListener("scroll", scrolled, { capture: true });
-			window.removeEventListener("resize", place);
-			setOutOfClip(false);
-
-			if (layer.isConnected && layer.matches(":popover-open")) {
-				layer.hidePopover();
-			}
 		});
 	});
 
@@ -740,11 +226,6 @@ export const MessageRow = (props: MessageRowProps) => {
 		if (target?.closest("a, button, input, textarea, [role='button']")) return;
 
 		openFailedOptions();
-	};
-
-	const runFailedAction = (action?: () => void) => {
-		setFailedMenuOpen(false);
-		action?.();
 	};
 
 	const grouped = () => {
@@ -804,32 +285,28 @@ export const MessageRow = (props: MessageRowProps) => {
 					if (typeof rest.onClick === "function") rest.onClick(event);
 				}}
 				onPointerEnter={(event) => {
-					armToolbar();
-					pointer = { x: event.clientX, y: event.clientY };
-					setPointerInside(true);
+					toolbar.rowPointerEnter(event);
 
 					if (typeof rest.onPointerEnter === "function") {
 						rest.onPointerEnter(event);
 					}
 				}}
 				onPointerMove={(event) => {
-					pointer = { x: event.clientX, y: event.clientY };
+					toolbar.rowPointerMove(event);
 
 					if (typeof rest.onPointerMove === "function") {
 						rest.onPointerMove(event);
 					}
 				}}
 				onPointerLeave={(event) => {
-					pointer = undefined;
-					setPointerInside(false);
+					toolbar.rowPointerLeave();
 
 					if (typeof rest.onPointerLeave === "function") {
 						rest.onPointerLeave(event);
 					}
 				}}
 				onFocusIn={(event) => {
-					armToolbar();
-					setFocusInside(true);
+					toolbar.rowFocusIn();
 					setKeyboardFocus(keyboardModality());
 
 					if (typeof rest.onFocusIn === "function") rest.onFocusIn(event);
@@ -839,7 +316,7 @@ export const MessageRow = (props: MessageRowProps) => {
 
 					if (!next || !event.currentTarget.contains(next)) {
 						setKeyboardFocus(false);
-						setFocusInside(false);
+						toolbar.rowFocusLeft();
 					}
 
 					if (typeof rest.onFocusOut === "function") rest.onFocusOut(event);
@@ -1095,59 +572,41 @@ export const MessageRow = (props: MessageRowProps) => {
 						</Show>
 					</div>
 				</div>
-				<Show when={showToolbar()}>
+				<Show when={toolbar.showToolbar()}>
 					<div
-						ref={setToolbarLayer}
+						ref={toolbar.setLayer}
 						data-message-toolbar=""
 						popover={supportsTopLayer ? "manual" : undefined}
-						data-overlay-hidden={overlayHides() || undefined}
+						data-overlay-hidden={toolbar.overlayHides() || undefined}
 						data-media-hidden={mediaCoversPage() || undefined}
-						data-toolbar-layer={inTopLayer() ? "top" : "row"}
-						onPointerEnter={() => setPointerOnToolbar(true)}
-						onPointerLeave={() => setPointerOnToolbar(false)}
+						data-toolbar-layer={toolbar.inTopLayer() ? "top" : "row"}
+						onPointerEnter={toolbar.layerPointerEnter}
+						onPointerLeave={toolbar.layerPointerLeave}
 						class={cx(
 							"m-0 block overflow-visible border-0 bg-transparent p-0 pb-px text-foreground select-none",
-							inTopLayer()
+							toolbar.inTopLayer()
 								? "inset-auto"
 								: "absolute inset-auto top-px right-3 z-10 -translate-y-3/4",
-							(!toolbarShown() || mediaCoversPage() || outOfClip()) && "hidden",
-							overlayHides() && "pointer-events-none opacity-0",
-							toolbarHeld() || inTopLayer()
+							(!toolbar.shown() || mediaCoversPage() || toolbar.outOfClip()) &&
+								"hidden",
+							toolbar.overlayHides() && "pointer-events-none opacity-0",
+							toolbar.held() || toolbar.inTopLayer()
 								? "visible"
 								: "invisible group-hover/message:visible hover:visible [@media(hover:hover)]:group-data-keyboard-focus/message:visible",
 						)}
 					>
-						{toolbar()}
+						{toolbar.toolbar()}
 					</div>
 				</Show>
 			</article>
 			<Show when={failed() && mobile() && !local.onFailedPress}>
-				<Drawer open={failedMenuOpen()} onOpenChange={setFailedMenuOpen}>
-					<DrawerContent
-						title="Failed to send"
-						description={
-							local.failedReason ?? "This message couldn't be delivered."
-						}
-					>
-						<ListGroup>
-							<Show when={local.onRetry}>
-								<DestructiveRow
-									icon={<RefreshIcon />}
-									label="Retry"
-									class="text-foreground"
-									onClick={() => runFailedAction(local.onRetry)}
-								/>
-							</Show>
-							<Show when={local.onDelete}>
-								<DestructiveRow
-									icon={<TrashBinTrashIcon />}
-									label="Delete message"
-									onClick={() => runFailedAction(local.onDelete)}
-								/>
-							</Show>
-						</ListGroup>
-					</DrawerContent>
-				</Drawer>
+				<FailedMessageDrawer
+					open={failedMenuOpen()}
+					onOpenChange={setFailedMenuOpen}
+					reason={local.failedReason}
+					onRetry={local.onRetry}
+					onDelete={local.onDelete}
+				/>
 			</Show>
 		</>
 	);

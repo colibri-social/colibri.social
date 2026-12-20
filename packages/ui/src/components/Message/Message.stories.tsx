@@ -41,12 +41,9 @@ import { RichTextRenderer } from "../RichText/RichText";
 import type { RoleIdentity } from "../Roles/RoleBadge";
 import { CHAT_LAYOUT, type ChatPlatform } from "./layout";
 import { MessagePreview } from "./MessagePreview";
-import {
-	type MessageHighlight,
-	MessageRow,
-	REPLY_BLOCKED_TEXT,
-} from "./MessageRow";
+import { MessageRow } from "./MessageRow";
 import { MessagePreviewSkeleton, MessageRowSkeleton } from "./MessageSkeletons";
+import { type MessageHighlight, REPLY_BLOCKED_TEXT } from "./message-row-types";
 
 const STORY_MEMBERS: Record<string, { did: string; name: string }> = {
 	"did:plc:lou": { did: "did:plc:lou", name: "Lou" },
@@ -2406,6 +2403,7 @@ const toolbarShown = (layer: HTMLElement) => {
 export const DesktopToolbarUnderMedia: Story = {
 	render: () => {
 		const [lightbox, setLightbox] = createSignal(false);
+		const [holding, setHolding] = createSignal(false);
 
 		return (
 			<div
@@ -2428,18 +2426,19 @@ export const DesktopToolbarUnderMedia: Story = {
 					now={NOW}
 					locale="en-GB"
 					toolbar={<ToolbarPlaceholder />}
-					toolbarOpen
+					toolbarOpen={holding()}
 					data-testid="media-held-row"
 				>
 					A held toolbar steps aside too
 				</MessageRow>
-				<Button
-					variant="secondary"
-					class="self-start"
-					onClick={() => setLightbox(true)}
-				>
-					Open the image
-				</Button>
+				<div class="flex gap-2">
+					<Button variant="secondary" onClick={() => setLightbox(true)}>
+						Open the image
+					</Button>
+					<Button variant="secondary" onClick={() => setHolding(true)}>
+						Hold the second toolbar
+					</Button>
+				</div>
 				<Lightbox
 					items={[
 						{
@@ -2491,61 +2490,96 @@ export const DesktopToolbarUnderMedia: Story = {
 			hovered.dispatchEvent(new PointerEvent("pointerenter"));
 		};
 
+		const openLightbox = async () => {
+			await userEvent.click(
+				within(canvasElement).getByRole("button", { name: "Open the image" }),
+			);
+
+			const dialog = await screen.findByRole("dialog", { name: /image/i });
+
+			await waitFor(() => expect(dialog).toHaveAttribute("data-phase", "open"));
+		};
+
+		const closeLightbox = async () => {
+			await userEvent.keyboard("{Escape}");
+
+			await waitFor(() =>
+				expect(document.querySelector("[data-lightbox]")).toBeNull(),
+			);
+		};
+
+		const video = document.createElement("video");
+
+		const eachFullscreen = async (
+			hidden: () => Promise<void>,
+			shown: () => Promise<void>,
+		) => {
+			frame.append(video);
+
+			for (const event of [
+				"fullscreenchange",
+				"webkitfullscreenchange",
+			] as const) {
+				setFullscreenElement(video, event);
+				await hidden();
+				clearFullscreenElement(event);
+				await shown();
+			}
+
+			video.remove();
+		};
+
 		hover();
 
 		const hoverLayer = toolbarParts(hovered).layer;
-		const heldLayer = toolbarParts(held).layer;
 
 		await waitFor(() => expect(toolbarShown(hoverLayer)).toBe(true));
-		await expect(getComputedStyle(heldLayer).display).not.toBe("none");
 		await expectNoLayoutIssues(frame);
-
-		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: "Open the image" }),
-		);
-
-		const dialog = await screen.findByRole("dialog", { name: /image/i });
-
-		await waitFor(() => expect(dialog).toHaveAttribute("data-phase", "open"));
+		await openLightbox();
 
 		await waitFor(() =>
 			expect(hoverLayer.matches(":popover-open")).toBe(false),
 		);
 
 		await expect(hoverLayer).toHaveAttribute("data-media-hidden");
-		await expect(getComputedStyle(heldLayer).display).toBe("none");
-		await userEvent.keyboard("{Escape}");
-
-		await waitFor(() =>
-			expect(document.querySelector("[data-lightbox]")).toBeNull(),
-		);
-
+		await closeLightbox();
 		hover();
 		await waitFor(() => expect(toolbarShown(hoverLayer)).toBe(true));
-		await expect(getComputedStyle(heldLayer).display).not.toBe("none");
 
-		const video = document.createElement("video");
+		await eachFullscreen(
+			() =>
+				waitFor(() => expect(hoverLayer.matches(":popover-open")).toBe(false)),
+			async () => {
+				hover();
+				await waitFor(() => expect(toolbarShown(hoverLayer)).toBe(true));
+			},
+		);
 
-		frame.append(video);
+		await userEvent.click(
+			within(canvasElement).getByRole("button", {
+				name: "Hold the second toolbar",
+			}),
+		);
 
-		for (const event of [
-			"fullscreenchange",
-			"webkitfullscreenchange",
-		] as const) {
-			setFullscreenElement(video, event);
+		const heldLayer = toolbarParts(held).layer;
 
-			await waitFor(() =>
-				expect(hoverLayer.matches(":popover-open")).toBe(false),
+		const heldVisible = (visible: boolean) => {
+			return waitFor(() =>
+				expect(getComputedStyle(heldLayer).display !== "none").toBe(visible),
 			);
+		};
 
-			await expect(getComputedStyle(heldLayer).display).toBe("none");
-			clearFullscreenElement(event);
-			hover();
-			await waitFor(() => expect(toolbarShown(hoverLayer)).toBe(true));
-			await expect(getComputedStyle(heldLayer).display).not.toBe("none");
-		}
+		await heldVisible(true);
+		await expect(toolbarShown(hoverLayer)).toBe(false);
+		await openLightbox();
+		await heldVisible(false);
+		await closeLightbox();
+		await heldVisible(true);
 
-		video.remove();
+		await eachFullscreen(
+			() => heldVisible(false),
+			() => heldVisible(true),
+		);
 	},
 };
 

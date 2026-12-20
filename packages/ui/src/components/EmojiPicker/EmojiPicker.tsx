@@ -42,7 +42,7 @@ import { foldText } from "../../utils/fold-text";
 import { prefersReducedMotion } from "../../utils/motion";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
 import { SearchField } from "../TextField/TextField";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
+import { EmojiCategoryRail } from "./EmojiCategoryRail";
 import {
 	applySkinTone,
 	SKIN_TONE_SAMPLE,
@@ -99,6 +99,7 @@ type Section = {
 	title: string;
 	byline?: string;
 	icon: () => JSX.Element;
+	divider?: boolean;
 	items: Item[];
 };
 
@@ -108,6 +109,9 @@ const SECTION_TITLE_PX = 32;
 const INITIAL_SECTIONS = 2;
 const VARIATION_SELECTOR = "️";
 const FREQUENT_TITLE = "Frequently used";
+const JUMP_IDLE_MS = 150;
+const JUMP_LEAD_VIEWPORTS = 2;
+const JUMP_RELEASE_EVENTS = ["wheel", "pointerdown", "keydown"] as const;
 
 const metrics = {
 	desktop: { cell: 40, glyph: "text-[26px]", image: "size-[26px]", columns: 8 },
@@ -207,6 +211,10 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		return props.platform ?? "desktop";
 	};
 
+	const desktop = () => {
+		return platform() === "desktop";
+	};
+
 	const sizes = () => {
 		return metrics[platform()];
 	};
@@ -222,7 +230,6 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 	const [visibleSection, setVisibleSection] = createSignal<string>();
 	const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set());
 	const [toneOpen, setToneOpen] = createSignal(false);
-	const [rail, setRail] = createSignal<HTMLElement>();
 	const toneListId = createUniqueId();
 
 	let scroller: HTMLDivElement | undefined;
@@ -314,11 +321,14 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 			});
 		}
 
-		for (const group of EMOJI_GROUPS) {
+		const hasPacks = sections.some((section) => section.id.startsWith("pack:"));
+
+		for (const [index, group] of EMOJI_GROUPS.entries()) {
 			sections.push({
 				id: group.slug,
 				title: group.name,
 				icon: groupIcons[group.name] ?? (() => <SmileCircleIcon />),
+				divider: hasPacks && index === 0,
 				items: group.emojis.map((emoji) => unicodeItem(emoji, currentTone)),
 			});
 		}
@@ -459,9 +469,17 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 			});
 		});
 
+		for (const type of JUMP_RELEASE_EVENTS) {
+			element.addEventListener(type, releaseJump, { passive: true });
+		}
+
 		onCleanup(() => {
 			resize.disconnect();
 			intersection.disconnect();
+
+			for (const type of JUMP_RELEASE_EVENTS) {
+				element.removeEventListener(type, releaseJump);
+			}
 		});
 
 		if (props.autofocus && platform() === "desktop") {
@@ -470,8 +488,26 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 	});
 
 	let scrollFrame = 0;
+	let jumpTarget: string | undefined;
+	let jumpIdle = 0;
+
+	const releaseJump = () => {
+		jumpTarget = undefined;
+		clearTimeout(jumpIdle);
+	};
+
+	const holdJump = () => {
+		clearTimeout(jumpIdle);
+		jumpIdle = window.setTimeout(releaseJump, JUMP_IDLE_MS);
+	};
 
 	const onScroll = () => {
+		if (jumpTarget) {
+			holdJump();
+
+			return;
+		}
+
 		if (scrollFrame) return;
 
 		scrollFrame = requestAnimationFrame(() => {
@@ -495,60 +531,39 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		});
 	};
 
-	onCleanup(() => cancelAnimationFrame(scrollFrame));
-
-	createEffect(() => {
-		const element = rail();
-
-		if (!element) return;
-
-		const onWheel = (event: WheelEvent) => {
-			if (element.scrollWidth <= element.clientWidth) return;
-			if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-
-			const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
-
-			event.preventDefault();
-			element.scrollLeft += event.deltaY * unit;
-		};
-
-		element.addEventListener("wheel", onWheel, { passive: false });
-		onCleanup(() => element.removeEventListener("wheel", onWheel));
+	onCleanup(() => {
+		cancelAnimationFrame(scrollFrame);
+		clearTimeout(jumpIdle);
 	});
 
-	createEffect(() => {
-		const element = rail();
-		const id = visibleSection();
+	const glide = (element: HTMLElement, top: number) => {
+		if (prefersReducedMotion()) {
+			element.scrollTop = top;
 
-		if (!element || !id) return;
+			return;
+		}
 
-		const index = browseSections().findIndex((section) => section.id === id);
+		const lead = element.clientHeight * JUMP_LEAD_VIEWPORTS;
+		const distance = top - element.scrollTop;
 
-		const button =
-			element.querySelectorAll<HTMLElement>(":scope > button")[index];
+		if (Math.abs(distance) > lead) {
+			element.scrollTop = top - Math.sign(distance) * lead;
+		}
 
-		if (!button) return;
-
-		const start = button.offsetLeft;
-		const end = start + button.offsetWidth;
-		const left = element.scrollLeft;
-		const right = left + element.clientWidth;
-
-		if (start >= left && end <= right) return;
-
-		element.scrollTo({
-			left: start < left ? start : end - element.clientWidth,
-			behavior: prefersReducedMotion() ? "auto" : "smooth",
-		});
-	});
+		element.scrollTo({ top, behavior: "smooth" });
+	};
 
 	const jumpTo = (id: string) => {
+		if (trimmed()) setQuery("");
+
 		const element = sectionElements.get(id);
 
 		mountSection(id);
 		setVisibleSection(id);
+		jumpTarget = id;
+		holdJump();
 
-		if (scroller && element) scroller.scrollTop = element.offsetTop;
+		if (scroller) glide(scroller, element?.offsetTop ?? 0);
 
 		const index = sections().findIndex((section) => section.id === id);
 
@@ -866,109 +881,89 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 				</Show>
 			</div>
 
-			<Show when={!trimmed()}>
-				<nav
-					ref={setRail}
-					aria-label="Emoji categories"
-					class="-mx-1 relative flex shrink-0 gap-0.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none]"
-				>
-					<For each={browseSections()}>
-						{(section) => (
-							<Tooltip disabled={platform() !== "desktop"}>
-								<TooltipTrigger
-									as="button"
-									type="button"
-									aria-label={section.title}
-									aria-current={visibleSection() === section.id || undefined}
-									onClick={() => jumpTo(section.id)}
-									class={cx(
-										"flex shrink-0 cursor-pointer items-center justify-center rounded-control-xs outline-none [&_svg]:size-4",
-										platform() === "desktop" ? "size-7" : "size-9",
-										"focus-ring-inset",
-										visibleSection() === section.id
-											? "bg-secondary text-foreground"
-											: "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									{section.icon()}
-								</TooltipTrigger>
-								<TooltipContent>{section.title}</TooltipContent>
-							</Tooltip>
-						)}
-					</For>
-				</nav>
-			</Show>
-
 			<div
-				ref={scroller}
-				data-emoji-scroller=""
-				onScroll={onScroll}
-				class="ring-room relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+				class={cx("flex min-h-0 flex-1", desktop() ? "flex-row" : "flex-col")}
 			>
-				<div onKeyDown={onGridKeyDown}>
-					<For each={sections()}>
-						{(section, sectionIndex) => (
-							<section
-								ref={(element) => {
-									sectionElements.set(section.id, element);
+				<Show when={desktop() || !trimmed()}>
+					<EmojiCategoryRail
+						sections={browseSections()}
+						active={visibleSection()}
+						orientation={desktop() ? "vertical" : "horizontal"}
+						platform={platform()}
+						onJump={jumpTo}
+					/>
+				</Show>
+				<div
+					ref={scroller}
+					data-emoji-scroller=""
+					onScroll={onScroll}
+					class="ring-room relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+				>
+					<div onKeyDown={onGridKeyDown}>
+						<For each={sections()}>
+							{(section, sectionIndex) => (
+								<section
+									ref={(element) => {
+										sectionElements.set(section.id, element);
 
-									onCleanup(() => {
-										if (sectionElements.get(section.id) === element) {
-											sectionElements.delete(section.id);
-										}
-									});
-								}}
-								data-section={section.id}
-								aria-label={section.title}
-								style={
-									mounted().has(section.id)
-										? undefined
-										: { height: `${sectionHeight(section)}px` }
-								}
-							>
-								<div
-									data-section-header=""
-									class="sticky top-[calc(var(--focus-ring-reach)*-1)] z-10 flex items-baseline gap-1.5 bg-popover px-1 text-xs font-semibold text-muted-foreground"
-									style={{ height: `${SECTION_TITLE_PX}px` }}
+										onCleanup(() => {
+											if (sectionElements.get(section.id) === element) {
+												sectionElements.delete(section.id);
+											}
+										});
+									}}
+									data-section={section.id}
+									aria-label={section.title}
+									style={
+										mounted().has(section.id)
+											? undefined
+											: { height: `${sectionHeight(section)}px` }
+									}
 								>
-									<span class="self-center truncate">{section.title}</span>
-									<Show when={section.byline}>
-										<span class="self-center truncate font-medium opacity-80">
-											{section.byline}
-										</span>
-									</Show>
-								</div>
-								<Show when={mounted().has(section.id)}>
 									<div
-										class="grid"
-										style={{
-											"grid-template-columns": `repeat(${columns()}, minmax(0, 1fr))`,
-											"grid-auto-rows": `${sizes().cell}px`,
-										}}
+										data-section-header=""
+										class="sticky top-[calc(var(--focus-ring-reach)*-1)] z-10 flex items-baseline gap-1.5 bg-popover px-1 text-xs font-semibold text-muted-foreground"
+										style={{ height: `${SECTION_TITLE_PX}px` }}
 									>
-										<For each={section.items}>
-											{(item, itemIndex) => (
-												<Cell
-													item={item}
-													index={() =>
-														(flat().starts[sectionIndex()] ?? 0) + itemIndex()
-													}
-												/>
-											)}
-										</For>
+										<span class="self-center truncate">{section.title}</span>
+										<Show when={section.byline}>
+											<span class="self-center truncate font-medium opacity-80">
+												{section.byline}
+											</span>
+										</Show>
 									</div>
-								</Show>
-							</section>
-						)}
-					</For>
-					<Show when={trimmed() && flat().total === 0}>
-						<p
-							role="status"
-							class="px-4 py-10 text-center text-sm leading-prose text-pretty text-muted-foreground"
-						>
-							No emoji found for “{trimmed()}”
-						</p>
-					</Show>
+									<Show when={mounted().has(section.id)}>
+										<div
+											class="grid"
+											style={{
+												"grid-template-columns": `repeat(${columns()}, minmax(0, 1fr))`,
+												"grid-auto-rows": `${sizes().cell}px`,
+											}}
+										>
+											<For each={section.items}>
+												{(item, itemIndex) => (
+													<Cell
+														item={item}
+														index={() =>
+															(flat().starts[sectionIndex()] ?? 0) + itemIndex()
+														}
+													/>
+												)}
+											</For>
+										</div>
+									</Show>
+								</section>
+							)}
+						</For>
+						<Show when={trimmed() && flat().total === 0}>
+							<p
+								role="status"
+								class="px-4 py-10 text-center text-sm leading-prose text-pretty text-muted-foreground"
+							>
+								No emoji found for “{trimmed()}”
+							</p>
+						</Show>
+					</div>
 				</div>
 			</div>
 
