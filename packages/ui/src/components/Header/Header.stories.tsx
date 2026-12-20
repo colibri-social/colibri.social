@@ -168,13 +168,13 @@ export const CollapsingInbox: Story = {
 
 		await expect(canvas.getAllByText("Inbox")).toHaveLength(1);
 
-		const root = canvasElement.querySelector<HTMLElement>(
+		const scroller = canvasElement.querySelector<HTMLElement>(
 			"[data-collapsing-scroller]",
-		)?.parentElement;
+		);
 
-		const scroller = root?.firstElementChild;
+		const root = scroller?.parentElement;
 
-		if (!root || !(scroller instanceof HTMLElement)) {
+		if (!root || !scroller) {
 			throw new Error("Collapsing layout did not render");
 		}
 

@@ -1,5 +1,6 @@
 import {
 	createSignal,
+	createUniqueId,
 	type JSX,
 	onCleanup,
 	onMount,
@@ -42,8 +43,9 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 
 	const actions = createSlot(() => local.actions);
 	const [collapsed, setCollapsed] = createSignal(false);
+	const titleId = createUniqueId();
 	let root: HTMLDivElement | undefined;
-	let scroller: HTMLDivElement | undefined;
+	let scroller: HTMLElement | undefined;
 	let actionsBox: HTMLDivElement | undefined;
 	let frame = 0;
 
@@ -109,52 +111,56 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 			)}
 		>
 			<div
-				ref={scroller}
-				data-collapsing-scroller=""
-				class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+				data-compact-bar=""
+				class={cx(
+					"relative z-10 h-12 flex-none bg-background",
+					local.safeTop && "h-[calc(48px+var(--safe-area-top,0px))]",
+				)}
 			>
 				<div
-					data-compact-bar=""
+					aria-hidden="true"
+					class="absolute inset-0 border-b border-border"
+					style={{ opacity: "var(--collapse-fade, 0)" }}
+				/>
+				<h1
+					id={titleId}
 					class={cx(
-						"sticky top-0 z-10 h-12 bg-background",
-						local.safeTop && "h-[calc(48px+var(--safe-area-top,0px))]",
+						"absolute top-0 left-4 m-0 h-12 origin-left truncate text-2xl leading-12",
+						local.safeTop &&
+							"top-safe left-[max(calc(16px+var(--safe-area-left,0px)),var(--header-corner-inset-left,0px))]",
 					)}
+					style={{
+						"max-width": `min(calc(100% - 32px), calc((100% - 40px - var(--collapse-actions-width, 0px)) / ${COMPACT_SCALE}))`,
+						"font-weight": "calc(800 - 100 * var(--collapse-progress, 0))",
+						transform: `translateY(calc(${EXPANDED_TITLE_DROP}px * (1 - var(--collapse-progress, 0)))) scale(calc(1 - ${1 - COMPACT_SCALE} * var(--collapse-progress, 0)))`,
+					}}
 				>
+					{local.title}
+				</h1>
+				<Show when={actions.has()}>
 					<div
-						aria-hidden="true"
-						class="absolute inset-0 border-b border-border"
-						style={{ opacity: "var(--collapse-fade, 0)" }}
-					/>
-					<h1
+						ref={actionsBox}
 						class={cx(
-							"absolute top-0 left-4 m-0 h-12 origin-left truncate text-2xl leading-12",
+							"absolute inset-y-0 right-4 flex items-center gap-1",
 							local.safeTop &&
-								"top-safe left-[max(calc(16px+var(--safe-area-left,0px)),var(--header-corner-inset-left,0px))]",
+								"top-safe right-[max(calc(16px+var(--safe-area-right,0px)),var(--header-corner-inset-right,0px))]",
 						)}
 						style={{
-							"max-width": `min(calc(100% - 32px), calc((100% - 40px - var(--collapse-actions-width, 0px)) / ${COMPACT_SCALE}))`,
-							"font-weight": "calc(800 - 100 * var(--collapse-progress, 0))",
-							transform: `translateY(calc(${EXPANDED_TITLE_DROP}px * (1 - var(--collapse-progress, 0)))) scale(calc(1 - ${1 - COMPACT_SCALE} * var(--collapse-progress, 0)))`,
+							transform: `translateY(calc(${EXPANDED_TITLE_DROP}px * (1 - var(--collapse-progress, 0))))`,
 						}}
 					>
-						{local.title}
-					</h1>
-					<Show when={actions.has()}>
-						<div
-							ref={actionsBox}
-							class={cx(
-								"absolute inset-y-0 right-4 flex items-center gap-1",
-								local.safeTop &&
-									"top-safe right-[max(calc(16px+var(--safe-area-right,0px)),var(--header-corner-inset-right,0px))]",
-							)}
-							style={{
-								transform: `translateY(calc(${EXPANDED_TITLE_DROP}px * (1 - var(--collapse-progress, 0))))`,
-							}}
-						>
-							{actions()}
-						</div>
-					</Show>
-				</div>
+						{actions()}
+					</div>
+				</Show>
+			</div>
+			<section
+				ref={scroller}
+				data-collapsing-scroller=""
+				aria-labelledby={titleId}
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users scroll the content
+				tabIndex={0}
+				class="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-ring"
+			>
 				<div
 					class={cx(
 						"flex flex-col gap-4 px-4 pt-2 pb-4",
@@ -164,7 +170,7 @@ export const CollapsingTitleLayout = (props: CollapsingTitleLayoutProps) => {
 				>
 					{local.children}
 				</div>
-			</div>
+			</section>
 		</div>
 	);
 };
