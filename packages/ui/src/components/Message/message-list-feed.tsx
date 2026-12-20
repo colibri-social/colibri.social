@@ -57,6 +57,7 @@ export const createFeedParts = <T extends GroupableMessage>(
 				}}
 				style={style()}
 				role="feed"
+				tabIndex={-1}
 				aria-label={options.label()}
 				aria-busy={options.busy() || undefined}
 				data-message-feed=""

@@ -46,6 +46,7 @@ import { isModalLayer } from "./desktop-route";
 import { createDesktopStack } from "./desktop-stack";
 import { ModalHost } from "./modal-areas";
 import { paneLayerOf, rememberedPaneOf } from "./pane-memory";
+import { ShortcutDialog } from "./ShortcutReference";
 import { createShortcuts } from "./shortcuts";
 import {
 	storedSidebarWidth,
@@ -121,6 +122,7 @@ export const DesktopShell = () => {
 
 	onCleanup(stack.dispose);
 
+	const [shortcutsOpen, setShortcutsOpen] = createSignal(false);
 	const [voiceChatOpen, setVoiceChatOpen] = createSignal(false);
 
 	const outlets: Record<OutletName, Signal<HTMLElement | undefined>> = {
@@ -498,6 +500,7 @@ export const DesktopShell = () => {
 			value={{
 				stack,
 				shortcuts,
+				showShortcuts: () => setShortcutsOpen(true),
 				outlet: (name) => outletSignal(name)[0],
 				voiceChatOpen,
 				setVoiceChatOpen,
@@ -563,6 +566,10 @@ export const DesktopShell = () => {
 					>
 						{main()}
 					</AppShell>
+					<ShortcutDialog
+						open={shortcutsOpen()}
+						onOpenChange={setShortcutsOpen}
+					/>
 					<ModalHost layers={modalLayers()} depth={modalDepth()} />
 					<VoiceScreen args={{}} />
 					<DiscardChangesDialog guard={navigator.leaveGuard} />

@@ -859,6 +859,7 @@ export const createConversation = (options: ConversationOptions) => {
 	);
 
 	createTypeToFocus({
+		shortcuts: shell?.shortcuts,
 		listening: () => desktop() && isActive(),
 		enabled: () => !modalOpen() && writable() && !overlayOpen() && !editing(),
 		ownsKeystroke,
@@ -2008,6 +2009,34 @@ export const createConversation = (options: ConversationOptions) => {
 		setEditor: (handle: RichEditorHandle) => {
 			editor = handle;
 		},
+		onEditorKeyDown: (event: KeyboardEvent) => {
+			if (!shell || !desktop() || !isActive() || modalOpen() || overlayOpen()) {
+				return;
+			}
+
+			// Holding Enter to restore focus must not submit the draft on auto-repeat.
+			if (
+				event.repeat &&
+				event.key === "Enter" &&
+				!event.shiftKey &&
+				!event.ctrlKey &&
+				!event.altKey &&
+				!event.metaKey &&
+				!event.isComposing
+			) {
+				event.preventDefault();
+
+				return;
+			}
+
+			if (editing() || replyTo() || attachments.hasAttachments() || !list) {
+				return;
+			}
+
+			shell.shortcuts.dispatch(event, {
+				"composer.focusHistory": list.focusHistory,
+			});
+		},
 		focusComposer: () => {
 			if (desktop()) editor?.focus();
 		},
@@ -2274,6 +2303,7 @@ export const ConversationComposer = (props: {
 					platform={props.platform ?? "mobile"}
 					safeBottom={!desktop()}
 					onEditLast={desktop() ? m.editLast : undefined}
+					onEditorKeyDown={m.onEditorKeyDown}
 					onEscape={
 						m.replyTo() || m.attachments.hasAttachments()
 							? () => {

@@ -132,6 +132,7 @@ export type RichEditorProps = {
 	onChange?: (value: RichText) => void;
 	onUserInput?: (value: RichText) => void;
 	onEscape?: () => void;
+	onEditorKeyDown?: (event: KeyboardEvent) => void;
 	onEditLast?: () => boolean;
 	onPasteFiles?: (files: File[]) => void;
 	pasteAsFileOver?: number;
@@ -818,6 +819,16 @@ export const RichEditor = (props: RichEditorProps) => {
 				handleDOMEvents: {
 					keydown: (_view, event) => {
 						noteUserInput();
+
+						if (
+							props.onEditorKeyDown &&
+							!suggestionVisible() &&
+							!event.defaultPrevented
+						) {
+							props.onEditorKeyDown(event);
+
+							if (event.defaultPrevented) return true;
+						}
 
 						if (event.key === "v" || event.key === "V") {
 							plainPasteRequested =

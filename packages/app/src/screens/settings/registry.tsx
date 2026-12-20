@@ -13,6 +13,7 @@ import type { DataStore } from "../../data/store";
 import { sellsThroughAppStore } from "../../native/app-store";
 import { openExternalUrl } from "../../native/open-external";
 import type { Platform } from "../../screen/platform";
+import { ShortcutReference } from "../../shell/desktop/ShortcutReference";
 import { accountPageOf } from "./account-page";
 import type { SettingsNav, SettingsPageId } from "./nav";
 import AccessibilityPage from "./pages/accessibility";
@@ -76,6 +77,11 @@ export const SETTINGS_PAGES: Record<SettingsPageId, PageInfo> = {
 		title: SETTINGS_ENTRY_INFO.accessibility.label,
 		entry: "accessibility",
 		view: AccessibilityPage,
+	},
+	shortcuts: {
+		title: SETTINGS_ENTRY_INFO.shortcuts.label,
+		entry: "shortcuts",
+		view: () => <ShortcutReference />,
 	},
 	chat: {
 		title: SETTINGS_ENTRY_INFO.chat.label,
@@ -145,6 +151,7 @@ const copyDidFailed = () => {
 export const settingsEntries = (
 	data: DataStore,
 	nav: SettingsNav,
+	platform: Platform,
 ): SettingsEntries => {
 	const page = (id: SettingsPageId) => {
 		return { onSelect: () => nav.open(id) };
@@ -169,6 +176,7 @@ export const settingsEntries = (
 		voiceVideo: page("voiceVideo"),
 		appearance: page("appearance"),
 		accessibility: page("accessibility"),
+		...(platform === "desktop" ? { shortcuts: page("shortcuts") } : {}),
 		chat: page("chat"),
 		notifications: page("notifications"),
 		advanced: page("advanced"),

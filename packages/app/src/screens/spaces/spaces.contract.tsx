@@ -81,6 +81,7 @@ import { handlerWhen } from "../../screen/handler-when";
 import { usePlatform } from "../../screen/platform";
 import { lastViewedSpace } from "../../shell/cold-start";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
+import { installKeyboardNavigation } from "../../shell/desktop/keyboard-navigation";
 import { DISCOVERY_ENABLED } from "../../shell/features";
 import {
 	channelPath,
@@ -276,7 +277,12 @@ export const spaces = defineContract({
 
 		onCleanup(cancelSwitch);
 
-		const selectSpace = (target: Pick<CommunityView, "did">) => {
+		const selectSpace = (
+			target: Pick<CommunityView, "did">,
+			commit?: () => void,
+		) => {
+			const origin = desktopShell?.stack.route();
+
 			cancelSwitch();
 			setPendingSpace(target.did);
 
@@ -284,7 +290,11 @@ export const spaces = defineContract({
 				cancelPendingSwitch = undefined;
 
 				batch(() => {
-					stack.setRoot({ tab: "spaces", space: spaceKey(target) });
+					if (origin === desktopShell?.stack.route()) {
+						if (commit) commit();
+						else stack.setRoot({ tab: "spaces", space: spaceKey(target) });
+					}
+
 					setPendingSpace(undefined);
 				});
 			});
@@ -293,6 +303,13 @@ export const spaces = defineContract({
 		const railSpace = () => {
 			return pendingSpace() ?? community()?.did;
 		};
+
+		if (desktopShell) {
+			installKeyboardNavigation(data, desktopShell, {
+				pendingSpace,
+				selectSpace,
+			});
+		}
 
 		const reorderSpaces = async (ids: string[]) => {
 			const store = data.preferences;

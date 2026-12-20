@@ -7,7 +7,7 @@ const SETTINGS_POSITION: usize = 1;
 
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let menu = Menu::default(app)?;
-    let settings = MenuItem::with_id(app, SETTINGS_ID, "Settings...", true, Some("CmdOrCtrl+,"))?;
+    let settings = MenuItem::with_id(app, SETTINGS_ID, "Settings...", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     if let Some(MenuItemKind::Submenu(app_menu)) = menu.items()?.into_iter().next() {
         app_menu.insert_items(&[&separator, &settings], SETTINGS_POSITION)?;

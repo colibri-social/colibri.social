@@ -80,6 +80,7 @@ export type MessageListHandle = {
 	scrollToBottom: (options?: { smooth?: boolean }) => void;
 	jumpTo: (key: string, options?: MessageListJumpOptions) => boolean;
 	focusMessage: (key: string) => boolean;
+	focusHistory: () => void;
 	isAtBottom: () => boolean;
 	scrollElement: () => HTMLElement | undefined;
 	holdInView: (key: string) => boolean;
@@ -860,6 +861,7 @@ export const MessageList = <T extends GroupableMessage>(
 			return jump.perform(key, options);
 		},
 		focusMessage: focusKey,
+		focusHistory: focus.focusHistory,
 		isAtBottom: () => untrack(pinned),
 		scrollElement: () => scroller(),
 		holdInView: hold.holdInView,

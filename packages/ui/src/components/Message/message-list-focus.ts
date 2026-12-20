@@ -26,6 +26,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 	const retainFocus = createFocusRetention();
 
 	let focusWasVisible = false;
+	let lastFocusedRow: string | undefined;
 
 	const elementFor = (key: string) => {
 		return (
@@ -57,6 +58,36 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 		return true;
 	};
 
+	// Stay in the current viewport even when the virtual list has mounted offscreen rows.
+	const focusHistory = () => {
+		const bounds = options.scroller()?.getBoundingClientRect();
+
+		const feed = options.feed();
+
+		if (!bounds || !feed) return;
+
+		const rows = feed.querySelectorAll<HTMLElement>("[data-message-key]");
+		let last = feed;
+
+		for (const row of rows) {
+			const rect = row.getBoundingClientRect();
+
+			if (
+				rect.bottom <= bounds.top ||
+				rect.top >= bounds.bottom ||
+				!rect.height
+			) {
+				continue;
+			}
+
+			last = row;
+
+			if (row.dataset.messageKey === lastFocusedRow) break;
+		}
+
+		last.focus({ preventScroll: true });
+	};
+
 	const restoreFocusNear = (index: number) => {
 		const active = document.activeElement;
 
@@ -72,6 +103,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 	const clear = () => {
 		focusWasVisible = false;
+		lastFocusedRow = undefined;
 
 		batch(() => {
 			setFocusedKey(undefined);
@@ -115,6 +147,17 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 	};
 
 	const onKeyDown = (event: KeyboardEvent) => {
+		if (
+			event.defaultPrevented ||
+			event.isComposing ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.shiftKey
+		) {
+			return;
+		}
+
 		const target = event.target as HTMLElement | null;
 		const key = target?.dataset?.messageKey;
 
@@ -150,6 +193,10 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 		if (key === undefined) return;
 
+		if ((event.target as Element).matches("[data-message]")) {
+			lastFocusedRow = key;
+		}
+
 		focusWasVisible = !!(event.target as Element).matches?.(":focus-visible");
 
 		batch(() => {
@@ -182,6 +229,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 		setActiveKey,
 		elementFor,
 		focusKey,
+		focusHistory,
 		restoreFocusNear,
 		clear,
 		onKeyDown,

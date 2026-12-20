@@ -48,7 +48,7 @@ export const settings = defineContract({
 			data,
 			nav,
 			canGoBack: () => !splitDetailRoot(),
-			entries: () => settingsEntries(data, nav),
+			entries: (platform: Platform) => settingsEntries(data, nav, platform),
 			logOut: account ? () => void account.signOut() : undefined,
 			simulated: import.meta.env.DEV,
 		};
@@ -58,7 +58,7 @@ export const settings = defineContract({
 			<SettingsNavContext.Provider value={m.nav}>
 				<SettingsIndex
 					variant={p.platform}
-					entries={m.entries()}
+					entries={m.entries(p.platform)}
 					onLogOut={m.logOut}
 					accountNotice={<AccountStorageNotice />}
 				/>

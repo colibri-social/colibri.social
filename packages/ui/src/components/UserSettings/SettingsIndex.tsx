@@ -7,6 +7,7 @@ import { CopyIcon } from "@solar-icons/solid/bold/copy";
 import { DocumentTextIcon } from "@solar-icons/solid/bold/document-text";
 import { HandHeartIcon } from "@solar-icons/solid/bold/hand-heart";
 import { HandMoneyIcon } from "@solar-icons/solid/bold/hand-money";
+import { KeyboardIcon } from "@solar-icons/solid/bold/keyboard";
 import { LikeIcon } from "@solar-icons/solid/bold/like";
 import { Logout2Icon } from "@solar-icons/solid/bold/logout-2";
 import { Microphone2Icon } from "@solar-icons/solid/bold/microphone-2";
@@ -46,6 +47,7 @@ export type SettingsEntryId =
 	| "voiceVideo"
 	| "appearance"
 	| "accessibility"
+	| "shortcuts"
 	| "chat"
 	| "notifications"
 	| "advanced"
@@ -121,6 +123,11 @@ export const SETTINGS_ENTRY_INFO: Record<SettingsEntryId, EntryInfo> = {
 			"haptics",
 			"vibration",
 		],
+	},
+	shortcuts: {
+		label: "Keyboard shortcuts",
+		icon: () => <KeyboardIcon />,
+		keywords: ["hotkeys", "keybinds", "navigation"],
 	},
 	chat: {
 		label: "Chat",
@@ -201,6 +208,7 @@ const SECTIONS: EntrySection[] = [
 			"voiceVideo",
 			"appearance",
 			"accessibility",
+			"shortcuts",
 			"chat",
 			"notifications",
 			"advanced",

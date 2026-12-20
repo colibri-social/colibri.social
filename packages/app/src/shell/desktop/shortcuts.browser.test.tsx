@@ -21,88 +21,85 @@ describe("desktop shortcuts", () => {
 		localStorage.removeItem(storageKey);
 	});
 
-	it.each([
-		true,
-		false,
-	])("matches exact navigation modifiers and platform defaults (mac %s)", (mac) => {
+	const checkDefault = (mac: boolean) => {
 		const handler = createShortcuts(mac);
-		const mod = { metaKey: mac, ctrlKey: !mac };
+
+		return (
+			action: Parameters<typeof handler.bindingsFor>[0],
+			event: KeyboardEvent,
+		) => {
+			const run = vi.fn();
+
+			expect(handler.dispatch(event, { [action]: run })).toBe(true);
+			expect(event.defaultPrevented).toBe(true);
+			expect(run).toHaveBeenCalledTimes(1);
+		};
+	};
+
+	it("claims the shared desktop shortcuts", () => {
+		const check = checkDefault(false);
 		const alt = { altKey: true };
 		const unread = { ...alt, shiftKey: true };
 
-		const actions = {
-			"channel.previous": vi.fn(),
-			"channel.next": vi.fn(),
-			"space.previous": vi.fn(),
-			"space.next": vi.fn(),
-			"channel.previousUnread": vi.fn(),
-			"channel.nextUnread": vi.fn(),
-			"channel.previousMention": vi.fn(),
-			"channel.nextMention": vi.fn(),
-			"settings.open": vi.fn(),
-			"message.reply": vi.fn(),
-			"message.forward": vi.fn(),
-			"composer.focusHistory": vi.fn(),
-		};
-
-		const check = (id: keyof typeof actions, event: KeyboardEvent) => {
-			expect(handler.dispatch(event, actions)).toBe(true);
-			expect(event.defaultPrevented).toBe(true);
-			expect(actions[id]).toHaveBeenCalledTimes(1);
-		};
-
 		check("channel.previous", press("ArrowUp", alt));
 		check("channel.next", press("ArrowDown", alt));
-		check("space.previous", press("ArrowUp", { ...alt, ctrlKey: true }));
-		check("space.next", press("ArrowDown", { ...alt, ctrlKey: true }));
 		check("channel.previousUnread", press("ArrowUp", unread));
 		check("channel.nextUnread", press("ArrowDown", unread));
-		check("channel.previousMention", press("ArrowUp", { ...unread, ...mod }));
-		check("channel.nextMention", press("ArrowDown", { ...unread, ...mod }));
-		check("settings.open", press(",", mod));
 		check("message.reply", press("R"));
 		check("message.forward", press("f"));
+		check("composer.focus", press("Enter"));
 		check("composer.focusHistory", press("Escape"));
+	});
+
+	it.each([
+		true,
+		false,
+	])("uses Ctrl for Spaces and the platform modifier for mentions and Settings (mac %s)", (mac) => {
+		const check = checkDefault(mac);
+		const mod = { metaKey: mac, ctrlKey: !mac };
+		const space = { altKey: true, ctrlKey: true };
+		const mention = { altKey: true, shiftKey: true, ...mod };
+
+		check("space.previous", press("ArrowUp", space));
+		check("space.next", press("ArrowDown", space));
+		check("channel.previousMention", press("ArrowUp", mention));
+		check("channel.nextMention", press("ArrowDown", mention));
+		check("settings.open", press(",", mod));
+		check("shortcuts.open", press("/", mod));
+
+		const other = press(",", { ctrlKey: mac, metaKey: !mac });
 
 		expect(
-			handler.dispatch(press(",", { ctrlKey: mac, metaKey: !mac }), actions),
+			createShortcuts(mac).dispatch(other, { "settings.open": vi.fn() }),
 		).toBe(false);
 	});
 
-	it("restores only overrides and supports disabling, individual reset and full reset", () => {
+	it("persists only overrides, including disabled actions, until reset", () => {
 		const handler = createShortcuts(false);
-		const reply = vi.fn();
 		const bindings = [{ key: "x" }, { code: "KeyQ" }];
+		const actions = { "message.reply": vi.fn(), "message.forward": vi.fn() };
 
 		handler.set("message.reply", bindings);
 		handler.set("message.forward", []);
+		expect(handler.dispatch(press("r"), actions)).toBe(false);
+		expect(handler.dispatch(press("x"), actions)).toBe(true);
 
 		expect(JSON.parse(localStorage.getItem(storageKey) ?? "null")).toEqual({
 			"message.reply": bindings,
 			"message.forward": [],
 		});
 
-		for (const shortcuts of [handler, createShortcuts(false)]) {
-			const actions = { "message.reply": reply, "message.forward": reply };
+		const restored = createShortcuts(false);
 
-			expect(shortcuts.dispatch(press("r"), actions)).toBe(false);
-			expect(shortcuts.dispatch(press("f"), actions)).toBe(false);
-			expect(shortcuts.dispatch(press("x"), actions)).toBe(true);
+		expect(restored.dispatch(press("й", { code: "KeyQ" }), actions)).toBe(true);
+		expect(restored.dispatch(press("f"), actions)).toBe(false);
+		restored.reset("message.forward");
 
-			expect(shortcuts.dispatch(press("й", { code: "KeyQ" }), actions)).toBe(
-				true,
-			);
-		}
+		const reset = createShortcuts(false);
 
-		expect(reply).toHaveBeenCalledTimes(4);
-		handler.reset("message.reply");
-
-		expect(createShortcuts(false).bindingsFor("message.reply")).toEqual([
-			{ key: "r" },
-		]);
-
-		expect(createShortcuts(false).bindingsFor("message.forward")).toEqual([]);
-		handler.reset();
+		expect(reset.dispatch(press("f"), actions)).toBe(true);
+		expect(reset.bindingsFor("message.reply")).toEqual(bindings);
+		reset.reset();
 		expect(localStorage.getItem(storageKey)).toBeNull();
 	});
 
@@ -120,21 +117,7 @@ describe("desktop shortcuts", () => {
 		expect(handler.dispatch(qPosition, actions)).toBe(true);
 	});
 
-	it("keeps an unbound action disabled across restarts until reset", () => {
-		const handler = createShortcuts(false);
-
-		handler.set("message.forward", []);
-
-		const restored = createShortcuts(false);
-		const actions = { "message.forward": vi.fn() };
-
-		expect(restored.dispatch(press("f"), actions)).toBe(false);
-		restored.reset("message.forward");
-		expect(createShortcuts(false).dispatch(press("f"), actions)).toBe(true);
-		expect(actions["message.forward"]).toHaveBeenCalledTimes(1);
-	});
-
-	it("ignores corrupt entries independently and rejects invalid runtime changes", () => {
+	it("ignores corrupt entries independently", () => {
 		localStorage.setItem(storageKey, "{");
 
 		expect(createShortcuts(false).bindingsFor("message.reply")).toEqual([
@@ -156,9 +139,16 @@ describe("desktop shortcuts", () => {
 			const handler = createShortcuts(false);
 
 			expect(handler.bindingsFor("message.reply")).toEqual([{ key: "r" }]);
-			expect(handler.set("message.forward", [{ key: "" }])).toBe(false);
 			expect(handler.bindingsFor("message.forward")).toEqual([]);
 		}
+	});
+
+	it("rejects invalid changes without replacing the current binding", () => {
+		const handler = createShortcuts(false);
+
+		handler.set("message.forward", []);
+		expect(handler.set("message.forward", [{ key: "" }])).toBe(false);
+		expect(handler.bindingsFor("message.forward")).toEqual([]);
 	});
 
 	it("keeps in-memory changes when storage is blocked", () => {

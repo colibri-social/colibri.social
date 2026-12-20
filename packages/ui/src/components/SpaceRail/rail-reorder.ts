@@ -666,7 +666,13 @@ export const createRailReorder = (options: RailReorderOptions) => {
 	};
 
 	const keyMove = (event: KeyboardEvent, id: string) => {
-		if (!enabled() || !event.altKey || event.ctrlKey || event.metaKey) {
+		if (
+			!enabled() ||
+			!event.altKey ||
+			event.shiftKey ||
+			event.ctrlKey ||
+			event.metaKey
+		) {
 			return false;
 		}
 

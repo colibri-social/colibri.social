@@ -1,7 +1,8 @@
+import { createSignal } from "solid-js";
 import { DEVICE_KEYS } from "../../data/device-prefs";
 import { readStoredJSON, writeStoredJSON } from "../../data/persist";
 
-type Binding = (
+export type Binding = (
 	| { key: string; code?: never }
 	| { code: string; key?: never }
 ) & {
@@ -13,50 +14,100 @@ type Binding = (
 };
 
 type ActionDefinition = {
+	label: string;
+	group: "Navigation" | "Messages" | "General";
 	defaults: readonly Binding[];
 	repeatable: boolean;
 };
 
-const definitions = {
+export const shortcutDefinitions = {
 	"channel.previous": {
+		label: "Previous channel",
+		group: "Navigation",
 		defaults: [{ key: "ArrowUp", alt: true }],
 		repeatable: true,
 	},
 	"channel.next": {
+		label: "Next channel",
+		group: "Navigation",
 		defaults: [{ key: "ArrowDown", alt: true }],
 		repeatable: true,
 	},
 	"channel.previousUnread": {
+		label: "Previous unread channel",
+		group: "Navigation",
 		defaults: [{ key: "ArrowUp", alt: true, shift: true }],
 		repeatable: true,
 	},
 	"channel.nextUnread": {
+		label: "Next unread channel",
+		group: "Navigation",
 		defaults: [{ key: "ArrowDown", alt: true, shift: true }],
 		repeatable: true,
 	},
 	"channel.previousMention": {
+		label: "Previous channel with mentions",
+		group: "Navigation",
 		defaults: [{ key: "ArrowUp", alt: true, shift: true, mod: true }],
 		repeatable: true,
 	},
 	"channel.nextMention": {
+		label: "Next channel with mentions",
+		group: "Navigation",
 		defaults: [{ key: "ArrowDown", alt: true, shift: true, mod: true }],
 		repeatable: true,
 	},
 	"space.previous": {
+		label: "Previous Space",
+		group: "Navigation",
 		defaults: [{ key: "ArrowUp", ctrl: true, alt: true }],
 		repeatable: true,
 	},
 	"space.next": {
+		label: "Next Space",
+		group: "Navigation",
 		defaults: [{ key: "ArrowDown", ctrl: true, alt: true }],
 		repeatable: true,
 	},
-	"message.reply": { defaults: [{ key: "r" }], repeatable: false },
-	"message.forward": { defaults: [{ key: "f" }], repeatable: false },
-	"composer.focusHistory": { defaults: [{ key: "Escape" }], repeatable: false },
-	"settings.open": { defaults: [{ key: ",", mod: true }], repeatable: false },
+	"message.reply": {
+		label: "Reply to the focused message",
+		group: "Messages",
+		defaults: [{ key: "r" }],
+		repeatable: false,
+	},
+	"message.forward": {
+		label: "Forward the focused message",
+		group: "Messages",
+		defaults: [{ key: "f" }],
+		repeatable: false,
+	},
+	"composer.focus": {
+		label: "Return to the composer",
+		group: "Messages",
+		defaults: [{ key: "Enter" }],
+		repeatable: false,
+	},
+	"composer.focusHistory": {
+		label: "Focus history from the composer",
+		group: "Messages",
+		defaults: [{ key: "Escape" }],
+		repeatable: false,
+	},
+	"settings.open": {
+		label: "Open Settings",
+		group: "General",
+		defaults: [{ key: ",", mod: true }],
+		repeatable: false,
+	},
+	"shortcuts.open": {
+		label: "Show keyboard shortcuts",
+		group: "General",
+		defaults: [{ key: "/", mod: true }],
+		repeatable: false,
+	},
 } satisfies Record<string, ActionDefinition>;
 
-type Action = keyof typeof definitions;
+export type Action = keyof typeof shortcutDefinitions;
 type Overrides = Partial<Record<Action, readonly Binding[]>>;
 type Actions = Partial<Record<Action, () => void>>;
 
@@ -97,7 +148,7 @@ const storedOverrides = () => {
 
 	if (!stored) return overrides;
 
-	for (const action of Object.keys(definitions) as Action[]) {
+	for (const action of Object.keys(shortcutDefinitions) as Action[]) {
 		const bindings = stored[action];
 
 		if (Array.isArray(bindings) && bindings.every(isBinding)) {
@@ -109,7 +160,7 @@ const storedOverrides = () => {
 };
 
 export const createShortcuts = (mac: boolean) => {
-	let overrides = storedOverrides();
+	const [overrides, setOverrides] = createSignal(storedOverrides());
 
 	const matches = (event: KeyboardEvent, binding: Binding) => {
 		if (event.ctrlKey !== !!(binding.ctrl || (!mac && binding.mod))) {
@@ -129,10 +180,12 @@ export const createShortcuts = (mac: boolean) => {
 		return event.key.toLowerCase() === binding.key.toLowerCase();
 	};
 
-	const persist = () => {
+	const persist = (next: Overrides) => {
+		setOverrides(next);
+
 		writeStoredJSON(
 			DEVICE_KEYS.shortcutOverrides,
-			Object.keys(overrides).length ? overrides : undefined,
+			Object.keys(next).length ? next : undefined,
 		);
 	};
 
@@ -140,21 +193,24 @@ export const createShortcuts = (mac: boolean) => {
 	const set = (action: Action, bindings: readonly Binding[]) => {
 		if (!bindings.every(isBinding)) return false;
 
-		overrides[action] = bindings.map((binding) => ({ ...binding }));
-		persist();
+		persist({
+			...overrides(),
+			[action]: bindings.map((binding) => ({ ...binding })),
+		});
 
 		return true;
 	};
 
 	const reset = (action?: Action) => {
-		if (action) delete overrides[action];
-		else overrides = {};
+		const next = action ? { ...overrides() } : {};
 
-		persist();
+		if (action) delete next[action];
+
+		persist(next);
 	};
 
 	const bindingsFor = (action: Action): readonly Binding[] => {
-		return (overrides[action] ?? definitions[action].defaults).map(
+		return (overrides()[action] ?? shortcutDefinitions[action].defaults).map(
 			(binding) => ({
 				...binding,
 			}),
@@ -162,7 +218,11 @@ export const createShortcuts = (mac: boolean) => {
 	};
 
 	// The first available match wins. A consumed event stays claimed as it bubbles.
-	const dispatch = (event: KeyboardEvent, available: Actions) => {
+	const dispatch = (
+		event: KeyboardEvent,
+		available: Actions,
+		{ allowRepeat = true }: { allowRepeat?: boolean } = {},
+	) => {
 		if (
 			event.defaultPrevented ||
 			event.isComposing ||
@@ -173,7 +233,9 @@ export const createShortcuts = (mac: boolean) => {
 
 		for (const action of Object.keys(available) as Action[]) {
 			const run = available[action];
-			const bindings = overrides[action] ?? definitions[action].defaults;
+
+			const bindings =
+				overrides()[action] ?? shortcutDefinitions[action].defaults;
 
 			if (!run || !bindings.some((binding) => matches(event, binding))) {
 				continue;
@@ -181,7 +243,12 @@ export const createShortcuts = (mac: boolean) => {
 
 			event.preventDefault();
 
-			if (!event.repeat || definitions[action].repeatable) run();
+			if (
+				!event.repeat ||
+				(allowRepeat && shortcutDefinitions[action].repeatable)
+			) {
+				run();
+			}
 
 			return true;
 		}
@@ -189,5 +256,5 @@ export const createShortcuts = (mac: boolean) => {
 		return false;
 	};
 
-	return { set, reset, bindingsFor, dispatch };
+	return { mac, set, reset, bindingsFor, dispatch };
 };
