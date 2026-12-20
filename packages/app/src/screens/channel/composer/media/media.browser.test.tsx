@@ -166,7 +166,7 @@ describe("composer media panel", () => {
 		const fire = await findEmoji(sheet, "fire");
 
 		fire.click();
-		expect(onInsertEmoji).toHaveBeenCalledWith("🔥");
+		expect(onInsertEmoji).toHaveBeenCalledWith("🔥", undefined);
 		expect(focusComposer).not.toHaveBeenCalled();
 		expect(panel()).toBe(sheet);
 		expect(media?.panelOpen()).toBe(true);
@@ -206,6 +206,58 @@ describe("composer media panel", () => {
 		expect(media?.panelOpen()).toBe(false);
 		expect(releaseGuard).toHaveBeenCalledTimes(1);
 		await until(() => !panel());
+	});
+
+	it("keeps the desktop picker open on shift-click", async () => {
+		const onInsertEmoji = vi.fn();
+		let media: ReturnType<typeof createComposerMedia> | undefined;
+		let anchor: HTMLButtonElement | undefined;
+
+		mount(() => {
+			media = createComposerMedia({
+				gifs: fakeGifs(),
+				platform: "desktop",
+				anchor: () => anchor,
+				onInsertEmoji,
+				onSendGif: vi.fn(),
+			});
+
+			return (
+				<>
+					<button ref={anchor} type="button">
+						Emoji
+					</button>
+					<media.Sheet />
+				</>
+			);
+		});
+
+		media?.openEmoji();
+
+		const picker = await until(() => dialogNamed("Emoji picker"));
+		const fire = await findEmoji(picker, "fire");
+
+		fire.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, shiftKey: true }),
+		);
+
+		const heart = await findEmoji(picker, "red heart");
+
+		heart.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, shiftKey: true }),
+		);
+
+		expect(onInsertEmoji).toHaveBeenNthCalledWith(1, "🔥", { focus: false });
+		expect(onInsertEmoji).toHaveBeenNthCalledWith(2, "❤️", { focus: false });
+		expect(media?.open()).toBe("emoji");
+		expect(dialogNamed("Emoji picker")).toBe(picker);
+
+		const fireAgain = await findEmoji(picker, "fire");
+
+		fireAgain.click();
+		expect(media?.open()).toBeNull();
+		await until(() => onInsertEmoji.mock.calls.length === 3);
+		expect(onInsertEmoji).toHaveBeenLastCalledWith("🔥", undefined);
 	});
 
 	it("shrinks an expanded panel on back before it closes", async () => {

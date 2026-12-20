@@ -26,7 +26,7 @@ const describePick = (pick: EmojiPick) => {
 
 const Surface = (props: { children: import("solid-js").JSX.Element }) => {
 	return (
-		<div class="w-[352px] rounded-surface border border-border bg-popover p-2">
+		<div class="w-[396px] rounded-surface border border-border bg-popover p-2">
 			{props.children}
 		</div>
 	);
@@ -205,11 +205,69 @@ export const CategoryRail: Story = {
 			<EmojiPicker onPick={onPick} packs={fixturePacks} />
 		</Surface>
 	),
-	play: async ({ canvasElement }) => {
+	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
 		const rail = canvas.getByRole("navigation", { name: "Emoji categories" });
 		const flags = within(rail).getByRole("button", { name: "Flags" });
 
+		const scroller = canvasElement.querySelector(
+			"[data-emoji-scroller]",
+		) as HTMLElement;
+
+		await step("the desktop rail sits left of the grid", async () => {
+			await expect(rail).toHaveAttribute("data-emoji-rail", "vertical");
+
+			await expect(rail.getBoundingClientRect().right).toBeLessThanOrEqual(
+				scroller.getBoundingClientRect().left,
+			);
+		});
+
+		await step("the rail lines up with the search field", async () => {
+			const picker = canvasElement.querySelector(
+				"[data-emoji-picker]",
+			) as HTMLElement;
+
+			const field = picker.firstElementChild?.firstElementChild as HTMLElement;
+			const button = rail.querySelector("button") as HTMLElement;
+			const cell = scroller.querySelector("[data-cell]") as HTMLElement;
+			const railBox = rail.getBoundingClientRect();
+			const buttonBox = button.getBoundingClientRect();
+			const border = railBox.right - 1;
+
+			await expect(
+				Math.abs(buttonBox.left - field.getBoundingClientRect().left),
+			).toBeLessThan(1);
+
+			await expect(
+				Math.abs(
+					border -
+						buttonBox.right -
+						(cell.getBoundingClientRect().left - railBox.right),
+				),
+			).toBeLessThan(1);
+		});
+
+		await step("a divider separates packs from unicode groups", async () => {
+			const divider = rail.querySelector(":scope > [aria-hidden='true']");
+
+			const smileys = within(rail).getByRole("button", {
+				name: "Smileys & Emotion",
+			});
+
+			await expect(divider?.nextElementSibling).toBe(smileys);
+		});
+
+		const current: string[][] = [];
+
+		const track = () => {
+			current.push(
+				Array.from(rail.querySelectorAll("[aria-current='true']")).map(
+					(button) => button.getAttribute("aria-label") ?? "",
+				),
+			);
+		};
+
+		scroller.addEventListener("scroll", track);
 		await userEvent.click(flags);
 		await expect(flags).toHaveAttribute("aria-current", "true");
 
@@ -221,13 +279,20 @@ export const CategoryRail: Story = {
 			expect(section.querySelector("[data-cell]")).not.toBeNull(),
 		);
 
-		const scroller = canvasElement.querySelector(
-			"[data-emoji-scroller]",
-		) as HTMLElement;
+		await waitFor(() => {
+			const max = scroller.scrollHeight - scroller.clientHeight;
+			const target = Math.min(section.offsetTop, max);
 
-		await expect(Math.abs(scroller.scrollTop - section.offsetTop)).toBeLessThan(
-			2,
+			expect(Math.abs(scroller.scrollTop - target)).toBeLessThan(2);
+		});
+
+		scroller.removeEventListener("scroll", track);
+
+		await expect(current.every((labels) => labels.join() === "Flags")).toBe(
+			true,
 		);
+
+		await new Promise((resolve) => setTimeout(resolve, 200));
 
 		scroller.scrollTop = 0;
 
@@ -248,7 +313,7 @@ const manyPacks = Array.from({ length: 16 }, (_, index) => ({
 export const CategoryRailOverflow: Story = {
 	render: () => (
 		<Surface>
-			<EmojiPicker onPick={onPick} packs={manyPacks} />
+			<EmojiPicker onPick={onPick} packs={manyPacks} platform="mobile" />
 		</Surface>
 	),
 	play: async ({ canvasElement, step }) => {
@@ -460,9 +525,19 @@ export const NoResults: Story = {
 			"No emoji found",
 		);
 
+		const rail = canvas.getByRole("navigation", { name: "Emoji categories" });
+
+		await userEvent.click(within(rail).getByRole("button", { name: "Flags" }));
+
 		await expect(
-			canvas.queryByRole("navigation", { name: "Emoji categories" }),
-		).not.toBeInTheDocument();
+			canvas.getByRole("searchbox", { name: "Search emoji" }),
+		).toHaveValue("");
+
+		await waitFor(() =>
+			expect(
+				canvasElement.querySelector("[data-section='flags'] [data-cell]"),
+			).not.toBeNull(),
+		);
 	},
 };
 

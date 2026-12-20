@@ -187,7 +187,7 @@ export const EmojiPickerPopover = (props: EmojiPickerPopoverProps) => {
 			placement={anchored.placement}
 			returnFocusTo={anchored.returnFocusTo}
 			label={anchored.label ?? "Emoji picker"}
-			class="w-[352px]"
+			class="w-[396px]"
 		>
 			<EmojiPicker
 				{...picker}

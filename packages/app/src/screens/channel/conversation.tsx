@@ -247,31 +247,25 @@ export const createConversation = (options: ConversationOptions) => {
 		allowGifs: () => canAttach(),
 		packs: emojiPacks,
 		customEmoji: (uri) => data.emoji.pickerEmoji(community()?.did, uri),
-		onInsertEmoji: (emoji) => {
-			if (!desktop()) {
-				editor?.insertText(emoji, { focus: false });
+		onInsertEmoji: (emoji, options) => {
+			const focus = desktop() && options?.focus !== false;
 
-				return;
-			}
+			editor?.insertText(emoji, { focus });
 
-			editor?.insertText(emoji);
-			keepEditorFocus();
+			if (focus) keepEditorFocus();
 		},
-		onInsertCustomEmoji: (picked) => {
+		onInsertCustomEmoji: (picked, options) => {
 			const emoji = data.emoji.lookup(picked.id);
 
 			const suggestion = emoji
 				? data.emoji.suggestion(emoji)
 				: { id: picked.id, name: picked.name, src: picked.src };
 
-			if (!desktop()) {
-				editor?.insertCustomEmoji(suggestion, { focus: false });
+			const focus = desktop() && options?.focus !== false;
 
-				return;
-			}
+			editor?.insertCustomEmoji(suggestion, { focus });
 
-			editor?.insertCustomEmoji(suggestion);
-			keepEditorFocus();
+			if (focus) keepEditorFocus();
 		},
 		onSendGif: (gif) => {
 			const current = feed();
