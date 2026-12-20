@@ -1,7 +1,7 @@
 import { batch, createSignal, untrack } from "solid-js";
 import type { VirtualizerHandle } from "virtua/solid";
 import { motionScale, prefersReducedMotion } from "../../utils/motion";
-import { JUMP_FADE_MS, JUMP_HIGHLIGHT_MS } from "./MessageRow";
+import { JUMP_FADE_MS, JUMP_HIGHLIGHT_MS } from "./message-row-types";
 
 const SMOOTH_MAX_VIEWPORTS = 3;
 const JUMP_START_INSET = 16;

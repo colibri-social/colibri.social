@@ -14,7 +14,7 @@ import { EmojiPickerPopover } from "../EmojiPicker/EmojiPickerPopover";
 import { IconButton } from "../IconButton/IconButton";
 import { RichEditor, type RichEditorHandle } from "../RichEditor/RichEditor";
 import type { RichEditorSources, RichText } from "../RichEditor/types";
-import type { MessagePlatform } from "./MessageRow";
+import type { MessagePlatform } from "./message-row-types";
 
 export type MessageEditing = {
 	value: RichText | string;

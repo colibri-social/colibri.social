@@ -125,3 +125,5 @@ export const createListMessage = (
 };
 
 export const listFixtureAuthors = AUTHORS;
+
+export const DIVIDER_NOW = new Date(2026, 9, 7, 12, 0);

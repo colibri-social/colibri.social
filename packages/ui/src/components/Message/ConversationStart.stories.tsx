@@ -5,12 +5,8 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import { ConversationStart, ThreadStartDivider } from "./ConversationStart";
 import { createListMessages } from "./message-list-fixtures";
-import {
-	ChannelView,
-	createChannel,
-	iphone,
-	settled,
-} from "./message-list-story-kit";
+import { settled } from "./message-list-story-dom";
+import { ChannelView, createChannel, iphone } from "./message-list-story-kit";
 
 const meta = {
 	title: "Messaging/Conversation start",
