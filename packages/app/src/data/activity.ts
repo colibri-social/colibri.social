@@ -5,12 +5,13 @@ import { createSignal } from "solid-js";
 
 export type Activity = social.colibri.beta.actor.defs.Activity;
 
-export type ActivityKind = "listening" | "playing" | "streaming";
+export type ActivityKind = "listening" | "playing" | "streaming" | "watching";
 
 const KIND_LABELS: Record<ActivityKind, (source: string) => string> = {
 	listening: (source) => `Listening to ${source}`,
 	playing: () => "Playing",
 	streaming: (source) => `Streaming on ${source}`,
+	watching: (source) => `Watching on ${source}`,
 };
 
 const isKnownKind = (kind: string): kind is ActivityKind => {

@@ -1,5 +1,6 @@
 import { GamepadIcon } from "@solar-icons/solid/bold/gamepad";
 import { MusicNoteIcon } from "@solar-icons/solid/bold/music-note";
+import { PlayIcon } from "@solar-icons/solid/bold/play";
 import { StreamIcon } from "@solar-icons/solid/bold/stream";
 import type { Component } from "solid-js";
 import { Dynamic } from "solid-js/web";
@@ -9,6 +10,7 @@ const KIND_ICONS: Record<string, Component> = {
 	listening: MusicNoteIcon,
 	playing: GamepadIcon,
 	streaming: StreamIcon,
+	watching: PlayIcon,
 };
 
 export type ActivityIconProps = {

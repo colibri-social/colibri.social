@@ -49,6 +49,10 @@ describe("activity labels", () => {
 			activityLabel({ ...listening, kind: "streaming", source: "twitch.tv" }),
 		).toBe("Streaming on twitch.tv");
 
+		expect(
+			activityLabel({ ...listening, kind: "watching", source: "twitch.tv" }),
+		).toBe("Watching on twitch.tv");
+
 		expect(activityLabel({ ...listening, kind: "reading" })).toBe("teal.fm");
 	});
 
