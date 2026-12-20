@@ -1,4 +1,8 @@
-use std::{fs::create_dir_all, path::PathBuf};
+use std::{
+    fs::create_dir_all,
+    path::PathBuf,
+    sync::{Mutex, OnceLock},
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -11,6 +15,7 @@ use tauri::{
 use crate::quit_guard;
 
 const WINDOW_DESKTOP_SETTINGS_EVENT: &str = "colibri-desktop-settings";
+static DESKTOP_SETTINGS_CACHE: OnceLock<Mutex<Option<DesktopSettings>>> = OnceLock::new();
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -119,6 +124,15 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 }
 
 fn get_desktop_settings<R: Runtime>(app: &AppHandle<R>) -> Result<DesktopSettings, tauri::Error> {
+    if let Ok(guard) = DESKTOP_SETTINGS_CACHE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+    {
+        if let Some(settings) = guard.as_ref() {
+            return Ok(settings.clone());
+        }
+    }
+
     let config_path = get_config_path(app)?;
 
     let exist_check = match std::fs::exists(&config_path) {
@@ -127,19 +141,33 @@ fn get_desktop_settings<R: Runtime>(app: &AppHandle<R>) -> Result<DesktopSetting
     };
 
     if !exist_check {
-        return Ok(DesktopSettings::default());
+        let settings = DesktopSettings::default();
+        update_cache(settings.clone());
+        return Ok(settings);
     }
 
     match std::fs::read_to_string(&config_path)
         .map_err(tauri::Error::from)
         .and_then(|x| serde_json::from_str::<DesktopSettings>(&x).map_err(tauri::Error::from))
     {
-        Ok(x) => Ok(x),
+        Ok(x) => {
+            update_cache(x.clone());
+            Ok(x)
+        }
         Err(e) => {
             eprintln!("WARNING: Desktop Settings file could not be read: {e}");
             set_desktop_settings(app, DesktopSettings::default())?;
             Ok(DesktopSettings::default())
         }
+    }
+}
+
+fn update_cache(settings: DesktopSettings) {
+    if let Ok(mut guard) = DESKTOP_SETTINGS_CACHE
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+    {
+        *guard = Some(settings.clone())
     }
 }
 
@@ -158,6 +186,7 @@ fn set_desktop_settings<R: Runtime>(
         return Err(tauri::Error::from(e));
     }
 
+    update_cache(settings.clone());
     app.emit(WINDOW_DESKTOP_SETTINGS_EVENT, settings)?;
 
     Ok(())
