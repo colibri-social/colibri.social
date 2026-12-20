@@ -66,7 +66,9 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     #[allow(unused_mut)] // Mutable needed for macos build
     let mut builder = TrayIconBuilder::new()
         .menu(&menu)
-        .icon(Image::from_bytes(include_bytes!("../icons/tray-44x44.png"))?)
+        .icon(Image::from_bytes(include_bytes!(
+            "../icons/tray-44x44.png"
+        ))?)
         .on_menu_event(move |app, event| {
             let _: Result<(), tauri::Error> = match event.id().as_ref() {
                 "banner" => show_window(app),
@@ -88,18 +90,23 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         });
     #[cfg(not(target_os = "linux"))]
     {
-       builder = builder.show_menu_on_left_click(false).on_tray_icon_event(|icon, event| {
-        use tauri::tray::{MouseButton, TrayIconEvent};
+        builder = builder
+            .show_menu_on_left_click(false)
+            .on_tray_icon_event(|icon, event| {
+                use tauri::tray::{MouseButton, TrayIconEvent};
 
-           match event {
-               TrayIconEvent::Click { button: MouseButton::Left, ..} => {
-                   if let Err(e) = show_window(icon.app_handle()) {
-                       eprintln!("Failed to show the main window! {e}")
-                   }
-               }
-               _ => ()
-           }
-       })
+                match event {
+                    TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        ..
+                    } => {
+                        if let Err(e) = show_window(icon.app_handle()) {
+                            eprintln!("Failed to show the main window! {e}")
+                        }
+                    }
+                    _ => (),
+                }
+            })
     }
     #[cfg(target_os = "macos")]
     {
@@ -123,12 +130,16 @@ fn get_desktop_settings<R: Runtime>(app: &AppHandle<R>) -> Result<DesktopSetting
         return Ok(DesktopSettings::default());
     }
 
-    match std::fs::read_to_string(&config_path) {
-        Ok(string) => match serde_json::from_str(&string) {
-            Ok(x) => Ok(x),
-            Err(e) => Err(tauri::Error::from(e)),
-        },
-        Err(e) => Err(tauri::Error::from(e)),
+    match std::fs::read_to_string(&config_path)
+        .map_err(tauri::Error::from)
+        .and_then(|x| serde_json::from_str::<DesktopSettings>(&x).map_err(tauri::Error::from))
+    {
+        Ok(x) => Ok(x),
+        Err(e) => {
+            eprintln!("WARNING: Desktop Settings file could not be read: {e}");
+            set_desktop_settings(app, DesktopSettings::default())?;
+            Ok(DesktopSettings::default())
+        }
     }
 }
 
@@ -165,7 +176,6 @@ fn get_config_path<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, tauri::Err
 }
 
 pub fn show_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
-
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| tauri::Error::WebviewNotFound)?;
@@ -184,7 +194,6 @@ pub fn hide_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), tauri::Error> {
         .get_webview_window("main")
         .ok_or_else(|| tauri::Error::WebviewNotFound)?;
     window.hide()?;
-
 
     Ok(())
 }
