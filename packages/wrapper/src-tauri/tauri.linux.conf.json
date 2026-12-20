@@ -11,7 +11,7 @@
 					"libnspr4",
 					"libatk-bridge2.0-0 | libatk-bridge2.0-0t64",
 					"libcups2 | libcups2t64",
-					"libaytana-appindicator-3-1",
+					"libaytana-appindicator3-1",
 					"libdrm2",
 					"libgbm1",
 					"libxkbcommon0",
@@ -53,7 +53,8 @@
 					"libXdamage",
 					"libXrandr",
 					"alsa-lib",
-					"pipewire-libs"
+					"pipewire-libs",
+					"libayatana-appindicator-gtk3"
 				],
 				"files": {
 					"/usr/lib/colibri-social/libcef.so": "target/release/libcef.so",
