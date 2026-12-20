@@ -46,6 +46,7 @@ import { isModalLayer } from "./desktop-route";
 import { createDesktopStack } from "./desktop-stack";
 import { ModalHost } from "./modal-areas";
 import { paneLayerOf, rememberedPaneOf } from "./pane-memory";
+import { createShortcuts } from "./shortcuts";
 import {
 	storedSidebarWidth,
 	storedThreadWidth,
@@ -111,6 +112,12 @@ const AfterPaint = (props: { children: JSX.Element }) => {
 export const DesktopShell = () => {
 	const data = useData();
 	const stack = createDesktopStack();
+
+	const shortcuts = createShortcuts(
+		/Mac|iPhone|iPad/.test(
+			window.navigator.platform || window.navigator.userAgent,
+		),
+	);
 
 	onCleanup(stack.dispose);
 
@@ -490,6 +497,7 @@ export const DesktopShell = () => {
 		<DesktopShellContext.Provider
 			value={{
 				stack,
+				shortcuts,
 				outlet: (name) => outletSignal(name)[0],
 				voiceChatOpen,
 				setVoiceChatOpen,
