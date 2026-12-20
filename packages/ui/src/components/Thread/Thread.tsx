@@ -22,8 +22,11 @@ import {
 	type ChannelPreviewEmoji,
 } from "../Channels/ChannelRow";
 import type { PreviewSpoilerPart } from "../RichText/context";
+import {
+	CustomEmojiGlyph,
+	customEmojiSkeleton,
+} from "../RichText/emoji-render";
 import { PreviewSpoiler } from "../RichText/facets";
-import { CustomEmojiGlyph, customEmojiSkeleton } from "../RichText/render";
 import { TableText } from "../Table/TableText";
 
 export type ThreadPerson = {

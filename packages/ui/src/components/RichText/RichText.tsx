@@ -24,9 +24,9 @@ import {
 import {
 	emojiFacetText,
 	emojiShortcode,
-	renderRichText,
 	withCustomEmojiAsGlyphs,
-} from "./render";
+} from "./emoji-render";
+import { renderRichText } from "./render";
 
 const TOGGLE_GRACE_MS = 400;
 

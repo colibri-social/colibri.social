@@ -25,8 +25,11 @@ import { HIDDEN_REASON_TEXT } from "../Attachments/HiddenMessage";
 import { Avatar } from "../Avatar/Avatar";
 import { Badge, CountBadge } from "../Badge/Badge";
 import type { PreviewSpoilerPart } from "../RichText/context";
+import {
+	CustomEmojiGlyph,
+	customEmojiSkeleton,
+} from "../RichText/emoji-render";
 import { PreviewSpoiler } from "../RichText/facets";
-import { CustomEmojiGlyph, customEmojiSkeleton } from "../RichText/render";
 import { SkeletonCircle, SkeletonText } from "../Skeleton/Skeleton";
 import type { VoiceParticipant } from "../Voice/shared";
 
