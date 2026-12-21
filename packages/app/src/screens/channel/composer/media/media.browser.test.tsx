@@ -302,6 +302,43 @@ describe("composer media panel", () => {
 		await until(() => !panel());
 	});
 
+	it("keeps the handle while searching and hides the keyboard from it", async () => {
+		let media: ReturnType<typeof createComposerMedia> | undefined;
+
+		mount(() => {
+			media = createComposerMedia({
+				gifs: fakeGifs(),
+				onInsertEmoji: vi.fn(),
+				onSendGif: vi.fn(),
+			});
+
+			return <media.Sheet />;
+		});
+
+		media?.openEmoji();
+
+		const sheet = await until(panel);
+
+		const search = await until(() =>
+			sheet.querySelector<HTMLInputElement>('input[aria-label="Search emoji"]'),
+		);
+
+		search.focus();
+		await until(() => sheet.hasAttribute("data-searching"));
+
+		const handle = await until(() =>
+			sheet.querySelector<HTMLButtonElement>("[data-sheet-handle]"),
+		);
+
+		await expect.element(handle).toBeVisible();
+		expect(handle.getAttribute("aria-label")).toBe("Hide keyboard");
+		handle.click();
+		expect(document.activeElement).not.toBe(search);
+		await until(() => !sheet.hasAttribute("data-searching"));
+		expect(sheet.hasAttribute("data-expanded")).toBe(false);
+		expect(media?.panelOpen()).toBe(true);
+	});
+
 	it("closes on Escape and when another field takes focus", async () => {
 		let media: ReturnType<typeof createComposerMedia> | undefined;
 		const field = document.createElement("textarea");

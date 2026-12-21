@@ -40,7 +40,7 @@ type EmojiOptions = Omit<
 
 type GifOptions = Omit<GifPickerProps, "platform" | "onPick" | "autofocus">;
 
-export const MEDIA_PANEL_SEARCH_STRIP = 176;
+export const MEDIA_PANEL_SEARCH_STRIP = 184;
 
 const EXPANDED_GAP = 8;
 const CLOSE_PULL_PX = 72;
@@ -73,6 +73,7 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 	let spring: SpringHandle | undefined;
 	let dragFrom = 0;
 	let releaseVelocity = 0;
+	let dismissing = false;
 	const [searching, setSearching] = createSignal(false);
 	const [rise, setRise] = createSignal(0);
 	const [dragging, setDragging] = createSignal(false);
@@ -185,10 +186,58 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 		},
 	};
 
+	const dismissSearch = () => {
+		const active = document.activeElement;
+
+		if (active instanceof HTMLElement && panel?.contains(active)) active.blur();
+	};
+
+	const handleDrag = {
+		...drag,
+		enabled: () => props.open,
+		onStart: () => {
+			dismissing = searching();
+
+			if (dismissing) {
+				dismissSearch();
+
+				return;
+			}
+
+			drag.onStart();
+		},
+		onMove: (delta: number) => {
+			if (!dismissing) drag.onMove(delta);
+		},
+		onEnd: (velocity: number) => {
+			if (!dismissing) drag.onEnd(velocity);
+		},
+	};
+
+	const handleLabel = () => {
+		if (searching()) return "Hide keyboard";
+
+		return props.expanded ? "Shrink picker" : "Expand picker";
+	};
+
+	const handleExpanded = () => {
+		return searching() ? undefined : props.expanded;
+	};
+
+	const onHandleClick = () => {
+		if (searching()) {
+			dismissSearch();
+
+			return;
+		}
+
+		setExpanded(!props.expanded);
+	};
+
 	onMount(() => {
 		if (!panel || !handle) return;
 
-		const unbindHandle = bindHandleDrag(handle, drag);
+		const unbindHandle = bindHandleDrag(handle, handleDrag);
 		const unbindGrid = bindGridDrag(panel, drag);
 
 		onCleanup(() => {
@@ -262,7 +311,7 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 				}}
 				class={cx(
 					"fixed inset-x-0 bottom-0 z-40 flex flex-col border-t border-border bg-popover in-data-side-column:[--safe-area-right:0px]",
-					"px-safe-offset-3 pb-[env(safe-area-inset-bottom,0px)] data-searching:pt-2",
+					"px-safe-offset-3 pb-[env(safe-area-inset-bottom,0px)]",
 					props.class,
 				)}
 			>
@@ -270,13 +319,13 @@ export const MediaPickerPanel = (props: MediaPickerPanelProps) => {
 					ref={handle}
 					type="button"
 					data-sheet-handle=""
-					aria-label={props.expanded ? "Shrink picker" : "Expand picker"}
-					aria-expanded={props.expanded}
-					onClick={() => setExpanded(!props.expanded)}
-					class={cx(
-						"-mx-3 flex h-4 shrink-0 cursor-grab touch-none items-center justify-center outline-none focus-ring",
-						searching() && "hidden",
-					)}
+					aria-label={handleLabel()}
+					aria-expanded={handleExpanded()}
+					onMouseDown={(event) => {
+						if (searching()) event.preventDefault();
+					}}
+					onClick={onHandleClick}
+					class="-mx-3 flex h-4 shrink-0 cursor-grab touch-none items-center justify-center outline-none focus-ring"
 				>
 					<span class="h-1 w-9 rounded-full bg-border" />
 				</button>

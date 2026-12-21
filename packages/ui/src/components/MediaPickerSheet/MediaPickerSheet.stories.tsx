@@ -192,6 +192,21 @@ export const MobilePanel: Story = {
 
 		const reopened = await findPanel();
 
+		const search = within(reopened).getByRole("searchbox", {
+			name: "Search emoji",
+		});
+
+		await userEvent.click(search);
+		await waitFor(() => expect(reopened).toHaveAttribute("data-searching"));
+
+		await userEvent.click(
+			within(reopened).getByRole("button", { name: "Hide keyboard" }),
+		);
+
+		await expect(search).not.toHaveFocus();
+
+		await waitFor(() => expect(reopened).not.toHaveAttribute("data-searching"));
+
 		await userEvent.click(within(reopened).getByRole("tab", { name: "GIFs" }));
 		await within(reopened).findByRole("button", { name: "Trending GIF 1" });
 		await userEvent.keyboard("{Escape}");
