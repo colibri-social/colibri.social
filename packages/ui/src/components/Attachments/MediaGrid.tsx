@@ -42,11 +42,9 @@ export type MediaGridSkeletonProps = {
 
 export const MEDIA_GRID_MAX_TILES = 10;
 const FRAME_RATIO = "3 / 2";
-const SINGLE_MAX_WIDTH = 416;
-const SINGLE_MAX_HEIGHT = 320;
-const SINGLE_MIN_ASPECT = 0.5;
-const SINGLE_VIDEO_MIN_ASPECT = 0.6;
-const SINGLE_MAX_ASPECT = 2.5;
+const GRID_MAX_WIDTH = 416;
+const SINGLE_MAX_WIDTH = 550;
+const SINGLE_MAX_HEIGHT = 350;
 
 const GROUPS: Record<number, number[]> = {
 	1: [1],
@@ -59,10 +57,6 @@ const GROUPS: Record<number, number[]> = {
 	8: [4, 4],
 	9: [3, 3, 3],
 	10: [4, 3, 3],
-};
-
-const clamp = (value: number, min: number, max: number) => {
-	return Math.min(max, Math.max(min, value));
 };
 
 const aspectOf = (item: Pick<MediaItem, "width" | "height">) => {
@@ -130,20 +124,14 @@ export const MediaGrid = (props: MediaGridProps) => {
 						};
 
 						const aspect = () => {
-							return clamp(
-								aspectOf(size()),
-								item().kind === "video"
-									? SINGLE_VIDEO_MIN_ASPECT
-									: SINGLE_MIN_ASPECT,
-								SINGLE_MAX_ASPECT,
-							);
+							return aspectOf(size());
 						};
 
 						const tileWidth = () => {
 							const { width, height } = size();
 							const limits = [SINGLE_MAX_WIDTH, SINGLE_MAX_HEIGHT * aspect()];
 
-							if (width && height) limits.push(width, height * aspect());
+							if (width && height) limits.push(width);
 
 							return Math.min(...limits);
 						};
@@ -187,7 +175,7 @@ export const MediaGrid = (props: MediaGridProps) => {
 					props.class,
 				)}
 				style={{
-					"max-width": `${SINGLE_MAX_WIDTH}px`,
+					"max-width": `${GRID_MAX_WIDTH}px`,
 					"aspect-ratio": FRAME_RATIO,
 				}}
 			>
