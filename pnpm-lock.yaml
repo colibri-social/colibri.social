@@ -388,8 +388,8 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@dasl/tile-loader':
-        specifier: ^5.1.0
-        version: 5.1.0(@atcute/cbor@2.3.8(@atcute/cid@2.5.0))
+        specifier: ^5.3.0
+        version: 5.3.0(@atcute/cbor@2.3.8(@atcute/cid@2.5.0))(@atproto/crypto@0.0.0-spaces-alpha-20261124235736)
       '@jsquash/webp':
         specifier: ^1.5.0
         version: 1.5.0
@@ -1388,11 +1388,22 @@ packages:
     resolution: {integrity: sha512-Vh5uy9Y1JBMId6J1f68TMXnZrTCvNdo9Fu2k0d1YnJngR+sM5kWTKl441c/3TFs+cG0NWOjRWgQ/iaWhbYx+7A==}
     engines: {node: '>=14'}
 
-  '@dasl/tile-lexicon@4.1.0':
-    resolution: {integrity: sha512-PCJ3eFBbN49+W7UbDda3oJLHwxQc9TeYrL49eAw+gbN390+qrh/oLaIfjBHSWINwdReFy2FIWXVB9miJdj5lUA==}
+  '@dasl/tile-lexicon@4.2.0':
+    resolution: {integrity: sha512-gLZ78gDTSzRTpXeS7stv/DC4/eW9Zm3iw5kIKW6eHlAmgiUT6/EnevLuQfMkPThUF00cxxz/bf8elyiwrTEi6Q==}
 
-  '@dasl/tile-loader@5.1.0':
-    resolution: {integrity: sha512-qDWJjTBdojEXzZGShG+3AW2RvJg2gAlHVjfXWO3SIO36bj4R+HNBx3umApcFt3IYkalpteotpcCza7j9rWz0vg==}
+  '@dasl/tile-loader@5.3.0':
+    resolution: {integrity: sha512-mqcpFWNETvjzxMGFZ7ypGVRxyJE+oNUmzSMwIY6ay6yVmS9tY/B+6sdZSLouPeTHUutZze0ntzXpYBYG4M10uw==}
+    peerDependencies:
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
+      '@atproto/lex-space': ^0.1.0
+      '@atproto/space': 0.0.0-spaces-alpha-20261124235736
+    peerDependenciesMeta:
+      '@atproto/crypto':
+        optional: true
+      '@atproto/lex-space':
+        optional: true
+      '@atproto/space':
+        optional: true
 
   '@emnapi/core@1.11.0':
     resolution: {integrity: sha512-l9Oo58x0HOP5znGzVhYW9U3e5wVuA4LAZU2AGezTmkhO1CgQRFDhDg4nneHsu/t3WniXg9QrG2nIXL/ZS8ln8Q==}
@@ -7438,16 +7449,18 @@ snapshots:
 
   '@ctrl/tinycolor@4.2.1': {}
 
-  '@dasl/tile-lexicon@4.1.0': {}
+  '@dasl/tile-lexicon@4.2.0': {}
 
-  '@dasl/tile-loader@5.1.0(@atcute/cbor@2.3.8(@atcute/cid@2.5.0))':
+  '@dasl/tile-loader@5.3.0(@atcute/cbor@2.3.8(@atcute/cid@2.5.0))(@atproto/crypto@0.0.0-spaces-alpha-20261124235736)':
     dependencies:
       '@atcute/car': 6.1.1(@atcute/cbor@2.3.8(@atcute/cid@2.5.0))(@atcute/cid@2.5.0)
       '@atcute/cid': 2.5.0
-      '@dasl/tile-lexicon': 4.1.0
+      '@dasl/tile-lexicon': 4.2.0
       jszip: 3.10.2
       mime: 4.1.2
       smol-toml: 1.9.1
+    optionalDependencies:
+      '@atproto/crypto': 0.0.0-spaces-alpha-20261124235736
     transitivePeerDependencies:
       - '@atcute/cbor'
 
