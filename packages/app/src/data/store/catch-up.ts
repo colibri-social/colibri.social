@@ -80,16 +80,18 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 		void source.preferences.refresh();
 		deps.resumeEmoji();
 
-		for (const community of core.spaces.keys()) {
-			void deps.loadUnread(community);
-			void deps.loadSummaries(community);
-			void core.categoryLoads.get(community)?.refresh();
-			void core.channelLoads.get(community)?.refresh();
-		}
-
 		void deps.refreshNotifications();
 
 		const queued: CatchUpTask[] = [];
+
+		for (const community of core.spaces.keys()) {
+			queued.push(
+				() => deps.loadUnread(community),
+				() => deps.loadSummaries(community),
+				async () => core.categoryLoads.get(community)?.refresh(),
+				async () => core.channelLoads.get(community)?.refresh(),
+			);
+		}
 
 		for (const [ref, control] of [...feedControls].reverse()) {
 			if (!shown.has(ref)) queued.push(control.catchUp);

@@ -34,6 +34,34 @@ const fakeEnvironment = () => {
 	};
 };
 
+const immediate = (run: () => void) => {
+	run();
+
+	return () => {};
+};
+
+const manualDefer = () => {
+	const pending: (() => void)[] = [];
+	let cancelled = 0;
+
+	const defer = (run: () => void) => {
+		pending.push(run);
+
+		return () => {
+			cancelled += 1;
+		};
+	};
+
+	return {
+		defer,
+		pending,
+		cancelled: () => cancelled,
+		flush: () => {
+			for (const run of pending.splice(0)) run();
+		},
+	};
+};
+
 describe("installResumeSync", () => {
 	it("catches up on resume and after the live connection comes back", () => {
 		const fake = fakeEnvironment();
@@ -48,6 +76,7 @@ describe("installResumeSync", () => {
 				},
 				{ status },
 				fake.environment,
+				immediate,
 			),
 		);
 
@@ -64,5 +93,61 @@ describe("installResumeSync", () => {
 		setStatus("reconnecting");
 		setStatus("open");
 		expect(calls).toHaveLength(3);
+	});
+
+	it("waits for the deferral and merges a resume with the reconnect after it", () => {
+		const fake = fakeEnvironment();
+		const deferral = manualDefer();
+		const calls: string[] = [];
+		const [status, setStatus] = createSignal<LiveStatus>("open");
+
+		const stop = createRoot(() =>
+			installResumeSync(
+				{
+					catchUp: () => calls.push("catchUp"),
+					pauseCatchUp: () => calls.push("pause"),
+				},
+				{ status },
+				fake.environment,
+				deferral.defer,
+			),
+		);
+
+		fake.hide();
+		fake.advance(10_000);
+		fake.show();
+		setStatus("reconnecting");
+		setStatus("open");
+		expect(calls).toEqual(["pause"]);
+		expect(deferral.pending).toHaveLength(1);
+		deferral.flush();
+		expect(calls).toEqual(["pause", "catchUp"]);
+		stop();
+	});
+
+	it("drops a pending catch-up when the app goes to the background again", () => {
+		const fake = fakeEnvironment();
+		const deferral = manualDefer();
+		const calls: string[] = [];
+
+		const stop = createRoot(() =>
+			installResumeSync(
+				{
+					catchUp: () => calls.push("catchUp"),
+					pauseCatchUp: () => calls.push("pause"),
+				},
+				undefined,
+				fake.environment,
+				deferral.defer,
+			),
+		);
+
+		fake.hide();
+		fake.advance(10_000);
+		fake.show();
+		fake.hide();
+		expect(deferral.cancelled()).toBe(1);
+		expect(calls).toEqual(["pause", "pause"]);
+		stop();
 	});
 });

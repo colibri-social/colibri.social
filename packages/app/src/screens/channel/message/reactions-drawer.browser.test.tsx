@@ -148,6 +148,7 @@ const mountWithMessage = async () => {
 
 const react = async () => {
 	const bare = await openActions();
+
 	const quick = Array.from(
 		bare.querySelectorAll<HTMLElement>("[data-quick-reactions] button"),
 	).find((button) => button.getAttribute("aria-label")?.startsWith("React"));

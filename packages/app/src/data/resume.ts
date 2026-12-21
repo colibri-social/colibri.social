@@ -1,5 +1,6 @@
 import type { LiveStatus } from "@colibri-social/sdk/live";
 import { type Accessor, createEffect, createRoot, on } from "solid-js";
+import { whenInteractionIdle } from "./interaction-idle";
 
 const RESUME_AFTER_MS = 5_000;
 const CATCH_UP_CONCURRENCY = 2;
@@ -206,15 +207,42 @@ export type ResumeLive = {
 	status: Accessor<LiveStatus>;
 };
 
+export type DeferCatchUp = (run: () => void) => () => void;
+
 export const installResumeSync = (
 	store: ResumeTarget,
 	live?: ResumeLive,
 	environment?: ResumeEnvironment | null,
+	defer: DeferCatchUp = whenInteractionIdle,
 ): (() => void) => {
 	return createRoot((dispose) => {
+		let cancelPending: (() => void) | undefined;
+
+		const catchUpWhenIdle = () => {
+			if (cancelPending) return;
+
+			let done = false;
+
+			const cancel = defer(() => {
+				done = true;
+				cancelPending = undefined;
+				store.catchUp();
+			});
+
+			if (!done) cancelPending = cancel;
+		};
+
+		const cancelCatchUp = () => {
+			cancelPending?.();
+			cancelPending = undefined;
+		};
+
 		const stopWatching = watchResume({
-			onResume: store.catchUp,
-			onSuspend: store.pauseCatchUp,
+			onResume: catchUpWhenIdle,
+			onSuspend: () => {
+				cancelCatchUp();
+				store.pauseCatchUp();
+			},
 			environment,
 		});
 
@@ -224,7 +252,7 @@ export const installResumeSync = (
 					live.status,
 					(status, previous) => {
 						if (status === "open" && previous === "reconnecting") {
-							store.catchUp();
+							catchUpWhenIdle();
 						}
 					},
 					{ defer: true },
@@ -233,6 +261,7 @@ export const installResumeSync = (
 		}
 
 		return () => {
+			cancelCatchUp();
 			stopWatching();
 			dispose();
 		};

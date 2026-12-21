@@ -14,6 +14,7 @@ import {
 	untrack,
 	useContext,
 } from "solid-js";
+import { setPaneMotion } from "../data/interaction-idle";
 import { registerSystemBack } from "../native/system-back";
 import { foldCrease, sideColumn } from "./display-geometry";
 import { bindPan, type PanDirection } from "./gesture/pan";
@@ -290,6 +291,10 @@ export const createStack = (options: StackOptions) => {
 	});
 
 	createEffect(on(sideColumn, () => render(), { defer: true }));
+
+	createEffect(() => setPaneMotion(moving()));
+
+	onCleanup(() => setPaneMotion(false));
 
 	const themeObserver = new MutationObserver(() => render());
 
