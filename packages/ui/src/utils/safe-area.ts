@@ -178,7 +178,15 @@ export const usePopperOverflowPadding = (
 ): Accessor<number> => {
 	const padding = useOverflowPadding(base);
 
-	return () => padding() as unknown as number;
+	return () => {
+		const sides = padding();
+
+		Object.defineProperty(sides, "toString", {
+			value: () => String(base),
+		});
+
+		return sides as unknown as number;
+	};
 };
 
 export const notifySafeAreaChange = () => {
