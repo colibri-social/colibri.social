@@ -12,7 +12,7 @@ export type NativeCallInfo = {
 	startedAt: number;
 };
 
-export type NativeCallAction = "mute" | "leave" | "open";
+export type NativeCallAction = "mute" | "leave" | "open" | "audio";
 
 export type NativeCallPort = {
 	start: (info: NativeCallInfo) => void;
@@ -30,7 +30,12 @@ type CallBridge = {
 const ACTION_EVENT = "colibri-call-action";
 
 const isAction = (value: unknown): value is NativeCallAction => {
-	return value === "mute" || value === "leave" || value === "open";
+	return (
+		value === "mute" ||
+		value === "leave" ||
+		value === "open" ||
+		value === "audio"
+	);
 };
 
 const bridgeCallPort = (): NativeCallPort | undefined => {
@@ -115,6 +120,7 @@ export const installNativeCall = (
 		const release = port.onAction((action) => {
 			if (action === "mute") voice.toggleMute();
 			else if (action === "leave") voice.leave();
+			else if (action === "audio") voice.replayAudio();
 			else voice.expand();
 		});
 

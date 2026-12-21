@@ -129,4 +129,53 @@ describe("createAudioBoost", () => {
 		boost.dispose();
 		expect(fake.gain.disconnect).toHaveBeenCalled();
 	});
+
+	it("keeps the plain element while the context is interrupted", () => {
+		const el = element();
+		const fake = fakeContext();
+
+		fake.context.state = "interrupted";
+
+		const boost = createAudioBoost({
+			el,
+			stream,
+			context: () => fake.context,
+			createHolder: element,
+		});
+
+		el.srcObject = stream;
+		boost.apply(2);
+		expect(el.volume).toBe(1);
+		expect(el.srcObject).toBe(stream);
+		expect(fake.context.createGain).not.toHaveBeenCalled();
+	});
+
+	it("falls back to the plain element when the context gets interrupted", () => {
+		const el = element();
+		const fake = fakeContext();
+		let onStateChange: (() => void) | undefined;
+
+		fake.context.addEventListener = (_type, listener) => {
+			onStateChange = listener;
+		};
+
+		fake.context.removeEventListener = vi.fn();
+
+		const boost = createAudioBoost({
+			el,
+			stream,
+			context: () => fake.context,
+			createHolder: element,
+		});
+
+		boost.apply(2);
+		expect(el.srcObject).toBe(fake.boosted);
+		fake.context.state = "interrupted";
+		onStateChange?.();
+		expect(el.srcObject).toBe(stream);
+		expect(el.volume).toBe(1);
+		expect(el.playing).toBe(true);
+		expect(fake.source.disconnect).toHaveBeenCalled();
+		expect(fake.context.removeEventListener).toHaveBeenCalled();
+	});
 });

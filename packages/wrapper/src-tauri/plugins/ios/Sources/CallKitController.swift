@@ -149,6 +149,12 @@ final class CallKitController: NSObject, CXProviderDelegate {
     emit("leave")
   }
 
+  func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    guard callId != nil else { return }
+
+    emit("audio")
+  }
+
   private static func callUpdate(_ info: CallInfo) -> CXCallUpdate {
     let update = CXCallUpdate()
 

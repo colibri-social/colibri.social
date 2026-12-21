@@ -217,6 +217,38 @@ describe("voice engine", () => {
 		expect(gain.gain.value).toBe(2.25);
 	});
 
+	it("replays every peer's audio when asked to", async () => {
+		const harness = track(setup());
+		const { socket } = await connect(harness);
+
+		socket.serve({
+			$type: `${DEFS}producerInfo`,
+			producerId: "peer-mic",
+			did: PEER,
+			kind: "audio",
+			source: "microphone",
+		});
+
+		await reply(socket, "consume", {
+			$type: `${DEFS}consumerOptions`,
+			id: "consumer-1",
+			producerId: "peer-mic",
+			kind: "audio",
+			rtpParameters: { codecs: [] },
+		});
+
+		await reply(socket, "resumeConsumer", { $type: `${DEFS}ack` });
+		await vi.waitFor(() => expect(harness.audio).toHaveLength(1));
+
+		const [el] = harness.audio;
+		const source = el.srcObject;
+
+		el.pause();
+		harness.engine.replayAudio();
+		await vi.waitFor(() => expect(el.playing).toBe(true));
+		expect(el.srcObject).toBe(source);
+	});
+
 	it("starts a muted screen share silent and keeps the sharer's voice playing", async () => {
 		const harness = track(
 			setup({

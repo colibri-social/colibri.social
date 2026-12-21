@@ -80,6 +80,7 @@ export type VoiceController = {
 	reportTileView(key: string, view: { height: number; visible: boolean }): void;
 	expand(): void;
 	collapse(): void;
+	replayAudio(): void;
 	cue(sound: VoiceSound): void;
 	debugSnapshot(): Promise<VoiceDebugSnapshot | null>;
 };
@@ -685,6 +686,9 @@ export const createVoice = (
 				if (current()) setExpanded(true);
 			},
 			collapse: () => setExpanded(false),
+			replayAudio: () => {
+				if (current()) link().replayAudio?.();
+			},
 			cue: play,
 			debugSnapshot: () => {
 				const read = link().debugSnapshot;

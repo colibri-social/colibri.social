@@ -1,5 +1,6 @@
 import type { Did, Presence, VoiceState } from "@colibri-social/sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createSimulatedConnection } from "../data/mock/voice-connection";
 import { createVoice } from "../data/voice";
 import {
 	installNativeCall,
@@ -12,9 +13,13 @@ const VIEWER = "did:plc:viewer" as Did;
 const SPACE = "did:plc:space";
 const LOUNGE = `at://${SPACE}/space/social.colibri.beta.channel.voice/lounge`;
 
-const setup = () => {
+const setup = (replayAudio = vi.fn()) => {
 	const presence = new Map<string, Presence>();
-	const { controller, connect } = createVoice();
+
+	const { controller, connect } = createVoice(undefined, () => ({
+		...createSimulatedConnection(),
+		replayAudio,
+	}));
 
 	connect({
 		communities: { value: () => [], loading: () => false },
@@ -118,6 +123,15 @@ describe("native call", () => {
 		expect(voice.expanded()).toBe(true);
 		fire("leave");
 		expect(voice.current()).toBeUndefined();
+	});
+
+	it("replays call audio once the session activates", () => {
+		const replayAudio = vi.fn();
+		const { voice, fire } = setup(replayAudio);
+
+		voice.join({ space: SPACE, channel: LOUNGE });
+		fire("audio");
+		expect(replayAudio).toHaveBeenCalledTimes(1);
 	});
 
 	it("stops the native call on dispose", () => {

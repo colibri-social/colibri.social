@@ -83,6 +83,7 @@ import {
 	type BoostAudioContext,
 	browserAudioContext,
 	createAudioBoost,
+	playAudio,
 } from "./gain";
 import {
 	asRouterProfiles,
@@ -297,6 +298,7 @@ export type VoiceEngine = {
 		| "stopScreen"
 		| "applyScreenQuality"
 		| "reportTileView"
+		| "replayAudio"
 		| "screenSharing"
 		| "micAvailable"
 		| "onMicAvailable"
@@ -849,6 +851,16 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 		const reapplyAudioSettings = (force = false) => {
 			for (const entry of audioEls.values()) applyAudioSettings(entry, force);
+		};
+
+		const replayAudio = () => {
+			for (const { el } of audioEls.values()) {
+				const source = el.srcObject;
+
+				el.srcObject = null;
+				el.srcObject = source;
+				playAudio(el);
+			}
 		};
 
 		const armIceWatchdog = (
@@ -1917,7 +1929,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 
 				if (session?.deafened) consumer.pause();
 
-				el.play().catch(() => {});
+				playAudio(el);
 
 				return;
 			}
@@ -3752,6 +3764,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 			stopScreen,
 			applyScreenQuality,
 			reportTileView,
+			replayAudio,
 			screenSharing,
 			micAvailable,
 			speakers,

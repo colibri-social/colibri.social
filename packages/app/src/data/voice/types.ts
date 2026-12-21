@@ -111,6 +111,7 @@ export type VoiceConnectionMonitor = {
 		key: string,
 		view: { height: number; visible: boolean },
 	) => void;
+	replayAudio?: () => void;
 	screenSharing?: () => boolean;
 	micAvailable?: () => boolean;
 	onMicAvailable?: (listener: (available: boolean) => void) => () => void;
