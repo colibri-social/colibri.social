@@ -3261,8 +3261,8 @@ export const MediaSingleFills: Story = {
 	},
 };
 
-const SINGLE_TILE_WIDTH = 416;
-const SINGLE_TILE_ASPECT = 2.5;
+const SINGLE_TILE_WIDTH = 550;
+const SINGLE_TILE_HEIGHT = 350;
 
 const WIDE_CASES = [
 	{ text: "A 6:1 banner", width: 1800, height: 300 },
@@ -3309,15 +3309,20 @@ const expectWideGeometry = async (canvasElement: HTMLElement) => {
 		const grid = tile.closest<HTMLElement>("[data-media-grid]");
 		const column = grid?.parentElement?.getBoundingClientRect().width ?? 0;
 		const box = tile.getBoundingClientRect();
-		const width = Math.min(column, SINGLE_TILE_WIDTH);
+		const aspect = wide.width / wide.height;
+
+		const width = Math.min(
+			column,
+			SINGLE_TILE_WIDTH,
+			SINGLE_TILE_HEIGHT * aspect,
+			wide.width,
+		);
+
 		const image = tile.querySelector("img") as HTMLImageElement;
 
 		await expect(grid).not.toHaveAttribute("data-media-wide");
 		await expect(Math.abs(box.width - width)).toBeLessThan(1);
-
-		await expect(
-			Math.abs(box.height - width / SINGLE_TILE_ASPECT),
-		).toBeLessThan(1);
+		await expect(Math.abs(box.height - width / aspect)).toBeLessThan(1);
 
 		await expect(getComputedStyle(image).objectFit).toBe("cover");
 
