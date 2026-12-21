@@ -71,6 +71,7 @@ export default function AdvancedPage(props: { platform: Platform }) {
 	const [includeAccount, setIncludeAccount] = reportAttribution();
 	const [systemControls, setSystemControls] = systemWindowControls();
 	const [customExplorer, setCustomExplorer] = customRecordExplorer();
+
 	const [desktopSettings, { mutate: setDesktopSettings }] = createResource(
 		() => isNativeShell() || undefined,
 		() => nativeWindow.getDesktopSettings(),
@@ -80,6 +81,7 @@ export default function AdvancedPage(props: { platform: Platform }) {
 		DESKTOP_SETTINGS_EVENT,
 		(settings) => setDesktopSettings(settings),
 	);
+
 	onCleanup(() => void stopListening.then((stop) => stop()));
 
 	const changeRecordExplorer = (explorer: RecordExplorerChoice) => {
