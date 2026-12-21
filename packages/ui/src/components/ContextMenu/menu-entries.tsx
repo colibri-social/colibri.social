@@ -88,13 +88,13 @@ export type DeveloperMenuActions = {
 	onShowInExplorer?: () => void;
 };
 
-export const developerEntry = (
+export const developerItems = (
 	actions: DeveloperMenuActions,
 	copyLabel = "Copy AT-URI",
-): DropdownMenuEntry | undefined => {
-	if (!actions.developerMode) return undefined;
+): DropdownMenuItemEntry[] => {
+	if (!actions.developerMode) return [];
 
-	const items = [
+	return [
 		actions.onCopyAtUri && {
 			label: copyLabel,
 			get icon() {
@@ -112,6 +112,13 @@ export const developerEntry = (
 			onSelect: actions.onShowInExplorer,
 		},
 	].filter(Boolean) as DropdownMenuItemEntry[];
+};
+
+export const developerEntry = (
+	actions: DeveloperMenuActions,
+	copyLabel = "Copy AT-URI",
+): DropdownMenuEntry | undefined => {
+	const items = developerItems(actions, copyLabel);
 
 	if (items.length === 0) return undefined;
 

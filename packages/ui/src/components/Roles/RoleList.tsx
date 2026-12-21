@@ -6,6 +6,7 @@ import {
 	createMemo,
 	createSignal,
 	For,
+	type JSX,
 	on,
 	Show,
 } from "solid-js";
@@ -33,6 +34,7 @@ export type SpaceRoleListProps = {
 	onReorder?: (ids: string[]) => void | Promise<void>;
 	canReorder?: boolean;
 	lockedLabel?: string;
+	wrapRole?: (role: SpaceRole, row: JSX.Element) => JSX.Element;
 	class?: string;
 };
 
@@ -191,6 +193,10 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 			setPending(undefined);
 			setFailed(true);
 		});
+	};
+
+	const wrap = (role: SpaceRole, row: JSX.Element) => {
+		return props.wrapRole ? props.wrapRole(role, row) : row;
 	};
 
 	const press = (
@@ -357,15 +363,16 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 							{(role, index) => (
 								<Show
 									when={!role.locked}
-									fallback={
+									fallback={wrap(
+										role,
 										<LockedRoleRow
 											role={role}
 											memberCount={role.memberCount}
 											lockLabel={
 												props.lockedLabel ?? "You can't edit this role"
 											}
-										/>
-									}
+										/>,
+									)}
 								>
 									<div
 										data-role-hold={role.id}
@@ -387,11 +394,14 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 												"rounded-control bg-secondary-highlight shadow-overlay",
 										)}
 									>
-										<RoleRow
-											role={role}
-											memberCount={role.memberCount}
-											onClick={() => props.onOpen?.(role)}
-										/>
+										{wrap(
+											role,
+											<RoleRow
+												role={role}
+												memberCount={role.memberCount}
+												onClick={() => props.onOpen?.(role)}
+											/>,
+										)}
 									</div>
 								</Show>
 							)}

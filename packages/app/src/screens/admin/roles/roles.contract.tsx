@@ -1,6 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
 import {
 	ListGroup,
+	type SpaceRole,
 	SpaceRoleList,
 	SpaceRoleListSkeleton,
 	StatusScreen,
@@ -9,11 +10,20 @@ import {
 } from "@colibri-social/ui";
 import { AddIcon } from "@solar-icons/solid/bold/add";
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
-import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
+import {
+	createMemo,
+	createSignal,
+	type JSX,
+	Match,
+	Show,
+	Switch,
+} from "solid-js";
 import { compareRoles } from "../../../data/role-flags";
 import { isVisibleRole } from "../../../data/roles";
 import { defineContract, slot } from "../../../screen/define";
 import { handlerWhen } from "../../../screen/handler-when";
+import { usePlatform } from "../../../screen/platform";
+import { roleAtUri, withRecordMenu } from "../../../screen/record-menu";
 import { NEW_ENTRY } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";
@@ -47,6 +57,20 @@ export const adminRoles = defineContract({
 				page: "role",
 				id: rkey,
 			});
+		};
+
+		const platform = usePlatform();
+
+		const roleMenu = () => {
+			const community = access.community()?.did;
+
+			if (!community || platform() !== "desktop") return undefined;
+			if (!access.data.controls().developerMode) return undefined;
+
+			return (role: SpaceRole, row: JSX.Element) =>
+				withRecordMenu(roleAtUri(community, role.id), row, {
+					label: `${role.name} role developer options`,
+				});
 		};
 
 		const canManageSpace = () => {
@@ -142,6 +166,7 @@ export const adminRoles = defineContract({
 			open,
 			create: () => open(NEW_ENTRY),
 			reorder,
+			roleMenu,
 		};
 	},
 	slots: {
@@ -202,6 +227,7 @@ export const adminRoles = defineContract({
 						canReorder={m.canReorder()}
 						onReorder={handlerWhen(m.canReorder(), m.reorder)}
 						onOpen={(role) => m.open(role.id)}
+						wrapRole={m.roleMenu()}
 					/>
 				</Match>
 			</Switch>

@@ -37,6 +37,12 @@ describe("message links", () => {
 		});
 	});
 
+	it("leaves the uri off a message link without an author", () => {
+		const href = `https://colibri.social/app/c/${SPACE}/${TEXT}/general/m/3kmsg`;
+
+		expect(linkTargetFor(href, context)).not.toHaveProperty("uri");
+	});
+
 	it("maps a thread message link to a message chip", () => {
 		const href = `https://colibri.social/app/c/${SPACE}/${TEXT}/general/t/3kthread/m/3kmsg`;
 
@@ -71,6 +77,7 @@ describe("message links", () => {
 			channel: "general",
 			space: OTHER,
 			href,
+			uri: `at:space/${OTHER}/${TEXT}/general`,
 		});
 	});
 
@@ -83,6 +90,7 @@ describe("message links", () => {
 			thread: "3kthread",
 			space: OTHER,
 			href,
+			uri: `at:space/${OTHER}/${THREAD}/3kthread`,
 		});
 	});
 
@@ -90,6 +98,7 @@ describe("message links", () => {
 		expect(linkTargetFor(CHANNEL_REF, context)).toEqual({
 			kind: "channel",
 			channel: "general",
+			uri: CHANNEL_REF,
 		});
 	});
 
@@ -99,6 +108,7 @@ describe("message links", () => {
 			channel: "general",
 			thread: "3kthread",
 			href: `${clientOrigin()}/app/c/${SPACE}/${TEXT}/general/t/3kthread`,
+			uri: THREAD_REF,
 		});
 	});
 
@@ -111,6 +121,7 @@ describe("message links", () => {
 			channel: "general",
 			rkey: "3kmsg",
 			href: `${clientOrigin()}/app/c/${SPACE}/${TEXT}/general/m/3kmsg`,
+			uri,
 		});
 	});
 
@@ -124,6 +135,7 @@ describe("message links", () => {
 			thread: "3kthread",
 			rkey: "3kmsg",
 			href: `${clientOrigin()}/app/c/${SPACE}/${TEXT}/general/t/3kthread/m/3kmsg`,
+			uri,
 		});
 	});
 
@@ -135,6 +147,7 @@ describe("message links", () => {
 			channel: "general",
 			space: OTHER,
 			href: `${clientOrigin()}/app/c/${OTHER}/${TEXT}/general`,
+			uri: `at:space/${OTHER}/${TEXT}/general`,
 		});
 	});
 
@@ -201,6 +214,7 @@ describe("pack links", () => {
 		rkey: "3kowls",
 		href: `${clientOrigin()}/app/emoji/did:plc:lou/3kowls`,
 		name: "Owls",
+		uri: "at://did:plc:lou/blue.moji.packs.pack/3kowls",
 	};
 
 	it.each([
@@ -220,6 +234,7 @@ describe("pack links", () => {
 			did: "did:plc:lou",
 			rkey: "3kother",
 			href: `${clientOrigin()}/app/emoji/did:plc:lou/3kother`,
+			uri: "at://did:plc:lou/blue.moji.packs.pack/3kother",
 		});
 	});
 

@@ -15,6 +15,7 @@ import {
 	LOCKED_CLASS,
 	MESSAGE_CHIP_LABEL,
 } from "./facet-classes";
+import { RecordChip } from "./RecordChip";
 
 const spaceInitials = (name: string) => {
 	return name
@@ -34,6 +35,7 @@ export const ChannelChip = (props: {
 	href?: string;
 	thread?: { thread: string; href: string };
 	message?: { rkey: string; href: string };
+	uri?: string;
 }) => {
 	const resolved = createMemo(() =>
 		props.space
@@ -113,109 +115,117 @@ export const ChannelChip = (props: {
 				})()}
 			>
 				{(ready) => (
-					<Tooltip disabled={!ready().space?.name}>
-						<TooltipTrigger
-							as="a"
-							data-facet-type={facetType()}
-							data-chip=""
-							data-channel={props.channel}
-							data-thread={props.thread?.thread}
-							data-message={props.message?.rkey}
-							data-space={props.space}
-							href={targetHref() ?? ready().href ?? "#"}
-							class={CHANNEL_CLASS}
-							onClick={(event) => {
-								const href = targetHref();
+					<RecordChip
+						uri={
+							props.uri ??
+							(props.thread || props.message ? undefined : ready().uri)
+						}
+						ctx={props.ctx}
+					>
+						<Tooltip disabled={!ready().space?.name}>
+							<TooltipTrigger
+								as="a"
+								data-facet-type={facetType()}
+								data-chip=""
+								data-channel={props.channel}
+								data-thread={props.thread?.thread}
+								data-message={props.message?.rkey}
+								data-space={props.space}
+								href={targetHref() ?? ready().href ?? "#"}
+								class={CHANNEL_CLASS}
+								onClick={(event) => {
+									const href = targetHref();
 
-								if (href) {
-									props.ctx.onNavigate?.(href, event);
+									if (href) {
+										props.ctx.onNavigate?.(href, event);
 
-									return;
-								}
+										return;
+									}
 
-								if (!ready().href) event.preventDefault();
-								if (props.space) return;
+									if (!ready().href) event.preventDefault();
+									if (props.space) return;
 
-								props.ctx.onChannelOpen?.(props.channel, event);
-							}}
-						>
-							<Show when={ready().space}>
-								{(space) => (
-									<>
-										<Show
-											when={space().iconSrc}
-											fallback={
-												<span
-													aria-hidden="true"
-													class={cx(
-														CHIP_SPACE_ICON_CLASS,
-														"bg-secondary text-center leading-[1em]",
-													)}
-												>
-													<span class="align-middle text-[0.55em] font-semibold">
-														{spaceInitials(space().name)}
+									props.ctx.onChannelOpen?.(props.channel, event);
+								}}
+							>
+								<Show when={ready().space}>
+									{(space) => (
+										<>
+											<Show
+												when={space().iconSrc}
+												fallback={
+													<span
+														aria-hidden="true"
+														class={cx(
+															CHIP_SPACE_ICON_CLASS,
+															"bg-secondary text-center leading-[1em]",
+														)}
+													>
+														<span class="align-middle text-[0.55em] font-semibold">
+															{spaceInitials(space().name)}
+														</span>
 													</span>
-												</span>
-											}
-										>
-											{(src) => (
-												<AnimatedImage
-													src={src()}
-													alt=""
-													class={cx(CHIP_SPACE_ICON_CLASS, "object-cover")}
-												/>
-											)}
-										</Show>
-										<AltArrowRightIcon
-											size="1em"
-											class={CHIP_GLYPH_CLASS}
-											aria-hidden="true"
-										/>
-									</>
-								)}
-							</Show>
-							<Show when={ready().category}>
-								{(category) => (
-									<>
-										{category()}
-										<AltArrowRightIcon
-											size="1em"
-											class={CHIP_GLYPH_CLASS}
-											aria-hidden="true"
-										/>
-									</>
-								)}
-							</Show>
-							{`#${ready().name}`}
-							<Show when={threadName()}>
-								{(name) => (
-									<>
-										<AltArrowRightIcon
-											size="1em"
-											class={CHIP_GLYPH_CLASS}
-											aria-hidden="true"
-										/>
-										<ThreadIcon class={CHIP_GLYPH_CLASS} aria-hidden="true" />
-										{name()}
-									</>
-								)}
-							</Show>
-							<Show when={props.message}>
-								<AltArrowRightIcon
-									size="1em"
-									class={CHIP_GLYPH_CLASS}
-									aria-hidden="true"
-								/>
-								<ChatRoundLineIcon
-									size="1em"
-									class={CHIP_GLYPH_CLASS}
-									aria-hidden="true"
-								/>
-								<span class="sr-only">{MESSAGE_CHIP_LABEL}</span>
-							</Show>
-						</TooltipTrigger>
-						<TooltipContent>{ready().space?.name}</TooltipContent>
-					</Tooltip>
+												}
+											>
+												{(src) => (
+													<AnimatedImage
+														src={src()}
+														alt=""
+														class={cx(CHIP_SPACE_ICON_CLASS, "object-cover")}
+													/>
+												)}
+											</Show>
+											<AltArrowRightIcon
+												size="1em"
+												class={CHIP_GLYPH_CLASS}
+												aria-hidden="true"
+											/>
+										</>
+									)}
+								</Show>
+								<Show when={ready().category}>
+									{(category) => (
+										<>
+											{category()}
+											<AltArrowRightIcon
+												size="1em"
+												class={CHIP_GLYPH_CLASS}
+												aria-hidden="true"
+											/>
+										</>
+									)}
+								</Show>
+								{`#${ready().name}`}
+								<Show when={threadName()}>
+									{(name) => (
+										<>
+											<AltArrowRightIcon
+												size="1em"
+												class={CHIP_GLYPH_CLASS}
+												aria-hidden="true"
+											/>
+											<ThreadIcon class={CHIP_GLYPH_CLASS} aria-hidden="true" />
+											{name()}
+										</>
+									)}
+								</Show>
+								<Show when={props.message}>
+									<AltArrowRightIcon
+										size="1em"
+										class={CHIP_GLYPH_CLASS}
+										aria-hidden="true"
+									/>
+									<ChatRoundLineIcon
+										size="1em"
+										class={CHIP_GLYPH_CLASS}
+										aria-hidden="true"
+									/>
+									<span class="sr-only">{MESSAGE_CHIP_LABEL}</span>
+								</Show>
+							</TooltipTrigger>
+							<TooltipContent>{ready().space?.name}</TooltipContent>
+						</Tooltip>
+					</RecordChip>
 				)}
 			</Match>
 		</Switch>

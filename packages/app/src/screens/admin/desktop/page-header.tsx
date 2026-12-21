@@ -2,6 +2,7 @@ import { Button, NavHeader, type NavHeaderProps } from "@colibri-social/ui";
 import { createContext, Show, useContext } from "solid-js";
 
 export type DeveloperTarget = {
+	copyLabel?: string;
 	copyValue: string;
 	explorerHref?: string;
 };

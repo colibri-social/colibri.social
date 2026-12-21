@@ -30,6 +30,7 @@ export type RichTextChannel =
 	| {
 			state: "ready";
 			name: string;
+			uri?: string;
 			category?: string;
 			space?: { name: string; iconSrc?: string };
 			href?: string;
@@ -43,6 +44,7 @@ export type RichTextLinkTarget =
 			channel: string;
 			space?: string;
 			href?: string;
+			uri?: string;
 	  }
 	| {
 			kind: "thread";
@@ -50,6 +52,7 @@ export type RichTextLinkTarget =
 			thread: string;
 			href?: string;
 			space?: string;
+			uri?: string;
 	  }
 	| {
 			kind: "message";
@@ -59,6 +62,7 @@ export type RichTextLinkTarget =
 			thread?: string;
 			rkey: string;
 			href: string;
+			uri?: string;
 	  }
 	| {
 			kind: "pack";
@@ -66,6 +70,7 @@ export type RichTextLinkTarget =
 			rkey: string;
 			href: string;
 			name?: string;
+			uri?: string;
 	  }
 	| {
 			kind: "webtile";
@@ -121,6 +126,7 @@ export type RichTextResolvers = {
 	wrapMention?: (member: RichTextMember, chip: JSX.Element) => JSX.Element;
 	role?: (rkey: string) => RichTextRole | undefined;
 	wrapRole?: (role: RichTextRole, chip: JSX.Element) => JSX.Element;
+	wrapRecord?: (uri: string, chip: JSX.Element) => JSX.Element;
 	channel?: (channel: string) => RichTextChannel | undefined;
 	channelIn?: (space: string, channel: string) => RichTextChannel | undefined;
 	threadName?: (

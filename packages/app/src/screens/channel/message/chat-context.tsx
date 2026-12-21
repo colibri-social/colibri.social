@@ -48,6 +48,7 @@ import type { ControlsPreferences } from "../../../data/source";
 import { useData } from "../../../data/store";
 import { openAppLink } from "../../../native/deep-links";
 import { handlerWhen } from "../../../screen/handler-when";
+import { roleAtUri, withRecordMenu } from "../../../screen/record-menu";
 import { toListMember } from "../../members/member-adapter";
 import type { MessageSelection } from "../selection/selection";
 import { highlightCode } from "./code-highlight";
@@ -217,6 +218,10 @@ export const createChatRichTextResolvers = (
 		return chat.platform?.() === "desktop" ? chat.memberContextMenu : undefined;
 	};
 
+	const recordMenus = () => {
+		return chat.platform?.() === "desktop" && !!chat.developerMode?.();
+	};
+
 	return {
 		get platform() {
 			return chat.platform?.() ?? "mobile";
@@ -260,23 +265,40 @@ export const createChatRichTextResolvers = (
 					);
 			};
 
+			const mention = () => {
+				return (
+					<RoleMention
+						platform={chat.platform?.() ?? "mobile"}
+						role={roleIdentity(view)}
+						members={chat.membersLoaded?.() === false ? undefined : members()}
+						onOpenMember={(member, event) =>
+							chat.onOpenProfile(member.id, event.currentTarget as HTMLElement)
+						}
+						onMemberMenu={
+							desktopMenu()
+								? undefined
+								: (member) => chat.onOpenMemberMenu(member.id)
+						}
+						wrapMember={(member, row) => desktopMenu()?.(member.id, row) ?? row}
+					>
+						{chip}
+					</RoleMention>
+				);
+			};
+
+			const uri = () => {
+				return roleAtUri(chat.community().did, role.rkey);
+			};
+
 			return (
-				<RoleMention
-					platform={chat.platform?.() ?? "mobile"}
-					role={roleIdentity(view)}
-					members={chat.membersLoaded?.() === false ? undefined : members()}
-					onOpenMember={(member, event) =>
-						chat.onOpenProfile(member.id, event.currentTarget as HTMLElement)
-					}
-					onMemberMenu={
-						desktopMenu()
-							? undefined
-							: (member) => chat.onOpenMemberMenu(member.id)
-					}
-					wrapMember={(member, row) => desktopMenu()?.(member.id, row) ?? row}
-				>
-					{chip}
-				</RoleMention>
+				<>
+					{recordMenus()
+						? withRecordMenu(uri(), mention(), {
+								label: `${role.name} role developer options`,
+								inline: true,
+							})
+						: mention()}
+				</>
 			);
 		},
 		role: (rkey) => {
@@ -293,6 +315,7 @@ export const createChatRichTextResolvers = (
 			return {
 				state: "ready",
 				name: channel.name,
+				uri: channel.space,
 				category:
 					channel.category && sharesName(chat, channel)
 						? chat.categoryName?.(channel.category)
@@ -305,6 +328,14 @@ export const createChatRichTextResolvers = (
 
 			event.preventDefault();
 			chat.onOpenChannel(skey);
+		},
+		wrapRecord: (uri, chip) => {
+			if (!recordMenus()) return chip;
+
+			return withRecordMenu(uri, chip, {
+				label: "Record developer options",
+				inline: true,
+			});
 		},
 		linkTarget: (uri) =>
 			linkTargetFor(uri, {

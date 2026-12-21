@@ -50,6 +50,7 @@ export * from "./components/ContextMenu/MemberMenu";
 export * from "./components/ContextMenu/Menu";
 export * from "./components/ContextMenu/MessageMenu";
 export * from "./components/ContextMenu/menu-entries";
+export * from "./components/ContextMenu/RecordMenu";
 export * from "./components/ContextMenu/SpaceMenu";
 export * from "./components/ContextMenu/ThreadMenu";
 export * from "./components/CopyField/CopyField";

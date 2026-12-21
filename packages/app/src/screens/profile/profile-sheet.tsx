@@ -6,7 +6,6 @@ import {
 	type ProfileMenuActions,
 	ProfilePopover,
 	type ProfilePopoverPlacement,
-	RoleBadge,
 	recordExplorerHref,
 	toast,
 } from "@colibri-social/ui";
@@ -24,7 +23,7 @@ import { nowPlayingOf } from "../../data/activity";
 import { displayNameOf } from "../../data/adapters/authors";
 import { uiStatus } from "../../data/adapters/status";
 import { profileBannerFill } from "../../data/profile-theme";
-import { roleIdentity, rolesOf } from "../../data/roles";
+import { rolesOf } from "../../data/roles";
 import { useData } from "../../data/store";
 import { openInRecordExplorer } from "../../native/open-in-explorer";
 import { usePlatform } from "../../screen/platform";
@@ -35,6 +34,7 @@ import { MemberMenuProvider, useMemberMenu } from "../members/member-menu";
 import { OwnActivityPrompt } from "./activity-prompt";
 import { createBioRenderer } from "./bio-links";
 import { blueskyProfileLinks } from "./bluesky-link";
+import { profileRoleMenu, profileRolesOf } from "./profile-roles";
 import { PrimaryBadge, SecondaryBadges } from "./user-badges";
 
 type Target = { did: string; space?: string };
@@ -161,15 +161,10 @@ export const ProfileSheetProvider = (props: ParentProps) => {
 			onUnblock: self
 				? undefined
 				: () => void blocking.unblock(actor.did, name),
-			roles: roles.map((role) => {
-				const identity = roleIdentity(role);
-
-				return {
-					name: role.name,
-					color: role.color,
-					icon: identity.badge ? <RoleBadge role={identity} /> : undefined,
-				};
-			}),
+			roles: profileRolesOf(roles, community?.did),
+			wrapRole: profileRoleMenu(
+				platform() === "desktop" && data.controls().developerMode,
+			),
 			developer: data.controls().developerMode
 				? {
 						copyLabel: "Copy DID",

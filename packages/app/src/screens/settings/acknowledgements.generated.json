@@ -1457,6 +1457,13 @@
 			"ecosystem": "npm"
 		},
 		{
+			"name": "react",
+			"version": "19.3.0",
+			"license": "MIT",
+			"href": "https://github.com/react/react",
+			"ecosystem": "npm"
+		},
+		{
 			"name": "readable-stream",
 			"version": "2.3.8",
 			"license": "MIT",

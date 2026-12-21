@@ -9,6 +9,7 @@ import {
 	ROLE_COLOR_PRESETS,
 	type RoleBadgeEmojiPickerOptions,
 	RoleBadgeSetting,
+	recordExplorerHref,
 	StatusScreen,
 	TextField,
 	ToggleRow,
@@ -36,6 +37,7 @@ import { isDefaultRole, isVisibleRole } from "../../../data/roles";
 import { settleLimited } from "../../../data/settle-limited";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
+import { roleAtUri } from "../../../screen/record-menu";
 import { NEW_ENTRY } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";
@@ -425,7 +427,7 @@ export const adminRole = defineContract({
 			const current = role();
 
 			return community && current
-				? `at://${community.did}/social.colibri.beta.role/${current.rkey}`
+				? roleAtUri(community.did, current.rkey)
 				: undefined;
 		};
 
@@ -652,10 +654,13 @@ export const adminRole = defineContract({
 		)),
 		Developer: slot((m) => (
 			<AdminDeveloper
+				inline
 				target={(() => {
 					const uri = m.atUri();
 
-					return m.developerMode() && uri ? { copyValue: uri } : undefined;
+					return m.developerMode() && uri
+						? { copyValue: uri, explorerHref: recordExplorerHref(uri) }
+						: undefined;
 				})()}
 			/>
 		)),

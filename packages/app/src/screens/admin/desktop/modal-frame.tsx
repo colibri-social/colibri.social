@@ -124,6 +124,7 @@ export const AdminModalFrame = (props: AdminModalFrameProps) => {
 							{(target) => (
 								<div data-developer-mode="">
 									<DeveloperNavSection
+										copyLabel={target().copyLabel}
 										copyValue={target().copyValue}
 										explorerHref={target().explorerHref}
 									/>

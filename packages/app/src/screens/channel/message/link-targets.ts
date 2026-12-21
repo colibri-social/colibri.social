@@ -1,9 +1,11 @@
 import {
+	channelSpaceRef,
 	clientOrigin,
 	isChannelSpace,
 	isThreadSpace,
 	parseSpace,
 	parseSpaceRecordUri,
+	threadSpaceRef,
 } from "@colibri-social/lib";
 import { MESSAGE_COLLECTION } from "@colibri-social/sdk";
 import {
@@ -12,7 +14,7 @@ import {
 	type RichTextLinkTarget,
 	recordExplorerHref,
 } from "@colibri-social/ui";
-import { emojiRegistry } from "../../../data/emoji";
+import { DEFAULT_EMOJI_PROVIDER, emojiRegistry } from "../../../data/emoji";
 import { skeyOf } from "../../../data/ids";
 import { webtileName } from "../../../data/webtiles";
 import { routeFromLink } from "../../../native/deep-links";
@@ -265,11 +267,18 @@ const recordPath = (record: ChannelRecord) => {
 		: base;
 };
 
+const withUri = <T extends RichTextLinkTarget>(
+	target: T,
+	uri: string | undefined,
+): T => {
+	return uri ? { ...target, uri } : target;
+};
+
 const recordTarget = (
 	record: ChannelRecord,
 	href: string,
 	context: LinkTargetContext,
-	channelChip: boolean,
+	source?: string,
 ): RichTextLinkTarget => {
 	const foreign = record.space !== context.space;
 
@@ -285,34 +294,52 @@ const recordTarget = (
 		if (record.thread) target.thread = record.thread;
 		if (foreign) target.foreign = true;
 
-		return target;
+		return withUri(target, source);
 	}
 
 	if (record.thread) {
-		return {
-			kind: "thread",
-			channel: record.channel,
-			thread: record.thread,
-			href,
-			...(foreign ? { space: record.space } : {}),
-		};
+		return withUri(
+			{
+				kind: "thread",
+				channel: record.channel,
+				thread: record.thread,
+				href,
+				...(foreign ? { space: record.space } : {}),
+			},
+			threadSpaceRef(record.space, record.thread),
+		);
 	}
 
-	if (!channelChip && !foreign) return { kind: "internal", href };
+	if (!source && !foreign) return { kind: "internal", href };
 
-	return foreign
-		? {
-				kind: "channel",
-				channel: record.channel,
-				space: record.space,
-				href,
-			}
-		: { kind: "channel", channel: record.channel };
+	const uri = channelSpaceRef(record.space, record.channelType, record.channel);
+
+	return withUri(
+		foreign
+			? {
+					kind: "channel",
+					channel: record.channel,
+					space: record.space,
+					href,
+				}
+			: { kind: "channel", channel: record.channel },
+		uri,
+	);
+};
+
+const packUri = (pack: PackLinkTarget, source: string) => {
+	if (atUriPack(source)) return source;
+
+	const collection = emojiRegistry.get(DEFAULT_EMOJI_PROVIDER)?.collections
+		.pack;
+
+	return collection ? `at://${pack.did}/${collection}/${pack.rkey}` : undefined;
 };
 
 const packTarget = (
 	pack: PackLinkTarget,
 	context: LinkTargetContext,
+	source: string,
 ): RichTextLinkTarget => {
 	const summary = context.pack?.(pack);
 
@@ -322,6 +349,10 @@ const packTarget = (
 		rkey: pack.rkey,
 		href: `${clientOrigin()}${packPath(pack)}`,
 	};
+
+	const uri = packUri(pack, source);
+
+	if (uri) target.uri = uri;
 
 	if (summary?.name) target.name = summary.name;
 
@@ -348,7 +379,7 @@ export const linkTargetFor = (
 ): RichTextLinkTarget | undefined => {
 	const pack = packLinkTarget(uri);
 
-	if (pack) return packTarget(pack, context);
+	if (pack) return packTarget(pack, context, uri);
 
 	const tile = context.webtiles ? webtileLinkOf(uri) : undefined;
 
@@ -362,7 +393,7 @@ export const linkTargetFor = (
 				record,
 				`${clientOrigin()}${recordPath(record)}`,
 				context,
-				true,
+				uri,
 			);
 		}
 
@@ -377,11 +408,14 @@ export const linkTargetFor = (
 		return routeFromLink(uri) ? { kind: "internal", href: uri } : undefined;
 	}
 
-	const target = recordTarget(record, uri, context, false);
+	const target = recordTarget(record, uri, context);
 
 	if (target.kind !== "thread") return target;
 
 	return target.space
 		? { ...target, href: uri }
-		: { kind: "thread", channel: target.channel, thread: target.thread };
+		: withUri(
+				{ kind: "thread", channel: target.channel, thread: target.thread },
+				target.uri,
+			);
 };

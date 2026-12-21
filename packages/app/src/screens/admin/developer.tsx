@@ -3,8 +3,11 @@ import { createEffect, onCleanup, Show } from "solid-js";
 import { usePlatform } from "../../screen/platform";
 import { type DeveloperTarget, useModalPage } from "./desktop/page-header";
 
-export const AdminDeveloper = (props: { target?: DeveloperTarget }) => {
-	const page = useModalPage();
+export const AdminDeveloper = (props: {
+	target?: DeveloperTarget;
+	inline?: boolean;
+}) => {
+	const page = props.inline ? undefined : useModalPage();
 
 	if (page) {
 		createEffect(() => page.developer(props.target));
@@ -19,8 +22,8 @@ export const AdminDeveloper = (props: { target?: DeveloperTarget }) => {
 		<Show when={props.target}>
 			{(target) => (
 				<DeveloperModeCard
-					stacked={platform() === "desktop"}
-					copyLabel="Copy AT-URI"
+					stacked={!props.inline && platform() === "desktop"}
+					copyLabel={target().copyLabel ?? "Copy AT-URI"}
 					copyValue={target().copyValue}
 					explorerHref={target().explorerHref}
 				/>

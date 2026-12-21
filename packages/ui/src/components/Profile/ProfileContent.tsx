@@ -16,6 +16,7 @@ import {
 
 export type ProfileRole = {
 	name: string;
+	uri?: string;
 	color?: string;
 	icon?: JSX.Element;
 };
@@ -59,6 +60,7 @@ export type ProfileData = {
 	activityPrompt?: JSX.Element;
 	bio?: JSX.Element;
 	roles?: ProfileRole[];
+	wrapRole?: (role: ProfileRole, chip: JSX.Element) => JSX.Element;
 	actionsLabel?: string;
 	actions?: ProfileAction[];
 	developer?: ProfileDeveloperInfo;
@@ -211,23 +213,29 @@ export const ProfileContentBody = (props: ProfileContentPartProps) => {
 					<ProfileSection label="Space roles">
 						<div class="flex flex-wrap gap-1">
 							<For each={props.profile.roles}>
-								{(role) => (
-									<Chip
-										icon={
-											role.icon ?? (
-												<span
-													aria-hidden="true"
-													class="block size-2 rounded-full"
-													style={{
-														background: role.color ?? "var(--foreground)",
-													}}
-												/>
-											)
-										}
-									>
-										{role.name}
-									</Chip>
-								)}
+								{(role) => {
+									const chip = (
+										<Chip
+											icon={
+												role.icon ?? (
+													<span
+														aria-hidden="true"
+														class="block size-2 rounded-full"
+														style={{
+															background: role.color ?? "var(--foreground)",
+														}}
+													/>
+												)
+											}
+										>
+											{role.name}
+										</Chip>
+									);
+
+									return props.profile.wrapRole
+										? props.profile.wrapRole(role, chip)
+										: chip;
+								}}
 							</For>
 						</div>
 					</ProfileSection>

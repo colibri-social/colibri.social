@@ -16,6 +16,7 @@ import {
 	PACK_CHIP_FALLBACK_LABEL,
 	WEBTILE_CHIP_FALLBACK_LABEL,
 } from "./facet-classes";
+import { RecordChip } from "./RecordChip";
 
 type PackLinkTarget = Extract<RichTextLinkTarget, { kind: "pack" }>;
 type WebtileLinkTarget = Extract<RichTextLinkTarget, { kind: "webtile" }>;
@@ -166,6 +167,7 @@ export const LinkFacet = (props: {
 						ctx={props.ctx}
 						space={channel().space}
 						href={channel().href}
+						uri={channel().uri}
 					/>
 				)}
 			</Match>
@@ -186,6 +188,7 @@ export const LinkFacet = (props: {
 							thread: thread().thread,
 							href: thread().href ?? props.uri,
 						}}
+						uri={thread().uri}
 					/>
 				)}
 			</Match>
@@ -208,6 +211,7 @@ export const LinkFacet = (props: {
 							return thread ? { thread, href: message().href } : undefined;
 						})()}
 						message={{ rkey: message().rkey, href: message().href }}
+						uri={message().uri}
 					/>
 				)}
 			</Match>
@@ -218,7 +222,11 @@ export const LinkFacet = (props: {
 					return value?.kind === "pack" ? value : undefined;
 				})()}
 			>
-				{(pack) => <PackChip target={pack()} ctx={props.ctx} />}
+				{(pack) => (
+					<RecordChip uri={pack().uri} ctx={props.ctx}>
+						<PackChip target={pack()} ctx={props.ctx} />
+					</RecordChip>
+				)}
 			</Match>
 			<Match
 				when={(() => {
@@ -228,7 +236,9 @@ export const LinkFacet = (props: {
 				})()}
 			>
 				{(tile) => (
-					<WebtileChip target={tile()} label={props.label} ctx={props.ctx} />
+					<RecordChip uri={tile().uri} ctx={props.ctx}>
+						<WebtileChip target={tile()} label={props.label} ctx={props.ctx} />
+					</RecordChip>
 				)}
 			</Match>
 			<Match

@@ -1,18 +1,15 @@
-import {
-	type ProfileData,
-	RoleBadge,
-	recordExplorerHref,
-} from "@colibri-social/ui";
+import { type ProfileData, recordExplorerHref } from "@colibri-social/ui";
 import type { JSX } from "solid-js";
 import { nowPlayingOf } from "../../data/activity";
 import { displayNameOf } from "../../data/adapters/authors";
 import { uiStatus } from "../../data/adapters/status";
 import { profileBannerFill } from "../../data/profile-theme";
-import { roleIdentity, rolesOf } from "../../data/roles";
+import { rolesOf } from "../../data/roles";
 import type { DataStore } from "../../data/store";
 import { uiPresence } from "../members/member-adapter";
 import { OwnActivityPrompt } from "./activity-prompt";
 import { blueskyProfileLinks } from "./bluesky-link";
+import { profileRoleMenu, profileRolesOf } from "./profile-roles";
 import { PrimaryBadge, SecondaryBadges } from "./user-badges";
 
 export const ownProfileData = (
@@ -51,15 +48,8 @@ export const ownProfileData = (
 		bio: renderBio(viewer.description),
 		nowPlaying: nowPlayingOf(presence, openLink),
 		activityPrompt: <OwnActivityPrompt tone="secondary" />,
-		roles: roles.map((role) => {
-			const identity = roleIdentity(role);
-
-			return {
-				name: role.name,
-				color: role.color,
-				icon: identity.badge ? <RoleBadge role={identity} /> : undefined,
-			};
-		}),
+		roles: profileRolesOf(roles, community?.did),
+		wrapRole: profileRoleMenu(data.controls().developerMode),
 		developer: data.controls().developerMode
 			? {
 					copyLabel: "Copy DID",

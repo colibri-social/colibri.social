@@ -5,6 +5,7 @@ import {
 	ModalContent,
 	NavHeader,
 	NavRow,
+	recordExplorerHref,
 	SidebarNavItem,
 	SidebarNavSection,
 	SpaceIcon,
@@ -168,7 +169,11 @@ export const overview = defineContract({
 				const current = community();
 
 				return data.controls().developerMode && current
-					? { copyValue: `at://${current.did}` }
+					? {
+							copyLabel: "Copy DID",
+							copyValue: current.did,
+							explorerHref: recordExplorerHref(current.did),
+						}
 					: undefined;
 			},
 			isOwner: () => !!community()?.viewer.isOwner,

@@ -193,7 +193,7 @@ describe("space settings hub", () => {
 
 		const box = root.querySelector("[data-developer-mode]") as HTMLElement;
 
-		expect(buttonNamed(box, /Copy AT-URI/)).toBeTruthy();
+		expect(buttonNamed(box, /Copy DID/)).toBeTruthy();
 
 		expect(box.querySelector("a")?.getAttribute("href")).toBe(
 			`https://pdsls.dev/at://${HQ}`,

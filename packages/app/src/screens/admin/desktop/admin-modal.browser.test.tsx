@@ -738,47 +738,121 @@ it("opens a member profile from a role mention without closing the role popover"
 		.toBeNull();
 });
 
-it("pins the developer section above the danger zone and follows the open page", async () => {
+it("shows the role's developer box in the page and keeps the Space's in the sidebar", async () => {
 	const store = await mount(`/app/c/${HQ}/manage/role/bots`);
 
 	store.setControls({ developerMode: true });
 	await expect.poll(visiblePage, SLOW).toBe("role");
 
-	const pdsls = () => {
-		return dialog()
-			?.querySelector<HTMLAnchorElement>("[data-developer-mode] a")
-			?.getAttribute("href");
+	const inPage = () => {
+		return dialog()?.querySelector<HTMLElement>(
+			"[data-modal-page]:not([hidden]) [data-developer-mode]",
+		);
 	};
 
-	await expect.poll(pdsls, SLOW).toContain("bots");
+	await expect.poll(inPage, SLOW).not.toBeNull();
 
-	const section = dialog()?.querySelector<HTMLElement>(
-		"[data-developer-mode]",
-	) as HTMLElement;
-
-	expect(section.closest("nav")).not.toBeNull();
+	const section = inPage() as HTMLElement;
 
 	expect(
 		section.querySelector("button")?.textContent?.includes("Copy AT-URI"),
 	).toBe(true);
 
-	const danger = Array.from(
-		dialog()?.querySelectorAll<HTMLElement>("nav *") ?? [],
-	).find((element) => element.textContent === "Danger zone") as HTMLElement;
+	expect(section.querySelector("a")?.getAttribute("href")).toContain(
+		`at://${HQ}/social.colibri.beta.role/bots`,
+	);
 
-	expect(
-		section.compareDocumentPosition(danger) & Node.DOCUMENT_POSITION_FOLLOWING,
-	).toBeTruthy();
+	const sidebarPdsls = () => {
+		return dialog()
+			?.querySelector<HTMLAnchorElement>("nav [data-developer-mode] a")
+			?.getAttribute("href");
+	};
 
-	expect(
-		dialog()?.querySelector("[data-modal-page] [data-developer-mode]"),
-	).toBeNull();
+	await expect.poll(sidebarPdsls, SLOW).toBe(`https://pdsls.dev/at://${HQ}`);
 
 	await userEvent.click(
 		page.getByRole("dialog").getByRole("button", { name: "Space profile" }),
 	);
 
 	await expect.poll(visiblePage, SLOW).toBe("profile");
-	await expect.poll(pdsls, SLOW).toBe(`https://pdsls.dev/at://${HQ}`);
+	await expect.poll(sidebarPdsls, SLOW).toBe(`https://pdsls.dev/at://${HQ}`);
 	await expectNoLayoutIssues(dialog() as HTMLElement);
+});
+
+const stubClipboard = () => {
+	const written: string[] = [];
+
+	Object.defineProperty(navigator, "clipboard", {
+		configurable: true,
+		value: {
+			writeText: async (text: string) => {
+				written.push(text);
+			},
+		},
+	});
+
+	return written;
+};
+
+const rightClick = async (element: Element) => {
+	await userEvent.pointer({ keys: "[MouseRight]", target: element });
+};
+
+it("copies a role's AT-URI from the role list in developer mode", async () => {
+	const store = await mount(`/app/c/${HQ}/manage/roles`);
+	const written = stubClipboard();
+
+	await expect.poll(visiblePage, SLOW).toBe("roles");
+
+	const row = page.getByRole("button", { name: /^Testers/ });
+
+	await expect.element(row).toBeVisible();
+	await rightClick(row.element());
+
+	expect(document.querySelector('[role="menu"]')).toBeNull();
+
+	store.setControls({ developerMode: true });
+	await rightClick(row.element());
+
+	const menu = page.getByRole("menu", {
+		name: "Testers role developer options",
+	});
+
+	await expect.element(menu).toBeVisible();
+
+	await expect
+		.element(menu.getByRole("menuitem", { name: "Show on PDSls" }))
+		.toBeVisible();
+
+	await userEvent.click(menu.getByRole("menuitem", { name: "Copy AT-URI" }));
+
+	await expect
+		.poll(() => written)
+		.toEqual([`at://${HQ}/social.colibri.beta.role/testers`]);
+});
+
+it("opens the record menu on a role mention in developer mode", async () => {
+	const store = await mount(
+		`/app/c/${HQ}/social.colibri.beta.channel.text/welcome`,
+	);
+
+	const written = stubClipboard();
+
+	store.setControls({ developerMode: true });
+
+	const chip = page.getByRole("button", { name: "Show members of Moderators" });
+
+	await expect.element(chip).toBeVisible();
+	await rightClick(chip.element());
+
+	const menu = page.getByRole("menu", {
+		name: "Moderators role developer options",
+	});
+
+	await expect.element(menu).toBeVisible();
+	await userEvent.click(menu.getByRole("menuitem", { name: "Copy AT-URI" }));
+
+	await expect
+		.poll(() => written)
+		.toEqual([`at://${HQ}/social.colibri.beta.role/mods`]);
 });
