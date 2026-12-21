@@ -7,7 +7,8 @@
 	--overlay-top: max(var(--window-chrome-top, 0px), var(--safe-area-top, 0px));
 }
 
-:root[data-keyboard-open] {
+:root[data-keyboard-open],
+:root[data-safe-area-bottom="none"] {
 	--safe-area-bottom: 0px !important;
 }
 

@@ -19,6 +19,14 @@
 						"interactive-widget=resizes-visual",
 					);
 			}
+
+			if (
+				typeof window.__colibriKeyboardInset !== "function" &&
+				/Android/.test(navigator.userAgent) &&
+				/Firefox\//.test(navigator.userAgent)
+			) {
+				document.documentElement.dataset.safeAreaBottom = "none";
+			}
 		</script>
 		<meta name="theme-color" content="#080808" />
 		<link rel="manifest" href="/site.webmanifest" />
