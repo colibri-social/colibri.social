@@ -1,13 +1,19 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import type { SpaceRef, ThreadView } from "@colibri-social/sdk";
-import { untrack } from "solid-js";
+import type {
+	NotificationView,
+	SpaceRef,
+	ThreadView,
+} from "@colibri-social/sdk";
+import { createEffect, untrack } from "solid-js";
 import { isPingNotification } from "../notification-alerts";
-import type { createNotificationStore } from "../notifications";
+import { type createNotificationStore, isUnreadPing } from "../notifications";
 import type { StoreCore } from "./core";
 import type { Threads } from "./threads";
 import type { Writes } from "./writes";
 
 const log = createLogger("store");
+
+const AUTO_FOLLOW_RETRY_MS = 5_000;
 
 type ThreadActionDeps = {
 	threads: Threads;
@@ -123,7 +129,7 @@ export const createThreadActions = (
 
 	const autoFollowing = new Set<SpaceRef>();
 
-	const autoFollow = (ref: SpaceRef, lookup: boolean) => {
+	const autoFollow = (ref: SpaceRef, lookup: boolean, retried = false) => {
 		if (autoFollowing.has(ref)) return;
 
 		const known = untrack(() => findThread(ref));
@@ -146,7 +152,11 @@ export const createThreadActions = (
 					method: "thread.autoFollow",
 				});
 
-				log.warn("thread auto-follow failed", { code: failure.code });
+				log.warn("thread auto-follow failed", { code: failure.code, retried });
+
+				if (retried) return;
+
+				setTimeout(() => autoFollow(ref, lookup, true), AUTO_FOLLOW_RETRY_MS);
 			})
 			.finally(() => autoFollowing.delete(ref));
 	};
@@ -158,14 +168,48 @@ export const createThreadActions = (
 		autoFollow(event.entry.op.channel, false);
 	});
 
+	const pingedFrom = (view: NotificationView) => {
+		if (!view.thread || !isPingNotification(view)) return false;
+		if (view.author?.did === viewer.did) return false;
+
+		if (view.author && source.preferences.isBlocked(view.author.did)) {
+			return false;
+		}
+
+		return true;
+	};
+
+	const followedPings = new Set<string>();
+
+	createEffect(() => {
+		if (!source.preferences.loaded()) return;
+
+		for (const view of notifications.items()) {
+			if (followedPings.has(view.id) || !isUnreadPing(view) || !view.thread) {
+				continue;
+			}
+
+			followedPings.add(view.id);
+
+			if (!pingedFrom(view)) continue;
+
+			const thread = view.thread as SpaceRef;
+			const leftAt = untrack(() => source.preferences.leftAt(thread));
+
+			if (leftAt !== undefined && leftAt >= Date.parse(view.indexedAt)) {
+				continue;
+			}
+
+			autoFollow(thread, true);
+		}
+	});
+
 	source.subscribe((event) => {
 		if (event.$type !== "notificationEvent") return;
 
 		const view = event.notification;
 
-		if (!view.thread || !isPingNotification(view)) return;
-		if (view.author?.did === viewer.did) return;
-		if (view.author && source.preferences.isBlocked(view.author.did)) return;
+		if (!view.thread || !pingedFrom(view)) return;
 
 		void source.preferences.setLeft(view.thread, false);
 		autoFollow(view.thread, true);
