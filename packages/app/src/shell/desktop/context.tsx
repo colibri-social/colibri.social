@@ -8,11 +8,13 @@ import {
 import { Portal } from "solid-js/web";
 import type { ThreadLayer } from "../layers";
 import type { DesktopStack } from "./desktop-stack";
+import type { createShortcuts } from "./shortcuts";
 
 export type OutletName = "rail" | "header" | "main";
 
 export type DesktopShell = {
 	stack: DesktopStack;
+	shortcuts: ReturnType<typeof createShortcuts>;
 	outlet: (name: OutletName) => Accessor<HTMLElement | undefined>;
 	voiceChatOpen: Accessor<boolean>;
 	setVoiceChatOpen: (open: boolean) => void;

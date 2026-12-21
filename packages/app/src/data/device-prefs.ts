@@ -20,6 +20,7 @@ export const DEVICE_KEYS = {
 	reportAttribution: "colibri:report-attribution",
 	errorReports: "colibri:error-reports",
 	systemWindowControls: "colibri:system-window-controls",
+	shortcutOverrides: "colibri:shortcut-overrides",
 	haptics: "colibri:haptics",
 	nativeNotifications: "colibri:native-notifications",
 	notificationPrompt: "colibri:notification-prompt-answered",
