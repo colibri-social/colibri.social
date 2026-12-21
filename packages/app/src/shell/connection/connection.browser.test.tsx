@@ -13,8 +13,10 @@ import { Providers } from "../../providers";
 import {
 	CONNECTION_GRACE_MS,
 	ConnectionStatus,
+	RESUME_GRACE_MS,
 	RETRY_FEEDBACK_MS,
 } from "./ConnectionStatus";
+import type { PresenceEnvironment } from "./presence";
 
 const until = async (check: () => boolean, timeout = 4000) => {
 	const started = performance.now();
@@ -37,6 +39,41 @@ afterEach(() => {
 
 const JARGON = /appview|server|socket|frame|websocket|xrpc/i;
 
+const fakePresence = () => {
+	const state = { visible: true, focused: true };
+	const document = new EventTarget();
+	const window = new EventTarget();
+
+	const environment: PresenceEnvironment = {
+		document,
+		window,
+		visible: () => state.visible,
+		focused: () => state.focused,
+	};
+
+	const hide = () => {
+		state.visible = false;
+		document.dispatchEvent(new Event("visibilitychange"));
+	};
+
+	const show = () => {
+		state.visible = true;
+		document.dispatchEvent(new Event("visibilitychange"));
+	};
+
+	const blur = () => {
+		state.focused = false;
+		window.dispatchEvent(new Event("blur"));
+	};
+
+	const focus = () => {
+		state.focused = true;
+		window.dispatchEvent(new Event("focus"));
+	};
+
+	return { environment, hide, show, blur, focus };
+};
+
 const mount = (
 	initial: LiveStatus,
 	options: {
@@ -45,6 +82,7 @@ const mount = (
 		platform?: "mobile" | "desktop";
 		writeMode?: WriteMode;
 		drain?: DrainNotice;
+		presence?: PresenceEnvironment;
 	} = {},
 ) => {
 	const [status, setStatus] = createSignal<LiveStatus>(initial);
@@ -66,6 +104,7 @@ const mount = (
 					drain={options.drain}
 					onRetry={onRetry}
 					platform={options.platform ?? "mobile"}
+					presence={options.presence ?? fakePresence().environment}
 				/>
 			</Providers>
 		),
@@ -274,5 +313,109 @@ it("puts a lost connection ahead of the write notices", () => {
 	setStatus("reconnecting");
 	vi.advanceTimersByTime(CONNECTION_GRACE_MS);
 
+	expect(card()?.dataset.connectionCard).toBe("reconnecting");
+});
+
+it("stays hidden while the app is in the background", () => {
+	vi.useFakeTimers();
+
+	const presence = fakePresence();
+
+	const { setStatus } = mount("open", {
+		online: true,
+		presence: presence.environment,
+	});
+
+	presence.hide();
+	setStatus("reconnecting");
+	vi.advanceTimersByTime(CONNECTION_GRACE_MS * 4);
+	expect(visible()).toBe(false);
+});
+
+it("stays hidden while the window is unfocused", () => {
+	vi.useFakeTimers();
+
+	const presence = fakePresence();
+
+	const { setStatus } = mount("open", {
+		online: true,
+		presence: presence.environment,
+	});
+
+	presence.blur();
+	setStatus("reconnecting");
+	vi.advanceTimersByTime(CONNECTION_GRACE_MS * 4);
+	expect(visible()).toBe(false);
+});
+
+it("hides a shown card when the app goes to the background", () => {
+	vi.useFakeTimers();
+
+	const presence = fakePresence();
+
+	mount("reconnecting", { online: true, presence: presence.environment });
+	vi.advanceTimersByTime(CONNECTION_GRACE_MS);
+	expect(visible()).toBe(true);
+	presence.blur();
+	expect(visible()).toBe(false);
+});
+
+it("gives a reconnect on focus the resume grace", () => {
+	vi.useFakeTimers();
+
+	const presence = fakePresence();
+
+	const { setStatus } = mount("open", {
+		online: true,
+		presence: presence.environment,
+	});
+
+	presence.blur();
+	presence.focus();
+	setStatus("reconnecting");
+	vi.advanceTimersByTime(RESUME_GRACE_MS - 1);
+	expect(visible()).toBe(false);
+	setStatus("open");
+	vi.advanceTimersByTime(RESUME_GRACE_MS);
+	expect(visible()).toBe(false);
+});
+
+it("recovers silently after returning to the app", () => {
+	vi.useFakeTimers();
+
+	const presence = fakePresence();
+
+	const { setStatus } = mount("open", {
+		online: true,
+		presence: presence.environment,
+	});
+
+	presence.hide();
+	setStatus("reconnecting");
+	vi.advanceTimersByTime(60_000);
+	presence.show();
+	vi.advanceTimersByTime(RESUME_GRACE_MS / 2);
+	setStatus("open");
+	vi.advanceTimersByTime(RESUME_GRACE_MS);
+	expect(visible()).toBe(false);
+});
+
+it("shows a reconnect that outlasts the resume grace", () => {
+	vi.useFakeTimers();
+
+	const presence = fakePresence();
+
+	const { setStatus } = mount("open", {
+		online: true,
+		presence: presence.environment,
+	});
+
+	presence.hide();
+	setStatus("reconnecting");
+	presence.show();
+	vi.advanceTimersByTime(RESUME_GRACE_MS - 1);
+	expect(visible()).toBe(false);
+	vi.advanceTimersByTime(1);
+	expect(visible()).toBe(true);
 	expect(card()?.dataset.connectionCard).toBe("reconnecting");
 });

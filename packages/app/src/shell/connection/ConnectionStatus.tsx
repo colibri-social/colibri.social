@@ -15,8 +15,10 @@ import {
 	on,
 	onCleanup,
 } from "solid-js";
+import { createPresence, type PresenceEnvironment } from "./presence";
 
 export const CONNECTION_GRACE_MS = 2_500;
+export const RESUME_GRACE_MS = 10_000;
 export const RETRY_FEEDBACK_MS = 4_000;
 
 const createOnline = (): Accessor<boolean> => {
@@ -75,6 +77,7 @@ export type ConnectionStatusProps = {
 	writeMode?: WriteMode;
 	drain?: DrainNotice;
 	platform: ConnectionCardProps["platform"];
+	presence?: PresenceEnvironment | null;
 };
 
 export const ConnectionStatus = (props: ConnectionStatusProps) => {
@@ -88,13 +91,28 @@ export const ConnectionStatus = (props: ConnectionStatusProps) => {
 	const [retrying, setRetrying] = createSignal(false);
 	const grace = createTimeout();
 	const feedback = createTimeout();
+	let returnedAt: number | undefined;
+
+	const away = createPresence({
+		onReturn: () => {
+			returnedAt = Date.now();
+		},
+		environment: props.presence,
+	});
+
+	const graceMs = () => {
+		const resumed =
+			returnedAt !== undefined && Date.now() - returnedAt < RESUME_GRACE_MS;
+
+		return resumed ? RESUME_GRACE_MS : CONNECTION_GRACE_MS;
+	};
 
 	const degraded = () => {
 		return props.status === "reconnecting" || props.status === "unreachable";
 	};
 
 	createEffect(() => {
-		if (!degraded()) {
+		if (away() || !degraded()) {
 			grace.stop();
 			setSettled(false);
 
@@ -103,7 +121,7 @@ export const ConnectionStatus = (props: ConnectionStatusProps) => {
 
 		if (settled() || grace.pending()) return;
 
-		grace.start(CONNECTION_GRACE_MS, () => setSettled(true));
+		grace.start(graceMs(), () => setSettled(true));
 	});
 
 	createEffect(
