@@ -212,6 +212,21 @@ rustPlatform.buildRustPackage (
         $out/lib/colibri-social/libcef.so
         pathelf --add-rpath ${lib.makeLibraryPath [libayatana-appindicator]} \
         $out/bin/colibri-social
+    postFixup = ''
+      # these libs are loaded by the bundled cef libraries at runtime so we need to add it to their rpath
+      chmod -R u+w $out/lib/colibri-social
+      patchelf --add-rpath ${
+        lib.makeLibraryPath [
+          libGL
+        ]
+      } \
+        $out/lib/colibri-social/libcef.so
+      patchelf --add-rpath ${
+        lib.makeLibraryPath [
+          libayatana-appindicator
+        ]
+      } \
+        $out/bin/.colibri-social-wrapped
     '';
   }
 )
