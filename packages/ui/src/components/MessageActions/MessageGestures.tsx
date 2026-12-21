@@ -23,7 +23,7 @@ export type MessageGestureOptions = {
 };
 
 const DEFAULT_IGNORE =
-	"[data-reaction], [data-reaction-bar], [data-member-menu], [data-menu-trigger]";
+	"[data-reaction], [data-reaction-add], [data-member-menu], [data-menu-trigger]";
 
 const RIPPLE_IGNORE = `${DEFAULT_IGNORE}, button, a, input, textarea, [role="button"], [contenteditable="true"]`;
 

@@ -239,6 +239,7 @@ export const AddReactionButton = (props: AddReactionButtonProps) => {
 				as="button"
 				ref={ripple}
 				type="button"
+				data-reaction-add=""
 				data-icon-host=""
 				aria-label={props.label ?? "Add reaction"}
 				disabled={props.disabled}

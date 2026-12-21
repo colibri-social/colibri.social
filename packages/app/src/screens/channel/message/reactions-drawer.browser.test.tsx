@@ -33,23 +33,35 @@ afterEach(() => {
 	history.replaceState(null, "", "/");
 });
 
-const hold = async (element: HTMLElement) => {
-	const box = element.getBoundingClientRect();
-
+const holdAt = async (
+	element: HTMLElement,
+	clientX: number,
+	clientY: number,
+) => {
 	const init = {
 		bubbles: true,
 		pointerType: "touch",
 		pointerId: 702,
 		isPrimary: true,
 		button: 0,
-		clientX: box.left + box.width / 2,
-		clientY: box.top + Math.min(20, box.height / 2),
+		clientX,
+		clientY,
 	};
 
 	element.dispatchEvent(new PointerEvent("pointerdown", init));
 	await wait(500);
 	element.dispatchEvent(new PointerEvent("pointerup", init));
 	element.click();
+};
+
+const hold = (element: HTMLElement) => {
+	const box = element.getBoundingClientRect();
+
+	return holdAt(
+		element,
+		box.left + box.width / 2,
+		box.top + Math.min(20, box.height / 2),
+	);
 };
 
 const pane = () => {
@@ -94,7 +106,7 @@ const openActions = async () => {
 	return actionsDrawer() as HTMLElement;
 };
 
-it("opens the reactions drawer from the hold drawer once a message has reactions", async () => {
+const mountWithMessage = async () => {
 	setLatency(0);
 	history.replaceState(null, "", DEV_PATH);
 
@@ -132,6 +144,24 @@ it("opens the reactions drawer from the hold drawer once a message has reactions
 	await store.channel(dev.space).send({ text: TEXT });
 	await until(() => !!article());
 	await wait(400);
+};
+
+const react = async () => {
+	const bare = await openActions();
+	const quick = Array.from(
+		bare.querySelectorAll<HTMLElement>("[data-quick-reactions] button"),
+	).find((button) => button.getAttribute("aria-label")?.startsWith("React"));
+
+	if (!quick) throw new Error("quick reaction missing");
+
+	quick.click();
+	await until(() => !actionsDrawer());
+	await until(() => !!article()?.querySelector("[data-reaction][data-mine]"));
+	await wait(300);
+};
+
+it("opens the reactions drawer from the hold drawer once a message has reactions", async () => {
+	await mountWithMessage();
 
 	const bare = await openActions();
 
@@ -156,4 +186,34 @@ it("opens the reactions drawer from the hold drawer once a message has reactions
 	await until(() => !actionsDrawer());
 	await until(() => !!dialogNamed("Reactions"));
 	expect(dialogNamed("Reactions")?.textContent).toBeTruthy();
+});
+
+it("opens the hold drawer from the empty space right of the reactions", async () => {
+	await mountWithMessage();
+	await react();
+
+	const bar = article()?.querySelector<HTMLElement>(
+		"[data-reaction-bar]",
+	) as HTMLElement;
+
+	const box = bar.getBoundingClientRect();
+	const x = box.right - 4;
+	const y = box.top + box.height / 2;
+
+	expect(document.elementFromPoint(x, y)).toBe(bar);
+	await holdAt(bar, x, y);
+	await until(() => !!actionsDrawer());
+});
+
+it("keeps a hold on a reaction chip from opening the hold drawer", async () => {
+	await mountWithMessage();
+	await react();
+
+	const chip = article()?.querySelector<HTMLElement>(
+		"[data-reaction]",
+	) as HTMLElement;
+
+	await hold(chip);
+	await wait(300);
+	expect(actionsDrawer()).toBeUndefined();
 });
