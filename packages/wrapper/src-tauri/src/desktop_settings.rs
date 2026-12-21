@@ -93,7 +93,7 @@ pub fn system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 _ => Ok(()),
             };
         });
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "windows")]
     {
         builder = builder
             .show_menu_on_left_click(false)
