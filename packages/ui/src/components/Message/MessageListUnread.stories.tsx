@@ -190,7 +190,7 @@ export const OpensAtBottomWhenUnreadFits: Story = {
 			<ChannelView
 				channel={channel}
 				height="700px"
-				listProps={{ unreadAfter: "m9990" }}
+				listProps={{ unreadAfter: "m9992" }}
 			/>
 		);
 	},
