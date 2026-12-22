@@ -685,9 +685,10 @@ impl InnerWebView {
     token: &mut EventRegistrationToken,
     env: &ICoreWebView2Environment,
   ) -> Result<()> {
-    // Close container HWND when `window.close` is called in JS
     webview.add_WindowCloseRequested(
-      &WindowCloseRequestedEventHandler::create(Box::new(move |_, _| DestroyWindow(hwnd))),
+      &WindowCloseRequestedEventHandler::create(Box::new(move |_, _| {
+        PostMessageW(Some(GetAncestor(hwnd, GA_ROOT)), WM_CLOSE, WPARAM(0), LPARAM(0))
+      })),
       token,
     )?;
 

@@ -13,6 +13,7 @@
 - A download with no app handler opens the native Save dialog instead of the Edge download flyout.
 - Password autosave, SmartScreen reputation checks and the built-in error page are off.
 - Microphone, camera and notification requests from `tauri.localhost` are allowed without the Edge permission prompt.
+- `window.close()` posts `WM_CLOSE` to the top-level window, so tauri closes the whole window. Upstream destroys only wry's container window, which leaves a popout as an empty, unresponsive frame.
 
 To update wry, copy the new release from the cargo registry into `wry/`, reapply these changes, and bump the version here and in `Cargo.lock`.
 
