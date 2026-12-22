@@ -63,19 +63,7 @@ overrides:
   "@atproto/xrpc-server": 0.0.0-spaces-alpha-20261124235736
 
 minimumReleaseAgeExclude:
-  - "@colibri-social/lexicons@2.41.0"
-  - "@colibri-social/lexicons@2.42.0"
-  - "@colibri-social/lexicons@2.46.0"
-  - "@colibri-social/lexicons@2.46.1"
-  - "@colibri-social/lexicons@2.48.0"
-  - "@colibri-social/lexicons@2.49.0"
-  - "@colibri-social/lexicons@2.50.0"
-  - "@colibri-social/lexicons@2.50.1"
-  - "@colibri-social/lexicons@2.51.0"
-  - "@colibri-social/lexicons@2.51.2"
-  - "@colibri-social/lexicons@2.51.4"
-  - "@colibri-social/lexicons@2.51.5"
-  - "@colibri-social/lexicons@2.52.0"
+  - "@colibri-social/lexicons@2.52.1"
   - "@atproto-labs/did-resolver@0.0.0-spaces-alpha-20261124235736"
   - "@atproto-labs/fetch-node@0.0.0-spaces-alpha-20261124235736"
   - "@atproto-labs/handle-resolver-node@0.0.0-spaces-alpha-20261124235736"

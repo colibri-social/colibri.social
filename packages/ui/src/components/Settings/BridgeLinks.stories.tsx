@@ -98,7 +98,25 @@ const cappedChannels: BridgeLinkChannel[] = [
 			imported: 2048,
 			progress: 55,
 			reached: "2026-11-19T06:00:00.000Z",
-			limited: true,
+			limited: { reason: "members", days: 7 },
+		},
+	},
+	{ id: "dev", name: "dev", room: "r2" },
+];
+
+const busyChannels: BridgeLinkChannel[] = [
+	{
+		id: "general",
+		name: "general",
+		room: "r1",
+		saved: {
+			depth: "all",
+			requestedAt: "2026-11-22T18:00:00.000Z",
+			state: "running",
+			imported: 4096,
+			progress: 40,
+			reached: "2026-11-02T06:00:00.000Z",
+			limited: { reason: "messages", days: 30 },
 		},
 	},
 	{ id: "dev", name: "dev", room: "r2" },
@@ -352,7 +370,7 @@ export const RunningImport: Story = {
 };
 
 export const LimitedImport: Story = {
-	name: "Import limited to 7 days",
+	name: "Import limited by members",
 	parameters: desktop,
 	args: { channels: cappedChannels, rooms },
 	render: () => (
@@ -363,7 +381,7 @@ export const LimitedImport: Story = {
 
 		await expect(
 			canvas.getByText(
-				"This server is large, so the import covers the last 7 days only.",
+				"This server has more than 1,000 members, so the import covers the last 7 days only.",
 			),
 		).toBeVisible();
 
@@ -372,6 +390,26 @@ export const LimitedImport: Story = {
 				name: /Import earlier messages into general/,
 			}),
 		).toHaveTextContent("All history");
+
+		await expectNoLayoutIssues(canvasElement);
+	},
+};
+
+export const BusyImport: Story = {
+	name: "Import limited by messages",
+	parameters: desktop,
+	args: { channels: busyChannels, rooms },
+	render: () => (
+		<Stateful platform="desktop" channels={busyChannels} rooms={rooms} />
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(
+			canvas.getByText(
+				"A linked channel has more than 10,000 messages in the range you picked, so the import covers the last 30 days only.",
+			),
+		).toBeVisible();
 
 		await expectNoLayoutIssues(canvasElement);
 	},

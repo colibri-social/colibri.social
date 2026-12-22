@@ -1,7 +1,11 @@
 import { Show } from "solid-js";
 import { cx } from "../../utils/cx";
 import { systemLocale } from "../../utils/locale";
-import type { BridgeHistoryImport, BridgeRoomAccess } from "./BridgeLinks";
+import type {
+	BridgeHistoryImport,
+	BridgeHistoryLimit,
+	BridgeRoomAccess,
+} from "./BridgeLinks";
 
 const numberFormat = new Intl.NumberFormat("en");
 
@@ -16,6 +20,14 @@ const formatDate = (value: Date | string) => {
 	return new Intl.DateTimeFormat(systemLocale(), {
 		dateStyle: "medium",
 	}).format(value instanceof Date ? value : new Date(value));
+};
+
+const limitLabel = (limited: BridgeHistoryLimit) => {
+	const span = limited.days === 1 ? "day" : `${limited.days} days`;
+
+	return limited.reason === "members"
+		? `This server has more than 1,000 members, so the import covers the last ${span} only.`
+		: `A linked channel has more than 10,000 messages in the range you picked, so the import covers the last ${span} only.`;
 };
 
 const clampPercent = (value: number | undefined) => {
@@ -77,10 +89,12 @@ export const BridgeImportStatus = (props: { saved: BridgeHistoryImport }) => {
 			>
 				{importLabel(props.saved)}
 			</span>
-			<Show when={props.saved.limited && props.saved.state !== "failed"}>
-				<span class="text-xs text-pretty text-muted-foreground">
-					This server is large, so the import covers the last 7 days only.
-				</span>
+			<Show when={props.saved.state !== "failed" && props.saved.limited}>
+				{(limited) => (
+					<span class="text-xs text-pretty text-muted-foreground">
+						{limitLabel(limited())}
+					</span>
+				)}
 			</Show>
 		</div>
 	);

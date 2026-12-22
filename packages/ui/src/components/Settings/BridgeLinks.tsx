@@ -27,6 +27,11 @@ export type BridgeHistoryDepth =
 
 export type BridgeRoomAccess = "noAccess" | "noHistory";
 
+export type BridgeHistoryLimit = {
+	reason: "members" | "messages";
+	days: number;
+};
+
 export type BridgeRoom = {
 	id: string;
 	name: string;
@@ -42,7 +47,7 @@ export type BridgeHistoryImport = {
 	progress?: number;
 	reached?: Date | string;
 	failure?: BridgeRoomAccess;
-	limited?: boolean;
+	limited?: BridgeHistoryLimit;
 };
 
 export type BridgeLinkChannel = {

@@ -28,6 +28,16 @@
 								"description": "A community."
 							}
 						},
+						"emojiPackOrder": {
+							"type": "array",
+							"maxLength": 1000,
+							"description": "Own and followed emoji packs in preferred order. Absent leaves the current value unchanged.",
+							"items": {
+								"type": "string",
+								"format": "at-uri",
+								"description": "An emoji pack: one of the user's own packs or a followed pack."
+							}
+						},
 						"gifFavorites": {
 							"type": "array",
 							"description": "GIFs saved from the picker, stored whole. Absent leaves the current value unchanged.",

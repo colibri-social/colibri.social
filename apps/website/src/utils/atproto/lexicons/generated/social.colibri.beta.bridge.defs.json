@@ -196,6 +196,14 @@
 					],
 					"description": "Why a failed import stopped, when the bridge knows. noAccess: the bridge can't see the room. noHistory: it can't read the room's earlier messages."
 				},
+				"limit": {
+					"type": "string",
+					"knownValues": [
+						"members",
+						"messages"
+					],
+					"description": "Why the bridge imports a shorter range than the one requested. members: the server has too many members. messages: a linked channel has too many messages in the requested range."
+				},
 				"updatedAt": {
 					"type": "string",
 					"format": "datetime",

@@ -5,6 +5,7 @@ import type {
 } from "@colibri-social/sdk";
 import type {
 	BridgeHistoryDepth,
+	BridgeHistoryLimit,
 	ConnectedBridge,
 	FeaturedBridge,
 } from "@colibri-social/ui";
@@ -135,21 +136,23 @@ export const historyDepth = (
 	);
 };
 
-const CAPPED_DAYS = 7;
-const MINUTE_MS = 60_000;
+const HISTORY_LIMITS: readonly BridgeHistoryLimit["reason"][] = [
+	"members",
+	"messages",
+];
 
-export const historyLimited = (
-	backfill: { requestedAt: string; since?: string },
-	status: { from: string },
-) => {
-	const from = Date.parse(status.from);
-	const capped = Date.parse(backfill.requestedAt) - CAPPED_DAYS * DAY_MS;
+export const historyLimit = (status: {
+	requestedAt: string;
+	from: string;
+	limit?: string;
+}): BridgeHistoryLimit | undefined => {
+	const reason = HISTORY_LIMITS.find((known) => known === status.limit);
 
-	const picked = backfill.since
-		? Date.parse(backfill.since)
-		: Number.NEGATIVE_INFINITY;
+	const days = Math.round(
+		(Date.parse(status.requestedAt) - Date.parse(status.from)) / DAY_MS,
+	);
 
-	return Math.abs(from - capped) < MINUTE_MS && from > picked + MINUTE_MS;
+	return reason && days > 0 ? { reason, days } : undefined;
 };
 
 export const historyPercent = (status: {

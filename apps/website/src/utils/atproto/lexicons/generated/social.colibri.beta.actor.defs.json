@@ -267,6 +267,15 @@
 					},
 					"description": "Communities in preferred sidebar order."
 				},
+				"emojiPackOrder": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"format": "at-uri",
+						"description": "An emoji pack: one of the user's own packs or a followed pack."
+					},
+					"description": "Own and followed emoji packs in preferred order."
+				},
 				"mutes": {
 					"type": "array",
 					"items": {

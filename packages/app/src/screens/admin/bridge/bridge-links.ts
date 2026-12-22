@@ -20,7 +20,7 @@ import { channelIdentity } from "../../../data/channel-layout";
 import type { BridgeData } from "../../../data/space-directory";
 import {
 	historyDepth,
-	historyLimited,
+	historyLimit,
 	historyPercent,
 	historyRequest,
 } from "../bridges/bridge-catalog";
@@ -74,6 +74,7 @@ const savedImport = (
 	);
 
 	const failure = roomAccess(status?.failure);
+	const limited = status ? historyLimit(status) : undefined;
 
 	return {
 		depth: historyDepth(request),
@@ -81,7 +82,7 @@ const savedImport = (
 		state: importState(status),
 		imported: status?.imported ?? 0,
 		progress: status ? historyPercent(status) : 0,
-		...(status && historyLimited(request, status) ? { limited: true } : {}),
+		...(limited ? { limited } : {}),
 		...(status?.reached ? { reached: status.reached } : {}),
 		...(failure ? { failure } : {}),
 	};

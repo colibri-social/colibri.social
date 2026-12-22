@@ -29,6 +29,16 @@
 						},
 						"description": "The user's communities in their preferred sidebar order."
 					},
+					"emojiPackOrder": {
+						"type": "array",
+						"maxLength": 1000,
+						"items": {
+							"type": "string",
+							"format": "at-uri",
+							"description": "An emoji pack: one of the user's own packs or a followed pack."
+						},
+						"description": "The user's own and followed emoji packs in their preferred order. Packs missing from the list come after the listed ones."
+					},
 					"gifFavorites": {
 						"type": "array",
 						"items": {
