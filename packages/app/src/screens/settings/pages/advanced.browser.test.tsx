@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { AccountActionsContext } from "../../../auth/account-actions";
 import { restartWithAppView } from "../../../auth/appview";
@@ -45,11 +45,12 @@ vi.mock("../../../auth/appview", async (importOriginal) => ({
 	restartWithAppView: vi.fn(),
 }));
 
-vi.mock("@tauri-apps/api/app", () => ({
-	getVersion: async () => "0.18.2",
-}));
+beforeEach(() => {
+	vi.stubEnv("VITE_APP_VERSION", "0.18.2");
+});
 
 afterEach(() => {
+	vi.unstubAllEnvs();
 	cleanup();
 	updater.setSupported(false);
 	systemWindowControls()[1](false);

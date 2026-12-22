@@ -10,8 +10,8 @@ if (!script) {
 }
 
 const wrapperDir = join(dirname(fileURLToPath(import.meta.url)), "..");
-const tauriConfig = join(wrapperDir, "src-tauri", "tauri.conf.json");
-const { version } = JSON.parse(readFileSync(tauriConfig, "utf8"));
+const packageJson = join(wrapperDir, "package.json");
+const { version } = JSON.parse(readFileSync(packageJson, "utf8"));
 
 const child = spawn(
 	"pnpm",

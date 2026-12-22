@@ -39,14 +39,12 @@ const nativeFields = async (): Promise<DiagnosticsField[]> => {
 	try {
 		const app = await import("@tauri-apps/api/app");
 
-		const [version, tauri, identifier] = await Promise.all([
-			app.getVersion(),
+		const [tauri, identifier] = await Promise.all([
 			app.getTauriVersion(),
 			app.getIdentifier(),
 		]);
 
 		return [
-			value("App version", version),
 			value("Tauri version", tauri),
 			value("Bundle identifier", identifier),
 		];
@@ -59,6 +57,7 @@ const appSection = async (native = isNative()): Promise<DiagnosticsSection> => {
 	return {
 		title: "App",
 		fields: [
+			value("App version", import.meta.env.VITE_APP_VERSION ?? "unknown"),
 			value("Runtime", native ? "native" : "web"),
 			value("Build", import.meta.env.DEV ? "development" : "production"),
 			...(native ? await nativeFields() : []),

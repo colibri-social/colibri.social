@@ -34,16 +34,6 @@ import {
 } from "../../../shell/desktop/window-chrome";
 import { useSettingsNav } from "../nav";
 
-const appVersion = async () => {
-	try {
-		const { getVersion } = await import("@tauri-apps/api/app");
-
-		return await getVersion();
-	} catch {
-		return undefined;
-	}
-};
-
 const serverSection = (
 	signOut: (() => Promise<void>) | undefined,
 ): ServerSection | undefined => {
@@ -111,13 +101,8 @@ export default function AdvancedPage(props: { platform: Platform }) {
 		void nativeWindow.setDesktopSettings(next);
 	};
 
-	const [version] = createResource(
-		() => updaterSupported() || undefined,
-		appVersion,
-	);
-
 	const updates = () => {
-		const current = version();
+		const current = import.meta.env.VITE_APP_VERSION;
 
 		if (!updaterSupported() || !current) return undefined;
 

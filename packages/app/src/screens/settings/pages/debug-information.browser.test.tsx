@@ -13,6 +13,15 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.unstubAllGlobals();
+	vi.unstubAllEnvs();
+});
+
+it("shows the release version as the app version", async () => {
+	vi.stubEnv("VITE_APP_VERSION", "0.9.0");
+
+	await mountPage(() => <DebugInformationPage platform="desktop" />);
+
+	await expect.element(page.getByText("0.9.0", { exact: true })).toBeVisible();
 });
 
 it("gathers diagnostics for the signed-in account", async () => {
