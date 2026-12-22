@@ -353,6 +353,62 @@ export const DesktopWithoutAttachments: Story = {
 	},
 };
 
+const pressRow = async (row: HTMLElement, clientX: number, clientY: number) => {
+	await userEvent.pointer({
+		keys: "[MouseLeft]",
+		target: row,
+		coords: { clientX, clientY },
+	});
+};
+
+export const DesktopRowPaddingFocuses: Story = {
+	render: () => (
+		<DesktopScreen>
+			<Composer
+				platform="desktop"
+				channelName="general"
+				defaultValue="hello world"
+			/>
+		</DesktopScreen>
+	),
+	play: async ({ canvasElement }) => {
+		const field = textarea(canvasElement);
+
+		const row = canvasElement.querySelector(
+			"[data-composer-row]",
+		) as HTMLElement;
+
+		const text = field.querySelector("p")?.firstChild as Text;
+		const range = document.createRange();
+
+		range.setStart(text, 5);
+		range.setEnd(text, 6);
+
+		const glyph = range.getBoundingClientRect();
+		const rowTop = row.getBoundingClientRect().top;
+
+		await expect(getComputedStyle(row).cursor).toBe("text");
+		await expect(rowTop + 4).toBeLessThan(field.getBoundingClientRect().top);
+
+		await pressRow(row, glyph.left + glyph.width / 2, rowTop + 4);
+
+		await waitFor(() => expect(field).toHaveFocus());
+
+		const caret = window.getSelection()?.anchorOffset ?? 0;
+
+		await expect(caret).toBeGreaterThanOrEqual(5);
+		await expect(caret).toBeLessThanOrEqual(6);
+
+		field.blur();
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Add an emoji" }),
+		);
+
+		await expect(field).not.toHaveFocus();
+	},
+};
+
 export const DesktopSend: Story = {
 	render: () => (
 		<DesktopScreen>

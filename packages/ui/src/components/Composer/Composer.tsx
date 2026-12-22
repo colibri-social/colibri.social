@@ -84,6 +84,9 @@ export type ComposerProps = {
 
 const DEFAULT_MAX_LINES = 8;
 
+const ROW_PASSTHROUGH =
+	"button, a, input, [contenteditable], [data-suggestions]";
+
 const keepEditorFocus = (event: Event) => {
 	return event.preventDefault();
 };
@@ -264,6 +267,16 @@ export const Composer = (props: ComposerProps) => {
 		props.onEscape?.();
 	};
 
+	const focusFromRow = (event: MouseEvent) => {
+		const target = event.target as Element | null;
+
+		if (event.button !== 0 || props.disabled) return;
+		if (target?.closest(ROW_PASSTHROUGH)) return;
+
+		event.preventDefault();
+		editor()?.focusAt(event.clientX, event.clientY);
+	};
+
 	const linkToggleVisible = () => {
 		return (
 			props.linkPreviews !== undefined && !editing() && hasLinkFacet(current())
@@ -342,8 +355,10 @@ export const Composer = (props: ComposerProps) => {
 						}
 					>
 						<div
+							data-composer-row=""
+							onMouseDown={focusFromRow}
 							class={cx(
-								"flex items-end",
+								"flex cursor-text items-end [&_[data-suggestions]]:cursor-default",
 								platform() === "desktop" ? "gap-3 px-3 py-[11px]" : "gap-2 p-2",
 								!attachable() && (platform() === "desktop" ? "pl-4.5" : "pl-4"),
 							)}

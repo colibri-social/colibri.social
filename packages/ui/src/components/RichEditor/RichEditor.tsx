@@ -103,6 +103,7 @@ export type RichEditorInsertOptions = {
 
 export type RichEditorHandle = {
 	focus: (position?: "start" | "end" | null) => void;
+	focusAt: (x: number, y: number) => void;
 	blur: () => void;
 	clear: () => void;
 	isEmpty: () => boolean;
@@ -1203,6 +1204,24 @@ export const RichEditor = (props: RichEditorProps) => {
 			if (!instance) return;
 
 			instance.commands.focus(position);
+			scheduleCaretRepaint(instance);
+		},
+		focusAt: (x, y) => {
+			const instance = editor();
+
+			if (!instance) return;
+
+			const rect = instance.view.dom.getBoundingClientRect();
+			const left = Math.min(Math.max(x, rect.left + 1), rect.right - 1);
+			const top = Math.min(Math.max(y, rect.top + 1), rect.bottom - 1);
+			const hit = instance.view.posAtCoords({ left, top });
+
+			if (hit) {
+				instance.chain().focus().setTextSelection(hit.pos).run();
+			} else {
+				instance.commands.focus("end");
+			}
+
 			scheduleCaretRepaint(instance);
 		},
 		blur: () => editor()?.commands.blur(),
