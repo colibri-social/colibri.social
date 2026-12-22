@@ -61,7 +61,7 @@ export type ProfilePopoverProps = {
 export const PROFILE_POPOVER_WIDTH = 360;
 
 const popoverFrame =
-	"z-50 flex w-90 max-w-[calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px))] flex-col overflow-hidden rounded-surface border border-border bg-popover text-foreground shadow-overlay outline-none origin-(--kb-popover-content-transform-origin)";
+	"modal-motion z-50 flex w-90 max-w-[calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px))] flex-col overflow-hidden rounded-surface border border-border bg-popover text-foreground shadow-overlay outline-none origin-(--kb-popover-content-transform-origin)";
 
 export const ProfilePopoverSkeleton = (props: { class?: string }) => {
 	return (

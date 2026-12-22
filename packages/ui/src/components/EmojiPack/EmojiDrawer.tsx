@@ -430,6 +430,7 @@ export const EmojiPopover = (props: EmojiPopoverProps) => {
 							? menuContentClass
 							: "z-50 flex max-w-[calc(100vw-32px)] flex-col gap-3 rounded-surface border border-border bg-popover p-4 text-foreground shadow-overlay outline-none",
 						"origin-(--kb-popover-content-transform-origin)",
+						editor.view() === "actions" ? "menu-motion" : "modal-motion",
 					)}
 					style={
 						editor.view() === "actions"

@@ -350,6 +350,7 @@ export const ContextMenu = (props: ContextMenuProps) => {
 								class={cx(
 									menuContentClass,
 									"max-h-(--kb-popper-content-available-height) origin-(--kb-menu-content-transform-origin) overflow-y-auto",
+									"menu-motion",
 									local.contentClass,
 								)}
 							>

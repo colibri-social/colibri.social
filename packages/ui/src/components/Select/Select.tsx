@@ -202,6 +202,7 @@ const DesktopSelect = (
 					class={cx(
 						menuContentClass,
 						"min-w-0 origin-(--kb-select-content-transform-origin)",
+						"menu-motion",
 					)}
 				>
 					<KobalteSelect.Listbox class="flex max-h-[min(320px,var(--kb-popper-content-available-height))] flex-col overflow-y-auto outline-none" />

@@ -66,6 +66,20 @@
 	}
 }
 
+@utility menu-motion {
+	--modal-from-scale: 0.97;
+
+	&[data-expanded] {
+		animation: ui-modal-in calc(var(--duration-exit) * var(--motion-scale))
+			var(--ease-out-quick) both;
+	}
+
+	&[data-closed] {
+		animation: ui-fade-out calc(var(--duration-exit) * var(--motion-scale))
+			var(--ease-exit) both;
+	}
+}
+
 @utility overlay-motion {
 	&[data-expanded] {
 		animation: ui-fade-in calc(200ms * var(--motion-scale))

@@ -838,6 +838,7 @@ export const DropdownMenu = (props: DropdownMenuProps) => {
 							class={cx(
 								menuContentClass,
 								"max-h-(--kb-popper-content-available-height) origin-(--kb-menu-content-transform-origin) overflow-y-auto",
+								"menu-motion",
 								props.contentClass,
 							)}
 						>
