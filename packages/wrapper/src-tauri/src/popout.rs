@@ -16,9 +16,7 @@ const DEFAULT_TITLE: &str = "Colibri";
 pub fn is_popout(label: &str) -> bool {
     label.starts_with(LABEL_PREFIX)
         && label.len() <= MAX_LABEL_LEN
-        && label
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+        && label.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -92,7 +90,9 @@ pub async fn popout_prepare(
     }
 
     if app.get_webview_window(&label).is_some() {
-        return Err(NativeError::invalid_request("the popout window already exists"));
+        return Err(NativeError::invalid_request(
+            "the popout window already exists",
+        ));
     }
 
     let url = format!("about:blank#{label}")

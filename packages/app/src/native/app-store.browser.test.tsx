@@ -1,41 +1,51 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { sellsThroughAppStore } from "./app-store";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installDistributionChannel, sellsThroughStore } from "./app-store";
+
+const native = vi.hoisted(() => ({ invoke: vi.fn() }));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: native.invoke }));
 
 const tauriWindow = window as unknown as { __TAURI_INTERNALS__?: unknown };
 
-afterEach(() => {
-	delete tauriWindow.__TAURI_INTERNALS__;
-	vi.restoreAllMocks();
+beforeEach(async () => {
+	tauriWindow.__TAURI_INTERNALS__ = {};
+	native.invoke.mockResolvedValue("store");
+	await installDistributionChannel();
+	native.invoke.mockReset();
 });
 
-const agent = (value: string) => {
-	return vi.spyOn(navigator, "userAgent", "get").mockReturnValue(value);
-};
+afterEach(() => {
+	delete tauriWindow.__TAURI_INTERNALS__;
+});
 
-describe("sellsThroughAppStore", () => {
-	it("is false on the web", () => {
-		agent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
-		expect(sellsThroughAppStore()).toBe(false);
+describe("sellsThroughStore", () => {
+	it("is false on the web", async () => {
+		delete tauriWindow.__TAURI_INTERNALS__;
+		await installDistributionChannel();
+
+		expect(sellsThroughStore()).toBe(false);
+		expect(native.invoke).not.toHaveBeenCalled();
 	});
 
-	it("is true in the Mac, iOS and Android apps", () => {
-		tauriWindow.__TAURI_INTERNALS__ = {};
+	it("is true in a store build", async () => {
+		native.invoke.mockResolvedValue("store");
+		await installDistributionChannel();
 
-		for (const value of [
-			"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
-			"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)",
-			"Mozilla/5.0 (Linux; Android 15)",
-		]) {
-			agent(value);
-			expect(sellsThroughAppStore()).toBe(true);
-		}
+		expect(native.invoke).toHaveBeenCalledWith("distribution_channel");
+		expect(sellsThroughStore()).toBe(true);
 	});
 
-	it("is false in the Windows and Linux apps", () => {
-		tauriWindow.__TAURI_INTERNALS__ = {};
-		agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-		expect(sellsThroughAppStore()).toBe(false);
-		agent("Mozilla/5.0 (X11; Linux x86_64)");
-		expect(sellsThroughAppStore()).toBe(false);
+	it("is false in a direct build", async () => {
+		native.invoke.mockResolvedValue("direct");
+		await installDistributionChannel();
+
+		expect(sellsThroughStore()).toBe(false);
+	});
+
+	it("stays true when the channel can't be read", async () => {
+		native.invoke.mockRejectedValue(new Error("command not found"));
+		await installDistributionChannel();
+
+		expect(sellsThroughStore()).toBe(true);
 	});
 });

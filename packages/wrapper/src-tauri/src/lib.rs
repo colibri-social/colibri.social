@@ -19,6 +19,7 @@ mod appimage_env;
 mod cef_profile;
 #[cfg(desktop)]
 mod desktop_settings;
+mod distribution;
 #[cfg(target_os = "linux")]
 mod linux_cef;
 #[cfg(target_os = "macos")]
@@ -276,7 +277,8 @@ pub fn run() {
             .plugin(tauri_plugin_keyboard_inset::init())
             .plugin(tauri_plugin_keyboard_inset::init_save_file())
             .plugin(tauri_plugin_keyboard_inset::init_display_geometry())
-            .plugin(tauri_plugin_keyboard_inset::init_call_kit());
+            .plugin(tauri_plugin_keyboard_inset::init_call_kit())
+            .plugin(tauri_plugin_keyboard_inset::init_distribution());
     }
 
     // The single-instance plugin must be the first one registered. With the
@@ -359,6 +361,7 @@ pub fn run() {
             save_file::save_url,
             open_external::open_external_url,
             time_format::system_time_format,
+            distribution::distribution_channel,
             telemetry::set_error_reports,
             #[cfg(desktop)]
             save_file::open_media_url,

@@ -10,7 +10,7 @@ import {
 import type { Component } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import type { DataStore } from "../../data/store";
-import { sellsThroughAppStore } from "../../native/app-store";
+import { sellsThroughStore } from "../../native/app-store";
 import { openExternalUrl } from "../../native/open-external";
 import type { Platform } from "../../screen/platform";
 import { accountPageOf } from "./account-page";
@@ -175,7 +175,7 @@ export const settingsEntries = (
 		whatsNew: page("whatsNew"),
 		feedback: external(FEEDBACK_URL),
 		documentation: external(DOCUMENTATION_URL),
-		...(sellsThroughAppStore() ? {} : { support: page("support") }),
+		...(sellsThroughStore() ? {} : { support: page("support") }),
 		acknowledgements: page("acknowledgements"),
 		experiments: page("experiments"),
 		...(developer
