@@ -161,6 +161,7 @@ export type ChatContextValue = {
 	onForward?: (message: ChatMessage) => void;
 	messageLink?: (message: ChatMessage) => string | undefined;
 	selection?: MessageSelection;
+	onExtendSelection?: (position: number) => void;
 	overlays?: () => JSX.Element;
 };
 

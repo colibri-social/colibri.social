@@ -14,6 +14,7 @@ export type OutletName = "rail" | "header" | "main";
 
 export type DesktopShell = {
 	stack: DesktopStack;
+	showShortcuts: () => void;
 	shortcuts: ReturnType<typeof createShortcuts>;
 	outlet: (name: OutletName) => Accessor<HTMLElement | undefined>;
 	voiceChatOpen: Accessor<boolean>;

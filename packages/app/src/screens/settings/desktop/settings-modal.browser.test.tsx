@@ -116,6 +116,14 @@ describe("desktop settings modal", () => {
 			.element(modal.getByRole("textbox", { name: "Display name" }))
 			.toBeVisible();
 
+		await userEvent.click(
+			modal.getByRole("button", { name: "Keyboard shortcuts" }),
+		);
+
+		await expect
+			.element(modal.getByText("Show keyboard shortcuts"))
+			.toBeVisible();
+
 		await userEvent.click(modal.getByRole("button", { name: "Advanced" }));
 		await expect.poll(() => location.pathname).toBe("/app/settings/advanced");
 

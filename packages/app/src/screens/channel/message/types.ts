@@ -143,6 +143,10 @@ export const editValueOf = (message: ChatMessage) => {
 		: value;
 };
 
+export const isSelectableMessage = (message: ChatMessage) => {
+	return message.state === "sent" && !!message.rkey && !message.view?.legacy;
+};
+
 export const isHiddenMessage = (message: Pick<MessageView, "labels">) => {
 	return message.labels.some((label) => label.val === "hidden");
 };

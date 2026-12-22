@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { Platform } from "../../screen/platform";
 
 const SETTINGS_PAGE_IDS = [
 	"profile",
@@ -9,6 +10,7 @@ const SETTINGS_PAGE_IDS = [
 	"voiceVideo",
 	"appearance",
 	"accessibility",
+	"shortcuts",
 	"chat",
 	"notifications",
 	"advanced",
@@ -41,6 +43,11 @@ export const useSettingsNav = () => {
 	return nav;
 };
 
-export const settingsPage = (page: unknown): SettingsPageId => {
+export const settingsPage = (
+	page: unknown,
+	platform: Platform,
+): SettingsPageId => {
+	if (platform === "mobile" && page === "shortcuts") return "profile";
+
 	return isSettingsPage(page) ? page : "profile";
 };

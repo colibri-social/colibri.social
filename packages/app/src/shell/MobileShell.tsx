@@ -250,7 +250,9 @@ export const MobileShell = () => {
 					</Match>
 					<Match when={layer.kind === "settings" && layer}>
 						{(page) => (
-							<SettingsScreen args={{ page: settingsPage(page().page) }} />
+							<SettingsScreen
+								args={{ page: settingsPage(page().page, "mobile") }}
+							/>
 						)}
 					</Match>
 					<Match when={layer.kind === "editProfile"}>

@@ -9,6 +9,7 @@ import {
 import { Match, Show, Switch } from "solid-js";
 import { viaLabel } from "../../../data/adapters/authors";
 import { mentionsDid, mentionsRole } from "../../../data/adapters/facets";
+import { useOptionalDesktopShell } from "../../../shell/desktop/context";
 import { PrimaryBadge } from "../../profile/user-badges";
 import { MessageAttachments } from "./MessageAttachments";
 import { renderMessageBody, renderThreadCard } from "./message-item-body";
@@ -90,6 +91,40 @@ export const renderRow = (item: MessageItemParts) => {
 	} = item.state;
 
 	const { menuOpen, contextOpen } = item.actions;
+	const shell = useOptionalDesktopShell();
+
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (!shell || !desktop() || event.target !== event.currentTarget) return;
+
+		if (chat.editingKey?.() || menuOpen() || contextOpen()) return;
+
+		const selection = chat.selection;
+
+		if (selection?.active()) {
+			const { rkey } = message();
+			const { position } = props.entry();
+
+			shell.shortcuts.dispatch(event, {
+				"selection.toggle":
+					rkey && item.state.selectable()
+						? () => selection.toggle(rkey)
+						: undefined,
+				"selection.extendPrevious": () =>
+					chat.onExtendSelection?.(position - 1),
+				"selection.extendNext": () => chat.onExtendSelection?.(position + 1),
+				"selection.move": selection.openPicker,
+			});
+
+			return;
+		}
+
+		shell.shortcuts.dispatch(event, {
+			"message.reply": item.actions.replyAction(),
+			"message.forward": item.actions.forwardAction(),
+			"message.move": item.actions.selectAction(),
+		});
+	};
+
 	const { showAttachments, attachmentContent } = item.links;
 
 	const {
@@ -110,6 +145,7 @@ export const renderRow = (item: MessageItemParts) => {
 	return (
 		<MessageRow
 			ref={item.targets.bindMessageRow}
+			onKeyDown={onKeyDown}
 			platform={platform()}
 			author={author()}
 			badge={bridged() ? undefined : <PrimaryBadge profile={profile()} />}

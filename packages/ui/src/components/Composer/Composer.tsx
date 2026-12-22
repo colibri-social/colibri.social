@@ -67,6 +67,7 @@ export type ComposerProps = {
 	emojiPanelOpen?: boolean;
 	onGif?: (event: MouseEvent) => void;
 	onEscape?: () => void;
+	onEditorKeyDown?: (event: KeyboardEvent) => void;
 	onEditLast?: () => boolean;
 	onPasteFiles?: (files: File[]) => void;
 	sources?: RichEditorSources;
@@ -389,6 +390,9 @@ export const Composer = (props: ComposerProps) => {
 									onChange={(value) => props.onChange?.(value)}
 									onUserInput={(value) => props.onInput?.(value.text)}
 									onEscape={handleEscape}
+									onEditorKeyDown={
+										editing() ? undefined : props.onEditorKeyDown
+									}
 									onEditLast={props.onEditLast}
 									onPasteFiles={pasteFiles()}
 									pasteAsFileOver={pasteFiles() ? max() : undefined}

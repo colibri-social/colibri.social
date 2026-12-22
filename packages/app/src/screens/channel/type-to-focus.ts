@@ -1,6 +1,9 @@
 import { createEffect, onCleanup } from "solid-js";
 
+import type { DesktopShell } from "../../shell/desktop/context";
+
 export type TypeToFocusOptions = {
+	shortcuts?: DesktopShell["shortcuts"];
 	listening: () => boolean;
 	enabled: () => boolean;
 	ownsKeystroke: () => boolean;
@@ -163,16 +166,36 @@ export const createTypeToFocus = (options: TypeToFocusOptions) => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			const editor = options.editor();
 
+			const target = event.target;
+
+			const inHistory =
+				target === document.body ||
+				target === document.documentElement ||
+				target === window ||
+				(target instanceof Element &&
+					target.matches(
+						"[data-message], [data-message-feed], [data-message-list-scroller]",
+					));
+
+			const typing = redirectsToComposer(event) && !leadingSpace(event);
+
 			const redirect =
-				redirectsToComposer(event) &&
-				!leadingSpace(event) &&
+				(typing || inHistory) &&
 				!holding() &&
 				!layerOpen() &&
 				options.enabled() &&
 				options.ownsKeystroke() &&
 				onScreen(editor);
 
-			if (redirect) {
+			if (
+				redirect &&
+				inHistory &&
+				options.shortcuts?.dispatch(event, { "composer.focus": options.focus })
+			) {
+				return;
+			}
+
+			if (redirect && typing) {
 				options.focus();
 				// Tiptap defers DOM focus; the browser needs it before the key’s default action.
 				editor?.focus({ preventScroll: true });

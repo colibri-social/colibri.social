@@ -23,6 +23,7 @@ import {
 	type ChatMessage,
 	isDeletedParent,
 	isHiddenMessage,
+	isSelectableMessage,
 	isVisibleParent,
 } from "./types";
 
@@ -209,7 +210,7 @@ export const createMessageItemState = (props: MessageItemProps) => {
 	};
 
 	const selectable = () => {
-		return sent() && !!message().rkey && !legacy();
+		return isSelectableMessage(message());
 	};
 
 	const movedFrom = () => {

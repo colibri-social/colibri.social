@@ -26,7 +26,10 @@ import SettingsScreen from "../settings.screen";
 import { AccountStorageNotice } from "../storage-notice";
 
 const settingsPageOf = (layer: Layer | undefined): SettingsPageId => {
-	return settingsPage(layer?.kind === "settings" ? layer.page : undefined);
+	return settingsPage(
+		layer?.kind === "settings" ? layer.page : undefined,
+		"desktop",
+	);
 };
 
 export default function SettingsModal(props: ModalAreaProps) {
@@ -99,7 +102,7 @@ export default function SettingsModal(props: ModalAreaProps) {
 				sidebar={
 					<SettingsIndex
 						variant="desktop"
-						entries={settingsEntries(data, sidebarNav)}
+						entries={settingsEntries(data, sidebarNav, "desktop")}
 						active={SETTINGS_PAGES[root()].entry}
 						onLogOut={account ? () => void account.signOut() : undefined}
 						accountNotice={<AccountStorageNotice />}
