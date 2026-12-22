@@ -1,6 +1,7 @@
 import type { EmojiCatalogView, EmojiLibraryView } from "./emoji/model.js";
 import type { Preferences } from "./preferences/types.js";
 import type {
+	BridgedReactor,
 	CategoryView,
 	ChannelView,
 	CommunityView,
@@ -78,6 +79,7 @@ export type LiveEvent =
 			emoji: string;
 			customEmoji?: ReactionEmojiRef;
 			actor: Did;
+			bridged?: BridgedReactor;
 	  }
 	| { $type: "presenceEvent"; did: Did; presence: Presence }
 	| { $type: "typingEvent"; did: Did; channel: SpaceRef }

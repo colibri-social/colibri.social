@@ -1,4 +1,5 @@
 import {
+	type BridgedReactor,
 	type Datetime,
 	type Did,
 	MESSAGE_COLLECTION,
@@ -29,6 +30,7 @@ export const createFeedLive = (
 		actor: Did,
 		add: boolean,
 		customEmoji?: ReactionEmojiRef,
+		bridged?: BridgedReactor,
 	) => {
 		const react = (list: readonly MessageView[]) => {
 			return reactIn(list, {
@@ -37,6 +39,7 @@ export const createFeedLive = (
 				emoji,
 				customEmoji,
 				actor,
+				...(bridged ? { bridged } : {}),
 				add,
 				viewer: core.viewer.did,
 			});
@@ -211,6 +214,7 @@ export const createFeedLive = (
 					event.actor,
 					event.event === "create",
 					event.customEmoji,
+					event.bridged,
 				);
 			}
 

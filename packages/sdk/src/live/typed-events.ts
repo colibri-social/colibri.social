@@ -1,5 +1,6 @@
 import type { LiveEvent } from "../events.js";
 import type {
+	BridgedReactor,
 	Did,
 	MemberView,
 	MessageView,
@@ -23,6 +24,7 @@ export type ReactionEvent = {
 	emoji: string;
 	customEmoji?: ReactionEmojiRef;
 	actor: Did;
+	bridged?: BridgedReactor;
 };
 
 export type MemberEvent = {

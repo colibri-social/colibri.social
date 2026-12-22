@@ -1,4 +1,5 @@
 import {
+	type BridgedReactor,
 	type Did,
 	type MessageView,
 	placementOf,
@@ -23,6 +24,7 @@ export type Reaction = {
 	emoji: string;
 	customEmoji?: ReactionEmojiRef;
 	actor: Did;
+	bridged?: BridgedReactor;
 	add: boolean;
 	viewer: Did;
 };
@@ -51,11 +53,69 @@ export const placeMessage = (
 	return next;
 };
 
+const sameBridgedReactor = (a: BridgedReactor, b: BridgedReactor) => {
+	return a.registration === b.registration && a.remoteId === b.remoteId;
+};
+
+const reactBridged = (
+	message: MessageView,
+	reaction: Omit<Reaction, "rkey" | "author">,
+	bridged: BridgedReactor,
+): MessageView => {
+	const { emoji, customEmoji, add } = reaction;
+	const reactions = message.reactions.slice();
+	const index = reactions.findIndex((entry) => entry.emoji === emoji);
+	const current = reactions[index];
+	const listed = current?.bridgedReactors ?? [];
+	const present = listed.some((entry) => sameBridgedReactor(entry, bridged));
+
+	if (add === present) return message;
+
+	if (add) {
+		const next: ReactionView = current
+			? {
+					...current,
+					count: current.count + 1,
+					bridgedReactors: [...listed, bridged],
+				}
+			: {
+					emoji,
+					count: 1,
+					reactors: [],
+					bridgedReactors: [bridged],
+					...(customEmoji ? { customEmoji } : {}),
+				};
+
+		if (!next.customEmoji && customEmoji) next.customEmoji = customEmoji;
+
+		if (current) reactions[index] = next;
+		else reactions.push(next);
+
+		return { ...message, reactions };
+	}
+
+	const next = {
+		...current,
+		count: current.count - 1,
+		bridgedReactors: listed.filter(
+			(entry) => !sameBridgedReactor(entry, bridged),
+		),
+	};
+
+	if (next.count <= 0) reactions.splice(index, 1);
+	else reactions[index] = next;
+
+	return { ...message, reactions };
+};
+
 export const reactTo = (
 	message: MessageView,
 	reaction: Omit<Reaction, "rkey" | "author">,
 ): MessageView => {
-	const { emoji, customEmoji, actor, add, viewer } = reaction;
+	const { emoji, customEmoji, actor, bridged, add, viewer } = reaction;
+
+	if (bridged) return reactBridged(message, reaction, bridged);
+
 	const reactions = message.reactions.slice();
 	const index = reactions.findIndex((entry) => entry.emoji === emoji);
 	const current = reactions[index];

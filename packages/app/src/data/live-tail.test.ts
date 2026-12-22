@@ -1,4 +1,5 @@
 import type {
+	BridgedReactor,
 	Did,
 	MessageView,
 	ReactionEmojiRef,
@@ -10,6 +11,16 @@ import { createLiveTails, placeMessage, reactIn } from "./live-tail";
 const GENERAL = "at://did:plc:hq/space/c1" as SpaceRef;
 const DEV = "at://did:plc:hq/space/c2" as SpaceRef;
 const VIEWER = "did:plc:viewer" as Did;
+const SPACE = "did:plc:hq" as Did;
+
+const bridgedReactor = (remoteId: string): BridgedReactor => {
+	return {
+		registration: "3mbridgereg22",
+		platform: "discord",
+		remoteId,
+		name: `remote ${remoteId}`,
+	};
+};
 
 const message = (rkey: string, channel = GENERAL): MessageView => {
 	return {
@@ -194,5 +205,86 @@ describe("live tails", () => {
 			"a",
 			"b",
 		]);
+	});
+
+	it("lists bridged reactors by name and leaves the Space DID out", () => {
+		const ada = bridgedReactor("1");
+		const bob = bridgedReactor("2");
+
+		const react = (
+			list: readonly MessageView[],
+			bridged: BridgedReactor,
+			add: boolean,
+		) => {
+			return reactIn(list, {
+				rkey: "a",
+				emoji: "👍",
+				actor: SPACE,
+				bridged,
+				add,
+				viewer: VIEWER,
+			});
+		};
+
+		const mine = reactIn([message("a")], {
+			rkey: "a",
+			emoji: "👍",
+			actor: VIEWER,
+			add: true,
+			viewer: VIEWER,
+		});
+
+		const first = react(mine, ada, true);
+		const both = react(first, bob, true);
+
+		expect(react(both, ada, true)).toBe(both);
+
+		expect(both[0]?.reactions).toEqual([
+			{
+				emoji: "👍",
+				count: 3,
+				reactors: [VIEWER],
+				viewerReacted: true,
+				bridgedReactors: [ada, bob],
+			},
+		]);
+
+		expect(react(both, ada, false)[0]?.reactions).toEqual([
+			{
+				emoji: "👍",
+				count: 2,
+				reactors: [VIEWER],
+				viewerReacted: true,
+				bridgedReactors: [bob],
+			},
+		]);
+	});
+
+	it("drops a reaction only bridged reactors held once the last one leaves", () => {
+		const ada = bridgedReactor("1");
+
+		const added = reactIn([message("a")], {
+			rkey: "a",
+			emoji: "🎉",
+			actor: SPACE,
+			bridged: ada,
+			add: true,
+			viewer: VIEWER,
+		});
+
+		expect(added[0]?.reactions).toEqual([
+			{ emoji: "🎉", count: 1, reactors: [], bridgedReactors: [ada] },
+		]);
+
+		const removed = reactIn(added, {
+			rkey: "a",
+			emoji: "🎉",
+			actor: SPACE,
+			bridged: ada,
+			add: false,
+			viewer: VIEWER,
+		});
+
+		expect(removed[0]?.reactions).toEqual([]);
 	});
 });

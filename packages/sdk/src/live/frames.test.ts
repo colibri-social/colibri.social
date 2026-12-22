@@ -186,6 +186,28 @@ describe("toLiveEvents", () => {
 		]);
 	});
 
+	it("keeps the bridged reactor on a reaction a bridge wrote", () => {
+		const bridged = {
+			registration: "3mbridgereg22",
+			platform: "discord",
+			remoteId: "1",
+			name: "ada",
+		};
+
+		const [event] = toLiveEvents(
+			frame("reactionEvent", {
+				event: "create",
+				channel: GENERAL,
+				target: { did: ALICE, rkey: "3kmsg" },
+				emoji: "👍",
+				actor: ALICE,
+				bridged,
+			}),
+		);
+
+		expect(event).toMatchObject({ bridged });
+	});
+
 	it("prefers a reaction's record uri over its target reference", () => {
 		const [event] = toLiveEvents(
 			frame("reactionEvent", {

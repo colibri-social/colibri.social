@@ -1,5 +1,6 @@
 import { placementOf } from "../messages/order.js";
 import {
+	type BridgedReactor,
 	type Did,
 	EMBEDS_SUPPRESSED_LABEL,
 	HIDDEN_LABEL,
@@ -264,6 +265,7 @@ export type ReactionInit = {
 	emoji: string;
 	customEmoji?: ReactionEmojiRef;
 	actor: Did;
+	bridged?: BridgedReactor;
 };
 
 /**
@@ -280,6 +282,11 @@ export class Reaction {
 	 * The DID of the account that reacted.
 	 */
 	readonly actor: Did;
+	/**
+	 * The person on a bridged platform who reacted. Set when a bridge wrote
+	 * the reaction as the Space, whose DID is then `actor`.
+	 */
+	readonly bridged: BridgedReactor | undefined;
 
 	constructor(context: ClientContext, init: ReactionInit) {
 		this.context = context;
@@ -288,6 +295,7 @@ export class Reaction {
 		this.emoji = init.emoji;
 		this.customEmoji = init.customEmoji;
 		this.actor = init.actor;
+		this.bridged = init.bridged;
 	}
 
 	/**

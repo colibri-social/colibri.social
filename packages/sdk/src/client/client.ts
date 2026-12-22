@@ -552,6 +552,7 @@ export class ColibriClient implements ClientContext {
 			emoji: event.emoji,
 			customEmoji: event.customEmoji,
 			actor: event.actor,
+			bridged: event.bridged,
 		});
 	};
 

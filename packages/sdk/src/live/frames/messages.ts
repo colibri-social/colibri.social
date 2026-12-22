@@ -149,6 +149,7 @@ export const messageFrameEvents = (
 				emoji: frame.emoji,
 				...(frame.customEmoji ? { customEmoji: frame.customEmoji } : {}),
 				actor: asDid(frame.actor),
+				...(frame.bridged ? { bridged: frame.bridged } : {}),
 			},
 		];
 	}

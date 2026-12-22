@@ -71,6 +71,7 @@ export type DeletedMessageView =
 export type AttachmentView = social.colibri.beta.channel.defs.AttachmentView;
 export type ReactionEmojiRef = social.colibri.beta.richtext.facet.CustomEmoji;
 export type ReactionView = social.colibri.beta.channel.defs.ReactionView;
+export type BridgedReactor = social.colibri.beta.bridge.defs.BridgedReactor;
 
 export type ForwardView = social.colibri.beta.channel.defs.ForwardView & {
 	embeds?: LinkEmbed[];
