@@ -386,6 +386,7 @@ export const fromWire = (wire: Partial<PreferencesWire>): Preferences => {
 	return {
 		notificationLevel: asLevel(wire.notificationLevel),
 		communityOrder: [...(wire.communityOrder ?? [])] as Did[],
+		emojiPackOrder: [...(wire.emojiPackOrder ?? [])],
 		shareActivity: wire.shareActivity ?? DEFAULT_PREFERENCES.shareActivity,
 		listeningSource: asListeningSource(wire.listeningSource),
 		gifFavorites: [...(wire.gifFavorites ?? [])] as GifView[],

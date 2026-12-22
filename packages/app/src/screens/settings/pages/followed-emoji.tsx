@@ -82,6 +82,7 @@ const FollowRow = (props: { data: DataStore; follow: EmojiFollowView }) => {
 
 	return (
 		<FollowedEmojiRow
+			variant="card"
 			data-emoji-follow={props.follow.subject}
 			data-follow-state={props.follow.state}
 			kind={props.follow.kind}
@@ -116,14 +117,14 @@ export const FollowedEmoji = (props: {
 	return (
 		<>
 			<Show when={packs().length > 0}>
-				<ListGroup label={FOLLOWED_EMOJI_COPY.packs}>
+				<ListGroup label={FOLLOWED_EMOJI_COPY.packs} cards>
 					<For each={packs()}>
 						{(follow) => <FollowRow data={props.data} follow={follow} />}
 					</For>
 				</ListGroup>
 			</Show>
 			<Show when={singles().length > 0}>
-				<ListGroup label={FOLLOWED_EMOJI_COPY.emoji}>
+				<ListGroup label={FOLLOWED_EMOJI_COPY.emoji} cards>
 					<For each={singles()}>
 						{(follow) => <FollowRow data={props.data} follow={follow} />}
 					</For>

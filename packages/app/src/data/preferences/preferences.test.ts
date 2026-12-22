@@ -189,6 +189,27 @@ describe("createPreferenceStore", () => {
 		);
 	});
 
+	it("saves the emoji pack order with the settings record", async () => {
+		const putSettings = vi.fn(async () => prefs());
+		const order = ["at://did:plc:me/social.colibri.beta.emoji.pack/p1"];
+
+		const store = create({
+			...createMemoryPreferenceBackend().backend,
+			putSettings,
+		});
+
+		const saved = store.setEmojiPackOrder(order);
+
+		expect(store.emojiPackOrder()).toEqual(order);
+
+		await saved;
+
+		expect(putSettings).toHaveBeenCalledWith(
+			expect.objectContaining({ emojiPackOrder: order }),
+			{ emojiPackOrder: order },
+		);
+	});
+
 	it("matches a GIF favorite by its URL", async () => {
 		const putSettings = vi.fn(async () => prefs());
 

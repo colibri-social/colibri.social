@@ -12,6 +12,8 @@ import {
 	emojiNameFromFile,
 	emojiPackShareUrl,
 	ProfileImagePicker,
+	SectionLabel,
+	type SectionLabelAction,
 	toast,
 	uniqueEmojiName,
 } from "@colibri-social/ui";
@@ -391,11 +393,13 @@ export const EmojiRows = (props: {
 	onMenu?: (emoji: EmojiView, event?: MouseEvent) => void;
 	selected?: ReadonlySet<string>;
 	onSelectedChange?: (emoji: EmojiView, selected: boolean) => void;
+	variant?: "row" | "tile";
 }) => {
 	return (
 		<For each={props.emojis}>
 			{(emoji) => (
 				<EmojiRow
+					variant={props.variant}
 					name={emoji.name}
 					src={emoji.image}
 					uploader={props.admin.uploaderOf(emoji)}
@@ -440,16 +444,20 @@ export const EmojiPackSection = (props: {
 	owner: EmojiOwner;
 	expansion: PackExpansion;
 	onMenu?: (emoji: EmojiView, event?: MouseEvent) => void;
-	children: JSX.Element;
+	columns?: 1 | 2;
+	actions?: readonly SectionLabelAction[];
+	children?: JSX.Element;
 }) => {
+	const variant = () => {
+		return props.columns === 2 ? "tile" : "row";
+	};
+
 	return (
 		<div data-emoji-pack={props.pack.id} class="flex flex-col gap-2">
 			<Show
 				when={props.emojis.length > 0}
 				fallback={
-					<p class="m-0 text-sm font-medium text-muted-foreground">
-						{props.pack.name}
-					</p>
+					<SectionLabel label={props.pack.name} actions={props.actions} />
 				}
 			>
 				<EmojiPackGroup
@@ -458,12 +466,15 @@ export const EmojiPackSection = (props: {
 					showAll={props.expansion.searching()}
 					expanded={props.expansion.isExpanded(props.pack.id)}
 					onExpandedChange={(next) => props.expansion.set(props.pack.id, next)}
+					columns={props.columns}
+					actions={props.actions}
 				>
 					{(emoji) => (
 						<EmojiRows
 							admin={props.owner}
 							emojis={[emoji]}
 							onMenu={props.onMenu}
+							variant={variant()}
 						/>
 					)}
 				</EmojiPackGroup>

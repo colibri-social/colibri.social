@@ -7,6 +7,7 @@ const ALICE = "did:plc:alice";
 const BOB = "did:plc:bob";
 const GENERAL = `at://${COMMUNITY}/space/social.colibri.beta.channel.text/general`;
 const THREAD = `at://${COMMUNITY}/space/social.colibri.beta.channel.thread/t1`;
+const PACK = "at://did:plc:packowner/social.colibri.beta.emoji.pack/p1";
 const PREFIX = "social.colibri.beta.sync.defs#";
 
 const frame = (name: string, body: Record<string, unknown>) => {
@@ -803,6 +804,7 @@ describe("toLiveEvents", () => {
 					preferences: {
 						notificationLevel: "nothing",
 						communityOrder: [COMMUNITY],
+						emojiPackOrder: [PACK],
 						mutes: [
 							{
 								subject: {
@@ -849,6 +851,7 @@ describe("toLiveEvents", () => {
 				preferences: {
 					notificationLevel: "nothing",
 					communityOrder: [COMMUNITY],
+					emojiPackOrder: [PACK],
 					shareActivity: true,
 					listeningSource: "all",
 					gifFavorites: [gif],

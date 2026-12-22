@@ -6,9 +6,12 @@ import type {
 import {
 	EMOJI_PACK_NAME_MAX,
 	ListGroup,
+	SectionLabel,
 	TextField,
 	toast,
 } from "@colibri-social/ui";
+import { AltArrowDownIcon } from "@solar-icons/solid/bold/alt-arrow-down";
+import { AltArrowUpIcon } from "@solar-icons/solid/bold/alt-arrow-up";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { packEmoji, ungroupedEmoji } from "../../../data/emoji";
 import {
@@ -18,6 +21,7 @@ import {
 	emojiFailure,
 	matchesQuery,
 } from "../emoji/emoji-shared";
+import { createPackCollapse } from "./pack-collapse";
 
 export type EmojiCatalogOwner = EmojiOwner & {
 	view: () => EmojiCatalogView | undefined;
@@ -25,6 +29,8 @@ export type EmojiCatalogOwner = EmojiOwner & {
 };
 
 export type SelectSection = { id: string; label: string; emojis: EmojiView[] };
+
+const UNGROUPED_SECTION = "ungrouped";
 
 const packNameError = (value: string) => {
 	const name = value.trim();
@@ -162,7 +168,7 @@ export const createPackEditor = (
 		return [
 			...(editing ? [packSection(editing)] : []),
 			{
-				id: "ungrouped",
+				id: UNGROUPED_SECTION,
 				label: "Ungrouped",
 				emojis: filter(ungroupedEmoji(view)),
 			},
@@ -312,6 +318,32 @@ export const PackEmojis = (props: {
 		return props.editor.query().trim();
 	};
 
+	const collapse = createPackCollapse(() => props.owner.owner());
+
+	const collapsible = (section: SelectSection) => {
+		return !searched() && section.id !== props.editor.pack()?.id;
+	};
+
+	const collapsed = (section: SelectSection) => {
+		return (
+			collapsible(section) &&
+			collapse.collapsed(section.id, section.id !== UNGROUPED_SECTION)
+		);
+	};
+
+	const toggleAction = (section: SelectSection) => {
+		if (!collapsible(section)) return undefined;
+
+		const hidden = collapsed(section);
+
+		return {
+			label: hidden ? "Show" : "Hide",
+			icon: hidden ? <AltArrowDownIcon /> : <AltArrowUpIcon />,
+			expanded: !hidden,
+			onClick: () => collapse.setCollapsed(section.id, !hidden),
+		};
+	};
+
 	return (
 		<Show
 			when={props.editor.sections().length > 0}
@@ -330,14 +362,29 @@ export const PackEmojis = (props: {
 			<div class="flex flex-col gap-6">
 				<For each={props.editor.sections()}>
 					{(section) => (
-						<ListGroup label={section.label}>
-							<EmojiRows
-								admin={props.owner}
-								emojis={section.emojis}
-								selected={props.editor.selected()}
-								onSelectedChange={props.editor.toggle}
-							/>
-						</ListGroup>
+						<Show
+							when={!collapsed(section)}
+							fallback={
+								<SectionLabel
+									label={section.label}
+									count={section.emojis.length}
+									action={toggleAction(section)}
+								/>
+							}
+						>
+							<ListGroup
+								label={section.label}
+								count={section.emojis.length}
+								action={toggleAction(section)}
+							>
+								<EmojiRows
+									admin={props.owner}
+									emojis={section.emojis}
+									selected={props.editor.selected()}
+									onSelectedChange={props.editor.toggle}
+								/>
+							</ListGroup>
+						</Show>
 					)}
 				</For>
 			</div>

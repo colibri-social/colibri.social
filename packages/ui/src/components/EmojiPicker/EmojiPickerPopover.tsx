@@ -30,7 +30,7 @@ export type AnchoredPickerProps = {
 const FOCUSABLE = "button, [href], input, [tabindex]:not([tabindex='-1'])";
 
 export const popoverSurface = [
-	"modal-motion z-50 flex max-h-(--anchored-max-height) max-w-[calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px))] flex-col rounded-surface border border-border",
+	"z-50 flex max-h-(--anchored-max-height) max-w-[calc(100vw-32px-var(--safe-area-left,0px)-var(--safe-area-right,0px))] flex-col rounded-surface border border-border",
 	"[--anchored-max-height:min(calc(100dvh-32px),var(--kb-popper-content-available-height,100dvh))]",
 	"bg-popover p-2 text-foreground shadow-overlay outline-none",
 	"origin-(--kb-popover-content-transform-origin)",

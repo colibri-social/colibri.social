@@ -581,9 +581,11 @@ export const Popover: Story = {
 
 		const fire = within(dialog).getAllByRole("button", { name: "fire" })[0];
 
-		await userEvent.keyboard("{Shift>}");
-		await userEvent.click(fire);
-		await userEvent.keyboard("{/Shift}");
+		const user = userEvent.setup();
+
+		await user.keyboard("{Shift>}");
+		await user.click(fire);
+		await user.keyboard("{/Shift}");
 		await expect(screen.getByRole("dialog")).toBeInTheDocument();
 		await userEvent.click(fire);
 

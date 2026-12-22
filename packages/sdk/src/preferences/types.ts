@@ -158,11 +158,13 @@ export type ComposerState = {
 
 /**
  * An account's decoded preferences. `spaceLevels` and `spaceModeration`
- * hold per-Space overrides, keyed by Space DID.
+ * hold per-Space overrides, keyed by Space DID. `emojiPackOrder` holds the
+ * URIs of own and followed emoji packs in the order the account chose.
  */
 export type Preferences = {
 	notificationLevel: NotificationLevel;
 	communityOrder: Did[];
+	emojiPackOrder: string[];
 	shareActivity: boolean;
 	listeningSource: ListeningSource;
 	gifFavorites: GifView[];
@@ -181,6 +183,7 @@ export type Preferences = {
 export const SETTINGS_FIELDS = [
 	"notificationLevel",
 	"communityOrder",
+	"emojiPackOrder",
 	"shareActivity",
 	"listeningSource",
 	"gifFavorites",
@@ -246,6 +249,7 @@ export const DEFAULT_COMPOSER: ComposerState = {
 export const DEFAULT_PREFERENCES: Preferences = {
 	notificationLevel: "mentionsAndReplies",
 	communityOrder: [],
+	emojiPackOrder: [],
 	shareActivity: false,
 	listeningSource: "all",
 	gifFavorites: [],

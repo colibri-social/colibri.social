@@ -296,7 +296,13 @@ export const EmojiOptionsPopover: Story = {
 		});
 
 		await waitFor(() =>
-			expect(popover.getBoundingClientRect().width).toBe(EMOJI_POPOVER_WIDTH),
+			expect(popover.getAttribute("data-view")).toBe("actions"),
+		);
+
+		await expect(getComputedStyle(popover).paddingTop).toBe("4px");
+
+		await expect(popover.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+			208,
 		);
 
 		const rows = Array.from(
@@ -327,6 +333,10 @@ export const EmojiOptionsPopover: Story = {
 		const field = await within(popover).findByRole("textbox", {
 			name: "Name",
 		});
+
+		await waitFor(() =>
+			expect(popover.getBoundingClientRect().width).toBe(EMOJI_POPOVER_WIDTH),
+		);
 
 		await userEvent.keyboard("{Escape}");
 
@@ -432,6 +442,10 @@ export const RenamePopoverGuardsDraft: Story = {
 		const field = await within(popover).findByRole("textbox", {
 			name: "Name",
 		});
+
+		await waitFor(() =>
+			expect(popover.getBoundingClientRect().width).toBe(EMOJI_POPOVER_WIDTH),
+		);
 
 		await userEvent.clear(field);
 		await userEvent.type(field, "sleepy_parrot");

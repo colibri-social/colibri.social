@@ -21,6 +21,13 @@ import { revealLayer, topLayerAttrs } from "../../utils/nested-layers";
 import { usePopperOverflowPadding } from "../../utils/safe-area";
 import { Button } from "../Button/Button";
 import { trackOpenOverlay } from "../ContextMenu/active-menu";
+import {
+	type MenuItemTone,
+	menuContentClass,
+	menuItemClass,
+	menuItemIconClass,
+	menuSeparatorClass,
+} from "../ContextMenu/Menu";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { IconButton } from "../IconButton/IconButton";
 import { DestructiveRow, ListGroup, NavRow } from "../List/List";
@@ -319,10 +326,17 @@ export const EmojiDrawer = (props: EmojiDrawerProps) => {
 
 export const EMOJI_POPOVER_WIDTH = 288;
 
+const popoverRowToneClass = {
+	default:
+		"text-foreground hover:bg-popover-highlight focus-visible:bg-popover-highlight",
+	destructive:
+		"text-destructive hover:bg-[color-mix(in_srgb,var(--destructive)_14%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--destructive)_14%,transparent)]",
+} as const;
+
 const PopoverRow = (props: {
 	icon: JSX.Element;
 	label: string;
-	tone?: "destructive";
+	tone?: MenuItemTone;
 	onClick: () => void;
 }) => {
 	return (
@@ -331,21 +345,12 @@ const PopoverRow = (props: {
 			data-emoji-popover-row=""
 			onClick={() => props.onClick()}
 			class={cx(
-				"focus-ring flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 rounded-control-sm border-0 bg-transparent px-2 text-left text-sm font-semibold",
-				props.tone === "destructive"
-					? "text-destructive hover:bg-[color-mix(in_srgb,var(--destructive)_14%,transparent)]"
-					: "text-foreground hover:bg-popover-highlight",
+				menuItemClass,
+				"border-0 bg-transparent",
+				popoverRowToneClass[props.tone ?? "default"],
 			)}
 		>
-			<span
-				aria-hidden="true"
-				class={cx(
-					"flex size-4 shrink-0 items-center justify-center [&>svg]:size-4",
-					props.tone === "destructive"
-						? "text-destructive"
-						: "text-muted-foreground",
-				)}
-			>
+			<span aria-hidden="true" class={menuItemIconClass(props.tone)}>
 				{props.icon}
 			</span>
 			<span class="min-w-0 flex-1 truncate">{props.label}</span>
@@ -419,19 +424,26 @@ export const EmojiPopover = (props: EmojiPopoverProps) => {
 						event.preventDefault();
 						props.anchor.focus();
 					}}
+					data-view={editor.view()}
 					class={cx(
-						"modal-motion z-50 flex max-w-[calc(100vw-32px)] flex-col gap-3 rounded-surface border border-border bg-popover p-4 text-foreground shadow-overlay outline-none",
+						editor.view() === "actions"
+							? menuContentClass
+							: "z-50 flex max-w-[calc(100vw-32px)] flex-col gap-3 rounded-surface border border-border bg-popover p-4 text-foreground shadow-overlay outline-none",
 						"origin-(--kb-popover-content-transform-origin)",
 					)}
-					style={{ width: `${EMOJI_POPOVER_WIDTH}px` }}
+					style={
+						editor.view() === "actions"
+							? undefined
+							: { width: `${EMOJI_POPOVER_WIDTH}px` }
+					}
 				>
-					{editor.header()}
 					<Switch>
 						<Match when={editor.view() === "rename"}>
+							{editor.header()}
 							{editor.renameForm()}
 						</Match>
 						<Match when={editor.view() === "actions"}>
-							<div class="-mx-2 -mb-2 flex flex-col">
+							<div class="flex flex-col">
 								<Show when={props.onRename}>
 									<PopoverRow
 										icon={<PenIcon />}
@@ -451,7 +463,7 @@ export const EmojiPopover = (props: EmojiPopoverProps) => {
 										props.onDelete && (props.onRename || props.onRemoveFromPack)
 									}
 								>
-									<div aria-hidden="true" class="mx-2 my-1 h-px bg-border" />
+									<div aria-hidden="true" class={menuSeparatorClass} />
 								</Show>
 								<Show when={props.onDelete}>
 									<PopoverRow

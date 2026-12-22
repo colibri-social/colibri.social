@@ -132,9 +132,7 @@ it("puts Copy DID and the explorer link in the developer submenu", async () => {
 	await userEvent.click(menuItem("Show on PDSls") as HTMLElement);
 	expect(opened).toHaveBeenCalledTimes(1);
 
-	expect(opened.mock.calls[0]?.[0]).toMatch(
-		/^https:\/\/pdsls\.dev\/at:\/\/did:/,
-	);
+	expect(opened.mock.calls[0]?.[0]).toMatch(/^https:\/\/pds\.ls\/at:\/\/did:/);
 
 	opened.mockRestore();
 });

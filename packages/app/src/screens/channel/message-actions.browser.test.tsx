@@ -170,7 +170,7 @@ describe("message menu extras", () => {
 		expect(opened).toHaveBeenCalledTimes(1);
 
 		expect(opened.mock.calls[0]?.[0]).toMatch(
-			/^https:\/\/pdsls\.dev\/at:\/\/.*social\.colibri\.beta\.message/,
+			/^https:\/\/pds\.ls\/at:\/\/.*social\.colibri\.beta\.message/,
 		);
 
 		opened.mockRestore();

@@ -32,7 +32,7 @@ import {
 import { IconButton } from "../IconButton/IconButton";
 import { InviteStateBadge } from "../Invite/InviteStateBadge";
 import type { InviteState } from "../Invite/invite-links";
-import { ListGroup } from "../List/List";
+import { ListGroup, type SectionLabelAction } from "../List/List";
 import { SpaceIcon } from "../Space/SpaceIcon";
 import { TableText } from "../Table/TableText";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
@@ -270,6 +270,7 @@ export const Step = (props: StepProps) => {
 export type EmojiRowProps = {
 	name: string;
 	src: string;
+	variant?: "row" | "tile";
 	uploader?: { handle: string; avatar?: string };
 	menuLabel?: string;
 	onMenu?: (event: MouseEvent) => void;
@@ -280,21 +281,29 @@ export type EmojiRowProps = {
 };
 
 export const EmojiRow = (props: EmojiRowProps) => {
+	const tile = () => {
+		return props.variant === "tile";
+	};
+
 	return (
 		<div
 			data-emoji-row={props.name}
+			data-variant={tile() ? "tile" : undefined}
 			class={cx(
-				"flex h-10 w-full items-center gap-2 pl-3",
-				props.selectable ? "pr-2" : "pr-3",
+				"group/emoji-row flex w-full items-center pl-3",
+				tile()
+					? "h-13 gap-3 rounded-control bg-secondary pr-2 transition-colors duration-[calc(var(--duration-color)*var(--motion-scale))] focus-within:bg-secondary-highlight hover:bg-secondary-highlight"
+					: "h-10 gap-2",
+				!tile() && (props.selectable ? "pr-2" : "pr-3"),
 				props.class,
 			)}
 		>
 			<AnimatedImage
 				src={props.src}
 				alt=""
-				width={24}
-				height={24}
-				class="size-6 shrink-0 object-contain"
+				width={tile() ? 28 : 24}
+				height={tile() ? 28 : 24}
+				class={cx("shrink-0 object-contain", tile() ? "size-7" : "size-6")}
 			/>
 			<span class="min-w-0 flex-1 truncate text-sm font-semibold">
 				:{props.name}:
@@ -341,7 +350,12 @@ export const EmojiRow = (props: EmojiRowProps) => {
 							label={props.menuLabel ?? `More actions for :${props.name}:`}
 							icon={<MenuDotsVerticalIcon />}
 							onClick={(event) => props.onMenu?.(event)}
-							class="-mx-1.5 text-muted-foreground"
+							class={cx(
+								"text-muted-foreground",
+								tile()
+									? "opacity-0 group-focus-within/emoji-row:opacity-100 group-hover/emoji-row:opacity-100 pointer-coarse:opacity-100"
+									: "-mx-1.5",
+							)}
 						/>
 					</Show>
 				}
@@ -364,6 +378,7 @@ export type FollowedEmojiRowProps = JSX.HTMLAttributes<HTMLDivElement> & {
 	removing?: boolean;
 	onRemove: () => void;
 	onCopyLink?: () => void;
+	variant?: "row" | "card";
 };
 
 const FOLLOWED_EMOJI_ROW_COPY = {
@@ -380,11 +395,18 @@ export const FollowedEmojiRow = (props: FollowedEmojiRowProps) => {
 		"removing",
 		"onRemove",
 		"onCopyLink",
+		"variant",
 		"class",
 	]);
 
 	const single = () => {
 		return local.kind === "emoji";
+	};
+
+	const box = () => {
+		return local.variant === "card"
+			? "rounded-control bg-secondary p-3"
+			: "px-3 py-2";
 	};
 
 	const previewSize = () => {
@@ -449,7 +471,8 @@ export const FollowedEmojiRow = (props: FollowedEmojiRowProps) => {
 				<div
 					{...rest}
 					class={cx(
-						"flex min-h-14 w-full items-center gap-3 px-3 py-2",
+						"flex min-h-14 w-full items-center gap-3",
+						box(),
 						local.class,
 					)}
 				>
@@ -460,7 +483,7 @@ export const FollowedEmojiRow = (props: FollowedEmojiRowProps) => {
 		>
 			<div
 				{...rest}
-				class={cx("flex w-full flex-col gap-2 px-3 py-2", local.class)}
+				class={cx("flex w-full flex-col gap-2", box(), local.class)}
 			>
 				<div class="flex min-h-10 items-center gap-3">{summary()}</div>
 				<div
@@ -666,6 +689,8 @@ export type EmojiPackGroupProps<T> = {
 	expanded?: boolean;
 	defaultExpanded?: boolean;
 	onExpandedChange?: (expanded: boolean) => void;
+	actions?: readonly SectionLabelAction[];
+	columns?: 1 | 2;
 	class?: string;
 	children: (item: T) => JSX.Element;
 };
@@ -698,7 +723,11 @@ export const EmojiPackGroup = <T,>(props: EmojiPackGroupProps<T>) => {
 
 	return (
 		<div class={cx("flex w-full flex-col gap-2", props.class)}>
-			<ListGroup label={props.label}>
+			<ListGroup
+				label={props.label}
+				actions={props.actions}
+				columns={props.columns}
+			>
 				<For each={visible()}>{(item) => props.children(item)}</For>
 			</ListGroup>
 			<Show when={hidden() > 0 && !props.showAll}>

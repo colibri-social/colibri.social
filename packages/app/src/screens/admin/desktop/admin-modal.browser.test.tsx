@@ -415,10 +415,7 @@ it("opens emoji actions in a popover anchored to the row menu", async () => {
 
 	const element = popover.element() as HTMLElement;
 
-	await expect
-		.poll(() => element.getBoundingClientRect().width)
-		.toBe(EMOJI_POPOVER_WIDTH);
-
+	expect(element.dataset.view).toBe("actions");
 	expect(document.querySelector("[data-corvu-drawer-content]")).toBeNull();
 	await userEvent.click(popover.getByRole("button", { name: "Rename emoji" }));
 
@@ -427,6 +424,10 @@ it("opens emoji actions in a popover anchored to the row menu", async () => {
 	await expect
 		.element(rename.getByRole("textbox", { name: "Name" }))
 		.toHaveValue("coffee");
+
+	await expect
+		.poll(() => element.getBoundingClientRect().width)
+		.toBe(EMOJI_POPOVER_WIDTH);
 
 	await userEvent.keyboard("{Escape}");
 

@@ -21,6 +21,12 @@ const path = (slug: string) => {
 	return `/app/c/${HQ}/${TEXT}/${slug}`;
 };
 
+const mac = /Mac|iPhone|iPad/.test(
+	window.navigator.platform || window.navigator.userAgent,
+);
+
+const mod = mac ? "Meta" : "Control";
+
 const nextSpace = "{Control>}{Alt>}{ArrowDown}{/Alt}{/Control}";
 const previousSpace = "{Control>}{Alt>}{ArrowUp}{/Alt}{/Control}";
 const next = "{Alt>}{ArrowDown}{/Alt}";
@@ -124,7 +130,7 @@ it("filters unread channels and mentions across Spaces, skipping muted targets",
 	await userEvent.keyboard("{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}");
 	expect(location.pathname).toBe(path("general"));
 
-	const mention = "{Control>}{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}{/Control}";
+	const mention = `{${mod}>}{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}{/${mod}}`;
 
 	store.spaceNotifications.setMuted(other.did, true);
 	await userEvent.keyboard(mention);
@@ -140,7 +146,7 @@ it("filters unread channels and mentions across Spaces, skipping muted targets",
 	await expect.poll(() => location.pathname).toBe(path("general"));
 
 	await userEvent.keyboard(
-		"{Control>}{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}{/Control}",
+		`{${mod}>}{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}{/${mod}}`,
 	);
 
 	await expect.poll(() => location.pathname).toContain(other.did);
@@ -148,7 +154,7 @@ it("filters unread channels and mentions across Spaces, skipping muted targets",
 
 it("opens settings once and leaves navigation alone behind the dialog", async () => {
 	await mount();
-	await userEvent.keyboard("{Control>},{/Control}");
+	await userEvent.keyboard(`{${mod}>},{/${mod}}`);
 	await expect.poll(() => location.pathname).toBe("/app/settings");
 	await until(() => !!document.querySelector("[role=dialog]"));
 	await userEvent.keyboard(next);
@@ -168,7 +174,7 @@ it("opens the shortcut reference with the active bindings and leaves the draft i
 
 	await mount();
 	await userEvent.click(mainEditor());
-	await userEvent.keyboard("Draft{Control>}/{/Control}");
+	await userEvent.keyboard(`Draft{${mod}>}/{/${mod}}`);
 
 	const guide = () => {
 		return document.querySelector('[role="dialog"]');
@@ -194,7 +200,10 @@ it("opens the shortcut reference with the active bindings and leaves the draft i
 	).toBe("X");
 
 	expect(row("Forward the focused message")?.textContent).toBe("Disabled");
-	expect(row("Next channel")?.textContent).toContain("Alt + Down arrow");
+
+	expect(row("Next channel")?.textContent).toContain(
+		`${mac ? "Option" : "Alt"} + Down arrow`,
+	);
 
 	await userEvent.keyboard("{Escape}");
 	await until(() => !guide() && document.activeElement === mainEditor());
@@ -205,7 +214,7 @@ it("opens the shortcut reference with the active bindings and leaves the draft i
 
 	const message = document.activeElement;
 
-	await userEvent.keyboard("{Control>}/{/Control}");
+	await userEvent.keyboard(`{${mod}>}/{/${mod}}`);
 	await until(() => !!guide());
 	await userEvent.keyboard("{Escape}");
 	await until(() => !guide() && document.activeElement === message);
@@ -222,7 +231,7 @@ it("uses stored bindings instead of hardcoded navigation and settings keys", asy
 
 	await mount();
 	await userEvent.keyboard(previous);
-	await userEvent.keyboard("{Control>},{/Control}");
+	await userEvent.keyboard(`{${mod}>},{/${mod}}`);
 	expect(location.pathname).toBe(DEV_PATH);
 	await userEvent.keyboard("{F2}");
 	await expect.poll(() => location.pathname).toBe(path("design"));

@@ -368,6 +368,100 @@ export const EmojiPacks: Story = {
 	},
 };
 
+export const EmojiPacksTwoColumns: Story = {
+	render: () => {
+		return (
+			<div style={{ width: "640px" }} class="flex flex-col gap-6">
+				<ListGroup label="Ungrouped" count={2} columns={2}>
+					<EmojiRow variant="tile" name="tux" src={tux} onMenu={emojiMenu} />
+					<EmojiRow
+						variant="tile"
+						name="opsec"
+						src={opsec}
+						onMenu={emojiMenu}
+					/>
+				</ListGroup>
+				<ListGroup
+					label="Pixelart by Lis"
+					count={3}
+					columns={2}
+					actions={[
+						{ label: "Edit Pack", "aria-label": "Edit Pack, Pixelart by Lis" },
+						{
+							label: "Copy Link",
+							"aria-label": "Copy Link to Pixelart by Lis",
+						},
+					]}
+				>
+					<EmojiRow variant="tile" name="tux" src={tux} onMenu={emojiMenu} />
+					<EmojiRow
+						variant="tile"
+						name="opsec_but_with_a_very_long_name"
+						src={opsec}
+						onMenu={emojiMenu}
+					/>
+					<EmojiRow
+						variant="tile"
+						name="tux_again"
+						src={tux}
+						onMenu={emojiMenu}
+					/>
+				</ListGroup>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const rows =
+			canvasElement.querySelectorAll<HTMLElement>("[data-emoji-row]");
+
+		await expect(rows).toHaveLength(5);
+
+		await expect(rows[2]?.getBoundingClientRect().top).toBe(
+			rows[3]?.getBoundingClientRect().top,
+		);
+
+		await expect(
+			canvas.getByRole("button", { name: "Edit Pack, Pixelart by Lis" }),
+		).toBeVisible();
+	},
+};
+
+export const EmojiPacksTilesNarrow: Story = {
+	render: () => {
+		return (
+			<div style={{ width: "360px" }}>
+				<ListGroup label="Pixelart by Lis" count={3} columns={2}>
+					<EmojiRow variant="tile" name="tux" src={tux} onMenu={emojiMenu} />
+					<EmojiRow
+						variant="tile"
+						name="opsec_but_with_a_very_long_name"
+						src={opsec}
+						onMenu={emojiMenu}
+					/>
+					<EmojiRow
+						variant="tile"
+						name="tux_again"
+						src={tux}
+						onMenu={emojiMenu}
+					/>
+				</ListGroup>
+			</div>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const rows =
+			canvasElement.querySelectorAll<HTMLElement>("[data-emoji-row]");
+
+		await expect(rows).toHaveLength(3);
+
+		await expect(rows[0]?.getBoundingClientRect().left).toBe(
+			rows[1]?.getBoundingClientRect().left,
+		);
+	},
+};
+
 export const FollowedEmoji: Story = {
 	render: () => {
 		return (

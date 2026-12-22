@@ -41,6 +41,15 @@ export const menuItemToneClass = {
 
 export type MenuItemTone = "default" | "destructive";
 
+export const menuItemIconClass = (tone: MenuItemTone = "default") => {
+	return cx(
+		"flex size-5 shrink-0 items-center justify-center [&>svg]:size-5",
+		tone === "destructive" ? "text-destructive" : "text-muted-foreground",
+	);
+};
+
+export const menuSeparatorClass = "mx-2 my-1 h-px shrink-0 border-0 bg-border";
+
 export type MenuItemProps = {
 	label: JSX.Element;
 	icon?: JSX.Element;
@@ -70,15 +79,7 @@ export const MenuItem = (props: MenuItemProps) => {
 			)}
 		>
 			<Show when={icon.has()}>
-				<span
-					aria-hidden="true"
-					class={cx(
-						"flex size-5 shrink-0 items-center justify-center [&>svg]:size-5",
-						props.tone === "destructive"
-							? "text-destructive"
-							: "text-muted-foreground",
-					)}
-				>
+				<span aria-hidden="true" class={menuItemIconClass(props.tone)}>
 					{icon()}
 				</span>
 			</Show>
@@ -100,7 +101,7 @@ export const MenuItem = (props: MenuItemProps) => {
 export const MenuSeparator = (props: { class?: string }) => {
 	return (
 		<KobalteDropdownMenu.Separator
-			class={cx("mx-2 my-1 h-px shrink-0 border-0 bg-border", props.class)}
+			class={cx(menuSeparatorClass, props.class)}
 		/>
 	);
 };
@@ -349,7 +350,6 @@ export const ContextMenu = (props: ContextMenuProps) => {
 								class={cx(
 									menuContentClass,
 									"max-h-(--kb-popper-content-available-height) origin-(--kb-menu-content-transform-origin) overflow-y-auto",
-									"data-closed:animate-[ui-fade-out_calc(var(--duration-exit)*var(--motion-scale))_var(--ease-exit)_both]",
 									local.contentClass,
 								)}
 							>

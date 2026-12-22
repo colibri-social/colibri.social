@@ -2239,6 +2239,7 @@ describe("createRemoteSource", () => {
 			preferences: {
 				notificationLevel: "all",
 				communityOrder: [],
+				emojiPackOrder: [],
 				shareActivity: false,
 				listeningSource: "all",
 				mutes: [],

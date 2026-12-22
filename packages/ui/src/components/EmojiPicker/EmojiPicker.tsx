@@ -855,7 +855,7 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 									?.focus(),
 							)
 						}
-						class="modal-motion absolute top-0 right-0 z-20 flex h-10 origin-right items-center gap-0.5 rounded-control border border-border bg-popover p-0.5 shadow-overlay"
+						class="absolute top-0 right-0 z-20 flex h-10 origin-right items-center gap-0.5 rounded-control border border-border bg-popover p-0.5 shadow-overlay"
 					>
 						<For each={SKIN_TONES}>
 							{(option) => (

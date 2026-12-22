@@ -178,7 +178,7 @@ const RoleMentionPopover = (props: RoleMentionProps) => {
 					onFocusOutside={keepForNestedLayer}
 					data-role-mention-popover=""
 					aria-label={`${props.role.name} members`}
-					class="modal-motion z-50 flex flex-col overflow-hidden rounded-surface border border-border bg-popover text-foreground shadow-overlay outline-none origin-(--kb-popover-content-transform-origin)"
+					class="z-50 flex flex-col overflow-hidden rounded-surface border border-border bg-popover text-foreground shadow-overlay outline-none origin-(--kb-popover-content-transform-origin)"
 					style={{
 						width: `${ROLE_MENTION_WIDTH}px`,
 						"max-height":

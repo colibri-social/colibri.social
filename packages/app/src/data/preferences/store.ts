@@ -501,6 +501,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		composer: () => preferences().composer,
 		notificationLevel: () => preferences().notificationLevel,
 		communityOrder: () => preferences().communityOrder,
+		emojiPackOrder: () => preferences().emojiPackOrder,
 		shareActivity: () => preferences().shareActivity,
 		listeningSource: () => preferences().listeningSource,
 		gifFavorites: () => preferences().gifFavorites,
@@ -513,6 +514,8 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 			update({ notificationLevel: level }, "the notification level"),
 		setCommunityOrder: (order: readonly Did[]) =>
 			update({ communityOrder: [...order] }, "the Space order"),
+		setEmojiPackOrder: (order: readonly string[]) =>
+			update({ emojiPackOrder: [...order] }, "the emoji pack order"),
 		setShareActivity: (share: boolean) =>
 			update({ shareActivity: share }, "activity sharing"),
 		setListeningSource: (source: ListeningSource) =>

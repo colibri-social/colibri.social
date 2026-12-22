@@ -16,6 +16,7 @@ import {
 	type EmojiOwner,
 	type EmojiPackView,
 	type EmojiView,
+	orderByKeys,
 	repoOfUri,
 } from "@colibri-social/sdk/emoji";
 import {
@@ -393,6 +394,7 @@ export const createEmojiStore = (
 	viewer: () => Did,
 	communities: () => readonly CommunityView[] = () => [],
 	cache: { seed?: EmojiSeed; offer?: (emoji: EmojiSeed) => void } = {},
+	packOrder: () => readonly string[] = () => [],
 ) => {
 	const catalogs = new Map<Did, EmojiCatalog>();
 
@@ -838,15 +840,30 @@ export const createEmojiStore = (
 		return communityOf(owner.did)?.name ?? emojiAuthorName(owner);
 	};
 
+	const orderedFollows = () => {
+		return orderByKeys(follows(), packOrder(), (follow) => follow.subject);
+	};
+
+	const orderedOwn = () => {
+		const current = own().value() ?? library().value()?.own;
+
+		if (!current) return undefined;
+
+		return {
+			...current,
+			packs: orderByKeys(current.packs, packOrder(), (pack) => pack.id),
+		};
+	};
+
 	const personal = (listed: readonly Did[] = []): EmojiScopeEntry[] => {
 		return [
 			{
 				id: `own:${viewer()}`,
 				label: OWN_EMOJI_LABEL,
-				catalog: own().value() ?? library().value()?.own,
+				catalog: orderedOwn(),
 				grouped: true,
 			},
-			...followedScope(follows(), {
+			...followedScope(orderedFollows(), {
 				listed: (owner) => listed.includes(owner),
 				packOf,
 				ownerLabel,
@@ -1311,7 +1328,7 @@ export const createEmojiStore = (
 		revalidateCatalog,
 		own,
 		library,
-		follows,
+		follows: orderedFollows,
 		followOf: (subject: string) => followOf(library().value(), subject),
 		packFollowOf: (emoji: string) => packFollowOf(library().value(), emoji),
 		follow,

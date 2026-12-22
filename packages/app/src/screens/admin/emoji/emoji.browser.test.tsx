@@ -119,9 +119,15 @@ const rowNames = (scope: ParentNode) => {
 	).map((row) => row.dataset.emojiRow);
 };
 
+const sectionLabel = (section: HTMLElement) => {
+	const text = section.firstElementChild?.firstElementChild?.textContent ?? "";
+
+	return text.replace(/\s·\s\d+$/, "").trim();
+};
+
 const groupNamed = (scope: ParentNode, label: string) => {
 	return Array.from(scope.querySelectorAll<HTMLElement>("section")).find(
-		(section) => section.firstElementChild?.textContent?.trim() === label,
+		(section) => sectionLabel(section) === label,
 	);
 };
 

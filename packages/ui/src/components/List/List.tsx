@@ -1,6 +1,6 @@
 import { AltArrowRightIcon } from "@solar-icons/solid/linear/alt-arrow-right";
 import { ArrowRightUpIcon } from "@solar-icons/solid/linear/arrow-right-up";
-import { type JSX, Show, splitProps } from "solid-js";
+import { For, type JSX, Show, splitProps } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import { cx } from "../../utils/cx";
 import { createRipple } from "../../utils/ripple";
@@ -19,6 +19,11 @@ const rowFocus = "outline-none focus-ring-inset";
 const groupDividers =
 	"[&>*]:border-border [&>:not([hidden])~:not([hidden])]:border-t";
 
+const tileGrid =
+	"grid grid-cols-1 gap-1.5 @lg/list-group:grid-cols-2 [&>*]:min-w-0";
+
+const cardStack = "flex flex-col gap-1.5";
+
 const forwardRowClick = (
 	event: MouseEvent & { currentTarget: HTMLElement },
 ) => {
@@ -32,21 +37,54 @@ const forwardRowClick = (
 	input.click();
 };
 
+export type SectionLabelAction = {
+	label: string;
+	icon?: JSX.Element;
+	onClick?: () => void;
+	expanded?: boolean;
+	"aria-label"?: string;
+};
+
 export type SectionLabelProps = {
 	label: JSX.Element;
 	count?: number;
-	action?: {
-		label: string;
-		icon?: JSX.Element;
-		onClick?: () => void;
-	};
+	action?: SectionLabelAction;
+	actions?: readonly SectionLabelAction[];
 	class?: string;
 	id?: string;
 };
 
+const SectionLabelButton = (props: { action: SectionLabelAction }) => {
+	const icon = createSlot(() => props.action.icon);
+
+	return (
+		<button
+			type="button"
+			aria-expanded={props.action.expanded}
+			aria-label={props.action["aria-label"]}
+			onClick={() => props.action.onClick?.()}
+			class={cx(
+				"flex shrink-0 cursor-pointer items-center gap-1 rounded-control-xs text-sm font-semibold text-primary-highlight",
+				"transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] hover:opacity-80 active:opacity-70",
+				"focus-ring",
+			)}
+		>
+			<Show when={icon.has()}>
+				<span class="flex size-4 items-center justify-center [&>svg]:size-4">
+					{icon()}
+				</span>
+			</Show>
+			{props.action.label}
+		</button>
+	);
+};
+
 export const SectionLabel = (props: SectionLabelProps) => {
 	const label = createSlot(() => props.label);
-	const actionIcon = createSlot(() => props.action?.icon);
+
+	const actions = () => {
+		return [...(props.action ? [props.action] : []), ...(props.actions ?? [])];
+	};
 
 	return (
 		<div
@@ -61,25 +99,12 @@ export const SectionLabel = (props: SectionLabelProps) => {
 					<span class="tabular-nums"> · {props.count}</span>
 				</Show>
 			</span>
-			<Show when={props.action}>
-				{(action) => (
-					<button
-						type="button"
-						onClick={() => action().onClick?.()}
-						class={cx(
-							"flex shrink-0 cursor-pointer items-center gap-1 rounded-control-xs text-sm font-semibold text-primary-highlight",
-							"transition-opacity duration-[calc(var(--duration-color)*var(--motion-scale))] hover:opacity-80 active:opacity-70",
-							"focus-ring",
-						)}
-					>
-						<Show when={actionIcon.has()}>
-							<span class="flex size-4 items-center justify-center [&>svg]:size-4">
-								{actionIcon()}
-							</span>
-						</Show>
-						{action().label}
-					</button>
-				)}
+			<Show when={actions().length > 0}>
+				<div class="flex shrink-0 items-center gap-4">
+					<For each={actions()}>
+						{(action) => <SectionLabelButton action={action} />}
+					</For>
+				</div>
 			</Show>
 		</div>
 	);
@@ -88,7 +113,10 @@ export const SectionLabel = (props: SectionLabelProps) => {
 export type ListGroupProps = {
 	label?: JSX.Element;
 	count?: number;
-	action?: SectionLabelProps["action"];
+	action?: SectionLabelAction;
+	actions?: readonly SectionLabelAction[];
+	columns?: 1 | 2;
+	cards?: boolean;
 	class?: string;
 	children: JSX.Element;
 };
@@ -101,20 +129,32 @@ export const ListGroup = (props: ListGroupProps) => {
 		<section
 			ref={search.ref}
 			hidden={search.hidden()}
-			class={cx("flex w-full flex-col gap-2", props.class)}
+			class={cx(
+				"flex w-full flex-col gap-2",
+				props.columns === 2 && "@container/list-group",
+				props.class,
+			)}
 		>
 			<Show when={label.has()}>
 				<SectionLabel
 					label={label()}
 					count={props.count}
 					action={props.action}
+					actions={props.actions}
 				/>
 			</Show>
 			<div
-				class={cx(
-					"flex flex-col overflow-hidden rounded-control bg-secondary",
-					groupDividers,
-				)}
+				data-columns={props.columns === 2 ? "2" : undefined}
+				class={
+					props.columns === 2
+						? tileGrid
+						: props.cards
+							? cardStack
+							: cx(
+									"flex flex-col overflow-hidden rounded-control bg-secondary",
+									groupDividers,
+								)
+				}
 			>
 				{props.children}
 			</div>

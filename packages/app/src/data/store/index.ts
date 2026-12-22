@@ -197,6 +197,7 @@ export const createDataStore = (
 				seed: core.snapshot?.emoji,
 				offer: (emoji) => core.spaceCache?.offerEmoji(emoji),
 			},
+			() => source.preferences.emojiPackOrder(),
 		);
 
 		const { catchUp, refreshMedia, pauseCatchUp } = createCatchUp(core, {

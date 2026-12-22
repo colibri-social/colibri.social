@@ -99,7 +99,7 @@ it("opens the pack editor to create or edit a pack", async () => {
 	const followed = await ownPack(store);
 
 	await userEvent.click(
-		page.getByRole("button", { name: `Edit ${followed.name}` }),
+		page.getByRole("button", { name: `Edit Pack, ${followed.name}` }),
 	);
 
 	expect(editingPack()).toBe(followed.id);
@@ -117,7 +117,7 @@ it("copies a share link for a pack", async () => {
 	const followed = await ownPack(store);
 
 	await userEvent.click(
-		page.getByRole("button", { name: `Copy link to ${followed.name}` }),
+		page.getByRole("button", { name: `Copy Link to ${followed.name}` }),
 	);
 
 	const [did, , rkey] = followed.id.slice("at://".length).split("/");
@@ -146,6 +146,7 @@ it("creates a pack from the viewer's own emoji", async () => {
 	if (!emoji) throw new Error("the pack has no emoji");
 
 	await userEvent.fill(page.getByLabelText("Pack Name"), "Favorites");
+	await userEvent.click(page.getByRole("button", { name: "Show" }));
 
 	await until(
 		() =>

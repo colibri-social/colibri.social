@@ -74,9 +74,9 @@ export const Checkbox = (props: CheckboxProps) => {
 				ref={control}
 				class={cx(
 					"relative flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-checkbox border",
-					"border-control-border bg-secondary text-primary-foreground",
+					"border-muted-foreground/60 bg-secondary text-primary-foreground light:border-control-border",
 					"transition-[background-color,border-color,box-shadow] duration-[calc(var(--duration-color)*var(--motion-scale))]",
-					"hover:border-accent",
+					"hover:border-muted-foreground light:hover:border-accent",
 					"data-checked:border-transparent data-checked:bg-primary data-checked:shadow-[inset_0_0_0_1px_var(--border)]",
 					"peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-focus-visible:outline-solid",
 					"group-data-disabled/checkbox:cursor-not-allowed group-data-disabled/checkbox:opacity-50",
