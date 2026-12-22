@@ -117,6 +117,7 @@ import { rankMembers, recentSenders } from "./composer/mention-candidates";
 import { createAttachmentDraft } from "./composer/uploads/attachment-draft";
 import { createConversationJumps } from "./conversation-jumps";
 import { createForwardPicker } from "./forward/ForwardPicker";
+import { createFreshReadGate } from "./fresh-read-gate";
 import {
 	ChatContextProvider,
 	type ChatContextValue,
@@ -549,6 +550,12 @@ export const createConversation = (options: ConversationOptions) => {
 
 	const isActive = options.isActive;
 
+	const readFresh = createFreshReadGate({
+		feed,
+		isActive,
+		data,
+	});
+
 	let entered: ChannelData | undefined;
 	let ownDepth = 0;
 	let covered = false;
@@ -580,7 +587,7 @@ export const createConversation = (options: ConversationOptions) => {
 	createEffect(() => {
 		const current = feed();
 
-		if (!current || !isActive()) return;
+		if (!current || !isActive() || !readFresh(current)) return;
 
 		const returning = leftForFullThread && entered === current;
 		const fresh = entered !== current || returning;
@@ -713,12 +720,19 @@ export const createConversation = (options: ConversationOptions) => {
 		untrack(() => {
 			const current = feed();
 
-			return !!current?.ready() && current.messages().length > 0;
+			return (
+				!!current?.ready() &&
+				current.messages().length > 0 &&
+				data.readFresh(current.channel)
+			);
 		}),
 	);
 
 	createEffect(() => {
-		if (revealed() || !feed()?.ready() || stack.moving()) return;
+		const current = feed();
+
+		if (revealed() || !current?.ready() || !readFresh(current)) return;
+		if (stack.moving()) return;
 
 		const frame = requestAnimationFrame(() =>
 			requestAnimationFrame(() => setRevealed(true)),

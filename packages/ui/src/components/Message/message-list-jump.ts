@@ -11,7 +11,7 @@ export type MessageListJumpOptions = {
 	smooth?: boolean;
 	highlight?: boolean;
 	focus?: boolean;
-	middle?: boolean;
+	unread?: boolean;
 };
 
 export type JumpRequest = { key: string; options: MessageListJumpOptions };
@@ -36,7 +36,7 @@ export const OPEN_AT_UNREAD: MessageListJumpOptions = {
 	align: "start",
 	highlight: false,
 	smooth: false,
-	middle: true,
+	unread: true,
 };
 
 export const createJumpControl = (options: JumpControlOptions) => {
@@ -93,14 +93,9 @@ export const createJumpControl = (options: JumpControlOptions) => {
 
 	const offsetFor = (
 		align: "start" | "center" | "end",
-		viewport: number,
 		jump: MessageListJumpOptions,
 	) => {
-		if (align === "start" && jump.middle) {
-			return -Math.round((viewport - options.bottomPadding()) / 2);
-		}
-
-		if (align === "start") return -JUMP_START_INSET;
+		if (align === "start") return jump.unread ? 0 : -JUMP_START_INSET;
 
 		return align === "end" ? options.bottomPadding() : 0;
 	};
@@ -153,7 +148,7 @@ export const createJumpControl = (options: JumpControlOptions) => {
 		handle.scrollToIndex(index, {
 			align,
 			smooth,
-			offset: offsetFor(align, viewport, jump),
+			offset: offsetFor(align, jump),
 		});
 
 		return true;

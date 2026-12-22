@@ -104,12 +104,14 @@ describe("thread links", () => {
 			kind: "thread",
 			channel: "dev",
 			thread: "spring-tuning",
+			uri: `at:space/${HQ}/social.colibri.beta.channel.thread/spring-tuning`,
 		});
 
 		expect(resolvers.linkTarget?.(`${threadLink(HQ)}/full`)).toEqual({
 			kind: "thread",
 			channel: "dev",
 			thread: "spring-tuning",
+			uri: `at:space/${HQ}/social.colibri.beta.channel.thread/spring-tuning`,
 		});
 
 		expect(resolvers.threadName?.("dev", "spring-tuning")).toBe(

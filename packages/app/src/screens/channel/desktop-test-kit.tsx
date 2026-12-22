@@ -30,6 +30,15 @@ export const wait = (ms: number) => {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 };
 
+export const yesterdayAt = (hours: number, minutes = 0) => {
+	const date = new Date();
+
+	date.setDate(date.getDate() - 1);
+	date.setHours(hours, minutes, 0, 0);
+
+	return date.getTime();
+};
+
 let dispose: (() => void) | undefined;
 
 export const cleanupMounted = () => {
@@ -47,12 +56,13 @@ export const mount = async (
 	path = DEV_PATH,
 	preferences?: Partial<Preferences>,
 	storeOptions?: DataStoreOptions,
+	now?: number,
 ) => {
 	setLatency(0);
 	await page.viewport(1440, 900);
 	history.replaceState(null, "", path);
 
-	const source = createMockSource({ live: false, preferences });
+	const source = createMockSource({ live: false, preferences, now });
 	const store = createDataStore(source, storeOptions);
 	const host = document.createElement("div");
 

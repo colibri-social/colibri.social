@@ -10,6 +10,7 @@ import {
 	TEXT,
 	until,
 	wait,
+	yesterdayAt,
 } from "./desktop-test-kit";
 import {
 	buttonIn,
@@ -288,7 +289,7 @@ describe("one toolbar at a time", () => {
 	});
 
 	it("shows no toolbar once a day divider sits under the pointer", async () => {
-		await mount(DEV_PATH);
+		await mount(DEV_PATH, undefined, undefined, yesterdayAt(18, 45));
 
 		const first = await findArticle("Signals docs");
 		const point = await hoverWithToolbar(first);

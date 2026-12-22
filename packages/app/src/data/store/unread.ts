@@ -13,6 +13,7 @@ import type { Summaries } from "./summaries";
 import type { ReadState, UnreadState } from "./types";
 
 const log = createLogger("store");
+const READ_FRESH_TIMEOUT_MS = 1_500;
 
 type NotificationStore = ReturnType<typeof createNotificationStore>;
 
@@ -38,8 +39,12 @@ export const createUnread = (
 	};
 
 	const unreadLoads = new Map<Did, Promise<void>>();
+	const loadEpochs = new Map<Did, string | undefined>();
+	const freshEpochs = new Map<Did, string | undefined>();
 
 	const loadUnread = (community: Did): Promise<void> => {
+		const epoch = core.currentEpoch();
+
 		const load = source.listUnreadStatus(community).then(
 			(statuses) => {
 				const entries: Record<string, UnreadState> = {};
@@ -82,6 +87,7 @@ export const createUnread = (
 				}
 
 				unreadStates.put(community, entries);
+				freshEpochs.set(community, epoch);
 			},
 			(thrown: unknown) =>
 				log.warn("unread status failed", {
@@ -90,8 +96,33 @@ export const createUnread = (
 		);
 
 		unreadLoads.set(community, load);
+		loadEpochs.set(community, epoch);
 
 		return load;
+	};
+
+	const isFresh = (community: Did) => {
+		return (
+			freshEpochs.has(community) &&
+			freshEpochs.get(community) === core.currentEpoch()
+		);
+	};
+
+	const awaitFresh = (community: Did): Promise<void> => {
+		if (isFresh(community)) return Promise.resolve();
+
+		const epoch = core.currentEpoch();
+
+		const pending =
+			loadEpochs.has(community) && loadEpochs.get(community) === epoch
+				? unreadLoads.get(community)
+				: undefined;
+
+		const timeout = new Promise<void>((resolve) => {
+			setTimeout(resolve, READ_FRESH_TIMEOUT_MS);
+		});
+
+		return Promise.race([pending ?? loadUnread(community), timeout]);
 	};
 
 	const knownReadState = (ref: SpaceRef) => {
@@ -217,6 +248,8 @@ export const createUnread = (
 		cachedReads,
 		unreadLoads,
 		loadUnread,
+		isFresh,
+		awaitFresh,
 		knownReadState,
 		readStateOf,
 		noteRead,

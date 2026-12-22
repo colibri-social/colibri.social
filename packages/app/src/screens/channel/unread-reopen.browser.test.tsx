@@ -95,15 +95,18 @@ const scroller = (root: HTMLElement) => {
 	return root.querySelector<HTMLElement>("[data-message-list-scroller]");
 };
 
-const expectNearMiddle = (root: HTMLElement, element: HTMLElement) => {
-	const box = scroller(root)?.getBoundingClientRect();
+const expectMarkerPlaced = (root: HTMLElement, element: HTMLElement) => {
+	const list = scroller(root);
 
-	if (!box) throw new Error("No message list");
+	if (!list) throw new Error("No message list");
 
-	const ratio = (element.getBoundingClientRect().top - box.top) / box.height;
+	const box = list.getBoundingClientRect();
+	const top = element.getBoundingClientRect().top - box.top;
+	const gap = list.scrollHeight - list.scrollTop - list.clientHeight;
 
-	expect(ratio).toBeGreaterThan(0.3);
-	expect(ratio).toBeLessThan(0.6);
+	expect(top).toBeGreaterThanOrEqual(0);
+	expect(top).toBeLessThan(box.height);
+	expect(top <= 32 || gap <= 1).toBe(true);
 };
 
 const chatOpen = () => {
@@ -175,7 +178,7 @@ describe("unread marker", () => {
 		expect(freshTop).toBeGreaterThan(markerTop);
 		expect(freshTop - markerTop).toBeLessThan(200);
 
-		if (marker) expectNearMiddle(root, marker);
+		if (marker) expectMarkerPlaced(root, marker);
 	});
 
 	it("opens a read channel at the bottom", async () => {
@@ -250,7 +253,7 @@ describe("unread marker", () => {
 
 		expect(marker).toBeTruthy();
 
-		if (marker) expectNearMiddle(root, marker);
+		if (marker) expectMarkerPlaced(root, marker);
 	});
 
 	it("opens a never-opened channel at the marker from the live tail", async () => {
@@ -305,5 +308,34 @@ describe("unread marker", () => {
 
 		expect(freshTop).toBeGreaterThan(markerTop);
 		expect(freshTop - markerTop).toBeLessThan(200);
+	});
+
+	it("opens at the bottom when another device read the channel while this one slept", async () => {
+		const { source, store, root } = await mount({ prepare: async () => {} });
+
+		const general = source.world.spaces
+			.find((entry) => entry.did === HQ)
+			?.channels.find((entry) => skeyOf(entry.view.space) === "general");
+
+		if (!general) throw new Error("Seed changed");
+
+		await until(() => !!channelButton(root, "general"));
+		await wait(300);
+
+		general.readCursor = source.world.messagesOf(general).at(-1)?.rkey;
+		setLatency(400);
+		store.catchUp();
+		channelButton(root, "general")?.click();
+		await until(() => chatOpen() && !!scroller(root));
+		await wait(1500);
+
+		const element = scroller(root);
+
+		if (!element) throw new Error("No message list");
+
+		const gap = element.scrollHeight - element.scrollTop - element.clientHeight;
+
+		expect(divider(root)).toBeFalsy();
+		expect(gap).toBeLessThan(80);
 	});
 });

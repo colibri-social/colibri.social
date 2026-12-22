@@ -28,6 +28,31 @@ const dividerOf = (canvas: HTMLElement) => {
 	) as HTMLElement;
 };
 
+const expectDividerAtTop = (
+	canvas: HTMLElement,
+	scroller: HTMLElement,
+	aboveKey: string,
+) => {
+	const divider = dividerOf(canvas);
+
+	expect(divider).not.toBeNull();
+
+	const top = topWithin(divider, scroller);
+
+	expect(top).toBeGreaterThanOrEqual(0);
+	expect(top).toBeLessThanOrEqual(32);
+
+	const above = canvas.querySelector<HTMLElement>(
+		`[data-message-key='${aboveKey}']`,
+	);
+
+	if (above) {
+		const bottom = topWithin(above, scroller) + above.offsetHeight;
+
+		expect(bottom).toBeLessThanOrEqual(1);
+	}
+};
+
 export const OpensAtUnread: Story = {
 	render: () => {
 		const channel = createChannel();
@@ -51,16 +76,9 @@ export const OpensAtUnread: Story = {
 
 		const scroller = scrollerOf(canvasElement);
 
-		await step("The divider sits in the middle of the list", async () => {
+		await step("The divider sits at the top of the list", async () => {
 			await waitFor(() => {
-				const divider = dividerOf(canvasElement);
-
-				expect(divider).not.toBeNull();
-
-				const top = topWithin(divider, scroller);
-
-				expect(top).toBeGreaterThanOrEqual(scroller.clientHeight * 0.35);
-				expect(top).toBeLessThanOrEqual(scroller.clientHeight * 0.55);
+				expectDividerAtTop(canvasElement, scroller, "m9950");
 			});
 
 			await expect(distanceOf(scroller)).toBeGreaterThan(200);
@@ -157,13 +175,40 @@ export const OpensAtUnloadedUnread: Story = {
 
 				expect(item.querySelector("[data-message-key='m9821']")).not.toBeNull();
 
-				const top = topWithin(divider, scroller);
-
-				expect(top).toBeGreaterThanOrEqual(scroller.clientHeight * 0.35);
-				expect(top).toBeLessThanOrEqual(scroller.clientHeight * 0.55);
+				expectDividerAtTop(canvasElement, scroller, "m9820");
 			},
 			{ timeout: 3000 },
 		);
+	},
+};
+
+export const OpensAtBottomWhenUnreadFits: Story = {
+	render: () => {
+		const channel = createChannel();
+
+		return (
+			<ChannelView
+				channel={channel}
+				height="700px"
+				listProps={{ unreadAfter: "m9990" }}
+			/>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+		const divider = dividerOf(canvasElement);
+
+		await expect(divider).not.toBeNull();
+		await expect(topWithin(divider, scroller)).toBeGreaterThanOrEqual(0);
+
+		await expect(topWithin(divider, scroller)).toBeLessThan(
+			scroller.clientHeight * 0.4,
+		);
+
+		await expect(distanceOf(scroller)).toBeLessThanOrEqual(1);
+		await expect(jumpCardOf(canvasElement)).not.toHaveAttribute("data-visible");
 	},
 };
 

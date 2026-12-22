@@ -295,6 +295,8 @@ export const createDataStore = (
 			setLastChannel: viewing.setLastChannel,
 			rememberedPane: viewing.rememberedPane,
 			rememberPane: viewing.rememberPane,
+			readFresh: (ref: SpaceRef) => unread.isFresh(communityOfRef(ref)),
+			awaitReadFresh: (ref: SpaceRef) => unread.awaitFresh(communityOfRef(ref)),
 			isMuted: (ref: SpaceRef) =>
 				source.preferences.isMuted(muteSubjectOf(ref)),
 			setMuted: (ref: SpaceRef, muted: boolean) => {
