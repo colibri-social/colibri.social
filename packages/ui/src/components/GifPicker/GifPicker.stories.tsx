@@ -139,6 +139,52 @@ export const Desktop: Story = {
 	},
 };
 
+export const RecentsWheelScroll: Story = {
+	render: () => (
+		<Surface>
+			<WithFavorites
+				source={createFakeGifSource()}
+				recents={fixtureGifs(12, 40, "recent")}
+			/>
+		</Surface>
+	),
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+
+		await waitFor(() => expect(canvas.getByText("Recent")).toBeVisible());
+
+		const row = canvasElement.querySelector(
+			"[data-gif-recents]",
+		) as HTMLElement;
+
+		await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+
+		const wheel = (deltaY: number) => {
+			const event = new WheelEvent("wheel", {
+				deltaY,
+				bubbles: true,
+				cancelable: true,
+			});
+
+			row.dispatchEvent(event);
+
+			return event;
+		};
+
+		await step("the wheel scrolls the row sideways", async () => {
+			await expect(wheel(200).defaultPrevented).toBe(true);
+			await waitFor(() => expect(row.scrollLeft).toBeGreaterThan(150));
+		});
+
+		await step("the wheel passes through at the end", async () => {
+			row.scrollLeft = row.scrollWidth;
+
+			await expect(wheel(200).defaultPrevented).toBe(false);
+			await expect(wheel(-200).defaultPrevented).toBe(true);
+		});
+	},
+};
+
 export const SearchKeepsLatestResults: Story = {
 	render: () => {
 		const source = createFakeGifSource({

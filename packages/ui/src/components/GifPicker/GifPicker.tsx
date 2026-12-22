@@ -14,6 +14,7 @@ import {
 } from "solid-js";
 import { cx } from "../../utils/cx";
 import { createLongPress } from "../../utils/gestures/long-press";
+import { createWheelScrollX } from "../../utils/gestures/wheel-scroll-x";
 import { useHaptics } from "../../utils/haptics";
 import { createSlot } from "../../utils/slot";
 import { AnimatedImage } from "../AnimatedImage/AnimatedImage";
@@ -661,7 +662,11 @@ export const GifPicker = (props: GifPickerProps) => {
 					<span class="px-1 text-xs font-semibold text-muted-foreground">
 						Recent
 					</span>
-					<div class="ring-room flex gap-2 overflow-x-auto [scrollbar-width:none]">
+					<div
+						data-gif-recents=""
+						ref={(element) => createWheelScrollX(element)}
+						class="ring-room flex gap-2 overflow-x-auto [scrollbar-width:none]"
+					>
 						<For each={props.recents}>
 							{(gif) => (
 								<Tile
