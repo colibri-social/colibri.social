@@ -46,6 +46,7 @@ export const anchorChat = (
 	return Object.create(chat, {
 		onReact: { value: react },
 		onJumpTo: { value: () => {} },
+		onOpenParent: { value: undefined },
 		onStartThread: { value: undefined },
 		selection: { value: undefined },
 	});

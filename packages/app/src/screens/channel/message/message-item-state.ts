@@ -152,7 +152,10 @@ export const createMessageItemState = (props: MessageItemProps) => {
 						: "",
 				parts: parts.length > 0 ? parts : undefined,
 				blocked: authorBlocked(parent.author.did) && !blockedShown(parent.rkey),
-				onClick: () => chat.onJumpTo(parent.rkey),
+				onClick: () =>
+					chat.onOpenParent
+						? chat.onOpenParent(parent)
+						: chat.onJumpTo(parent.rkey),
 			};
 		}
 

@@ -38,27 +38,30 @@ const authorityOf = (space: string) => {
 	return spaceAuthority(space) ?? "";
 };
 
-const targetOf = (
+export type ChannelTargetContext = Pick<
+	ForwardContext,
+	"communities" | "threadChannelBySpace"
+>;
+
+export const channelTargetOf = (
 	space: string,
-	local: boolean,
-	community: CommunityView | undefined,
-	context: ForwardContext,
+	context: ChannelTargetContext,
+	owner = authorityOf(space),
 ): ForwardTarget | undefined => {
+	const community = context.communities.get(owner);
+
 	if (!community) return undefined;
 
 	const key = spaceKey(community);
+	const parent = context.threadChannelBySpace?.(space);
 
-	if (local) {
-		const parent = context.threadChannelBySpace?.(space);
-
-		if (parent) {
-			return {
-				space: key,
-				channel: skeyOf(parent),
-				channelType: spaceTypeOf(parent),
-				thread: skeyOf(space),
-			};
-		}
+	if (parent) {
+		return {
+			space: key,
+			channel: skeyOf(parent),
+			channelType: spaceTypeOf(parent),
+			thread: skeyOf(space),
+		};
 	}
 
 	if (isThreadSpace(space)) return undefined;
@@ -94,6 +97,13 @@ export const toForwardDisplay = (
 			space: foreign?.name,
 			spaceIconSrc: foreign?.picture,
 		},
-		target: targetOf(space, local, context.communities.get(community), context),
+		target: channelTargetOf(
+			space,
+			{
+				communities: context.communities,
+				threadChannelBySpace: local ? context.threadChannelBySpace : undefined,
+			},
+			community,
+		),
 	};
 };

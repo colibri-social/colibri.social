@@ -140,6 +140,7 @@ export type ChatContextValue = {
 	onPickReaction?: (message: ChatMessage) => void;
 	onRetry: (message: ChatMessage) => void;
 	onJumpTo: (rkey: string) => void;
+	onOpenParent?: (parent: { rkey: string; channel?: string }) => void;
 	onOpenThread: (thread: string, options?: { full?: boolean }) => void;
 	onThreadMenu?: (thread: ThreadView) => void;
 	ThreadContextMenu?: (props: {

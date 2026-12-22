@@ -59,7 +59,10 @@ import {
 	toMessageAuthor,
 } from "../../data/adapters/authors";
 import { fromComposerValue } from "../../data/adapters/facets";
-import type { ForwardTarget as ForwardPlace } from "../../data/adapters/forward";
+import {
+	channelTargetOf,
+	type ForwardTarget as ForwardPlace,
+} from "../../data/adapters/forward";
 import {
 	pickedReactionAdds,
 	reactionFor,
@@ -162,6 +165,8 @@ const CLOSED_THREAD_COPY =
 
 const LOCKED_THREAD_COPY =
 	"This thread is locked. Only moderators can post here.";
+
+const OUTSIDE_PARENT_COPY = "That message is in a Space you haven't joined.";
 
 const QUICK_REACTION_COUNT = 4;
 const INVALID_HANDLE = "handle.invalid";
@@ -327,6 +332,37 @@ export const createConversation = (options: ConversationOptions) => {
 		}
 
 		stack.replaceTop(chat);
+	};
+
+	const openParent = (parent: { rkey: string; channel?: string }) => {
+		const here = options.target();
+
+		if (!parent.channel || parent.channel === here) {
+			jumps.open(parent.rkey);
+
+			return;
+		}
+
+		const target = channelTargetOf(parent.channel, {
+			communities: new Map(
+				(data.communities.value() ?? []).map((entry) => [entry.did, entry]),
+			),
+			threadChannelBySpace: (space) => threadBySpace(space)?.channel,
+		});
+
+		if (!target) {
+			toast.info(OUTSIDE_PARENT_COPY);
+
+			return;
+		}
+
+		data.jumps.request({
+			channel: parent.channel as SpaceRef,
+			rkey: parent.rkey,
+			via: "link",
+		});
+
+		openForwardPlace(target);
 	};
 
 	const forwardPicker = createForwardPicker({ onOpen: openForwardPlace });
@@ -1628,6 +1664,7 @@ export const createConversation = (options: ConversationOptions) => {
 		},
 		onRetry: (message) => void feed()?.retry(message.key),
 		onJumpTo: (rkey) => jumps.open(rkey),
+		onOpenParent: openParent,
 		onOpenThread: (thread, open) =>
 			stack.push({
 				kind: "thread",

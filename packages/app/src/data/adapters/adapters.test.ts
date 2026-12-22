@@ -54,7 +54,7 @@ import {
 	utf8Length,
 	validFacets,
 } from "./facets";
-import { toForwardDisplay } from "./forward";
+import { channelTargetOf, toForwardDisplay } from "./forward";
 import {
 	customReactionResolver,
 	pickedReactionAdds,
@@ -1710,6 +1710,56 @@ describe("forward", () => {
 
 		expect(
 			toForwardDisplay(base as unknown as ForwardView, context).target,
+		).toBeUndefined();
+	});
+});
+
+describe("channelTargetOf", () => {
+	const TEXT = "social.colibri.beta.channel.text";
+	const THREAD = "social.colibri.beta.channel.thread";
+
+	const communities = new Map([
+		["did:plc:here", { did: "did:plc:here" } as never],
+		["did:plc:other", { did: "did:plc:other" } as never],
+	]);
+
+	it("targets a channel in a joined Space", () => {
+		expect(
+			channelTargetOf(`at://did:plc:other/space/${TEXT}/showcase`, {
+				communities,
+			}),
+		).toEqual({
+			space: "did:plc:other",
+			channel: "showcase",
+			channelType: TEXT,
+		});
+	});
+
+	it("targets a thread through its parent channel", () => {
+		expect(
+			channelTargetOf(`at://did:plc:here/space/${THREAD}/t1`, {
+				communities,
+				threadChannelBySpace: () => `at://did:plc:here/space/${TEXT}/dev`,
+			}),
+		).toEqual({
+			space: "did:plc:here",
+			channel: "dev",
+			channelType: TEXT,
+			thread: "t1",
+		});
+	});
+
+	it("has no target for an unknown thread or an unjoined Space", () => {
+		expect(
+			channelTargetOf(`at://did:plc:here/space/${THREAD}/t1`, {
+				communities,
+			}),
+		).toBeUndefined();
+
+		expect(
+			channelTargetOf(`at://did:plc:stranger/space/${TEXT}/lobby`, {
+				communities,
+			}),
 		).toBeUndefined();
 	});
 });
