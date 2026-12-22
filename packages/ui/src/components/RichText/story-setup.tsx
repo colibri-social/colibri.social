@@ -156,7 +156,7 @@ export const resolvers: RichTextResolvers = {
 		}
 
 		if (uri.startsWith("at://")) {
-			return { kind: "external", href: `https://pdsls.dev/${uri}` };
+			return { kind: "external", href: `https://pds.ls/${uri}` };
 		}
 
 		const invite = uri.match(/^https:\/\/colibri\.social\/invite\/(\w+)$/);

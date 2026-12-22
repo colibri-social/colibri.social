@@ -1427,7 +1427,7 @@ export const LongPressDrawer: Story = {
 							atUri:
 								"at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/social.colibri.beta.message/3lmsg",
 							explorerHref:
-								"https://pdsls.dev/at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/social.colibri.beta.message/3lmsg",
+								"https://pds.ls/at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/social.colibri.beta.message/3lmsg",
 						}}
 					/>
 				</div>
@@ -1496,7 +1496,7 @@ export const LongPressDrawer: Story = {
 
 		await expect(
 			within(developer).getByRole("link", { name: "Show on PDSls" }),
-		).toHaveAttribute("href", expect.stringContaining("pdsls.dev"));
+		).toHaveAttribute("href", expect.stringContaining("pds.ls"));
 
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: "Reply" }),

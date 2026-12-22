@@ -172,7 +172,7 @@ describe("custom explorer", () => {
 		expect(recordExplorerName()).toBe("PDSls");
 
 		expect(recordExplorerHref("did:plc:abc")).toBe(
-			"https://pdsls.dev/at://did:plc:abc",
+			"https://pds.ls/at://did:plc:abc",
 		);
 	});
 });

@@ -112,7 +112,7 @@ export const Manager: Story = {
 			within(dialog).getByRole("link", { name: "Show on PDSls" }),
 		).toHaveAttribute(
 			"href",
-			"https://pdsls.dev/at://did:plc:colibrisocialflock/social.colibri.beta.category/3kcommunity",
+			"https://pds.ls/at://did:plc:colibrisocialflock/social.colibri.beta.category/3kcommunity",
 		);
 
 		await userEvent.click(

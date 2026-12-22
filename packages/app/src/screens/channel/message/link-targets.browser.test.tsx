@@ -175,7 +175,7 @@ describe("other at uris", () => {
 
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
-			href: `https://pdsls.dev/${uri}`,
+			href: `https://pds.ls/${uri}`,
 		});
 	});
 
@@ -184,7 +184,7 @@ describe("other at uris", () => {
 
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
-			href: `https://pdsls.dev/${uri}`,
+			href: `https://pds.ls/${uri}`,
 		});
 	});
 
@@ -193,7 +193,7 @@ describe("other at uris", () => {
 
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
-			href: `https://pdsls.dev/${uri}`,
+			href: `https://pds.ls/${uri}`,
 		});
 	});
 
@@ -202,7 +202,7 @@ describe("other at uris", () => {
 
 		expect(linkTargetFor(uri, context)).toEqual({
 			kind: "external",
-			href: `https://pdsls.dev/${uri}`,
+			href: `https://pds.ls/${uri}`,
 		});
 	});
 });

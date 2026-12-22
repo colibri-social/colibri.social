@@ -768,14 +768,14 @@ it("shows the role's developer box in the page and keeps the Space's in the side
 			?.getAttribute("href");
 	};
 
-	await expect.poll(sidebarPdsls, SLOW).toBe(`https://pdsls.dev/at://${HQ}`);
+	await expect.poll(sidebarPdsls, SLOW).toBe(`https://pds.ls/at://${HQ}`);
 
 	await userEvent.click(
 		page.getByRole("dialog").getByRole("button", { name: "Space profile" }),
 	);
 
 	await expect.poll(visiblePage, SLOW).toBe("profile");
-	await expect.poll(sidebarPdsls, SLOW).toBe(`https://pdsls.dev/at://${HQ}`);
+	await expect.poll(sidebarPdsls, SLOW).toBe(`https://pds.ls/at://${HQ}`);
 	await expectNoLayoutIssues(dialog() as HTMLElement);
 });
 

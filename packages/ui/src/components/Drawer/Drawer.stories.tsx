@@ -86,7 +86,7 @@ export const ContextMenu: Story = {
 				<DeveloperModeCard
 					copyLabel="Copy AT-URI"
 					copyValue={CHANNEL_AT_URI}
-					explorerHref={`https://pdsls.dev/${CHANNEL_AT_URI}`}
+					explorerHref={`https://pds.ls/${CHANNEL_AT_URI}`}
 				/>
 			</DrawerContent>
 		</Drawer>
@@ -122,7 +122,7 @@ export const ContextMenu: Story = {
 
 		await expect(
 			within(dialog).getByRole("link", { name: "Show on PDSls" }),
-		).toHaveAttribute("href", `https://pdsls.dev/${CHANNEL_AT_URI}`);
+		).toHaveAttribute("href", `https://pds.ls/${CHANNEL_AT_URI}`);
 
 		await waitFor(() =>
 			expect(dialog).toContainElement(document.activeElement as HTMLElement),

@@ -217,7 +217,7 @@ describe("desktop settings modal", () => {
 
 		await expect
 			.element(modal.getByRole("link", { name: "View account on PDSls" }))
-			.toHaveAttribute("href", `https://pdsls.dev/at://${store.viewer.did}`);
+			.toHaveAttribute("href", `https://pds.ls/at://${store.viewer.did}`);
 	});
 
 	it("blocks closing or switching pages while the profile has unsaved changes", async () => {

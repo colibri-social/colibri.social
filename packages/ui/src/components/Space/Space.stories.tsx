@@ -129,7 +129,7 @@ export const SpaceDrawer: Story = {
 							<DeveloperModeCard
 								copyLabel="Copy DID"
 								copyValue="did:plc:colibrisocialflock"
-								explorerHref="https://pdsls.dev/at://did:plc:colibrisocialflock"
+								explorerHref="https://pds.ls/at://did:plc:colibrisocialflock"
 							/>
 						</SpaceProfileHeader>
 					}

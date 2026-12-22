@@ -27,7 +27,7 @@ export const SpaceDid: Story = {
 	args: {
 		copyLabel: "Copy DID",
 		copyValue: "did:plc:colibrisocialflock",
-		explorerHref: "https://pdsls.dev/at://did:plc:colibrisocialflock",
+		explorerHref: "https://pds.ls/at://did:plc:colibrisocialflock",
 		onCopy: fn(),
 	},
 	play: async ({ canvasElement, args }) => {
@@ -66,7 +66,7 @@ export const MessageAtUri: Story = {
 		copyLabel: "Copy AT-URI",
 		copyValue: "at://did:plc:example/social.colibri.message/3k",
 		explorerHref:
-			"https://pdsls.dev/at://did:plc:example/social.colibri.message/3k",
+			"https://pds.ls/at://did:plc:example/social.colibri.message/3k",
 	},
 };
 
@@ -75,7 +75,7 @@ export const StackedInSidebar: Story = {
 		stacked: true,
 		copyLabel: "Copy AT-URI",
 		copyValue: "at://did:plc:colibrisocialflock",
-		explorerHref: "https://pdsls.dev/at://did:plc:colibrisocialflock",
+		explorerHref: "https://pds.ls/at://did:plc:colibrisocialflock",
 	},
 	decorators: [
 		(Story) => (
@@ -122,7 +122,7 @@ export const SidebarSection: Story = {
 			canvas.getByRole("link", { name: "Show on PDSls" }),
 		).toHaveAttribute(
 			"href",
-			"https://pdsls.dev/at://did:plc:colibrisocialflock/social.colibri.beta.role/bots",
+			"https://pds.ls/at://did:plc:colibrisocialflock/social.colibri.beta.role/bots",
 		);
 
 		await expect(

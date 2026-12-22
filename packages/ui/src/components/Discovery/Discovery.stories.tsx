@@ -491,7 +491,7 @@ export const DeveloperMode: Story = {
 			<DeveloperModeCard
 				copyLabel="Copy DID"
 				copyValue={space.id}
-				explorerHref={`https://pdsls.dev/at://${space.id}`}
+				explorerHref={`https://pds.ls/at://${space.id}`}
 			/>
 		),
 	}),
@@ -526,7 +526,7 @@ export const DeveloperModeOnMobile: Story = {
 			<DeveloperModeCard
 				copyLabel="Copy DID"
 				copyValue={space.id}
-				explorerHref={`https://pdsls.dev/at://${space.id}`}
+				explorerHref={`https://pds.ls/at://${space.id}`}
 			/>
 		),
 	}),

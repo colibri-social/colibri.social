@@ -176,7 +176,7 @@ const MemberDrawerDemo = (props: DemoProps) => {
 					copyLabel: "Copy DID",
 					copyValue: "did:plc:lisdrawspixelbirds2b4d6f8h",
 					explorerHref:
-						"https://pdsls.dev/at://did:plc:lisdrawspixelbirds2b4d6f8h",
+						"https://pds.ls/at://did:plc:lisdrawspixelbirds2b4d6f8h",
 				}}
 				{...moderation()}
 				{...blocking()}

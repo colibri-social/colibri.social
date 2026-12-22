@@ -139,7 +139,7 @@ export const ProfileTab: Story = {
 				<DeveloperModeCard
 					copyLabel="Copy DID"
 					copyValue="did:plc:loulougg"
-					explorerHref="https://pdsls.dev/at://did:plc:loulougg"
+					explorerHref="https://pds.ls/at://did:plc:loulougg"
 				/>
 			</div>
 		</div>
@@ -251,7 +251,7 @@ const louProfile = (overrides: Partial<ProfileData>): ProfileData => {
 		],
 		developer: {
 			copyValue: "did:plc:loulougg",
-			explorerHref: "https://pdsls.dev/at://did:plc:loulougg",
+			explorerHref: "https://pds.ls/at://did:plc:loulougg",
 		},
 		...overrides,
 	};

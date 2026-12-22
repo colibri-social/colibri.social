@@ -180,12 +180,12 @@ export const AtUriLinks: Story = {
 		const canvas = within(canvasElement);
 		const bare = canvas.getByRole("link", { name: AT_URI });
 
-		await expect(bare).toHaveAttribute("href", `https://pdsls.dev/${AT_URI}`);
+		await expect(bare).toHaveAttribute("href", `https://pds.ls/${AT_URI}`);
 		await expect(bare).toHaveAttribute("target", "_blank");
 
 		await expect(
 			canvas.getByRole("link", { name: "the post" }),
-		).toHaveAttribute("href", `https://pdsls.dev/${AT_URI}`);
+		).toHaveAttribute("href", `https://pds.ls/${AT_URI}`);
 
 		await expect(
 			canvasElement.querySelector("[data-facet-type='unsafe-link']"),
@@ -194,7 +194,7 @@ export const AtUriLinks: Story = {
 		await userEvent.click(bare);
 
 		await expect(onLinkOpen).toHaveBeenCalledWith(
-			`https://pdsls.dev/${AT_URI}`,
+			`https://pds.ls/${AT_URI}`,
 			expect.anything(),
 		);
 	},

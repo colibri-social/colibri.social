@@ -1127,7 +1127,7 @@ const SpaceDrawerDemo = () => {
 				developer={{
 					copyLabel: "Copy DID",
 					copyValue: "did:plc:colibrisocialflock",
-					explorerHref: "https://pdsls.dev/at://did:plc:colibrisocialflock",
+					explorerHref: "https://pds.ls/at://did:plc:colibrisocialflock",
 				}}
 				menu={{
 					onInvite: () => {},
@@ -1173,7 +1173,7 @@ const SpaceDrawerDemo = () => {
 				developer={{
 					copyLabel: "Copy DID",
 					copyValue: "did:plc:colibrisocialflock",
-					explorerHref: "https://pdsls.dev/at://did:plc:colibrisocialflock",
+					explorerHref: "https://pds.ls/at://did:plc:colibrisocialflock",
 				}}
 			/>
 			{owner.view()}
@@ -1386,7 +1386,7 @@ export const ChannelDrawer: Story = {
 			within(dialog).getByRole("link", { name: "Show on PDSls" }),
 		).toHaveAttribute(
 			"href",
-			"https://pdsls.dev/at://did:plc:colibrisocialflock/space/social.colibri.beta.channel.text/general",
+			"https://pds.ls/at://did:plc:colibrisocialflock/space/social.colibri.beta.channel.text/general",
 		);
 
 		await expect(

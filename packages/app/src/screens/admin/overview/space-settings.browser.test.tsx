@@ -196,7 +196,7 @@ describe("space settings hub", () => {
 		expect(buttonNamed(box, /Copy DID/)).toBeTruthy();
 
 		expect(box.querySelector("a")?.getAttribute("href")).toBe(
-			`https://pdsls.dev/at://${HQ}`,
+			`https://pds.ls/at://${HQ}`,
 		);
 
 		await expectNoLayoutIssues(topPane(root));

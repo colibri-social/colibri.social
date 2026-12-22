@@ -146,7 +146,7 @@ describe("developer mode cards", () => {
 		await until(() => !!pdslsLink(root));
 
 		expect(pdslsLink(root)?.href).toBe(
-			`https://pdsls.dev/at://${store.viewer.did}`,
+			`https://pds.ls/at://${store.viewer.did}`,
 		);
 
 		expect(copyDid(root)).toBeTruthy();
@@ -161,7 +161,7 @@ describe("developer mode cards", () => {
 		const drawer = await openRailDrawer(root);
 
 		await until(() => !!pdslsLink(drawer));
-		expect(pdslsLink(drawer)?.href).toBe(`https://pdsls.dev/at://${HQ}`);
+		expect(pdslsLink(drawer)?.href).toBe(`https://pds.ls/at://${HQ}`);
 		expect(copyDid(drawer)).toBeTruthy();
 		await expectNoLayoutIssues(drawer);
 	});
@@ -263,7 +263,7 @@ describe("developer mode cards", () => {
 		await userEvent.click(menuItem("Show on PDSls") as HTMLElement);
 
 		expect(opened).toHaveBeenCalledWith(
-			`https://pdsls.dev/at://${other.actor.did}`,
+			`https://pds.ls/at://${other.actor.did}`,
 			expect.anything(),
 			expect.anything(),
 		);

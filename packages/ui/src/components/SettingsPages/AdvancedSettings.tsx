@@ -189,7 +189,7 @@ const CustomExplorerTemplate = (props: {
 					setDraft(value);
 					setProblem(undefined);
 				}}
-				placeholder="https://pdsls.dev/{uri}"
+				placeholder="https://pds.ls/{uri}"
 				inputMode="url"
 				autocomplete="off"
 				trailingAction={

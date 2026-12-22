@@ -43,7 +43,7 @@ type ExplorerLink = {
 export const RECORD_EXPLORER_LINKS: Record<RecordExplorer, ExplorerLink> = {
 	pdsls: {
 		name: "PDSls",
-		href: (uri) => `https://pdsls.dev/${uri}`,
+		href: (uri) => `https://pds.ls/${uri}`,
 	},
 	atprotoAt: {
 		name: "atproto.at",

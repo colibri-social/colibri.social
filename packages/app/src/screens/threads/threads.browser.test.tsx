@@ -280,7 +280,7 @@ describe("thread list", () => {
 			?.find((entry) => entry.name === "Spring tuning");
 
 		expect(card.querySelector("a")?.getAttribute("href")).toBe(
-			`https://pdsls.dev/${thread?.space}`,
+			`https://pds.ls/${thread?.space}`,
 		);
 
 		await expectNoLayoutIssues(drawer);
