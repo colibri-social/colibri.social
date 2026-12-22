@@ -4,7 +4,7 @@
 "@colibri-social/wrapper": minor
 ---
 
-Added Discord-style keyboard navigation, including Alt+Up/Down for moving between channels, Ctrl+Alt+Up/Down for moving between Spaces, and Alt+Shift+Up/Down for moving to unread channels.
+Adds Discord-style keyboard navigation, including Alt+Up/Down for moving between channels, Ctrl+Alt+Up/Down for moving between Spaces, and Alt+Shift+Up/Down for moving to unread channels.
 
 <!-- whatsnew
 title: Keyture Comforts
