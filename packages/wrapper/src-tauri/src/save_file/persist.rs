@@ -55,7 +55,15 @@ pub fn reveal_saved_file<R: Runtime>(app: AppHandle<R>, id: String) -> Result<()
     if !path.exists() {
         return Err(NativeError::failed("the saved file no longer exists"));
     }
-    app.opener().reveal_item_in_dir(path).map_err(failed)
+    let revealed = app.opener().reveal_item_in_dir(&path).map_err(failed);
+    #[cfg(target_os = "linux")]
+    let revealed = revealed.or_else(|_| {
+        let folder = path
+            .parent()
+            .ok_or_else(|| NativeError::failed("the saved file has no folder"))?;
+        crate::open_external::open_path(&app, folder)
+    });
+    revealed
 }
 
 fn staged_name(staged: &Staged) -> String {
