@@ -35,9 +35,9 @@ export const BLUESKY_CLIENT_NAMES: Record<BlueskyClientChoice, string> = {
 	anisota: "Anisota",
 	blacksky: "Blacksky",
 	bluesky: "Bluesky",
-	deer: "Deer Social",
 	mu: "Mu Social",
 	northsky: "Northsky",
+	parfait: "Parfait",
 	witchsky: "Witchsky",
 	custom: "Another app",
 };
@@ -47,9 +47,9 @@ const BLUESKY_CLIENTS: BlueskyClientChoice[] = [
 	"bluesky",
 	"anisota",
 	"blacksky",
-	"deer",
 	"mu",
 	"northsky",
+	"parfait",
 	"witchsky",
 	"custom",
 ];

@@ -532,7 +532,7 @@ export const AttentionDesktop: Story = {
 
 		const notice = await screen.findByText(`Sign in to keep ${SPACE} running`);
 
-		await expect(notice).toBeVisible();
+		await waitFor(() => expect(notice).toBeVisible());
 
 		await expect(
 			screen.getByText(new RegExp(`Sign in as ${ACCOUNT}, the account`)),

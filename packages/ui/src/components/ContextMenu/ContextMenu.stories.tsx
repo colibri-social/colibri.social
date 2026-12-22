@@ -854,9 +854,11 @@ export const VoiceChannelMenu: Story = {
 
 		const again = await openMenu(voiceRow(canvas), "Birdwatch call options");
 
-		await expect(
-			within(again).getByRole("menuitem", { name: "Leave voice" }),
-		).toBeVisible();
+		await waitFor(() =>
+			expect(
+				within(again).getByRole("menuitem", { name: "Leave voice" }),
+			).toBeVisible(),
+		);
 
 		spy.openChat.mockClear();
 

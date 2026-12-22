@@ -1393,7 +1393,7 @@ describe("bluesky posts", () => {
 					features: [
 						{
 							$type: "app.bsky.richtext.facet#link",
-							uri: "https://deer.social/profile/ana.test",
+							uri: "https://parfait.social/profile/ana.test",
 						},
 					],
 				},
@@ -1403,7 +1403,7 @@ describe("bluesky posts", () => {
 
 		expect(segments).toEqual([
 			{ text: "see " },
-			{ text: "this", href: "https://deer.social/profile/ana.test" },
+			{ text: "this", href: "https://parfait.social/profile/ana.test" },
 		]);
 	});
 });

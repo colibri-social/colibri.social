@@ -5,9 +5,9 @@ export type BlueskyClientID =
 	| "blacksky"
 	| "bluesky"
 	| "custom"
-	| "deer"
 	| "mu"
 	| "northsky"
+	| "parfait"
 	| "witchsky";
 
 export type BlueskyAlternative = {
@@ -26,7 +26,6 @@ export const BSKY_ALTERNATIVES: Array<BlueskyAlternative> = [
 		id: "blacksky",
 	},
 	{ name: "Bluesky", base: "bsky.app", color: "#0f73ff", id: "bluesky" },
-	{ name: "Deer Social", base: "deer.social", color: "#729f7c", id: "deer" },
 	{ name: "Mu Social", base: "mu.social", color: "#db4aa6", id: "mu" },
 	{
 		name: "Northsky",
@@ -45,6 +44,7 @@ export const BSKY_ALTERNATIVES: Array<BlueskyAlternative> = [
 		],
 		id: "northsky",
 	},
+	{ name: "Parfait", base: "parfait.social", color: "#dfb956", id: "parfait" },
 	{ name: "Witchsky", base: "witchsky.app", color: "#ed5345", id: "witchsky" },
 ];
 

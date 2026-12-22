@@ -50,6 +50,7 @@ const clientTints: Record<string, string> = {
 	bluesky: "#0f73ff",
 	mu: "#db4aa6",
 	northsky: "#8a5fe5",
+	parfait: "#dfb956",
 	witchsky: "#ed5345",
 };
 

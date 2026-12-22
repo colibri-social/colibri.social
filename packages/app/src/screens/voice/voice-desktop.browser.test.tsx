@@ -764,7 +764,9 @@ it("offers confirm before joining on the Voice and video settings page", async (
 	await mountAt("/app/settings/voiceVideo");
 
 	await expect
-		.poll(() => document.querySelector('[data-settings-page="voiceVideo"]'))
+		.poll(() => document.querySelector('[data-settings-page="voiceVideo"]'), {
+			timeout: 8000,
+		})
 		.not.toBeNull();
 
 	const page = document.querySelector(

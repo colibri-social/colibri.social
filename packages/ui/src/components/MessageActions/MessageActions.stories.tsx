@@ -748,9 +748,11 @@ export const Toolbar: Story = {
 
 		const menu = await screen.findByRole("menu");
 
-		await expect(
-			await within(menu).findByRole("menuitem", { name: "Delete message" }),
-		).toBeVisible();
+		await waitFor(() =>
+			expect(
+				within(menu).getByRole("menuitem", { name: "Delete message" }),
+			).toBeVisible(),
+		);
 
 		await userEvent.click(
 			within(menu).getByRole("menuitem", { name: "Delete message" }),

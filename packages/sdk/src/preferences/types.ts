@@ -64,9 +64,9 @@ export const BLUESKY_CLIENTS = [
 	"anisota",
 	"blacksky",
 	"bluesky",
-	"deer",
 	"mu",
 	"northsky",
+	"parfait",
 	"witchsky",
 	"custom",
 ] as const;

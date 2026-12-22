@@ -3,10 +3,10 @@ import {
 	anisotaMark,
 	type BrandMark,
 	blackskyMark,
-	deerMark,
 	muMark,
 	northskyGradient,
 	northskyMark,
+	parfaitMark,
 	witchskyMark,
 } from "../brand/bluesky-clients";
 import {
@@ -245,9 +245,9 @@ export type BlueskyClientLogoId =
 	| "anisota"
 	| "blacksky"
 	| "bluesky"
-	| "deer"
 	| "mu"
 	| "northsky"
+	| "parfait"
 	| "witchsky";
 
 const blueskyMark: BrandMark = {
@@ -259,9 +259,9 @@ const BLUESKY_CLIENT_MARKS: Record<BlueskyClientLogoId, BrandMark> = {
 	anisota: anisotaMark,
 	blacksky: blackskyMark,
 	bluesky: blueskyMark,
-	deer: deerMark,
 	mu: muMark,
 	northsky: northskyMark,
+	parfait: parfaitMark,
 	witchsky: witchskyMark,
 };
 

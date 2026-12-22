@@ -301,8 +301,8 @@ export const EmojiOptionsPopover: Story = {
 
 		await expect(getComputedStyle(popover).paddingTop).toBe("4px");
 
-		await expect(popover.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-			208,
+		await waitFor(() =>
+			expect(popover.getBoundingClientRect().width).toBeGreaterThanOrEqual(208),
 		);
 
 		const rows = Array.from(

@@ -24,7 +24,7 @@ export const holdDraftFocus = (handle: RichEditorHandle) => {
 		}
 
 		if (element?.isConnected && !scope?.contains(document.activeElement)) {
-			handle.focus();
+			element.focus({ preventScroll: true });
 		}
 
 		requestAnimationFrame(() => step(left - 1));

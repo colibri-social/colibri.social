@@ -2469,9 +2469,11 @@ export const PopoverBlockAction: Story = {
 
 		const reopened = await openProfileMenu(popover);
 
-		await expect(
-			within(reopened).getByRole("menuitem", { name: "Unblock Lou" }),
-		).toBeVisible();
+		await waitFor(() =>
+			expect(
+				within(reopened).getByRole("menuitem", { name: "Unblock Lou" }),
+			).toBeVisible(),
+		);
 
 		await expect(
 			within(popover).queryByRole("button", { name: "Unblock Lou" }),

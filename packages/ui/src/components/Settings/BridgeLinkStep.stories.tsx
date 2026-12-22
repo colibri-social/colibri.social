@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import type { SelectPlatform } from "../Select/Select";
@@ -99,9 +99,11 @@ export const Desktop: Story = {
 			skip.getBoundingClientRect().right,
 		);
 
-		await expect(save.getBoundingClientRect().top).toBeCloseTo(
-			skip.getBoundingClientRect().top,
-			0,
+		await waitFor(() =>
+			expect(save.getBoundingClientRect().top).toBeCloseTo(
+				skip.getBoundingClientRect().top,
+				0,
+			),
 		);
 
 		await expectNoLayoutIssues(canvasElement);

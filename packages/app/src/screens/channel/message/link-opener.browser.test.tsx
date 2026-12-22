@@ -10,8 +10,8 @@ const preferring = (blueskyClient: string, customBlueskyClientBase = "") => {
 
 describe("link trust", () => {
 	it("trusts the preferred Bluesky client", () => {
-		expect(trustsHost("deer.social", preferring("deer"))).toBe(true);
-		expect(trustsHost("Deer.Social", preferring("deer"))).toBe(true);
+		expect(trustsHost("parfait.social", preferring("parfait"))).toBe(true);
+		expect(trustsHost("Parfait.Social", preferring("parfait"))).toBe(true);
 
 		expect(
 			trustsHost("sky.example.com", preferring("custom", "sky.example.com")),
@@ -19,10 +19,10 @@ describe("link trust", () => {
 	});
 
 	it("keeps warning for other Bluesky clients", () => {
-		expect(trustsHost("witchsky.app", preferring("deer"))).toBe(false);
+		expect(trustsHost("witchsky.app", preferring("parfait"))).toBe(false);
 	});
 
 	it("keeps the default trusted hosts", () => {
-		expect(trustsHost("bsky.app", preferring("deer"))).toBe(true);
+		expect(trustsHost("bsky.app", preferring("parfait"))).toBe(true);
 	});
 });

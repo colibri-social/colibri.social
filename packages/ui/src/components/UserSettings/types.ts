@@ -44,9 +44,9 @@ export type BlueskyClientChoice =
 	| "anisota"
 	| "blacksky"
 	| "bluesky"
-	| "deer"
 	| "mu"
 	| "northsky"
+	| "parfait"
 	| "witchsky"
 	| "custom";
 

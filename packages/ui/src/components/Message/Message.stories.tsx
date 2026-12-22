@@ -1972,6 +1972,8 @@ export const DesktopToolbarHoverScrolledAway: Story = {
 		const { scroller, first } = frameParts(canvasElement);
 
 		centerRow(scroller, first);
+		await nextFrame();
+		await nextFrame();
 		await userEvent.hover(first);
 
 		const rect = first.getBoundingClientRect();

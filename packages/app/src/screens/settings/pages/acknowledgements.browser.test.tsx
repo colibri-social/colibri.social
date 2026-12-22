@@ -66,11 +66,11 @@ it("opens contributors in the preferred Bluesky client", async () => {
 	));
 
 	await expect.poll(contributorLink).toBe(`https://bsky.app${LOUIS_PROFILE}`);
-	setBlueskyClient(store.preferences, "deer");
+	setBlueskyClient(store.preferences, "parfait");
 
 	await expect
 		.poll(contributorLink)
-		.toBe(`https://deer.social${LOUIS_PROFILE}`);
+		.toBe(`https://parfait.social${LOUIS_PROFILE}`);
 
 	expect(
 		document.querySelector('[data-contributor="Matthew Justice"]')?.tagName,

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+	blueskyClientOf,
 	blueskyUrlRewriter,
 	buildBskyProfileUrl,
 	DEFAULT_BLUESKY_CLIENT,
+	isKnownBlueskyClientID,
 	normalizeBskyClientBase,
 	resolveBlueskyClient,
 	rewriteBskyUrl,
@@ -28,6 +30,19 @@ describe("resolveBlueskyClient", () => {
 		).toBe(DEFAULT_BLUESKY_CLIENT);
 	});
 
+	it("falls back to Bluesky for a client that is not in the registry", () => {
+		expect(isKnownBlueskyClientID("deer")).toBe(false);
+
+		expect(
+			blueskyClientOf({
+				client: () => ({
+					blueskyClient: "deer",
+					customBlueskyClientBase: "",
+				}),
+			} as unknown as Pick<PreferenceStore, "client">),
+		).toBe(DEFAULT_BLUESKY_CLIENT);
+	});
+
 	it("builds a profile URL", () => {
 		expect(buildBskyProfileUrl(DEFAULT_BLUESKY_CLIENT, "did:plc:abc")).toBe(
 			"https://bsky.app/profile/did:plc:abc",
@@ -40,22 +55,22 @@ describe("resolveBlueskyClient", () => {
 });
 
 describe("rewriteBskyUrl", () => {
-	const deer = resolveBlueskyClient({
-		preferredBlueskyClient: "deer",
+	const parfait = resolveBlueskyClient({
+		preferredBlueskyClient: "parfait",
 		customBlueskyClientBase: "",
 	});
 
-	it("resolves Deer Social", () => {
-		expect(deer).toMatchObject({ base: "deer.social", name: "Deer Social" });
+	it("resolves Parfait", () => {
+		expect(parfait).toMatchObject({ base: "parfait.social", name: "Parfait" });
 	});
 
 	it("moves a Bluesky link to the preferred client", () => {
 		expect(
-			rewriteBskyUrl("https://bsky.app/profile/lou.gg/post/3abc?x=1", deer),
-		).toBe("https://deer.social/profile/lou.gg/post/3abc?x=1");
+			rewriteBskyUrl("https://bsky.app/profile/lou.gg/post/3abc?x=1", parfait),
+		).toBe("https://parfait.social/profile/lou.gg/post/3abc?x=1");
 
-		expect(rewriteBskyUrl("https://witchsky.app/profile/lou.gg", deer)).toBe(
-			"https://deer.social/profile/lou.gg",
+		expect(rewriteBskyUrl("https://witchsky.app/profile/lou.gg", parfait)).toBe(
+			"https://parfait.social/profile/lou.gg",
 		);
 
 		for (const path of [
@@ -63,8 +78,8 @@ describe("rewriteBskyUrl", () => {
 			"/profile/lou.gg/lists/abc",
 			"/profile/lou.gg/post/3abc/liked-by",
 		]) {
-			expect(rewriteBskyUrl(`https://bsky.app${path}`, deer)).toBe(
-				`https://deer.social${path}`,
+			expect(rewriteBskyUrl(`https://bsky.app${path}`, parfait)).toBe(
+				`https://parfait.social${path}`,
 			);
 		}
 	});
@@ -73,6 +88,7 @@ describe("rewriteBskyUrl", () => {
 		for (const uri of [
 			"https://example.com/profile/lou.gg",
 			"https://deer.social/profile/lou.gg",
+			"https://parfait.social/profile/lou.gg",
 			"not a url",
 			"mailto:hi@bsky.app",
 			"https://bsky.app",
@@ -81,7 +97,7 @@ describe("rewriteBskyUrl", () => {
 			"https://bsky.app/search?q=%23birds",
 			"https://bsky.app/profile",
 		]) {
-			expect(rewriteBskyUrl(uri, deer)).toBe(uri);
+			expect(rewriteBskyUrl(uri, parfait)).toBe(uri);
 		}
 	});
 
@@ -107,8 +123,8 @@ describe("rewriteBskyUrl", () => {
 		} as unknown as Pick<PreferenceStore, "client">;
 
 		expect(
-			blueskyUrlRewriter(preferences)("https://deer.social/profile/lou.gg"),
-		).toBe("https://deer.social/profile/lou.gg");
+			blueskyUrlRewriter(preferences)("https://parfait.social/profile/lou.gg"),
+		).toBe("https://parfait.social/profile/lou.gg");
 	});
 
 	it("leaves links as written for another app without an address", () => {
@@ -133,7 +149,7 @@ describe("rewriteBskyUrl", () => {
 		} as unknown as Pick<PreferenceStore, "client">;
 
 		expect(
-			blueskyUrlRewriter(preferences)("https://deer.social/profile/lou.gg"),
+			blueskyUrlRewriter(preferences)("https://parfait.social/profile/lou.gg"),
 		).toBe("https://bsky.app/profile/lou.gg");
 	});
 });

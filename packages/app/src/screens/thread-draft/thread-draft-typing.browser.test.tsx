@@ -34,7 +34,33 @@ const openDraft = async () => {
 	return { ...mounted, sent, view: draftView() as HTMLElement };
 };
 
+const nameField = () => {
+	return draftView()?.querySelector<HTMLElement>("input");
+};
+
 describe("typing while drafting a thread", () => {
+	it("keeps focus in the name field when you move there right away", async () => {
+		await mount();
+
+		const article = await send("Focus anchor");
+
+		const moveToName = (event: FocusEvent) => {
+			if (!draftView()?.contains(event.target as Node)) return;
+
+			document.removeEventListener("focusin", moveToName);
+			queueMicrotask(() => nameField()?.focus());
+		};
+
+		document.addEventListener("focusin", moveToName);
+		rightClick(article);
+		await until(() => !!menuItem("Open thread"));
+		await userEvent.click(menuItem("Open thread") as HTMLElement);
+		await until(() => !!nameField());
+		await until(() => document.activeElement === nameField());
+		await wait(700);
+		expect(document.activeElement).toBe(nameField());
+	});
+
 	it("types into the draft right after opening it", async () => {
 		const { sent, view } = await openDraft();
 
