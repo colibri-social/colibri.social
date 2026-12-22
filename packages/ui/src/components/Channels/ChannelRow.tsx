@@ -416,6 +416,7 @@ export type ChannelThreadRowProps = Omit<
 	RowEvents,
 	"onOpenSettings" | "settingsLabel"
 > & {
+	threadId?: string;
 	name: string;
 	href?: string;
 	active?: boolean;
@@ -446,7 +447,7 @@ export const ChannelThreadRow = (props: ChannelThreadRowProps) => {
 
 	return (
 		<div
-			data-channel-thread=""
+			data-channel-thread={props.threadId ?? ""}
 			data-state={
 				mentions() > 0 ? "mentions" : props.unread ? "unread" : "read"
 			}

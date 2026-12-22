@@ -31,3 +31,28 @@ body {
 [data-pane] [data-scroll-y] {
 	touch-action: pan-y pinch-zoom;
 }
+
+/* Match the moving selection surface, including when a shortcut reverses. */
+[data-spaces-desktop][data-keyboard-navigation]
+	:is([data-channel-row], [data-channel-thread])
+	:is(
+		[data-channel-name],
+		[data-thread-name],
+		[data-channel-icon],
+		[data-channel-preview-author],
+		[data-channel-settings]
+	) {
+	transition-property: color, font-weight, opacity;
+	transition-duration: calc(240ms * var(--motion-scale));
+	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+
+	@variant reduced-motion {
+		transition: none;
+	}
+}
+
+[data-spaces-desktop]:has(> [data-channel-highlight]:not([hidden]))
+	:is([data-channel-row], [data-channel-thread])[data-active]
+	> .ripple {
+	background-color: transparent;
+}

@@ -1,26 +1,22 @@
-import {
-	type ChannelView,
-	type CommunityView,
-	TEXT_CHANNEL,
-} from "@colibri-social/sdk";
-import { onCleanup } from "solid-js";
-import { channelSlug, spaceKey } from "../../data/ids";
-import type { DataStore, SpaceData } from "../../data/store";
+import type { CommunityView, SpaceRef } from "@colibri-social/sdk";
+import { batch, createSignal, onCleanup } from "solid-js";
+import { channelSlug, skeyOf, spaceKey } from "../../data/ids";
+import type { DataStore } from "../../data/store";
 import { openSettings } from "../../native/settings-shortcut";
-import { displayOrder } from "../text-channel";
 import type { DesktopShell } from "./context";
-import { isCovered } from "./desktop-route";
+import {
+	type ConversationTarget,
+	conversationIndex,
+	conversationOrder,
+	mainConversation,
+	readableText,
+} from "./conversation-order";
+import { type DesktopRoute, isCovered } from "./desktop-route";
 
 type Direction = -1 | 1;
 type Filter = "all" | "unread" | "mentions";
 
-const orderedChannels = (space: SpaceData) => {
-	return displayOrder(space.channels.value() ?? [], space.categories.value());
-};
-
-const readableText = (channel: ChannelView) => {
-	return channel.type === TEXT_CHANNEL && channel.viewer.canRead !== false;
-};
+const CHANNEL_SETTLE_MS = 350;
 
 const blocked = [
 	"[role=dialog]",
@@ -39,23 +35,70 @@ export const installKeyboardNavigation = (
 	data: DataStore,
 	{ stack, shortcuts, showShortcuts }: DesktopShell,
 	rail: {
+		cancelSwitch: () => void;
 		pendingSpace: () => string | undefined;
-		selectSpace: (
-			target: Pick<CommunityView, "did">,
-			commit?: () => void,
-		) => void;
+		selectSpace: (target: Pick<CommunityView, "did">) => void;
 	},
 ) => {
-	const open = (space: string, channel: ChannelView) => {
-		stack.navigator.push({
-			kind: "chat",
-			space,
-			channel: channelSlug(channel),
-			channelType: channel.type,
+	// Preview rows without mounting their feeds or marking them read.
+	const [pending, setPending] = createSignal<{
+		origin: DesktopRoute;
+		community: CommunityView;
+		chat: ConversationTarget;
+		threadRef?: SpaceRef;
+	}>();
+
+	// Let a quick modifier release finish the sidebar animation on this route.
+	const [keyboardRoute, setKeyboardRoute] = createSignal<DesktopRoute>();
+	let timer: number | undefined;
+
+	const cancel = () => {
+		window.clearTimeout(timer);
+		timer = undefined;
+		setPending(undefined);
+	};
+
+	const preview = () => {
+		const target = pending();
+
+		return target?.origin === stack.route() ? target : undefined;
+	};
+
+	const commit = () => {
+		const target = preview();
+
+		batch(() => {
+			cancel();
+
+			if (!target || document.querySelector(blocked)) return;
+
+			const { origin, chat, community, threadRef } = target;
+			// Permissions may have changed while the destination was highlighted.
+			const channel = data.space(community).channelBySlug(chat.channel);
+
+			if (!channel || !readableText(channel)) return;
+
+			if (threadRef) {
+				const thread = data.threads.find(threadRef);
+
+				if (!thread || thread.viewer.canRead === false) return;
+			}
+
+			if (
+				chat.space !== origin.root.space ||
+				chat.kind === "thread" ||
+				mainConversation(origin)?.kind === "thread" ||
+				chat.channel !== origin.chat?.channel
+			) {
+				stack.navigator.push(chat);
+				setKeyboardRoute(stack.route());
+			}
 		});
 	};
 
 	const moveSpace = (direction: Direction) => {
+		cancel();
+
 		const communities = data.communities.value() ?? [];
 
 		const active = rail.pendingSpace() ?? stack.route().root.space;
@@ -72,26 +115,22 @@ export const installKeyboardNavigation = (
 	};
 
 	const moveChannel = (direction: Direction, filter: Filter) => {
-		const { chat, root } = stack.route();
+		const origin = stack.route();
+		const chat = preview()?.chat ?? mainConversation(origin);
+		const activeSpace = chat?.space ?? origin.root.space;
 		const communities = data.communities.value() ?? [];
-		const current = communities.find((item) => spaceKey(item) === root.space);
+		const current = communities.find((item) => spaceKey(item) === activeSpace);
 
 		if (!current) return;
 
 		// Keep the current row as the starting point even if it is muted or already read.
 		const scope = filter === "all" ? [current] : communities;
 
-		const rows = scope.flatMap((community) => {
-			const space = data.space(community);
-
-			return orderedChannels(space).map((channel) => ({ space, channel }));
-		});
-
-		const anchor = rows.findIndex(
-			({ space, channel }) =>
-				spaceKey(space.community) === root.space &&
-				channelSlug(channel) === chat?.channel,
+		const rows = scope.flatMap((community) =>
+			conversationOrder(data, data.space(community), origin.pane),
 		);
+
+		const anchor = conversationIndex(rows, chat);
 
 		const start = anchor < 0 && direction === -1 ? rows.length : anchor;
 
@@ -100,28 +139,56 @@ export const installKeyboardNavigation = (
 
 			if (index === anchor) break;
 
-			const { space, channel } = rows[index];
+			const { space, channel, state } = rows[index];
 			const key = spaceKey(space.community);
 
-			if (!readableText(channel)) continue;
+			if (!readableText(channel) || state?.thread.viewer.canRead === false) {
+				continue;
+			}
 
 			if (filter !== "all") {
 				if (
 					data.spaceNotifications.isMuted(key) ||
-					data.isMuted(channel.space)
+					data.isMuted(channel.space) ||
+					(state && data.isMuted(state.thread.space))
 				) {
 					continue;
 				}
 
-				const state = space.unread(channelSlug(channel));
+				const unread = state
+					? { hasUnread: state.unread, mentions: state.mentions }
+					: space.unread(channelSlug(channel));
 
-				if (filter === "mentions" ? !state.mentions : !state.hasUnread) {
+				if (filter === "mentions" ? !unread.mentions : !unread.hasUnread) {
 					continue;
 				}
 			}
 
-			if (key === root.space) open(key, channel);
-			else rail.selectSpace(space.community, () => open(key, channel));
+			window.clearTimeout(timer);
+
+			const destination = {
+				space: key,
+				channel: channelSlug(channel),
+				channelType: channel.type,
+			};
+
+			rail.cancelSwitch();
+
+			setPending({
+				origin,
+				community: space.community,
+				threadRef: state?.thread.space,
+				chat: state
+					? {
+							kind: "thread",
+							...destination,
+							thread: skeyOf(state.thread.space),
+							presentation: "full",
+						}
+					: { kind: "chat", ...destination },
+			});
+
+			timer = window.setTimeout(commit, CHANNEL_SETTLE_MS);
 
 			return;
 		}
@@ -167,6 +234,60 @@ export const installKeyboardNavigation = (
 		shortcuts.dispatch(event, actions, { allowRepeat: !rail.pendingSpace() });
 	};
 
+	const onPointerDown = (event: PointerEvent) => {
+		const target = preview();
+
+		// Keep the destination row mounted until its click handler runs.
+		if (
+			target &&
+			target.chat.space !== target.origin.root.space &&
+			event.target instanceof Element &&
+			event.target.closest("[data-spaces-desktop]")
+		) {
+			window.clearTimeout(timer);
+			timer = undefined;
+
+			return;
+		}
+
+		cancel();
+	};
+
+	const onPointerUp = () => {
+		if (pending() && timer === undefined) timer = window.setTimeout(cancel, 0);
+	};
+
+	const onKeyUp = (event: KeyboardEvent) => {
+		if (
+			timer !== undefined &&
+			!event.altKey &&
+			!event.ctrlKey &&
+			!event.metaKey &&
+			!event.shiftKey
+		) {
+			commit();
+		}
+	};
+
 	window.addEventListener("keydown", onKeyDown);
-	onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+	window.addEventListener("keyup", onKeyUp);
+	window.addEventListener("pointerdown", onPointerDown, true);
+	window.addEventListener("pointerup", onPointerUp, true);
+	window.addEventListener("pointercancel", cancel, true);
+	window.addEventListener("blur", cancel);
+
+	onCleanup(() => {
+		cancel();
+		window.removeEventListener("keydown", onKeyDown);
+		window.removeEventListener("keyup", onKeyUp);
+		window.removeEventListener("pointerdown", onPointerDown, true);
+		window.removeEventListener("pointerup", onPointerUp, true);
+		window.removeEventListener("pointercancel", cancel, true);
+		window.removeEventListener("blur", cancel);
+	});
+
+	return {
+		preview,
+		keyboardSelection: () => !!preview() || stack.route() === keyboardRoute(),
+	};
 };
