@@ -312,6 +312,7 @@ export * from "./utils/gif-loops";
 export * from "./utils/haptics";
 export * from "./utils/icon-fx";
 export * from "./utils/image-tint";
+export { isEditableElement } from "./utils/keyboard-dismiss";
 export * from "./utils/keyed";
 export * from "./utils/local-preview";
 export * from "./utils/locale";

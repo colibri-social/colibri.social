@@ -19,6 +19,7 @@ import {
 	restoreSystemWindowControls,
 	syncFixedFrame,
 } from "./shell/desktop/window-chrome";
+import { installKeyboardBlur } from "./shell/keyboard-blur";
 import { dismissDocumentLaunchScreen } from "./shell/launch/LaunchScreen";
 
 startSentry();
@@ -32,6 +33,7 @@ captureHostReturn();
 installExternalLinkInterceptor();
 installSystemTimeFormat();
 installQuitGuard();
+installKeyboardBlur();
 installUpdater();
 void installDistributionChannel();
 restoreSystemWindowControls();
