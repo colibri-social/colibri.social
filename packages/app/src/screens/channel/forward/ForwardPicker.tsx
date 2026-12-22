@@ -20,6 +20,7 @@ import {
 	FullScreenSheet,
 	Modal,
 	ModalContent,
+	navigateDestinations,
 	type RichEditorHandle,
 	type RichText,
 	RichTextRenderer,
@@ -498,9 +499,17 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			return count > 1 ? `Send (${count})` : "Send";
 		};
 
+		let sendButton: HTMLButtonElement | undefined;
+
 		const forwardButton = () => {
 			return (
 				<Button
+					ref={(button) => {
+						sendButton = button;
+					}}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" && event.repeat) event.preventDefault();
+					}}
 					disabled={!sending() && !forwardable(note())}
 					loading={sending()}
 					onMouseDown={(event) => event.preventDefault()}
@@ -596,6 +605,9 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 			);
 		};
 
+		let origin: HTMLElement | undefined;
+		let searchInput: HTMLInputElement | undefined;
+
 		const search = (sticky: boolean) => {
 			return (
 				<div
@@ -604,6 +616,9 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 					}
 				>
 					<SearchField
+						ref={(element) => {
+							searchInput = element;
+						}}
 						aria-label="Search channels and threads"
 						placeholder="Search channels and threads"
 						value={query()}
@@ -787,8 +802,36 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 					dirty={unsent()}
 					discardDescription={DISCARD_NOTE}
 				>
-					<ModalContent title="Forward message" closeLabel="Cancel forwarding">
-						<div data-forward-modal="" class="flex min-h-0 flex-col gap-3">
+					<ModalContent
+						title="Forward message"
+						closeLabel="Cancel forwarding"
+						onOpenAutoFocus={(event) => {
+							origin =
+								document.activeElement?.closest<HTMLElement>(
+									"[data-message]",
+								) ?? undefined;
+
+							if (!searchInput) return;
+
+							event.preventDefault();
+							searchInput.focus();
+						}}
+						onCloseAutoFocus={(event) => {
+							if (origin?.isConnected) {
+								event.preventDefault();
+								origin.focus({ preventScroll: true });
+							}
+
+							origin = undefined;
+						}}
+					>
+						<div
+							data-forward-modal=""
+							onKeyDown={(event) =>
+								navigateDestinations(event, () => sendButton?.focus())
+							}
+							class="flex min-h-0 flex-col gap-3"
+						>
 							{search(false)}
 							<div class="-mx-4 max-h-[min(400px,45dvh)] overflow-y-auto border-0 border-y border-solid border-border px-2 py-2">
 								{targetList()}

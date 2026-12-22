@@ -132,6 +132,7 @@ import {
 	editValueOf,
 	failChatMessage,
 	isHiddenMessage,
+	isSelectableMessage,
 	pendingChatMessage,
 	toChatMessage,
 } from "./message/types";
@@ -1651,6 +1652,12 @@ export const createConversation = (options: ConversationOptions) => {
 				confirmJoin: data.controls().confirmVoiceJoin,
 			}),
 		selection,
+		onExtendSelection: (position) => {
+			const next = items()[position - 1];
+
+			if (!next || !list?.focusMessage(next.key)) return;
+			if (next.rkey && isSelectableMessage(next)) selection.begin(next.rkey);
+		},
 	};
 
 	const memberSuggestionOf = (member: MemberView) => {

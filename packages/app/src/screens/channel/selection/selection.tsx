@@ -20,6 +20,7 @@ import {
 	MessageSelectionBar,
 	Modal,
 	ModalContent,
+	navigateDestinations,
 	SearchField,
 	TextField,
 	toast,
@@ -150,7 +151,10 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 		);
 	});
 
+	let originRow: HTMLElement | undefined;
+
 	const clear = () => {
+		originRow = undefined;
 		setKeys([]);
 		setPickerOpen(false);
 	};
@@ -799,9 +803,21 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 		);
 	};
 
+	let searchInput: HTMLInputElement | undefined;
+
+	const restoreRow = (event: Event) => {
+		if (!active() || !originRow?.isConnected) return;
+
+		event.preventDefault();
+		originRow.focus({ preventScroll: true });
+	};
+
 	const search = () => {
 		return (
 			<SearchField
+				ref={(element) => {
+					searchInput = element;
+				}}
 				aria-label="Search destinations"
 				placeholder="Search threads and channels"
 				value={query()}
@@ -815,8 +831,29 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 			<>
 				<Show when={desktop()}>
 					<Modal open={pickerOpen()} onOpenChange={setPickerOpen}>
-						<ModalContent title={moveTitle()}>
-							<div data-move-picker="" class="flex min-h-0 flex-col gap-3">
+						<ModalContent
+							title={moveTitle()}
+							onOpenAutoFocus={(event) => {
+								const origin = document.activeElement;
+
+								originRow =
+									origin instanceof HTMLElement &&
+									origin.matches("[data-message]")
+										? origin
+										: undefined;
+
+								if (!originRow || !searchInput) return;
+
+								event.preventDefault();
+								searchInput.focus();
+							}}
+							onCloseAutoFocus={restoreRow}
+						>
+							<div
+								data-move-picker=""
+								onKeyDown={navigateDestinations}
+								class="flex min-h-0 flex-col gap-3"
+							>
 								{search()}
 								<div class="-mx-4 max-h-[min(420px,50dvh)] overflow-y-auto border-0 border-t border-solid border-border px-2 pt-2">
 									{destinations()}
@@ -855,6 +892,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 					<Show when={confirm()}>
 						{(destination) => (
 							<ModalContent
+								onCloseAutoFocus={restoreRow}
 								title={`${moveTitle()} to ${nameOf(destination())}?`}
 								footer={
 									<>
@@ -918,6 +956,7 @@ export const createMessageSelection = (options: MessageSelectionOptions) => {
 		begin,
 		toggle,
 		selectRange,
+		openPicker,
 		clear,
 		movedFrom,
 		Bar,

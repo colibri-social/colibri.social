@@ -96,18 +96,32 @@ export const renderRow = (item: MessageItemParts) => {
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (!shell || !desktop() || event.target !== event.currentTarget) return;
 
-		if (
-			item.state.selecting() ||
-			chat.editingKey?.() ||
-			menuOpen() ||
-			contextOpen()
-		) {
+		if (chat.editingKey?.() || menuOpen() || contextOpen()) return;
+
+		const selection = chat.selection;
+
+		if (selection?.active()) {
+			const { rkey } = message();
+			const { position } = props.entry();
+
+			shell.shortcuts.dispatch(event, {
+				"selection.toggle":
+					rkey && item.state.selectable()
+						? () => selection.toggle(rkey)
+						: undefined,
+				"selection.extendPrevious": () =>
+					chat.onExtendSelection?.(position - 1),
+				"selection.extendNext": () => chat.onExtendSelection?.(position + 1),
+				"selection.move": selection.openPicker,
+			});
+
 			return;
 		}
 
 		shell.shortcuts.dispatch(event, {
 			"message.reply": item.actions.replyAction(),
 			"message.forward": item.actions.forwardAction(),
+			"message.move": item.actions.selectAction(),
 		});
 	};
 

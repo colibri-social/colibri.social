@@ -56,6 +56,7 @@ export * from "./components/CopyField/CopyField";
 export * from "./components/DestinationPicker/DestinationPicker";
 export * from "./components/DestinationPicker/ForwardNote";
 export * from "./components/DestinationPicker/ForwardPreview";
+export * from "./components/DestinationPicker/navigation";
 export * from "./components/DeveloperMode/DeveloperModeCard";
 export * from "./components/DeveloperMode/DeveloperNavSection";
 export * from "./components/DeveloperMode/record-explorer";

@@ -47,6 +47,7 @@ describe("desktop shortcuts", () => {
 		check("channel.nextUnread", press("ArrowDown", unread));
 		check("message.reply", press("R"));
 		check("message.forward", press("f"));
+		check("message.move", press("m"));
 		check("composer.focus", press("Enter"));
 		check("composer.focusHistory", press("Escape"));
 	});

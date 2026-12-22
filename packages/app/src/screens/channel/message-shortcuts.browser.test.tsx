@@ -101,6 +101,128 @@ it("moves from the composer into history, replies and returns without losing a d
 	expect(mainEditor().textContent).toBe("My draft");
 });
 
+it("navigates Forward destinations and extends selection without sending", async () => {
+	await mount();
+	await send("Forward by keyboard");
+	await userEvent.keyboard("{Escape}f");
+
+	await until(
+		() =>
+			!!document.activeElement?.matches(
+				"[data-forward-modal] input[type=search]",
+			),
+	);
+
+	const search = document.activeElement;
+
+	const checked = () => {
+		return document.querySelectorAll("[data-forward-modal] input:checked")
+			.length;
+	};
+
+	await userEvent.keyboard("{ArrowDown}");
+
+	const first = document.activeElement;
+
+	expect(first?.matches("input[type=checkbox]:enabled")).toBe(true);
+	await userEvent.keyboard("{ArrowUp}");
+	expect(document.activeElement).toBe(search);
+	await userEvent.keyboard("{ArrowDown} {Shift>}{ArrowDown}{/Shift}");
+	expect(checked()).toBe(2);
+	await userEvent.keyboard("{ArrowUp}");
+	expect(document.activeElement).toBe(first);
+	await userEvent.keyboard(" ");
+	expect(checked()).toBe(1);
+	await userEvent.keyboard("{ArrowRight}");
+
+	expect(
+		first?.closest("[data-destination-channel]")?.hasAttribute("data-expanded"),
+	).toBe(true);
+
+	await userEvent.keyboard("{ArrowLeft}");
+
+	expect(
+		first?.closest("[data-destination-channel]")?.hasAttribute("data-expanded"),
+	).toBe(false);
+
+	await userEvent.keyboard("{Enter}");
+
+	expect(document.activeElement).toBe(
+		document.querySelector("[data-forward-submit]")?.closest("button"),
+	);
+
+	await userEvent.keyboard("{Escape}");
+	await until(() => !!document.activeElement?.matches("[data-message]"));
+});
+
+it("selects messages by keyboard and cancels the picker before clearing selection", async () => {
+	await mount();
+
+	const first = await send("First");
+	const target = await send("Middle");
+	const last = await send("Last");
+
+	await userEvent.keyboard("{Escape}{ArrowUp}");
+	await until(() => document.activeElement === target);
+	await userEvent.keyboard("m");
+
+	const bar = () => {
+		return main().querySelector("[data-message-selection-bar]");
+	};
+
+	const selected = () => {
+		return [first, target, last].filter((row) =>
+			row.closest("[data-message-select]")?.hasAttribute("data-selected"),
+		);
+	};
+
+	await until(() => !!bar());
+	expect(selected()).toEqual([target]);
+	await userEvent.keyboard("{ArrowDown}");
+	expect(document.activeElement).toBe(last);
+	expect(selected()).toEqual([target]);
+	await userEvent.keyboard(" ");
+	expect(selected()).toEqual([target, last]);
+	await userEvent.keyboard("{Shift>}{ArrowUp}{ArrowUp}{/Shift}");
+	expect(document.activeElement).toBe(first);
+	expect(selected()).toEqual([first, target, last]);
+	await userEvent.keyboard("{ArrowDown} {ArrowUp}");
+	expect(selected()).toEqual([first, last]);
+	await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
+	expect(selected()).toEqual([first, target, last]);
+	await userEvent.keyboard(" ");
+	expect(selected()).toEqual([first, last]);
+	await userEvent.keyboard("{Enter}");
+
+	await until(
+		() => !!document.activeElement?.matches("[data-move-picker] input"),
+	);
+
+	expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+		"Move 2 messages",
+	);
+
+	await userEvent.keyboard("spring");
+
+	await until(
+		() =>
+			!!document.querySelector("[data-move-picker] [data-destination-thread]"),
+	);
+
+	await userEvent.keyboard("{ArrowUp}");
+	expect(document.activeElement?.textContent).toContain("Spring tuning");
+	await userEvent.keyboard("{ArrowLeft}");
+	expect(document.activeElement?.textContent).toContain("dev");
+	await userEvent.keyboard("{ArrowDown}");
+	expect(document.activeElement?.textContent).toContain("Spring tuning");
+	await userEvent.keyboard("{Escape}");
+	await until(() => !document.querySelector("[data-move-picker]"));
+	expect(selected()).toEqual([first, last]);
+	await until(() => document.activeElement === target);
+	await userEvent.keyboard("{Escape}");
+	await until(() => !bar());
+});
+
 it("honors remapped history and reply bindings and disabled forwarding", async () => {
 	localStorage.setItem(
 		DEVICE_KEYS.shortcutOverrides,

@@ -15,7 +15,7 @@ export type Binding = (
 
 type ActionDefinition = {
 	label: string;
-	group: "Navigation" | "Messages" | "General";
+	group: "Navigation" | "Messages" | "General" | "While selecting messages";
 	defaults: readonly Binding[];
 	repeatable: boolean;
 };
@@ -81,6 +81,12 @@ export const shortcutDefinitions = {
 		defaults: [{ key: "f" }],
 		repeatable: false,
 	},
+	"message.move": {
+		label: "Move the focused message",
+		group: "Messages",
+		defaults: [{ key: "m" }],
+		repeatable: false,
+	},
 	"composer.focus": {
 		label: "Return to the composer",
 		group: "Messages",
@@ -91,6 +97,30 @@ export const shortcutDefinitions = {
 		label: "Focus history from the composer",
 		group: "Messages",
 		defaults: [{ key: "Escape" }],
+		repeatable: false,
+	},
+	"selection.toggle": {
+		label: "Toggle the focused message",
+		group: "While selecting messages",
+		defaults: [{ key: " " }],
+		repeatable: false,
+	},
+	"selection.extendPrevious": {
+		label: "Extend selection up",
+		group: "While selecting messages",
+		defaults: [{ key: "ArrowUp", shift: true }],
+		repeatable: true,
+	},
+	"selection.extendNext": {
+		label: "Extend selection down",
+		group: "While selecting messages",
+		defaults: [{ key: "ArrowDown", shift: true }],
+		repeatable: true,
+	},
+	"selection.move": {
+		label: "Choose a move destination",
+		group: "While selecting messages",
+		defaults: [{ key: "Enter" }],
 		repeatable: false,
 	},
 	"settings.open": {

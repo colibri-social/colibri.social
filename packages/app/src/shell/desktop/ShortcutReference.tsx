@@ -16,6 +16,11 @@ for (const action of Object.keys(shortcutDefinitions) as Action[]) {
 }
 
 // These keys belong to their focused controls and are not remappable actions.
+sections.get("While selecting messages")?.push({
+	label: "Cancel selection",
+	keys: [{ key: "Escape" }],
+});
+
 sections.set("With a message focused", [
 	{
 		label: "Previous or next message",
