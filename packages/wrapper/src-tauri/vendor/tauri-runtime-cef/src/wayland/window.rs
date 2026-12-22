@@ -145,6 +145,10 @@ impl WaylandWindow {
   }
 }
 
+pub(super) fn is_active(native: Option<&NativeWindow>) -> bool {
+  native.is_some_and(|native| native.window.is_active() != 0)
+}
+
 pub(crate) fn handle_window_message(
   appwindow: &mut WaylandWindow,
   event_loop: &dyn ActiveEventLoop,
@@ -191,11 +195,7 @@ pub(crate) fn handle_window_message(
           .unwrap_or(appwindow.attrs.inner.maximized),
       ))
     }
-    WindowMessage::IsFocused(tx) => {
-      _ = tx.send(Ok(
-        native.is_some_and(|native| native.window.is_active() != 0),
-      ))
-    }
+    WindowMessage::IsFocused(tx) => _ = tx.send(Ok(is_active(native))),
     WindowMessage::IsDecorated(tx) => _ = tx.send(Ok(appwindow.attrs.inner.decorations)),
     WindowMessage::IsResizable(tx) => _ = tx.send(Ok(appwindow.attrs.inner.resizable)),
     WindowMessage::IsMaximizable(tx) => {

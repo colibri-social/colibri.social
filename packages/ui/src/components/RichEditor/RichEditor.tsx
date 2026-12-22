@@ -1110,6 +1110,7 @@ export const RichEditor = (props: RichEditorProps) => {
 
 	const repaintCaret = (instance: Editor) => {
 		if (instance.isDestroyed || !instance.view.hasFocus()) return;
+		if (!document.hasFocus()) return;
 
 		window.getSelection()?.removeAllRanges();
 		instance.view.focus();

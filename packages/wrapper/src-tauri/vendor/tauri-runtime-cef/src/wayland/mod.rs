@@ -368,6 +368,7 @@ impl<T: UserEvent> App<T> {
         let Some(window) = self.windows.iter_mut().find(|window| window.id == window_id) else {
           return;
         };
+        let focused = focused && window::is_active(window.native.as_ref());
         if window.reported_focus == focused {
           return;
         }
