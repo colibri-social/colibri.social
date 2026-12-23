@@ -12,14 +12,15 @@ import {
 	viewChannelFrame,
 	wroteToFrame,
 } from "@colibri-social/lib";
-import type {
-	CommunityView,
-	Did,
-	GifCategoryView,
-	GifView,
-	LiveEvent,
-	ProfileView,
-	SpaceRef,
+import {
+	type CommunityView,
+	type Did,
+	type GifCategoryView,
+	type GifView,
+	type LiveEvent,
+	type ProfileView,
+	placementOf,
+	type SpaceRef,
 } from "@colibri-social/sdk";
 import {
 	AccountDeletion,
@@ -697,7 +698,9 @@ export const createRemoteSource = async (
 				async () => {
 					const page = await listMessages({ channel, limit: 1 });
 
-					return page.items[0]?.rkey;
+					const newest = page.items[0];
+
+					return newest && placementOf(newest);
 				},
 				readCursors.record,
 				through,

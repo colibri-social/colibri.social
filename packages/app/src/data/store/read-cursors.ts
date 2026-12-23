@@ -1,4 +1,9 @@
-import type { Did, SpaceRef, ThreadView } from "@colibri-social/sdk";
+import {
+	type Did,
+	placementOf,
+	type SpaceRef,
+	type ThreadView,
+} from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { channelSlug, skeyOf } from "../ids";
 import type { createNotificationStore } from "../notifications";
@@ -38,7 +43,8 @@ export const watchReadCursors = (core: StoreCore, deps: ReadCursorDeps) => {
 				const key = readKey(community, slug);
 				const known = unread.readStates.get(key);
 				const latest = refs.get(slug);
-				const newest = latest ? lastMessages[latest]?.rkey : undefined;
+				const last = latest ? lastMessages[latest] : undefined;
+				const newest = last && placementOf(last);
 
 				if (known && (!known.cursor || cursor > known.cursor)) {
 					unread.readStates.set(key, {
@@ -50,16 +56,14 @@ export const watchReadCursors = (core: StoreCore, deps: ReadCursorDeps) => {
 				const state = unread.unread[community]?.[slug];
 
 				if (state?.hasUnread) {
-					const ref = refs.get(slug);
-					const last = ref ? lastMessages[ref]?.rkey : undefined;
-
-					if (last === undefined) staleChannels = true;
-					else if (cursor >= last) {
+					if (newest !== undefined && cursor >= newest) {
 						unread.setUnread(community, slug, {
 							...state,
 							hasUnread: false,
 							mentions: 0,
 						});
+					} else if (!last?.placement) {
+						staleChannels = true;
 					}
 				}
 

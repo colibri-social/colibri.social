@@ -1963,6 +1963,59 @@ describe("read state", () => {
 		store.dispose();
 	});
 
+	it("clears a channel read elsewhere when its newest message was sent from a fast clock", async () => {
+		const { store, space, emit } = await setupWithEvents();
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready());
+
+		const author = feed
+			.messages()
+			.find((entry) => entry.author.did !== store.viewer.did)?.author;
+
+		const last = feed.messages().at(-1);
+
+		if (!author || !last) throw new Error("fixtures missing");
+
+		const placement = `${last.rkey}m` as NonNullable<typeof last.placement>;
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: general.space,
+			message: {
+				...last,
+				rkey: `${last.rkey}z`,
+				placement,
+				uri: `${last.uri}z`,
+				author,
+			},
+		});
+
+		expect(space.unread("general").hasUnread).toBe(true);
+
+		emit({
+			$type: "readCursorEvent",
+			community: space.community.did,
+			cursors: [{ channel: "general", cursor: last.rkey }],
+		});
+
+		expect(space.unread("general").hasUnread).toBe(true);
+
+		emit({
+			$type: "readCursorEvent",
+			community: space.community.did,
+			cursors: [{ channel: "general", cursor: placement }],
+		});
+
+		expect(space.unread("general").hasUnread).toBe(false);
+		store.dispose();
+	});
+
 	it("clears pings in a channel another device read up to its newest message", async () => {
 		const { store, space, emit } = await setupWithEvents();
 

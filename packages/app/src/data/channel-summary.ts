@@ -19,6 +19,7 @@ type AttachmentKind = "image" | "gif" | "video" | "file";
 export type ChannelSummary = {
 	channel: SpaceRef;
 	rkey: string;
+	placement?: MessageView["placement"];
 	author: Did;
 	authorProfile?: ProfileView;
 	text: string;
@@ -139,7 +140,7 @@ export const summarizeMessage = (
 	message: MessageView,
 	channel: SpaceRef = message.channel,
 ): ChannelSummary => {
-	return summaryOf({
+	const summary = summaryOf({
 		channel,
 		rkey: message.rkey,
 		author: message.author.did,
@@ -151,6 +152,10 @@ export const summarizeMessage = (
 		forward: !!message.forward,
 		createdAt: message.createdAt,
 	});
+
+	return message.placement
+		? { ...summary, placement: message.placement }
+		: summary;
 };
 
 export type PendingSummarySource = {

@@ -1279,6 +1279,84 @@ describe("createRemoteSource", () => {
 		});
 	});
 
+	const placedMessage = (rkey: string, placement: string) => {
+		return { ...message(rkey), placement } as MessageView;
+	};
+
+	const generalCursor = (fake: ReturnType<typeof createFakeSession>) => {
+		return lastCursors(fake).cursors.find(
+			(entry) => entry.channel === "general",
+		);
+	};
+
+	it("marks a channel read at the placement of its newest loaded message", async () => {
+		const { fake, source } = await readSetup();
+
+		await withMessages(source, fake, [
+			placedMessage("3", "4"),
+			placedMessage("7", "8"),
+		]);
+
+		await source.markRead(CHANNEL);
+		await source.flushReadCursors();
+
+		expect(generalCursor(fake)).toEqual({ channel: "general", cursor: "8" });
+	});
+
+	it("marks an unloaded channel read at the placement of its newest message", async () => {
+		const { fake, source } = await readSetup((fake) =>
+			fake.on(
+				colibri.channel.listMessages.main.nsid,
+				json({ messages: [placedMessage("7", "8")] }),
+			),
+		);
+
+		await source.markRead(CHANNEL);
+		await source.flushReadCursors();
+
+		expect(generalCursor(fake)).toEqual({ channel: "general", cursor: "8" });
+	});
+
+	it("looks up the newest message again after the loaded one was deleted", async () => {
+		const { fake, live, source } = await readSetup();
+
+		await withMessages(source, fake, [
+			placedMessage("3", "4"),
+			placedMessage("7", "8"),
+		]);
+
+		live.emit({
+			$type: "messageEvent",
+			event: "delete",
+			channel: CHANNEL,
+			rkey: "7",
+		});
+
+		fake.on(
+			colibri.channel.listMessages.main.nsid,
+			json({ messages: [placedMessage("3", "4")] }),
+		);
+
+		await source.markRead(CHANNEL);
+		await source.flushReadCursors();
+
+		expect(generalCursor(fake)).toEqual({ channel: "general", cursor: "4" });
+	});
+
+	it("turns the message key of a notification into its placement", async () => {
+		const { fake, source } = await readSetup();
+
+		await withMessages(source, fake, [
+			placedMessage("3", "4"),
+			placedMessage("7", "8"),
+		]);
+
+		await source.markRead(CHANNEL, "3");
+		await source.flushReadCursors();
+
+		expect(generalCursor(fake)).toEqual({ channel: "general", cursor: "4" });
+	});
+
 	it("creates the preferences space once when it's missing, then retries", async () => {
 		const { fake, source } = await readSetup((fake) => {
 			fake.on(

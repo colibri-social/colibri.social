@@ -4,7 +4,7 @@ import {
 	spaceAuthority,
 	spaceSkey,
 } from "@colibri-social/lib";
-import type { SpaceRef } from "@colibri-social/sdk";
+import { placementOf, type SpaceRef } from "@colibri-social/sdk";
 import type { MessageIndex } from "@colibri-social/sdk/messages";
 
 const log = createLogger("remote/message-read");
@@ -27,6 +27,12 @@ const latestOrNone = async (
 };
 
 export const createMarkRead = (index: MessageIndex) => {
+	const placed = (channel: SpaceRef, rkey: string | undefined) => {
+		const message = rkey ? index.get(channel, rkey) : undefined;
+
+		return message && placementOf(message);
+	};
+
 	return async (
 		channel: SpaceRef,
 		fetchLatest: () => Promise<string | undefined>,
@@ -39,7 +45,9 @@ export const createMarkRead = (index: MessageIndex) => {
 		if (!community || !skey) return;
 
 		const cursor =
-			through ?? index.latest(channel) ?? (await latestOrNone(fetchLatest));
+			placed(channel, through ?? index.latest(channel)) ??
+			through ??
+			(await latestOrNone(fetchLatest));
 
 		if (!cursor) return;
 

@@ -1,5 +1,10 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
+import {
+	type Did,
+	type MessageView,
+	placementOf,
+	type SpaceRef,
+} from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { skeyOf } from "../ids";
 import { isPingNotification } from "../notification-alerts";
@@ -54,7 +59,8 @@ export const createUnread = (
 					const key = readKey(community, slug);
 					const local = readStates.get(key);
 					const cursor = newerCursor(status.cursor, local?.cursor);
-					const newest = lastMessages[status.channel]?.rkey;
+					const last = lastMessages[status.channel];
+					const newest = last && placementOf(last);
 
 					const readLocally =
 						!!local &&
