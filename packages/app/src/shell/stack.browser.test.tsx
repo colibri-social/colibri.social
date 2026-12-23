@@ -4,8 +4,11 @@ import type {
 	ChannelView,
 	CommunityView,
 } from "@colibri-social/sdk";
+import { SwipeToReply } from "@colibri-social/ui";
+import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { paneInMotion } from "../data/interaction-idle";
 import type { ControlsPreferences } from "../data/source";
 import type { SpaceData } from "../data/store";
 import type { HistoryPort } from "./history-sync";
@@ -77,6 +80,7 @@ const mount = (
 	path = "/app/c/did:plc:hq",
 	width = "402px",
 	forward: Forward = membersOnly,
+	layerContent: (layer: Layer) => JSX.Element = (layer) => layer.kind,
 ) => {
 	host = document.createElement("div");
 	host.style.cssText = `position:fixed;inset:0;width:${width};height:874px`;
@@ -98,7 +102,7 @@ const mount = (
 				base={<div data-testid="base">Base</div>}
 				renderLayer={(layer) => (
 					<div data-testid={layer.kind} data-path={layerPath(layer)}>
-						{layer.kind}
+						{layerContent(layer)}
 					</div>
 				)}
 			/>
@@ -653,6 +657,76 @@ describe("swiping back while a layer moves in", () => {
 			expect(stack.top()?.kind).toBe("chat");
 		});
 	}
+});
+
+describe("swipe to reply inside a pane", () => {
+	const mountWithReply = () => {
+		const onReply = vi.fn();
+
+		const mounted = mount(
+			undefined,
+			undefined,
+			() => undefined,
+			() => (
+				<SwipeToReply canSwipe={() => !paneInMotion()} onReply={onReply}>
+					<div data-testid="row">Message</div>
+				</SwipeToReply>
+			),
+		);
+
+		const row = () => {
+			return mounted.root.querySelector('[data-testid="row"]') as HTMLElement;
+		};
+
+		const content = () => {
+			return row().closest("[data-swipe-content]") as HTMLElement;
+		};
+
+		return { ...mounted, onReply, row, content };
+	};
+
+	it("moves a pane caught mid-flight and leaves the message alone", async () => {
+		const { stack, root, onReply, row, content } = mountWithReply();
+
+		stack.push(chat);
+
+		await until(() => {
+			const x = translateX(frame(root, 1));
+
+			return x > 100 && x < 300;
+		});
+
+		pointer(row(), "pointerdown", 350, 20);
+
+		const caught = translateX(frame(root, 1));
+
+		pointer(row(), "pointermove", 335, 20);
+		pointer(row(), "pointermove", 285, 20);
+		await wait(40);
+		expect(translateX(frame(root, 1))).toBeCloseTo(caught - 50, 0);
+		expect(content().style.transform).toBe("");
+		pointer(row(), "pointermove", 375, 20);
+		await wait(40);
+		expect(translateX(frame(root, 1))).toBeCloseTo(caught + 40, 0);
+		pointer(row(), "pointermove", 255, 20);
+		pointer(document.body, "pointerup", 255, 20);
+		await until(settledAt(stack, 1));
+		expect(onReply).not.toHaveBeenCalled();
+	});
+
+	it("replies once the pane has settled", async () => {
+		const { stack, root, onReply, row, content } = mountWithReply();
+
+		stack.push(chat);
+		await until(settledAt(stack, 1));
+		pointer(row(), "pointerdown", 350, 20);
+		pointer(row(), "pointermove", 335, 20);
+		pointer(row(), "pointermove", 270, 20);
+		await until(() => content().style.transform === "translateX(-80px)");
+		expect(translateX(frame(root, 1))).toBe(0);
+		pointer(row(), "pointerup", 270, 20);
+		expect(onReply).toHaveBeenCalledTimes(1);
+	});
 });
 
 describe("sheet layers", () => {

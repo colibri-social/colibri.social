@@ -18,6 +18,10 @@ export const setPaneMotion = (moving: boolean) => {
 	paneMotion = moving;
 };
 
+export const paneInMotion = () => {
+	return paneMotion;
+};
+
 const interactionBusy = () => {
 	return paneMotion || pointers.size > 0;
 };

@@ -9,6 +9,7 @@ import {
 import { Match, Show, Switch } from "solid-js";
 import { viaLabel } from "../../../data/adapters/authors";
 import { mentionsDid, mentionsRole } from "../../../data/adapters/facets";
+import { paneInMotion } from "../../../data/interaction-idle";
 import { useOptionalDesktopShell } from "../../../shell/desktop/context";
 import { PrimaryBadge } from "../../profile/user-badges";
 import { MessageAttachments } from "./MessageAttachments";
@@ -276,6 +277,7 @@ export const renderMobileRow = (item: MessageItemParts) => {
 				sent() &&
 				controls().swipeLeftAction === "reply"
 			}
+			canSwipe={() => !paneInMotion()}
 			onReply={() => chat.onReply(message())}
 		>
 			<MessageGestures

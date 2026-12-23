@@ -15,6 +15,7 @@ type RevealBand = { top: number; height: number };
 export type SwipeToReplyProps = {
 	onReply?: () => void;
 	enabled?: boolean;
+	canSwipe?: () => boolean;
 	threshold?: number;
 	maxDrag?: number;
 	class?: string;
@@ -156,6 +157,7 @@ export const SwipeToReply = (props: SwipeToReplyProps) => {
 					createSwipe(element, {
 						enabled,
 						threshold: threshold(),
+						canSwipe: () => props.canSwipe?.() ?? true,
 						onSwipeLeft: () => props.onReply?.(),
 						onSwipeMove: move,
 					});

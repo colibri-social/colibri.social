@@ -1225,6 +1225,47 @@ export const SwipeReplyArrowCentered: Story = {
 
 const sliderReply = fn();
 
+const refusedReply = fn();
+const refusedParentMove = fn();
+
+export const SwipeReplyRefused: Story = {
+	render: () => (
+		<HapticsProvider haptics={haptics}>
+			<div
+				class="min-h-screen bg-background py-4"
+				onPointerMove={refusedParentMove}
+			>
+				<SwipeToReply canSwipe={() => false} onReply={refusedReply}>
+					<StandInRow text="This message stays put when you swipe it." />
+				</SwipeToReply>
+			</div>
+		</HapticsProvider>
+	),
+	parameters: iphone,
+	play: async ({ canvasElement }) => {
+		refusedReply.mockClear();
+
+		const content = canvasElement.querySelector(
+			"[data-swipe-content]",
+		) as HTMLElement;
+
+		const rect = content.getBoundingClientRect();
+		const y = rect.top + rect.height / 2;
+		const startX = rect.left + 300;
+
+		touch("pointerdown", content, startX, y);
+		refusedParentMove.mockClear();
+		touch("pointermove", content, startX - 12, y);
+		touch("pointermove", content, startX - 80, y);
+		await nextFrame();
+		await nextFrame();
+		await expect(refusedParentMove).toHaveBeenCalledTimes(2);
+		await expect(content.style.transform).toBe("");
+		touch("pointerup", content, startX - 80, y);
+		await expect(refusedReply).not.toHaveBeenCalled();
+	},
+};
+
 export const SwipeReplyIgnoresSlider: Story = {
 	render: () => (
 		<HapticsProvider haptics={haptics}>
