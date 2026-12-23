@@ -74,7 +74,9 @@ export const SelectableRow = (props: SelectableRowProps) => {
 			onClick={toggleFromRow}
 			class={cx(
 				"ripple flex w-full shrink-0 cursor-pointer items-center text-foreground",
-				density() === "comfortable" ? "min-h-14 gap-3 py-2" : "h-10 gap-2",
+				density() === "comfortable"
+					? "min-h-14 gap-3 py-2"
+					: "h-10 mobile:h-11 gap-2",
 				surface() === "flush"
 					? "-mx-2 w-[calc(100%+16px)] rounded-control-lg px-2 hover:bg-secondary"
 					: "pr-2 pl-3 hover:bg-secondary-highlight",

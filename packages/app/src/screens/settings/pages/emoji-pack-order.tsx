@@ -47,8 +47,8 @@ const PackOrderList = (props: {
 								data-pack-order-row={pack.id}
 								class={
 									controls.grabbed()
-										? "flex h-10 w-full items-center gap-2 bg-secondary-highlight pr-1 pl-3"
-										: "flex h-10 w-full items-center gap-2 pr-1 pl-3"
+										? "flex h-10 mobile:h-11 w-full items-center gap-2 bg-secondary-highlight pr-1 pl-3"
+										: "flex h-10 mobile:h-11 w-full items-center gap-2 pr-1 pl-3"
 								}
 							>
 								<Show

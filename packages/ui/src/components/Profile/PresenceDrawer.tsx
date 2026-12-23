@@ -37,7 +37,7 @@ export const PresenceOption = (props: PresenceOptionProps) => {
 			data-presence-option={props.presence}
 			onClick={() => props.onSelect(props.presence)}
 			class={cx(
-				"ripple flex h-10 w-full shrink-0 cursor-pointer items-center gap-3 px-3 text-left text-foreground outline-none hover:bg-secondary-highlight focus-ring-inset",
+				"ripple flex h-10 mobile:h-11 w-full shrink-0 cursor-pointer items-center gap-3 px-3 text-left text-foreground outline-none hover:bg-secondary-highlight focus-ring-inset",
 				props.class,
 			)}
 		>

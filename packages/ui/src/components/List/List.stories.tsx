@@ -63,6 +63,55 @@ export const Settings: Story = {
 	),
 };
 
+const RowHeights = () => {
+	return (
+		<div class="flex w-full max-w-sm flex-col gap-6">
+			<ListGroup label="Space">
+				<NavRow icon={<SettingsIcon />} label="Overview" />
+				<ToggleRow icon={<BellIcon />} title="Notifications" />
+				<DestructiveRow icon={<Logout2Icon />} label="Leave Space" />
+			</ListGroup>
+			<RadioRowGroup label="Alerts" defaultValue="all">
+				<RadioRow
+					value="all"
+					icon={<ChatRoundDotsIcon />}
+					title="All messages"
+				/>
+			</RadioRowGroup>
+		</div>
+	);
+};
+
+const expectRowHeights = async (canvasElement: HTMLElement, height: number) => {
+	const rows = canvasElement.querySelectorAll<HTMLElement>(".ripple");
+
+	await expect(rows.length).toBe(4);
+
+	for (const row of rows) {
+		const style = getComputedStyle(row);
+
+		const divider = Number.parseFloat(style.borderTopWidth);
+		const padded = Number.parseFloat(style.paddingTop) > 0;
+		const expected = padded ? height + divider : height;
+
+		await expect(row.getBoundingClientRect().height).toBeCloseTo(expected, 0);
+	}
+
+	await expectNoLayoutIssues(canvasElement);
+};
+
+export const MobileRowHeights: Story = {
+	parameters: { appPlatform: "mobile" },
+	render: () => <RowHeights />,
+	play: ({ canvasElement }) => expectRowHeights(canvasElement, 44),
+};
+
+export const DesktopRowHeights: Story = {
+	parameters: { viewport: { defaultViewport: "desktop" } },
+	render: () => <RowHeights />,
+	play: ({ canvasElement }) => expectRowHeights(canvasElement, 40),
+};
+
 export const Toggles: Story = {
 	render: () => (
 		<div class="w-full max-w-sm">

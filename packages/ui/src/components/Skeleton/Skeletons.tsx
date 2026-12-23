@@ -331,7 +331,10 @@ export const EmojiRowSkeleton = (props: EmojiRowSkeletonProps) => {
 	return (
 		<div
 			aria-hidden="true"
-			class={cx("flex h-10 w-full items-center gap-2 px-3", props.class)}
+			class={cx(
+				"flex h-10 mobile:h-11 w-full items-center gap-2 px-3",
+				props.class,
+			)}
 		>
 			<Skeleton class="size-6 rounded-badge" />
 			<span class="flex min-w-0 flex-1">
@@ -360,7 +363,7 @@ export const NavRowSkeleton = (props: NavRowSkeletonProps) => {
 		<div
 			aria-hidden="true"
 			class={cx(
-				"flex h-10 w-full shrink-0 items-center gap-2 px-3",
+				"flex h-10 mobile:h-11 w-full shrink-0 items-center gap-2 px-3",
 				props.class,
 			)}
 		>
@@ -391,7 +394,7 @@ export const ToggleRowSkeleton = (props: ToggleRowSkeletonProps) => {
 	return (
 		<div
 			aria-hidden="true"
-			class={cx("flex w-full shrink-0 px-3 py-2", props.class)}
+			class={cx("flex w-full shrink-0 px-3 py-2 mobile:py-2.5", props.class)}
 		>
 			<div class="flex w-full items-center justify-between gap-4">
 				<div class="flex min-w-0 flex-1 flex-col gap-0.5">

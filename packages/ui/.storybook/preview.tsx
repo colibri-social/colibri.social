@@ -106,6 +106,8 @@ const withRootFlags = createDecorator((Story, context) => {
 	root.dataset.slowMotion = String(context.globals.slowMotion === "on");
 	root.dataset.reducedMotion = String(context.globals.reducedMotion === "on");
 
+	root.dataset.appPlatform = context.parameters.appPlatform ?? "desktop";
+
 	const safeArea = String(context.globals.safeArea ?? "none");
 
 	if (root.dataset.safeArea !== safeArea) {

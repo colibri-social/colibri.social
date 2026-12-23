@@ -96,7 +96,7 @@ export const SpaceRoleListSkeleton = (props: {
 					each={Array.from({ length: props.rows ?? 5 }, (_, index) => index)}
 				>
 					{(index) => (
-						<div class="flex h-10 items-center gap-2 px-3">
+						<div class="flex h-10 mobile:h-11 items-center gap-2 px-3">
 							<Skeleton width={12} height={12} class="rounded-full" />
 							<Skeleton width={`${46 - (index % 3) * 9}%`} height={10} />
 							<span class="flex-1" />
@@ -430,7 +430,7 @@ export const SpaceRoleList = (props: SpaceRoleListProps) => {
 								data-role-row=""
 								data-sortable-row=""
 								class={cx(
-									"flex h-10 w-full items-center gap-2 pr-1 pl-3",
+									"flex h-10 mobile:h-11 w-full items-center gap-2 pr-1 pl-3",
 									controls.grabbed() && "bg-secondary-highlight",
 								)}
 							>

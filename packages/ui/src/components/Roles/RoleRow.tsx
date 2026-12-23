@@ -14,7 +14,7 @@ import {
 } from "./RoleBadge";
 
 const roleRowClass = cx(
-	"ripple flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground hover:bg-secondary-highlight",
+	"ripple flex h-10 mobile:h-11 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground hover:bg-secondary-highlight",
 	"outline-none focus-ring-inset disabled:cursor-not-allowed disabled:opacity-50",
 );
 
@@ -96,7 +96,7 @@ export const LockedRoleRow = (props: LockedRoleRowProps) => {
 			data-role-row=""
 			data-locked=""
 			class={cx(
-				"flex h-10 w-full items-center gap-2 px-3 text-muted-foreground",
+				"flex h-10 mobile:h-11 w-full items-center gap-2 px-3 text-muted-foreground",
 				props.class,
 			)}
 		>

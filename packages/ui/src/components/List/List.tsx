@@ -214,7 +214,7 @@ export const NavRow = (props: NavRowProps) => {
 			onClick={rest.onClick}
 			disabled={local.href ? undefined : rest.disabled}
 			class={cx(
-				"flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground",
+				"flex h-10 mobile:h-11 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground",
 				"disabled:cursor-not-allowed disabled:opacity-50",
 				rowHighlight,
 				rowFocus,
@@ -283,7 +283,7 @@ export const DestructiveRow = (props: DestructiveRowProps) => {
 			onClick={(event) => props.onClick?.(event)}
 			disabled={props.disabled}
 			class={cx(
-				"flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-destructive",
+				"flex h-10 mobile:h-11 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-destructive",
 				"disabled:cursor-not-allowed disabled:opacity-50",
 				rowHighlight,
 				rowFocus,
@@ -333,7 +333,7 @@ export const ToggleRow = (props: ToggleRowProps) => {
 			onClick={forwardRowClick}
 			data-list-toggle-row=""
 			class={cx(
-				"flex w-full shrink-0 cursor-pointer items-center gap-2 px-3 py-2",
+				"flex w-full shrink-0 cursor-pointer items-center gap-2 px-3 py-2 mobile:py-2.5",
 				rowHighlight,
 				props.disabled && "cursor-not-allowed hover:bg-transparent",
 				props.class,
@@ -430,7 +430,7 @@ export const RadioRow = (props: RadioRowProps) => {
 			hidden={search.hidden()}
 			onClick={forwardRowClick}
 			class={cx(
-				"flex w-full shrink-0 cursor-pointer items-center gap-2 px-3 py-2",
+				"flex w-full shrink-0 cursor-pointer items-center gap-2 px-3 py-2 mobile:py-2.5",
 				rowHighlight,
 				props.disabled && "cursor-not-allowed hover:bg-transparent",
 				props.class,

@@ -293,7 +293,7 @@ export const EmojiRow = (props: EmojiRowProps) => {
 				"group/emoji-row flex w-full items-center pl-3",
 				tile()
 					? "h-13 gap-3 rounded-control bg-secondary pr-2 transition-colors duration-[calc(var(--duration-color)*var(--motion-scale))] focus-within:bg-secondary-highlight hover:bg-secondary-highlight"
-					: "h-10 gap-2",
+					: "h-10 mobile:h-11 gap-2",
 				!tile() && (props.selectable ? "pr-2" : "pr-3"),
 				props.class,
 			)}

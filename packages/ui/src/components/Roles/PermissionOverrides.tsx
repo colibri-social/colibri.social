@@ -292,7 +292,7 @@ const PermissionOverrideTargetRow = (props: {
 			disabled={props.disabled}
 			onClick={() => props.onOpen()}
 			class={cx(
-				"ripple flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground hover:bg-secondary-highlight",
+				"ripple flex h-10 mobile:h-11 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground hover:bg-secondary-highlight",
 				"outline-none focus-ring-inset disabled:cursor-not-allowed disabled:opacity-50",
 			)}
 		>

@@ -23,7 +23,7 @@ export const ActionRow = (props: ActionRowProps) => {
 			disabled={props.disabled}
 			onClick={(event) => props.onClick?.(event)}
 			class={cx(
-				"ripple flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground outline-none",
+				"ripple flex h-10 mobile:h-11 w-full shrink-0 cursor-pointer items-center gap-2 px-3 text-left text-foreground outline-none",
 				"hover:bg-secondary-highlight focus-ring-inset",
 				"disabled:cursor-not-allowed disabled:opacity-50",
 				props.class,

@@ -84,6 +84,7 @@ const rowLabels = (root: HTMLElement) => {
 };
 
 export const Mobile: Story = {
+	parameters: { appPlatform: "mobile" },
 	args: {
 		entries: entriesFor([...MAIN_ORDER, ...DEVELOPER_ORDER]),
 		onLogOut: fn(),
@@ -114,14 +115,14 @@ export const Mobile: Story = {
 			},
 		);
 
-		await step("rows are 40px and span the column", async () => {
+		await step("rows are 44px and span the column", async () => {
 			const width = index.getBoundingClientRect().width;
 
 			for (const name of ["Profile", "Appearance", "Logs"]) {
 				const row = canvas.getByText(name).closest("a, button") as HTMLElement;
 				const box = row.getBoundingClientRect();
 
-				await expect(Math.round(box.height)).toBe(40);
+				await expect(Math.round(box.height)).toBe(44);
 				await expect(Math.round(box.width)).toBe(Math.round(width));
 			}
 
