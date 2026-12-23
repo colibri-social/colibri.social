@@ -1,122 +1,125 @@
 import type { CommunityView } from "@colibri-social/sdk";
 import {
-	Button,
 	Drawer,
 	DrawerContent,
-	InviteLinkPanel,
-	inviteLinkAccessCopy,
+	InviteSettingsForm,
+	type InviteSettingsValue,
 	inviteRequestFrom,
 	inviteSettingsFor,
 	Modal,
 	ModalContent,
-	Skeleton,
 	toast,
 } from "@colibri-social/ui";
-import { createSignal, Match, Show, Switch } from "solid-js";
-import { type InvitationView, inviteUrl } from "../../../data/access";
+import { createSignal, Show } from "solid-js";
+import type { InvitationView } from "../../../data/access";
 import { useData } from "../../../data/store";
 import { usePlatform } from "../../../screen/platform";
 import { canInSpace, SPACE_PERMISSIONS } from "../space-admin";
-
-const INVITE_DRAWER_COPY = {
-	title: (name: string) => `Invite people to ${name}`,
-	failed: "The invite link couldn't be created.",
-	share: (name: string) => `Join ${name} on Colibri`,
-} as const;
+import { INVITE_CREATE_COPY, InviteCreated } from "./invite-created";
 
 export const createInviteDrawer = () => {
 	const data = useData();
+	const platform = usePlatform();
 	const [target, setTarget] = createSignal<CommunityView>();
 	const [open, setOpen] = createSignal(false);
+	const [edited, setEdited] = createSignal<InviteSettingsValue>();
 	const [invitation, setInvitation] = createSignal<InvitationView>();
-	const [failed, setFailed] = createSignal(false);
+	const [generating, setGenerating] = createSignal(false);
+	const [error, setError] = createSignal<string>();
 	let generation = 0;
+
+	const canSkipApproval = () => {
+		const community = target();
+
+		return (
+			!!community?.requiresApprovalToJoin &&
+			canInSpace(community, SPACE_PERMISSIONS.approvals)
+		);
+	};
+
+	const defaults = () => {
+		return inviteSettingsFor(canSkipApproval());
+	};
+
+	const settings = () => {
+		return edited() ?? defaults();
+	};
+
+	const dirty = () => {
+		return (
+			!invitation() &&
+			!generating() &&
+			JSON.stringify(settings()) !== JSON.stringify(defaults())
+		);
+	};
 
 	const create = async () => {
 		const community = target();
 
-		if (!community) return;
+		if (!community || generating()) return;
 
-		const current = ++generation;
+		const current = generation;
 
-		setFailed(false);
+		setGenerating(true);
+		setError(undefined);
 
 		try {
-			const canSkipApproval =
-				!!community.requiresApprovalToJoin &&
-				canInSpace(community, SPACE_PERMISSIONS.approvals);
-
 			const next = await data.access.createInvitation({
 				community: community.did,
-				...inviteRequestFrom(inviteSettingsFor(canSkipApproval)),
+				...inviteRequestFrom(settings()),
 			});
 
 			if (current === generation) setInvitation(next);
 		} catch {
-			if (current === generation) setFailed(true);
+			if (current === generation) setError(INVITE_CREATE_COPY.error);
+		} finally {
+			if (current === generation) setGenerating(false);
 		}
 	};
 
 	const show = (community: CommunityView) => {
 		generation++;
 		setTarget(community);
+		setEdited(undefined);
 		setInvitation(undefined);
+		setGenerating(false);
+		setError(undefined);
 		setOpen(true);
-		void create();
 	};
 
-	const name = () => {
-		return target()?.name ?? "this Space";
+	const description = () => {
+		return invitation() ? undefined : INVITE_CREATE_COPY.intro;
 	};
-
-	const platform = usePlatform();
 
 	const content = () => {
 		return (
-			<div data-invite-drawer="" class="flex flex-col gap-4">
-				<Switch>
-					<Match when={invitation()}>
-						{(current) => (
-							<>
-								<InviteLinkPanel
-									url={inviteUrl(current().code, target()?.did)}
-									title={INVITE_DRAWER_COPY.share(name())}
-									onCopy={() => toast.success("Invite link copied")}
-								/>
-								<Show when={target()?.requiresApprovalToJoin}>
-									<p
-										data-invite-link-access={
-											current().skipApproval ? "skips" : "reviews"
-										}
-										class="m-0 text-sm text-pretty text-muted-foreground"
-									>
-										{inviteLinkAccessCopy(current().skipApproval)}
-									</p>
-								</Show>
-							</>
-						)}
-					</Match>
-					<Match when={failed()}>
-						<div role="alert" class="flex flex-col gap-3">
-							<p class="m-0 text-sm text-destructive">
-								{INVITE_DRAWER_COPY.failed}
-							</p>
-							<Button variant="secondary" onClick={() => void create()}>
-								Try again
-							</Button>
-						</div>
-					</Match>
-					<Match when={!invitation()}>
-						<div
-							role="status"
-							aria-label="Creating invite link"
-							class="flex flex-col gap-4"
-						>
-							<Skeleton class="h-10 w-full rounded-control-lg" />
-							<Skeleton class="h-9 w-full rounded-control-sm" />
-						</div>
-					</Match>
-				</Switch>
+			<div data-invite-drawer="">
+				<Show
+					when={invitation()}
+					fallback={
+						<InviteSettingsForm
+							platform={platform()}
+							value={settings()}
+							onChange={(value) => {
+								setError(undefined);
+								setEdited(value);
+							}}
+							onGenerate={() => void create()}
+							canSkipApproval={canSkipApproval()}
+							generating={generating()}
+							error={error()}
+						/>
+					}
+				>
+					{(current) => (
+						<InviteCreated
+							invitation={current()}
+							community={target()}
+							onCopy={() => toast.success("Invite link copied")}
+							onDone={() => setOpen(false)}
+						/>
+					)}
+				</Show>
 			</div>
 		);
 	};
@@ -126,14 +129,15 @@ export const createInviteDrawer = () => {
 			<Show
 				when={platform() === "desktop"}
 				fallback={
-					<Drawer open={open()} onOpenChange={setOpen}>
+					<Drawer
+						open={open()}
+						onOpenChange={setOpen}
+						dirty={dirty()}
+						discardDescription={INVITE_CREATE_COPY.discard}
+					>
 						<DrawerContent
-							aria-label={INVITE_DRAWER_COPY.title(name())}
-							header={
-								<h2 class="m-0 truncate text-center text-xl leading-tight font-bold text-foreground">
-									{INVITE_DRAWER_COPY.title(name())}
-								</h2>
-							}
+							title={INVITE_CREATE_COPY.title}
+							description={description()}
 						>
 							{content()}
 						</DrawerContent>
@@ -142,7 +146,8 @@ export const createInviteDrawer = () => {
 			>
 				<Modal open={open()} onOpenChange={setOpen}>
 					<ModalContent
-						title={INVITE_DRAWER_COPY.title(name())}
+						title={INVITE_CREATE_COPY.title}
+						description={description()}
 						class="md:w-[440px]"
 					>
 						{content()}

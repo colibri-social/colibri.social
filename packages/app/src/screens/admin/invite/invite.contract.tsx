@@ -1,35 +1,23 @@
 import {
-	Button,
-	describeInviteUses,
-	InviteLinkPanel,
 	InviteSettingsForm,
 	type InviteSettingsValue,
-	inviteExpiryLabel,
-	inviteLinkAccessCopy,
 	inviteRequestFrom,
 	inviteSettingsFor,
 	StatusScreen,
 } from "@colibri-social/ui";
 import { UnlinkIcon } from "@solar-icons/solid/bold/unlink";
-import { createMemo, createSignal, Match, Show, Switch } from "solid-js";
-import { type InvitationView, inviteUrl } from "../../../data/access";
+import { createMemo, createSignal, Match, Switch } from "solid-js";
+import type { InvitationView } from "../../../data/access";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
 import { NEW_ENTRY } from "../../../shell/layers";
 import type { AdminArgs } from "../../../shell/registry";
 import { useStack } from "../../../shell/stack";
 import { useUnsavedChanges } from "../../../shell/unsaved-changes";
-import { SpaceMissing, toInviteSummary } from "../access-shared";
+import { SpaceMissing } from "../access-shared";
 import { AdminNavHeader } from "../desktop/page-header";
+import { INVITE_CREATE_COPY, InviteCreated } from "../invites/invite-created";
 import { SPACE_PERMISSIONS, useAdminSpace } from "../space-admin";
-
-const INVITE_COPY = {
-	newTitle: "Create invite link",
-	intro: "Choose how long the link works and how often it can be used.",
-	created: "Give this link to anyone you want to join this Space!",
-	manage: "You can manage invite links in Manage Space.",
-	error: "The invite link couldn't be created. Try again.",
-} as const;
 
 export const invite = defineContract({
 	id: "adminInvite",
@@ -104,7 +92,7 @@ export const invite = defineContract({
 				!created() &&
 				!generating() &&
 				JSON.stringify(settings()) !== JSON.stringify(defaults()),
-			description: () => "This invite link won't be created.",
+			description: () => INVITE_CREATE_COPY.discard,
 		});
 
 		const generate = async () => {
@@ -123,7 +111,7 @@ export const invite = defineContract({
 
 				setCreated(next);
 			} catch {
-				setError(INVITE_COPY.error);
+				setError(INVITE_CREATE_COPY.error);
 			} finally {
 				setGenerating(false);
 			}
@@ -145,11 +133,6 @@ export const invite = defineContract({
 			generate,
 			shown,
 			loadingExisting,
-			url: () => {
-				const current = shown();
-
-				return current ? inviteUrl(current.code, community()?.did) : "";
-			},
 		};
 	},
 	slots: {
@@ -158,7 +141,7 @@ export const invite = defineContract({
 				safeTop
 				kind="back"
 				onNavigate={m.back}
-				title={m.isNew() ? INVITE_COPY.newTitle : "Invite link"}
+				title={m.isNew() ? INVITE_CREATE_COPY.title : "Invite link"}
 			/>
 		)),
 		Missing: slot(() => <SpaceMissing />),
@@ -166,36 +149,11 @@ export const invite = defineContract({
 			<Switch>
 				<Match when={m.shown()}>
 					{(current) => (
-						<div
-							data-invite-created={current().code}
-							class="flex flex-col gap-4"
-						>
-							<p class="m-0 text-base text-pretty text-foreground">
-								{INVITE_COPY.created}
-							</p>
-							<InviteLinkPanel
-								url={m.url()}
-								title={`Join ${m.community()?.name ?? "this Space"} on Colibri`}
-							/>
-							<p class="m-0 text-sm text-pretty text-muted-foreground">
-								{`${inviteExpiryLabel(toInviteSummary(current()), new Date(), true)}. ${describeInviteUses(toInviteSummary(current()))}.`}
-							</p>
-							<Show when={m.community()?.requiresApprovalToJoin}>
-								<p
-									data-invite-link-access={
-										current().skipApproval ? "skips" : "reviews"
-									}
-									class="m-0 text-sm text-pretty text-muted-foreground"
-								>
-									{inviteLinkAccessCopy(current().skipApproval)}
-								</p>
-							</Show>
-							<Show when={m.isNew()}>
-								<Button block variant="secondary" onClick={m.back}>
-									Done
-								</Button>
-							</Show>
-						</div>
+						<InviteCreated
+							invitation={current()}
+							community={m.community()}
+							onDone={m.isNew() ? m.back : undefined}
+						/>
 					)}
 				</Match>
 				<Match when={!m.isNew() && !m.loadingExisting()}>
@@ -214,7 +172,7 @@ export const invite = defineContract({
 				<Match when={m.isNew()}>
 					<div class="flex flex-col gap-4">
 						<p class="m-0 text-sm text-pretty text-muted-foreground">
-							{INVITE_COPY.intro}
+							{INVITE_CREATE_COPY.intro}
 						</p>
 						<InviteSettingsForm
 							platform={usePlatform()()}

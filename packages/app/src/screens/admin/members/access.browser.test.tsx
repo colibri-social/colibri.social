@@ -371,9 +371,7 @@ describe("invite links", () => {
 		);
 	});
 
-	it("opens the invite drawer from the Space menu", async () => {
-		const { root } = await mount(`/app/c/${HQ}`);
-
+	const openInviteDrawer = async (root: HTMLElement) => {
 		await holdRail(root, "Colibri HQ");
 
 		const invite =
@@ -381,18 +379,69 @@ describe("invite links", () => {
 			buttonNamed(dialog() as HTMLElement, "Invite people");
 
 		invite?.click();
-		await until(() => !!document.querySelector("[data-invite-drawer] input"));
 
-		const drawer = document.querySelector(
-			"[data-invite-drawer]",
-		) as HTMLElement;
+		await until(
+			() =>
+				!!document.querySelector("[data-invite-drawer] [data-invite-settings]"),
+		);
+
+		await wait(400);
+
+		return document.querySelector("[data-invite-drawer]") as HTMLElement;
+	};
+
+	it("creates a link from the Space menu after choosing the options", async () => {
+		let created = 0;
+
+		const { root } = await mount(`/app/c/${HQ}`, (source) => {
+			const original = source.createInvitation;
+
+			source.createInvitation = (input) => {
+				created += 1;
+
+				return original(input);
+			};
+		});
+
+		const drawer = await openInviteDrawer(root);
+
+		expect(created).toBe(0);
+		expect(dialog()?.textContent).toContain("Create invite link");
+		expect(drawer.textContent).toContain("Expires after");
+		expect(drawer.textContent).toContain("Max uses");
+		await expectNoLayoutIssues(dialog() as HTMLElement);
+
+		buttonNamed(drawer, "Create new link")?.click();
+		await until(() => !!drawer.querySelector("[data-invite-created] input"));
 
 		const value = drawer.querySelector<HTMLInputElement>("input")?.value ?? "";
 
+		expect(created).toBe(1);
 		expect(value).toContain("/invite/");
-		expect(dialog()?.textContent).toContain("Invite people to Colibri HQ");
 		expect(buttonNamed(drawer, /Share invite/)).toBeTruthy();
+		await wait(400);
 		await expectNoLayoutIssues(dialog() as HTMLElement);
+
+		buttonNamed(drawer, "Done")?.click();
+		await until(() => !document.querySelector("[data-invite-drawer]"));
+	});
+
+	it("keeps the options open when creating the link fails", async () => {
+		const { root } = await mount(`/app/c/${HQ}`, (source) => {
+			source.createInvitation = () => Promise.reject(new Error("offline"));
+		});
+
+		const drawer = await openInviteDrawer(root);
+
+		buttonNamed(drawer, "Create new link")?.click();
+		await until(() => !!drawer.querySelector('[role="alert"]'));
+
+		expect(drawer.querySelector('[role="alert"]')?.textContent).toContain(
+			"couldn't be created",
+		);
+
+		expect(buttonNamed(drawer, "Create new link")).toBeTruthy();
+		expect(drawer.querySelector("[data-invite-created]")).toBeNull();
 	});
 });
 

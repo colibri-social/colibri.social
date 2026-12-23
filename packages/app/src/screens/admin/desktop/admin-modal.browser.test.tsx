@@ -384,6 +384,38 @@ it("opens create Space and Join as desktop modals", async () => {
 		.toBeVisible();
 });
 
+it("opens the invite options as a modal from the Space menu", async () => {
+	await mount(`/app/c/${HQ}`);
+
+	const space = () => {
+		return Array.from(
+			document.querySelectorAll<HTMLElement>("[data-space-rail] button"),
+		).find((element) =>
+			`${element.getAttribute("aria-label")} ${element.textContent}`.includes(
+				"Colibri HQ",
+			),
+		);
+	};
+
+	await expect.poll(space, SLOW).toBeTruthy();
+	await userEvent.click(space() as HTMLElement, { button: "right" });
+	await userEvent.click(page.getByRole("menuitem", { name: /^Invite/ }));
+
+	const modal = page.getByRole("dialog", { name: "Create invite link" });
+
+	await expect.element(modal).toBeVisible();
+
+	await expect
+		.element(modal.getByRole("button", { name: /Expires after/ }))
+		.toBeVisible();
+
+	await expect
+		.element(modal.getByRole("button", { name: /Max uses/ }))
+		.toBeVisible();
+
+	await expectNoLayoutIssues(dialog() as HTMLElement);
+});
+
 it.skipIf(!DISCOVERY_ENABLED)("opens Discover as a desktop modal", async () => {
 	await mount("/app/discover");
 
