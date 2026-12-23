@@ -470,10 +470,19 @@ pub fn run() {
             telemetry::setup(app.handle());
             build_main_window(app.handle())?;
 
-            // On Linux and Windows deep-link schemes aren't registered by an
-            // installer during development, so register them at runtime.
+            // Packaged Linux builds (.deb, .rpm, Nix) ship a desktop entry for
+            // these schemes, and registering at runtime would override it. Only
+            // AppImages and dev builds need it.
+            #[cfg(target_os = "linux")]
+            let register_deep_links = should_register_deep_links_at_runtime(
+                cfg!(debug_assertions),
+                std::env::var_os("APPIMAGE").as_deref(),
+            );
+            #[cfg(windows)]
+            let register_deep_links = true;
+
             #[cfg(any(target_os = "linux", windows))]
-            {
+            if register_deep_links {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 if let Err(error) = app.deep_link().register_all() {
                     diag!("deep-link scheme registration failed: {error}");
@@ -583,4 +592,37 @@ pub fn run() {
     }
     #[cfg(not(all(target_os = "linux", feature = "updater")))]
     app.run(on_event);
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn should_register_deep_links_at_runtime(
+    debug_assertions: bool,
+    appimage: Option<&std::ffi::OsStr>,
+) -> bool {
+    debug_assertions || appimage.is_some_and(|value| !value.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsStr;
+
+    use super::should_register_deep_links_at_runtime;
+
+    #[test]
+    fn registers_deep_links_for_debug_and_appimage_builds() {
+        assert!(should_register_deep_links_at_runtime(true, None));
+        assert!(should_register_deep_links_at_runtime(
+            false,
+            Some(OsStr::new("/home/user/Applications/Colibri.AppImage")),
+        ));
+    }
+
+    #[test]
+    fn skips_runtime_deep_link_registration_for_packaged_linux_builds() {
+        assert!(!should_register_deep_links_at_runtime(false, None));
+        assert!(!should_register_deep_links_at_runtime(
+            false,
+            Some(OsStr::new("")),
+        ));
+    }
 }
