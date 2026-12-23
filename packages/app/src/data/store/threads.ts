@@ -1,12 +1,19 @@
+import { classifyThrown, createLogger } from "@colibri-social/lib";
 import type { Did, SpaceRef, ThreadView } from "@colibri-social/sdk";
+import { batch, untrack } from "solid-js";
 import { mentionedDids } from "../adapters/facets";
 import { skeyOf } from "../ids";
+import { createRecordStore } from "../record-store";
 import { withoutFutureActivity } from "../thread-summary";
 import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 import { createLazyLoad } from "./load";
 import type { Load } from "./types";
 import type { UnreadStore } from "./unread";
+
+const GONE = "gone";
+
+const log = createLogger("store");
 
 export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 	const {
@@ -20,6 +27,18 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 		onScreen,
 	} = core;
 
+	const homes = createRecordStore<SpaceRef | typeof GONE>();
+	const pendingFollows = new Set<SpaceRef>();
+	const locating = new Set<SpaceRef>();
+
+	const withPendingFollow = (thread: ThreadView): ThreadView => {
+		if (thread.viewer.following || !pendingFollows.has(thread.space)) {
+			return thread;
+		}
+
+		return { ...thread, viewer: { ...thread.viewer, following: true } };
+	};
+
 	const threadsOf = (ref: SpaceRef): Load<ThreadView[]> => {
 		const existing = threadLoads.get(ref);
 
@@ -31,7 +50,7 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 			() =>
 				source.listThreads(ref).then((list) =>
 					list
-						.map((entry) => withoutFutureActivity(entry))
+						.map((entry) => withPendingFollow(withoutFutureActivity(entry)))
 						.map((entry) =>
 							onScreen(entry.space) && entry.viewer.hasUnread
 								? {
@@ -47,6 +66,7 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 				),
 			"thread.list",
 			snapshot?.spaces[community]?.threads?.[ref],
+			{ replay: true },
 		);
 
 		threadLoads.set(ref, created);
@@ -89,34 +109,56 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 		}
 	};
 
-	const upsertThread = (thread: ThreadView) => {
-		for (const [parent, load] of threadLoads) {
-			if (parent === thread.channel) continue;
+	const upsertThread = (incoming: ThreadView) => {
+		const thread = withPendingFollow(incoming);
+		const previousHome = untrack(() => homes.get(thread.space));
+		let moved = !!previousHome && previousHome !== thread.channel;
 
-			load.update((list) =>
-				list.some((entry) => entry.space === thread.space)
-					? list.filter((entry) => entry.space !== thread.space)
-					: list,
-			);
-		}
+		batch(() => {
+			for (const [parent, load] of threadLoads) {
+				if (parent === thread.channel) continue;
 
-		threadLoads.get(thread.channel)?.update((list) => {
-			const index = list.findIndex((entry) => entry.space === thread.space);
+				load.update((list) => {
+					if (!list.some((entry) => entry.space === thread.space)) return list;
 
-			if (index < 0) return [...list, withoutFutureActivity(thread)];
+					moved = true;
 
-			const next = [...list];
+					return list.filter((entry) => entry.space !== thread.space);
+				});
+			}
 
-			next[index] = withoutFutureActivity(thread, list[index]);
+			homes.put(thread.space, thread.channel);
 
-			return next;
+			threadLoads.get(thread.channel)?.update((list) => {
+				const index = list.findIndex((entry) => entry.space === thread.space);
+
+				if (index < 0) return [...list, withoutFutureActivity(thread)];
+
+				const next = [...list];
+
+				next[index] = withoutFutureActivity(thread, list[index]);
+
+				return next;
+			});
 		});
+
+		if (moved) void threadMemberLoads.get(thread.space)?.refresh();
+	};
+
+	const forget = (ref: SpaceRef) => {
+		homes.put(ref, GONE);
 	};
 
 	const removeThread = (thread: ThreadView) => {
-		return threadLoads
-			.get(thread.channel)
-			?.update((list) => list.filter((entry) => entry.space !== thread.space));
+		batch(() => {
+			forget(thread.space);
+
+			threadLoads
+				.get(thread.channel)
+				?.update((list) =>
+					list.filter((entry) => entry.space !== thread.space),
+				);
+		});
 	};
 
 	source.subscribe((event) => {
@@ -129,16 +171,29 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 
 			const known = event.channel && threadLoads.get(event.channel);
 
-			if (known) known.update(drop);
-			else for (const load of threadLoads.values()) load.update(drop);
+			batch(() => {
+				forget(event.space);
+
+				if (known) known.update(drop);
+				else for (const load of threadLoads.values()) load.update(drop);
+			});
 
 			return;
 		}
 
 		if (event.$type !== "threadEvent") return;
 
-		if (event.event === "delete") removeThread(event.thread);
-		else upsertThread(event.thread);
+		if (event.event === "delete") {
+			removeThread(event.thread);
+
+			return;
+		}
+
+		if (event.thread.viewer.following) {
+			pendingFollows.delete(event.thread.space);
+		}
+
+		upsertThread(event.thread);
 	});
 
 	const findThread = (ref: SpaceRef) => {
@@ -149,6 +204,32 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 		}
 
 		return undefined;
+	};
+
+	const isGone = (ref: SpaceRef) => {
+		return homes.get(ref) === GONE;
+	};
+
+	const homeOf = (ref: SpaceRef): SpaceRef | undefined => {
+		const known = homes.get(ref);
+
+		return known === GONE ? undefined : (known ?? findThread(ref)?.channel);
+	};
+
+	const locate = (ref: SpaceRef) => {
+		if (locating.has(ref)) return;
+
+		locating.add(ref);
+
+		void source
+			.getThread(ref)
+			.then(upsertThread, (thrown: unknown) => {
+				const { code } = classifyThrown(thrown, { method: "thread.locate" });
+
+				log.warn("thread lookup failed", { code });
+				forget(ref);
+			})
+			.finally(() => locating.delete(ref));
 	};
 
 	const patchThread = async (
@@ -256,6 +337,11 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 		upsertThread,
 		removeThread,
 		findThread,
+		pendingFollows,
+		isGone,
+		homeOf,
+		locate,
+		forget,
 		patchThread,
 		anchorMessageOf,
 		threadMembersOf,

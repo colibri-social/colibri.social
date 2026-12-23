@@ -10,7 +10,7 @@ import { MaximizeSquareIcon } from "@solar-icons/solid/bold/maximize-square";
 import { MenuDotsIcon } from "@solar-icons/solid/bold/menu-dots";
 import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import { createMemo, Show } from "solid-js";
-import { isVoiceChannel, skeyOf } from "../../data/ids";
+import { isVoiceChannel, skeyOf, threadRef } from "../../data/ids";
 import { useData } from "../../data/store";
 import { defineContract, slot } from "../../screen/define";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
@@ -271,7 +271,13 @@ export const thread = defineContract({
 
 			if (threads.loading()) return undefined;
 
-			return view() ? undefined : "thread";
+			const current = community();
+
+			return !view() &&
+				current &&
+				data.threads.isGone(threadRef(current.did, args.thread))
+				? "thread"
+				: undefined;
 		});
 
 		const menu = createThreadMenu({

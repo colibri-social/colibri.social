@@ -44,6 +44,7 @@ import {
 } from "./layers";
 import { createLeaveGuard } from "./leave-guard";
 import { fillPaneSurface } from "./pane-surface";
+import { createFormerPaths, retargetLayers, type ThreadHome } from "./retarget";
 import { paintSideBacking } from "./side-actions";
 import { slideSplitPanes } from "./split-slide";
 
@@ -160,6 +161,7 @@ export const createStack = (options: StackOptions) => {
 
 	const frames = new Map<number, Frame>();
 	const staleLayers = new WeakSet<Layer>();
+	const formerPaths = createFormerPaths();
 	let popGuard: PopGuard | undefined;
 
 	const leave = createLeaveGuard(() => target);
@@ -213,7 +215,8 @@ export const createStack = (options: StackOptions) => {
 			if (
 				navigation.depth > 0 &&
 				mountedThere &&
-				layerPath(mountedThere) === navigation.path
+				(layerPath(mountedThere) === navigation.path ||
+					formerPaths.take(mountedThere, navigation.path))
 			) {
 				animateTo(navigation.depth);
 
@@ -669,6 +672,25 @@ export const createStack = (options: StackOptions) => {
 		history.sync();
 	};
 
+	const retargetThread = (thread: string, home: ThreadHome) => {
+		untrack(() => {
+			const list = mounted();
+			const next = retargetLayers(list, thread, home);
+
+			if (!next) return;
+
+			for (const [index, layer] of next.entries()) {
+				const previous = list[index];
+
+				if (previous && staleLayers.has(previous)) staleLayers.add(layer);
+			}
+
+			formerPaths.record(list, next);
+			setMounted(next);
+			history.sync();
+		});
+	};
+
 	const pop = () => {
 		if (target === 0) return false;
 		if (blocksPop(target - 1, () => void pop())) return true;
@@ -951,6 +973,7 @@ export const createStack = (options: StackOptions) => {
 		showDetail,
 		push,
 		replaceTop,
+		retargetThread,
 		pop,
 		popTo,
 		forcePop: () => {
@@ -991,6 +1014,7 @@ export type Navigator = Pick<
 	| "moving"
 	| "push"
 	| "replaceTop"
+	| "retargetThread"
 	| "pop"
 	| "popTo"
 	| "forcePop"

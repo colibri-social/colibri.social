@@ -44,6 +44,7 @@ import { installSplitDetail } from "./split-detail";
 import { createStack } from "./stack";
 import { canSwipeForward, swipeForward } from "./swipe-forward";
 import { installTapGuard } from "./tap-guard";
+import { followMovedThreads } from "./thread-moves";
 import { WhatsNewHost } from "./WhatsNewHost";
 import { WriteFailureToasts } from "./WriteFailureToasts";
 
@@ -129,6 +130,7 @@ export const MobileShell = () => {
 
 	restoreLastViewed(data, stack);
 	followRemovedSpaces(data, stack);
+	followMovedThreads(data, stack);
 	installSplitDetail(data, stack);
 
 	const returnToBase = () => {

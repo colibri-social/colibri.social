@@ -34,6 +34,7 @@ import { LoadErrorState, NotFoundScreen } from "../load-error";
 import { NotificationHost } from "../NotificationHost";
 import { followRemovedSpaces } from "../removed-space";
 import { StackContext } from "../stack";
+import { followMovedThreads } from "../thread-moves";
 import { WhatsNewHost } from "../WhatsNewHost";
 import { WriteFailureToasts } from "../WriteFailureToasts";
 import {
@@ -139,6 +140,7 @@ export const DesktopShell = () => {
 	const navigator = stack.navigator;
 
 	followRemovedSpaces(data, navigator);
+	followMovedThreads(data, navigator);
 
 	claimBlockingDialog(() => navigator.leaveGuard.prompting());
 

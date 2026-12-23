@@ -7,6 +7,11 @@ import {
 } from "../history-sync";
 import { type Layer, type Root, routeRoot, sameLayer } from "../layers";
 import { createLeaveGuard } from "../leave-guard";
+import {
+	createFormerPaths,
+	retargetLayers,
+	type ThreadHome,
+} from "../retarget";
 import type { Navigator, PopGuard, SetRootOptions } from "../stack";
 import {
 	type DesktopRoute,
@@ -85,6 +90,7 @@ export const createDesktopStack = (
 
 	const [restingAtBase, setRestingAtBase] = createSignal(false);
 	let popGuard: PopGuard | undefined;
+	const formerPaths = createFormerPaths();
 
 	const layers = () => {
 		return routeLayers(route());
@@ -114,11 +120,20 @@ export const createDesktopStack = (
 	const history = createHistorySync({
 		port,
 		parse: parseDesktopPath,
-		pushesSwitch: switchesChannel,
+		pushesSwitch: (from, to) =>
+			switchesChannel(from, to) && !formerPaths.take(layers().at(-1), from),
 		route: () => ({ root: route().root, layers: layers() }),
 		onExternal: (navigation) => {
 			if (blocksPop(navigation.depth, () => popTo(navigation.depth))) {
 				history.sync();
+
+				return;
+			}
+
+			const here = layers().slice(0, navigation.depth);
+
+			if (formerPaths.matches(here.at(-1), navigation.path)) {
+				apply(here);
 
 				return;
 			}
@@ -170,6 +185,19 @@ export const createDesktopStack = (
 		const list = layers();
 
 		apply([...list.slice(0, -1), layer]);
+	};
+
+	const retargetThread = (thread: string, home: ThreadHome) => {
+		untrack(() => {
+			const list = layers();
+			const next = retargetLayers(list, thread, home);
+
+			if (!next) return;
+
+			commit(desktopRoute(route().root, next), "deferred");
+			formerPaths.record(list, layers());
+			history.sync();
+		});
 	};
 
 	const popTo = (next: number, force = false) => {
@@ -243,6 +271,7 @@ export const createDesktopStack = (
 		moving: () => false,
 		push,
 		replaceTop,
+		retargetThread,
 		pop,
 		popTo: (next: number) => popTo(next),
 		forcePop: () => popTo(layers().length - 1, true),

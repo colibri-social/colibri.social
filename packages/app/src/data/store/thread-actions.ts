@@ -32,6 +32,10 @@ export const createThreadActions = (
 
 	const threadActions = {
 		find: findThread,
+		isGone: threads.isGone,
+		homeOf: threads.homeOf,
+		locate: threads.locate,
+		forget: threads.forget,
 		openedAt: deps.threadOpenedAt,
 		anchorMessage: threads.anchorMessageOf,
 		rename: (thread: ThreadView, name: string) =>
@@ -54,7 +58,10 @@ export const createThreadActions = (
 				source.updateThread({ thread: thread.space, locked }),
 			),
 		follow: async (thread: ThreadView, follow: boolean) => {
-			if (follow) threads.addThreadMember(thread.space, viewer.did);
+			if (follow) {
+				threads.pendingFollows.add(thread.space);
+				threads.addThreadMember(thread.space, viewer.did);
+			} else threads.pendingFollows.delete(thread.space);
 
 			const wasLeft = source.preferences.leftAt(thread.space) !== undefined;
 
@@ -66,7 +73,14 @@ export const createThreadActions = (
 				await patchThread(
 					thread,
 					{ ...thread, viewer: { ...thread.viewer, following: follow } },
-					() => source.followThread({ thread: thread.space, follow }),
+					() =>
+						source
+							.followThread({ thread: thread.space, follow })
+							.catch((error: unknown) => {
+								if (follow) threads.pendingFollows.delete(thread.space);
+
+								throw error;
+							}),
 				);
 			} catch (error) {
 				void source.preferences.setLeft(thread.space, wasLeft);
@@ -109,21 +123,19 @@ export const createThreadActions = (
 			}
 		},
 		repoint: async (thread: ThreadView, target: SpaceRef) => {
-			const moved = { ...thread, channel: target };
-
-			removeThread(thread);
-			upsertThread(moved);
+			upsertThread({ ...thread, channel: target });
 
 			try {
 				upsertThread(
 					await source.repoint({ thread: thread.space, channel: target }),
 				);
 			} catch (error) {
-				removeThread(moved);
 				upsertThread(thread);
 
 				throw error;
 			}
+
+			void threadMemberLoads.get(thread.space)?.refresh();
 		},
 	};
 

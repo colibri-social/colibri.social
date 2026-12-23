@@ -22,7 +22,7 @@ import {
 import { createStore, reconcile } from "solid-js/store";
 import { useBadges } from "../../data/badges";
 import { canReadChannel } from "../../data/channel-permissions";
-import { isVoiceChannel, skeyOf } from "../../data/ids";
+import { isVoiceChannel, skeyOf, threadRef } from "../../data/ids";
 import { useData } from "../../data/store";
 import { defineContract, slot } from "../../screen/define";
 import { LoadErrorState } from "../../shell/load-error";
@@ -116,7 +116,10 @@ export const members = defineContract({
 
 				if (threads.loading() || !threads.value()) return undefined;
 
-				return thread() ? undefined : "thread";
+				return !thread() &&
+					data.threads.isGone(threadRef(current.community.did, args.thread))
+					? "thread"
+					: undefined;
 			},
 		);
 

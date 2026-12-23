@@ -4295,3 +4295,102 @@ describe("message placement", () => {
 		store.dispose();
 	});
 });
+
+describe("moving a thread", () => {
+	const openThread = async (overrides: Partial<DataSource> = {}) => {
+		const base = createMockSource({ live: false });
+		const { store, hq } = await setup({ source: { ...base, ...overrides } });
+		const space = store.space(hq);
+		const dev = space.channelBySlug("dev");
+		const general = space.channelBySlug("general");
+
+		if (!dev || !general) throw new Error("channels missing");
+
+		await until(() => !!store.threadsOf(dev.space).value()?.length);
+
+		const thread = store.threadsOf(dev.space).value()?.[0];
+
+		if (!thread) throw new Error("thread missing");
+
+		return { store, base, dev, general, thread };
+	};
+
+	it("keeps a thread that arrives while the new channel is still loading", async () => {
+		const base = createMockSource({ live: false });
+
+		const { store, hq } = await setup({
+			source: {
+				...base,
+				listThreads: async (ref) => {
+					const list = await base.listThreads(ref);
+
+					if (skeyOf(ref) === "general") {
+						await new Promise((resolve) => setTimeout(resolve, 150));
+					}
+
+					return list;
+				},
+			},
+		});
+
+		const space = store.space(hq);
+		const dev = space.channelBySlug("dev");
+		const general = space.channelBySlug("general");
+
+		if (!dev || !general) throw new Error("channels missing");
+
+		await until(() => !!store.threadsOf(dev.space).value()?.length);
+
+		const thread = store.threadsOf(dev.space).value()?.[0];
+
+		if (!thread) throw new Error("thread missing");
+
+		const target = store.threadsOf(general.space);
+
+		target.value();
+
+		base.emit({
+			$type: "threadEvent",
+			event: "update",
+			thread: { ...thread, channel: general.space },
+		});
+
+		await until(() => !target.loading());
+
+		expect(target.value()?.map((entry) => entry.space)).toContain(thread.space);
+		store.dispose();
+	});
+
+	it("keeps following a thread while the AppView has yet to see the follow", async () => {
+		const { store, base, thread } = await openThread({
+			followThread: async () => {},
+		});
+
+		const unfollowed = {
+			...thread,
+			viewer: { ...thread.viewer, following: false },
+		};
+
+		const emit = () => {
+			base.emit({ $type: "threadEvent", event: "update", thread: unfollowed });
+		};
+
+		const following = () => {
+			return store.threads.find(thread.space)?.viewer.following;
+		};
+
+		emit();
+		await store.threads.follow(unfollowed, true);
+		emit();
+		expect(following()).toBe(true);
+
+		await store.threads.follow(
+			{ ...thread, viewer: { ...thread.viewer, following: true } },
+			false,
+		);
+
+		emit();
+		expect(following()).toBe(false);
+		store.dispose();
+	});
+});

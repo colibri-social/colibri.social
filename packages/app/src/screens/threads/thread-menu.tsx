@@ -201,12 +201,14 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 	};
 
 	const moveTo = (view: ThreadView, channel: string) => {
+		const name =
+			moveTargetsFor(view).find((entry) => entry.id === channel)?.name ??
+			"channel";
+
 		return data.threads
 			.repoint(view, channel as SpaceRef)
 			.then(() => {
-				toast.success(
-					`Moved to #${moveTargets().find((entry) => entry.id === channel)?.name ?? "channel"}`,
-				);
+				toast.success(`Moved to #${name}`);
 			})
 			.catch(fail("Couldn't move the thread"));
 	};
@@ -489,15 +491,7 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 								moveTargets={moveTargets()}
 								onMove={
 									canMove(view())
-										? (channel) =>
-												data.threads
-													.repoint(view(), channel as SpaceRef)
-													.then(() => {
-														toast.success(
-															`Moved to #${moveTargets().find((entry) => entry.id === channel)?.name ?? "channel"}`,
-														);
-													})
-													.catch(fail("Couldn't move the thread"))
+										? (channel) => moveTo(view(), channel)
 										: undefined
 								}
 								closed={!!view().closedAt}
