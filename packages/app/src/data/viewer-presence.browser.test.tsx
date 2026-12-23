@@ -1,4 +1,4 @@
-import type { ProfileView, SpaceRef } from "@colibri-social/sdk";
+import type { Presence, ProfileView, SpaceRef } from "@colibri-social/sdk";
 import { createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { createMockSource, setLatency } from "./mock/source";
@@ -89,6 +89,61 @@ describe("viewer presence", () => {
 
 		expect(store.presenceOf(viewer.did)?.onlineState).toBe("dnd");
 		expect(store.presenceOf(viewer.did)?.voice?.channel).toBe(LOUNGE);
+	});
+
+	it("keeps the viewer in the channel when they change their online state", async () => {
+		const { source, store, viewer } = setup();
+
+		await store.setVoice({ channel: LOUNGE });
+
+		source.setStatus = async () => ({ onlineState: "dnd" });
+
+		await store.setOnlineState("dnd");
+
+		expect(store.presenceOf(viewer.did)?.onlineState).toBe("dnd");
+		expect(store.inVoice(LOUNGE)).toContain(viewer.did);
+	});
+
+	it("drops a call left while the online state is saving", async () => {
+		const { source, store, viewer } = setup();
+		const request = Promise.withResolvers<Presence>();
+
+		await store.setVoice({ channel: LOUNGE });
+
+		source.setStatus = () => request.promise;
+
+		const saving = store.setOnlineState("dnd");
+
+		await store.setVoice(undefined);
+
+		request.resolve({ onlineState: "dnd" });
+		await saving;
+
+		expect(store.presenceOf(viewer.did)?.onlineState).toBe("dnd");
+		expect(store.inVoice(LOUNGE)).not.toContain(viewer.did);
+	});
+
+	it("keeps a call joined while the online state fails to save", async () => {
+		const { source, store, viewer } = setup();
+		const request = Promise.withResolvers<Presence>();
+
+		source.emit({
+			$type: "presenceEvent",
+			did: viewer.did,
+			presence: { onlineState: "away" },
+		});
+
+		source.setStatus = () => request.promise;
+
+		const saving = store.setOnlineState("dnd");
+
+		await store.setVoice({ channel: LOUNGE });
+
+		request.reject(new Error("refused"));
+		await expect(saving).rejects.toThrow("refused");
+
+		expect(store.presenceOf(viewer.did)?.onlineState).toBe("away");
+		expect(store.inVoice(LOUNGE)).toContain(viewer.did);
 	});
 
 	it("replaces a cached viewer presence with the refreshed profile", () => {

@@ -141,9 +141,14 @@ export const createViewerActions = (core: StoreCore, state: PresenceState) => {
 		try {
 			const next = await source.setStatus({ onlineState });
 
-			presences.put(viewer.did, next);
+			presences.put(viewer.did, withVoice(next, presence[viewer.did]?.voice));
 		} catch (error) {
-			if (previous) presences.put(viewer.did, previous);
+			if (previous) {
+				presences.put(
+					viewer.did,
+					withVoice(previous, presence[viewer.did]?.voice),
+				);
+			}
 
 			throw error;
 		}
