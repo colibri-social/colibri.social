@@ -1,3 +1,4 @@
+import type { MessageView } from "@colibri-social/sdk";
 import {
 	DEFAULT_QUICK_REACTIONS,
 	type MessageHighlight,
@@ -135,10 +136,31 @@ export const createMessageItemState = (props: MessageItemProps) => {
 		return blocked() && !blockedShown(message().key);
 	};
 
+	const openParent = (parent: MessageView) => {
+		if (chat.onOpenParent) chat.onOpenParent(parent);
+		else chat.onJumpTo(parent.rkey);
+	};
+
+	const hiddenReply = (parent: MessageView): MessageReply => {
+		const ownParent = parent.author.did === chat.viewer();
+
+		if (!ownParent && !chat.canModerate?.()) return { unavailable: true };
+
+		const listed =
+			ownParent || !data.preferences.hidesModerated(chat.community().did);
+
+		return {
+			hidden: true,
+			onClick: listed ? () => openParent(parent) : undefined,
+		};
+	};
+
 	const reply = createMemo((): MessageReply | undefined => {
 		const parent = message().parent;
 
 		if (isVisibleParent(parent)) {
+			if (isHiddenMessage(parent)) return hiddenReply(parent);
+
 			const parts = replyParts(parent.text, parent.facets, {
 				byFeature: (feature) => replyEmoji(chat.customEmojiFeature?.(feature)),
 				byName: (name) => replyEmoji(chat.customEmoji?.(name)),
@@ -153,10 +175,7 @@ export const createMessageItemState = (props: MessageItemProps) => {
 						: "",
 				parts: parts.length > 0 ? parts : undefined,
 				blocked: authorBlocked(parent.author.did) && !blockedShown(parent.rkey),
-				onClick: () =>
-					chat.onOpenParent
-						? chat.onOpenParent(parent)
-						: chat.onJumpTo(parent.rkey),
+				onClick: () => openParent(parent),
 			};
 		}
 

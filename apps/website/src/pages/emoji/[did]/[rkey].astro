@@ -1,10 +1,12 @@
 ---
 import PageBand from "@/components/public/PageBand.astro";
 import PublicLayout from "@/layouts/PublicLayout.astro";
+import { decodeParam } from "@/lib/route-param";
 
-const { did, rkey } = Astro.params;
+const did = decodeParam(Astro.params.did ?? "");
+const rkey = decodeParam(Astro.params.rkey ?? "");
 
-if (!did?.startsWith("did:") || !rkey) return Astro.redirect("/");
+if (!did.startsWith("did:") || !rkey) return Astro.redirect("/");
 
 const webUrl = `/app/emoji/${did}/${encodeURIComponent(rkey)}`;
 

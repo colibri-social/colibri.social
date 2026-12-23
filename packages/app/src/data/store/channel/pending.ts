@@ -10,6 +10,7 @@ import { insertSorted, replaceInOrder } from "../feed-order";
 import { outboxNonce } from "../helpers";
 import type { PendingMessage, PendingUpload } from "../types";
 import type { ChannelDeps } from "./deps";
+import { withParentLabels } from "./parent-labels";
 import type { FeedState } from "./state";
 
 const RATE_LIMITED = "RateLimited";
@@ -54,10 +55,21 @@ export const createFeedPending = (
 			);
 		};
 
+		const relabel = (list: readonly MessageView[]) => {
+			return withParentLabels(
+				list,
+				{ did: message.author.did, rkey: message.rkey },
+				() => message.labels,
+			);
+		};
+
 		const after = untrack(state.gap)?.after;
 
 		if (after && placementOf(message) > after) state.editLatest(place);
 		else state.setMessages(place);
+
+		state.setMessages(relabel);
+		state.editLatest(relabel);
 	};
 
 	const belowNewest = (message: MessageView): MessageView => {

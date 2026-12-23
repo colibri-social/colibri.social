@@ -1,5 +1,6 @@
 import { DEFAULT_APPVIEW_URL } from "@colibri-social/lib";
 import { resolveHandle } from "@/lib/handle";
+import { decodeParam } from "./route-param";
 
 const REQUEST_TIMEOUT_MS = 3000;
 
@@ -34,7 +35,7 @@ type GetInvitationResponse = {
 export type InviteTarget = { code: string; community?: string };
 
 export const parseInvite = (path: string | undefined): InviteTarget | null => {
-	const parts = (path ?? "").split("/").filter(Boolean);
+	const parts = (path ?? "").split("/").filter(Boolean).map(decodeParam);
 
 	if (parts.length === 1 && parts[0]) return { code: parts[0] };
 

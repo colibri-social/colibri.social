@@ -43,7 +43,11 @@ import { CHAT_LAYOUT, type ChatPlatform } from "./layout";
 import { MessagePreview } from "./MessagePreview";
 import { MessageRow } from "./MessageRow";
 import { MessagePreviewSkeleton, MessageRowSkeleton } from "./MessageSkeletons";
-import { type MessageHighlight, REPLY_BLOCKED_TEXT } from "./message-row-types";
+import {
+	type MessageHighlight,
+	REPLY_BLOCKED_TEXT,
+	REPLY_HIDDEN_TEXT,
+} from "./message-row-types";
 
 const STORY_MEMBERS: Record<string, { did: string; name: string }> = {
 	"did:plc:lou": { did: "did:plc:lou", name: "Lou" },
@@ -541,6 +545,48 @@ export const BlockedAuthor: Story = {
 
 		await expect(canvas.queryByText("Kris")).toBeNull();
 		await expect(canvas.getByText(REPLY_BLOCKED_TEXT)).toBeVisible();
+	},
+};
+
+const jumpedToHidden = fn();
+
+export const HiddenReply: Story = {
+	parameters: mobile,
+	render: () => (
+		<div class="flex min-h-dvh flex-col bg-background py-2 text-foreground">
+			<MessageRow
+				author={{ name: "Lou" }}
+				timestamp={at(9, 36)}
+				now={NOW}
+				locale="en-GB"
+				reply={{
+					author: { name: "Kris" },
+					text: "It was right by the old mill.",
+					hidden: true,
+					onClick: jumpedToHidden,
+				}}
+			>
+				<RichTextRenderer value={{ text: "Let's keep it friendly" }} />
+			</MessageRow>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		jumpedToHidden.mockClear();
+
+		await expect(canvas.queryByText("Kris")).toBeNull();
+
+		await expect(
+			canvas.queryByText("It was right by the old mill."),
+		).toBeNull();
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: REPLY_HIDDEN_TEXT }),
+		);
+
+		await expect(jumpedToHidden).toHaveBeenCalledOnce();
+		await expectNoLayoutIssues(canvasElement);
 	},
 };
 

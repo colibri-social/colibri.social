@@ -10,6 +10,7 @@ import { untrack } from "solid-js";
 import { reactIn } from "../../live-tail";
 import { outboxNonce } from "../helpers";
 import type { ChannelDeps } from "./deps";
+import { type MessageLabels, withParentLabels } from "./parent-labels";
 import type { FeedPending } from "./pending";
 import type { FeedState } from "./state";
 
@@ -177,6 +178,28 @@ export const createFeedLive = (
 			}
 
 			if (event.$type === "messageLabelEvent") {
+				const relabel = (labels: MessageLabels): MessageLabels => {
+					const others = labels.filter((label) => label.val !== event.val);
+
+					if (event.event !== "create") return others;
+
+					return [
+						...others,
+						{
+							src: event.src,
+							val: event.val,
+							createdAt: new Date().toISOString() as Datetime,
+						},
+					];
+				};
+
+				const relabelParents = (list: readonly MessageView[]) => {
+					return withParentLabels(list, event.subject, relabel);
+				};
+
+				state.setMessages(relabelParents);
+				state.editLatest(relabelParents);
+
 				const current = untrack(state.messages).find(
 					(entry) =>
 						entry.rkey === event.subject.rkey &&
@@ -185,24 +208,7 @@ export const createFeedLive = (
 
 				if (!current) return true;
 
-				const others = current.labels.filter(
-					(label) => label.val !== event.val,
-				);
-
-				upsert({
-					...current,
-					labels:
-						event.event === "create"
-							? [
-									...others,
-									{
-										src: event.src,
-										val: event.val,
-										createdAt: new Date().toISOString() as Datetime,
-									},
-								]
-							: others,
-				});
+				upsert({ ...current, labels: relabel(current.labels) });
 
 				return true;
 			}

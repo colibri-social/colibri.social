@@ -3,10 +3,11 @@ import { getEmojiPackPreview } from "@/lib/og/emoji-pack";
 import { remoteImage } from "@/lib/og/render";
 import { respondOg, TTL } from "@/lib/og/respond";
 import { emojiFallbackTemplate, emojiPackTemplate } from "@/lib/og/templates";
+import { decodeParam } from "@/lib/route-param";
 
 export const GET: APIRoute = ({ params }) => {
-	const did = params.did ?? "";
-	const rkey = params.rkey ?? "";
+	const did = decodeParam(params.did ?? "");
+	const rkey = decodeParam(params.rkey ?? "");
 
 	return respondOg(
 		`emoji:${did}:${rkey}`,

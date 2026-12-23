@@ -21,6 +21,17 @@ describe("parseInvite", () => {
 		});
 	});
 
+	it("reads a Space DID with encoded colons", () => {
+		expect(parseInvite("did%3Aplc%3Aspace/abc123")).toEqual({
+			code: "abc123",
+			community: "did:plc:space",
+		});
+	});
+
+	it("keeps a malformed escape as it is", () => {
+		expect(parseInvite("%E0%A4%A")).toEqual({ code: "%E0%A4%A" });
+	});
+
 	it("refuses paths that aren't an invite", () => {
 		expect(parseInvite(undefined)).toBeNull();
 		expect(parseInvite("")).toBeNull();
@@ -33,7 +44,7 @@ describe("invitePath", () => {
 	it("round-trips through parseInvite", () => {
 		const target = { code: "abc123", community: "did:plc:space" };
 
-		expect(parseInvite(decodeURIComponent(invitePath(target)))).toEqual(target);
+		expect(parseInvite(invitePath(target))).toEqual(target);
 		expect(invitePath({ code: "abc123" })).toBe("abc123");
 	});
 });

@@ -30,6 +30,7 @@ export type MessageReply = {
 	text?: JSX.Element;
 	parts?: (string | MessageReplyEmoji | PreviewSpoilerPart)[];
 	unavailable?: boolean;
+	hidden?: boolean;
 	blocked?: boolean;
 	onClick?: () => void;
 };
@@ -78,4 +79,5 @@ export type MessageRowProps = Omit<
 export const JUMP_HIGHLIGHT_MS = 1500;
 export const JUMP_FADE_MS = 600;
 
+export const REPLY_HIDDEN_TEXT = "This message has been hidden";
 export const REPLY_BLOCKED_TEXT = "Replying to someone you blocked.";
