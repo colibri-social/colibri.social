@@ -35,7 +35,7 @@ export type RemoteSession = {
 	/**
 	 * Sends an authenticated request to the account's PDS.
 	 */
-	fetchHandler: (path: string, init: RequestInit) => Promise<Response>;
+	fetchHandler: (path: `/${string}`, init: RequestInit) => Promise<Response>;
 };
 
 export type Params = Record<
@@ -94,6 +94,7 @@ type ServiceAuthRequest = {
 };
 
 type Send = RemoteSession["fetchHandler"];
+type XrpcPath = Parameters<Send>[0];
 
 /**
  * Options for a single XRPC call.
@@ -492,7 +493,7 @@ export class Transport {
 			body = JSON.stringify(canonicalSpaceUris(init.body));
 		}
 
-		const path = `/xrpc/${nsid}${encodeParams(canonicalSpaceUris(init.params))}`;
+		const path: XrpcPath = `/xrpc/${nsid}${encodeParams(canonicalSpaceUris(init.params))}`;
 		const attempts = init.attempts ?? (kind === "query" ? RETRY_ATTEMPTS : 1);
 
 		const upload = init.onProgress
@@ -549,7 +550,7 @@ export class Transport {
 		params: Params,
 		proxy: string | undefined,
 	): Promise<Blob> => {
-		const path = `/xrpc/${nsid}${encodeParams(canonicalSpaceUris(params))}`;
+		const path: XrpcPath = `/xrpc/${nsid}${encodeParams(canonicalSpaceUris(params))}`;
 		const headers = new Headers();
 
 		if (proxy) headers.set("atproto-proxy", proxy);

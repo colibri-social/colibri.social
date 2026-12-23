@@ -107,10 +107,11 @@ describe("createNonceGate", () => {
 		expect(calls).toHaveLength(2);
 	});
 
-	it("releases the burst when the first request fails", async () => {
+	it("hands over to the next request when the first one fails", async () => {
 		const { send, calls } = setup();
 		const first = send();
 
+		void send();
 		void send();
 		void send();
 		await flush();
@@ -120,13 +121,97 @@ describe("createNonceGate", () => {
 		await expect(first).rejects.toThrow("Failed to fetch");
 		await flush();
 
+		expect(calls).toHaveLength(2);
+
+		calls[1]?.resolve(new Response());
+		await flush();
+
+		expect(calls).toHaveLength(4);
+	});
+
+	it("releases the burst when two requests fail in a row", async () => {
+		const { send, calls } = setup();
+		const failing = [send(), send()].map((sent) => sent.catch(() => undefined));
+
+		void send();
+		void send();
+		void send();
+		await flush();
+
+		calls[0]?.reject(new TypeError("Failed to fetch"));
+		await flush();
+
+		calls[1]?.reject(new TypeError("Failed to fetch"));
+		await Promise.all(failing);
+		await flush();
+
+		expect(calls).toHaveLength(5);
+	});
+
+	it("keeps holding the burst when leading requests are aborted", async () => {
+		const { send, calls } = setup();
+
+		const aborted = [send(), send(), send()].map((sent) => {
+			return sent.catch(() => undefined);
+		});
+
+		void send();
+		void send();
+		await flush();
+
+		for (const index of [0, 1, 2]) {
+			calls[index]?.reject(new DOMException("Aborted", "AbortError"));
+			await flush();
+		}
+
+		await Promise.all(aborted);
+
+		expect(calls).toHaveLength(4);
+	});
+
+	it("adds one request per wait while nothing answers", async () => {
+		const { send, calls } = setup();
+
+		for (let index = 0; index < 10; index += 1) void send();
+
+		await flush();
+
+		expect(calls).toHaveLength(1);
+
+		await vi.advanceTimersByTimeAsync(LEAD_WAIT_MS);
+
+		expect(calls).toHaveLength(2);
+
+		await vi.advanceTimersByTimeAsync(LEAD_WAIT_MS);
+
 		expect(calls).toHaveLength(3);
 	});
 
-	it("releases the burst when the first request is slow", async () => {
+	it("releases the burst when the slow first request answers late", async () => {
+		const { send, calls } = setup();
+
+		for (let index = 0; index < 5; index += 1) void send();
+
+		await vi.advanceTimersByTimeAsync(LEAD_WAIT_MS);
+
+		expect(calls).toHaveLength(2);
+
+		calls[0]?.resolve(new Response());
+		await flush();
+
+		expect(calls).toHaveLength(5);
+
+		await vi.advanceTimersByTimeAsync(LEAD_WAIT_MS * 2);
+
+		expect(calls).toHaveLength(5);
+	});
+
+	it("still probes for a request that arrives after a quiet wait", async () => {
 		const { send, calls } = setup();
 
 		void send();
+		await vi.advanceTimersByTimeAsync(LEAD_WAIT_MS * 2);
+
 		void send();
 		await flush();
 

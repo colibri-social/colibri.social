@@ -169,7 +169,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@atproto/api": "0.0.0-spaces-alpha-20261124235736",
+		"@atproto/api": "^0.34.2",
 		"@colibri-social/lexicons": "^2.53.0",
 		"@colibri-social/lib": "workspace:^"
 	},

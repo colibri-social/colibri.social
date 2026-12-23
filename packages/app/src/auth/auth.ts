@@ -186,7 +186,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 
 	const sendWhenRefreshable = async (
 		oauth: OAuthSession,
-		url: string,
+		url: `/${string}`,
 		init: RequestInit,
 	) => {
 		if (await refreshPending(oauth)) {
@@ -319,7 +319,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		let waiting: { promise: Promise<void>; resolve: () => void } | undefined;
 		const gate = createNonceGate();
 
-		const send = (url: string, init: RequestInit) => {
+		const send = (url: `/${string}`, init: RequestInit) => {
 			const oauth = bound;
 
 			if (!oauth) {

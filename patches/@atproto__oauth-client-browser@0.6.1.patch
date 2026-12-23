@@ -262,11 +262,10 @@ index 599f9b81fee5c87cc006fbab8902779f21a9a17c..e9a15956a53df7d617dc34cd8819f349
      getRandomValues(byteLength) {
          return crypto.getRandomValues(new Uint8Array(byteLength));
 diff --git a/dist/indexed-db/db.d.ts b/dist/indexed-db/db.d.ts
-index 75c7dc7a333b60ade2428e6219caf7e5a62692fc..fec522cc13993bda30c261f20d22ea19727b3bdd 100644
+index 8d1eb1ddfb03c32a7d8c6a30e81129129bcfc62f..f6ffb7d697974327a137106d2b6d67f7706c2411 100644
 --- a/dist/indexed-db/db.d.ts
 +++ b/dist/indexed-db/db.d.ts
-@@ -1,11 +1,19 @@
- import 'core-js/es/symbol/dispose.js';
+@@ -1,10 +1,18 @@
  import { DBTransaction } from './db-transaction.js';
  import type { DatabaseSchema } from './schema.js';
 +export declare const DB_OPEN_TIMEOUT_MS = 8000;
@@ -286,11 +285,10 @@ index 75c7dc7a333b60ade2428e6219caf7e5a62692fc..fec522cc13993bda30c261f20d22ea19
      get name(): string;
      get objectStoreNames(): DOMStringList;
 diff --git a/dist/indexed-db/db.js b/dist/indexed-db/db.js
-index a28ca5c22d12c8f04109c717ac7f42c222ddb0bd..0a5877145f6a74480d91885bb08be526d36beb0c 100644
+index ab1914246c07f48880e6ef17df7cc8b50f225f07..3e3b45efb45be00b0a3af5f7de751d0eb49c2e38 100644
 --- a/dist/indexed-db/db.js
 +++ b/dist/indexed-db/db.js
-@@ -1,11 +1,36 @@
- import 'core-js/es/symbol/dispose.js';
+@@ -1,10 +1,35 @@
  import { DBTransaction } from './db-transaction.js';
 +export const DB_OPEN_TIMEOUT_MS = 8000;
 +export const DB_TRANSACTION_TIMEOUT_MS = 8000;
@@ -328,7 +326,7 @@ index a28ca5c22d12c8f04109c717ac7f42c222ddb0bd..0a5877145f6a74480d91885bb08be526
              request.onupgradeneeded = ({ oldVersion, newVersion }) => {
                  const db = request.result;
                  try {
-@@ -19,7 +44,7 @@ export class DB {
+@@ -18,7 +43,7 @@ export class DB {
                  }
                  catch (err) {
                      db.close();
@@ -337,7 +335,7 @@ index a28ca5c22d12c8f04109c717ac7f42c222ddb0bd..0a5877145f6a74480d91885bb08be526
                  }
              };
          });
-@@ -30,17 +55,35 @@ export class DB {
+@@ -29,17 +54,35 @@ export class DB {
          this.txOptions = txOptions;
          this.#db = db;
          const cleanup = () => {
@@ -376,7 +374,7 @@ index a28ca5c22d12c8f04109c717ac7f42c222ddb0bd..0a5877145f6a74480d91885bb08be526
          return this.#db;
      }
      get name() {
-@@ -55,29 +98,51 @@ export class DB {
+@@ -54,29 +97,51 @@ export class DB {
      async transaction(storeNames, mode, run) {
          // eslint-disable-next-line no-async-promise-executor
          return new Promise(async (resolve, reject) => {
