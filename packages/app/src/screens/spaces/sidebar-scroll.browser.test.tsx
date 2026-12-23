@@ -79,3 +79,32 @@ for (const latency of [0, 300]) {
 		await expect.poll(() => scroller().scrollTop).toBe(120);
 	});
 }
+
+it("keeps keyboard selection in view below the sticky header in both directions", async () => {
+	await mount(0);
+
+	const visible = () => {
+		const row = scroller()
+			.querySelector("[data-channel-row][data-active]")
+			?.getBoundingClientRect();
+
+		const header = scroller()
+			.querySelector("[data-space-header-row]")
+			?.getBoundingClientRect();
+
+		return (
+			!!row &&
+			!!header &&
+			row.top >= header.bottom &&
+			row.bottom <= scroller().getBoundingClientRect().bottom
+		);
+	};
+
+	await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+	await expect.poll(visible).toBe(true);
+	expect(scroller().scrollTop).toBeGreaterThan(0);
+
+	scroller().scrollTop = scroller().scrollHeight;
+	await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+	await expect.poll(visible).toBe(true);
+});

@@ -182,7 +182,53 @@ export const spaces = defineContract({
 			return data.communities.value() ?? [];
 		};
 
+		const [pendingSpace, setPendingSpace] = createSignal<Did>();
+		let cancelPendingSwitch: (() => void) | undefined;
+
+		const cancelSwitch = () => {
+			cancelPendingSwitch?.();
+			cancelPendingSwitch = undefined;
+			setPendingSpace(undefined);
+		};
+
+		onCleanup(cancelSwitch);
+
+		const selectSpace = (target: Pick<CommunityView, "did">) => {
+			const origin = desktopShell?.stack.route();
+
+			cancelPendingSwitch?.();
+			setPendingSpace(target.did);
+
+			cancelPendingSwitch = afterSpaceRailMotion(() => {
+				cancelPendingSwitch = undefined;
+
+				batch(() => {
+					if (origin === desktopShell?.stack.route()) {
+						stack.setRoot({ tab: "spaces", space: spaceKey(target) });
+					}
+
+					setPendingSpace(undefined);
+				});
+			});
+		};
+
+		const railSpace = () => {
+			return pendingSpace() ?? community()?.did;
+		};
+
+		const keyboard = desktopShell
+			? installKeyboardNavigation(data, desktopShell, {
+					pendingSpace,
+					selectSpace,
+					cancelSwitch,
+				})
+			: undefined;
+
 		const community = createMemo<CommunityView | undefined>(() => {
+			const preview = keyboard?.preview();
+
+			if (preview) return preview.community;
+
 			const list = communities();
 
 			if (args.slug) return data.spaceByKey(args.slug);
@@ -253,6 +299,12 @@ export const spaces = defineContract({
 			if (!current) return undefined;
 
 			if (platform() === "desktop") {
+				const preview = keyboard?.preview()?.chat;
+
+				if (preview) {
+					return preview.kind === "chat" ? preview.channel : undefined;
+				}
+
 				if (viewedThreadHere()?.presentation === "full") return undefined;
 
 				const chat = stack.mounted().find((layer) => layer.kind === "chat");
@@ -266,50 +318,6 @@ export const spaces = defineContract({
 
 			return data.lastChannel(spaceKey(current));
 		};
-
-		const [pendingSpace, setPendingSpace] = createSignal<Did>();
-		let cancelPendingSwitch: (() => void) | undefined;
-
-		const cancelSwitch = () => {
-			cancelPendingSwitch?.();
-			cancelPendingSwitch = undefined;
-		};
-
-		onCleanup(cancelSwitch);
-
-		const selectSpace = (
-			target: Pick<CommunityView, "did">,
-			commit?: () => void,
-		) => {
-			const origin = desktopShell?.stack.route();
-
-			cancelSwitch();
-			setPendingSpace(target.did);
-
-			cancelPendingSwitch = afterSpaceRailMotion(() => {
-				cancelPendingSwitch = undefined;
-
-				batch(() => {
-					if (origin === desktopShell?.stack.route()) {
-						if (commit) commit();
-						else stack.setRoot({ tab: "spaces", space: spaceKey(target) });
-					}
-
-					setPendingSpace(undefined);
-				});
-			});
-		};
-
-		const railSpace = () => {
-			return pendingSpace() ?? community()?.did;
-		};
-
-		if (desktopShell) {
-			installKeyboardNavigation(data, desktopShell, {
-				pendingSpace,
-				selectSpace,
-			});
-		}
 
 		const reorderSpaces = async (ids: string[]) => {
 			const store = data.preferences;
@@ -525,14 +533,53 @@ export const spaces = defineContract({
 				: undefined;
 		};
 
+		const selectedThread = () => {
+			const pending = keyboard?.preview()?.chat;
+
+			if (pending) return pending.kind === "thread" ? pending : undefined;
+
+			return viewedThreadHere();
+		};
+
 		const isActiveThread = (channel: ChannelView, thread: SpaceRef) => {
-			const viewed = viewedThreadHere();
+			const viewed = selectedThread();
 
 			return (
 				viewed?.channel === channelSlug(channel) &&
 				viewed.thread === skeyOf(thread)
 			);
 		};
+
+		const activeRow = createMemo(() => {
+			const thread = selectedThread();
+
+			if (thread?.presentation !== "full") {
+				return space()?.channelBySlug(activeChannel() ?? "")?.space;
+			}
+
+			const channel = space()?.channelBySlug(thread.channel);
+
+			return (
+				channel &&
+				data
+					.cachedThreads(channel.space)
+					?.find((item) => skeyOf(item.space) === thread.thread)?.space
+			);
+		});
+
+		const keyboardSelection = createMemo(
+			() => keyboard?.keyboardSelection() ?? false,
+		);
+
+		createEffect(() => {
+			if (
+				keyboardSelection() &&
+				!space()?.categories.loading() &&
+				activeRow()
+			) {
+				sidebarScroll.followChannel();
+			}
+		});
 
 		const sidebarThreads = (channel: ChannelView) => {
 			return sidebarThreadsFor(
@@ -969,6 +1016,8 @@ export const spaces = defineContract({
 			space,
 			sidebarScroll,
 			activeChannel,
+			activeRow,
+			keyboardSelection,
 			selectSpace,
 			railSpace,
 			reorderSpaces,
@@ -1421,6 +1470,7 @@ export const spaces = defineContract({
 											const row = () => {
 												return (
 													<ChannelThreadRow
+														threadId={ref}
 														name={state().thread.name}
 														platform={platform()}
 														private={state().thread.private}
