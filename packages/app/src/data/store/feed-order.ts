@@ -56,6 +56,32 @@ export const insertSorted = (
 	return next;
 };
 
+export const replaceInOrder = (
+	list: readonly MessageView[],
+	index: number,
+	message: MessageView,
+): MessageView[] => {
+	const held = list[index];
+
+	const placed =
+		held?.placement && !message.placement
+			? { ...message, placement: held.placement }
+			: message;
+
+	if (held && placementOf(held) !== placementOf(placed)) {
+		return insertSorted(
+			list.filter((_, at) => at !== index),
+			[placed],
+		);
+	}
+
+	const next = list.slice();
+
+	next[index] = placed;
+
+	return next;
+};
+
 export const inOrder = <T>(
 	items: readonly T[],
 	order: readonly string[],

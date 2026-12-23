@@ -1,4 +1,4 @@
-import { isVisibleParent, nextTid } from "@colibri-social/lib";
+import { isVisibleParent, nextTid, nextTidAfter } from "@colibri-social/lib";
 import { type MessageView, placementOf } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import {
@@ -6,7 +6,7 @@ import {
 	summarizeMessage,
 	summarizePending,
 } from "../../channel-summary";
-import { insertSorted } from "../feed-order";
+import { insertSorted, replaceInOrder } from "../feed-order";
 import { outboxNonce } from "../helpers";
 import type { PendingMessage, PendingUpload } from "../types";
 import type { ChannelDeps } from "./deps";
@@ -47,21 +47,27 @@ export const createFeedPending = (
 				return insertSorted(list, [message]);
 			}
 
-			const next = list.slice();
-
-			next[index] = ownReactions.keepOwnReactions(
-				ref,
-				list[index] ?? message,
-				message,
+			return replaceInOrder(
+				list,
+				index,
+				ownReactions.keepOwnReactions(ref, list[index] ?? message, message),
 			);
-
-			return next;
 		};
 
 		const after = untrack(state.gap)?.after;
 
 		if (after && placementOf(message) > after) state.editLatest(place);
 		else state.setMessages(place);
+	};
+
+	const belowNewest = (message: MessageView): MessageView => {
+		const list = untrack(state.gap)?.latest ?? untrack(state.messages);
+		const floor = list.at(-1)?.placement;
+
+		if (message.placement || !floor || floor < message.rkey) return message;
+		if (list.some((entry) => entry.rkey === message.rkey)) return message;
+
+		return { ...message, placement: nextTidAfter(floor) };
 	};
 
 	const beforeWindow = (message: MessageView) => {
@@ -106,7 +112,7 @@ export const createFeedPending = (
 				setPending((list) => list.filter((entry) => entry.nonce !== nonce));
 			}
 
-			upsert(message);
+			upsert(belowNewest(message));
 			replaceSummary(message.rkey, summarizeMessage(message));
 		});
 

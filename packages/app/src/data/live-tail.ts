@@ -7,6 +7,7 @@ import {
 	type ReactionView,
 	type SpaceRef,
 } from "@colibri-social/sdk";
+import { insertSorted, replaceInOrder } from "./store/feed-order";
 
 export const TAIL_PER_CHANNEL = 50;
 const TAIL_TOTAL = 2_000;
@@ -35,22 +36,9 @@ export const placeMessage = (
 ): MessageView[] => {
 	const index = list.findIndex((entry) => entry.rkey === message.rkey);
 
-	if (index >= 0) {
-		const next = list.slice();
-
-		next[index] = message;
-
-		return next;
-	}
-
-	const next = list.slice();
-	const placement = placementOf(message);
-	const at = next.findIndex((entry) => placementOf(entry) > placement);
-
-	if (at < 0) next.push(message);
-	else next.splice(at, 0, message);
-
-	return next;
+	return index >= 0
+		? replaceInOrder(list, index, message)
+		: insertSorted(list, [message]);
 };
 
 const sameBridgedReactor = (a: BridgedReactor, b: BridgedReactor) => {

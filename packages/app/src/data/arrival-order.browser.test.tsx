@@ -1,10 +1,16 @@
-import { nextTid } from "@colibri-social/lib";
-import type { Did, MessageView, SpaceRef } from "@colibri-social/sdk";
+import { nextTid, tidAt } from "@colibri-social/lib";
+import type {
+	Did,
+	LiveEvent,
+	MessageView,
+	SpaceRef,
+} from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { channelSlug, isVoiceChannel } from "./ids";
 import type { CachedWindow, MessageCache } from "./message-cache";
-import { createMockSource, setLatency } from "./mock/source";
+import { createMockSource, type MockSource, setLatency } from "./mock/source";
+import type { DataSource } from "./source";
 import { createDataStore } from "./store";
 
 const until = async (check: () => boolean, timeout = 8000) => {
@@ -48,14 +54,16 @@ const rkeysOf = (list: readonly MessageView[]) => {
 	return list.map((message) => message.rkey);
 };
 
-const setup = async () => {
+const setup = async (
+	wrap: (base: MockSource) => DataSource = (base) => base,
+) => {
 	setLatency(0);
 
 	const base = createMockSource({ live: false });
 	const { cache, windows } = memoryCache();
 	const [epoch] = createSignal<number | undefined>(1);
 
-	const store = createDataStore(base, {
+	const store = createDataStore(wrap(base), {
 		live: { epoch },
 		cache,
 	});
@@ -92,6 +100,66 @@ const setup = async () => {
 		ref: target.space as SpaceRef,
 		author,
 	};
+};
+
+const placingSource = () => {
+	const listeners = new Set<(event: LiveEvent) => void>();
+	const views = new Map<string, MessageView>();
+	let echoFirst: number | undefined;
+
+	const echo = (text: string, placedAt: number) => {
+		const view = views.get(text);
+
+		if (!view) throw new Error(`${text} was never sent`);
+
+		const message = { ...view, placement: tidAt(placedAt) };
+
+		for (const listener of listeners) {
+			listener({
+				$type: "messageEvent",
+				event: "create",
+				channel: view.channel as SpaceRef,
+				message,
+			});
+		}
+	};
+
+	const wrap = (base: MockSource): DataSource => {
+		return {
+			...base,
+			subscribe: (listener) => {
+				listeners.add(listener);
+
+				return () => listeners.delete(listener);
+			},
+			sendMessage: async (input) => {
+				const view = base.simulateMessage({
+					author: base.world.viewerDid,
+					channel: input.channel,
+					rkey: input.rkey,
+					text: input.text,
+				});
+
+				views.set(input.text, view);
+
+				if (echoFirst !== undefined) echo(input.text, echoFirst);
+
+				return view;
+			},
+		};
+	};
+
+	return {
+		wrap,
+		echo,
+		echoBeforeResponse: (placedAt: number | undefined) => {
+			echoFirst = placedAt;
+		},
+	};
+};
+
+const textsOf = (list: readonly MessageView[]) => {
+	return list.map((message) => message.text);
 };
 
 describe("arrival order", () => {
@@ -171,6 +239,58 @@ describe("arrival order", () => {
 		await until(() => rkeysOf(feed.messages()).includes(older));
 
 		expect(rkeysOf(feed.messages()).slice(-2)).toEqual([older, newer.rkey]);
+		store.dispose();
+	});
+});
+
+describe("quick sends", () => {
+	it("keeps two sends in order when the first is placed after the second's key", async () => {
+		const placing = placingSource();
+		const { store, ref } = await setup(placing.wrap);
+		const feed = store.channel(ref);
+
+		await until(() => feed.ready());
+
+		const now = Date.now();
+
+		await feed.send({ text: "One" });
+		placing.echo("One", now + 5000);
+		await feed.send({ text: "Two" });
+		await until(() => feed.pending().length === 0);
+
+		expect(textsOf(feed.messages()).slice(-2)).toEqual(["One", "Two"]);
+
+		placing.echo("Two", now + 6000);
+
+		expect(textsOf(feed.messages()).slice(-2)).toEqual(["One", "Two"]);
+		expect(feed.messages().at(-1)?.placement).toBe(tidAt(now + 6000));
+		store.dispose();
+	});
+
+	it("keeps the echoed placement when the send response comes later", async () => {
+		const placing = placingSource();
+		const { store, ref } = await setup(placing.wrap);
+		const feed = store.channel(ref);
+
+		await until(() => feed.ready());
+
+		const now = Date.now();
+
+		placing.echoBeforeResponse(now + 5000);
+		await feed.send({ text: "One" });
+		placing.echoBeforeResponse(now + 6000);
+		await feed.send({ text: "Two" });
+		await until(() => feed.pending().length === 0);
+
+		expect(textsOf(feed.messages()).slice(-2)).toEqual(["One", "Two"]);
+
+		expect(
+			feed
+				.messages()
+				.slice(-2)
+				.map((message) => message.placement),
+		).toEqual([tidAt(now + 5000), tidAt(now + 6000)]);
+
 		store.dispose();
 	});
 });

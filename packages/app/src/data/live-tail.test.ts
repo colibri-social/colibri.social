@@ -137,6 +137,13 @@ describe("live tails", () => {
 		expect(rkeys(placeMessage(list, message("0")))).toEqual(["0", "a"]);
 	});
 
+	it("moves a known message when its placement changes", () => {
+		const list = [message("b"), message("c")];
+		const placed = { ...message("b"), placement: "d" };
+
+		expect(rkeys(placeMessage(list, placed))).toEqual(["c", "b"]);
+	});
+
 	it("reacts only to the message whose author matches the target", () => {
 		const list = [message("a")];
 

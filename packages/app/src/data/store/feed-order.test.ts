@@ -5,6 +5,7 @@ import {
 	isBehind,
 	mergeByPlacement,
 	oldestPlacement,
+	replaceInOrder,
 } from "./feed-order";
 
 const message = (rkey: string, placement?: string) => {
@@ -57,5 +58,36 @@ describe("feed order", () => {
 		expect(oldestPlacement(items)).toBe("3mccccccccccc");
 		expect(isBehind("3mbbbbbbbbbbb", { items, cursor: "c" })).toBe(true);
 		expect(isBehind("3mddddddddddd", { items, cursor: "c" })).toBe(false);
+	});
+
+	it("moves a held message when its placement changes", () => {
+		const list = [message("3mbbbbbbbbbbb"), message("3maaaaaaaaaa2", "3mc")];
+		const placed = message("3mbbbbbbbbbbb", "3md");
+
+		expect(rkeys(replaceInOrder(list, 0, placed))).toEqual([
+			"3maaaaaaaaaa2",
+			"3mbbbbbbbbbbb",
+		]);
+	});
+
+	it("leaves a message in place when its placement is the same", () => {
+		const list = [message("3mccccccccccc"), message("3maaaaaaaaaa2")];
+		const edited = { ...message("3mccccccccccc"), text: "Edited" };
+		const next = replaceInOrder(list, 0, edited);
+
+		expect(rkeys(next)).toEqual(["3mccccccccccc", "3maaaaaaaaaa2"]);
+		expect(next[0]?.text).toBe("Edited");
+	});
+
+	it("keeps the known placement when the new copy has none", () => {
+		const list = [
+			message("3mbbbbbbbbbbb"),
+			message("3maaaaaaaaaa2", "3mccccccccccc"),
+		];
+
+		const next = replaceInOrder(list, 1, message("3maaaaaaaaaa2"));
+
+		expect(rkeys(next)).toEqual(["3mbbbbbbbbbbb", "3maaaaaaaaaa2"]);
+		expect(next[1]?.placement).toBe("3mccccccccccc");
 	});
 });
