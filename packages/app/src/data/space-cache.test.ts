@@ -6,6 +6,7 @@ import {
 import type {
 	ChannelView,
 	CommunityView,
+	MemberView,
 	ProfileView,
 	ThreadView,
 } from "@colibri-social/sdk";
@@ -83,6 +84,31 @@ describe("space cache", () => {
 		);
 
 		expect(next.snapshot()).toBe(snapshot);
+	});
+
+	it("keeps every member of a large Space for the next start", async () => {
+		const kv = memoryKv();
+		const cache = await fill(kv);
+
+		const members = Array.from({ length: 5_000 }, (_, index) => {
+			return { actor: { did: `did:plc:${index}` } } as unknown as MemberView;
+		});
+
+		cache.offerSpace("did:plc:a", { members });
+
+		cache.offerPresence(
+			Object.fromEntries(
+				members.map((member) => [member.actor.did, { onlineState: "online" }]),
+			),
+		);
+
+		await cache.flush();
+
+		const next = createSpaceCache({ namespace: "app:did:plc:viewer", kv });
+		const snapshot = await next.load();
+
+		expect(snapshot?.spaces["did:plc:a"]?.members).toHaveLength(5_000);
+		expect(Object.keys(snapshot?.presence ?? {})).toHaveLength(5_000);
 	});
 
 	it("forgets a Space that was left and ignores later writes for it", async () => {

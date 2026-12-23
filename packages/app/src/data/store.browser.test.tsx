@@ -3019,6 +3019,63 @@ describe("catch-up on resume", () => {
 		store.setViewing(undefined);
 	});
 
+	it("refreshes the viewed Space before the others", async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const order: string[] = [];
+
+		const store = createDataStore({
+			...base,
+			listMembers: (...args: Parameters<typeof base.listMembers>) => {
+				order.push(`members ${args[0]}`);
+
+				return base.listMembers(...args);
+			},
+			listChannels: (...args: Parameters<typeof base.listChannels>) => {
+				order.push(`channels ${args[0]}`);
+
+				return base.listChannels(...args);
+			},
+		});
+
+		await until(() => (store.communities.value()?.length ?? 0) > 1);
+
+		const communities = store.communities.value() ?? [];
+		const spaces = communities.map((entry) => store.space(entry));
+
+		await until(() =>
+			spaces.every(
+				(space) => !!space.channels.value() && !!space.members.value(),
+			),
+		);
+
+		const viewed = spaces.findLast((space) => space.channels.value()?.length);
+		const channel = viewed?.channels.value()?.[0];
+
+		if (!viewed || !channel) throw new Error("no channel to view");
+
+		expect(viewed.community.did).not.toBe(communities[0]?.did);
+		store.setViewing(channel.space);
+		await settle();
+		order.length = 0;
+		store.catchUp();
+
+		await until(
+			() =>
+				order.filter((entry) => entry.startsWith("members")).length >=
+				spaces.length,
+		);
+
+		expect(order.slice(0, 2)).toEqual([
+			`channels ${viewed.community.did}`,
+			`members ${viewed.community.did}`,
+		]);
+
+		store.setViewing(undefined);
+		store.dispose();
+	});
+
 	it("refreshes loaded member lists on catch-up and keeps unchanged rows", async () => {
 		const { store, space, calls } = await setupQuiet();
 

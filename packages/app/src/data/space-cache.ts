@@ -65,7 +65,7 @@ export type SpaceSnapshot = {
 
 type SpacePatch = Partial<Omit<SpaceEntry, "ts" | "threads" | "threadMembers">>;
 
-const PRESENCE_LIMIT = 2_000;
+const PRESENCE_LIMIT = 10_000;
 
 const EMOJI_CATALOG_LIMIT = 40;
 

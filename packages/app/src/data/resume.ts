@@ -209,6 +209,19 @@ export type ResumeLive = {
 
 export type DeferCatchUp = (run: () => void) => () => void;
 
+export const deferUnlessDesktop = (
+	desktop: () => boolean,
+	idle: DeferCatchUp = whenInteractionIdle,
+): DeferCatchUp => {
+	return (run) => {
+		if (!desktop()) return idle(run);
+
+		run();
+
+		return () => {};
+	};
+};
+
 export const installResumeSync = (
 	store: ResumeTarget,
 	live?: ResumeLive,

@@ -62,6 +62,31 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 		}
 	};
 
+	const viewedCommunity = () => {
+		const ref = untrack(core.viewing);
+
+		return ref ? communityOfRef(ref) : undefined;
+	};
+
+	const layoutTasks = (community: Did): CatchUpTask[] => {
+		return [
+			() => deps.loadUnread(community),
+			() => deps.loadSummaries(community),
+			async () => core.categoryLoads.get(community)?.refresh(),
+			async () => core.channelLoads.get(community)?.refresh(),
+		];
+	};
+
+	const peopleTasks = (community: Did): CatchUpTask[] => {
+		return [
+			async () => {
+				await core.roleLoads.get(community)?.refresh();
+				deps.syncViewer(community);
+			},
+			async () => core.memberLoads.get(community)?.refresh(),
+		];
+	};
+
 	const catchUp = () => {
 		core.bumpEpoch();
 
@@ -84,14 +109,14 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 
 		const queued: CatchUpTask[] = [];
 
-		for (const community of core.spaces.keys()) {
-			queued.push(
-				() => deps.loadUnread(community),
-				() => deps.loadSummaries(community),
-				async () => core.categoryLoads.get(community)?.refresh(),
-				async () => core.channelLoads.get(community)?.refresh(),
-			);
+		const viewed = viewedCommunity();
+		const others = [...core.spaces.keys()].filter((did) => did !== viewed);
+
+		if (viewed && core.spaces.has(viewed)) {
+			queued.push(...layoutTasks(viewed), ...peopleTasks(viewed));
 		}
+
+		for (const community of others) queued.push(...layoutTasks(community));
 
 		for (const [ref, control] of [...feedControls].reverse()) {
 			if (!shown.has(ref)) queued.push(control.catchUp);
@@ -101,13 +126,7 @@ export const createCatchUp = (core: StoreCore, deps: CatchUpDeps) => {
 			if (!shown.has(ref)) queued.push(load.refresh);
 		}
 
-		for (const [community, roles] of core.roleLoads) {
-			queued.push(() => roles.refresh().then(() => deps.syncViewer(community)));
-		}
-
-		for (const members of core.memberLoads.values()) {
-			queued.push(members.refresh);
-		}
+		for (const community of others) queued.push(...peopleTasks(community));
 
 		queued.push(deps.resumeAccess);
 

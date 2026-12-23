@@ -1,4 +1,4 @@
-import { colibri } from "@colibri-social/lib";
+import { ColibriError, colibri } from "@colibri-social/lib";
 import type { Transport } from "../transport.js";
 import type { BannedActorView, Did, MemberView } from "../types.js";
 import type {
@@ -10,11 +10,14 @@ import type {
 	UnbanInput,
 } from "./types.js";
 
+const LEGACY_PAGE_LIMIT = 100;
+
 /**
  * Member lists, roles, kicks and bans. Get it from `spaces.members`.
  */
 export class Members {
 	private transport: Transport;
+	private smallPages = new Set<Did>();
 
 	constructor(transport: Transport) {
 		this.transport = transport;
@@ -23,10 +26,41 @@ export class Members {
 	/**
 	 * Fetches a page of a Space's members. Pass the returned `cursor` for the
 	 * next page.
+	 *
+	 * `limit` can be up to 1,000. An AppView that only accepts 100 gets the
+	 * request again with a limit of 100, so a page can be shorter than `limit`
+	 * while a `cursor` is still returned.
 	 */
 	list = async (
 		community: Did,
 		paging: Paging = {},
+	): Promise<Page<MemberView>> => {
+		const small = { ...paging, limit: LEGACY_PAGE_LIMIT };
+
+		if ((paging.limit ?? 0) <= LEGACY_PAGE_LIMIT) {
+			return this.fetchPage(community, paging);
+		}
+
+		if (this.smallPages.has(community)) return this.fetchPage(community, small);
+
+		try {
+			return await this.fetchPage(community, paging);
+		} catch (error) {
+			if (!(error instanceof ColibriError) || error.code !== "InvalidRequest") {
+				throw error;
+			}
+
+			const page = await this.fetchPage(community, small);
+
+			this.smallPages.add(community);
+
+			return page;
+		}
+	};
+
+	private fetchPage = async (
+		community: Did,
+		paging: Paging,
 	): Promise<Page<MemberView>> => {
 		const result = await this.transport.query(
 			colibri.community.listMembers.main,

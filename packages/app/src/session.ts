@@ -43,7 +43,7 @@ import {
 import { createOutboxQueue } from "./data/outbox/queue";
 import { setMediaOrigins } from "./data/remote/media-origin";
 import { createRemoteSource } from "./data/remote/source";
-import { installResumeSync } from "./data/resume";
+import { deferUnlessDesktop, installResumeSync } from "./data/resume";
 import { effectiveScreenCodec } from "./data/screen-codec-override";
 import { createSpaceCache } from "./data/space-cache";
 import { createDataStore, type DataStore } from "./data/store";
@@ -66,6 +66,7 @@ import {
 	QUIT_DRAIN_MS,
 	setBeforeExit,
 } from "./native/quit-guard";
+import { usePlatform } from "./screen/platform";
 import { reportError } from "./sentry/report";
 import { isNativeShell } from "./shell/desktop/window-chrome";
 
@@ -276,6 +277,8 @@ export const createSignedInSession = (
 							pauseCatchUp: store.pauseCatchUp,
 						},
 						live,
+						undefined,
+						deferUnlessDesktop(() => usePlatform()() === "desktop"),
 					);
 
 					uninstallBadge = installBadge(store);

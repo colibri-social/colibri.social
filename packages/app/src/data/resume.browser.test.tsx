@@ -1,7 +1,11 @@
 import type { LiveStatus } from "@colibri-social/sdk/live";
 import { createRoot, createSignal } from "solid-js";
 import { describe, expect, it } from "vitest";
-import { installResumeSync, type ResumeEnvironment } from "./resume";
+import {
+	deferUnlessDesktop,
+	installResumeSync,
+	type ResumeEnvironment,
+} from "./resume";
 
 const fakeEnvironment = () => {
 	const document = new EventTarget();
@@ -123,6 +127,22 @@ describe("installResumeSync", () => {
 		deferral.flush();
 		expect(calls).toEqual(["pause", "catchUp"]);
 		stop();
+	});
+
+	it("catches up at once on desktop and waits on mobile", () => {
+		const deferral = manualDefer();
+		let desktop = true;
+		let ran = 0;
+		const defer = deferUnlessDesktop(() => desktop, deferral.defer);
+
+		defer(() => ran++);
+		expect(ran).toBe(1);
+
+		desktop = false;
+		defer(() => ran++);
+		expect(ran).toBe(1);
+		deferral.flush();
+		expect(ran).toBe(2);
 	});
 
 	it("drops a pending catch-up when the app goes to the background again", () => {

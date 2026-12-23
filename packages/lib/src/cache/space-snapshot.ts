@@ -1,5 +1,5 @@
 export const SPACE_SNAPSHOT_LIMIT = 20;
-export const SPACE_MEMBER_LIMIT = 500;
+export const SPACE_MEMBER_LIMIT = 10_000;
 export const SPACE_THREAD_CHANNEL_LIMIT = 40;
 export const SPACE_SNAPSHOT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 

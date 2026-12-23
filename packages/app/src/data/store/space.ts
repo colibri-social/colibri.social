@@ -26,6 +26,8 @@ import type { Summaries } from "./summaries";
 import type { Load, SpaceData } from "./types";
 import type { UnreadStore } from "./unread";
 
+const MEMBER_PAGE_SIZE = 1_000;
+
 type SpaceDeps = {
 	gate: BackgroundGate;
 	summaries: Summaries;
@@ -114,7 +116,7 @@ export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
 
 				do {
 					const page = await source.listMembers(community.did, {
-						limit: 100,
+						limit: MEMBER_PAGE_SIZE,
 						cursor,
 					});
 
@@ -372,7 +374,6 @@ export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
 			const patch = {
 				...shownLayout,
 				roles: roles.value(),
-				members: members.peek?.(),
 				unread: Object.fromEntries(
 					Object.entries(unread.unread[community.did] ?? {}).map(
 						([slug, state]) => [
@@ -385,6 +386,12 @@ export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
 			};
 
 			spaceCache?.offerSpace(community.did, patch);
+		});
+
+		persist(() => {
+			const list = members.peek?.();
+
+			if (list) spaceCache?.offerSpace(community.did, { members: list });
 		});
 
 		persist(() => {
