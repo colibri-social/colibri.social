@@ -134,6 +134,13 @@ describe("unread marker", () => {
 		await until(() => chatOpen() && !!divider(root));
 		await wait(600);
 
+		const opened = scroller(root);
+
+		if (!opened) throw new Error("No message list");
+
+		opened.scrollTop = opened.scrollHeight;
+		await wait(300);
+
 		history.back();
 		await until(() => !chatOpen());
 		await wait(600);
@@ -178,7 +185,53 @@ describe("unread marker", () => {
 		expect(freshTop).toBeGreaterThan(markerTop);
 		expect(freshTop - markerTop).toBeLessThan(200);
 
-		if (marker) expectMarkerPlaced(root, marker);
+		const box = scroller(root)?.getBoundingClientRect();
+
+		expect(markerTop).toBeGreaterThanOrEqual(box?.top ?? 0);
+		expect(markerTop).toBeLessThan(box?.bottom ?? 0);
+	});
+
+	it("opens at the saved position again on mobile", async () => {
+		const { root } = await mount();
+
+		await until(() => !!channelButton(root, "general"));
+		await wait(300);
+		channelButton(root, "general")?.click();
+		await until(() => chatOpen() && !!divider(root));
+		await wait(600);
+
+		const opened = scroller(root);
+
+		if (!opened) throw new Error("No message list");
+
+		opened.scrollTop = opened.scrollHeight - opened.clientHeight - 700;
+		await wait(500);
+
+		const topRow = () => {
+			const list = scroller(root);
+			const listTop = list?.getBoundingClientRect().top ?? 0;
+
+			const article = Array.from(
+				list?.querySelectorAll<HTMLElement>("article[data-message-key]") ?? [],
+			).find((entry) => entry.getBoundingClientRect().top >= listTop);
+
+			return {
+				key: article?.dataset.messageKey,
+				top: (article?.getBoundingClientRect().top ?? 0) - listTop,
+			};
+		};
+
+		const before = topRow();
+
+		expect(before.key).toBeTruthy();
+		history.back();
+		await until(() => !chatOpen());
+		await wait(600);
+		channelButton(root, "general")?.click();
+		await until(() => chatOpen() && !!topRow().key);
+		await wait(800);
+		expect(topRow().key).toBe(before.key);
+		expect(Math.abs(topRow().top - before.top)).toBeLessThanOrEqual(1);
 	});
 
 	it("opens a read channel at the bottom", async () => {

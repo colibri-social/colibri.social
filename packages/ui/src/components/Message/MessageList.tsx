@@ -18,11 +18,7 @@ import { prefersReducedMotion } from "../../utils/motion";
 import { scrollBufferPx } from "../../utils/scroll-buffer";
 import { createSlot } from "../../utils/slot";
 import type { TimeInput } from "../../utils/time";
-import {
-	captureVirtualAnchor,
-	resolveVirtualAnchor,
-	type VirtualAnchor,
-} from "../../utils/virtual-anchor";
+import type { VirtualAnchor } from "../../utils/virtual-anchor";
 import { JumpCard, type JumpCardMode } from "./JumpCard";
 import { type ChatPlatform, chatLayoutVars } from "./layout";
 import { MessageListSkeleton } from "./MessageListSkeleton";
@@ -56,6 +52,7 @@ import {
 	OPEN_AT_UNREAD,
 } from "./message-list-jump";
 import { appendedCount, type MessageListEntry } from "./message-list-model";
+import { createOpenAnchor } from "./message-list-open-at";
 import { createReadingAnchor } from "./message-list-reading-anchor";
 import { createListModel, type ListChangeDetails } from "./message-list-rows";
 
@@ -75,6 +72,8 @@ export {
 	type MessageListJumpOptions,
 	OPEN_AT_UNREAD,
 } from "./message-list-jump";
+
+export type { VirtualAnchor };
 
 export type MessageListHandle = {
 	scrollToBottom: (options?: { smooth?: boolean }) => void;
@@ -110,6 +109,8 @@ export type MessageListProps<T extends GroupableMessage> = {
 	onJumpToLatest?: () => void;
 	onJump?: () => void;
 	onAtBottomChange?: (atBottom: boolean) => void;
+	openAt?: () => VirtualAnchor | undefined;
+	onPositionChange?: (anchor: VirtualAnchor | undefined) => void;
 	bottomInset?: number;
 	jumpLift?: number;
 	header?: JSX.Element;
@@ -212,6 +213,22 @@ export const MessageList = <T extends GroupableMessage>(
 			if (moving && element && handle) handle.scrollTo(element.scrollTop);
 		},
 	});
+
+	const openAnchor = createOpenAnchor({
+		scroller,
+		handle: () => handle,
+		keys: () => model().keys,
+		indexOf: () => model().indexOf,
+		startMargin,
+	});
+
+	const reportPosition = () => {
+		if (untrack(settling) || untrack(model).keys.length === 0) return;
+
+		props.onPositionChange?.(
+			untrack(pinned) ? undefined : openAnchor.capture(),
+		);
+	};
 
 	const insertHold = createInsertHold({
 		scroller: () => scroller(),
@@ -334,7 +351,9 @@ export const MessageList = <T extends GroupableMessage>(
 
 		if (settling()) {
 			const target = jump.jumpKey();
-			const center = target === undefined ? undefined : indexOf.get(target);
+
+			const center =
+				target === undefined ? openAnchor.index() : indexOf.get(target);
 
 			const from =
 				center === undefined
@@ -484,13 +503,25 @@ export const MessageList = <T extends GroupableMessage>(
 			if (!element) return;
 
 			const request = loadedJump();
-			const waiting = request !== undefined;
+
+			if (
+				jump.pending() !== undefined ||
+				untrack(jump.jumpKey) !== undefined ||
+				input.userScrolling()
+			) {
+				openAnchor.clear();
+			}
+
+			const waiting =
+				request !== undefined ||
+				(untrack(openAnchor.active) && !handle?.viewportSize);
 
 			if (request && handle && handle.viewportSize > 0) {
 				jump.perform(request.key, { ...request.options, smooth: false });
 			}
 
-			if (openAtTop) element.scrollTop = untrack(startMargin);
+			if (untrack(openAnchor.active)) openAnchor.apply();
+			else if (openAtTop) element.scrollTop = untrack(startMargin);
 			else if (untrack(pinned) && untrack(jump.jumpKey) === undefined) {
 				stickToBottom();
 			}
@@ -503,9 +534,11 @@ export const MessageList = <T extends GroupableMessage>(
 
 			if (stable >= 1 || frames >= SETTLE_MAX_FRAMES) {
 				openAtTop = false;
+				openAnchor.clear();
 				setSettling(false);
 				distance = measureDistance();
 				updateJumpVisibility();
+				reportPosition();
 				requestAnimationFrame(() => setPillsAnimate(true));
 				maybeLoad();
 
@@ -521,11 +554,32 @@ export const MessageList = <T extends GroupableMessage>(
 	const chooseOpening = () => {
 		awaitingUnread = false;
 		openAtTop = false;
+		openAnchor.clear();
 
 		if (loadedJump()) return;
 		if (untrack(jump.jumpKey) !== undefined) return;
 
 		const unread = model().firstUnread;
+		const openIndex = openAnchor.adopt(props.openAt?.());
+
+		if (openIndex !== undefined) {
+			const { indexOf } = model();
+
+			const unreadIndex =
+				unread === undefined ? -1 : (indexOf.get(unread) ?? -1);
+
+			setPinned(false);
+
+			if (unreadIndex > openIndex) {
+				const waiting = props.messages
+					.slice(unreadIndex)
+					.filter((message) => !props.isOwnMessage?.(message));
+
+				setUnseen(waiting.length);
+			}
+
+			return;
+		}
 
 		if (unread !== undefined) {
 			jump.queue({ key: unread, options: OPEN_AT_UNREAD });
@@ -551,27 +605,11 @@ export const MessageList = <T extends GroupableMessage>(
 		setPinned(!props.hasNewer);
 	};
 
-	const restoreAnchor = (anchor: VirtualAnchor) => {
-		const element = scroller();
-
-		if (!element || !handle) return;
-
-		const target = resolveVirtualAnchor(
-			anchor,
-			(key) => model().indexOf.get(key),
-			handle,
-			untrack(startMargin),
-		);
-
-		if (target !== undefined && Math.abs(target - element.scrollTop) > 0.5) {
-			element.scrollTop = target;
-		}
-	};
-
 	const canOpenAtLateMarker = () => {
 		return (
 			settling() &&
 			!openAtTop &&
+			!openAnchor.active() &&
 			jump.pending() === undefined &&
 			jump.jumpKey() === undefined &&
 			!input.userScrolling()
@@ -682,14 +720,9 @@ export const MessageList = <T extends GroupableMessage>(
 
 		if (pinned() || !handle || !element) return;
 
-		const anchor = captureVirtualAnchor(
-			handle,
-			previous,
-			element.scrollTop,
-			startMargin(),
-		);
+		const anchor = openAnchor.capture(previous);
 
-		if (anchor) queueMicrotask(() => restoreAnchor(anchor));
+		if (anchor) queueMicrotask(() => openAnchor.restore(anchor));
 
 		insertHold.capture();
 	}
@@ -718,10 +751,12 @@ export const MessageList = <T extends GroupableMessage>(
 		updateJumpVisibility();
 		maybeLoad();
 		reading.onScroll();
+		reportPosition();
 	};
 
 	const interrupt = () => {
 		awaitingUnread = false;
+		openAnchor.clear();
 		lock.cancel();
 		autoScroll.finish(true);
 	};

@@ -99,6 +99,7 @@ import { messageLinkUrl } from "../../native/deep-links";
 import { usePlatform } from "../../screen/platform";
 import { useOptionalDesktopShell } from "../../shell/desktop/context";
 import { isCovered } from "../../shell/desktop/desktop-route";
+import { pendingMessageJump } from "../../shell/message-jump";
 import { useStack } from "../../shell/stack";
 import { displayOrder } from "../../shell/text-channel";
 import { markStartup } from "../../startup-timing";
@@ -142,6 +143,7 @@ import {
 } from "./message/types";
 import { lastLegacyKey, migrationSeamLabel } from "./migration-seam";
 import { createPendingMediaUrls } from "./pending-media";
+import { createSavedPosition } from "./saved-position";
 import { createMessageSelection } from "./selection/selection";
 import { indexThreadAnchors, threadAnchorKey } from "./thread-anchors";
 import { createTypeToFocus } from "./type-to-focus";
@@ -593,9 +595,19 @@ export const createConversation = (options: ConversationOptions) => {
 		data,
 	});
 
+	const savedPosition = createSavedPosition({
+		positions: data.scrollPositions,
+		feed,
+		revealed: () => revealed(),
+		isActive: options.isActive,
+		jumpPending: (channel) =>
+			!!pendingMessageJump() || data.jumps.pending()?.channel === channel,
+		items: () => items(),
+		keyFor: (rkey) => keyFor(rkey),
+		setJumping,
+	});
+
 	let entered: ChannelData | undefined;
-	let ownDepth = 0;
-	let covered = false;
 	let leftForFullThread = false;
 	let enteredUnready = false;
 	const [activeFeed, setActiveFeed] = createSignal<ChannelData>();
@@ -631,24 +643,24 @@ export const createConversation = (options: ConversationOptions) => {
 
 		leftForFullThread = false;
 		entered = current;
-		ownDepth = untrack(stack.activeDepth);
 
 		enteredUnready = !untrack(current.ready);
 
 		const firstUnread = untrack(() => current.enter(fresh));
 
-		if (
-			firstUnread &&
-			(returning || (!fresh && (!covered || list?.isAtBottom())))
-		) {
+		const mounted = returning || !fresh;
+
+		const keepsPlace = mounted
+			? !!list && !list.isAtBottom()
+			: savedPosition.appliesTo(current.channel);
+
+		if (firstUnread && mounted && !keepsPlace) {
 			const key = data.nonceFor(firstUnread) ?? firstUnread;
 
 			requestAnimationFrame(() => list?.jumpTo(key, OPEN_AT_UNREAD));
 		}
 
 		onCleanup(() => {
-			covered = untrack(stack.activeDepth) > ownDepth;
-
 			const top = untrack(stack.mounted).at(-1);
 
 			leftForFullThread = top?.kind === "thread" && top.presentation === "full";
@@ -660,7 +672,8 @@ export const createConversation = (options: ConversationOptions) => {
 			data.setLastChannel(options.space, options.channel);
 		}
 
-		readOnEntry(current);
+		if (!firstUnread || !keepsPlace) readOnEntry(current);
+
 		setActiveFeed(current);
 
 		onCleanup(() => {
@@ -680,8 +693,12 @@ export const createConversation = (options: ConversationOptions) => {
 				if (current !== untrack(feed)) return;
 
 				enteredUnready = false;
-				untrack(() => current.enter(true));
-				readOnEntry(current);
+
+				const firstUnread = untrack(() => current.enter(true));
+
+				if (!firstUnread || !savedPosition.appliesTo(current.channel)) {
+					readOnEntry(current);
+				}
 			},
 			{ defer: true },
 		),
@@ -760,7 +777,8 @@ export const createConversation = (options: ConversationOptions) => {
 			return (
 				!!current?.ready() &&
 				current.messages().length > 0 &&
-				data.readFresh(current.channel)
+				data.readFresh(current.channel) &&
+				savedPosition.inPlace(current)
 			);
 		}),
 	);
@@ -769,7 +787,7 @@ export const createConversation = (options: ConversationOptions) => {
 		const current = feed();
 
 		if (revealed() || !current?.ready() || !readFresh(current)) return;
-		if (stack.moving()) return;
+		if (!savedPosition.ready(current) || stack.moving()) return;
 
 		const frame = requestAnimationFrame(() =>
 			requestAnimationFrame(() => setRevealed(true)),
@@ -790,6 +808,7 @@ export const createConversation = (options: ConversationOptions) => {
 		if (
 			!isActive() ||
 			!atBottom() ||
+			savedPosition.restoring() ||
 			!revealed() ||
 			activeFeed() !== current ||
 			modalOpen() ||
@@ -2105,6 +2124,7 @@ export const createConversation = (options: ConversationOptions) => {
 		},
 		revealed,
 		setAtBottom,
+		savedPosition,
 		chat,
 		sources,
 		replyTo,
@@ -2174,6 +2194,8 @@ export const ConversationMessages = (props: {
 						onJumpToLatest={() => m.feed()?.jumpToLatest()}
 						onJump={m.focusComposer}
 						onAtBottomChange={m.setAtBottom}
+						openAt={m.savedPosition.anchor}
+						onPositionChange={m.savedPosition.save}
 						ref={m.setList}
 						header={props.header}
 						empty={

@@ -1,4 +1,5 @@
 import type { Did, SpaceRef, ThreadView } from "@colibri-social/sdk";
+import type { VirtualAnchor } from "@colibri-social/ui";
 import {
 	batch,
 	createContext,
@@ -250,6 +251,7 @@ export const createDataStore = (
 			notifications,
 			spaceNotifications,
 			jumps,
+			scrollPositions: new Map<SpaceRef, VirtualAnchor>(),
 			threads: threadActions,
 			threadsOf: threads.threadsOf,
 			cachedThreads: (ref: SpaceRef): readonly ThreadView[] | undefined =>
