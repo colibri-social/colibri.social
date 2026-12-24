@@ -415,6 +415,76 @@ describe("history sync", () => {
 		]);
 	});
 
+	describe("branch", () => {
+		const base = "/app/c/did:plc:hq";
+		const general = `${base}/social.colibri.beta.channel.text/general`;
+		const dev = `${base}/social.colibri.beta.channel.text/dev`;
+		const full = `${general}/t/spring/full`;
+
+		const branched = (layersOnTop: Route["layers"] = []) => {
+			const history = fakeHistory();
+			const thread = parsePath(full);
+
+			let route: Route = {
+				root: thread.root,
+				layers: [...thread.layers, ...layersOnTop],
+			};
+
+			const onExternal = vi.fn();
+
+			const sync = createHistorySync({
+				port: history.port,
+				route: () => route,
+				onExternal,
+			});
+
+			sync.seed(route);
+			route = parsePath(dev);
+			sync.branch(2);
+			history.flush();
+
+			const close = () => {
+				route = parsePath(base);
+				sync.sync();
+				history.flush();
+			};
+
+			return { history, onExternal, close };
+		};
+
+		const urls = (history: ReturnType<typeof fakeHistory>) => {
+			return history.entries().map((entry) => entry.url);
+		};
+
+		it("keeps the thread's entry below the next channel", () => {
+			const { history, onExternal } = branched();
+
+			expect(urls(history)).toEqual([base, general, full, dev]);
+			expect(depthOf(history.port.state())).toBe(1);
+			history.back();
+
+			expect(onExternal).toHaveBeenLastCalledWith({
+				route: parsePath(full),
+				depth: 2,
+				path: full,
+			});
+		});
+
+		it("drops only the entries above the thread", () => {
+			const { history } = branched([{ kind: "inbox" }]);
+
+			expect(urls(history)).toEqual([base, general, full, dev]);
+		});
+
+		it("closes down to the Space entry", () => {
+			const { history, close } = branched();
+
+			close();
+			expect(history.index()).toBe(0);
+			expect(history.port.path()).toBe(base);
+		});
+	});
+
 	it("replays a sync requested while a pop is in flight", () => {
 		const history = fakeHistory();
 

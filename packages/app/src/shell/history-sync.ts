@@ -146,6 +146,15 @@ export const createHistorySync = (options: {
 	};
 
 	let waitingForIdle = false;
+	let keepDepth: number | undefined;
+
+	const pushTop = (route: Route) => {
+		const depth = route.layers.length;
+		const write = hasOverlay(port.state()) ? port.replace : port.push;
+
+		basePath = pathAt(route, 0);
+		write(entry(depth), pathAt(route, depth));
+	};
 
 	const sync = () => {
 		if (disposed) return;
@@ -195,6 +204,23 @@ export const createHistorySync = (options: {
 			port.push(entry(0, true), basePath);
 		}
 
+		if (keepDepth !== undefined && current > keepDepth) {
+			pendingPop = true;
+			port.go(keepDepth - current);
+
+			return;
+		}
+
+		const branches = keepDepth !== undefined && current === keepDepth;
+
+		keepDepth = undefined;
+
+		if (branches) {
+			pushTop(route);
+
+			return;
+		}
+
 		const rootChanged =
 			current > 0 && basePath !== undefined && basePath !== pathAt(route, 0);
 
@@ -241,6 +267,11 @@ export const createHistorySync = (options: {
 		}
 	};
 
+	const branch = (depth: number) => {
+		keepDepth = depth;
+		sync();
+	};
+
 	const adoptBase = () => {
 		if (depthOf(port.state()) === 0) {
 			basePath = port.path();
@@ -264,6 +295,8 @@ export const createHistorySync = (options: {
 
 			return;
 		}
+
+		keepDepth = undefined;
 
 		const depth = depthOf(port.state());
 		const parsed = parse(port.path());
@@ -298,6 +331,7 @@ export const createHistorySync = (options: {
 	return {
 		seed,
 		sync,
+		branch,
 		back,
 		dispose,
 		isPending: () => pendingPop || dirty,

@@ -16,6 +16,7 @@ import type { Navigator, PopGuard, SetRootOptions } from "../stack";
 import {
 	type DesktopRoute,
 	desktopRoute,
+	isFullThread,
 	parseDesktopPath,
 	routeLayers,
 	visibleLayers,
@@ -72,6 +73,35 @@ const switchesChannel = (from: string, to: string) => {
 		!!next &&
 		(previous.space !== next.space || previous.channel !== next.channel)
 	);
+};
+
+const samePane = (a: DesktopRoute["pane"], b: DesktopRoute["pane"]) => {
+	if (a?.kind === "thread" && b?.kind === "thread") {
+		return a.space === b.space && a.thread === b.thread;
+	}
+
+	return sameLayer(a, b);
+};
+
+const branchDepth = (
+	current: DesktopRoute,
+	next: DesktopRoute,
+	layer: Layer,
+) => {
+	const pane = current.pane;
+
+	const opensView =
+		layer.kind === "chat" ||
+		layer.kind === "thread" ||
+		layer.kind === "threadDraft";
+
+	if (!pane || !opensView || samePane(pane, next.pane)) return undefined;
+
+	if (!isFullThread(pane) && sameLayer(current.chat, next.chat)) {
+		return undefined;
+	}
+
+	return routeLayers(current).indexOf(pane) + 1;
 };
 
 export const createDesktopStack = (
@@ -178,7 +208,14 @@ export const createDesktopStack = (
 			return apply([...list.slice(0, -1), layer]);
 		}
 
-		return apply([...list, layer]);
+		const current = route();
+		const next = desktopRoute(current.root, [...list, layer]);
+		const kept = branchDepth(current, next, layer);
+
+		if (kept === undefined) return commit(next);
+
+		commit(next, "deferred");
+		history.branch(kept);
 	};
 
 	const replaceTop = (layer: Layer) => {

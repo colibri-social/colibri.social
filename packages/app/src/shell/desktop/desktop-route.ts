@@ -165,7 +165,7 @@ export const routeLayers = (route: DesktopRoute): Layer[] => {
 	];
 };
 
-const isFullThread = (pane: PaneLayer | undefined) => {
+export const isFullThread = (pane: PaneLayer | undefined) => {
 	return pane?.kind === "thread" && pane.presentation === "full";
 };
 
