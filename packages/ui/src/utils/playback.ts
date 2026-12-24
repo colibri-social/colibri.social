@@ -130,6 +130,11 @@ export const isAnimatedSource = (src: string | undefined) => {
 const STATIC_SOURCE =
 	/\.(?:jpe?g|svg)(?:[?#]|$)|^data:image\/(?:jpeg|svg\+xml)|[@=/](?:jpe?g)(?:[?#&]|$)/i;
 
+const STILL_IMAGE_CDN = /^https:\/\/cdn\.bsky\.app\/img\//i;
+
 export const isStaticSource = (src: string | undefined) => {
-	return !!src && !isAnimatedSource(src) && STATIC_SOURCE.test(src);
+	if (!src) return false;
+	if (STILL_IMAGE_CDN.test(src)) return true;
+
+	return !isAnimatedSource(src) && STATIC_SOURCE.test(src);
 };

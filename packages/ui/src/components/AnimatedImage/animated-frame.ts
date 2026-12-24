@@ -6,6 +6,10 @@ const pixelRatio = () => {
 		: 1;
 };
 
+const softwareContext = (canvas: HTMLCanvasElement) => {
+	return canvas.getContext("2d", { willReadFrequently: true });
+};
+
 const FRAME_CACHE_PIXELS = 4096 * 4096;
 const frameCache = new Map<string, HTMLCanvasElement>();
 let cachedPixels = 0;
@@ -39,7 +43,7 @@ const rememberFrame = (key: string, source: HTMLCanvasElement) => {
 
 	copy.width = source.width;
 	copy.height = source.height;
-	copy.getContext("2d")?.drawImage(source, 0, 0);
+	softwareContext(copy)?.drawImage(source, 0, 0);
 
 	while (
 		frameCache.size > 0 &&
@@ -53,7 +57,7 @@ const rememberFrame = (key: string, source: HTMLCanvasElement) => {
 };
 
 const frameContext = (canvas: HTMLCanvasElement) => {
-	const found = canvas.getContext("2d");
+	const found = softwareContext(canvas);
 
 	if (found) found.imageSmoothingQuality = "high";
 
@@ -114,7 +118,7 @@ export const drawFrame = (
 		frameCache.set(key, cached);
 		canvas.width = cached.width;
 		canvas.height = cached.height;
-		canvas.getContext("2d")?.drawImage(cached, 0, 0);
+		softwareContext(canvas)?.drawImage(cached, 0, 0);
 
 		return;
 	}

@@ -5,7 +5,8 @@ type FakeCanvas = {
 	width: number;
 	height: number;
 	sources: unknown[];
-	getContext: () => {
+	contexts: unknown[][];
+	getContext: (...request: unknown[]) => {
 		imageSmoothingQuality: string;
 		drawImage: (source: unknown) => void;
 	};
@@ -18,7 +19,10 @@ const fakeCanvas = (): FakeCanvas => {
 		width: 0,
 		height: 0,
 		sources: [],
-		getContext: () => {
+		contexts: [],
+		getContext: (...request) => {
+			canvas.contexts.push(request);
+
 			return {
 				imageSmoothingQuality: "low",
 				drawImage: (source) => canvas.sources.push(source),
@@ -73,6 +77,20 @@ describe("drawFrame", () => {
 		expect(created[0].sources).toEqual([first]);
 		expect(second.sources).toEqual([created[0]]);
 		expect([second.width, second.height]).toEqual([64, 32]);
+	});
+
+	it("keeps every canvas in software", () => {
+		const image = fakeImage("https://example.test/software.gif", 64, 32);
+		const painted = fakeCanvas();
+		const restored = fakeCanvas();
+		const software = [["2d", { willReadFrequently: true }]];
+
+		drawFrame(asCanvas(painted), image);
+		drawFrame(asCanvas(restored), image);
+
+		expect(painted.contexts).toEqual(software);
+		expect(created[0].contexts).toEqual(software);
+		expect(restored.contexts).toEqual(software);
 	});
 
 	it("frees the oldest copies once the pixel budget is spent", () => {

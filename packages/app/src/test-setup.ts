@@ -9,6 +9,7 @@ setLogLevel("error");
 declare module "vitest/browser" {
 	interface BrowserCommands {
 		resetPageScale: () => Promise<void>;
+		serveOpaqueImage: (url: string, base64: string) => Promise<void>;
 	}
 }
 

@@ -3,13 +3,16 @@ import type { BlueskyPostView, Datetime, Did } from "@colibri-social/sdk";
 import { Suspense } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { commands, userEvent } from "vitest/browser";
 import type { BlueskyClientID } from "../../../data/bluesky-client";
 import { DataContext, type DataStore } from "../../../data/store";
 import { BlueskyEmbed, MessageAttachments } from "./MessageAttachments";
 
 const text =
 	"Spaces are here \u{1F440} with @lou.gg, notes at github.com/colibri-soci... #colibri";
+
+const PIXEL =
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
 const bytes = (value: string) => {
 	return new TextEncoder().encode(value).length;
@@ -237,8 +240,7 @@ it("plays a Mu Social video from the author's PDS and shows the quote", async ()
 });
 
 it("opens quoted post images in the lightbox after the post's own", async () => {
-	const pixel =
-		"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+	const pixel = `data:image/png;base64,${PIXEL}`;
 
 	const withQuote: BlueskyPostView = {
 		...view,
@@ -339,4 +341,60 @@ it("keeps the surrounding view mounted while a post loads", async () => {
 
 	await vi.waitFor(() => expect(root.querySelector("article")).not.toBeNull());
 	expect(root.querySelector("[data-suspended]")).toBeNull();
+});
+
+it("shows a still CDN avatar as an image with and without hover", async () => {
+	const avatar =
+		"https://cdn.bsky.app/img/avatar/plain/did:plc:colibri/bafkreistill";
+
+	const url = "https://bsky.app/profile/colibri.social/post/3avatar";
+
+	const withAvatar: BlueskyPostView = {
+		...view,
+		url,
+		author: { ...view.author, avatar },
+	};
+
+	const load = vi.fn(async () => withAvatar);
+
+	await commands.serveOpaqueImage(avatar, PIXEL);
+
+	const root = mount("bluesky", "", () => (
+		<div data-media-play-host="">
+			<BlueskyEmbed url={url} load={load} />
+		</div>
+	));
+
+	const image = await vi.waitFor(() => {
+		const found = root.querySelector<HTMLImageElement>(
+			"[data-avatar-image] img",
+		);
+
+		expect(found?.naturalWidth).toBe(1);
+
+		return found as HTMLImageElement;
+	});
+
+	const row = root.querySelector("[data-media-play-host]");
+
+	const expectImage = async () => {
+		await new Promise((done) => setTimeout(done, 50));
+
+		expect(root.querySelector("canvas")).toBeNull();
+		expect(getComputedStyle(image).display).not.toBe("none");
+	};
+
+	await expectImage();
+
+	row?.dispatchEvent(
+		new PointerEvent("pointerenter", { pointerType: "mouse" }),
+	);
+
+	await expectImage();
+
+	row?.dispatchEvent(
+		new PointerEvent("pointerleave", { pointerType: "mouse" }),
+	);
+
+	await expectImage();
 });

@@ -11,6 +11,21 @@ const resetPageScale: BrowserCommand<[]> = async ({ page }) => {
 	await session.detach();
 };
 
+const serveOpaqueImage: BrowserCommand<[url: string, base64: string]> = async (
+	{ page },
+	url,
+	base64,
+) => {
+	await page.context().route(url, (route) => {
+		return route.request().resourceType() === "image"
+			? route.fulfill({
+					contentType: "image/png",
+					body: Buffer.from(base64, "base64"),
+				})
+			: route.abort();
+	});
+};
+
 export default defineConfig({
 	test: {
 		maxWorkers: process.env.CI ? 2 : undefined,
@@ -36,7 +51,7 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						headless: true,
-						commands: { resetPageScale },
+						commands: { resetPageScale, serveOpaqueImage },
 						provider: playwright({
 							// Set by the Nix dev shell. unset elsewhere = playwrights own browser
 							launchOptions: {
