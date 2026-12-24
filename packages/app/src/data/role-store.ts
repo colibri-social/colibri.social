@@ -62,25 +62,25 @@ export const expandAdministrator = (permissions: readonly string[]) => {
 export const viewerFrom = (
 	view: CommunityView,
 	roles: readonly RoleView[],
-	viewerRoles: readonly string[] = view.viewer.roles ?? [],
+	viewerRoles?: readonly string[],
 ): CommunityView => {
-	const held = viewerRoles.filter((rkey) =>
+	const held = (viewerRoles ?? view.viewer.roles ?? []).filter((rkey) =>
 		roles.some((role) => role.rkey === rkey),
 	);
 
-	const granted = [
-		...new Set(
-			roles
-				.filter((role) => held.includes(role.rkey))
-				.flatMap((role) => role.permissions),
-		),
-	];
+	const heldRoles = roles.filter((role) => held.includes(role.rkey));
+	const granted = [...new Set(heldRoles.flatMap((role) => role.permissions))];
 
-	const permissions = view.viewer.isOwner
-		? (view.viewer.permissions ?? [])
-		: expandAdministrator(granted);
+	const isOwner = viewerRoles
+		? heldRoles.some((role) => role.protected)
+		: view.viewer.isOwner;
 
-	return { ...view, viewer: { ...view.viewer, roles: held, permissions } };
+	const permissions = isOwner ? [...PERMISSIONS] : expandAdministrator(granted);
+
+	return {
+		...view,
+		viewer: { ...view.viewer, isOwner, roles: held, permissions },
+	};
 };
 
 export const reorderedPositions = (ordered: readonly RoleView[]) => {

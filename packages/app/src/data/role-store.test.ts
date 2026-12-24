@@ -1,3 +1,4 @@
+import { PERMISSIONS } from "@colibri-social/lexicons";
 import type { CommunityView, MemberView, RoleView } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
 import {
@@ -98,6 +99,53 @@ describe("role store helpers", () => {
 			viewerFrom(view, [role("crew", 1, ["thread.create"])], ["crew"]).viewer
 				.permissions,
 		).toEqual(["thread.create"]);
+	});
+
+	it("derives ownership from the roles the viewer is given", () => {
+		const roles = [
+			{ ...role("owner", 3), protected: true },
+			role("crew", 1, ["thread.create"]),
+		];
+
+		const viewOf = (isOwner: boolean, held: string[]) => {
+			return {
+				did: "did:plc:x",
+				viewer: {
+					isOwner,
+					roles: held,
+					permissions: isOwner ? [...PERMISSIONS] : ["thread.create"],
+				},
+			} as unknown as CommunityView;
+		};
+
+		const gained = viewerFrom(viewOf(false, ["crew"]), roles, [
+			"crew",
+			"owner",
+		]);
+
+		expect(gained.viewer.isOwner).toBe(true);
+		expect(gained.viewer.permissions).toEqual([...PERMISSIONS]);
+
+		const lost = viewerFrom(viewOf(true, ["crew", "owner"]), roles, ["crew"]);
+
+		expect(lost.viewer.isOwner).toBe(false);
+		expect(lost.viewer.permissions).toEqual(["thread.create"]);
+	});
+
+	it("keeps ownership when only the role list changes", () => {
+		const view = {
+			did: "did:plc:x",
+			viewer: {
+				isOwner: true,
+				roles: ["owner"],
+				permissions: [...PERMISSIONS],
+			},
+		} as unknown as CommunityView;
+
+		const next = viewerFrom(view, [role("crew", 1)]);
+
+		expect(next.viewer.isOwner).toBe(true);
+		expect(next.viewer.permissions).toEqual([...PERMISSIONS]);
 	});
 
 	it("adjusts member counts and strips deleted roles", () => {

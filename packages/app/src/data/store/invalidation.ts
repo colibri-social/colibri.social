@@ -100,6 +100,24 @@ export const createInvalidation = (core: StoreCore, deps: InvalidationDeps) => {
 
 	onCleanup(() => clearTimeout(invalidationTimer));
 
+	const applyViewerRoles = (community: Did, roles: readonly string[]) => {
+		const changed = !sameRoleSet(viewerRolesIn(community), roles);
+
+		syncViewer(community, roles);
+
+		if (!changed) return;
+
+		const known = roleLoads.get(community)?.value();
+
+		const resolved =
+			!!known &&
+			roles.every((rkey) => known.some((role) => role.rkey === rkey));
+
+		invalidate(community, "layout");
+
+		if (!resolved) invalidate(community, "community");
+	};
+
 	source.subscribe((event) => {
 		if (event.$type === "layoutInvalidatedEvent") {
 			invalidate(event.community, "layout");
@@ -167,14 +185,7 @@ export const createInvalidation = (core: StoreCore, deps: InvalidationDeps) => {
 				);
 
 			if (event.subject === viewer.did) {
-				const changed = !sameRoleSet(
-					viewerRolesIn(event.community),
-					event.roles,
-				);
-
-				syncViewer(event.community, event.roles);
-
-				if (changed) invalidate(event.community, "layout");
+				applyViewerRoles(event.community, event.roles);
 			}
 
 			return;
@@ -194,15 +205,8 @@ export const createInvalidation = (core: StoreCore, deps: InvalidationDeps) => {
 				);
 
 			if (subject === viewer.did) {
-				const changed = !sameRoleSet(
-					viewerRolesIn(event.community),
-					event.member.roles,
-				);
-
-				syncViewer(event.community, event.member.roles);
+				applyViewerRoles(event.community, event.member.roles);
 				deps.applyViewer(event.member.actor);
-
-				if (changed) invalidate(event.community, "layout");
 			}
 		}
 	});

@@ -378,3 +378,78 @@ describe("member live events", () => {
 		await until(() => !!space.memberByDid(did));
 	});
 });
+
+describe("ownership in member live events", () => {
+	const viewerMember = (did: string, roles: string[]) => {
+		return {
+			actor: { did, handle: "viewer.test" },
+			roles,
+			joinedAt: new Date().toISOString(),
+		} as unknown as MemberView;
+	};
+
+	it("follows the owner role when the viewer loses and regains it", async () => {
+		const { source, store, space } = await setup();
+
+		await until(() => !!space.roles.value()?.length);
+
+		const ownerRole = space.roles.value()?.find((role) => role.protected);
+
+		if (!ownerRole) throw new Error("Seed changed");
+
+		const viewer = () => {
+			return store.spaceByKey(HQ)?.viewer;
+		};
+
+		const updateRoles = (roles: string[]) => {
+			source.emit({
+				$type: "memberUpdateEvent",
+				community: HQ,
+				member: viewerMember(store.viewer.did, roles),
+			});
+		};
+
+		const held = viewer()?.roles ?? [];
+
+		expect(viewer()?.isOwner).toBe(true);
+
+		updateRoles(held.filter((rkey) => rkey !== ownerRole.rkey));
+		expect(viewer()?.isOwner).toBe(false);
+		expect(viewer()?.permissions).not.toContain("community.delete");
+
+		updateRoles([...held]);
+		expect(viewer()?.isOwner).toBe(true);
+		expect(viewer()?.permissions).toContain("community.delete");
+	});
+
+	it("refetches a Space whose roles are not loaded", async () => {
+		setLatency(0);
+
+		const source = createMockSource({ live: false });
+		const store = createDataStore(source);
+
+		await until(() => !!store.communities.value()?.length);
+
+		const getCommunity = source.getCommunity;
+
+		source.getCommunity = async (community) => {
+			const view = await getCommunity(community);
+
+			return {
+				...view,
+				viewer: { ...view.viewer, isOwner: false, roles: [] },
+			};
+		};
+
+		expect(store.spaceByKey(HQ)?.viewer.isOwner).toBe(true);
+
+		source.emit({
+			$type: "memberUpdateEvent",
+			community: HQ,
+			member: viewerMember(store.viewer.did, []),
+		});
+
+		await until(() => store.spaceByKey(HQ)?.viewer.isOwner === false);
+		store.dispose();
+	});
+});
