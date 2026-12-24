@@ -322,7 +322,6 @@ export const AdvancedUpdates: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText("Version 0.18.2")).toBeVisible();
-		await expect(canvas.getByText("Beta")).toBeVisible();
 
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Check for updates" }),

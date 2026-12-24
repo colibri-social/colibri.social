@@ -8,7 +8,6 @@ import {
 	Show,
 	Switch,
 } from "solid-js";
-import { Badge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import {
 	type ExplorerTemplateProblem,
@@ -81,15 +80,12 @@ const Updates = (props: { updates: UpdatesSection }) => {
 	return (
 		<ListGroup label="Updates">
 			<div class="flex w-full shrink-0 flex-col gap-0.5 px-3 py-2">
-				<div class="flex items-center gap-2">
-					<span
-						data-search-label=""
-						class="text-sm font-semibold text-foreground"
-					>
-						Version {props.updates.version}
-					</span>
-					<Badge data-release-stage="">Beta</Badge>
-				</div>
+				<span
+					data-search-label=""
+					class="text-sm font-semibold text-foreground"
+				>
+					Version {props.updates.version}
+				</span>
 				<span data-search-description="" class="text-xs text-muted-foreground">
 					<UpdateStatus state={props.updates.state} />
 				</span>
