@@ -199,7 +199,7 @@ export const createUnread = (
 	const markUnread = (message: MessageView) => {
 		const ref = message.channel;
 
-		if (viewing() === ref) return;
+		if (onScreen(ref)) return;
 		if (message.author.did === viewer.did) return;
 
 		markChannelUnread(ref);

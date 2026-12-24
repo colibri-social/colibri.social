@@ -9,6 +9,7 @@ export type BottomLockOptions = {
 	scroller: Accessor<HTMLElement | undefined>;
 	stickToBottom: () => void;
 	measureDistance: () => number;
+	onRest?: () => void;
 };
 
 export const createBottomLock = (options: BottomLockOptions) => {
@@ -49,6 +50,7 @@ export const createBottomLock = (options: BottomLockOptions) => {
 				now - startedAt >= BOTTOM_LOCK_MAX_MS
 			) {
 				active = false;
+				options.onRest?.();
 
 				return;
 			}

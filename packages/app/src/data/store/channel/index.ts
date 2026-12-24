@@ -24,17 +24,17 @@ export const createChannelFeeds = (deps: ChannelDeps) => {
 		}
 
 		const state = createFeedState(ref, deps);
+		const read = createFeedRead(state, deps);
 		const pending = createFeedPending(state, deps, (rkey) => send.remove(rkey));
-		const window = createFeedWindow(state, deps, pending.upsert);
+		const window = createFeedWindow(state, deps, pending.upsert, read);
 		const painted = window.paintFromMemory();
 		const paging = createFeedPaging(state, deps);
-		const live = createFeedLive(state, deps, pending);
+		const live = createFeedLive(state, deps, pending, read);
 
 		live.listenOutbox();
 		live.listenMessages();
 		live.listenTyping();
 
-		const read = createFeedRead(state, deps);
 		const send = createFeedSend(state, deps, pending);
 
 		const tools = createMessageTools(state, deps, pending, live.applyReaction);

@@ -55,6 +55,7 @@ import { appendedCount, type MessageListEntry } from "./message-list-model";
 import { createOpenAnchor } from "./message-list-open-at";
 import { createReadingAnchor } from "./message-list-reading-anchor";
 import { createListModel, type ListChangeDetails } from "./message-list-rows";
+import { createUnreadHold } from "./message-list-unread-hold";
 
 export {
 	ANNOUNCE_INTERVAL_MS,
@@ -109,6 +110,7 @@ export type MessageListProps<T extends GroupableMessage> = {
 	onJumpToLatest?: () => void;
 	onJump?: () => void;
 	onAtBottomChange?: (atBottom: boolean) => void;
+	following?: boolean;
 	openAt?: () => VirtualAnchor | undefined;
 	onPositionChange?: (anchor: VirtualAnchor | undefined) => void;
 	bottomInset?: number;
@@ -165,13 +167,44 @@ export const MessageList = <T extends GroupableMessage>(
 		setStartMargin,
 	});
 
-	const {
-		measureDistance,
-		stickToBottom,
-		bottomPadding,
-		refreshStartMargin,
-		jumpThresholds,
-	} = geometry;
+	const { measureDistance, bottomPadding, refreshStartMargin, jumpThresholds } =
+		geometry;
+
+	const unreadHold = createUnreadHold({
+		handle: () => handle,
+		indexOf: () => model().indexOf,
+		startMargin: () => untrack(startMargin),
+	});
+
+	const following = () => {
+		return props.following ?? true;
+	};
+
+	const stickToBottom = () => {
+		const element = scroller();
+		const limit = untrack(unreadHold.limit);
+
+		if (!element || limit === undefined) {
+			geometry.stickToBottom();
+
+			return;
+		}
+
+		const max = element.scrollHeight - element.clientHeight;
+
+		if (max - limit <= REPIN_PX) {
+			geometry.stickToBottom();
+
+			return;
+		}
+
+		lock.cancel();
+		element.scrollTop = limit;
+		geometry.setObservedTop(element.scrollTop);
+		setPinned(false);
+
+		if (untrack(following)) unreadHold.release();
+	};
 
 	const autoScroll = createAutoScroll((interrupted, done) => {
 		distance = measureDistance();
@@ -185,6 +218,9 @@ export const MessageList = <T extends GroupableMessage>(
 		scroller,
 		stickToBottom: () => stickToBottom(),
 		measureDistance: () => measureDistance(),
+		onRest: () => {
+			if (untrack(following)) unreadHold.release();
+		},
 	});
 
 	const focus = createFeedFocus({
@@ -201,7 +237,10 @@ export const MessageList = <T extends GroupableMessage>(
 	const { elementFor, focusKey } = focus;
 
 	const input = createScrollInput({
-		release: () => hold.release(),
+		release: () => {
+			unreadHold.release();
+			hold.release();
+		},
 		interrupt: () => interrupt(),
 		touchStart: () => {
 			const moving = autoScroll.active();
@@ -436,6 +475,7 @@ export const MessageList = <T extends GroupableMessage>(
 		if (!element) return;
 
 		setUnseen(0);
+		unreadHold.release();
 		jump.queue(undefined);
 		jump.release();
 		hold.release();
@@ -616,6 +656,19 @@ export const MessageList = <T extends GroupableMessage>(
 		);
 	};
 
+	function resumeFrom(firstUnread: string | undefined) {
+		if (!unreadHold.movedTo(firstUnread)) return;
+
+		if (firstUnread === undefined) unreadHold.release();
+		else unreadHold.start(firstUnread);
+
+		if (props.hasNewer) return;
+
+		setPinned(true);
+		lock.start();
+		queueMicrotask(() => followsBottom() && stickToBottom());
+	}
+
 	function prepareChange({
 		change,
 		previous,
@@ -630,6 +683,8 @@ export const MessageList = <T extends GroupableMessage>(
 		openedUnread = firstUnread;
 
 		if (change === "none") {
+			resumeFrom(firstUnread);
+
 			if (markerArrived && canOpenAtLateMarker()) {
 				jump.queue({ key: firstUnread, options: OPEN_AT_UNREAD });
 				setPinned(false);
@@ -654,6 +709,22 @@ export const MessageList = <T extends GroupableMessage>(
 			const oldIndex = previous.indexOf(focused);
 
 			queueMicrotask(() => focus.restoreFocusNear(oldIndex));
+		}
+
+		resumeFrom(firstUnread);
+
+		const markerLanded =
+			(change === "append" || change === "mixed") &&
+			firstUnread !== undefined &&
+			!previous.includes(firstUnread) &&
+			!props.hasNewer &&
+			untrack(pinned) &&
+			!untrack(settling);
+
+		if (markerLanded) {
+			unreadHold.start(firstUnread);
+
+			if (untrack(following)) lock.start();
 		}
 
 		const element = scroller();
@@ -698,6 +769,7 @@ export const MessageList = <T extends GroupableMessage>(
 
 		if (change === "reset") {
 			insertHold.cancel();
+			unreadHold.release();
 			setUnseen(0);
 
 			if (!element) return;
@@ -757,6 +829,7 @@ export const MessageList = <T extends GroupableMessage>(
 	const interrupt = () => {
 		awaitingUnread = false;
 		openAnchor.clear();
+		unreadHold.release();
 		lock.cancel();
 		autoScroll.finish(true);
 	};
@@ -886,6 +959,7 @@ export const MessageList = <T extends GroupableMessage>(
 		scrollToBottom,
 		jumpTo: (key, options = {}) => {
 			lock.cancel();
+			unreadHold.release();
 
 			if (untrack(settling) && !model().indexOf.has(key)) {
 				jump.queue({ key, options });
@@ -931,6 +1005,19 @@ export const MessageList = <T extends GroupableMessage>(
 				if (!newer) newerRequested = false;
 
 				queueMicrotask(maybeLoad);
+			},
+			{ defer: true },
+		),
+	);
+
+	createEffect(
+		on(
+			following,
+			(value) => {
+				if (!value || !unreadHold.active()) return;
+
+				if (untrack(pinned)) lock.start();
+				else unreadHold.release();
 			},
 			{ defer: true },
 		),

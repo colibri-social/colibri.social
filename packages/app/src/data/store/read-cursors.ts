@@ -69,7 +69,12 @@ export const watchReadCursors = (core: StoreCore, deps: ReadCursorDeps) => {
 
 				if (latest) {
 					notifications.adoptRead(latest, cursor);
-					feedControls.get(latest)?.adoptReadCursor(cursor);
+				}
+
+				for (const [ref, control] of feedControls) {
+					if (communityOfRef(ref) === community && skeyOf(ref) === slug) {
+						control.adoptReadCursor(cursor);
+					}
 				}
 
 				for (const load of threadLoads.values()) {

@@ -125,7 +125,7 @@ export const createFeedControl = (
 
 			state.readThrough = next;
 
-			if (untrack(core.viewing) === ref) return;
+			if (core.onScreen(ref)) return;
 
 			const marker = untrack(state.unreadAfter);
 

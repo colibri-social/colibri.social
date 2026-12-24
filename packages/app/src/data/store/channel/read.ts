@@ -1,5 +1,5 @@
-import { classifyThrown, createLogger } from "@colibri-social/lib";
-import { placementOf } from "@colibri-social/sdk";
+import { classifyThrown, createLogger, tidMillis } from "@colibri-social/lib";
+import { type MessageView, placementOf } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import { skeyOf } from "../../ids";
 import { newerCursor } from "../feed-order";
@@ -32,6 +32,45 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 				: undefined);
 
 		return { before, first: list[first]?.rkey };
+	};
+
+	const hasMissed = (
+		arrived: readonly MessageView[],
+		whileAway: (sentAt: number) => boolean,
+	) => {
+		const through = state.readThrough;
+
+		if (!through || !untrack(ready)) return false;
+		if (untrack(core.viewing) !== ref) return false;
+
+		return arrived.some((message) => {
+			const placement = placementOf(message);
+			const sentAt = tidMillis(placement);
+
+			return (
+				placement > through &&
+				message.author.did !== core.viewer.did &&
+				sentAt !== undefined &&
+				whileAway(sentAt)
+			);
+		});
+	};
+
+	const markMissed = (
+		arrived: readonly MessageView[],
+		whileAway: (sentAt: number) => boolean,
+	) => {
+		const through = state.readThrough;
+
+		if (!through || !hasMissed(arrived, whileAway)) return;
+		if (untrack(state.unreadAfter) && core.scrollPositions.has(ref)) return;
+
+		const found = untrack(() => unreadFrom(through));
+
+		if (found) state.setUnreadAfter(found.before);
+		else if (untrack(state.gap)) {
+			state.setUnreadAfter(untrack(messages).at(-1)?.rkey);
+		}
 	};
 
 	const enter = (fresh: boolean) => {
@@ -127,7 +166,7 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 		});
 	};
 
-	return { unreadFrom, enter, markRead };
+	return { unreadFrom, hasMissed, markMissed, enter, markRead };
 };
 
 export type FeedRead = ReturnType<typeof createFeedRead>;

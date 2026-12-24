@@ -5,6 +5,7 @@ import type {
 	Did,
 	LiveEvent,
 	MessageView,
+	NotificationView,
 	RoleView,
 	SpaceRef,
 } from "@colibri-social/sdk";
@@ -4274,6 +4275,78 @@ describe("moved messages", () => {
 		});
 
 		expect(store.lastMessage(channel.channel)?.rkey).toBe(latest.rkey);
+	});
+});
+
+describe("messages that were moved before", () => {
+	const pingFor = (message: MessageView, channel: SpaceRef) => {
+		return { channel, message } as NotificationView;
+	};
+
+	it("moves a message on to a second place and back to its position", async () => {
+		const { store, hq } = await setup();
+		const space = store.space(hq);
+		const dev = space.channelBySlug("dev");
+		const general = space.channelBySlug("general");
+
+		if (!dev || !general) throw new Error("channels missing");
+
+		await until(() => !!store.threadsOf(dev.space).value()?.length);
+
+		const thread = store.threadsOf(dev.space).value()?.[0];
+
+		if (!thread) throw new Error("thread missing");
+
+		const home = store.channel(dev.space);
+		const side = store.channel(thread.space);
+		const target = store.channel(general.space);
+
+		await until(() => home.ready() && side.ready() && target.ready());
+
+		const rkeysOf = (feed: typeof home) => {
+			return feed.messages().map((entry) => entry.rkey);
+		};
+
+		const before = rkeysOf(home);
+		const picked = home.messages().at(-1);
+
+		if (!picked) throw new Error("fixtures missing");
+
+		await until(() => store.lastMessage(dev.space)?.rkey === picked.rkey);
+
+		await store.moveMessages({
+			source: dev.space,
+			destination: thread.space,
+			messages: [picked],
+		});
+
+		await until(() => rkeysOf(side).at(-1) === picked.rkey);
+
+		expect(store.notifications.isMoved(pingFor(picked, dev.space))).toBe(true);
+
+		await store.moveMessages({
+			source: thread.space,
+			destination: general.space,
+			messages: side.messages().slice(-1),
+		});
+
+		await until(() => rkeysOf(target).at(-1) === picked.rkey);
+
+		expect(rkeysOf(side)).not.toContain(picked.rkey);
+
+		await store.moveMessages({
+			source: general.space,
+			destination: dev.space,
+			messages: target.messages().slice(-1),
+		});
+
+		await until(() => rkeysOf(home).includes(picked.rkey));
+
+		expect(rkeysOf(home)).toEqual(before);
+		expect(rkeysOf(target)).not.toContain(picked.rkey);
+		expect(store.lastMessage(dev.space)?.rkey).toBe(picked.rkey);
+		expect(store.notifications.isMoved(pingFor(picked, dev.space))).toBe(false);
+		store.dispose();
 	});
 });
 

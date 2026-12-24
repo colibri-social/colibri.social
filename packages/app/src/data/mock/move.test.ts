@@ -91,6 +91,40 @@ describe("mock message moves", () => {
 		expect([...back].sort().reverse()).toEqual(back);
 	});
 
+	it("moves a message on to another channel and back home", async () => {
+		const { mock, dev, general, spring, list } = await setup();
+		const anchor = (spring.anchor as { rkey: string }).rkey;
+		const before = (await list(dev.space)).map((message) => message.rkey);
+		const picked = before.find((rkey) => rkey !== anchor);
+
+		const holds = async (channel: SpaceRef) => {
+			return (await list(channel)).some((message) => message.rkey === picked);
+		};
+
+		const stops = [dev.space, spring.space, general.space, dev.space];
+
+		for (const [index, destination] of stops.slice(1).entries()) {
+			const source = stops[index] as SpaceRef;
+
+			const moving = (await list(source)).filter(
+				(message) => message.rkey === picked,
+			);
+
+			await mock.moveMessages({
+				source,
+				destination,
+				subjects: subjects(moving),
+			});
+
+			expect(await holds(source)).toBe(false);
+			expect(await holds(destination)).toBe(true);
+		}
+
+		const after = (await list(dev.space)).map((message) => message.rkey);
+
+		expect(after).toEqual(before);
+	});
+
 	it("points a ping at the place its message moved to", async () => {
 		const { mock, dev, general, spring } = await setup();
 		const { items } = await mock.listNotifications({ limit: 100 });

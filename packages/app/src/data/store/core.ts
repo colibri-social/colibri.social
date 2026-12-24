@@ -8,6 +8,7 @@ import type {
 	SpaceRef,
 	ThreadView,
 } from "@colibri-social/sdk";
+import type { VirtualAnchor } from "@colibri-social/ui";
 import {
 	type Accessor,
 	createEffect,
@@ -87,6 +88,7 @@ export const createStoreCore = (
 		threadMemberLoads: new Map<SpaceRef, MutableLoad<Did[]>>(),
 		spaces: new Map<Did, SpaceData>(),
 		channels: new Map<SpaceRef, ChannelData>(),
+		scrollPositions: new Map<SpaceRef, VirtualAnchor>(),
 		feedControls: new Map<SpaceRef, FeedControl>(),
 		holds: new Map<SpaceRef, { count: number; release: () => void }>(),
 	};

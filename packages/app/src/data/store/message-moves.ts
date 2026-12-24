@@ -40,7 +40,10 @@ export const createMessageMoves = (
 			const bottom = untrack(() => to?.messages())?.at(-1);
 			const floor = bottom && placementOf(bottom);
 
-			const placed = [...moving]
+			for (const rkey of rkeys) summaries.movedBack(input.destination, rkey);
+
+			const placed = moving
+				.filter((message) => message.channel !== input.destination)
 				.sort(byPlacement)
 				.map((message) => ({ ...message, placement: nextTidAfter(floor) }));
 

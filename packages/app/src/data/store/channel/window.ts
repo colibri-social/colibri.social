@@ -11,6 +11,7 @@ import {
 } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
 import { skeyOf } from "../../ids";
+import { sentWhileAway } from "../../visibility";
 import {
 	insertSorted,
 	isBehind,
@@ -21,6 +22,7 @@ import {
 import { PAGE_SIZE } from "../feeds";
 import type { FeedGap } from "../types";
 import type { ChannelDeps } from "./deps";
+import type { FeedRead } from "./read";
 import type { FeedState } from "./state";
 
 const STALE_OPEN_MS = 15_000;
@@ -37,6 +39,7 @@ export const createFeedWindow = (
 	state: FeedState,
 	deps: ChannelDeps,
 	upsert: (message: MessageView) => void,
+	read: FeedRead,
 ) => {
 	const { ref, community } = state;
 	const { core, summaries, unread, jumps, writes } = deps;
@@ -176,6 +179,14 @@ export const createFeedWindow = (
 			items: state.withoutDiscarded(fetched.items) as MessageView[],
 		};
 
+		const arrived = page.items.filter(
+			(message) => !knownBefore.has(message.rkey),
+		);
+
+		if (read.hasMissed(arrived, sentWhileAway)) {
+			await unread.awaitFresh(community);
+		}
+
 		state.readThrough = newerCursor(
 			unread.knownReadState(ref)?.cursor,
 			state.readThrough,
@@ -205,10 +216,14 @@ export const createFeedWindow = (
 		if (current) {
 			const merged = refreshed(current.latest, current.cursor);
 
-			state.setGap({
-				after: current.after,
-				latest: keepArrived(current.latest, merged.messages),
-				cursor: merged.cursor,
+			batch(() => {
+				state.setGap({
+					after: current.after,
+					latest: keepArrived(current.latest, merged.messages),
+					cursor: merged.cursor,
+				});
+
+				read.markMissed(arrived, sentWhileAway);
 			});
 
 			state.remember();
@@ -220,10 +235,14 @@ export const createFeedWindow = (
 		const newest = last && placementOf(last);
 
 		if (keepPlace && newest && isBehind(newest, page)) {
-			state.setGap({
-				after: newest,
-				latest: [...page.items].sort(byPlacement),
-				cursor: page.cursor,
+			batch(() => {
+				state.setGap({
+					after: newest,
+					latest: [...page.items].sort(byPlacement),
+					cursor: page.cursor,
+				});
+
+				read.markMissed(arrived, sentWhileAway);
 			});
 
 			state.remember();
@@ -237,6 +256,7 @@ export const createFeedWindow = (
 		batch(() => {
 			state.setCursor(merged.cursor);
 			state.setMessages(keepArrived(live, merged.messages));
+			read.markMissed(arrived, sentWhileAway);
 		});
 	};
 

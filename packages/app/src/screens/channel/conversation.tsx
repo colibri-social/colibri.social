@@ -624,9 +624,15 @@ export const createConversation = (options: ConversationOptions) => {
 
 	createEffect(
 		on(appVisible, (shown) => {
+			if (!shown) {
+				if (untrack(atBottom)) readWhenShown ??= untrack(activeFeed);
+
+				return;
+			}
+
 			const pending = readWhenShown;
 
-			if (!shown || !pending || untrack(activeFeed) !== pending) return;
+			if (!pending || untrack(activeFeed) !== pending) return;
 
 			readWhenShown = undefined;
 			pending.markRead();
@@ -2194,6 +2200,7 @@ export const ConversationMessages = (props: {
 						onJumpToLatest={() => m.feed()?.jumpToLatest()}
 						onJump={m.focusComposer}
 						onAtBottomChange={m.setAtBottom}
+						following={appVisible()}
 						openAt={m.savedPosition.anchor}
 						onPositionChange={m.savedPosition.save}
 						ref={m.setList}

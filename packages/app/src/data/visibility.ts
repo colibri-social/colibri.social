@@ -1,5 +1,12 @@
 import { appActive } from "@colibri-social/ui";
-import { createEffect, createSignal, on, onCleanup } from "solid-js";
+import {
+	createEffect,
+	createRoot,
+	createSignal,
+	on,
+	onCleanup,
+	untrack,
+} from "solid-js";
 
 const visibleNow = () => {
 	return (
@@ -17,6 +24,33 @@ const documentVisible = visible;
 
 export const appVisible = () => {
 	return documentVisible() && appActive();
+};
+
+const LATE_ARRIVAL_MS = 5_000;
+
+let returnedAt = Number.NEGATIVE_INFINITY;
+
+createRoot(() => {
+	createEffect(
+		on(
+			appVisible,
+			(shown) => {
+				if (shown) returnedAt = Date.now();
+			},
+			{ defer: true },
+		),
+	);
+});
+
+export const sentWhileAway = (sentAt: number) => {
+	return !untrack(appVisible) || sentAt < returnedAt;
+};
+
+export const arrivedWhileAway = (sentAt: number) => {
+	return (
+		!untrack(appVisible) ||
+		(sentAt < returnedAt && Date.now() - returnedAt < LATE_ARRIVAL_MS)
+	);
 };
 
 const ACTIVITY_THROTTLE_MS = 60_000;

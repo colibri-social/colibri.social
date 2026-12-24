@@ -6,12 +6,14 @@ import {
 	type MessageView,
 	type ReactionEmojiRef,
 } from "@colibri-social/sdk";
-import { untrack } from "solid-js";
+import { batch, untrack } from "solid-js";
 import { reactIn } from "../../live-tail";
+import { arrivedWhileAway } from "../../visibility";
 import { outboxNonce } from "../helpers";
 import type { ChannelDeps } from "./deps";
 import { type MessageLabels, withParentLabels } from "./parent-labels";
 import type { FeedPending } from "./pending";
+import type { FeedRead } from "./read";
 import type { FeedState } from "./state";
 
 const TYPING_MS = 6000;
@@ -20,6 +22,7 @@ export const createFeedLive = (
 	state: FeedState,
 	deps: ChannelDeps,
 	pending: FeedPending,
+	read: FeedRead,
 ) => {
 	const { ref, ready, typingTimers, setTypingSet } = state;
 	const { core, writes } = deps;
@@ -172,7 +175,18 @@ export const createFeedLive = (
 				}
 
 				if (event.message && pending.beforeWindow(event.message)) return true;
-				if (event.message) upsert(event.message, event.imported);
+
+				const { message, imported } = event;
+
+				if (message) {
+					batch(() => {
+						upsert(message, imported);
+
+						if (event.event === "create" && !imported) {
+							read.markMissed([message], arrivedWhileAway);
+						}
+					});
+				}
 
 				return true;
 			}

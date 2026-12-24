@@ -185,6 +185,10 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 
 		if (event.event === "create" && event.message) {
 			summaries.movedBack(event.channel, event.message.rkey);
+
+			if (notifications.unmarkMoved(event.channel, [event.message.rkey])) {
+				void notifications.refresh();
+			}
 		}
 
 		if (event.event === "create" && event.message && !event.imported) {

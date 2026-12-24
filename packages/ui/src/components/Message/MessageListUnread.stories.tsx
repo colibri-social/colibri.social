@@ -1,5 +1,7 @@
+import { batch, createSignal } from "solid-js";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { Button } from "../Button/Button";
 import {
 	distanceOf,
 	frames,
@@ -229,5 +231,103 @@ export const OpensPinnedWithoutUnread: Story = {
 		await expect(dividerOf(canvasElement)).toBeNull();
 		await expect(distanceOf(scrollerOf(canvasElement))).toBeLessThanOrEqual(1);
 		await expect(jumpCardOf(canvasElement)).not.toHaveAttribute("data-visible");
+	},
+};
+
+const BackgroundedChannel = () => {
+	const channel = createChannel();
+	const [following, setFollowing] = createSignal(true);
+	const [unreadAfter, setUnreadAfter] = createSignal<string>();
+
+	const receive = () => {
+		return batch(() => {
+			if (!following() && !unreadAfter()) {
+				setUnreadAfter(channel.messages().at(-1)?.id);
+			}
+
+			channel.receive();
+		});
+	};
+
+	return (
+		<ChannelView
+			channel={channel}
+			height="700px"
+			toolbar={() => (
+				<>
+					<Button variant="secondary" onClick={() => setFollowing(false)}>
+						Leave
+					</Button>
+					<Button variant="secondary" onClick={() => setFollowing(true)}>
+						Return
+					</Button>
+					<Button variant="secondary" onClick={receive}>
+						Receive message
+					</Button>
+				</>
+			)}
+			listProps={{
+				get following() {
+					return following();
+				},
+				get unreadAfter() {
+					return unreadAfter();
+				},
+			}}
+		/>
+	);
+};
+
+const receiveWhileAway = async (canvasElement: HTMLElement, count: number) => {
+	const canvas = within(canvasElement);
+
+	await settled(canvasElement);
+	await userEvent.click(canvas.getByRole("button", { name: "Leave" }));
+
+	for (let index = 0; index < count; index++) {
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Receive message" }),
+		);
+
+		await frames(2);
+	}
+};
+
+export const StopsAtMarkerWhileAway: Story = {
+	render: () => <BackgroundedChannel />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await receiveWhileAway(canvasElement, 30);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await waitFor(() => expectDividerAtTop(canvasElement, scroller, "m9999"));
+		await expect(distanceOf(scroller)).toBeGreaterThan(80);
+		await userEvent.click(canvas.getByRole("button", { name: "Return" }));
+		await frames(30);
+		expectDividerAtTop(canvasElement, scroller, "m9999");
+	},
+};
+
+export const FollowsWhileMissedMessagesFit: Story = {
+	render: () => <BackgroundedChannel />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await receiveWhileAway(canvasElement, 2);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await waitFor(() => expect(distanceOf(scroller)).toBeLessThanOrEqual(1));
+		await expect(dividerOf(canvasElement)).not.toBeNull();
+		await userEvent.click(canvas.getByRole("button", { name: "Return" }));
+		await frames(30);
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Receive message" }),
+		);
+
+		await waitFor(() => expect(distanceOf(scroller)).toBeLessThanOrEqual(1));
 	},
 };

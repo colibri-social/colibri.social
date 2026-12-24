@@ -145,7 +145,9 @@ export const createNotificationStore = (
 	};
 
 	const unmarkMoved = (place: SpaceRef, rkeys: readonly string[]) => {
-		for (const rkey of rkeys) moved.delete(movedKey(place, rkey));
+		return (
+			rkeys.filter((rkey) => moved.delete(movedKey(place, rkey))).length > 0
+		);
 	};
 
 	const isMoved = (entry: NotificationView) => {
