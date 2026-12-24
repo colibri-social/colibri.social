@@ -17,7 +17,7 @@ import { LightboxAltText } from "./LightboxAltText";
 import {
 	createLightboxShare,
 	LightboxChrome,
-	LightboxScrims,
+	LightboxScrim,
 } from "./LightboxChrome";
 import { LightboxNav } from "./LightboxNav";
 import { LightboxStage } from "./LightboxStage";
@@ -354,7 +354,7 @@ export const Lightbox = (props: LightboxProps) => {
 						onPointerCancel={gestures.onPointerCancel}
 						onDragStart={gestures.onDragStart}
 					/>
-					<LightboxScrims opacity={chromeOpacity()} alt={item()?.alt} />
+					<LightboxScrim opacity={chromeOpacity()} />
 					<LightboxChrome
 						author={props.author}
 						timestamp={props.timestamp}

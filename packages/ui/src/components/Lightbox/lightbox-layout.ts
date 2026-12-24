@@ -6,6 +6,7 @@ import type { LightboxProps } from "./lightbox-types";
 type Size = { width: number; height: number };
 
 const ASPECT_TOLERANCE = 0.01;
+const CAPTION_RESERVE = 104;
 
 const matches = (query: string) => {
 	return typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
@@ -36,6 +37,14 @@ export const createLightboxLayout = (props: Pick<LightboxProps, "items">) => {
 			: { x: 0, top: 56 + overlayTop(), bottom: 56 };
 	};
 
+	const bottomReserve = (target: number) => {
+		const { bottom } = padding();
+
+		if (!props.items[target]?.alt) return bottom;
+
+		return Math.max(bottom, CAPTION_RESERVE + insets().bottom);
+	};
+
 	const sizeOf = (target: number) => {
 		const known = natural()[target];
 
@@ -55,7 +64,9 @@ export const createLightboxLayout = (props: Pick<LightboxProps, "items">) => {
 		const pad = padding();
 		const size = sizeOf(target);
 		const availableWidth = Math.max(1, vw - pad.x * 2);
-		const availableHeight = Math.max(1, vh - pad.top - pad.bottom);
+		const centeredHeight = Math.max(1, vh - pad.top - pad.bottom);
+		const lowestBottom = vh - bottomReserve(target);
+		const availableHeight = Math.max(1, lowestBottom - pad.top);
 
 		const scale = Math.min(
 			availableWidth / size.width,
@@ -65,10 +76,11 @@ export const createLightboxLayout = (props: Pick<LightboxProps, "items">) => {
 
 		const width = size.width * scale;
 		const height = size.height * scale;
+		const centeredTop = pad.top + (centeredHeight - height) / 2;
 
 		return {
 			left: (vw - width) / 2,
-			top: pad.top + (availableHeight - height) / 2,
+			top: Math.min(centeredTop, lowestBottom - height),
 			width,
 			height,
 		};

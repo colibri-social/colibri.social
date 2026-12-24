@@ -34,9 +34,14 @@ export const createLightboxZoom = (options: ZoomOptions) => {
 		const rect = fittedRect(index());
 		const { width, height } = options.viewport();
 
+		const x = Math.max(0, (rect.width * scale - width) / 2);
+		const y = Math.max(0, (rect.height * scale - height) / 2);
+		const shift = y > 0 ? rect.top + rect.height / 2 - height / 2 : 0;
+
 		return {
-			x: Math.max(0, (rect.width * scale - width) / 2),
-			y: Math.max(0, (rect.height * scale - height) / 2),
+			x,
+			top: Math.min(0, -y - shift),
+			bottom: Math.max(0, y - shift),
 		};
 	};
 
@@ -45,7 +50,7 @@ export const createLightboxZoom = (options: ZoomOptions) => {
 
 		return {
 			x: clamp(next.x, -bounds.x, bounds.x),
-			y: clamp(next.y, -bounds.y, bounds.y),
+			y: clamp(next.y, bounds.top, bounds.bottom),
 		};
 	};
 

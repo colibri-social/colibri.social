@@ -458,32 +458,155 @@ export const SingleImage: Story = {
 const longAlt =
 	"A narrow canal at dawn with a thin sheet of ice across the water. Two crows sit on the iron railing in the foreground, one looking straight at the camera, and a cyclist in a yellow jacket crosses the stone bridge in the distance while the street lamps are still on.";
 
+const veryLongAlt = Array.from({ length: 12 }, () => longAlt).join(" ");
+
+const altPanel = (viewer: HTMLElement) => {
+	return viewer.querySelector("[data-lightbox-alt-panel]") as HTMLElement;
+};
+
+const currentMedia = (viewer: HTMLElement) => {
+	return viewer.querySelector(
+		"[data-lightbox-slide='0'] [data-lightbox-media]",
+	) as HTMLElement;
+};
+
+const expectCaptionBelowImage = async (viewer: HTMLElement) => {
+	const image = currentMedia(viewer).getBoundingClientRect();
+	const panel = altPanel(viewer).getBoundingClientRect();
+
+	await expect(image.height).toBeGreaterThan(window.innerHeight / 2);
+	await expect(panel.top).toBeGreaterThanOrEqual(image.bottom);
+};
+
+const expandCaption = async (viewer: HTMLElement) => {
+	const before = currentMedia(viewer).getBoundingClientRect();
+	const more = within(viewer).getByRole("button", { name: "Show more" });
+
+	await userEvent.click(more);
+	await expect(more).toHaveAttribute("aria-expanded", "true");
+
+	const after = currentMedia(viewer).getBoundingClientRect();
+	const panel = altPanel(viewer).getBoundingClientRect();
+	const caption = viewer.querySelector("[data-lightbox-alt]") as HTMLElement;
+	const captionBox = caption.getBoundingClientRect();
+
+	await expect(after.top).toBe(before.top);
+	await expect(after.height).toBe(before.height);
+	await expect(captionBox.top).toBeGreaterThanOrEqual(panel.top);
+
+	await expect(more.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+		panel.bottom,
+	);
+
+	return caption;
+};
+
+const closeWithEscape = async () => {
+	await userEvent.keyboard("{Escape}");
+
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+	);
+};
+
+const playLongAlt: Story["play"] = async ({ canvasElement }) => {
+	const viewer = await openFirst(canvasElement);
+
+	await expectCaptionBelowImage(viewer);
+
+	const caption = await expandCaption(viewer);
+
+	await expect(caption.scrollHeight).toBeLessThanOrEqual(caption.clientHeight);
+	await closeWithEscape();
+};
+
 export const LongAltText: Story = {
 	parameters: iphone,
 	render: () => (
 		<Gallery
-			items={withDownloads([fixtureImage(1, 1600, 1000, { alt: longAlt })])}
+			items={withDownloads([fixtureImage(1, 1200, 2600, { alt: longAlt })])}
 			text="With a long description."
 		/>
 	),
+	play: playLongAlt,
+};
+
+export const LongAltTextDesktop: Story = {
+	render: () => (
+		<Gallery
+			desktop
+			items={withDownloads([fixtureImage(1, 1200, 1600, { alt: longAlt })])}
+			text="The photo ends above the description."
+		/>
+	),
+	play: playLongAlt,
+};
+
+export const ScrollingAltText: Story = {
+	parameters: iphone,
+	render: () => (
+		<Gallery
+			items={withDownloads([fixtureImage(1, 1200, 2600, { alt: veryLongAlt })])}
+			text="The description scrolls once it fills 40% of the screen."
+		/>
+	),
 	play: async ({ canvasElement }) => {
-		await userEvent.click(
-			within(canvasElement).getByRole("button", { name: /^Open image/ }),
+		const viewer = await openFirst(canvasElement);
+
+		await expectCaptionBelowImage(viewer);
+
+		const caption = await expandCaption(viewer);
+
+		await expect(caption.clientHeight).toBeLessThanOrEqual(
+			Math.ceil(window.innerHeight * 0.4),
 		);
 
-		const viewer = await dialog();
+		await expect(caption.scrollHeight).toBeGreaterThan(caption.clientHeight);
+		caption.scrollTop = 40;
+		await expect(caption.scrollTop).toBe(40);
+		await closeWithEscape();
+	},
+};
 
-		await waitFor(() => expect(viewer).toHaveAttribute("data-phase", "open"));
+export const ZoomedAltText: Story = {
+	render: () => (
+		<Gallery
+			desktop
+			items={withDownloads([fixtureImage(1, 1200, 1600, { alt: longAlt })])}
+			text="Zoomed in, the whole photo stays reachable."
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const viewer = await openFirst(canvasElement);
+		const media = currentMedia(viewer);
+		const box = media.getBoundingClientRect();
+		const x = box.left + box.width / 2;
+		const y = box.top + box.height / 2;
 
-		const more = within(viewer).getByRole("button", { name: "Show more" });
+		pointer("pointerdown", media, x, y);
+		pointer("pointerup", media, x, y);
+		await waitFor(() => expect(viewer).toHaveAttribute("data-zoomed"));
+		await wait(500);
 
-		await userEvent.click(more);
-		await expect(more).toHaveAttribute("aria-expanded", "true");
-		await userEvent.keyboard("{Escape}");
+		const drag = async (distance: number) => {
+			pointer("pointerdown", media, x, y);
+			pointer("pointermove", media, x, y + distance / 2);
+			pointer("pointermove", media, x, y + distance);
+			pointer("pointerup", media, x, y + distance);
+			await wait(500);
+		};
 
-		await waitFor(() =>
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-		);
+		await drag(3000);
+
+		await expect(
+			Math.abs(media.getBoundingClientRect().top),
+		).toBeLessThanOrEqual(1);
+
+		await drag(-6000);
+
+		await expect(
+			Math.abs(media.getBoundingClientRect().bottom - window.innerHeight),
+		).toBeLessThanOrEqual(1);
 	},
 };
 
@@ -824,7 +947,7 @@ const onCopyImage = fn();
 const onDownloadImage = fn();
 
 export const ImageActionsAndScrims: Story = {
-	name: "Image actions and scrims over a white image",
+	name: "Image actions and alt text over a white image",
 	parameters: iphone,
 	render: () => {
 		const [open, setOpen] = createSignal(true);
@@ -862,17 +985,15 @@ export const ImageActionsAndScrims: Story = {
 			return element;
 		});
 
-		const bottom = document.querySelector<HTMLElement>(
-			'[data-lightbox-scrim="bottom"]',
+		const panel = document.querySelector<HTMLElement>(
+			"[data-lightbox-alt-panel]",
 		);
-
-		await expect(bottom).not.toBeNull();
 
 		const copy = await screen.findByRole("button", { name: "Copy image" });
 		const download = screen.getByRole("button", { name: "Download image" });
 		const caption = document.querySelector<HTMLElement>("[data-lightbox-alt]");
 
-		if (!caption || !bottom) throw new Error("missing caption or scrim");
+		if (!caption || !panel) throw new Error("missing caption or panel");
 
 		await waitFor(() => expect(getComputedStyle(top).opacity).toBe("1"));
 
@@ -882,11 +1003,15 @@ export const ImageActionsAndScrims: Story = {
 		await expect(topBox.top).toBeLessThanOrEqual(copyBox.top);
 		await expect(topBox.bottom).toBeGreaterThanOrEqual(copyBox.bottom);
 
-		const bottomBox = bottom.getBoundingClientRect();
+		const panelBox = panel.getBoundingClientRect();
 		const captionBox = caption.getBoundingClientRect();
 
-		await expect(bottomBox.top).toBeLessThanOrEqual(captionBox.top);
-		await expect(Math.round(bottomBox.bottom)).toBe(window.innerHeight);
+		await expect(panelBox.top).toBeLessThanOrEqual(captionBox.top);
+		await expect(panelBox.bottom).toBeGreaterThanOrEqual(captionBox.bottom);
+
+		await expect(getComputedStyle(panel).backgroundColor).not.toBe(
+			"rgba(0, 0, 0, 0)",
+		);
 
 		const onCopy = document.elementFromPoint(
 			copyBox.left + copyBox.width / 2,
@@ -919,9 +1044,9 @@ export const ImageActionsAndScrims: Story = {
 
 		await expect(after(stage, top)).toBe(true);
 		await expect(after(top, toolbar)).toBe(true);
-		await expect(after(bottom, captionChrome)).toBe(true);
+		await expect(after(stage, captionChrome)).toBe(true);
 
-		for (const layer of [top, bottom, toolbar, captionChrome]) {
+		for (const layer of [top, toolbar, captionChrome]) {
 			await expect(getComputedStyle(layer).zIndex).toBe("auto");
 		}
 
@@ -929,7 +1054,7 @@ export const ImageActionsAndScrims: Story = {
 
 		for (const element of [
 			top,
-			bottom,
+			panel,
 			...document.querySelectorAll<HTMLElement>("[data-lightbox-chrome]"),
 		]) {
 			await expect(getComputedStyle(element).backdropFilter).toMatch(

@@ -13,9 +13,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../Tooltip/Tooltip";
 import { isVideo } from "./lightbox-media";
 import type { LightboxProps } from "./lightbox-types";
 
-type LightboxScrimsProps = {
+type LightboxScrimProps = {
 	opacity: number;
-	alt: string | undefined;
 };
 
 type LightboxChromeProps = Pick<
@@ -85,30 +84,17 @@ export const createLightboxShare = (
 	return { copied, share };
 };
 
-export const LightboxScrims = (props: LightboxScrimsProps) => {
+export const LightboxScrim = (props: LightboxScrimProps) => {
 	return (
-		<>
-			<div
-				aria-hidden="true"
-				data-lightbox-scrim="top"
-				class="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--overlay-top,0px)+112px)] bg-[linear-gradient(to_bottom,rgb(0_0_0/0.6),rgb(0_0_0/0.3)_55%,rgb(0_0_0/0))]"
-				style={{
-					opacity: props.opacity,
-					transition: `opacity calc(160ms * var(--motion-scale)) ease-out`,
-				}}
-			/>
-			<Show when={props.alt}>
-				<div
-					aria-hidden="true"
-					data-lightbox-scrim="bottom"
-					class="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(var(--safe-area-bottom,0px)+160px)] bg-[linear-gradient(to_top,rgb(0_0_0/0.65),rgb(0_0_0/0.3)_55%,rgb(0_0_0/0))]"
-					style={{
-						opacity: props.opacity,
-						transition: `opacity calc(160ms * var(--motion-scale)) ease-out`,
-					}}
-				/>
-			</Show>
-		</>
+		<div
+			aria-hidden="true"
+			data-lightbox-scrim="top"
+			class="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--overlay-top,0px)+112px)] bg-[linear-gradient(to_bottom,rgb(0_0_0/0.6),rgb(0_0_0/0.3)_55%,rgb(0_0_0/0))]"
+			style={{
+				opacity: props.opacity,
+				transition: `opacity calc(160ms * var(--motion-scale)) ease-out`,
+			}}
+		/>
 	);
 };
 

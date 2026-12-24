@@ -20,12 +20,17 @@ export const LightboxAltText = (props: LightboxAltTextProps) => {
 						transition: `opacity calc(160ms * var(--motion-scale)) ease-out`,
 					}}
 				>
-					<div class="pointer-events-auto flex max-w-[640px] flex-col items-start gap-1">
+					<div
+						data-lightbox-alt-panel=""
+						class="pointer-events-auto flex max-w-[640px] flex-col items-start gap-1 rounded-control-lg bg-black/85 px-3 py-2"
+					>
 						<p
 							data-lightbox-alt=""
 							class={cx(
 								"m-0 text-sm text-pretty text-white/90",
-								!props.expanded && "line-clamp-2",
+								props.expanded
+									? "max-h-[40dvh] overflow-y-auto overscroll-contain"
+									: "line-clamp-2",
 							)}
 						>
 							<span class="mr-1.5 rounded-badge bg-white/15 px-1 text-xs font-bold">
