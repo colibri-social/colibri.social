@@ -97,6 +97,15 @@ export type OutboxEntry = {
 	 */
 	tried?: boolean;
 	/**
+	 * Whether a try of a send ended without a clear answer, so the message may
+	 * have landed. `retry` then keeps the record key to avoid a duplicate.
+	 */
+	uncertain?: boolean;
+	/**
+	 * Whether the next try of a send uses a new record key.
+	 */
+	needsFreshKey?: boolean;
+	/**
 	 * Whether a send failed for good and waits for `retry` or `discard`.
 	 */
 	failed?: boolean;

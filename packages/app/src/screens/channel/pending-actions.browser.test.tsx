@@ -1,3 +1,4 @@
+import { ColibriError } from "@colibri-social/lib";
 import { afterEach, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { setLatency } from "../../data/mock/source";
@@ -236,6 +237,53 @@ it("opens the reduced menu on a failed message", async () => {
 	expect(menuLabels()).toContain("Copy text");
 	expect(menuLabels()).toContain("Retry");
 	expect(menuLabels()).not.toContain("Reply");
+});
+
+it("keeps a failed message at its place until it is retried", async () => {
+	const { store, source } = await mount();
+	const feed = devFeed(store);
+	const sendMessage = vi.spyOn(source, "sendMessage");
+
+	const texts = () => {
+		return Array.from(
+			main().querySelectorAll<HTMLElement>("article[data-message-key]"),
+		)
+			.slice(-2)
+			.map((row) =>
+				row.textContent?.includes("Lost in the tunnel") ? "lost" : "newer",
+			);
+	};
+
+	const row = () => {
+		return articleWithText(main(), "Lost in the tunnel");
+	};
+
+	sendMessage.mockRejectedValueOnce(new ColibriError({ code: "Forbidden" }));
+	await feed.send({ text: "Lost in the tunnel" });
+	await until(() => row()?.dataset.state === "failed");
+
+	sendMessage.mockImplementationOnce(async (input) =>
+		source.simulateMessage({
+			author: store.viewer.did,
+			channel: input.channel,
+			text: input.text,
+		}),
+	);
+
+	await feed.send({ text: "Sent afterwards" });
+	await until(() => !!articleWithText(main(), "Sent afterwards"));
+	await until(() => texts().join() === "lost,newer");
+	expect(row()?.dataset.state).toBe("failed");
+
+	setLatency(400);
+
+	const [failed] = feed.pending();
+
+	void feed.retry(failed?.nonce ?? "");
+	await until(() => row()?.dataset.state === "pending");
+	expect(texts()).toEqual(["newer", "lost"]);
+	await until(() => row()?.dataset.state === "sent");
+	expect(texts()).toEqual(["newer", "lost"]);
 });
 
 it("highlights the message being replied to and jumps to it from the reply bar", async () => {

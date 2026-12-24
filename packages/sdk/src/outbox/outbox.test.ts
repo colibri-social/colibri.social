@@ -172,7 +172,97 @@ describe("outbox", () => {
 		expect(outbox.pendingCount()).toBe(0);
 		outbox.retry(parked?.seq ?? 0);
 		await settle();
-		expect(calls.at(-1)).toBe("send:a:hi");
+		expect(calls).toHaveLength(3);
+		expect(calls.at(-1)).toMatch(/^send:.+:hi$/);
+		expect(outbox.entries()).toHaveLength(0);
+	});
+
+	it("gives a rejected send a fresh key when it is retried", async () => {
+		const { outbox, calls, failures, events } = make();
+		const key = keyAt(Date.now());
+
+		failures.push(new ColibriError({ code: "Forbidden" }));
+
+		const { seq } = outbox.enqueue(send(key));
+
+		await settle();
+		outbox.retry(seq);
+		await settle();
+
+		const [, resent] = calls.map((call) => call.split(":")[1] ?? "");
+
+		expect(calls).toHaveLength(2);
+		expect(resent && resent > key).toBe(true);
+
+		expect(events.filter((event) => event.type === "rekeyed")).toMatchObject([
+			{ from: key },
+		]);
+	});
+
+	it("keeps the key of a retried send that may have landed", async () => {
+		const { outbox, calls, failures } = make();
+		const key = keyAt(Date.now());
+
+		for (let count = 0; count < 8; count++) {
+			failures.push(new ColibriError({ code: "Timeout" }));
+		}
+
+		const { seq } = outbox.enqueue(send(key));
+
+		await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+		expect(outbox.entries()[0]?.failed).toBe(true);
+		outbox.retry(seq);
+		await settle();
+		expect(calls).toEqual(Array(9).fill(`send:${key}:hi`));
+		expect(outbox.entries()).toHaveLength(0);
+	});
+
+	it("sends again after the session was rejected once", async () => {
+		const { outbox, calls, failures, events } = make();
+
+		failures.push(new ColibriError({ code: "AuthRequired" }));
+		outbox.enqueue(send("a"));
+		await settle();
+		expect(outbox.pendingCount()).toBe(1);
+		await vi.advanceTimersByTimeAsync(2_000);
+		await settle();
+		expect(calls).toEqual(["send:a:hi", "send:a:hi"]);
+		expect(events.some((event) => event.type === "failed")).toBe(false);
+		expect(outbox.entries()).toHaveLength(0);
+	});
+
+	it("fails a send after 8 session rejections", async () => {
+		const { outbox, calls, failures } = make();
+
+		for (let count = 0; count < 8; count++) {
+			failures.push(new ColibriError({ code: "AuthRequired" }));
+		}
+
+		outbox.enqueue(send("a"));
+		await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+		expect(calls).toHaveLength(8);
+
+		expect(outbox.entries()[0]).toMatchObject({
+			failed: true,
+			failure: "AuthRequired",
+		});
+	});
+
+	it("keeps a rejected send waiting while the session is dead", async () => {
+		let dead = false;
+		const { outbox, calls, failures } = make({ held: () => dead });
+
+		failures.push(new ColibriError({ code: "AuthRequired" }));
+		outbox.enqueue(send("a"));
+		await settle();
+		dead = true;
+		await vi.advanceTimersByTimeAsync(HOUR);
+		expect(calls).toHaveLength(1);
+		expect(outbox.pendingCount()).toBe(1);
+		dead = false;
+		outbox.flush();
+		await settle();
+		expect(calls).toHaveLength(2);
 		expect(outbox.entries()).toHaveLength(0);
 	});
 
@@ -370,7 +460,9 @@ describe("outbox", () => {
 		calls.length = 0;
 		outbox.retry(parked?.seq ?? 0);
 		await settle();
-		expect(calls).toEqual(["upload:one.png", "upload:two.png", "send:a:pair"]);
+		expect(calls.slice(0, 2)).toEqual(["upload:one.png", "upload:two.png"]);
+		expect(calls[2]).toMatch(/^send:.+:pair$/);
+		expect(calls).toHaveLength(3);
 	});
 
 	it("uploads files again once when the server can't find their blobs", async () => {

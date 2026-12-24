@@ -1,4 +1,4 @@
-import { classifyThrown, createLogger } from "@colibri-social/lib";
+import { classifyThrown, createLogger, tidMillis } from "@colibri-social/lib";
 import {
 	type AttachmentView,
 	type BlueskyPostView,
@@ -131,6 +131,7 @@ import { createCustomEmojiDrawer } from "./message/custom-emoji-drawer";
 import { createLinkOpener } from "./message/link-opener";
 import type { PackLinkTarget } from "./message/link-targets";
 import { DELETE_CONFIRM_COPY, MessageItem } from "./message/MessageItem";
+import { type FailedRow, placeFailed } from "./message/place-failed";
 import {
 	authorGroupKey,
 	type ChatMessage,
@@ -1093,10 +1094,15 @@ export const createConversation = (options: ConversationOptions) => {
 			),
 		);
 
-		const pending = waiting.map((entry) => {
+		const pending: ChatMessage[] = [];
+		const failed: FailedRow[] = [];
+
+		for (const entry of waiting) {
 			const parent = entry.parent
 				? current.messages().find((message) => message.rkey === entry.parent)
 				: undefined;
+
+			const keyed = tidMillis(entry.rkey);
 
 			const message = pendingChatMessage({
 				nonce: entry.nonce,
@@ -1104,7 +1110,10 @@ export const createConversation = (options: ConversationOptions) => {
 				text: entry.text,
 				facets: entry.facets,
 				parent,
-				createdAt: entry.createdAt,
+				createdAt:
+					entry.state === "failed" && keyed !== undefined
+						? new Date(keyed).toISOString()
+						: entry.createdAt,
 				attachments: [
 					...(entry.attachments ?? []),
 					...(entry.uploads ?? []).map((upload) => ({
@@ -1127,12 +1136,23 @@ export const createConversation = (options: ConversationOptions) => {
 						: undefined,
 			});
 
-			return entry.state === "failed"
-				? failChatMessage(message, entry.failure)
-				: message;
-		});
+			if (entry.state === "failed") {
+				failed.push({
+					rkey: entry.rkey,
+					message: failChatMessage(message, entry.failure),
+				});
+			} else pending.push(message);
+		}
 
-		return [...sent, ...pending];
+		const placed = failed.length
+			? placeFailed(sent, failed, {
+					messages: current.messages(),
+					hasOlder: current.hasOlder(),
+					hasNewer: current.hasNewer(),
+				})
+			: sent;
+
+		return [...placed, ...pending];
 	});
 
 	const replyTo = createMemo<ChatMessage | undefined>(() => {

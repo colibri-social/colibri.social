@@ -3,7 +3,6 @@ import {
 	classifyThrown,
 	createLogger,
 	isOffline,
-	retryability,
 } from "@colibri-social/lib";
 import type { MessageView, SpaceRef } from "../types.js";
 import { coalesce } from "./coalesce.js";
@@ -11,9 +10,11 @@ import { markTried, storeAttachment, withFreshKey } from "./entry-edits.js";
 import { perform, type UploadFilesDeps } from "./perform.js";
 import {
 	landedAnyway,
+	mayHaveLanded,
 	OUTBOX_MAX_ATTEMPTS,
 	outboxBackoff,
 	withoutUploads,
+	worthAnotherTry,
 } from "./policy.js";
 import { memoryQueue } from "./queue.js";
 import {
@@ -79,7 +80,8 @@ const RATE_LIMITED_WAIT_MS = 1000;
 
 /**
  * Runs writes one after another, in the order they were queued, and retries
- * the ones that fail for a moment with backoff, up to 8 tries.
+ * the ones that fail for a moment with backoff, up to 8 tries. A rejected
+ * session counts as such a failure, so writes survive a session refresh.
  *
  * A write that fails for good rejects its ticket. A failed send stays in the
  * queue with `failed` set until `retry` or `discard`, and other failed
@@ -266,6 +268,10 @@ export class Outbox {
 
 	/**
 	 * Queues a failed send again, uploading its files again.
+	 *
+	 * The send gets a new record key, so it sorts below messages sent in the
+	 * meantime. It keeps its key for 23 hours when an earlier try may have
+	 * landed.
 	 */
 	retry = (seq: number) => {
 		const entry = this.store.find(seq);
@@ -281,6 +287,7 @@ export class Outbox {
 						op: { ...rest.op, files: withoutUploads(rest.op.files) },
 						failed: false,
 						attempts: 0,
+						...(rest.uncertain ? {} : { needsFreshKey: true }),
 					}
 				: { ...rest, failed: false, attempts: 0 };
 
@@ -467,9 +474,20 @@ export class Outbox {
 		}
 	};
 
+	private noteUncertain = (entry: OutboxEntry, error: ColibriError) => {
+		if (entry.op.t !== "send" || entry.uncertain) return entry;
+		if (!mayHaveLanded(error)) return entry;
+
+		const uncertain: OutboxEntry = { ...entry, uncertain: true };
+
+		this.store.replace(uncertain);
+
+		return uncertain;
+	};
+
 	private recover = (entry: OutboxEntry, thrown: unknown): Outcome => {
 		const error = classifyThrown(thrown, { method: `outbox.${entry.op.t}` });
-		const current = this.store.find(entry.seq);
+		const found = this.store.find(entry.seq);
 
 		if (this.abandoned.delete(entry.seq)) {
 			if (landedAnyway(entry.op, error)) {
@@ -479,14 +497,16 @@ export class Outbox {
 			return "done";
 		}
 
-		if (!current) return "done";
+		if (!found) return "done";
 
-		if (landedAnyway(current.op, error)) {
-			this.succeed(current);
+		if (landedAnyway(found.op, error)) {
+			this.succeed(found);
 			this.notBefore = 0;
 
 			return "done";
 		}
+
+		const current = this.noteUncertain(found, error);
 
 		if (this.held() || !this.online() || isOffline()) return "wait";
 
@@ -514,7 +534,7 @@ export class Outbox {
 
 		const attempts = current.attempts + 1;
 
-		if (retryability(error) === "retry" && attempts < OUTBOX_MAX_ATTEMPTS) {
+		if (worthAnotherTry(error) && attempts < OUTBOX_MAX_ATTEMPTS) {
 			this.store.replace({ ...current, attempts });
 
 			const delay = error.retryAfterMs ?? outboxBackoff(attempts, this.random);

@@ -52,7 +52,7 @@ export const withFreshKey = async (
 		op: { ...op, rkey: to },
 	};
 
-	log.info("gave a late queued message a fresh key");
+	log.info("gave a queued message a fresh key");
 	store.emit({ type: "rekeyed", entry: current, from });
 
 	await Promise.all(
@@ -65,9 +65,11 @@ export const withFreshKey = async (
 };
 
 export const markTried = (store: OutboxStore, entry: OutboxEntry) => {
-	if (entry.op.t !== "send" || entry.tried) return entry;
+	if (entry.op.t !== "send") return entry;
+	if (entry.tried && !entry.needsFreshKey) return entry;
 
-	const tried = { ...entry, tried: true };
+	const { needsFreshKey: _needsFreshKey, ...rest } = entry;
+	const tried: OutboxEntry = { ...rest, tried: true };
 
 	store.replace(tried);
 

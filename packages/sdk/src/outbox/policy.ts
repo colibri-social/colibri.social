@@ -1,4 +1,9 @@
-import { type ColibriError, tidMillis } from "@colibri-social/lib";
+import {
+	type ColibriError,
+	type ColibriErrorCode,
+	retryability,
+	tidMillis,
+} from "@colibri-social/lib";
 import type { AttachmentView, SpaceRef } from "../types.js";
 import type { OutboxEntry, OutboxOp, QueuedFile } from "./types.js";
 
@@ -30,6 +35,20 @@ export const outboxBackoff = (attempts: number, random: () => number) => {
 		Math.min(OUTBOX_RETRY_BASE_MS * 2 ** (attempts - 1), OUTBOX_RETRY_MAX_MS) *
 		(0.8 + random() * 0.4)
 	);
+};
+
+const SESSION_REJECTIONS = new Set<ColibriErrorCode>([
+	"AuthRequired",
+	"ExpiredToken",
+	"InvalidToken",
+]);
+
+export const worthAnotherTry = (error: ColibriError) => {
+	return retryability(error) === "retry" || SESSION_REJECTIONS.has(error.code);
+};
+
+export const mayHaveLanded = (error: ColibriError) => {
+	return error.code !== "RateLimited" && retryability(error) === "retry";
 };
 
 const isRemoval = (op: OutboxOp) => {
@@ -64,6 +83,8 @@ export const targets = (op: OutboxOp, channel: SpaceRef, rkey: string) => {
 };
 
 export const staleKey = (entry: OutboxEntry, rkey: string, at: number) => {
+	if (entry.needsFreshKey) return true;
+
 	const minted = tidMillis(rkey);
 
 	const maxAge = entry.tried
