@@ -1,6 +1,7 @@
 import { render } from "solid-js/web";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bioSegments, linkifyBio } from "./bio-links";
+import { linkifyBio } from "./bio-links";
+import { bioSegments } from "./bio-segments";
 
 let dispose: (() => void) | undefined;
 
@@ -52,6 +53,73 @@ describe("bio links", () => {
 		]);
 
 		expect(links("mail hi@lou.gg")).toEqual([]);
+	});
+
+	it.each([
+		"node.js",
+		"v1.beta",
+		"notes.txt",
+		"e.g. this",
+		"@ana",
+		"@ana.notatld",
+		"@-ana.com",
+		"@1.in-addr.arpa",
+		"@user@mastodon.social",
+		"did:web:lou.gg",
+		"at://lou.gg/x",
+		"at:space/lou.gg/x",
+		"ftp://lou.gg",
+		"mailto:hi@lou.gg",
+		"https://good.com@evil.com",
+		"https://",
+		"loved it.So much",
+		"lou.gg_x",
+	])("keeps %s as plain text", (text) => {
+		expect(bioSegments(text)).toEqual([{ kind: "text", text }]);
+	});
+
+	it.each([
+		["(lou.gg)", "lou.gg"],
+		['"lou.gg"', "lou.gg"],
+		["•lou.gg", "lou.gg"],
+		["🐦lou.gg", "lou.gg"],
+		["Website:lou.gg", "lou.gg"],
+		["lou.gg's", "lou.gg"],
+		["lou.gg/a’s", "lou.gg/a"],
+		["lou.gg。", "lou.gg"],
+		["lou.gg/a。", "lou.gg/a"],
+		["[lou.gg/a]", "lou.gg/a"],
+		["lou.gg:8080/a?b=c#d", "lou.gg:8080/a?b=c#d"],
+		["lou.gg/a,b!c?d", "lou.gg/a,b!c?d"],
+		["lou.gg/a，b", "lou.gg/a"],
+		["medium.com/@ana", "medium.com/@ana"],
+		["пример.рф", "пример.рф"],
+		["main.rs", "main.rs"],
+		["EXAMPLE.COM", "EXAMPLE.COM"],
+		["Lou.gg", "Lou.gg"],
+	])("links the domain in %s", (text, link) => {
+		const segments = bioSegments(text);
+
+		expect(segments.filter((segment) => segment.kind !== "text")).toEqual([
+			{ kind: "link", text: link, href: `https://${link}` },
+		]);
+
+		expect(segments.map((segment) => segment.text).join("")).toBe(text);
+	});
+
+	it.each([
+		"@ana.bsky.social.",
+		"(@ana.bsky.social)",
+		"🐦@ana.bsky.social's",
+		"bsky:@ana.bsky.social, hi",
+	])("finds the handle in %s", (text) => {
+		const segments = bioSegments(text);
+
+		expect(segments.filter((segment) => segment.kind !== "text")).toEqual([
+			{ kind: "mention", text: "@ana.bsky.social", handle: "ana.bsky.social" },
+		]);
+
+		expect(segments.map((segment) => segment.text).join("")).toBe(text);
 	});
 
 	it("routes plain clicks through the link handler", () => {
