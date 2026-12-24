@@ -1,4 +1,4 @@
-import { TEXT_CHANNEL, VOICE_CHANNEL } from "@colibri-social/sdk";
+import { VOICE_CHANNEL } from "@colibri-social/sdk";
 import {
 	AppShell,
 	DiscardChangesDialog,
@@ -34,6 +34,7 @@ import { LoadErrorState, NotFoundScreen } from "../load-error";
 import { NotificationHost } from "../NotificationHost";
 import { followRemovedSpaces } from "../removed-space";
 import { StackContext } from "../stack";
+import { topmostTextChannel } from "../text-channel";
 import { followMovedThreads } from "../thread-moves";
 import { WhatsNewHost } from "../WhatsNewHost";
 import { WriteFailureToasts } from "../WriteFailureToasts";
@@ -201,9 +202,15 @@ export const DesktopShell = () => {
 
 		const last = data.lastChannel(spaceKey(community));
 
-		const target =
-			channels.find((channel) => channelSlug(channel) === last) ??
-			channels.find((channel) => channel.type === TEXT_CHANNEL);
+		const remembered = channels.find(
+			(channel) => channelSlug(channel) === last,
+		);
+
+		const categories = space.categories.value();
+
+		if (!remembered && !categories && !space.categories.error()) return;
+
+		const target = remembered ?? topmostTextChannel(channels, categories);
 
 		if (!target) {
 			untrack(stack.flushHistory);

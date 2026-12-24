@@ -3,10 +3,12 @@ import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { DEVICE_KEYS } from "../../data/device-prefs";
+import { channelSlug } from "../../data/ids";
 import { createMockSource, setLatency } from "../../data/mock/source";
 import { createDataStore, DataContext } from "../../data/store";
 import { voice } from "../../data/voice";
 import { Providers } from "../../providers";
+import { topmostTextChannel } from "../text-channel";
 import { DesktopShell } from "./DesktopShell";
 
 const HQ = "did:plc:colibrihqspace2a4b6c8d";
@@ -21,12 +23,15 @@ afterEach(() => {
 	localStorage.removeItem(DEVICE_KEYS.lastSpace);
 });
 
-const mount = async (path: string) => {
+const mount = async (
+	path: string,
+	source = createMockSource({ live: false }),
+) => {
 	setLatency(0);
 	await page.viewport(1440, 900);
 	history.replaceState(null, "", path);
 
-	const store = createDataStore(createMockSource({ live: false }));
+	const store = createDataStore(source);
 	const host = document.createElement("div");
 
 	host.style.cssText = "position:fixed;inset:0";
@@ -56,6 +61,63 @@ it("opens the last or first text channel of the Space", async () => {
 		);
 
 	expect(document.querySelector("[data-app-shell]")).not.toBeNull();
+});
+
+it("opens the topmost text channel when the channel list has another order", async () => {
+	const source = createMockSource({ live: false });
+	const { listCategories, listChannels } = source;
+	const categoriesGate = Promise.withResolvers<void>();
+
+	source.listChannels = async (community) => {
+		return (await listChannels(community)).toReversed();
+	};
+
+	source.listCategories = async (community) => {
+		await categoriesGate.promise;
+
+		return listCategories(community);
+	};
+
+	const store = await mount(`/app/c/${HQ}`, source);
+
+	const space = () => {
+		const community = store.spaceByKey(HQ);
+
+		return community && store.space(community);
+	};
+
+	await expect.poll(() => space()?.channels.value()).toBeDefined();
+	expect(location.pathname).toBe(`/app/c/${HQ}`);
+	categoriesGate.resolve();
+	await expect.poll(() => location.pathname).toContain("channel.text");
+
+	const channels = space()?.channels.value() ?? [];
+	const topmost = topmostTextChannel(channels, space()?.categories.value());
+	const firstListed = topmostTextChannel(channels, undefined);
+
+	if (!topmost || !firstListed) throw new Error("HQ has no text channel");
+
+	expect(channelSlug(topmost)).not.toBe(channelSlug(firstListed));
+	expect(location.pathname.split("/").at(-1)).toBe(channelSlug(topmost));
+});
+
+it("opens a text channel when the categories fail to load", async () => {
+	const source = createMockSource({ live: false });
+
+	source.listCategories = () => Promise.reject(new Error("offline"));
+
+	await mount(`/app/c/${HQ}`, source);
+	await expect.poll(() => location.pathname).toContain("channel.text");
+});
+
+it("opens the last viewed channel before the categories load", async () => {
+	const source = createMockSource({ live: false });
+
+	source.listCategories = () => new Promise(() => {});
+	localStorage.setItem(DEVICE_KEYS.lastChannel(HQ), "general");
+
+	await mount(`/app/c/${HQ}`, source);
+	await expect.poll(() => location.pathname).toMatch(/channel\.text\/general$/);
 });
 
 it("reopens the voice stage after switching Spaces and back", async () => {
