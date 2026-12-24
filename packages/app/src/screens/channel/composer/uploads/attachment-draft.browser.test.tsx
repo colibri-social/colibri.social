@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { optimizeMedia } from "../../../../data/optimize";
 import { setOptimizer } from "../../../../data/optimize/jobs";
+import { videoFile } from "../../video-test-kit";
 import {
 	type AttachmentDraft,
 	attachedAsFileMessage,
@@ -11,7 +12,7 @@ import {
 	tooLargeMessage,
 	tooManyMessage,
 } from "./attachment-draft";
-import { reencodeAsJpeg } from "./attachment-prepare";
+import { reencodeAsJpeg, videoThumbnail } from "./attachment-prepare";
 
 const file = (name: string, size = 10, type = "text/plain") => {
 	return new File([new Uint8Array(size)], name, { type });
@@ -31,6 +32,7 @@ const setup = (
 		max?: number;
 		maxBytes?: () => number;
 		reencode?: (file: File) => Promise<File>;
+		thumbnail?: (file: File) => Promise<string | undefined>;
 	} = {},
 ) => {
 	const notices: string[] = [];
@@ -40,9 +42,9 @@ const setup = (
 		dispose = done;
 
 		draft = createAttachmentDraft({
+			thumbnail: async () => undefined,
 			...options,
 			notify: (message) => notices.push(message),
-			thumbnail: async () => undefined,
 		});
 	});
 
@@ -157,6 +159,35 @@ describe("image conversion", () => {
 		await until(() => draft.items().length === 1);
 		expect(draft.items()[0]?.file.type).toBe("application/octet-stream");
 		expect(notices).toEqual([attachedAsFileMessage("broken.heic")]);
+	});
+});
+
+describe("video thumbnails", () => {
+	it("shows a frame of an attached video in the tray", async () => {
+		const { draft } = setup({ thumbnail: videoThumbnail });
+		const host = document.createElement("div");
+
+		document.body.append(host);
+
+		const stop = render(() => <draft.Tray />, host);
+
+		draft.addFiles([await videoFile()]);
+		await until(() => !!host.querySelector("img")?.naturalWidth);
+
+		const image = host.querySelector("img");
+
+		expect(image?.src.startsWith("blob:")).toBe(true);
+		expect(image?.naturalWidth).toBe(64);
+		expect(image?.naturalHeight).toBe(48);
+
+		stop();
+		host.remove();
+	});
+
+	it("gives no thumbnail for a video the browser can't decode", async () => {
+		const broken = file("broken.mov", 10, "video/quicktime");
+
+		expect(await videoThumbnail(broken)).toBeUndefined();
 	});
 });
 

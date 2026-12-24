@@ -42,7 +42,11 @@ const controlledOptimizer = () => {
 	return pending;
 };
 
-const setup = (maxBytes = 50 * MEGABYTE) => {
+const setup = (
+	maxBytes = 50 * MEGABYTE,
+	thumbnail: (file: File) => Promise<string | undefined> = async () =>
+		undefined,
+) => {
 	const notices: string[] = [];
 	let draft: AttachmentDraft | undefined;
 
@@ -52,7 +56,7 @@ const setup = (maxBytes = 50 * MEGABYTE) => {
 		draft = createAttachmentDraft({
 			maxBytes: () => maxBytes,
 			notify: (message) => notices.push(message),
-			thumbnail: async () => undefined,
+			thumbnail,
 		});
 	});
 
@@ -148,5 +152,43 @@ describe("attachment optimization", () => {
 
 		expect(draft.take().map((taken) => taken.file)).toEqual([original]);
 		expect(pending[0]?.options.signal?.aborted).toBe(false);
+	});
+
+	it("takes the thumbnail from the optimized video when the original has none", async () => {
+		const pending = controlledOptimizer();
+		const smaller = video("clip.webm", 8 * MEGABYTE);
+
+		const { draft } = setup(undefined, async (file) =>
+			file === smaller ? "blob:frame" : undefined,
+		);
+
+		draft.addFiles([video("clip.mov", 10 * MEGABYTE)]);
+		await until(() => pending.length === 1);
+		expect(draft.items()[0]?.previewSrc).toBeUndefined();
+
+		pending[0]?.resolve(smaller);
+		await until(() => draft.items()[0]?.previewSrc !== undefined);
+
+		expect(draft.items()[0]?.previewSrc).toBe("blob:frame");
+	});
+
+	it("stops looking for a thumbnail when the video is removed", async () => {
+		const pending = controlledOptimizer();
+		const tried: string[] = [];
+
+		const { draft } = setup(undefined, async (file) => {
+			tried.push(file.name);
+
+			return undefined;
+		});
+
+		draft.addFiles([video("clip.mov", 10 * MEGABYTE)]);
+		await until(() => pending.length === 1);
+		draft.remove(draft.items()[0]?.id ?? "");
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		expect(tried).toEqual(["clip.mov"]);
+		expect(pending).toHaveLength(1);
+		expect(draft.items()).toHaveLength(0);
 	});
 });

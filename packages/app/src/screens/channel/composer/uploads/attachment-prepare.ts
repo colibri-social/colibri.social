@@ -1,3 +1,5 @@
+import { fitWithin } from "../../../../data/optimize/rules";
+
 const SERVABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
 	"image/jpeg",
 	"image/png",
@@ -8,6 +10,9 @@ const SERVABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
 
 export const IMAGE_PREVIEW = /^image\//;
 const JPEG_QUALITY = 0.9;
+const MAX_THUMBNAIL_EDGE = 640;
+const THUMBNAIL_TIMEOUT_MS = 10_000;
+const FIRST_FRAME_FRAGMENT = "#t=0.001";
 
 export const needsReencode = (file: File) => {
 	return IMAGE_PREVIEW.test(file.type) && !SERVABLE_IMAGE_TYPES.has(file.type);
@@ -73,42 +78,74 @@ export const asPlainFile = (file: File) => {
 	});
 };
 
-export const videoThumbnail = (file: File) => {
-	return new Promise<string | undefined>((resolve) => {
-		const source = URL.createObjectURL(file);
-		const video = document.createElement("video");
+const drawThumbnail = (video: HTMLVideoElement) => {
+	const { width, height } = fitWithin(
+		{ width: video.videoWidth, height: video.videoHeight },
+		MAX_THUMBNAIL_EDGE,
+	);
 
-		video.muted = true;
-		video.playsInline = true;
-		video.preload = "metadata";
+	const canvas = document.createElement("canvas");
 
-		const done = (value: string | undefined) => {
-			URL.revokeObjectURL(source);
-			resolve(value);
+	canvas.width = width;
+	canvas.height = height;
+
+	const context = canvas.getContext("2d");
+
+	if (!context) throw new Error("canvas is unavailable");
+
+	context.drawImage(video, 0, 0, width, height);
+
+	return new Promise<Blob | null>((resolve) =>
+		canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
+	);
+};
+
+const firstFrame = (video: HTMLVideoElement, source: string) => {
+	return new Promise<boolean>((resolve) => {
+		const settle = (ready: boolean) => {
+			clearTimeout(timer);
+			video.onloadeddata = null;
+			video.onseeked = null;
+			video.onerror = null;
+			resolve(ready);
 		};
 
-		video.onloadeddata = () => {
-			const canvas = document.createElement("canvas");
+		const check = () => {
+			if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
 
-			canvas.width = video.videoWidth;
-			canvas.height = video.videoHeight;
-
-			const context = canvas.getContext("2d");
-
-			if (!context || !canvas.width) {
-				done(undefined);
-
-				return;
-			}
-
-			context.drawImage(video, 0, 0);
-
-			canvas.toBlob((blob) =>
-				done(blob ? URL.createObjectURL(blob) : undefined),
-			);
+			settle(video.videoWidth > 0);
 		};
 
-		video.onerror = () => done(undefined);
-		video.src = source;
+		const timer = setTimeout(() => settle(false), THUMBNAIL_TIMEOUT_MS);
+
+		video.onloadeddata = check;
+		video.onseeked = check;
+		video.onerror = () => settle(false);
+		video.src = `${source}${FIRST_FRAME_FRAGMENT}`;
 	});
+};
+
+export const videoThumbnail = async (
+	file: File,
+): Promise<string | undefined> => {
+	const source = URL.createObjectURL(file);
+	const video = document.createElement("video");
+
+	video.muted = true;
+	video.playsInline = true;
+	video.preload = "auto";
+
+	try {
+		if (!(await firstFrame(video, source))) return undefined;
+
+		const blob = await drawThumbnail(video);
+
+		return blob ? URL.createObjectURL(blob) : undefined;
+	} catch {
+		return undefined;
+	} finally {
+		video.removeAttribute("src");
+		video.load();
+		URL.revokeObjectURL(source);
+	}
 };

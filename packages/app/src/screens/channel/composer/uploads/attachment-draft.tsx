@@ -161,6 +161,38 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 		);
 	};
 
+	const attachThumbnail = async (item: DraftItem) => {
+		const optimizing = startOptimizing(item.file).result;
+
+		const attached = () => {
+			return items().some((entry) => entry.id === item.id);
+		};
+
+		let src = await thumbnail(item.file);
+
+		if (!src && attached()) {
+			const ready = await optimizing.catch(() => undefined);
+
+			if (ready && ready !== item.file && attached()) {
+				src = await thumbnail(ready);
+			}
+		}
+
+		if (!attached()) {
+			revoke(src);
+
+			return;
+		}
+
+		if (!src) {
+			log.warn("video thumbnail unavailable", { type: item.file.type });
+
+			return;
+		}
+
+		update(item.id, { previewSrc: src });
+	};
+
 	const accept = (incoming: File[]) => {
 		const room = max - items().length;
 
@@ -200,23 +232,7 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 		}
 
 		for (const item of accepted) {
-			if (!item.file.type.startsWith("video/")) continue;
-
-			void thumbnail(item.file).then((src) => {
-				if (!src) return;
-
-				if (!items().some((entry) => entry.id === item.id)) {
-					revoke(src);
-
-					return;
-				}
-
-				setItems((list) =>
-					list.map((entry) =>
-						entry.id === item.id ? { ...entry, previewSrc: src } : entry,
-					),
-				);
-			});
+			if (item.file.type.startsWith("video/")) void attachThumbnail(item);
 		}
 	};
 
