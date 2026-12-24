@@ -23,7 +23,7 @@ import {
 import { GalleryAddIcon } from "@solar-icons/solid/bold/gallery-add";
 import { GalleryRemoveIcon } from "@solar-icons/solid/bold/gallery-remove";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { useBadges } from "../../data/badges";
+import { BOT_BADGE, NO_BADGE, useBadges } from "../../data/badges";
 import {
 	bioError,
 	displayNameError,
@@ -83,7 +83,15 @@ export const editProfile = defineContract({
 			return badges.all(viewer);
 		};
 
+		const canChooseBadge = () => {
+			return badgeChoices().some(
+				(definition) => definition.identifier !== BOT_BADGE,
+			);
+		};
+
 		const selectedBadge = () => {
+			if (preferredBadge() === NO_BADGE) return NO_BADGE;
+
 			return badgeChoices().some(
 				(definition) => definition.identifier === preferredBadge(),
 			)
@@ -212,6 +220,7 @@ export const editProfile = defineContract({
 			syncBluesky,
 			setSyncBluesky,
 			badgeChoices,
+			canChooseBadge,
 			selectedBadge,
 			setPreferredBadge,
 			avatar,
@@ -439,7 +448,7 @@ export const editProfile = defineContract({
 			</div>
 		)),
 		Badge: slot((m) => (
-			<Show when={m.badgeChoices().length > 1}>
+			<Show when={m.canChooseBadge()}>
 				<RadioRowGroup
 					label="Badge"
 					value={m.selectedBadge()}
@@ -466,6 +475,11 @@ export const editProfile = defineContract({
 							/>
 						)}
 					</For>
+					<RadioRow
+						value={NO_BADGE}
+						title="No badge"
+						description="Hides your badges everywhere in Colibri."
+					/>
 				</RadioRowGroup>
 			</Show>
 		)),

@@ -83,6 +83,10 @@ const radio = (host: HTMLElement, value: string) => {
 	);
 };
 
+const saveBarVisible = () => {
+	return !!document.querySelector("[data-unsaved-changes-bar][data-visible]");
+};
+
 const saveButton = () => {
 	return Array.from(
 		document.querySelectorAll<HTMLButtonElement>("button"),
@@ -105,11 +109,35 @@ describe("edit profile badge choice", () => {
 		);
 	});
 
-	it("hides the choice when there is only one badge", async () => {
-		const { host } = mount(["team"]);
+	it("takes a single badge off and puts it back on", async () => {
+		const { host, store, source } = mount(["team"]);
+
+		const primary = () => {
+			return badgeStoreFor(source).primary(store.viewer);
+		};
+
+		await until(() => !!radio(host, "none"));
+		expect(primary()?.identifier).toBe("team");
+		radio(host, "none")?.click();
+		await until(saveBarVisible);
+		saveButton()?.click();
+		await until(() => store.viewer.preferredBadge === "none");
+		expect(primary()).toBeUndefined();
+		expect(radio(host, "none")?.checked).toBe(true);
+
+		await until(() => !saveBarVisible());
+		radio(host, "")?.click();
+		await until(saveBarVisible);
+		saveButton()?.click();
+		await until(() => store.viewer.preferredBadge === undefined);
+		expect(primary()?.identifier).toBe("team");
+	});
+
+	it("hides the choice when there are no badges", async () => {
+		const { host } = mount([]);
 
 		await until(() => !!host.querySelector("[data-profile-edit-images]"));
 		await wait(200);
-		expect(radio(host, "team")).toBeNull();
+		expect(radio(host, "none")).toBeNull();
 	});
 });

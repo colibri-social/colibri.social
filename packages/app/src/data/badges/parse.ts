@@ -13,6 +13,7 @@ export type RawLabel = {
 export type LabelerLabel = { val: string; neg: boolean; exp?: string };
 
 export const BOT_BADGE = "bot";
+export const NO_BADGE = "none";
 
 const MAX_DEFINITIONS = 100;
 const MAX_COLORS = 6;
@@ -198,6 +199,15 @@ export const sortBadges = (
 	return [...new Set(vals)].sort(
 		(a, b) => badgeRank(index, a) - badgeRank(index, b),
 	);
+};
+
+export const shownBadges = (
+	sorted: readonly string[],
+	preferred: string | undefined,
+) => {
+	return preferred === NO_BADGE
+		? sorted.filter((val) => val === BOT_BADGE)
+		: [...sorted];
 };
 
 export const primaryBadge = (

@@ -1848,6 +1848,11 @@ describe("createRemoteSource", () => {
 		{ existing: {}, preferredBadge: "team", expected: "team" },
 		{
 			existing: { preferredBadge: "team" },
+			preferredBadge: "none",
+			expected: "none",
+		},
+		{
+			existing: { preferredBadge: "team" },
 			preferredBadge: null,
 			expected: undefined,
 		},

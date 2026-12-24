@@ -13,7 +13,7 @@ export const SecondaryBadges = (props: { profile: BadgeProfile }) => {
 		const primary = badges.primary(props.profile);
 
 		return badges
-			.all(props.profile)
+			.shown(props.profile)
 			.filter((entry) => entry.identifier !== primary?.identifier);
 	};
 

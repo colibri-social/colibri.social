@@ -15,6 +15,7 @@ import {
 	indexDefinitions,
 	primaryBadge,
 	resolveActiveLabels,
+	shownBadges,
 	sortBadges,
 } from "./parse";
 
@@ -213,11 +214,21 @@ export const createBadgeStore = (options: BadgeStoreOptions) => {
 		return valuesOf(profile).map((val) => definitionFor(definitions(), val));
 	};
 
+	const shownValuesOf = (profile: BadgeProfile) => {
+		return shownBadges(valuesOf(profile), profile.preferredBadge);
+	};
+
+	const shown = (profile: BadgeProfile): BadgeDefinition[] => {
+		return shownValuesOf(profile).map((val) =>
+			definitionFor(definitions(), val),
+		);
+	};
+
 	const primary = (
 		profile: BadgeProfile,
 		options: { withoutBot?: boolean } = {},
 	): BadgeDefinition | undefined => {
-		const sorted = valuesOf(profile).filter(
+		const sorted = shownValuesOf(profile).filter(
 			(val) => !options.withoutBot || val !== BOT_BADGE,
 		);
 
@@ -233,6 +244,7 @@ export const createBadgeStore = (options: BadgeStoreOptions) => {
 
 	return {
 		all,
+		shown,
 		primary,
 		invalidate,
 		ensureDefinitions,

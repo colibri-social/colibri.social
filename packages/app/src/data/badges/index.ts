@@ -13,6 +13,7 @@ import {
 	type DefinitionSnapshot,
 } from "./store";
 
+export { BOT_BADGE, NO_BADGE } from "./parse";
 export type { BadgeProfile, BadgeStore } from "./store";
 
 const SNAPSHOT_KEY = "colibri:badge-definitions:v1";

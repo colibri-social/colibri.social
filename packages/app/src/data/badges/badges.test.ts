@@ -521,6 +521,36 @@ describe("createBadgeStore", () => {
 		expect(definitions).toHaveBeenCalledTimes(2);
 	});
 
+	it("shows no badge except bot when the user hides their badges", async () => {
+		const store = storeFor(
+			transportWith(async (dids) => ({
+				labels: dids.flatMap((did) => [
+					label(did, "team"),
+					label(did, "donator"),
+				]),
+				truncated: false,
+			})),
+		);
+
+		const person = { did: "did:a", preferredBadge: "none" };
+		const bot = { did: "did:b", preferredBadge: "none", isBot: true };
+
+		store.all(person);
+		store.all(bot);
+		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
+		expect(store.primary(person)).toBeUndefined();
+		expect(store.shown(person)).toEqual([]);
+
+		expect(store.all(person).map((entry) => entry.identifier)).toEqual([
+			"team",
+			"donator",
+		]);
+
+		expect(store.primary(bot)?.identifier).toBe("bot");
+
+		expect(store.shown(bot).map((entry) => entry.identifier)).toEqual(["bot"]);
+	});
+
 	it("leaves the bot badge out on request", async () => {
 		const store = storeFor(
 			transportWith(async () => ({ labels: [], truncated: false })),
