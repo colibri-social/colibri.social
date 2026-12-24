@@ -129,6 +129,17 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 		);
 	};
 
+	const follow = (view: ThreadView) => {
+		return void data.threads
+			.follow(view, true)
+			.then(() => toast.success(`Following ${view.name}`))
+			.catch(() => toast.error("Couldn't follow the thread. Try again."));
+	};
+
+	const followAction = (view: ThreadView) => {
+		return joinedThread(data, view) ? undefined : () => follow(view);
+	};
+
 	const leave = (view: ThreadView) => {
 		return void data.threads
 			.follow(view, false)
@@ -427,6 +438,7 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 						? (locked) => setLocked(view(), locked)
 						: undefined
 				}
+				onFollow={followAction(view())}
 				onLeave={leaveAction(view())}
 				onDelete={
 					view().viewer.canDelete
@@ -506,6 +518,7 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 										? (locked) => setLocked(view(), locked)
 										: undefined
 								}
+								onFollow={followAction(view())}
 								onLeave={leaveAction(view())}
 								onDelete={
 									view().viewer.canDelete

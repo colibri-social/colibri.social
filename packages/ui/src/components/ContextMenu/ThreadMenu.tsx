@@ -1,5 +1,6 @@
 import { ArchiveDownMinimalisticIcon } from "@solar-icons/solid/bold/archive-down-minimalistic";
 import { ArchiveUpMinimalisticIcon } from "@solar-icons/solid/bold/archive-up-minimalistic";
+import { EyeIcon } from "@solar-icons/solid/bold/eye";
 import { ForwardIcon } from "@solar-icons/solid/bold/forward";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LockIcon } from "@solar-icons/solid/bold/lock";
@@ -21,6 +22,7 @@ import {
 export type ThreadMenuActions = DeveloperMenuActions & {
 	muted?: boolean;
 	onMutedChange?: (muted: boolean) => void;
+	onFollow?: () => void;
 	onMarkAsRead?: () => void;
 	onCopyLink?: () => void;
 	onRename?: () => void;
@@ -40,6 +42,13 @@ export const threadMenuEntries = (
 		{
 			label: "Notifications",
 			items: [
+				actions.onFollow && {
+					label: "Follow thread",
+					get icon() {
+						return <EyeIcon />;
+					},
+					onSelect: actions.onFollow,
+				},
 				actions.onMarkAsRead && markAsReadEntry("single", actions.onMarkAsRead),
 				actions.onMutedChange && muteEntry("thread", actions),
 			],

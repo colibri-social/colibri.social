@@ -296,7 +296,7 @@ describe("thread list", () => {
 		expect(drawer.querySelector("[data-developer-mode]")).toBeNull();
 	});
 
-	it("leaves a thread from its drawer", async () => {
+	it("leaves a thread from its drawer and follows it again", async () => {
 		const { store, root } = await mount(DEV_THREADS);
 		const drawer = await openListMenu(root, "Spring tuning");
 		const ref = DEV_CHANNEL as never;
@@ -310,9 +310,24 @@ describe("thread list", () => {
 
 		expect(thread && store.threads.leftAt(thread.space)).toBeDefined();
 
+		await closedDialogs();
+
 		const reopened = await openListMenu(root, "Spring tuning");
 
 		expect(buttonNamed(reopened, "Leave thread")).toBeUndefined();
+		buttonNamed(reopened, "Follow thread")?.click();
+
+		await until(
+			() => store.channel(ref).threads.value()?.[0]?.viewer.following === true,
+		);
+
+		expect(thread && store.threads.leftAt(thread.space)).toBeUndefined();
+		await closedDialogs();
+
+		const followed = await openListMenu(root, "Spring tuning");
+
+		expect(buttonNamed(followed, "Follow thread")).toBeUndefined();
+		expect(buttonNamed(followed, "Leave thread")).toBeDefined();
 	});
 
 	it("closes a thread into the Closed section and reopens it when someone posts", async () => {

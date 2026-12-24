@@ -1506,6 +1506,7 @@ export const MemberMenuBlock: Story = {
 };
 
 const threadSpy = {
+	follow: fn(),
 	leave: fn(),
 	rename: fn(),
 	move: fn(),
@@ -1568,6 +1569,46 @@ export const ThreadMenu: Story = {
 		);
 
 		await expect(threadSpy.remove).toHaveBeenCalledTimes(1);
+	},
+};
+
+export const NotFollowingThreadMenu: Story = {
+	render: () => (
+		<div class="min-h-screen bg-background p-8">
+			<ThreadContextMenu
+				name={LONG_THREAD_NAME}
+				onFollow={threadSpy.follow}
+				onMarkAsRead={() => {}}
+				onCopyLink={() => {}}
+			>
+				<button type="button" class="w-64 truncate text-left">
+					{LONG_THREAD_NAME}
+				</button>
+			</ThreadContextMenu>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		for (const spy of Object.values(threadSpy)) spy.mockClear();
+
+		const menu = await openMenu(
+			within(canvasElement).getByRole("button", { name: LONG_THREAD_NAME }),
+			`${LONG_THREAD_NAME} options`,
+		);
+
+		await waitFor(() => expectInsideViewport(menu));
+		await expectNoLayoutIssues(menu);
+
+		await expect(itemNames(menu)).toEqual([
+			"Follow thread",
+			"Mark as read",
+			"Copy thread link",
+		]);
+
+		await userEvent.click(
+			within(menu).getByRole("menuitem", { name: "Follow thread" }),
+		);
+
+		await expect(threadSpy.follow).toHaveBeenCalledTimes(1);
 	},
 };
 

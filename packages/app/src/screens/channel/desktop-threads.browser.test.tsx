@@ -220,6 +220,34 @@ it("mutes the thread from the full view and leaves the channel unmuted", async (
 	expect(muteButton("Unmute channel")).toBeNull();
 });
 
+it("leaves and follows a thread from its context menu", async () => {
+	await mount();
+
+	const item = (label: string) => {
+		return Array.from(
+			document.querySelectorAll<HTMLElement>("[role='menuitem']"),
+		).find((entry) => entry.textContent?.includes(label));
+	};
+
+	const menuClosed = () => {
+		return until(() => !document.querySelector("[role='menuitem']"));
+	};
+
+	rightClick(cardButton(await springCard()) as HTMLElement);
+	await until(() => !!item("Leave thread"));
+	expect(item("Follow thread")).toBeUndefined();
+	await userEvent.click(item("Leave thread") as HTMLElement);
+	await menuClosed();
+	rightClick(cardButton(await springCard()) as HTMLElement);
+	await until(() => !!item("Follow thread"));
+	expect(item("Leave thread")).toBeUndefined();
+	await userEvent.click(item("Follow thread") as HTMLElement);
+	await menuClosed();
+	rightClick(cardButton(await springCard()) as HTMLElement);
+	await until(() => !!item("Leave thread"));
+	expect(item("Follow thread")).toBeUndefined();
+});
+
 it("opens a thread created from a draft in the split pane", async () => {
 	await mount();
 

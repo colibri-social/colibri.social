@@ -18,6 +18,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const spy = {
+	follow: fn(),
 	leave: fn(),
 	mute: fn(),
 	markRead: fn(),
@@ -71,6 +72,7 @@ const ThreadDrawerDemo = (props: {
 	failRename?: boolean;
 	closed?: boolean;
 	locked?: boolean;
+	notFollowing?: boolean;
 }) => {
 	const [open, setOpen] = createSignal(false);
 	const [name, setName] = createSignal(props.name ?? "Crow whispering");
@@ -93,7 +95,8 @@ const ThreadDrawerDemo = (props: {
 				onOpenChange={setOpen}
 				name={name()}
 				channelName={LONG_CHANNEL}
-				onLeave={spy.leave}
+				onFollow={props.notFollowing ? spy.follow : undefined}
+				onLeave={props.notFollowing ? undefined : spy.leave}
 				muted={muted()}
 				onMutedChange={(next) => {
 					spy.mute(next);
@@ -223,6 +226,37 @@ export const Member: Story = {
 		);
 
 		await expect(spy.copyLink).toHaveBeenCalledTimes(1);
+		await waitForDrawerClosed("Crow whispering");
+	},
+};
+
+export const NotFollowing: Story = {
+	render: () => <ThreadDrawerDemo notFollowing />,
+	play: async ({ canvasElement }) => {
+		resetSpies();
+
+		const dialog = await openDrawer(canvasElement, "Crow whispering");
+
+		await expectNoLayoutIssues(dialog);
+
+		const follow = within(dialog).getByRole("button", {
+			name: "Follow thread",
+		});
+
+		const markRead = within(dialog).getByRole("button", {
+			name: "Mark as read",
+		});
+
+		await expect(follow.getBoundingClientRect().top).toBeLessThan(
+			markRead.getBoundingClientRect().top,
+		);
+
+		await expect(
+			within(dialog).queryByRole("button", { name: "Leave thread" }),
+		).toBeNull();
+
+		await userEvent.click(follow);
+		await expect(spy.follow).toHaveBeenCalledTimes(1);
 		await waitForDrawerClosed("Crow whispering");
 	},
 };

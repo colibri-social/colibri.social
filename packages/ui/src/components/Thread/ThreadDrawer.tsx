@@ -1,6 +1,7 @@
 import { ArchiveDownMinimalisticIcon } from "@solar-icons/solid/bold/archive-down-minimalistic";
 import { ArchiveUpMinimalisticIcon } from "@solar-icons/solid/bold/archive-up-minimalistic";
 import { BellOffIcon } from "@solar-icons/solid/bold/bell-off";
+import { EyeIcon } from "@solar-icons/solid/bold/eye";
 import { ForwardIcon } from "@solar-icons/solid/bold/forward";
 import { LinkIcon } from "@solar-icons/solid/bold/link";
 import { LockIcon } from "@solar-icons/solid/bold/lock";
@@ -190,7 +191,7 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 	};
 
 	const hasNotifications = () => {
-		return !!(props.onMarkAsRead || props.onMutedChange);
+		return !!(props.onFollow || props.onMarkAsRead || props.onMutedChange);
 	};
 
 	const hasManage = () => {
@@ -329,6 +330,13 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 					<Match when={view() === "actions"}>
 						<Show when={hasNotifications()}>
 							<ListGroup>
+								<Show when={props.onFollow}>
+									<NavRow
+										icon={<EyeIcon />}
+										label="Follow thread"
+										onClick={run(props.onFollow)}
+									/>
+								</Show>
 								<Show when={props.onMarkAsRead}>
 									<NavRow
 										icon={<Dynamic component={markReadIcon("single")} />}
