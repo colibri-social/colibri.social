@@ -65,6 +65,7 @@ export const PopoverAnchor = KobaltePopover.Anchor;
 export const PopoverClose = KobaltePopover.CloseButton;
 
 export type PopoverContentProps = {
+	onEscapeKeyDown?: () => void;
 	title?: JSX.Element;
 	class?: string;
 	children?: JSX.Element;

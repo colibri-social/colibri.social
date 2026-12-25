@@ -245,7 +245,7 @@ it("has no thread options button in the desktop thread pane header", async () =>
 	).not.toBeNull();
 });
 
-it("shows custom emoji info in a popover anchored to the emoji", async () => {
+it("anchors custom emoji info and returns to the message after closing inline emoji", async () => {
 	const { store } = await mount();
 
 	const community = store.communities
@@ -260,7 +260,7 @@ it("shows custom emoji info in a popover anchored to the emoji", async () => {
 
 	await store
 		.channel(dev.space)
-		.send(store.emoji.withFacets(HQ, "ship :shipit:", []));
+		.send(store.emoji.withFacets(HQ, "ship 🐦 :shipit:", []));
 
 	const emoji = () => {
 		return main().querySelector<HTMLElement>("[data-custom-emoji-button]");
@@ -293,6 +293,31 @@ it("shows custom emoji info in a popover anchored to the emoji", async () => {
 	).toBeLessThan((box?.width ?? 0) / 2 + 1);
 
 	expect(info.textContent).toContain(":shipit:");
+
+	const row = emoji()?.closest("[data-message-key]");
+
+	const resumeHistory = async (selector: string) => {
+		await userEvent.keyboard("{Escape}");
+		expect(document.activeElement).toBe(row);
+		await userEvent.keyboard("{ArrowUp}");
+
+		const previous = document.activeElement;
+
+		expect(previous?.matches("[data-message-key]")).toBe(true);
+		expect(previous).not.toBe(row);
+		await until(() => !document.querySelector(selector));
+		expect(document.activeElement).toBe(previous);
+	};
+
+	await resumeHistory("[data-custom-emoji-drawer]");
+
+	const bird = row?.querySelector<HTMLElement>("[data-emoji-button]");
+
+	if (!bird) throw new Error("Missing inline emoji");
+
+	await userEvent.click(bird);
+	await until(() => !!document.querySelector("[data-emoji-info]"));
+	await resumeHistory("[data-emoji-info]");
 });
 
 it("drops files into the composer of the zone they land in", async () => {

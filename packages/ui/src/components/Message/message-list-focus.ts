@@ -1,12 +1,17 @@
 import { type Accessor, batch, createSignal, untrack } from "solid-js";
 import type { VirtualizerHandle } from "virtua/solid";
 import { createFocusRetention } from "../../utils/focus-retention";
+import { prefersReducedMotion } from "../../utils/motion";
+
+import { messageRowFor } from "./message-focus";
 
 export type FeedFocusOptions = {
 	scroller: Accessor<HTMLElement | undefined>;
 	feed: () => HTMLElement | undefined;
 	handle: () => VirtualizerHandle | undefined;
 	startMargin: Accessor<number>;
+	bottomInset: Accessor<number>;
+	scrollToEnd: (index: number) => void;
 	keys: () => readonly string[];
 	indexOf: () => Map<string, number>;
 	interrupt: () => void;
@@ -14,9 +19,7 @@ export type FeedFocusOptions = {
 };
 
 const keyFromEvent = (event: Event) => {
-	return (event.target as Element | null)?.closest?.<HTMLElement>(
-		"[data-message-key]",
-	)?.dataset.messageKey;
+	return messageRowFor(event.target as Element | null)?.dataset.messageKey;
 };
 
 export const createFeedFocus = (options: FeedFocusOptions) => {
@@ -38,7 +41,62 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 		);
 	};
 
-	const focusKey = (key: string) => {
+	const reveal = (index: number, event?: KeyboardEvent) => {
+		const action = event?.key;
+		const handle = options.handle();
+		const scroller = options.scroller();
+
+		if (!handle || !scroller) return;
+
+		if (
+			action === "End" ||
+			(action === "PageDown" && index === options.keys().length - 1)
+		) {
+			options.scrollToEnd(index);
+
+			return;
+		}
+
+		const arrow = action === "ArrowUp" || action === "ArrowDown";
+
+		if (!arrow && action !== "PageDown" && action !== "PageUp") {
+			handle.scrollToIndex(index, { align: "nearest" });
+
+			return;
+		}
+
+		// Keep context around the row without pushing tall messages out of view.
+		const inset = options.bottomInset();
+		const height = scroller.clientHeight - inset;
+		const size = handle.getItemSize(index);
+		const margin = Math.max(0, Math.min(height * 0.15, (height - size) / 2));
+
+		const top =
+			options.startMargin() + handle.getItemOffset(index) - scroller.scrollTop;
+
+		const bottom = top + size;
+
+		// Repeated keys would restart the smooth scroll before it reaches the row.
+		const distance = Math.max(margin - top, bottom - height + margin);
+
+		const smooth =
+			arrow && !event?.repeat && distance < height && !prefersReducedMotion();
+
+		if (top < margin) {
+			handle.scrollToIndex(index, { align: "start", offset: -margin, smooth });
+		} else if (bottom > height - margin) {
+			handle.scrollToIndex(index, {
+				align: "end",
+				offset: margin + inset,
+				smooth,
+			});
+		} else {
+			// A previous smooth scroll could still carry this row out of view.
+			scroller.scrollTo({ top: scroller.scrollTop, behavior: "instant" });
+		}
+	};
+
+	const focusKey = (key: string, event?: KeyboardEvent) => {
 		const index = options.indexOf().get(key);
 
 		if (index === undefined) return false;
@@ -53,7 +111,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 		if (!element) return false;
 
 		element.focus({ preventScroll: true });
-		options.handle()?.scrollToIndex(index, { align: "nearest" });
+		reveal(index, event);
 
 		return true;
 	};
@@ -118,11 +176,16 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 		if (!element || !handle) return index + direction;
 
-		const target = handle.findItemIndex(
-			untrack(options.startMargin) +
-				handle.getItemOffset(index) +
-				direction * element.clientHeight * 0.9,
+		// Wheel scrolling can leave the focused row mounted outside the viewport.
+		const top = untrack(options.startMargin) + handle.getItemOffset(index);
+		const height = element.clientHeight - options.bottomInset();
+
+		const start = Math.max(
+			element.scrollTop,
+			Math.min(top, element.scrollTop + height - 1),
 		);
+
+		const target = handle.findItemIndex(start + direction * height * 0.9);
 
 		return target === index ? index + direction : target;
 	};
@@ -178,6 +241,14 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 		const clamped = Math.max(0, Math.min(all.length - 1, next));
 
 		if (clamped === index) {
+			// Wheel scrolling can hide the focused row. Keep the requested edge
+			// stable even when the message is taller than the viewport.
+			if (next < 0 || event.key === "Home") {
+				options.handle()?.scrollToIndex(index, { align: "start" });
+			} else {
+				options.scrollToEnd(index);
+			}
+
 			if (next < 0) options.loadMore();
 
 			return;
@@ -185,7 +256,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 		const nextKey = all[clamped];
 
-		if (nextKey !== undefined) focusKey(nextKey);
+		if (nextKey !== undefined) focusKey(nextKey, event);
 	};
 
 	const onFocusIn = (event: FocusEvent) => {
@@ -193,9 +264,7 @@ export const createFeedFocus = (options: FeedFocusOptions) => {
 
 		if (key === undefined) return;
 
-		if ((event.target as Element).matches("[data-message]")) {
-			lastFocusedRow = key;
-		}
+		lastFocusedRow = key;
 
 		focusWasVisible = !!(event.target as Element).matches?.(":focus-visible");
 

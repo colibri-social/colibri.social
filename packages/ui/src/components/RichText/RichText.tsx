@@ -15,6 +15,7 @@ import { usePopperOverflowPadding } from "../../utils/safe-area";
 import { trackOpenOverlay } from "../ContextMenu/active-menu";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { JUMBO_FONT_SCALE } from "../Emoji/Emoji";
+import { focusContainingMessage } from "../Message/message-focus";
 import { PopoverContent } from "../Popover/Popover";
 import {
 	type RichTextPlatform,
@@ -83,10 +84,11 @@ const EmojiInfoBody = (props: { target: EmojiInfoTarget }) => {
 export const EmojiInfo = (props: {
 	target: EmojiInfoTarget;
 	platform: RichTextPlatform;
-	onClose: () => void;
+	onClose: (escaped?: boolean) => void;
 	onAnchorChange?: (element: HTMLElement | undefined) => void;
 }) => {
 	const overflowPadding = usePopperOverflowPadding(16);
+	let escaped = false;
 
 	const live = createLiveAnchor({
 		element: () => props.target.element,
@@ -107,7 +109,7 @@ export const EmojiInfo = (props: {
 			fallback={
 				<KobaltePopover
 					open
-					onOpenChange={(open) => !open && props.onClose()}
+					onOpenChange={(open) => !open && props.onClose(escaped)}
 					anchorRef={live.anchor}
 					getAnchorRect={live.rect}
 					placement="top"
@@ -115,6 +117,9 @@ export const EmojiInfo = (props: {
 					overflowPadding={overflowPadding()}
 				>
 					<PopoverContent
+						onEscapeKeyDown={() => {
+							escaped = true;
+						}}
 						aria-label={`Emoji ${props.target.emoji}`}
 						class="w-fit max-w-64 p-3"
 					>
@@ -176,7 +181,7 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 	let restoreFocus = false;
 	let lastClosed: { element: HTMLElement; at: number } | undefined;
 
-	const closeEmojiInfo = () => {
+	const closeEmojiInfo = (escaped = false) => {
 		const element = openedFrom;
 
 		if (element) lastClosed = { element, at: performance.now() };
@@ -184,7 +189,9 @@ export const RichTextRenderer = (props: RichTextRendererProps) => {
 		setEmojiTarget(undefined);
 		openedFrom = undefined;
 
-		if (restoreFocus && element?.isConnected) element.focus();
+		const resumed = escaped && focusContainingMessage(element);
+
+		if (!resumed && restoreFocus && element?.isConnected) element.focus();
 
 		restoreFocus = false;
 	};

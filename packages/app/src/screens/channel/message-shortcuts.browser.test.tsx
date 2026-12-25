@@ -34,6 +34,56 @@ it("returns to the composer with Enter without submitting the draft", async () =
 	expect(mainEditor().textContent).toBe("Draft");
 });
 
+it.each([
+	"click",
+	"keyboard",
+])("resumes history immediately when Escape closes an image opened by %s", async (method) => {
+	await mount();
+
+	const imageButton = () => {
+		return main().querySelector<HTMLButtonElement>(
+			'[data-media-kind="image"] button',
+		);
+	};
+
+	await until(() => !!imageButton());
+
+	const image = imageButton();
+
+	if (!image) throw new Error("Missing image");
+
+	const row = image.closest("[data-message-key]");
+
+	if (method === "click") {
+		await userEvent.click(image);
+	} else {
+		image.focus();
+		await userEvent.keyboard("{Enter}");
+	}
+
+	await until(
+		() => !!document.querySelector('[data-lightbox][data-phase="open"]'),
+	);
+
+	await userEvent.keyboard("{Escape}");
+	expect(document.activeElement).toBe(row);
+
+	if (method === "click") {
+		mainEditor().focus();
+		await userEvent.keyboard("{Escape}");
+		expect(document.activeElement).toBe(row);
+	}
+
+	await userEvent.keyboard("{ArrowUp}");
+
+	const previous = document.activeElement;
+
+	expect(previous).not.toBe(row);
+	expect(previous?.matches("[data-message-key]")).toBe(true);
+	await until(() => !document.querySelector("[data-lightbox]"));
+	expect(document.activeElement).toBe(previous);
+});
+
 it("leaves the composer even when no message is visible", async () => {
 	await mount();
 	await userEvent.click(mainEditor());
@@ -94,6 +144,15 @@ it("moves from the composer into history, replies and returns without losing a d
 	// Virtualization can recreate the row after it leaves the viewport.
 	await until(
 		() => document.activeElement?.getAttribute("data-message-key") === lastKey,
+	);
+
+	const scroller = main().querySelector("[data-message-list-scroller]");
+
+	if (!scroller) throw new Error("Missing history");
+
+	await until(
+		() =>
+			scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1,
 	);
 
 	await userEvent.keyboard("f");

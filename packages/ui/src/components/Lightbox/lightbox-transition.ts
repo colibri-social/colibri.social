@@ -15,6 +15,7 @@ import {
 	type SpringConfig,
 	springs,
 } from "../../utils/motion";
+import { focusContainingMessage } from "../Message/message-focus";
 import {
 	clamp,
 	isOnScreen,
@@ -117,6 +118,17 @@ export const createLightboxTransition = (options: TransitionOptions) => {
 	};
 
 	const restoreFocus = () => {
+		// A shortcut or click may already have moved focus during the closing animation.
+		const active = document.activeElement;
+
+		if (
+			active &&
+			active !== document.body &&
+			!active.closest("[data-lightbox]")
+		) {
+			return;
+		}
+
 		const tile = options.originElement(index());
 
 		const target =
@@ -144,6 +156,11 @@ export const createLightboxTransition = (options: TransitionOptions) => {
 		unlockScroll();
 		window.removeEventListener("resize", options.onResize);
 		restoreFocus();
+	};
+
+	// Let arrow keys work as soon as Escape closes a message attachment.
+	const focusMessage = () => {
+		focusContainingMessage(options.originElement(index()) ?? returnFocus);
 	};
 
 	const openViewer = () => {
@@ -285,5 +302,5 @@ export const createLightboxTransition = (options: TransitionOptions) => {
 		};
 	};
 
-	return { dismissRatio, backdropOpacity, slideStyle };
+	return { dismissRatio, backdropOpacity, slideStyle, focusMessage };
 };
