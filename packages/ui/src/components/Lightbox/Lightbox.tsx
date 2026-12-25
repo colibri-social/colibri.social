@@ -283,7 +283,11 @@ export const Lightbox = (props: LightboxProps) => {
 	const onKeyDown = createLightboxKeyboard({
 		root: () => root,
 		go,
-		requestClose,
+		requestClose: () => {
+			if (!isVideo(item())) transition.focusMessage();
+
+			requestClose();
+		},
 		setChrome,
 		scheduleChromeHide,
 	});

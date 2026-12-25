@@ -228,6 +228,17 @@ export const MessageList = <T extends GroupableMessage>(
 		feed: () => feed,
 		handle: () => handle,
 		startMargin,
+		bottomInset: () => props.bottomInset ?? 0,
+		scrollToEnd: (index) => {
+			if (props.hasNewer) {
+				handle?.scrollToIndex(index, {
+					align: "end",
+					offset: props.bottomInset ?? 0,
+				});
+			} else {
+				scrollToBottom({ smooth: false });
+			}
+		},
 		keys: () => model().keys,
 		indexOf: () => model().indexOf,
 		interrupt: () => interrupt(),

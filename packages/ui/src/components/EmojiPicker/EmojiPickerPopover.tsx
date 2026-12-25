@@ -39,6 +39,7 @@ export const popoverSurface = [
 export const AnchoredPicker = (
 	props: AnchoredPickerProps & {
 		class?: string;
+		focusOnEscape?: (anchor: HTMLElement | undefined) => boolean;
 		children: JSX.Element;
 	},
 ) => {
@@ -70,8 +71,16 @@ export const AnchoredPicker = (
 		close: () => props.onOpenChange(false),
 	});
 
+	let focusRestored = false;
+
 	const returnFocus = (event: Event) => {
 		event.preventDefault();
+
+		if (focusRestored) {
+			focusRestored = false;
+
+			return;
+		}
 
 		const target = props.returnFocusTo?.();
 
@@ -137,6 +146,9 @@ export const AnchoredPicker = (
 						ref={revealLayer}
 						aria-label={props.label}
 						onInteractOutside={toggleFromAnchor}
+						onEscapeKeyDown={() => {
+							focusRestored = props.focusOnEscape?.(anchorElement()) ?? false;
+						}}
 						onCloseAutoFocus={returnFocus}
 						class={cx(popoverSurface, props.class)}
 					>

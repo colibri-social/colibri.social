@@ -15,6 +15,8 @@ import {
 	scrollerOf,
 	scrollTo,
 	settled,
+	topWithin,
+	visibleArticle,
 } from "./message-list-story-dom";
 import { ChannelView, createChannel, iphone } from "./message-list-story-kit";
 
@@ -39,10 +41,37 @@ export const FocusSurvivesScroll: Story = {
 		await settled(canvasElement);
 
 		const scroller = scrollerOf(canvasElement);
-		const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+
+		await step(
+			"Page Down follows the viewport after scrolling away from focus",
+			async () => {
+				const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+				const height = scroller.clientHeight;
+
+				last.focus();
+
+				await scrollTo(scroller, scroller.scrollTop - 2 * height);
+				await expect(inView(last, scroller)).toBe(false);
+				await userEvent.keyboard("{PageDown}");
+
+				await waitFor(() =>
+					expect(distanceOf(scroller)).toBeLessThan(1.5 * height),
+				);
+
+				await expect(distanceOf(scroller)).toBeGreaterThan(0);
+				await userEvent.keyboard("{PageDown}{PageDown}");
+
+				await waitFor(() =>
+					expect(distanceOf(scroller)).toBeLessThanOrEqual(1),
+				);
+			},
+		);
 
 		await step("Arrow keys move between messages", async () => {
+			const last = articlesOf(canvasElement).at(-1) as HTMLElement;
+
 			last.focus();
+
 			await userEvent.keyboard("{ArrowUp}{ArrowUp}{ArrowUp}");
 
 			const focused = document.activeElement as HTMLElement;
@@ -79,12 +108,97 @@ export const FocusSurvivesScroll: Story = {
 			await waitFor(() => expect(inView(next, scroller)).toBe(true));
 		});
 
+		await step(
+			"Arrow navigation leaves context above the focused row",
+			async () => {
+				await scrollTo(scroller, scroller.scrollHeight / 2);
+
+				const current = visibleArticle(canvasElement) as HTMLElement;
+
+				current.focus();
+
+				await scrollTo(
+					scroller,
+					scroller.scrollTop + topWithin(current, scroller),
+				);
+
+				await userEvent.keyboard("{ArrowUp}");
+
+				const previous = document.activeElement as HTMLElement;
+
+				await expect(previous).not.toBe(current);
+
+				await waitFor(() =>
+					expect(topWithin(previous, scroller)).toBeGreaterThan(
+						scroller.clientHeight * 0.15 - 2,
+					),
+				);
+			},
+		);
+
+		await step("Reversing direction stops the previous scroll", async () => {
+			const row = document.activeElement as HTMLElement;
+
+			// Leave just enough room for this row, but not its predecessor.
+			await scrollTo(
+				scroller,
+				scroller.scrollTop +
+					topWithin(row, scroller) -
+					scroller.clientHeight * 0.15 -
+					1,
+			);
+
+			await userEvent.keyboard("{ArrowUp}{ArrowDown}");
+			await expect(document.activeElement).toBe(row);
+
+			await frames(2);
+
+			const position = scroller.scrollTop;
+
+			await frames(8);
+			await expect(scroller.scrollTop).toBe(position);
+		});
+
+		await step("Held arrows keep the focused message in view", async () => {
+			const start = Number(
+				document.activeElement?.getAttribute("aria-posinset"),
+			);
+
+			for (let i = 1; i <= 8; i++) {
+				document.activeElement?.dispatchEvent(
+					new KeyboardEvent("keydown", {
+						key: "ArrowUp",
+						repeat: true,
+						bubbles: true,
+						cancelable: true,
+					}),
+				);
+
+				await frames(1);
+
+				const row = document.activeElement as HTMLElement;
+
+				await expect(row).toHaveAttribute("aria-posinset", String(start - i));
+				await expect(topWithin(row, scroller)).toBeGreaterThanOrEqual(0);
+			}
+		});
+
 		await step("Home and End reach both ends", async () => {
 			await userEvent.keyboard("{Home}");
 
 			await waitFor(() =>
 				expect(document.activeElement).toHaveAttribute("aria-posinset", "1"),
 			);
+
+			const first = document.activeElement as HTMLElement;
+
+			for (const key of ["Home", "PageUp", "ArrowUp"]) {
+				await scrollTo(scroller, scroller.clientHeight / 2);
+				await expect(inView(first, scroller)).toBe(false);
+				await userEvent.keyboard(`{${key}}`);
+				await waitFor(() => expect(inView(first, scroller)).toBe(true));
+				await expect(document.activeElement).toBe(first);
+			}
 
 			await userEvent.keyboard("{End}");
 

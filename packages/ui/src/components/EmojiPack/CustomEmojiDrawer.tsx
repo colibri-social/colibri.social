@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import { Drawer, DrawerContent } from "../Drawer/Drawer";
 import { AnchoredPicker } from "../EmojiPicker/EmojiPickerPopover";
+import { focusContainingMessage } from "../Message/message-focus";
 import { CustomEmojiSummary } from "./CustomEmojiSummary";
 
 export type CustomEmojiDrawerProps = {
@@ -66,6 +67,7 @@ export const CustomEmojiDrawer = (props: CustomEmojiDrawerProps) => {
 				open={props.open}
 				onOpenChange={props.onOpenChange}
 				anchorElement={props.anchorElement}
+				focusOnEscape={focusContainingMessage}
 				placement="top"
 				label={shortcode()}
 				class="w-fit max-w-72 min-w-56 p-3"
