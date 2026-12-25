@@ -1,6 +1,7 @@
 export type Size = { width: number; height: number };
 
-export const MAX_IMAGE_EDGE = 2560;
+export const MAX_IMAGE_EDGE = 4096;
+export const LOSSLESS_IMAGE_EDGE = 512;
 export const MAX_VIDEO_EDGE = 1920;
 export const WEBP_QUALITY = 82;
 export const PASSTHROUGH_VIDEO_BITRATE = 6_000_000;
@@ -18,6 +19,12 @@ const STRIPPABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
 	"image/png",
 	"image/gif",
 	"image/webp",
+]);
+
+const LOSSLESS_IMAGE_TYPES: ReadonlySet<string> = new Set([
+	"image/png",
+	"image/gif",
+	"image/bmp",
 ]);
 
 const PLAYABLE_VIDEO_CODECS: ReadonlySet<string> = new Set(["vp9", "av1"]);
@@ -73,6 +80,13 @@ export const keepsImageAsIs = (input: {
 	if (input.animated) return true;
 
 	return input.type === "image/webp" && withinEdge(input.size, MAX_IMAGE_EDGE);
+};
+
+export const encodesLossless = (input: { type: string; size: Size }) => {
+	return (
+		LOSSLESS_IMAGE_TYPES.has(input.type) &&
+		withinEdge(input.size, LOSSLESS_IMAGE_EDGE)
+	);
 };
 
 export const prefersOriginalImage = (input: {

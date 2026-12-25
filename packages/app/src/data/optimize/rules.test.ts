@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+	encodesLossless,
 	fitWithin,
 	isOptimizable,
 	keepsImageAsIs,
 	keepsVideoCodec,
+	LOSSLESS_IMAGE_EDGE,
 	MAX_IMAGE_EDGE,
 	MAX_VIDEO_EDGE,
 	PASSTHROUGH_VIDEO_BITRATE,
@@ -84,6 +86,25 @@ describe("keepsImageAsIs", () => {
 				size: small,
 			}),
 		).toBe(false);
+	});
+});
+
+describe("encodesLossless", () => {
+	const small = { width: LOSSLESS_IMAGE_EDGE, height: LOSSLESS_IMAGE_EDGE };
+
+	it("covers small PNG, GIF and BMP images", () => {
+		expect(encodesLossless({ type: "image/png", size: small })).toBe(true);
+		expect(encodesLossless({ type: "image/gif", size: small })).toBe(true);
+		expect(encodesLossless({ type: "image/bmp", size: small })).toBe(true);
+	});
+
+	it("skips larger images and formats that are usually lossy", () => {
+		const large = { width: 16, height: LOSSLESS_IMAGE_EDGE + 1 };
+
+		expect(encodesLossless({ type: "image/png", size: large })).toBe(false);
+		expect(encodesLossless({ type: "image/jpeg", size: small })).toBe(false);
+		expect(encodesLossless({ type: "image/avif", size: small })).toBe(false);
+		expect(encodesLossless({ type: "image/webp", size: small })).toBe(false);
 	});
 });
 

@@ -51,6 +51,35 @@ const sizeOf = async (file: File) => {
 	return size;
 };
 
+const pixelArtFile = async () => {
+	const canvas = new OffscreenCanvas(64, 64);
+	const context = canvas.getContext("2d");
+
+	if (!context) throw new Error("no canvas");
+
+	for (let index = 0; index < 64 * 64; index++) {
+		context.fillStyle = `hsl(${((index * 7919) % 16) * 22} 90% 50%)`;
+		context.fillRect(index % 64, Math.floor(index / 64), 1, 1);
+	}
+
+	const blob = await canvas.convertToBlob({ type: "image/png" });
+
+	return new File([blob], "sprite.png", { type: "image/png" });
+};
+
+const pixelsOf = async (file: File) => {
+	const bitmap = await createImageBitmap(file);
+	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+	const context = canvas.getContext("2d");
+
+	if (!context) throw new Error("no canvas");
+
+	context.drawImage(bitmap, 0, 0);
+	bitmap.close();
+
+	return context.getImageData(0, 0, canvas.width, canvas.height).data;
+};
+
 const videoFile = async (
 	codec: VideoCodec,
 	width: number,
@@ -107,7 +136,7 @@ const describeVideo = async (file: File) => {
 
 describe("image optimization", () => {
 	it("re-encodes a large PNG as WebP within the edge bound", async () => {
-		const original = await pngFile(4000, 3000);
+		const original = await pngFile(5000, 3750);
 		const optimized = await optimizeImage(original);
 
 		expect(optimized.type).toBe("image/webp");
@@ -116,8 +145,23 @@ describe("image optimization", () => {
 
 		expect(await sizeOf(optimized)).toEqual({
 			width: MAX_IMAGE_EDGE,
-			height: 1920,
+			height: 3072,
 		});
+	});
+
+	it("keeps the resolution of a 4K screenshot", async () => {
+		const optimized = await optimizeImage(await pngFile(3840, 2160));
+
+		expect(optimized.type).toBe("image/webp");
+		expect(await sizeOf(optimized)).toEqual({ width: 3840, height: 2160 });
+	});
+
+	it("keeps every pixel of a small image", async () => {
+		const original = await pixelArtFile();
+		const optimized = await optimizeImage(original);
+
+		expect(optimized.size).toBeLessThanOrEqual(original.size);
+		expect(await pixelsOf(optimized)).toEqual(await pixelsOf(original));
 	});
 
 	it("runs in the worker through optimizeMedia", async () => {

@@ -1,4 +1,4 @@
-import { fitWithin } from "../../../../data/optimize/rules";
+import { fitWithin, renamed } from "../../../../data/optimize/rules";
 
 const SERVABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
 	"image/jpeg",
@@ -18,10 +18,10 @@ export const needsReencode = (file: File) => {
 	return IMAGE_PREVIEW.test(file.type) && !SERVABLE_IMAGE_TYPES.has(file.type);
 };
 
-const jpegName = (name: string) => {
-	const dot = name.lastIndexOf(".");
-
-	return `${dot > 0 ? name.slice(0, dot) : name}.jpg`;
+const servableTarget = (type: string) => {
+	return type === "image/bmp"
+		? { type: "image/png", extension: "png" }
+		: { type: "image/jpeg", extension: "jpg" };
 };
 
 const decodeImage = async (file: File) => {
@@ -39,7 +39,7 @@ const decodeImage = async (file: File) => {
 	}
 };
 
-export const reencodeAsJpeg = async (file: File): Promise<File> => {
+export const reencodeAsServable = async (file: File): Promise<File> => {
 	const image = await decodeImage(file);
 	const width = image.naturalWidth;
 	const height = image.naturalHeight;
@@ -59,14 +59,16 @@ export const reencodeAsJpeg = async (file: File): Promise<File> => {
 	context.fillRect(0, 0, width, height);
 	context.drawImage(image, 0, 0);
 
+	const target = servableTarget(file.type);
+
 	const blob = await new Promise<Blob | null>((resolve) =>
-		canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
+		canvas.toBlob(resolve, target.type, JPEG_QUALITY),
 	);
 
 	if (!blob) throw new Error("image could not be encoded");
 
-	return new File([blob], jpegName(file.name), {
-		type: "image/jpeg",
+	return new File([blob], renamed(file.name, target.extension), {
+		type: target.type,
 		lastModified: file.lastModified,
 	});
 };

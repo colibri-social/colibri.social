@@ -12,7 +12,7 @@ import {
 	tooLargeMessage,
 	tooManyMessage,
 } from "./attachment-draft";
-import { reencodeAsJpeg, videoThumbnail } from "./attachment-prepare";
+import { reencodeAsServable, videoThumbnail } from "./attachment-prepare";
 
 const file = (name: string, size = 10, type = "text/plain") => {
 	return new File([new Uint8Array(size)], name, { type });
@@ -138,11 +138,11 @@ describe("image conversion", () => {
 	});
 
 	it("turns a decodable image into a JPEG", async () => {
-		const source = new File([await pngBlob()], "drawing.bmp", {
-			type: "image/bmp",
+		const source = new File([await pngBlob()], "drawing.heic", {
+			type: "image/heic",
 		});
 
-		const jpeg = await reencodeAsJpeg(source);
+		const jpeg = await reencodeAsServable(source);
 
 		expect(jpeg.type).toBe("image/jpeg");
 		expect(jpeg.name).toBe("drawing.jpg");
@@ -150,6 +150,21 @@ describe("image conversion", () => {
 		const header = new Uint8Array(await jpeg.slice(0, 3).arrayBuffer());
 
 		expect([...header]).toEqual([0xff, 0xd8, 0xff]);
+	});
+
+	it("turns a BMP into a PNG", async () => {
+		const source = new File([await pngBlob()], "drawing.bmp", {
+			type: "image/bmp",
+		});
+
+		const png = await reencodeAsServable(source);
+
+		expect(png.type).toBe("image/png");
+		expect(png.name).toBe("drawing.png");
+
+		const header = new Uint8Array(await png.slice(0, 4).arrayBuffer());
+
+		expect([...header]).toEqual([0x89, 0x50, 0x4e, 0x47]);
 	});
 
 	it("falls back to a plain file when the browser can't decode the image", async () => {

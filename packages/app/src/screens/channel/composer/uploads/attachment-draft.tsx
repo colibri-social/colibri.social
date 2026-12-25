@@ -25,7 +25,7 @@ import {
 	asPlainFile,
 	IMAGE_PREVIEW,
 	needsReencode,
-	reencodeAsJpeg,
+	reencodeAsServable,
 	videoThumbnail,
 } from "./attachment-prepare";
 
@@ -86,7 +86,7 @@ export const createAttachmentDraft = (options: AttachmentDraftOptions = {}) => {
 	const maxBytes = options.maxBytes ?? (() => MAX_ATTACHMENT_BYTES);
 	const notify = options.notify ?? ((message: string) => toast.error(message));
 	const thumbnail = options.thumbnail ?? videoThumbnail;
-	const reencode = options.reencode ?? reencodeAsJpeg;
+	const reencode = options.reencode ?? reencodeAsServable;
 	const [items, setItems] = createSignal<readonly DraftItem[]>([]);
 	let disposed = false;
 

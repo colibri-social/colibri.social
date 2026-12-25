@@ -1,5 +1,6 @@
 import encodeWebp from "@jsquash/webp/encode";
 import {
+	encodesLossless,
 	fitWithin,
 	keepsImageAsIs,
 	MAX_IMAGE_EDGE,
@@ -55,9 +56,12 @@ export const optimizeImage = async (file: File): Promise<File> => {
 
 		if (asIs) return keepStripped() ?? file;
 
-		const encoded = await encodeWebp(drawScaled(bitmap), {
-			quality: WEBP_QUALITY,
-		});
+		const encoded = await encodeWebp(
+			drawScaled(bitmap),
+			encodesLossless({ type: file.type, size })
+				? { lossless: 1, quality: 100 }
+				: { quality: WEBP_QUALITY },
+		);
 
 		const original =
 			parsed &&
