@@ -673,7 +673,7 @@ export const createConversation = (options: ConversationOptions) => {
 			leftForFullThread = top?.kind === "thread" && top.presentation === "full";
 		});
 
-		data.setViewing(current.channel);
+		onCleanup(data.showChannel(current.channel));
 
 		if (options.space && options.channel) {
 			data.setLastChannel(options.space, options.channel);
@@ -683,11 +683,7 @@ export const createConversation = (options: ConversationOptions) => {
 
 		setActiveFeed(current);
 
-		onCleanup(() => {
-			setActiveFeed(undefined);
-
-			if (untrack(data.viewing) === current.channel) data.setViewing(undefined);
-		});
+		onCleanup(() => setActiveFeed(undefined));
 	});
 
 	createEffect(

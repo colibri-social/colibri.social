@@ -285,6 +285,13 @@ export const createDataStore = (
 			},
 			onWriteFailed: writes.onWriteFailed,
 			viewing: core.viewing,
+			visibleChannels: core.visibleChannels,
+			isViewing: core.isViewing,
+			showChannel: (ref: SpaceRef) => {
+				threadOpenedAt.put(ref, core.clock());
+
+				return core.showChannel(ref);
+			},
 			setViewing: (ref?: SpaceRef) => {
 				if (ref) threadOpenedAt.put(ref, core.clock());
 

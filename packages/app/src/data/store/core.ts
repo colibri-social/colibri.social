@@ -12,6 +12,7 @@ import type { VirtualAnchor } from "@colibri-social/ui";
 import {
 	type Accessor,
 	createEffect,
+	createMemo,
 	createSignal,
 	getOwner,
 	runWithOwner,
@@ -29,6 +30,8 @@ import type {
 	SpaceData,
 } from "./types";
 
+type ShownChannel = { ref: SpaceRef };
+
 export const createStoreCore = (
 	source: DataSource,
 	options: DataStoreOptions,
@@ -44,7 +47,8 @@ export const createStoreCore = (
 	};
 
 	const [viewer, setViewer] = createStore<ProfileView>(source.viewer());
-	const [viewing, setViewing] = createSignal<SpaceRef>();
+	const [shownChannels, setShownChannels] = createSignal<ShownChannel[]>([]);
+	const viewing = createMemo(() => shownChannels().at(-1)?.ref);
 	let resumes = 0;
 
 	const currentEpoch = () => {
@@ -55,8 +59,30 @@ export const createStoreCore = (
 
 	const clock = options.now ?? Date.now;
 
+	const visibleChannels = (): readonly SpaceRef[] => {
+		return shownChannels().map((entry) => entry.ref);
+	};
+
+	const isViewing = (ref: SpaceRef) => {
+		return shownChannels().some((entry) => entry.ref === ref);
+	};
+
+	const showChannel = (ref: SpaceRef): (() => void) => {
+		const shown: ShownChannel = { ref };
+
+		setShownChannels((entries) => [...entries, shown]);
+
+		return () => {
+			setShownChannels((entries) => entries.filter((entry) => entry !== shown));
+		};
+	};
+
+	const setViewing = (ref?: SpaceRef) => {
+		setShownChannels(ref ? [{ ref }] : []);
+	};
+
 	const onScreen = (ref: SpaceRef) => {
-		return untrack(viewing) === ref && untrack(appVisible);
+		return untrack(() => isViewing(ref) && appVisible());
 	};
 
 	return {
@@ -71,7 +97,10 @@ export const createStoreCore = (
 		persist,
 		viewer,
 		setViewer,
-		viewing: viewing as Accessor<SpaceRef | undefined>,
+		viewing,
+		visibleChannels,
+		isViewing,
+		showChannel,
 		setViewing,
 		onScreen,
 		currentEpoch,

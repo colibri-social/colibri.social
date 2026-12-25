@@ -296,7 +296,7 @@ export const NotificationHost = (props: {
 					event.event === "create" &&
 					event.message &&
 					appVisible() &&
-					data.viewing() === event.channel
+					data.isViewing(event.channel)
 				) {
 					rendered.record(event.channel, event.message.rkey);
 				}
@@ -317,7 +317,7 @@ export const NotificationHost = (props: {
 			const alert = shouldAlertNotification(view, {
 				viewer: data.viewer.did,
 				preferencesLoaded: data.source.preferences.loaded(),
-				viewing: data.viewing(),
+				visibleChannels: data.visibleChannels(),
 				visible,
 				doNotDisturb:
 					data.presenceOf(data.viewer.did as Did)?.onlineState === "dnd",
@@ -360,9 +360,9 @@ export const NotificationHost = (props: {
 	});
 
 	createEffect(() => {
-		const viewing = data.viewing();
+		if (!appVisible()) return;
 
-		if (viewing && appVisible()) dismissOs(viewing);
+		for (const channel of data.visibleChannels()) dismissOs(channel);
 	});
 
 	createEffect(() => {
@@ -372,7 +372,7 @@ export const NotificationHost = (props: {
 	createEffect(() => {
 		const current = shown();
 
-		if (current && data.viewing() === notificationTarget(current)) {
+		if (current && data.isViewing(notificationTarget(current) as SpaceRef)) {
 			toast.dismiss(MESSAGE_TOAST_ID);
 		}
 	});

@@ -38,7 +38,7 @@ export const createFeedControl = (
 		if (!untrack(ready) || state.opening) return Promise.resolve();
 
 		const epoch = currentEpoch();
-		const keepPlace = untrack(core.viewing) === ref || core.holds.has(ref);
+		const keepPlace = untrack(() => core.isViewing(ref)) || core.holds.has(ref);
 
 		return state.track((isCurrent) =>
 			window.refreshFromNetwork(keepPlace).then(() => {

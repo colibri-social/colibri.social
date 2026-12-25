@@ -523,6 +523,39 @@ it("marks a cold-launch activation read by channel and rkey before the inbox loa
 	);
 });
 
+it("stays quiet for a channel while a thread is open beside it and after it closes", async () => {
+	const { source, store, play, channel } = mount();
+
+	await until(() => !!store.communities.value());
+
+	const thread: SpaceRef = `at:space/${HQ}/social.colibri.beta.thread/beside`;
+	const other: SpaceRef = `at:space/${HQ}/social.colibri.beta.channel.text/elsewhere`;
+	const hideChannel = store.showChannel(channel.space);
+	const hideThread = store.showChannel(thread);
+
+	const notify = (target: SpaceRef) => {
+		source.emit({
+			$type: "notificationEvent",
+			notification: notification(target),
+		});
+	};
+
+	notify(channel.space);
+	await wait(150);
+	expect(toasts()).toHaveLength(0);
+
+	hideThread();
+	notify(channel.space);
+	await wait(150);
+	expect(toasts()).toHaveLength(0);
+	expect(play).not.toHaveBeenCalled();
+
+	notify(other);
+	await until(() => toasts().length === 1);
+	expect(play).toHaveBeenCalledWith("ping");
+	hideChannel();
+});
+
 it("dismisses the channel's notifications once it's on screen", async () => {
 	const { store, os, channel } = mount();
 

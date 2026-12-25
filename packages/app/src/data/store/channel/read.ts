@@ -41,7 +41,7 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 		const through = state.readThrough;
 
 		if (!through || !untrack(ready)) return false;
-		if (untrack(core.viewing) !== ref) return false;
+		if (!untrack(() => core.isViewing(ref))) return false;
 
 		return arrived.some((message) => {
 			const placement = placementOf(message);

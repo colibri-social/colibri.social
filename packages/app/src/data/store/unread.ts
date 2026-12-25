@@ -26,7 +26,7 @@ export const createUnread = (
 	core: StoreCore,
 	lastMessages: Summaries["lastMessages"],
 ) => {
-	const { source, feedControls, onScreen, viewing, viewer } = core;
+	const { source, feedControls, onScreen, isViewing, viewer } = core;
 	const readStates = new Map<string, ReadState>();
 	const cachedReads = new Map<string, ReadState>();
 
@@ -223,7 +223,7 @@ export const createUnread = (
 			const mentions = !view.thread && isPingNotification(view) ? 1 : 0;
 			const target = (view.thread as SpaceRef | undefined) ?? ref;
 
-			if (viewing() !== target) {
+			if (!isViewing(target)) {
 				markChannelUnread(target, mentions);
 
 				return;

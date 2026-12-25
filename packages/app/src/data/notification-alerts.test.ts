@@ -34,7 +34,7 @@ const context = (
 	return {
 		viewer: "did:plc:me",
 		preferencesLoaded: true,
-		viewing: undefined,
+		visibleChannels: [],
 		visible: true,
 		doNotDisturb: false,
 		spaceMuted: false,
@@ -106,7 +106,7 @@ describe("shouldAlertNotification", () => {
 		expect(
 			shouldAlertNotification(
 				view(),
-				context({ visible: false, viewing: CHANNEL }),
+				context({ visible: false, visibleChannels: [CHANNEL] }),
 			),
 		).toBe(true);
 	});
@@ -133,25 +133,36 @@ describe("shouldAlertNotification", () => {
 	});
 
 	it("skips the channel on screen", () => {
-		expect(shouldAlertNotification(view(), context({ viewing: CHANNEL }))).toBe(
-			false,
-		);
+		expect(
+			shouldAlertNotification(view(), context({ visibleChannels: [CHANNEL] })),
+		).toBe(false);
 	});
 
 	it("skips the thread on screen but alerts for its parent channel", () => {
 		const threaded = view({ thread: THREAD });
 
 		expect(
-			shouldAlertNotification(threaded, context({ viewing: THREAD })),
+			shouldAlertNotification(threaded, context({ visibleChannels: [THREAD] })),
 		).toBe(false);
 
 		expect(
-			shouldAlertNotification(threaded, context({ viewing: CHANNEL })),
+			shouldAlertNotification(
+				threaded,
+				context({ visibleChannels: [CHANNEL] }),
+			),
 		).toBe(true);
 
-		expect(shouldAlertNotification(view(), context({ viewing: THREAD }))).toBe(
-			true,
-		);
+		expect(
+			shouldAlertNotification(view(), context({ visibleChannels: [THREAD] })),
+		).toBe(true);
+	});
+
+	it("skips the channel and the thread while both are on screen", () => {
+		const both = context({ visibleChannels: [CHANNEL, THREAD] });
+
+		expect(shouldAlertNotification(view(), both)).toBe(false);
+
+		expect(shouldAlertNotification(view({ thread: THREAD }), both)).toBe(false);
 	});
 
 	it("skips notifications that are already seen", () => {

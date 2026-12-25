@@ -8,7 +8,7 @@ export const RENDERED_MESSAGE_LIMIT = 200;
 export type NotificationAlertContext = {
 	viewer: string;
 	preferencesLoaded: boolean;
-	viewing: string | undefined;
+	visibleChannels: readonly string[];
 	visible: boolean;
 	doNotDisturb: boolean;
 	spaceMuted: boolean;
@@ -54,7 +54,10 @@ export const shouldAlertNotification = (
 	if (context.authorBlocked) return false;
 	if (context.renderedOnScreen) return false;
 
-	if (context.visible && notificationTarget(view) === context.viewing) {
+	if (
+		context.visible &&
+		context.visibleChannels.includes(notificationTarget(view))
+	) {
 		return false;
 	}
 

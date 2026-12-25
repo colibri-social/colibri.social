@@ -918,6 +918,38 @@ describe("channel watching", () => {
 		store.dispose();
 	});
 
+	it("views the channel again once the thread beside it closes", async () => {
+		const { store, space, viewed } = await setupWithEvents();
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("channel missing");
+
+		const thread: SpaceRef =
+			"at:space/did:plc:thread/social.colibri.beta.thread/one";
+
+		const hideChannel = store.showChannel(general.space);
+		const hideThread = store.showChannel(thread);
+
+		expect(store.viewing()).toBe(thread);
+		expect(store.isViewing(general.space)).toBe(true);
+		expect(store.isViewing(thread)).toBe(true);
+
+		hideThread();
+		expect(store.viewing()).toBe(general.space);
+		expect(store.isViewing(thread)).toBe(false);
+		expect(viewed.at(-1)).toBe(general.space);
+
+		const hideReopened = store.showChannel(thread);
+
+		hideChannel();
+		expect(store.viewing()).toBe(thread);
+		expect(store.isViewing(general.space)).toBe(false);
+
+		hideReopened();
+		expect(store.viewing()).toBeUndefined();
+		store.dispose();
+	});
+
 	it("keeps a covered channel watched until its layer closes", async () => {
 		const { store, space, watched, released, viewed } = await setupWithEvents();
 		const general = space.channelBySlug("general");

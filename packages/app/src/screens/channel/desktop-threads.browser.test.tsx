@@ -381,3 +381,30 @@ it("sends typing to the composer of the pane that holds focus", async () => {
 	await until(() => editorIn("[data-shell-main]")?.textContent === "m");
 	expect(editorIn("[data-shell-thread]")?.textContent).toBe("t");
 });
+
+it("keeps viewing the channel while a split thread opens and closes", async () => {
+	const { store } = await mount();
+
+	await until(() => !!store.viewing());
+
+	const channel = store.viewing();
+
+	if (!channel) throw new Error("The channel should be on screen");
+
+	(cardButton(await springCard()) as HTMLElement).click();
+	await until(() => store.visibleChannels().length === 2);
+	expect(store.isViewing(channel)).toBe(true);
+
+	await userEvent.click(
+		document.querySelector(
+			"[data-shell-thread] button[aria-label='Close thread']",
+		) as HTMLElement,
+	);
+
+	await until(() => store.visibleChannels().length === 1);
+	expect(store.viewing()).toBe(channel);
+
+	shiftClick(cardButton(await springCard()) as HTMLElement);
+	await until(() => !!document.querySelector("[data-thread-full]"));
+	await until(() => !store.isViewing(channel));
+});
