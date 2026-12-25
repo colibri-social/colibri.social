@@ -53,7 +53,10 @@ const matchesThreadFilter = (
 	filter: ThreadFilter,
 	following: (thread: ThreadView) => boolean,
 ) => {
-	if (filter === "unread") return !!thread.viewer.hasUnread;
+	if (filter === "unread") {
+		return !!thread.viewer.hasUnread || !!thread.viewer.unreadMentions;
+	}
+
 	if (filter === "following") return following(thread);
 
 	return true;

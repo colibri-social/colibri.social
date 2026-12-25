@@ -376,6 +376,12 @@ describe("threads header dot", () => {
 		expect(lightsThreadsDot(unread(true), dot({ muted: true }))).toBe(false);
 	});
 
+	it("stays off for a muted thread that pings you", () => {
+		expect(
+			lightsThreadsDot(unread(true), dot({ muted: true, mentions: 1 })),
+		).toBe(false);
+	});
+
 	it("stays off for a followed thread with nothing unread", () => {
 		expect(lightsThreadsDot(unread(true), dot({ unread: false }))).toBe(false);
 	});

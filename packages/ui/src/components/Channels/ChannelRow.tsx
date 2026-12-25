@@ -206,7 +206,7 @@ const showsUnreadPill = (props: {
 	mentions?: number;
 	muted?: boolean;
 }) => {
-	return !!props.unread && !props.mentions && !props.muted;
+	return !props.muted && (!!props.unread || !!props.mentions);
 };
 
 const SettingsButton = (props: { label: string; onClick: () => void }) => {

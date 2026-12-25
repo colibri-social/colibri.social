@@ -4,6 +4,7 @@ import type {
 	CommunityView,
 	Did,
 	MemberView,
+	SpaceRef,
 } from "@colibri-social/sdk";
 import { createSignal, untrack } from "solid-js";
 import {
@@ -12,14 +13,18 @@ import {
 	sameChannel,
 	withGuestChannel,
 } from "../channel-layout";
-import { channelSlug, isVoiceChannel } from "../ids";
-import type { createSpaceNotificationPrefs } from "../notifications";
+import { channelSlug, isVoiceChannel, skeyOf } from "../ids";
+import {
+	type createNotificationStore,
+	type createSpaceNotificationPrefs,
+	isUnreadPing,
+} from "../notifications";
 import { countChange, createRoleActions } from "../role-store";
 import type { DataSource } from "../source";
 import { voice } from "../voice";
 import type { BackgroundGate } from "./background-gate";
 import type { StoreCore } from "./core";
-import { muteSubjectOf, readKey } from "./helpers";
+import { muteSubjectOf, readKey, withPings } from "./helpers";
 import { createLazyLoad, createLoad } from "./load";
 import type { PresenceState } from "./presence";
 import type { Summaries } from "./summaries";
@@ -35,6 +40,7 @@ type SpaceDeps = {
 	presence: PresenceState;
 	syncViewer: (community: Did, viewerRoles?: readonly string[]) => void;
 	spaceNotifications: ReturnType<typeof createSpaceNotificationPrefs>;
+	notifications: ReturnType<typeof createNotificationStore>;
 };
 
 export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
@@ -307,27 +313,52 @@ export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
 			);
 		};
 
+		const hasThreadPing = () => {
+			return deps.notifications
+				.items()
+				.some(
+					(view) =>
+						view.community === community.did &&
+						!!view.thread &&
+						isUnreadPing(view) &&
+						!source.preferences.isMuted(muteSubjectOf(view.thread as SpaceRef)),
+				);
+		};
+
 		const totals = () => {
 			if (deps.spaceNotifications.isMuted(community.did)) {
 				return { hasUnread: false, mentions: 0 };
 			}
 
-			const quietSlugs = new Set(
-				(layout().channels ?? [])
-					.filter(
-						(channel) =>
-							isVoiceChannel(channel) ||
-							source.preferences.isMuted(muteSubjectOf(channel.space)),
+			const channels = layout().channels ?? [];
+
+			const voiceSlugs = new Set(
+				channels.filter(isVoiceChannel).map(channelSlug),
+			);
+
+			const mutedSlugs = new Set([
+				...channels
+					.filter((channel) =>
+						source.preferences.isMuted(muteSubjectOf(channel.space)),
 					)
 					.map(channelSlug),
-			);
+				...source.preferences
+					.preferences()
+					.mutes.flatMap(({ subject }) =>
+						subject.kind === "thread" ? [skeyOf(subject.thread)] : [],
+					),
+			]);
 
 			const entries = Object.entries(unread.unread[community.did] ?? {});
 
 			return {
-				hasUnread: entries.some(
-					([slug, entry]) => entry.hasUnread && !quietSlugs.has(slug),
-				),
+				hasUnread:
+					entries.some(
+						([slug, entry]) =>
+							!mutedSlugs.has(slug) &&
+							(entry.mentions > 0 ||
+								(entry.hasUnread && !voiceSlugs.has(slug))),
+					) || hasThreadPing(),
 				mentions: entries.reduce((sum, [, entry]) => sum + entry.mentions, 0),
 			};
 		};
@@ -351,10 +382,12 @@ export const createSpaceBuilder = (core: StoreCore, deps: SpaceDeps) => {
 				layout().channels?.find((channel) => channelSlug(channel) === slug),
 			isGuestChannel,
 			unread: (slug) =>
-				unread.unread[community.did]?.[slug] ?? {
-					hasUnread: false,
-					mentions: 0,
-				},
+				withPings(
+					unread.unread[community.did]?.[slug] ?? {
+						hasUnread: false,
+						mentions: 0,
+					},
+				),
 			totals,
 		};
 

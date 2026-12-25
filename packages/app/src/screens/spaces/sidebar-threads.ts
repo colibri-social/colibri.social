@@ -218,7 +218,8 @@ const threadStatesFor = (
 
 		return {
 			thread,
-			unread: thread.viewer.hasUnread || !!live?.hasUnread,
+			unread:
+				thread.viewer.hasUnread || !!live?.hasUnread || relevance.mentions > 0,
 			mentions: relevance.mentions,
 			relevance,
 		};

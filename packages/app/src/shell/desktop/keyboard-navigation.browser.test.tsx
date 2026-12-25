@@ -244,7 +244,7 @@ it("restores the remembered voice stage like clicking the Space", async () => {
 		.toBe(`/app/c/${HQ}/social.colibri.beta.channel.voice/lounge`);
 });
 
-it("filters unread channels and mentions across Spaces, skipping muted targets", async () => {
+it("filters unread channels and mentions across Spaces, skipping muted targets without pings", async () => {
 	const { store } = await mount();
 	const communities = store.communities.value() ?? [];
 	const other = communities.find((entry) => entry.did !== HQ);
@@ -268,8 +268,8 @@ it("filters unread channels and mentions across Spaces, skipping muted targets",
 		}));
 	}
 
-	vi.spyOn(store, "isMuted").mockImplementation((ref) =>
-		ref.endsWith("/design"),
+	vi.spyOn(store, "isMuted").mockImplementation(
+		(ref) => ref.endsWith("/design") || ref === target.space,
 	);
 
 	const rail = document.querySelector<HTMLElement>(

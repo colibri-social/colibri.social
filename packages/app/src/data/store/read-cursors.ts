@@ -55,7 +55,7 @@ export const watchReadCursors = (core: StoreCore, deps: ReadCursorDeps) => {
 
 				const state = unread.unread[community]?.[slug];
 
-				if (state?.hasUnread) {
+				if (state?.hasUnread || state?.mentions) {
 					if (newest !== undefined && cursor >= newest) {
 						unread.setUnread(community, slug, {
 							...state,

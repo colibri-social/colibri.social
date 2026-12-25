@@ -128,6 +128,7 @@ export const createDataStore = (
 			presence,
 			syncViewer: invalidation.syncViewer,
 			spaceNotifications,
+			notifications,
 		});
 
 		unread.watchNotifications(notifications);

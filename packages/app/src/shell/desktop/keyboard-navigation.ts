@@ -147,17 +147,16 @@ export const installKeyboardNavigation = (
 			}
 
 			if (filter !== "all") {
-				if (
-					data.spaceNotifications.isMuted(key) ||
-					data.isMuted(channel.space) ||
-					(state && data.isMuted(state.thread.space))
-				) {
-					continue;
-				}
-
 				const unread = state
 					? { hasUnread: state.unread, mentions: state.mentions }
 					: space.unread(channelSlug(channel));
+
+				const muted =
+					data.isMuted(channel.space) ||
+					(!!state && data.isMuted(state.thread.space));
+
+				if (data.spaceNotifications.isMuted(key)) continue;
+				if (muted && (filter === "unread" || !unread.mentions)) continue;
 
 				if (filter === "mentions" ? !unread.mentions : !unread.hasUnread) {
 					continue;

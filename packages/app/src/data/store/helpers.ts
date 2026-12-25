@@ -68,6 +68,10 @@ export const seededUnread = (snapshot: SpaceSnapshot | undefined) => {
 	return seeded;
 };
 
+export const withPings = (state: UnreadState): UnreadState => {
+	return { ...state, hasUnread: state.hasUnread || state.mentions > 0 };
+};
+
 export const sameRoleSet = (
 	left: readonly string[] | undefined,
 	right: readonly string[] | undefined,

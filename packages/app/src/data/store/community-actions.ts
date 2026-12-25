@@ -255,10 +255,13 @@ export const createCommunityActions = (
 
 				unread.noteRead(view.space);
 
-				if (unread.unread[community]?.[slug]?.hasUnread) {
+				const state = unread.unread[community]?.[slug];
+
+				if (state?.hasUnread || state?.mentions) {
 					unread.setUnread(community, slug, {
-						...unread.unread[community][slug],
+						...state,
 						hasUnread: false,
+						mentions: 0,
 					});
 				}
 

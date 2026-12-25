@@ -1656,7 +1656,7 @@ const checkNestedThreads = async (canvasElement: HTMLElement) => {
 
 	await expect(
 		rows.map((row) => !!row.querySelector(":scope > [data-unread-pill]")),
-	).toEqual([true, false, false, false]);
+	).toEqual([true, true, false, false]);
 
 	const pill = rows[0]?.querySelector(
 		":scope > [data-unread-pill]",
@@ -1763,6 +1763,12 @@ const UnreadPillRows = (props: { platform: "mobile" | "desktop" }) => {
 				density="compact"
 				unread
 			/>
+			<ChannelRow
+				name="quiet-pings"
+				platform={props.platform}
+				mentions={2}
+				muted
+			/>
 		</ChannelCategory>
 	);
 };
@@ -1778,17 +1784,18 @@ const checkUnreadPills = async (canvasElement: HTMLElement) => {
 
 	await expect(rows.map((row) => !!pillOf(row))).toEqual([
 		true,
-		false,
-		false,
 		true,
 		false,
 		true,
+		false,
+		true,
+		false,
 	]);
 
 	const section = canvasElement.querySelector("[data-category]") as HTMLElement;
 	const sectionLeft = section.getBoundingClientRect().left;
 
-	for (const index of [0, 3, 5]) {
+	for (const index of [0, 1, 3, 5]) {
 		const row = rows[index] as HTMLElement;
 		const pill = pillOf(row) as HTMLElement;
 		const pillBox = pill.getBoundingClientRect();
@@ -2863,7 +2870,7 @@ const checkVoicePings = async (canvasElement: HTMLElement) => {
 	await expect(pillOf("unread")).not.toBeNull();
 	await expect(rowNamed("unread").textContent).toContain(", unread");
 	await expect(pillOf("unread-muted")).toBeNull();
-	await expect(pillOf("three-pings")).toBeNull();
+	await expect(pillOf("three-pings")).not.toBeNull();
 	await expect(badgeOf("three-pings")?.textContent).toBe("3");
 	await expect(rowNamed("three-pings").textContent).toContain(", 3 mentions");
 	await expect(badgeOf("many-pings")?.textContent).toBe("9+");

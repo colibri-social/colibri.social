@@ -1917,6 +1917,167 @@ describe("read state", () => {
 		store.dispose();
 	});
 
+	const setupPings = async () => {
+		const context = await setupWithEvents();
+		const { store, space, hq, emit } = context;
+
+		await until(() => store.notifications.status() === "ready");
+
+		const general = space.channelBySlug("general");
+
+		if (!general) throw new Error("general missing");
+
+		const feed = store.channel(general.space);
+
+		await until(() => feed.ready() && !!feed.threads.value());
+
+		const message = feed
+			.messages()
+			.findLast((entry) => entry.author.did !== store.viewer.did);
+
+		const last = feed.messages().at(-1);
+
+		if (!message || !last) throw new Error("fixtures missing");
+
+		await settle();
+
+		await store.notifications.markRead(
+			store.notifications.items().map((entry) => entry.id),
+		);
+
+		await store.community.markRead(hq.did);
+
+		expect(space.unread("general")).toEqual({ hasUnread: false, mentions: 0 });
+		expect(space.totals().hasUnread).toBe(false);
+
+		const notify = (id: string, kind: string, thread?: SpaceRef) => {
+			emit({
+				$type: "notificationEvent",
+				notification: {
+					id,
+					kind,
+					author: message.author,
+					channel: general.space,
+					thread,
+					community: hq.did,
+					message,
+					indexedAt: new Date(Date.now() - 1000).toISOString(),
+				} as never,
+			});
+		};
+
+		return { ...context, general, last, notify };
+	};
+
+	it("shows only the ping count on the Space for a ping in a muted channel", async () => {
+		const { store, space, general, notify } = await setupPings();
+
+		store.setMuted(general.space, true);
+		await until(() => store.isMuted(general.space));
+
+		notify("muted-message", "message");
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 0 });
+
+		notify("muted-ping", "mention");
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 1 });
+		store.dispose();
+	});
+
+	it("keeps a channel unread after its ping is read in the Inbox", async () => {
+		const { store, space, notify } = await setupPings();
+
+		notify("inbox-ping", "mention");
+		expect(space.unread("general")).toEqual({ hasUnread: true, mentions: 1 });
+
+		await store.notifications.markRead(["inbox-ping"]);
+		expect(space.unread("general")).toEqual({ hasUnread: true, mentions: 0 });
+		store.dispose();
+	});
+
+	it("counts a ping in the open channel as unread until another device reads it", async () => {
+		const { store, space, hq, general, last, emit, notify } =
+			await setupPings();
+
+		setAppActive(false);
+
+		try {
+			store.setViewing(general.space);
+			notify("open-ping", "mention");
+			expect(space.unread("general")).toEqual({ hasUnread: true, mentions: 1 });
+
+			emit({
+				$type: "readCursorEvent",
+				community: hq.did,
+				cursors: [{ channel: "general", cursor: `${last.rkey}z` }],
+			});
+
+			expect(space.unread("general")).toEqual({
+				hasUnread: false,
+				mentions: 0,
+			});
+		} finally {
+			setAppActive(true);
+			store.dispose();
+		}
+	});
+
+	it("clears pings when the whole Space is marked as read", async () => {
+		const { store, space, hq, notify } = await setupPings();
+
+		notify("space-ping", "reply");
+		await store.community.markRead(hq.did);
+
+		expect(space.unread("general")).toEqual({ hasUnread: false, mentions: 0 });
+		expect(space.totals().hasUnread).toBe(false);
+		store.dispose();
+	});
+
+	it("marks the Space unread for thread pings loaded at startup", async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const page = await base.listNotifications({ limit: 100 });
+		const ping = page.items.find((entry) => entry.thread);
+
+		if (!ping) throw new Error("ping missing");
+
+		const loaded = {
+			...ping,
+			kind: "reply",
+			seenAt: undefined,
+		} as NotificationView;
+
+		const store = createDataStore({
+			...base,
+			listUnreadStatus: async () => [],
+			listNotifications: async () => ({ items: [loaded] }),
+		});
+
+		await until(() => store.notifications.status() === "ready");
+		await until(() => !!store.communities.value());
+
+		const community = store.communities
+			.value()
+			?.find((entry) => entry.did === ping.community);
+
+		if (!community) throw new Error("community missing");
+
+		const space = store.space(community);
+
+		expect(space.totals()).toEqual({ hasUnread: true, mentions: 0 });
+
+		store.setMuted(loaded.thread as SpaceRef, true);
+		await store.preferences.settled();
+		expect(space.totals().hasUnread).toBe(false);
+		store.setMuted(loaded.thread as SpaceRef, false);
+		await store.preferences.settled();
+		expect(space.totals().hasUnread).toBe(true);
+
+		await store.notifications.markRead([loaded.id]);
+		expect(space.totals().hasUnread).toBe(false);
+		store.dispose();
+	});
+
 	it("clears a channel another device read up to its newest message", async () => {
 		const { store, space, emit } = await setupWithEvents();
 		const general = space.channelBySlug("general");
