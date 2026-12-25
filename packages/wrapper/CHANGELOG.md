@@ -1,5 +1,152 @@
 # @colibri-social/wrapper
 
+## 0.10.0
+
+### Minor Changes
+
+- 412b448: Adds Discord-style keyboard navigation, including Alt+Up/Down for moving between channels, Ctrl+Alt+Up/Down for moving between Spaces, and Alt+Shift+Up/Down for moving to unread channels.
+
+  <!-- whatsnew
+  title: Keyture Comforts
+  icon: keyboard
+  body: Sophisticated keyboard navigation is now in Colibri! Press Ctrl+/ or Command+/ to get started!
+  platforms: desktop
+  kind: feature
+  -->
+
+- 94172b5: Bluesky links can open in Parfait, and Deer Social is removed from the list of apps
+
+  <!-- whatsnew
+  title: Parfait joins the menu
+  icon: link-round
+  body: Bluesky links can now open in Parfait! Pick it as your Bluesky app of choice in Settings > Chat.
+  platforms: all
+  kind: feature
+  -->
+
+- ac4c268: System tray/status bar support, including a "Close to tray" setting in Settings > Advanced.
+
+  <!-- whatsnew
+  title: Here when you need me
+  icon: inbox-in
+  body: Colibri can now close to your system tray, letting you continue to receive notifications and open back up whenever you need it.
+  platforms: desktop
+  kind: feature
+  -->
+
+### Patch Changes
+
+- ec6307b: Fixed "Open folder" after a download on Linux desktops without a file manager that can highlight a file, such as COSMIC. On those desktops, Colibri opens the folder in your default file manager.
+- 969aba2: Fixed sign-in and Colibri links not reopening the app on some Linux desktops, such as niri, Sway and Hyprland, when Colibri is installed from a package.
+- 2040935: The Support Colibri settings page now shows in every non-store build
+- 5de64ce: Shift-click an emoji in the message composer's emoji picker on desktop to insert it and keep the picker open, so you can add several emoji in a row. On desktop the emoji categories now sit in a column on the left, with your Space emoji packs above a divider and the standard categories below. Clicking a category scrolls smoothly to it, and works while you search.
+
+  <!-- whatsnew
+  title: This message is big enough for the two of us
+  icon: sticker-smile-circle
+  body: Shift-click in the emoji picker to add several emoji in a row!
+  platforms: web, desktop
+  kind: feature
+  -->
+
+- 583c2e3: Voice calls on iOS restart other people's audio once the call takes over the speaker, and a volume above 100% falls back to 100% while iOS holds the call audio instead of going silent.
+- 5de64ce: Fixed messages showing more than one action toolbar at once on desktop, mostly after reacting or while scrolling. Only the message under the pointer, or the one whose menu is open, shows its toolbar now, and the toolbar follows the pointer as the list scrolls.
+
+  <!-- whatsnew
+  title: Last toolbar standing
+  icon: cursor
+  body: Reacting or scrolling no longer leaves extra message toolbars behind!
+  platforms: macos
+  kind: fix
+  -->
+
+- eb44938: Debug information and the Advanced settings page now show the current Colibri version instead of an outdated one.
+- f8315ee: Stop the Linux taskbar entry from asking for attention after Alt+Tab on KDE Wayland
+- e2cc9c7: Close a stream's popout window closes when the stream ends on Windows
+- 13060db: Space icons in the sidebar show when people are in a voice channel or sharing their screen. Animated Space icons and banners play only while you hover over them, or press them on touch screens.
+
+  <!-- whatsnew
+  title: See where the party is
+  icon: volume-loud
+  body: Space icons in the sidebar now show when people are in a voice channel or sharing their screen.
+  platforms: all
+  kind: feature
+  -->
+
+- Updated dependencies [503553f]
+- Updated dependencies [97ca858]
+- Updated dependencies [5e2c410]
+- Updated dependencies [d777e60]
+- Updated dependencies [45265b2]
+- Updated dependencies [e31d668]
+- Updated dependencies [0e1386c]
+- Updated dependencies [412b448]
+- Updated dependencies [3078bb9]
+- Updated dependencies [504d612]
+- Updated dependencies [d339ab0]
+- Updated dependencies [b7826d2]
+- Updated dependencies [af5ce35]
+- Updated dependencies [ceb51ef]
+- Updated dependencies [de9de37]
+- Updated dependencies [da5e468]
+- Updated dependencies [5fe44d6]
+- Updated dependencies [f02bd56]
+- Updated dependencies [d6a7fb5]
+- Updated dependencies [2040935]
+- Updated dependencies [e804588]
+- Updated dependencies [6b4443d]
+- Updated dependencies [e71fad0]
+- Updated dependencies [5c6b65a]
+- Updated dependencies [5de64ce]
+- Updated dependencies [aabd5ea]
+- Updated dependencies [5de64ce]
+- Updated dependencies [583c2e3]
+- Updated dependencies [a3a1640]
+- Updated dependencies [45fbc56]
+- Updated dependencies [440a06c]
+- Updated dependencies [c2c73f2]
+- Updated dependencies [02b7e59]
+- Updated dependencies [9d98747]
+- Updated dependencies [ce4de51]
+- Updated dependencies [5de64ce]
+- Updated dependencies [978f0bc]
+- Updated dependencies [afd4ba0]
+- Updated dependencies [0becbe3]
+- Updated dependencies [f0099e4]
+- Updated dependencies [7b2fec6]
+- Updated dependencies [9d98747]
+- Updated dependencies [b6ff529]
+- Updated dependencies [eb44938]
+- Updated dependencies [f5e5ad7]
+- Updated dependencies [8432eb5]
+- Updated dependencies [7df5dc2]
+- Updated dependencies [edd2f22]
+- Updated dependencies [08972d3]
+- Updated dependencies [edc269f]
+- Updated dependencies [cacff3d]
+- Updated dependencies [4181066]
+- Updated dependencies [0957f85]
+- Updated dependencies [08972d3]
+- Updated dependencies [9013d46]
+- Updated dependencies [3afa126]
+- Updated dependencies [758666f]
+- Updated dependencies [c70e025]
+- Updated dependencies [740d9b2]
+- Updated dependencies [a50e389]
+- Updated dependencies [95c398d]
+- Updated dependencies [13060db]
+- Updated dependencies [81b88a3]
+- Updated dependencies [94172b5]
+- Updated dependencies [5149ea0]
+- Updated dependencies [d198f0e]
+- Updated dependencies [ac4c268]
+- Updated dependencies [2dee2e2]
+- Updated dependencies [334c654]
+- Updated dependencies [7d8cf10]
+- Updated dependencies [0dbf1c0]
+- Updated dependencies [a1a1816]
+  - @colibri-social/app@0.5.0
+
 ## 0.9.0
 
 ### Minor Changes

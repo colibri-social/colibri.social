@@ -1,5 +1,18 @@
 # @colibri-social/lib
 
+## 0.4.0
+
+### Minor Changes
+
+- 503553f: New watching activity type
+
+### Patch Changes
+
+- b7826d2: A bridge's history import now shows why it covers a shorter range than you picked, and how many days it covers
+- aabd5ea: Member lists of large Spaces show in full right after launch and refresh with fewer requests. On desktop, the open Space also refreshes at once when you return to the app
+- 7b2fec6: Messages a bridge imports from earlier history appear in an open channel within a few seconds, and a large import no longer slows down new messages
+- 9d98747: Update the AT Protocol packages from alpha builds to stable releases. In the SDK, `RemoteSession.fetchHandler` now receives a path typed as `/${string}`, which matches `Agent` in `@atproto/api`.
+
 ## 0.3.3
 
 ### Patch Changes
