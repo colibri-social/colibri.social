@@ -3,6 +3,7 @@ import MilkyWayCard from "@/assets/landing/milkyway-card.webp";
 import BlueskyLogo from "@/components/icons/bluesky-logo.svg";
 import GithubLogo from "@/components/icons/github-logo.svg";
 import Tangled from "@/components/icons/tangled.svg";
+import { BLOG_BASE_URL, BLOG_FEED_URL } from "@/lib/blog/config";
 import HomeLink from "./HomeLink.astro";
 
 const columns = [
@@ -20,8 +21,8 @@ const columns = [
 				text: "Official Space",
 				href: "https://colibri.social/invite/did:plc:sl3vdlq6jm3iq7jbkiuki2w5/tanqUBwgA8",
 			},
-			{ text: "Blog", href: "/blog" },
-			{ text: "RSS", href: "/blog/rss.xml" },
+			{ text: "Blog", href: BLOG_BASE_URL },
+			{ text: "RSS", href: BLOG_FEED_URL },
 			{ text: "Documentation", href: "/docs" },
 			{ text: "Support", href: "/support" },
 			{ text: "FAQ", href: "/faq" },

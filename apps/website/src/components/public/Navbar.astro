@@ -1,11 +1,12 @@
 ---
+import { BLOG_BASE_URL } from "@/lib/blog/config";
 import HomeLink from "./HomeLink.astro";
 import NavLink from "./NavLink.astro";
 import type { LinkData } from "./shared";
 
 const links: Array<LinkData> = [
 	{ text: "About", href: "/about" },
-	{ text: "Blog", href: "/blog" },
+	{ text: "Blog", href: BLOG_BASE_URL },
 	{ text: "Docs", href: "/docs" },
 	{ text: "FAQ", href: "/faq" },
 	{
