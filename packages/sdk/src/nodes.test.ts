@@ -364,6 +364,37 @@ describe("NodeDirectory", () => {
 	});
 });
 
+describe("subscribe", () => {
+	it("reports successful refreshes until the listener is removed", async () => {
+		const network = fakeNetwork({ "hel-1.nodes.colibri.test": 20 });
+		const listener = vi.fn();
+		let online = false;
+
+		const directory = new NodeDirectory({
+			mainUrl: MAIN,
+			fetch: (input, init) => {
+				return online
+					? network.request(input, init)
+					: Promise.reject(new TypeError("network error"));
+			},
+			storage: null,
+		});
+
+		const stop = directory.subscribe(listener);
+
+		await settle(directory.refresh());
+		expect(listener).not.toHaveBeenCalled();
+
+		online = true;
+		await settle(directory.refresh());
+		expect(listener).toHaveBeenCalledTimes(1);
+
+		stop();
+		await settle(directory.refresh());
+		expect(listener).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe("worthMoving", () => {
 	it("moves only to a measured node that is clearly faster", async () => {
 		const network = fakeNetwork({

@@ -124,6 +124,7 @@ export const createSignedInSession = (
 			let clearBeforeExit: (() => void) | undefined;
 			let uninstallCall: (() => void) | undefined;
 			let uninstallResume: (() => void) | undefined;
+			let stopFollowingNodes: (() => void) | undefined;
 			let uninstallVoice: (() => void) | undefined;
 			let uninstallBadge: (() => void) | undefined;
 			let uninstallPush: (() => void) | undefined;
@@ -176,12 +177,12 @@ export const createSignedInSession = (
 				}),
 			);
 
-			const adoptNodes = () => {
+			const adoptMediaNode = () => {
 				setMediaOrigins(appViewUrl(), nodes.endpointFor("api"));
-				live.rebalance();
 			};
 
-			void transport.ready.then(adoptNodes);
+			stopFollowingNodes = nodes.subscribe(adoptMediaNode);
+			void transport.ready.then(adoptMediaNode);
 			setState({ kind: "loading" });
 
 			const namespace = cacheNamespace(appViewDid(), did);
@@ -269,7 +270,7 @@ export const createSignedInSession = (
 					uninstallResume = installResumeSync(
 						{
 							catchUp: () => {
-								void nodes.refreshIfStale().then(adoptNodes);
+								void nodes.refreshIfStale().then(live.rebalance);
 								store.catchUp();
 								store.outbox.flush();
 								sweep.schedule();
@@ -338,6 +339,7 @@ export const createSignedInSession = (
 				cancelled = true;
 				uninstallCall?.();
 				uninstallResume?.();
+				stopFollowingNodes?.();
 				uninstallVoice?.();
 				uninstallBadge?.();
 				uninstallPush?.();

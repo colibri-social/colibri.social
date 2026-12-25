@@ -61,6 +61,7 @@ export const createHostTracker = (options: HostTrackerOptions) => {
 	};
 
 	return {
+		refreshSoon,
 		next: (current: string): string => {
 			const avoid = avoided();
 
@@ -99,7 +100,7 @@ export const createHostTracker = (options: HostTrackerOptions) => {
 			refreshSoon();
 		},
 		drainUntil: (url: string, until: number) => {
-			draining.set(url, until);
+			draining.set(url, Math.min(until, Date.now() + SUSPECT_MS));
 		},
 	};
 };

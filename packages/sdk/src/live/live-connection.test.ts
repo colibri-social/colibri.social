@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LIST_NODES_PATH, NodeDirectory } from "../nodes.js";
 import { createFakeSession, json } from "../testing/fake-session.js";
 import { FakeSocket } from "../testing/fake-socket.js";
 import { Transport } from "../transport.js";
@@ -6,6 +7,7 @@ import {
 	LiveConnection,
 	type LiveConnectionOptions,
 } from "./live-connection.js";
+import { REBALANCE_MAX_MS } from "./rebalancer.js";
 import type { LiveSocket } from "./types.js";
 
 const VIEWER = "did:plc:viewer";
@@ -53,7 +55,10 @@ const listing = (...communities: [string, string][]) => {
 	});
 };
 
-const setup = (overrides: Partial<LiveConnectionOptions> = {}) => {
+const setup = (
+	overrides: Partial<LiveConnectionOptions> = {},
+	nodes: NodeDirectory | false = false,
+) => {
 	const fake = createFakeSession(VIEWER);
 
 	fake.on("com.atproto.server.getServiceAuth", json({ token: "token-1" }));
@@ -62,7 +67,7 @@ const setup = (overrides: Partial<LiveConnectionOptions> = {}) => {
 	const transport = new Transport({
 		session: fake.session,
 		appViewDid: HOME,
-		nodes: false,
+		nodes,
 	});
 
 	const start = () => {
@@ -287,5 +292,96 @@ describe("LiveConnection", () => {
 		expect(messages).toEqual([{ channel: GENERAL, message: ping }]);
 
 		live.close();
+	});
+});
+
+describe("LiveConnection with several nodes", () => {
+	const LATENCY: Record<string, number> = { near: 10, distant: 100 };
+
+	const cluster = () => {
+		const listed = new Set(Object.keys(LATENCY));
+
+		const request = vi.fn(async (input: string | URL | Request) => {
+			const url = new URL(String(input));
+
+			if (url.pathname === LIST_NODES_PATH) {
+				return json({
+					nodes: [...listed].map((id) => ({
+						id,
+						region: "eu",
+						roles: ["live"],
+						endpoint: `https://${id}.nodes.test`,
+						probeUrl: `https://${id}.nodes.test/health`,
+					})),
+				});
+			}
+
+			const delay = LATENCY[url.host.split(".")[0] ?? ""];
+
+			await new Promise((resolve) => setTimeout(resolve, delay));
+
+			return json({});
+		});
+
+		const nodes = new NodeDirectory({
+			mainUrl: "https://api.colibri.test",
+			fetch: request,
+			storage: null,
+		});
+
+		return { listed, nodes, request };
+	};
+
+	const latest = () => {
+		const socket = sockets.at(-1);
+
+		if (!socket) throw new Error("no socket was created");
+
+		return socket;
+	};
+
+	it("returns to the fastest node after it restarts", async () => {
+		const { listed, nodes, request } = cluster();
+		const { start } = setup({ watch: "none" }, nodes);
+
+		await vi.advanceTimersByTimeAsync(1_000);
+
+		const live = start();
+
+		await flush();
+		latest().open();
+		expect(live.host()).toContain("near.nodes.test");
+
+		listed.delete("near");
+
+		latest().receive({
+			$type: `${PREFIX}drainNotice`,
+			deadline: new Date(Date.now() + 120 * 60_000).toISOString(),
+		});
+
+		await vi.advanceTimersByTimeAsync(1_000);
+		latest().open();
+		expect(live.host()).toContain("distant.nodes.test");
+		expect(nodes.endpointFor("live")).toBe("https://distant.nodes.test");
+
+		listed.add("near");
+
+		const answering = setInterval(() => {
+			latest().receive({ $type: `${PREFIX}writeState`, mode: "normal" });
+		}, 1_000);
+
+		await vi.advanceTimersByTimeAsync(REBALANCE_MAX_MS);
+		clearInterval(answering);
+		latest().open();
+
+		expect(sockets).toHaveLength(3);
+		expect(live.host()).toContain("near.nodes.test");
+		expect(live.status()).toBe("open");
+
+		live.close();
+		request.mockClear();
+		await vi.advanceTimersByTimeAsync(REBALANCE_MAX_MS * 2);
+
+		expect(request).not.toHaveBeenCalled();
 	});
 });

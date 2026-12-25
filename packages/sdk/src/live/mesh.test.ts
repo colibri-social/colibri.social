@@ -78,6 +78,7 @@ const fakeConnection = (): Fake => {
 		writeMode: () => "normal" as const,
 		drain: () => undefined,
 		moveTo: () => {},
+		rebalance: () => {},
 	};
 
 	return fake as unknown as Fake;

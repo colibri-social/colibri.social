@@ -78,6 +78,7 @@ export const createSocketConnection = (
 	let connectStartedAt: number | null = null;
 	let viewing: ClientFrame | null = null;
 	let pendingHost: string | null = null;
+	let rebalanceOnOpen = false;
 	let active: { frame: ClientFrame; at: number } | null = null;
 
 	const sendFrame = (frame: ClientFrame): boolean => {
@@ -285,6 +286,8 @@ export const createSocketConnection = (
 			liveness.start(() => !closed && ws === socket);
 			resubscribeAll();
 			handover.await(socket);
+
+			if (rebalanceOnOpen) rebalance();
 		});
 
 		socket.addEventListener("message", (message) => {
@@ -356,6 +359,22 @@ export const createSocketConnection = (
 		void connect();
 	}
 
+	function rebalance(): void {
+		if (closed || handover.pending()) return;
+
+		rebalanceOnOpen = ws?.readyState !== OPEN;
+
+		if (!ws || rebalanceOnOpen) return;
+
+		const current = state.get("host");
+		const target = hosts.alternative(current);
+
+		if (!target || !options.worthMoving?.(current, target)) return;
+
+		log.info("moving the event socket to a faster node");
+		handOver(ws, target);
+	}
+
 	function forceReconnect(): void {
 		if (closed || sessionDead()) return;
 
@@ -411,6 +430,7 @@ export const createSocketConnection = (
 		},
 		watch: queue.watch,
 		send: sendFrame,
+		rebalance,
 		moveTo: (target) => {
 			if (closed || socketUrl(target) === state.get("host")) return;
 

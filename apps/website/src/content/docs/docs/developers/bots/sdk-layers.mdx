@@ -85,7 +85,7 @@ A failed call throws a `ColibriError` from `@colibri-social/lib`. Its `code` nam
 
 ## Live events
 
-`LiveConnection` opens the event socket on the closest node, using a service auth token from the transport. It reconnects with backoff, moves to another node when one drains or stops answering, and opens extra sockets for Spaces that another AppView manages.
+`LiveConnection` opens the event socket on the closest node, using a service auth token from the transport. It reconnects with backoff, moves to another node when one drains or stops answering, and opens extra sockets for Spaces that another AppView manages. Every 10 to 15 minutes it measures the nodes again and moves to one that's at least 30% faster.
 
 ```ts
 import { LiveConnection } from "@colibri-social/sdk";

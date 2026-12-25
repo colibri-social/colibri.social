@@ -62,6 +62,7 @@ export type SocketConnectionOptions = {
 	random?: () => number;
 	pickHost?: (avoid: ReadonlySet<string>) => string | null;
 	refreshHosts?: () => Promise<void>;
+	worthMoving?: (current: string, candidate: string) => boolean;
 };
 
 /**
@@ -94,6 +95,7 @@ export type SocketConnection = {
 	watch: (target: SubscriptionTarget) => () => void;
 	send: (frame: ClientFrame) => boolean;
 	moveTo: (host: string) => void;
+	rebalance: () => void;
 };
 
 export const NOTHING: SubscriptionSets = {

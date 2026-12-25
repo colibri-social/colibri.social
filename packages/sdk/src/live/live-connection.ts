@@ -16,6 +16,7 @@ import {
 import { createSocketConnection } from "./connection.js";
 import type { SubscriptionTarget } from "./ledger.js";
 import { createLiveMesh, type LiveMesh } from "./mesh.js";
+import { startRebalancer } from "./rebalancer.js";
 import { type LiveEvents, typedEvent } from "./typed-events.js";
 import type {
 	LiveEnvironment,
@@ -84,8 +85,8 @@ const warnRemoteFailure = (error: ColibriError) => {
 
 /**
  * The live event socket. It picks the closest node, reconnects with backoff,
- * moves off nodes that drain, and opens a socket to other AppViews for the
- * Spaces they manage.
+ * moves off nodes that drain, returns to a faster node when one is available,
+ * and opens a socket to other AppViews for the Spaces they manage.
  *
  * @example
  * ```ts
@@ -301,12 +302,7 @@ export class LiveConnection {
 	 * Moves the home socket to the fastest live node, if it's enough faster.
 	 */
 	rebalance = () => {
-		const nodes = this.transport.nodes;
-		const best = nodes?.endpointFor("live");
-
-		if (best && nodes?.worthMoving(this.mesh.host(), best)) {
-			this.mesh.moveTo(best);
-		}
+		this.mesh.rebalance();
 	};
 
 	/**
@@ -331,11 +327,12 @@ export class LiveConnection {
 	): SocketConnection => {
 		const nodes = this.transport.nodesFor(app);
 
-		return createSocketConnection({
+		const connection = createSocketConnection({
 			serviceAuth: this.transport.serviceAuth,
 			appViewHost: nodes?.endpointFor("live") ?? origin,
 			pickHost: nodes ? (avoid) => nodes.endpointFor("live", avoid) : undefined,
 			refreshHosts: nodes ? () => nodes.refresh() : undefined,
+			worthMoving: nodes?.worthMoving,
 			serviceRef: appViewServiceRef(app),
 			emojiBlobUrl: emojiBlobLocator(origin),
 			onAuthFailure,
@@ -344,6 +341,22 @@ export class LiveConnection {
 			createSocket: this.options.createSocket,
 			random: this.options.random,
 		});
+
+		if (!nodes) return connection;
+
+		const stopRebalancing = startRebalancer({
+			nodes,
+			connection,
+			random: this.options.random,
+		});
+
+		return {
+			...connection,
+			close: () => {
+				stopRebalancing();
+				connection.close();
+			},
+		};
 	};
 
 	private connectRemote = (app: string): SocketConnection | undefined => {
@@ -354,15 +367,7 @@ export class LiveConnection {
 		const connection = this.connect(app, origin, warnRemoteFailure);
 		const nodes = this.transport.nodesFor(app);
 
-		if (!nodes) return connection;
-
-		void nodes.refreshIfStale().then(() => {
-			const best = nodes.endpointFor("live");
-
-			if (best && nodes.worthMoving(connection.host(), best)) {
-				connection.moveTo(best);
-			}
-		});
+		void nodes?.refreshIfStale().then(connection.rebalance);
 
 		return connection;
 	};

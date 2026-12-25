@@ -105,6 +105,7 @@ export const createDrainHandler = (options: DrainHandlerOptions) => {
 
 		if (alternative) {
 			moveTo(socket, alternative, reason);
+			options.hosts.refreshSoon();
 
 			return;
 		}

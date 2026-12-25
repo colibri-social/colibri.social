@@ -841,6 +841,70 @@ describe("node handover", () => {
 		live.close();
 	});
 
+	it("returns to a drained node after the cooldown, long before the drain deadline", async () => {
+		const live = start({
+			pickHost: otherWhenAvoiding,
+			worthMoving: () => true,
+		});
+
+		await flush();
+		latest().open();
+		latest().receive(drainNotice());
+		await flush();
+
+		live.rebalance();
+		await flush();
+		expect(sockets).toHaveLength(2);
+
+		latest().open();
+		live.rebalance();
+		await flush();
+		expect(sockets).toHaveLength(2);
+
+		vi.setSystemTime(Date.now() + SUSPECT_MS);
+		live.rebalance();
+		await flush();
+		latest().open();
+
+		expect(sockets).toHaveLength(3);
+		expect(live.host()).toBe(socketUrl(HOST));
+		live.close();
+	});
+
+	it("doesn't rebalance while a handover is pending", async () => {
+		const live = start({ pickHost: () => HOST, worthMoving: () => true });
+
+		live.watch({ communities: [COMMUNITY] });
+		await flush();
+		latest().open();
+		live.moveTo(OTHER);
+		await flush();
+		latest().open();
+		live.rebalance();
+		await flush();
+
+		expect(sockets).toHaveLength(2);
+		expect(live.host()).toBe(socketUrl(OTHER));
+		live.close();
+	});
+
+	it("rebalances once the socket opens when asked while connecting", async () => {
+		let best = HOST;
+
+		const live = start({ pickHost: () => best, worthMoving: () => true });
+
+		await flush();
+		best = OTHER;
+		live.rebalance();
+		expect(sockets).toHaveLength(1);
+
+		latest().open();
+		await flush();
+
+		expect(latest().url).toBe(socketUrl(OTHER));
+		live.close();
+	});
+
 	it("moves off a node that stops answering heartbeats", async () => {
 		const refreshHosts = vi.fn(async () => {});
 

@@ -141,6 +141,7 @@ export class NodeDirectory {
 	private refreshedAt: number;
 	private staleAfter: number;
 	private refreshing: Promise<void> | null = null;
+	private listeners = new Set<() => void>();
 
 	/**
 	 * The origin of the AppView's main URL.
@@ -196,6 +197,19 @@ export class NodeDirectory {
 	};
 
 	/**
+	 * Calls `listener` after each refresh that updated the node list.
+	 *
+	 * @returns A function that removes the listener.
+	 */
+	subscribe = (listener: () => void): (() => void) => {
+		this.listeners.add(listener);
+
+		return () => {
+			this.listeners.delete(listener);
+		};
+	};
+
+	/**
 	 * Returns the endpoint of the fastest node with this role.
 	 *
 	 * @param avoid Endpoints to skip, such as nodes that just failed.
@@ -237,6 +251,16 @@ export class NodeDirectory {
 		if (!from || from.rttMs === null) return true;
 
 		return to.rttMs < from.rttMs * MOVE_MIN_GAIN;
+	};
+
+	private notify = () => {
+		for (const listener of [...this.listeners]) {
+			try {
+				listener();
+			} catch (err) {
+				log.error("a node listener threw", { code: classifyThrown(err).code });
+			}
+		}
 	};
 
 	private load = (): Stored | null => {
@@ -303,6 +327,7 @@ export class NodeDirectory {
 					this.current = [];
 					this.refreshedAt = this.now();
 					this.staleAfter = REFRESH_AFTER_MS;
+					this.notify();
 				}
 
 				return;
@@ -329,6 +354,8 @@ export class NodeDirectory {
 					.map((node) => `${node.id}:${node.rttMs ?? "unreachable"}`)
 					.join(","),
 			});
+
+			this.notify();
 		} catch (err) {
 			log.warn("couldn't list the nodes", { code: classifyThrown(err).code });
 		}
