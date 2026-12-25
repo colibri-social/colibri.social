@@ -27,7 +27,7 @@ const DEFAULT_IGNORE =
 
 const RIPPLE_IGNORE = `${DEFAULT_IGNORE}, button, a, input, textarea, [role="button"], [contenteditable="true"]`;
 
-const RIPPLE_PRESS_DELAY_MS = 100;
+const RIPPLE_PRESS_DELAY_MS = 50;
 
 export const createMessageGestures = (
 	element: HTMLElement,
