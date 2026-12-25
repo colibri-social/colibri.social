@@ -1,7 +1,7 @@
 {
 	"name": "@colibri-social/lib",
 	"type": "module",
-	"version": "0.3.3",
+	"version": "0.4.0",
 	"description": "Shared protocol helpers, error types and formatting for Colibri clients.",
 	"license": "MIT",
 	"repository": {

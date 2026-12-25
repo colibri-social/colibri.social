@@ -1,5 +1,47 @@
 # @colibri-social/sdk
 
+## 0.2.0
+
+### Minor Changes
+
+- 94172b5: Bluesky links can open in Parfait, and Deer Social is removed from the list of apps
+
+  <!-- whatsnew
+  title: Parfait joins the menu
+  icon: link-round
+  body: Bluesky links can now open in Parfait! Pick it as your Bluesky app of choice in Settings > Chat.
+  platforms: all
+  kind: feature
+  -->
+
+### Patch Changes
+
+- 0e1386c: Images and files upload again for accounts on providers that only pass JSON through, such as Blacksky. While Colibri hosts an account's Space data, uploads go straight to the AppView and fall back to the account's provider. `Transport` has a new `appViewUpload()` method and an `uploadFetch` option for reporting progress.
+- b7826d2: A bridge's history import now shows why it covers a shorter range than you picked, and how many days it covers
+- dbb1d2d: Bots can send, reply with and edit messages without link previews by passing `suppressedEmbeds` next to `text` and `facets`.
+- e71fad0: Live reactions added through a bridge show the name of the person who reacted
+- aabd5ea: Member lists of large Spaces show in full right after launch and refresh with fewer requests. On desktop, the open Space also refreshes at once when you return to the app
+- 7b2fec6: Messages a bridge imports from earlier history appear in an open channel within a few seconds, and a large import no longer slows down new messages
+- 5fe44d6: The outbox retries writes after a rejected session, and retried sends get a new record key unless an earlier try may have landed
+- 9d98747: Update the AT Protocol packages from alpha builds to stable releases. In the SDK, `RemoteSession.fetchHandler` now receives a path typed as `/${string}`, which matches `Agent` in `@atproto/api`.
+- 7df5dc2: Adds reordering for emoji packs with synched order across devices
+
+  <!-- whatsnew
+  title: Pack it up
+  icon: smile-circle
+  body: You can now reorder your emoji packs! Head to Settings > My emoji packs, then hit "Reorder Packs".
+  platforms: all
+  kind: feature
+  -->
+
+- 0957f85: Connections return to the fastest server after a server restart
+- Updated dependencies [503553f]
+- Updated dependencies [b7826d2]
+- Updated dependencies [aabd5ea]
+- Updated dependencies [7b2fec6]
+- Updated dependencies [9d98747]
+  - @colibri-social/lib@0.4.0
+
 ## 0.1.3
 
 ### Patch Changes

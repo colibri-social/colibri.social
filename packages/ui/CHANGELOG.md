@@ -1,5 +1,120 @@
 # @colibri-social/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- 503553f: New watching activity type
+- 412b448: Adds Discord-style keyboard navigation, including Alt+Up/Down for moving between channels, Ctrl+Alt+Up/Down for moving between Spaces, and Alt+Shift+Up/Down for moving to unread channels.
+
+  <!-- whatsnew
+  title: Keyture Comforts
+  icon: keyboard
+  body: Sophisticated keyboard navigation is now in Colibri! Press Ctrl+/ or Command+/ to get started!
+  platforms: desktop
+  kind: feature
+  -->
+
+- 94172b5: Bluesky links can open in Parfait, and Deer Social is removed from the list of apps
+
+  <!-- whatsnew
+  title: Parfait joins the menu
+  icon: link-round
+  body: Bluesky links can now open in Parfait! Pick it as your Bluesky app of choice in Settings > Chat.
+  platforms: all
+  kind: feature
+  -->
+
+### Patch Changes
+
+- d777e60: Threads you are not in have a "Follow thread" option in their menu, so you can follow a thread without posting in it
+- d5c0ca0: Fixes the overflow padding CSS variable on popovers, menus and tooltips, which rendered as an invalid value
+- b7826d2: A bridge's history import now shows why it covers a shorter range than you picked, and how many days it covers
+- 380acb4: Scrolls the Recent row in the GIF picker sideways with a mouse wheel, with smooth motion.
+- f02bd56: The default avatar saved when you skip choosing a picture fills the whole square on every device
+- d6a7fb5: Bluesky post avatars no longer turn into a blue square on Linux
+- 3497740: The empty space to the right of a message's reactions now opens the message actions
+- 5de64ce: Shift-click an emoji in the message composer's emoji picker on desktop to insert it and keep the picker open, so you can add several emoji in a row. On desktop the emoji categories now sit in a column on the left, with your Space emoji packs above a divider and the standard categories below. Clicking a category scrolls smoothly to it, and works while you search.
+
+  <!-- whatsnew
+  title: This message is big enough for the two of us
+  icon: sticker-smile-circle
+  body: Shift-click in the emoji picker to add several emoji in a row!
+  platforms: web, desktop
+  kind: feature
+  -->
+
+- 8c4e09c: Opens channels with unread messages at the bottom when the unread divider and the latest message fit on screen together. Otherwise, the divider sits at the top of the message list.
+- 5de64ce: The scrollbar in the settings list and the inbox on mobile starts below the title bar.
+- a3a1640: Channels, threads and Spaces with pings now also show as unread, and muted ones only show the ping count
+- 440a06c: List rows in settings and menus are 4px taller on mobile, which makes them easier to tap
+- 02b7e59: The microphone and speaker can be picked in the settings outside a voice channel, and "System default" can be selected again
+- 5de64ce: Fixed messages showing more than one action toolbar at once on desktop, mostly after reacting or while scrolling. Only the message under the pointer, or the one whose menu is open, shows its toolbar now, and the toolbar follows the pointer as the list scrolls.
+
+  <!-- whatsnew
+  title: Last toolbar standing
+  icon: cursor
+  body: Reacting or scrolling no longer leaves extra message toolbars behind!
+  platforms: macos
+  kind: fix
+  -->
+
+- 978f0bc: Firefox on Android no longer shows an empty band under the message composer and the tab bar.
+- afd4ba0: Fixed a variety of minor annoying edge cases with keyboard navigation
+- 0becbe3: Fix the screen getting stuck halfway when you swipe left on a message while its channel is still sliding open
+- 64010cf: Clicking anywhere in the message field, including the space above and below the text, now places the cursor in it
+- d6a3fa9: Removes the Beta badge from the login screen and the advanced settings
+- f5e5ad7: Channels and threads reopen where you left off when you switch away and come back
+- 7df5dc2: Adds reordering for emoji packs with synched order across devices
+
+  <!-- whatsnew
+  title: Pack it up
+  icon: smile-circle
+  body: You can now reorder your emoji packs! Head to Settings > My emoji packs, then hit "Reorder Packs".
+  platforms: all
+  kind: feature
+  -->
+
+- 08972d3: Messages that arrive while Colibri is in the background now get an unread marker, and the open channel waits there until you come back
+- f8315ee: Stop the Linux taskbar entry from asking for attention after Alt+Tab on KDE Wayland
+- a179bcd: The emoji and GIF picker keeps its drag handle while the keyboard is open. Tapping or dragging the handle then hides the keyboard and brings back the full picker.
+- 4181066: Fixes performance issues with and adds animations for moving between channels via keyboard navigation; threads are no longer skipped over when navigating via keyboard
+- 9013d46: Replies to a hidden message no longer show its text
+- c70e025: Fixes starting a thread on a message that was moved from another channel or thread, and reacting to a moved message at the top of its thread
+- 12a0233: Unicode compatibility characters (e.g. rich text "fonts") will now also be flattened in the mention typeahead
+- 95c398d: With developer mode on, right-clicking a role mention, a role on a profile, a role in Space settings, or an emoji pack, web tile, channel, thread or message chip on desktop shows options to copy its AT-URI or open it in your record explorer. On desktop, the role settings page also shows its own developer box with Copy AT-URI and the explorer link. In Space settings, the developer box now copies the Space's DID.
+- 13060db: Space icons in the sidebar show when people are in a voice channel or sharing their screen. Animated Space icons and banners play only while you hover over them, or press them on touch screens.
+
+  <!-- whatsnew
+  title: See where the party is
+  icon: volume-loud
+  body: Space icons in the sidebar now show when people are in a voice channel or sharing their screen.
+  platforms: all
+  kind: feature
+  -->
+
+- 5149ea0: Changes the PDSls links from pdsls.dev to pds.ls
+- ac4c268: System tray/status bar support, including a "Close to tray" setting in Settings > Advanced.
+
+  <!-- whatsnew
+  title: Here when you need me
+  icon: inbox-in
+  body: Colibri can now close to your system tray, letting you continue to receive notifications and open back up whenever you need it.
+  platforms: desktop
+  kind: feature
+  -->
+
+- 020fe0a: A single image or video in a message now shows in full at its own shape, up to 550 by 350 pixels, and small images keep their natural size. Very wide or very tall images are no longer cropped.
+- 2dee2e2: Jumping to a message now highlights it when reduced motion is on, and touching the screen right after the jump no longer cancels the highlight.
+- 7d8cf10: Consecutive lines of emoji in a message sit closer together, so emoji grids such as game results read as one block. Copied text keeps the original line breaks.
+- 0dbf1c0: Added fuzzy matching for channel and role typeaheads. Channel suggestions are now listed by set order.
+- Updated dependencies [503553f]
+- Updated dependencies [b7826d2]
+- Updated dependencies [aabd5ea]
+- Updated dependencies [7b2fec6]
+- Updated dependencies [9d98747]
+  - @colibri-social/lib@0.4.0
+
 ## 0.3.2
 
 ### Patch Changes
