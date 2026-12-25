@@ -50,6 +50,14 @@ describe("defaultAvatarSvg", () => {
 		});
 	}
 
+	it("gives every avatar a square intrinsic size", () => {
+		for (const id of DEFAULT_AVATAR_SET) {
+			expect(defaultAvatarSvg(id)).toMatch(
+				/^<svg [^>]*width="1024" height="1024"/,
+			);
+		}
+	});
+
 	it("is the five feathers, each on its own background", () => {
 		expect(DEFAULT_AVATAR_SET).toHaveLength(5);
 

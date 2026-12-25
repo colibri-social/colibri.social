@@ -158,7 +158,7 @@ export const defaultAvatarFor = (
 export const defaultAvatarSvg = (id: DefaultAvatarId) => {
 	const definition = definitions[id];
 
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW_BOX} ${VIEW_BOX}"><rect width="${VIEW_BOX}" height="${VIEW_BOX}" fill="${definition.background}"/>${definition.artwork()}</svg>`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" width="${VIEW_BOX}" height="${VIEW_BOX}" viewBox="0 0 ${VIEW_BOX} ${VIEW_BOX}"><rect width="${VIEW_BOX}" height="${VIEW_BOX}" fill="${definition.background}"/>${definition.artwork()}</svg>`;
 };
 
 const urlCache = new Map<DefaultAvatarId, string>();

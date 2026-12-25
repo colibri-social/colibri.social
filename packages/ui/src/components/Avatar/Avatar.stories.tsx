@@ -7,6 +7,7 @@ import {
 	defaultAvatar,
 	defaultAvatarFor,
 	defaultAvatarUrl,
+	renderDefaultAvatar,
 } from "./default-avatars/default-avatars";
 
 const SAMPLE_IMAGE =
@@ -377,6 +378,45 @@ export const DefaultAvatars: Story = {
 
 		for (const image of images) {
 			await expect(image.naturalWidth).toBeGreaterThan(0);
+		}
+	},
+};
+
+const RENDERED_SIZE = 512;
+
+const cornerAlphas = (bitmap: ImageBitmap) => {
+	const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+	const context = canvas.getContext("2d");
+
+	if (!context) throw new Error("Canvas is not available");
+
+	context.drawImage(bitmap, 0, 0);
+
+	const right = bitmap.width - 1;
+	const bottom = bitmap.height - 1;
+
+	const corners = [
+		[0, 0],
+		[right, 0],
+		[0, bottom],
+		[right, bottom],
+	];
+
+	return corners.map(([x, y]) => context.getImageData(x, y, 1, 1).data[3]);
+};
+
+export const RenderedDefaultAvatarsFillTheSquare: Story = {
+	...DefaultAvatars,
+	play: async () => {
+		for (const id of DEFAULT_AVATAR_SET) {
+			const rendered = await renderDefaultAvatar(id, RENDERED_SIZE);
+			const bitmap = await createImageBitmap(rendered);
+
+			await expect(bitmap.width).toBe(RENDERED_SIZE);
+			await expect(bitmap.height).toBe(RENDERED_SIZE);
+			await expect(cornerAlphas(bitmap)).toEqual([255, 255, 255, 255]);
+
+			bitmap.close();
 		}
 	},
 };
