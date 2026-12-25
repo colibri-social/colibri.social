@@ -254,6 +254,8 @@ export const Avatar = (props: AvatarProps) => {
 					<AnimatedImage
 						src={defaultAvatarUrl(illustration())}
 						alt=""
+						width={pixels()}
+						height={pixels()}
 						aria-hidden="true"
 						draggable={false}
 						data-default-avatar={illustration()}
