@@ -81,6 +81,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 	};
 
 	const [loaded, setLoaded] = createSignal(false);
+	const [saving, setSaving] = createSignal(false);
 
 	let writes = 0;
 	let muteWrites = 0;
@@ -134,6 +135,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 		run: () => Promise<Preferences>,
 	): Promise<boolean> => {
 		writes += 1;
+		setSaving(true);
 
 		let ok = true;
 
@@ -170,6 +172,9 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 				}
 
 				if (result) commit(withLocalUsage(result));
+			})
+			.then(() => {
+				setSaving(writes > 0);
 			});
 
 		return queue.then(() => ok);
@@ -496,6 +501,7 @@ export const createPreferenceStore = (options: PreferenceStoreOptions) => {
 	return {
 		preferences,
 		loaded,
+		saving,
 		client,
 		controls,
 		composer: () => preferences().composer,

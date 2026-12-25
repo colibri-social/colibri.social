@@ -8,6 +8,7 @@ import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
 import {
 	type ChannelSummary,
+	isWithheldFrom,
 	newerSummary,
 	summarizeMessage,
 } from "../channel-summary";
@@ -19,7 +20,7 @@ import { communityOfRef, messageKey } from "./helpers";
 const log = createLogger("store");
 
 export const createSummaries = (core: StoreCore) => {
-	const { source, channels, currentEpoch } = core;
+	const { source, viewer, channels, currentEpoch } = core;
 	const summaryAnchors = new Map<SpaceRef, { rkey: string; epoch: string }>();
 
 	const tails = createLiveTails({
@@ -46,10 +47,26 @@ export const createSummaries = (core: StoreCore) => {
 		}
 	};
 
+	const isUnsent = (ref: SpaceRef, rkey: string) => {
+		return untrack(() => channels.get(ref)?.pending() ?? []).some(
+			(entry) => entry.rkey === rkey,
+		);
+	};
+
+	const isReplaceable = (ref: SpaceRef, known: string | undefined) => {
+		const current = untrack(() => lastMessages[ref]?.rkey);
+
+		return !!current && current === known && !isUnsent(ref, current);
+	};
+
+	const dropSummary = (ref: SpaceRef, known: string | undefined) => {
+		if (isReplaceable(ref, known)) summaries.remove(ref);
+	};
+
 	const summariesIn = (community: Did) => {
 		return Object.entries(lastMessages).flatMap(([channel, summary]) =>
 			summary && communityOfRef(channel as SpaceRef) === community
-				? [[channel, summary.rkey] as const]
+				? [[channel as SpaceRef, summary.rkey] as const]
 				: [],
 		);
 	};
@@ -65,7 +82,12 @@ export const createSummaries = (core: StoreCore) => {
 
 	const loadSummaries = (community: Did, only?: SpaceRef): Promise<void> => {
 		const epoch = currentEpoch();
-		const before = only ? [] : untrack(() => summariesIn(community));
+
+		const before = new Map(
+			untrack(() => summariesIn(community)).filter(
+				([channel]) => !only || channel === only,
+			),
+		);
 
 		return source.listChannelSummaries(community).then(
 			(list) => {
@@ -80,11 +102,10 @@ export const createSummaries = (core: StoreCore) => {
 
 					anchorSummary(summary, epoch);
 
-					if (only) summaries.put(summary.channel, summary);
-					else putSummary(summary);
+					if (isReplaceable(summary.channel, before.get(summary.channel))) {
+						summaries.put(summary.channel, summary);
+					} else putSummary(summary);
 				}
-
-				if (only && !seen.has(only)) summaries.remove(only);
 
 				const current = only && untrack(() => lastMessages[only]);
 
@@ -93,11 +114,7 @@ export const createSummaries = (core: StoreCore) => {
 				}
 
 				for (const [channel, rkey] of before) {
-					if (seen.has(channel)) continue;
-
-					if (untrack(() => lastMessages[channel]?.rkey) === rkey) {
-						summaries.remove(channel);
-					}
+					if (!seen.has(channel)) dropSummary(channel, rkey);
 				}
 			},
 			(thrown: unknown) =>
@@ -116,7 +133,10 @@ export const createSummaries = (core: StoreCore) => {
 		}
 
 		return untrack(channel.messages).findLast(
-			(message) => !excluded.has(message.rkey) && !isFutureDated(message),
+			(message) =>
+				!excluded.has(message.rkey) &&
+				!isFutureDated(message) &&
+				!isWithheldFrom(message, viewer.did),
 		);
 	};
 
@@ -154,6 +174,7 @@ export const createSummaries = (core: StoreCore) => {
 		lastMessages,
 		deletedMessages,
 		putSummary,
+		dropSummary,
 		loadSummaries,
 		movedOut,
 		movedBack,

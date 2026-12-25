@@ -158,6 +158,16 @@ export const summarizeMessage = (
 		: summary;
 };
 
+export const isWithheldFrom = (
+	message: Pick<MessageView, "author" | "labels">,
+	viewer: Did,
+) => {
+	return (
+		message.author.did !== viewer &&
+		message.labels.some((label) => label.val === "hidden")
+	);
+};
+
 export type PendingSummarySource = {
 	channel: SpaceRef;
 	rkey: string;

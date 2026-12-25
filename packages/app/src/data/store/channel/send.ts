@@ -1,7 +1,11 @@
 import { isFutureDated, nextTid } from "@colibri-social/lib";
 import type { Facet, MessageView } from "@colibri-social/sdk";
 import { untrack } from "solid-js";
-import { summarizeMessage, summarizePending } from "../../channel-summary";
+import {
+	isWithheldFrom,
+	summarizeMessage,
+	summarizePending,
+} from "../../channel-summary";
 import { messageKey, outboxNonce, outboxSeq } from "../helpers";
 import type { PendingMessage, SendInput } from "../types";
 import type { ChannelDeps } from "./deps";
@@ -203,7 +207,10 @@ export const createFeedSend = (
 		if (wasLatest) {
 			const fallback = (
 				untrack(state.gap)?.latest ?? untrack(messages)
-			).findLast((message) => !isFutureDated(message));
+			).findLast(
+				(message) =>
+					!isFutureDated(message) && !isWithheldFrom(message, viewerDid()),
+			);
 
 			if (fallback) summaries.summaries.put(ref, summarizeMessage(fallback));
 			else summaries.summaries.remove(ref);

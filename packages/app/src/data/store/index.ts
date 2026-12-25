@@ -36,6 +36,7 @@ import { createInvalidation } from "./invalidation";
 import { withJoinRefresh } from "./join";
 import { watchLiveFeed } from "./live-feed";
 import { createMessageMoves } from "./message-moves";
+import { createModeratedPreviews } from "./moderated-previews";
 import { createOwnReactions } from "./own-reactions";
 import { createPresence } from "./presence";
 import { watchReadCursors } from "./read-cursors";
@@ -176,12 +177,15 @@ export const createDataStore = (
 			...createFeeds(core),
 		});
 
+		const previews = createModeratedPreviews(core, { communities, summaries });
+
 		watchLiveFeed(core, {
 			summaries,
 			writes,
 			ownReactions,
 			unread,
 			threads,
+			previews,
 			presence,
 			notifications,
 			applyViewer: (next) => viewerActions.applyViewer(next),

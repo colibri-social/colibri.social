@@ -16,6 +16,7 @@ import { summarizeMessage } from "../channel-summary";
 import type { createNotificationStore } from "../notifications";
 import type { StoreCore } from "./core";
 import { communityOfRef, messageKey } from "./helpers";
+import type { ModeratedPreviews } from "./moderated-previews";
 import type { OwnReactions } from "./own-reactions";
 import { reactionKeyOf } from "./own-reactions";
 import { type PresenceState, withVoice } from "./presence";
@@ -37,6 +38,7 @@ type LiveFeedDeps = {
 	ownReactions: OwnReactions;
 	unread: UnreadStore;
 	threads: Threads;
+	previews: ModeratedPreviews;
 	presence: PresenceState;
 	notifications: ReturnType<typeof createNotificationStore>;
 	applyViewer: (next: ProfileView) => void;
@@ -254,6 +256,7 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 			}
 			case "messageLabelEvent":
 				messageListeners.get(event.space)?.(event);
+				deps.previews.onLabel(event);
 
 				return;
 			case "reactionEvent":

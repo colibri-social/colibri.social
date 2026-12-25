@@ -65,6 +65,7 @@ import {
 	deriveNotifications,
 	notificationFor,
 } from "./notifications";
+import { previewedMessage } from "./previewed-message";
 import { asDatetime, messageUri, tidFor } from "./refs";
 import { createRoleOps } from "./roles";
 import { createRandom } from "./seed";
@@ -258,6 +259,25 @@ export const createMockSource = (
 		space.members.splice(index, 1);
 	};
 
+	const emitHidden = (
+		space: SpaceRef,
+		message: MessageView,
+		hidden: boolean,
+	) => {
+		emit({
+			$type: "messageLabelEvent",
+			event: hidden ? "create" : "negate",
+			space,
+			subject: { did: message.author.did, rkey: message.rkey },
+			val: "hidden",
+			src: MANAGING_APP as Did,
+		});
+	};
+
+	const previewOf = (space: SpaceRecord, messages: readonly MessageView[]) => {
+		return previewedMessage(messages, space.view, world.viewerDid, preferences);
+	};
+
 	const hideMessagesOf = (
 		community: Did,
 		subject: Did,
@@ -283,9 +303,7 @@ export const createMockSource = (
 			src: MANAGING_APP,
 		});
 
-		for (const { space: channel, message } of hidden) {
-			emit({ $type: "messageEvent", event: "update", channel, message });
-		}
+		for (const entry of hidden) emitHidden(entry.space, entry.message, true);
 	};
 
 	let notifications: NotificationView[] | undefined;
@@ -1051,13 +1069,15 @@ export const createMockSource = (
 		listChannels: (community) =>
 			withLatency(() => world.channelsOf(spaceOf(community))),
 		listChannelSummaries: (community) =>
-			withLatency(() =>
-				spaceOf(community).channels.flatMap((record) => {
-					const last = world.messagesOf(record).at(-1);
+			withLatency(() => {
+				const space = spaceOf(community);
+
+				return space.channels.flatMap((record) => {
+					const last = previewOf(space, world.messagesOf(record));
 
 					return last ? [summarizeMessage(last, record.view.space)] : [];
-				}),
-			),
+				});
+			}),
 		listRoles: (community) => withLatency(() => [...spaceOf(community).roles]),
 		listMembers: (community, paging = {}) =>
 			withLatency(() => {
@@ -1098,10 +1118,14 @@ export const createMockSource = (
 			}),
 		listThreads: (channel) =>
 			withLatency(() =>
-				world.spaces
-					.flatMap((space) => space.threads)
-					.filter((thread) => thread.view.channel === channel)
-					.map(({ view: { anchorMessage: _, ...view } }) => view),
+				world.spaces.flatMap((space) =>
+					space.threads
+						.filter((thread) => thread.view.channel === channel)
+						.map(({ view: { anchorMessage: _, ...view }, messages }) => ({
+							...view,
+							...mockThreadLastMessage(previewOf(space, messages)),
+						})),
+				),
 			),
 		getThread: (ref) =>
 			withLatency(() => {
@@ -2158,13 +2182,7 @@ export const createMockSource = (
 				const next = withHiddenLabel(message, MANAGING_APP, input.hidden);
 
 				list[index] = next;
-
-				emit({
-					$type: "messageEvent",
-					event: "update",
-					channel: input.channel,
-					message: next,
-				});
+				emitHidden(input.channel, next, input.hidden);
 
 				return next;
 			}),
