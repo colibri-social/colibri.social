@@ -29,10 +29,13 @@ const Surface = (props: {
 	label: string;
 	pointerTypes?: RipplePointerType[];
 	haptic?: boolean;
+	pressDelay?: number;
+	height?: number;
 }) => {
 	const ripple = createRipple({
 		pointerTypes: props.pointerTypes,
 		haptic: props.haptic ? "light" : undefined,
+		pressDelay: props.pressDelay,
 	});
 
 	return (
@@ -40,10 +43,15 @@ const Surface = (props: {
 			ref={ripple}
 			type="button"
 			class="ripple focus-ring flex h-24 w-full cursor-pointer items-center justify-center rounded-surface border border-border bg-card text-sm font-semibold text-foreground"
+			style={{ height: props.height ? `${props.height}px` : undefined }}
 		>
 			{props.label}
 		</button>
 	);
+};
+
+const wait = (ms: number) => {
+	return new Promise((resolve) => setTimeout(resolve, ms));
 };
 
 const touch = (target: Element, type: string, init: PointerEventInit = {}) => {
@@ -216,5 +224,82 @@ export const QuickTap: Story = {
 			() => expect(surface.querySelector("[data-ripple-wave]")).toBeNull(),
 			{ timeout: 3000 },
 		);
+	},
+};
+
+export const DelayedPress: Story = {
+	render: () => (
+		<div class="w-full">
+			<Surface label="Delayed press" pressDelay={100} />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const surface = within(canvasElement).getByRole("button", {
+			name: "Delayed press",
+		});
+
+		const wave = () => {
+			return surface.querySelector("[data-ripple-wave]");
+		};
+
+		const at = { clientX: 40, clientY: 40 };
+
+		touch(surface, "pointerdown", at);
+		touch(surface, "pointermove", { clientX: 40, clientY: 60 });
+		await wait(200);
+		await expect(surface.querySelector("[data-ripple-layer]")).toBeNull();
+		touch(surface, "pointerup", at);
+		await wait(200);
+		await expect(wave()).toBeNull();
+
+		touch(surface, "pointerdown", at);
+		touch(surface, "pointercancel", at);
+		await wait(200);
+		await expect(wave()).toBeNull();
+
+		touch(surface, "pointerdown", at);
+		await expect(wave()).toBeNull();
+		await waitFor(() => expect(wave()).not.toBeNull());
+		touch(surface, "pointerup", at);
+		await waitFor(() => expect(wave()).toBeNull(), { timeout: 3000 });
+
+		touch(surface, "pointerdown", at);
+		touch(surface, "pointerup", at);
+		await waitFor(() => expect(wave()).not.toBeNull());
+		await waitFor(() => expect(wave()).toBeNull(), { timeout: 3000 });
+	},
+};
+
+export const TallSurface: Story = {
+	render: () => (
+		<div class="w-full">
+			<Surface label="Tall surface" height={3000} />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const surface = within(canvasElement).getByRole("button", {
+			name: "Tall surface",
+		});
+
+		window.scrollTo(0, 1000);
+
+		const pressY = window.innerHeight / 2;
+
+		touch(surface, "pointerdown", { clientX: 40, clientY: pressY });
+
+		await waitFor(() =>
+			expect(surface.querySelector("[data-ripple-wave]")).not.toBeNull(),
+		);
+
+		const layer = surface.querySelector("[data-ripple-layer]");
+		const rect = layer?.getBoundingClientRect() ?? new DOMRect();
+
+		await expect(rect.height).toBeGreaterThan(0);
+		await expect(rect.height).toBeLessThanOrEqual(window.innerHeight + 1);
+		await expect(rect.top).toBeLessThan(pressY);
+		await expect(rect.bottom).toBeGreaterThan(pressY);
+
+		touch(surface, "pointerup");
+		window.scrollTo(0, 0);
 	},
 };

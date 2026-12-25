@@ -27,6 +27,8 @@ const DEFAULT_IGNORE =
 
 const RIPPLE_IGNORE = `${DEFAULT_IGNORE}, button, a, input, textarea, [role="button"], [contenteditable="true"]`;
 
+const RIPPLE_PRESS_DELAY_MS = 100;
+
 export const createMessageGestures = (
 	element: HTMLElement,
 	options: () => MessageGestureOptions,
@@ -82,6 +84,7 @@ export const MessageGestures = (props: MessageGesturesProps) => {
 	const ripple = createRipple({
 		placement: "over",
 		ignore: RIPPLE_IGNORE,
+		pressDelay: RIPPLE_PRESS_DELAY_MS,
 		disabled: () => !(options.longPress ?? true),
 	});
 

@@ -13,11 +13,13 @@ export type RippleOptions = {
 	disabled?: Accessor<boolean | undefined>;
 	placement?: "under" | "over";
 	ignore?: string;
+	pressDelay?: number;
 };
 
 const GROW_MS = 420;
 const FADE_MS = 260;
 const MIN_VISIBLE_MS = 90;
+const PRESS_SLOP_PX = 10;
 const GROW_EASING = "cubic-bezier(0.2, 0.3, 0.1, 1)";
 const FADE_EASING = "cubic-bezier(0.3, 0, 0.3, 1)";
 const PRESS_KEYS = new Set([" ", "Enter"]);
@@ -99,6 +101,24 @@ const layerFor = (host: HTMLElement) => {
 	return layer;
 };
 
+const fitToViewport = (layer: HTMLElement) => {
+	layer.style.top = "";
+	layer.style.height = "";
+
+	const rect = layer.getBoundingClientRect();
+	const top = Math.max(0, rect.top);
+	const bottom = Math.min(window.innerHeight, rect.bottom);
+
+	if (top === rect.top && bottom === rect.bottom) return rect;
+
+	const height = Math.max(0, bottom - top);
+
+	layer.style.top = `${top - rect.top}px`;
+	layer.style.height = `${height}px`;
+
+	return new DOMRect(rect.left, top, rect.width, height);
+};
+
 export const attachRipple = (
 	host: HTMLElement,
 	options: RippleOptions & { haptics?: Haptics } = {},
@@ -110,13 +130,16 @@ export const attachRipple = (
 	const waves = new Set<Wave>();
 	const timers = new Set<ReturnType<typeof setTimeout>>();
 	let pendingFrame = 0;
+	let pendingPress: ReturnType<typeof setTimeout> | undefined;
+	let pressX = 0;
+	let pressY = 0;
 	let releasedEarly = false;
 
 	const isDisabled = () => {
 		return !!options.disabled?.() || host.matches(DISABLED_SELECTOR);
 	};
 
-	const spawn = (x: number, y: number) => {
+	const spawn = (locate: (rect: DOMRect) => { x: number; y: number }) => {
 		installNoise();
 
 		const layer = layerFor(host);
@@ -125,7 +148,8 @@ export const attachRipple = (
 			layer.setAttribute("data-placement", "over");
 		}
 
-		const rect = layer.getBoundingClientRect();
+		const rect = fitToViewport(layer);
+		const { x, y } = locate(rect);
 
 		const reach = Math.hypot(
 			Math.max(x, rect.width - x),
@@ -212,8 +236,27 @@ export const attachRipple = (
 
 	const cancelPending = () => {
 		cancelAnimationFrame(pendingFrame);
+		clearTimeout(pendingPress);
+		host.removeEventListener("pointermove", onPressMove);
 		pendingFrame = 0;
+		pendingPress = undefined;
 		releasedEarly = false;
+	};
+
+	const onPressMove = (event: PointerEvent) => {
+		const distance = Math.hypot(event.clientX - pressX, event.clientY - pressY);
+
+		if (distance > PRESS_SLOP_PX) cancelPending();
+	};
+
+	const startPress = () => {
+		const released = releasedEarly;
+
+		cancelPending();
+
+		spawn((rect) => ({ x: pressX - rect.left, y: pressY - rect.top }));
+
+		if (released) release();
 	};
 
 	const onPointerDown = (event: PointerEvent) => {
@@ -224,27 +267,27 @@ export const attachRipple = (
 
 		if (options.ignore && target?.closest?.(options.ignore)) return;
 
-		const { clientX, clientY } = event;
-
-		buzz();
 		cancelPending();
+		pressX = event.clientX;
+		pressY = event.clientY;
 
-		pendingFrame = requestAnimationFrame(() => {
-			const released = releasedEarly;
+		if (!options.pressDelay) {
+			buzz();
+			pendingFrame = requestAnimationFrame(startPress);
 
-			pendingFrame = 0;
-			releasedEarly = false;
+			return;
+		}
 
-			const rect = layerFor(host).getBoundingClientRect();
+		host.addEventListener("pointermove", onPressMove, { passive: true });
 
-			spawn(clientX - rect.left, clientY - rect.top);
-
-			if (released) release();
-		});
+		pendingPress = setTimeout(() => {
+			buzz();
+			startPress();
+		}, options.pressDelay);
 	};
 
 	const onPointerUp = () => {
-		if (pendingFrame) releasedEarly = true;
+		if (pendingFrame || pendingPress) releasedEarly = true;
 
 		release();
 	};
@@ -258,9 +301,7 @@ export const attachRipple = (
 		if (event.repeat || !PRESS_KEYS.has(event.key) || isDisabled()) return;
 		if (event.target !== host) return;
 
-		const rect = layerFor(host).getBoundingClientRect();
-
-		spawn(rect.width / 2, rect.height / 2);
+		spawn((rect) => ({ x: rect.width / 2, y: rect.height / 2 }));
 		buzz();
 	};
 
