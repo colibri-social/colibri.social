@@ -132,6 +132,96 @@ export const JumpToMessage: Story = {
 	},
 };
 
+export const JumpWithReducedMotion: Story = {
+	render: JumpToMessage.render,
+	play: async ({ canvasElement, step }) => {
+		const canvas = within(canvasElement);
+		const root = document.documentElement;
+		const previous = root.dataset.reducedMotion;
+
+		root.dataset.reducedMotion = "true";
+
+		try {
+			await settled(canvasElement);
+
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Jump to message 1234" }),
+			);
+
+			const target = await waitFor(
+				() => {
+					const element = canvasElement.querySelector(
+						"[data-message-key='m1234']",
+					) as HTMLElement;
+
+					expect(element).not.toBeNull();
+					expect(element).toHaveAttribute("data-highlight", "jumped");
+
+					return element;
+				},
+				{ timeout: 3000 },
+			);
+
+			await step("Shows the highlight without an animation", async () => {
+				await expect(target.getAnimations()).toHaveLength(0);
+
+				await expect(getComputedStyle(target).backgroundColor).not.toBe(
+					"rgba(0, 0, 0, 0)",
+				);
+			});
+
+			await step("Removes the highlight after the hold", async () => {
+				await waitFor(
+					() => expect(target).not.toHaveAttribute("data-highlight"),
+					{ timeout: 3000 },
+				);
+			});
+		} finally {
+			if (previous === undefined) delete root.dataset.reducedMotion;
+			else root.dataset.reducedMotion = previous;
+		}
+	},
+};
+
+export const TouchAfterJumpKeepsHighlight: Story = {
+	render: JumpToMessage.render,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		const targetRow = () => {
+			return canvasElement.querySelector<HTMLElement>(
+				"[data-message-key='m1234']",
+			);
+		};
+
+		canvas.getByRole("button", { name: "Jump to message 1234" }).click();
+
+		for (let frame = 0; frame < 60; frame++) {
+			const row = targetRow();
+
+			if (row && inView(row, scroller)) break;
+
+			await frames(1);
+		}
+
+		const target = targetRow() as HTMLElement;
+
+		await expect(inView(target, scroller)).toBe(true);
+		await expect(target).not.toHaveAttribute("data-highlight");
+
+		scroller.dispatchEvent(new TouchEvent("touchstart", { bubbles: true }));
+		scroller.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+
+		await waitFor(() =>
+			expect(target).toHaveAttribute("data-highlight", "jumped"),
+		);
+	},
+};
+
 export const JumpIntoHistory: Story = {
 	render: () => {
 		const channel = createChannel();

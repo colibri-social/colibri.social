@@ -303,6 +303,7 @@ export const MessageList = <T extends GroupableMessage>(
 	const jump = createJumpControl({
 		scroller,
 		handle: () => handle,
+		elementFor: (key) => elementFor(key),
 		indexOf: () => model().indexOf,
 		count: () => model().keys.length,
 		hasNewer: () => !!props.hasNewer,

@@ -19,6 +19,7 @@ export type JumpRequest = { key: string; options: MessageListJumpOptions };
 export type JumpControlOptions = {
 	scroller: () => HTMLElement | undefined;
 	handle: () => VirtualizerHandle | undefined;
+	elementFor: (key: string) => HTMLElement | undefined;
 	indexOf: () => ReadonlyMap<string, number>;
 	count: () => number;
 	hasNewer: () => boolean;
@@ -69,10 +70,19 @@ export const createJumpControl = (options: JumpControlOptions) => {
 		setJumpedKey(key);
 		clearTimeout(highlightTimer);
 
+		const fadeMs = prefersReducedMotion() ? 0 : JUMP_FADE_MS;
+
 		highlightTimer = setTimeout(
 			release,
-			(JUMP_HIGHLIGHT_MS + JUMP_FADE_MS) * motionScale(),
+			(JUMP_HIGHLIGHT_MS + fadeMs) * motionScale(),
 		);
+	};
+
+	const onScreen = (key: string) => {
+		const box = options.scroller()?.getBoundingClientRect();
+		const row = options.elementFor(key)?.getBoundingClientRect();
+
+		return !!box && !!row && row.bottom > box.top && row.top < box.bottom;
 	};
 
 	const alignFor = (
@@ -141,8 +151,16 @@ export const createJumpControl = (options: JumpControlOptions) => {
 
 			if (current) inFlight = undefined;
 
-			if (!interrupted) settled(key, jump);
-			else if (current && untrack(jumpKey) === key) setJumpKey(undefined);
+			if (!interrupted) {
+				settled(key, jump);
+
+				return;
+			}
+
+			if (!current || untrack(jumpKey) !== key) return;
+
+			if (onScreen(key)) settled(key, { ...jump, focus: false });
+			else setJumpKey(undefined);
 		});
 
 		handle.scrollToIndex(index, {

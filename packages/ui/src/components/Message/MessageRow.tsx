@@ -143,27 +143,31 @@ export const MessageRow = (props: MessageRowProps) => {
 
 	createEffect(
 		on(highlight, (value) => {
-			if (value !== "jumped" || !root) return;
+			if (value !== "jumped" || prefersReducedMotion()) return;
 
-			const reduced = prefersReducedMotion();
+			let fade: Animation | undefined;
 
-			const fade = root.animate(
-				[
-					{},
+			const hold = setTimeout(() => {
+				fade = root?.animate(
+					[
+						{},
+						{
+							backgroundColor: "transparent",
+							boxShadow: "inset 2px 0 0 transparent",
+						},
+					],
 					{
-						backgroundColor: "transparent",
-						boxShadow: "inset 2px 0 0 transparent",
+						duration: JUMP_FADE_MS * motionScale(),
+						easing: "ease-out",
+						fill: "forwards",
 					},
-				],
-				{
-					duration: reduced ? 0 : JUMP_FADE_MS * motionScale(),
-					delay: JUMP_HIGHLIGHT_MS * motionScale(),
-					easing: "ease-out",
-					fill: "forwards",
-				},
-			);
+				);
+			}, JUMP_HIGHLIGHT_MS * motionScale());
 
-			onCleanup(() => fade.cancel());
+			onCleanup(() => {
+				clearTimeout(hold);
+				fade?.cancel();
+			});
 		}),
 	);
 
