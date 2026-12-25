@@ -33,11 +33,25 @@ const fakeStream = (kind: "audio" | "video") => {
 	return out.stream;
 };
 
-const stubDevices = (options: { cameraDenied?: boolean } = {}) => {
+const stubDevices = (
+	options: {
+		cameraDenied?: boolean;
+		locked?: boolean;
+		microphoneDenied?: boolean;
+	} = {},
+) => {
+	let locked = !!options.locked;
+
 	const getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
 		if (constraints.video && options.cameraDenied) {
 			throw new DOMException("Permission denied", "NotAllowedError");
 		}
+
+		if (constraints.audio && options.microphoneDenied) {
+			throw new DOMException("Permission denied", "NotAllowedError");
+		}
+
+		if (constraints.audio) locked = false;
 
 		return fakeStream(constraints.video ? "video" : "audio");
 	});
@@ -46,11 +60,19 @@ const stubDevices = (options: { cameraDenied?: boolean } = {}) => {
 		configurable: true,
 		value: {
 			getUserMedia,
-			enumerateDevices: async () => [
-				{ deviceId: "mic-1", kind: "audioinput", label: "Desk mic" },
-				{ deviceId: "mic-2", kind: "audioinput", label: "Headset" },
-				{ deviceId: "cam-1", kind: "videoinput", label: "Webcam" },
-			],
+			enumerateDevices: async () =>
+				locked
+					? [{ deviceId: "", kind: "audioinput", label: "" }]
+					: [
+							{ deviceId: "mic-1", kind: "audioinput", label: "Desk mic" },
+							{ deviceId: "mic-2", kind: "audioinput", label: "Headset" },
+							{
+								deviceId: "out-1",
+								kind: "audiooutput",
+								label: "Desk speakers",
+							},
+							{ deviceId: "cam-1", kind: "videoinput", label: "Webcam" },
+						],
 			addEventListener: (_: string, listener: () => void) =>
 				deviceListeners.add(listener),
 			removeEventListener: (_: string, listener: () => void) =>
@@ -64,7 +86,7 @@ const stubDevices = (options: { cameraDenied?: boolean } = {}) => {
 afterEach(() => {
 	cleanup();
 	deviceListeners.clear();
-	voiceSettings().update({ microphone: undefined });
+	voiceSettings().update({ microphone: undefined, speaker: undefined });
 	localStorage.removeItem(DEVICE_KEYS.voiceSettings);
 	screenCodecOverride()[1](AUTOMATIC_SCREEN_CODEC);
 	localStorage.removeItem(DEVICE_KEYS.screenCodec);
@@ -234,4 +256,113 @@ it("offers the screen codec override only in developer mode", async () => {
 	await expect
 		.poll(() => document.querySelector("[data-screen-codec]"))
 		.toBeNull();
+});
+
+const desktopSize = { width: 1280, height: 900 };
+
+const mountDesktop = () => {
+	return mountPage(() => <VoiceVideoPage platform="desktop" />, desktopSize);
+};
+
+it("returns to the system default microphone", async () => {
+	stubDevices();
+	await mountDesktop();
+
+	const microphone = page.getByRole("button", { name: /^Microphone/ });
+
+	await expect.element(microphone).toBeEnabled();
+	await microphone.click();
+	await page.getByRole("option", { name: "Headset" }).click();
+	await expect.poll(() => voiceSettings().settings().microphone).toBe("mic-2");
+	await microphone.click();
+	await page.getByRole("option", { name: "System default" }).click();
+
+	await expect
+		.poll(() => voiceSettings().settings().microphone)
+		.toBeUndefined();
+
+	expect(
+		JSON.parse(localStorage.getItem(DEVICE_KEYS.voiceSettings) ?? "{}"),
+	).not.toHaveProperty("microphone");
+
+	await expect.element(microphone).toMatchTextContent("System default");
+});
+
+it("lists the devices outside a call after a click and releases the microphone", async () => {
+	const getUserMedia = stubDevices({ locked: true });
+
+	await mountDesktop();
+
+	const unlock = page.getByRole("button", {
+		name: "Speaker Choose a device",
+	});
+
+	await expect.element(unlock).toBeVisible();
+	expect(getUserMedia).not.toHaveBeenCalled();
+	await unlock.click();
+
+	const speaker = page.getByRole("button", { name: /^Speaker/ });
+
+	await expect.element(speaker).toMatchTextContent("System default");
+	await speaker.click();
+	await page.getByRole("option", { name: "Desk speakers" }).click();
+	await expect.poll(() => voiceSettings().settings().speaker).toBe("out-1");
+	expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+	const stream = await getUserMedia.mock.results[0]?.value;
+
+	expect(
+		stream.getTracks().every((track: MediaStreamTrack) => {
+			return track.readyState === "ended";
+		}),
+	).toBe(true);
+});
+
+it("keeps the unlock button when microphone access is blocked", async () => {
+	stubDevices({ locked: true, microphoneDenied: true });
+	await mountDesktop();
+
+	const unlock = page.getByRole("button", {
+		name: "Microphone Choose a device",
+	});
+
+	await unlock.click();
+
+	await expect
+		.element(page.getByText("Couldn't list your devices").first())
+		.toBeVisible();
+
+	await expect.element(unlock).toBeEnabled();
+});
+
+it("keeps the speaker volume where the speaker can't be picked", async () => {
+	const setSinkId = Object.getOwnPropertyDescriptor(
+		HTMLMediaElement.prototype,
+		"setSinkId",
+	);
+
+	Reflect.deleteProperty(HTMLMediaElement.prototype, "setSinkId");
+
+	try {
+		stubDevices();
+		await mountDesktop();
+
+		await expect
+			.element(page.getByText("Speaker volume", { exact: true }))
+			.toBeVisible();
+
+		await expect
+			.element(
+				page.getByText("Your system chooses the speaker on this device."),
+			)
+			.toBeVisible();
+
+		expect(
+			page.getByRole("button", { name: /^Speaker/ }).elements(),
+		).toHaveLength(0);
+	} finally {
+		if (setSinkId) {
+			Object.defineProperty(HTMLMediaElement.prototype, "setSinkId", setSinkId);
+		}
+	}
 });

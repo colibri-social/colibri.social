@@ -7,12 +7,15 @@ import {
 import { createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import {
 	canPickSpeaker,
+	canSetPlaybackVolume,
 	listMediaDevices,
 	type MediaDeviceLists,
 	type MicTest,
+	NO_DEVICES,
 	startCameraPreview,
 	startMicTest,
 	stopMediaStream,
+	unlockAudioDevices,
 	watchMediaDevices,
 } from "../../../data/media-devices";
 import { screenCodecOverride } from "../../../data/screen-codec-override";
@@ -39,14 +42,37 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 	const media = hasMediaDevices();
 	const [screenCodec, setScreenCodec] = screenCodecOverride();
 
-	const [devices, setDevices] = createSignal<MediaDeviceLists>({
-		microphones: [],
-		speakers: [],
-		cameras: [],
-	});
+	const pickSpeaker = canPickSpeaker();
+	const speakerVolume = pickSpeaker || canSetPlaybackVolume();
+
+	const [devices, setDevices] = createSignal<MediaDeviceLists>(NO_DEVICES);
+	const [unlocking, setUnlocking] = createSignal(false);
+	let disposed = false;
 
 	const refresh = () => {
 		return void listMediaDevices().then(setDevices);
+	};
+
+	const unlockDevices = async () => {
+		if (unlocking()) return;
+
+		setUnlocking(true);
+
+		try {
+			const lists = await unlockAudioDevices();
+
+			if (!disposed) setDevices(lists);
+		} catch (error) {
+			if (disposed) return;
+
+			reportDeviceError(
+				error,
+				"settings.unlockDevices",
+				"Couldn't list your devices",
+			);
+		} finally {
+			setUnlocking(false);
+		}
 	};
 
 	const [micTest, setMicTest] = createSignal<MicTestState>("idle");
@@ -164,6 +190,7 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 	onCleanup(watchMediaDevices(refresh));
 
 	onCleanup(() => {
+		disposed = true;
 		stopTest();
 		stopCamera();
 	});
@@ -179,6 +206,9 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 	return (
 		<VoiceVideoSettings
 			platform={props.platform}
+			devicesLocked={devices().microphoneLocked}
+			devicesUnlocking={unlocking()}
+			onUnlockDevices={() => void unlockDevices()}
 			microphones={devices().microphones}
 			microphone={voice.settings().microphone}
 			onMicrophoneChange={(id) => {
@@ -193,10 +223,10 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 				if (micTest() === "idle") void startTest();
 				else stopTest();
 			}}
-			speakers={canPickSpeaker() ? devices().speakers : undefined}
+			speakers={pickSpeaker ? devices().speakers : undefined}
 			speaker={voice.settings().speaker}
 			onSpeakerChange={(id) => voice.update({ speaker: id })}
-			outputVolume={voice.settings().outputVolume}
+			outputVolume={speakerVolume ? voice.settings().outputVolume : undefined}
 			onOutputVolumeChange={(volume) => voice.update({ outputVolume: volume })}
 			noiseSuppression={voice.settings().noiseSuppression}
 			onNoiseSuppressionChange={(enabled) => {

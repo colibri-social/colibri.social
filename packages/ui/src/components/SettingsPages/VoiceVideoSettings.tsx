@@ -1,4 +1,4 @@
-import { Index, type JSX, Match, Show, Switch } from "solid-js";
+import { createUniqueId, Index, type JSX, Match, Show, Switch } from "solid-js";
 import { cx } from "../../utils/cx";
 import { createSlot } from "../../utils/slot";
 import { Button } from "../Button/Button";
@@ -110,9 +110,12 @@ export const MicLevelMeter = (props: MicLevelMeterProps) => {
 
 export type VoiceVideoSettingsProps = {
 	platform?: SelectPlatform;
+	devicesLocked?: boolean;
+	devicesUnlocking?: boolean;
+	onUnlockDevices?: () => void;
 	microphones: DeviceOption[];
 	microphone?: string;
-	onMicrophoneChange?: (id: string) => void;
+	onMicrophoneChange?: (id: string | undefined) => void;
 	inputVolume: number;
 	onInputVolumeChange?: (volume: number) => void;
 	micTest: MicTestState;
@@ -120,8 +123,8 @@ export type VoiceVideoSettingsProps = {
 	onMicTestToggle?: () => void;
 	speakers?: DeviceOption[];
 	speaker?: string;
-	onSpeakerChange?: (id: string) => void;
-	outputVolume: number;
+	onSpeakerChange?: (id: string | undefined) => void;
+	outputVolume?: number;
 	onOutputVolumeChange?: (volume: number) => void;
 	noiseSuppression: boolean;
 	onNoiseSuppressionChange?: (enabled: boolean) => void;
@@ -135,7 +138,7 @@ export type VoiceVideoSettingsProps = {
 	onShowOwnCameraChange?: (enabled: boolean) => void;
 	cameras?: DeviceOption[];
 	camera?: string;
-	onCameraChange?: (id: string) => void;
+	onCameraChange?: (id: string | undefined) => void;
 	cameraPreview?: JSX.Element;
 	cameraPreviewState?: CameraPreviewState;
 	onCameraPreviewToggle?: () => void;
@@ -146,8 +149,74 @@ export type VoiceVideoSettingsProps = {
 	class?: string;
 };
 
-const deviceOptions = (devices: DeviceOption[]) => {
-	return devices.map((device) => ({ value: device.id, label: device.label }));
+type DeviceSelectProps = {
+	platform?: SelectPlatform;
+	label: string;
+	devices: DeviceOption[];
+	device?: string;
+	onChange?: (id: string | undefined) => void;
+};
+
+type LockedDeviceSelectProps = {
+	label: string;
+	unlocking?: boolean;
+	onUnlock?: () => void;
+};
+
+const SYSTEM_DEFAULT = "default";
+
+const SYSTEM_DEFAULT_LABEL = "System default";
+
+const DeviceSelect = (props: DeviceSelectProps) => {
+	const options = () => {
+		return [
+			{ value: SYSTEM_DEFAULT, label: SYSTEM_DEFAULT_LABEL },
+			...props.devices.map((device) => ({
+				value: device.id,
+				label: device.label,
+			})),
+		];
+	};
+
+	return (
+		<Select
+			platform={props.platform}
+			label={props.label}
+			options={options()}
+			value={props.device ?? SYSTEM_DEFAULT}
+			placeholder={SYSTEM_DEFAULT_LABEL}
+			disabled={props.devices.length === 0 && !props.device}
+			onChange={(id) =>
+				props.onChange?.(id === SYSTEM_DEFAULT ? undefined : id)
+			}
+		/>
+	);
+};
+
+const LockedDeviceSelect = (props: LockedDeviceSelectProps) => {
+	const id = createUniqueId();
+
+	return (
+		<div class="flex w-full flex-col gap-2">
+			<span
+				id={`${id}-label`}
+				class="text-sm font-medium text-muted-foreground"
+			>
+				{props.label}
+			</span>
+			<Button
+				id={`${id}-button`}
+				variant="secondary"
+				block
+				loading={props.unlocking}
+				aria-labelledby={`${id}-label ${id}-button`}
+				class="h-10"
+				onClick={() => props.onUnlock?.()}
+			>
+				Choose a device
+			</Button>
+		</div>
+	);
 };
 
 const percent = (value: number) => {
@@ -166,15 +235,24 @@ export const VoiceVideoSettings = (props: VoiceVideoSettingsProps) => {
 	return (
 		<SettingsPage class={props.class}>
 			<SettingsField>
-				<Select
-					platform={props.platform}
-					label="Microphone"
-					options={deviceOptions(props.microphones)}
-					value={props.microphone}
-					placeholder="System default"
-					disabled={props.microphones.length === 0}
-					onChange={(id) => props.onMicrophoneChange?.(id)}
-				/>
+				<Show
+					when={!props.devicesLocked}
+					fallback={
+						<LockedDeviceSelect
+							label="Microphone"
+							unlocking={props.devicesUnlocking}
+							onUnlock={props.onUnlockDevices}
+						/>
+					}
+				>
+					<DeviceSelect
+						platform={props.platform}
+						label="Microphone"
+						devices={props.microphones}
+						device={props.microphone}
+						onChange={props.onMicrophoneChange}
+					/>
+				</Show>
 				<Slider
 					label="Microphone volume"
 					showValue
@@ -202,24 +280,42 @@ export const VoiceVideoSettings = (props: VoiceVideoSettingsProps) => {
 							active={props.micTest === "running"}
 						/>
 					</div>
-					<p class="text-xs text-muted-foreground">
-						Speak to see how loud you are. Nobody else hears the test.
-					</p>
+					<div class="grid text-xs text-muted-foreground *:col-start-1 *:row-start-1">
+						<p class={cx(props.devicesLocked && "invisible")}>
+							Speak to see how loud you are. Nobody else hears the test.
+						</p>
+						<p class={cx(!props.devicesLocked && "invisible")}>
+							Colibri needs microphone access to list your devices.
+						</p>
+					</div>
 				</div>
 			</SettingsField>
 
-			<Show when={props.speakers}>
-				{(speakers) => (
-					<SettingsField>
-						<Select
-							platform={props.platform}
-							label="Speaker"
-							options={deviceOptions(speakers())}
-							value={props.speaker}
-							placeholder="System default"
-							disabled={speakers().length === 0}
-							onChange={(id) => props.onSpeakerChange?.(id)}
-						/>
+			<Show when={props.speakers || props.outputVolume !== undefined}>
+				<SettingsField>
+					<Show when={props.speakers}>
+						{(speakers) => (
+							<Show
+								when={!props.devicesLocked}
+								fallback={
+									<LockedDeviceSelect
+										label="Speaker"
+										unlocking={props.devicesUnlocking}
+										onUnlock={props.onUnlockDevices}
+									/>
+								}
+							>
+								<DeviceSelect
+									platform={props.platform}
+									label="Speaker"
+									devices={speakers()}
+									device={props.speaker}
+									onChange={props.onSpeakerChange}
+								/>
+							</Show>
+						)}
+					</Show>
+					<Show when={props.outputVolume !== undefined}>
 						<Slider
 							label="Speaker volume"
 							showValue
@@ -228,13 +324,18 @@ export const VoiceVideoSettings = (props: VoiceVideoSettingsProps) => {
 							maxValue={MAX_DEVICE_VOLUME}
 							step={1}
 							marks={VOLUME_MARKS}
-							value={[props.outputVolume]}
+							value={[props.outputVolume ?? 0]}
 							onChange={(values) =>
 								props.onOutputVolumeChange?.(values[0] ?? 0)
 							}
 						/>
-					</SettingsField>
-				)}
+					</Show>
+					<Show when={!props.speakers}>
+						<p class="text-xs text-muted-foreground">
+							Your system chooses the speaker on this device.
+						</p>
+					</Show>
+				</SettingsField>
 			</Show>
 
 			<ListGroup label="Sound">
@@ -278,14 +379,12 @@ export const VoiceVideoSettings = (props: VoiceVideoSettingsProps) => {
 			<Show when={props.cameras}>
 				{(cameras) => (
 					<SettingsField>
-						<Select
+						<DeviceSelect
 							platform={props.platform}
 							label="Camera"
-							options={deviceOptions(cameras())}
-							value={props.camera}
-							placeholder="System default"
-							disabled={cameras().length === 0}
-							onChange={(id) => props.onCameraChange?.(id)}
+							devices={cameras()}
+							device={props.camera}
+							onChange={props.onCameraChange}
 						/>
 						<div
 							data-camera-preview={previewState()}

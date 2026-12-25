@@ -87,12 +87,12 @@ const frameOf = (canvasElement: HTMLElement) => {
 };
 
 const MICROPHONES = [
-	{ id: "default", label: "MacBook Pro Microphone" },
+	{ id: "built-in", label: "MacBook Pro Microphone" },
 	{ id: "usb", label: "Shure MV7+ USB Microphone with a very long name" },
 ];
 
 const SPEAKERS = [
-	{ id: "default", label: "MacBook Pro Speakers" },
+	{ id: "built-in", label: "MacBook Pro Speakers" },
 	{ id: "airpods", label: "AirPods Pro" },
 ];
 
@@ -113,13 +113,16 @@ const FakePreview = () => {
 const VoiceVideoStory = (props: {
 	platform: Platform;
 	speakers?: boolean;
+	locked?: boolean;
 	screen?: boolean;
 	screenSettings?: ScreenShareSettings;
 	codec?: boolean;
 	previewState?: CameraPreviewState;
 	onChange?: (key: string, value: unknown) => void;
 }) => {
-	const [microphone, setMicrophone] = createSignal("default");
+	const [microphone, setMicrophone] = createSignal<string>();
+	const [speaker, setSpeaker] = createSignal<string>();
+	const [locked, setLocked] = createSignal(!!props.locked);
 	const [inputVolume, setInputVolume] = createSignal(100);
 	const [outputVolume, setOutputVolume] = createSignal(80);
 	const [micTest, setMicTest] = createSignal<MicTestState>("idle");
@@ -152,9 +155,14 @@ const VoiceVideoStory = (props: {
 		<Frame platform={props.platform}>
 			<VoiceVideoSettings
 				platform={props.platform}
+				devicesLocked={locked()}
+				onUnlockDevices={() => setLocked(false)}
 				microphones={MICROPHONES}
 				microphone={microphone()}
-				onMicrophoneChange={setMicrophone}
+				onMicrophoneChange={(id) => {
+					setMicrophone(id);
+					report("microphone")(id);
+				}}
 				inputVolume={inputVolume()}
 				onInputVolumeChange={setInputVolume}
 				micTest={micTest()}
@@ -163,7 +171,8 @@ const VoiceVideoStory = (props: {
 					setMicTest((state) => (state === "running" ? "idle" : "running"))
 				}
 				speakers={props.speakers === false ? undefined : SPEAKERS}
-				speaker="default"
+				speaker={speaker()}
+				onSpeakerChange={setSpeaker}
 				outputVolume={outputVolume()}
 				onOutputVolumeChange={setOutputVolume}
 				noiseSuppression={noise()}
@@ -224,6 +233,12 @@ export const VoiceVideoMobile: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.queryByText("Speaker")).toBeNull();
+		await expect(canvas.getByText("Speaker volume")).toBeVisible();
+
+		await expect(
+			canvas.getByText("Your system chooses the speaker on this device."),
+		).toBeVisible();
+
 		await expect(canvas.queryByText("Screen sharing")).toBeNull();
 
 		const meter = canvas.getByRole("meter", {
@@ -305,6 +320,78 @@ export const VoiceVideoDesktop: Story = {
 
 		await expectNoLayoutIssues(frameOf(canvasElement));
 	},
+};
+
+export const VoiceVideoSystemDefault: Story = {
+	name: "Voice video back to the system default",
+	parameters: desktop,
+	render: (args) => (
+		<VoiceVideoStory platform="desktop" onChange={args.onChange} />
+	),
+	args: { onChange: fn() },
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+
+		const trigger = () => {
+			return canvas.getByRole("button", { name: /^Microphone/ });
+		};
+
+		const pick = async (name: RegExp) => {
+			await userEvent.click(trigger());
+
+			const listbox = await screen.findByRole("listbox");
+
+			await userEvent.click(within(listbox).getByRole("option", { name }));
+			await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+		};
+
+		await expect(trigger()).toHaveTextContent("System default");
+		await pick(/MacBook Pro/);
+		await expect(args.onChange).toHaveBeenCalledWith("microphone", "built-in");
+		await pick(/System default/);
+
+		await expect(args.onChange).toHaveBeenLastCalledWith(
+			"microphone",
+			undefined,
+		);
+
+		await expect(trigger()).toHaveTextContent("System default");
+	},
+};
+
+const playLocked: Story["play"] = async ({ canvasElement }) => {
+	const canvas = within(canvasElement);
+	const height = frameOf(canvasElement).offsetHeight;
+
+	await expect(
+		canvas.getByText("Colibri needs microphone access to list your devices."),
+	).toBeVisible();
+
+	await expect(
+		canvas.getByRole("button", { name: "Speaker Choose a device" }),
+	).toBeVisible();
+
+	await expectNoLayoutIssues(frameOf(canvasElement));
+
+	await userEvent.click(
+		canvas.getByRole("button", { name: "Microphone Choose a device" }),
+	);
+
+	await expect(canvas.queryByText("Choose a device")).toBeNull();
+	await expect(frameOf(canvasElement).offsetHeight).toBe(height);
+};
+
+export const VoiceVideoLocked: Story = {
+	name: "Voice video before microphone access",
+	parameters: desktop,
+	render: () => <VoiceVideoStory platform="desktop" locked />,
+	play: playLocked,
+};
+
+export const VoiceVideoLockedMobile: Story = {
+	name: "Voice video before microphone access on mobile",
+	render: () => <VoiceVideoStory platform="mobile" locked />,
+	play: playLocked,
 };
 
 export const VoiceVideoFixedFramerate: Story = {

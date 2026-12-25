@@ -12,9 +12,17 @@ export type MediaDeviceLists = {
 	microphones: MediaDeviceOption[];
 	speakers: MediaDeviceOption[];
 	cameras: MediaDeviceOption[];
+	microphoneLocked: boolean;
 };
 
-const EMPTY: MediaDeviceLists = { microphones: [], speakers: [], cameras: [] };
+export const NO_DEVICES: MediaDeviceLists = {
+	microphones: [],
+	speakers: [],
+	cameras: [],
+	microphoneLocked: false,
+};
+
+const SYSTEM_DEFAULT_ID = "default";
 
 const FALLBACK_LABELS: Record<MediaDeviceKind, string> = {
 	audioinput: "Microphone",
@@ -25,10 +33,14 @@ const FALLBACK_LABELS: Record<MediaDeviceKind, string> = {
 export const toDeviceLists = (
 	devices: readonly Pick<MediaDeviceInfo, "deviceId" | "kind" | "label">[],
 ): MediaDeviceLists => {
+	const inputs = devices.filter((device) => device.kind === "audioinput");
+
 	const lists: MediaDeviceLists = {
 		microphones: [],
 		speakers: [],
 		cameras: [],
+		microphoneLocked:
+			inputs.length > 0 && inputs.every((device) => !device.deviceId),
 	};
 
 	const target: Record<MediaDeviceKind, MediaDeviceOption[]> = {
@@ -38,7 +50,7 @@ export const toDeviceLists = (
 	};
 
 	for (const device of devices) {
-		if (!device.deviceId) continue;
+		if (!device.deviceId || device.deviceId === SYSTEM_DEFAULT_ID) continue;
 
 		const list = target[device.kind];
 
@@ -61,6 +73,16 @@ export const canPickSpeaker = () => {
 	);
 };
 
+export const canSetPlaybackVolume = () => {
+	if (typeof Audio === "undefined") return false;
+
+	const probe = new Audio();
+
+	probe.volume = 0.5;
+
+	return probe.volume === 0.5;
+};
+
 const mediaDevices = () => {
 	return typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
 };
@@ -68,14 +90,14 @@ const mediaDevices = () => {
 export const listMediaDevices = async (): Promise<MediaDeviceLists> => {
 	const devices = mediaDevices();
 
-	if (!devices?.enumerateDevices) return EMPTY;
+	if (!devices?.enumerateDevices) return NO_DEVICES;
 
 	try {
 		return toDeviceLists(await devices.enumerateDevices());
 	} catch (error) {
 		log.warn("listing devices failed", { code: classifyThrown(error).code });
 
-		return EMPTY;
+		return NO_DEVICES;
 	}
 };
 
@@ -151,6 +173,26 @@ export const openMicrophone = (
 	microphone: string | undefined,
 ): Promise<MediaStream> => {
 	return openMediaDevice(getUserMedia, "microphone", constraints, microphone);
+};
+
+export const unlockAudioDevices = async (): Promise<MediaDeviceLists> => {
+	const devices = mediaDevices();
+
+	if (!devices?.getUserMedia) {
+		throw new ColibriError({ code: "DeviceUnavailable" });
+	}
+
+	const stream = await openMicrophone(
+		(constraints) => devices.getUserMedia(constraints),
+		microphoneConstraints({ noiseSuppression: false }),
+		undefined,
+	);
+
+	try {
+		return await listMediaDevices();
+	} finally {
+		stopStream(stream);
+	}
 };
 
 const CAMERA_FRAMERATE = 30;

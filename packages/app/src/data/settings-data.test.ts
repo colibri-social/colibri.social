@@ -19,6 +19,7 @@ import {
 	microphoneConstraints,
 	openMicrophone,
 	toDeviceLists,
+	unlockAudioDevices,
 } from "./media-devices";
 import {
 	formatReleaseDate,
@@ -125,7 +126,66 @@ describe("media devices", () => {
 			],
 			speakers: [{ id: "s", label: "Speakers" }],
 			cameras: [{ id: "c", label: "Camera 1" }],
+			microphoneLocked: false,
 		});
+	});
+
+	it("leaves the browser's own default entry out", () => {
+		const lists = toDeviceLists([
+			{ deviceId: "default", kind: "audioinput", label: "Default - Desk mic" },
+			{ deviceId: "a", kind: "audioinput", label: "Desk mic" },
+			{ deviceId: "default", kind: "audiooutput", label: "Default" },
+		]);
+
+		expect(lists.microphones).toEqual([{ id: "a", label: "Desk mic" }]);
+		expect(lists.speakers).toEqual([]);
+		expect(lists.microphoneLocked).toBe(false);
+	});
+
+	it("reports locked microphones only when some exist without an id", () => {
+		expect(
+			toDeviceLists([{ deviceId: "", kind: "audioinput", label: "" }])
+				.microphoneLocked,
+		).toBe(true);
+
+		expect(toDeviceLists([]).microphoneLocked).toBe(false);
+	});
+
+	it.each([
+		["listing works", async () => []],
+		["listing fails", async () => Promise.reject(new Error("broken"))],
+	])("releases the microphone after unlocking when %s", async (_, list) => {
+		const stop = vi.fn();
+		const order: string[] = [];
+
+		vi.stubGlobal("navigator", {
+			mediaDevices: {
+				getUserMedia: async () => ({
+					getTracks: () => [
+						{
+							stop: () => {
+								order.push("stop");
+								stop();
+							},
+						},
+					],
+				}),
+				enumerateDevices: () => {
+					order.push("list");
+
+					return list();
+				},
+			},
+		});
+
+		try {
+			await unlockAudioDevices();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+
+		expect(stop).toHaveBeenCalledTimes(1);
+		expect(order).toEqual(["list", "stop"]);
 	});
 
 	it("measures silence as zero and scales loud input with the volume", () => {
