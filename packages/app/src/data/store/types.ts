@@ -185,12 +185,18 @@ export type FeedGap = {
 	cursor?: string;
 };
 
+export type HistoryRange = {
+	oldest: string;
+	newest: string;
+};
+
 export type FeedControl = {
 	ensureOpen: () => void;
 	refresh: () => Promise<void>;
 	refreshIfStale: () => Promise<void>;
 	catchUp: () => Promise<void>;
 	evict: () => void;
+	historyChanged: () => void;
 	adoptReadCursor: (cursor: string) => void;
 };
 

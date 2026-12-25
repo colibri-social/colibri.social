@@ -5,6 +5,7 @@ import {
 } from "@colibri-social/lib";
 import {
 	type AttachmentView,
+	byPlacement,
 	type CategoryView,
 	type ChannelView,
 	type CommunityView,
@@ -116,6 +117,11 @@ export type MockSource = DataSource & {
 		facets?: Facet[];
 		imported?: true;
 	}) => MessageView;
+	simulateImport: (input: {
+		author: Did;
+		channel: SpaceRef;
+		messages: { rkey: string; text: string }[];
+	}) => void;
 	world: ReturnType<typeof createWorld>;
 };
 
@@ -764,6 +770,24 @@ export const createMockSource = (
 			});
 
 			return message;
+		},
+		simulateImport: ({ author, channel, messages }) => {
+			const rkeys = messages.map((message) => message.rkey).sort();
+			const oldest = rkeys[0];
+			const newest = rkeys.at(-1);
+
+			if (!oldest || !newest) return;
+
+			const list = messagesFor(channel);
+
+			list.push(
+				...messages.map((message) =>
+					createMessage({ author, channel, ...message }),
+				),
+			);
+
+			list.sort(byPlacement);
+			liveEmit({ $type: "historyEvent", channel, oldest, newest });
 		},
 		viewer: () => world.people.profile(world.viewerDid),
 		updateCommunity: (input) =>

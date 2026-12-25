@@ -40,7 +40,7 @@
 	"dependencies": {
 		"@atproto/lex": "^0.8.4",
 		"@atproto/lex-client": "^0.7.5",
-		"@colibri-social/lexicons": "^2.53.0",
+		"@colibri-social/lexicons": "^2.53.2",
 		"mdast-util-from-markdown": "^2.0.2",
 		"mdast-util-gfm-strikethrough": "^2.0.0",
 		"micromark-extension-gfm-strikethrough": "^2.1.0"

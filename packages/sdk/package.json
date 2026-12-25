@@ -170,7 +170,7 @@
 	},
 	"dependencies": {
 		"@atproto/api": "^0.34.2",
-		"@colibri-social/lexicons": "^2.53.0",
+		"@colibri-social/lexicons": "^2.53.2",
 		"@colibri-social/lib": "workspace:^"
 	},
 	"devDependencies": {

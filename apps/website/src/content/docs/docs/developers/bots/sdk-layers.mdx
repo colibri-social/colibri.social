@@ -108,7 +108,7 @@ The connection watches every Space the account belongs to, and follows the accou
 
 `live.watchSpace(did)` and `live.unwatchSpace(did)` change the scope at runtime. `live.watchedSpaces()` returns the Spaces in it, and `live.spacesListed()` resolves once the first list of the account's Spaces has arrived.
 
-`on` takes an event name or a state key. The events are `message`, `messageUpdate`, `messageDelete`, `reactionAdd`, `reactionRemove`, `memberJoin`, `memberUpdate` and `memberLeave`. Each piece of connection state has a getter, such as `live.status()`, and `live.on(key, listener)` reports every change to it. `live.subscribe(listener)` receives every `LiveEvent`, including the ones without a name of their own. Messages that a bridge imports from earlier history arrive through `subscribe` only.
+`on` takes an event name or a state key. The events are `message`, `messageUpdate`, `messageDelete`, `reactionAdd`, `reactionRemove`, `memberJoin`, `memberUpdate` and `memberLeave`. Each piece of connection state has a getter, such as `live.status()`, and `live.on(key, listener)` reports every change to it. `live.subscribe(listener)` receives every `LiveEvent`, including the ones without a name of their own. When a bridge imports earlier messages, `subscribe` receives a `historyEvent` with the channel and the `oldest` and `newest` record keys. The messages themselves come from `listMessages`.
 
 Call `live.close()` to close every socket.
 

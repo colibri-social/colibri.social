@@ -26,6 +26,7 @@ import type {
 	ChannelData,
 	DataStoreOptions,
 	FeedControl,
+	HistoryRange,
 	MutableLoad,
 	SpaceData,
 } from "./types";
@@ -119,6 +120,7 @@ export const createStoreCore = (
 		channels: new Map<SpaceRef, ChannelData>(),
 		scrollPositions: new Map<SpaceRef, VirtualAnchor>(),
 		feedControls: new Map<SpaceRef, FeedControl>(),
+		historyRanges: new Map<SpaceRef, HistoryRange>(),
 		holds: new Map<SpaceRef, { count: number; release: () => void }>(),
 	};
 };

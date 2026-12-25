@@ -62,6 +62,15 @@ describe("typedEvent", () => {
 				imported: true,
 			}),
 		).toBeUndefined();
+
+		expect(
+			typed({
+				$type: "historyEvent",
+				channel: GENERAL,
+				oldest: "3kaaa",
+				newest: "3kzzz",
+			}),
+		).toBeUndefined();
 	});
 
 	it("splits reactions into adds and removes", () => {

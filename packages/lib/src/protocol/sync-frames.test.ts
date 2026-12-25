@@ -118,6 +118,17 @@ describe("decodeFrame server shapes", () => {
 		expect(decoded).toEqual({ $type: "social.colibri.beta.sync.defs#ack" });
 	});
 
+	it("decodes a historyEvent frame", () => {
+		const frame = {
+			$type: "social.colibri.beta.sync.defs#historyEvent",
+			channel: CHANNEL,
+			oldest: "3lkmessage222",
+			newest: "3lkmessage333",
+		};
+
+		expect(decodeFrame(JSON.stringify(frame))).toEqual(frame);
+	});
+
 	it("decodes an error frame", () => {
 		const decoded = decodeFrame(
 			JSON.stringify({

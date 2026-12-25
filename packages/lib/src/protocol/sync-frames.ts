@@ -71,6 +71,11 @@ export type MessageEventFrame = FrameOf<
 	"messageEvent"
 >;
 
+export type HistoryEventFrame = FrameOf<
+	typeof colibri.sync.defs.historyEvent,
+	"historyEvent"
+>;
+
 export type ReactionEventFrame = FrameOf<
 	typeof colibri.sync.defs.reactionEvent,
 	"reactionEvent"
@@ -206,6 +211,7 @@ export type ServerFrame =
 	| ErrorFrame
 	| SubscribedFrame
 	| MessageEventFrame
+	| HistoryEventFrame
 	| ReactionEventFrame
 	| ChannelEventFrame
 	| ThreadEventFrame
@@ -242,6 +248,7 @@ const SERVER_FRAME_NAMES = [
 	"error",
 	"subscribed",
 	"messageEvent",
+	"historyEvent",
 	"reactionEvent",
 	"channelEvent",
 	"threadEvent",
@@ -277,6 +284,7 @@ const SERVER_FRAME_SCHEMAS: Record<ServerFrameName, FrameSchema> = {
 	error: colibri.sync.defs.error,
 	subscribed: colibri.sync.defs.subscribed,
 	messageEvent: colibri.sync.defs.messageEvent,
+	historyEvent: colibri.sync.defs.historyEvent,
 	reactionEvent: colibri.sync.defs.reactionEvent,
 	channelEvent: colibri.sync.defs.channelEvent,
 	threadEvent: colibri.sync.defs.threadEvent,

@@ -20,3 +20,4 @@ patchedDependencies:
 
 minimumReleaseAgeExclude:
   - "@colibri-social/lexicons@2.53.0"
+  - "@colibri-social/lexicons@2.53.2"

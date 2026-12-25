@@ -10,6 +10,7 @@ import { TAIL_PER_CHANNEL } from "../../live-tail";
 import { PAGE_SIZE } from "../feeds";
 import type { FeedControl } from "../types";
 import type { ChannelDeps } from "./deps";
+import type { FeedHistory } from "./history";
 import type { FeedRead } from "./read";
 import type { FeedState } from "./state";
 import type { FeedWindow } from "./window";
@@ -29,6 +30,7 @@ export const createFeedControl = (
 	deps: ChannelDeps,
 	window: FeedWindow,
 	read: FeedRead,
+	history: FeedHistory,
 ): FeedControl => {
 	const { ref, ready, cursor, gap } = state;
 	const { core } = deps;
@@ -140,8 +142,15 @@ export const createFeedControl = (
 			state.setUnreadAfter(untrack(() => read.unreadFrom(next))?.before);
 		},
 		ensureOpen: () => {
-			if (untrack(ready) || state.opening) return;
-			if (window.paintFromMemory() !== "continuous") window.openFeed();
+			if (state.opening) return;
+
+			if (!untrack(ready) && window.paintFromMemory() !== "continuous") {
+				window.openFeed();
+
+				return;
+			}
+
+			void history.apply();
 		},
 		refresh,
 		refreshIfStale: () => {
@@ -153,7 +162,7 @@ export const createFeedControl = (
 				state.confirmedEpoch === epoch &&
 				untrack(state.confirmed);
 
-			return fresh ? Promise.resolve() : refresh();
+			return fresh ? history.apply() : refresh();
 		},
 		catchUp: () =>
 			untrack(ready)
@@ -162,5 +171,6 @@ export const createFeedControl = (
 						warnListFailed("cached channel catch-up failed"),
 					),
 		evict,
+		historyChanged: () => void history.applyIfShown(),
 	};
 };

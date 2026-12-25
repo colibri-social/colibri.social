@@ -56,6 +56,9 @@ export type EmojiLibraryEvent = {
  *
  * `*RemovedEvent` types report a deletion by key only.
  * `*InvalidatedEvent` types report a change without the new view.
+ * `historyEvent` reports that a bridge imported earlier messages into a
+ * channel. `oldest` and `newest` are the lowest and highest record keys among
+ * them. Fetch that range with `listMessages` to see the messages.
  */
 export type LiveEvent =
 	| AccessEvent
@@ -69,6 +72,12 @@ export type LiveEvent =
 			message?: MessageView;
 			rkey?: string;
 			imported?: true;
+	  }
+	| {
+			$type: "historyEvent";
+			channel: SpaceRef;
+			oldest: string;
+			newest: string;
 	  }
 	| { $type: "messagesMovedEvent"; space: SpaceRef; rkeys: string[] }
 	| {

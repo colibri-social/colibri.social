@@ -77,6 +77,17 @@ export const messageFrameEvents = (
 ): LiveEvent[] | undefined => {
 	if (frameIs(frame, "messageEvent")) return messageEvents(frame);
 
+	if (frameIs(frame, "historyEvent")) {
+		return [
+			{
+				$type: "historyEvent",
+				channel: asSpace(frame.channel),
+				oldest: frame.oldest,
+				newest: frame.newest,
+			},
+		];
+	}
+
 	if (frameIs(frame, "rateLimited")) {
 		const scope = known(frame.scope, RATE_LIMIT_SCOPES);
 

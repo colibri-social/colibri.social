@@ -22,6 +22,7 @@
 						"social.colibri.beta.sync.defs#error",
 						"social.colibri.beta.sync.defs#subscribed",
 						"social.colibri.beta.sync.defs#messageEvent",
+						"social.colibri.beta.sync.defs#historyEvent",
 						"social.colibri.beta.sync.defs#reactionEvent",
 						"social.colibri.beta.sync.defs#channelEvent",
 						"social.colibri.beta.sync.defs#threadEvent",

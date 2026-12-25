@@ -31,6 +31,7 @@ const NOTIFIED_REFETCH_LIMIT = 5;
 const log = createLogger("store");
 
 type MessageEvent = Extract<LiveEvent, { $type: "messageEvent" }>;
+type HistoryEvent = Extract<LiveEvent, { $type: "historyEvent" }>;
 
 type LiveFeedDeps = {
 	summaries: Summaries;
@@ -230,10 +231,25 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 		deliver(event.channel, event);
 	};
 
+	const onHistory = ({ channel, oldest, newest }: HistoryEvent) => {
+		const known = core.historyRanges.get(channel);
+
+		core.historyRanges.set(channel, {
+			oldest: known && known.oldest < oldest ? known.oldest : oldest,
+			newest: known && known.newest > newest ? known.newest : newest,
+		});
+
+		core.feedControls.get(channel)?.historyChanged();
+	};
+
 	source.subscribe((event) => {
 		switch (event.$type) {
 			case "messageEvent":
 				onMessage(event);
+
+				return;
+			case "historyEvent":
+				onHistory(event);
 
 				return;
 			case "messagesMovedEvent": {

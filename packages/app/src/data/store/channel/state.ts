@@ -72,6 +72,7 @@ export const createFeedState = (ref: SpaceRef, deps: ChannelDeps) => {
 		confirmedEpoch: undefined as string | undefined,
 		provisionalFrom: undefined as string | undefined,
 		predecessor: undefined as string | undefined,
+		onSettled: () => {},
 		threads: deps.threads.threadsOf(ref),
 		track: (
 			run: (isCurrent: () => boolean) => Promise<void>,
@@ -93,6 +94,7 @@ export const createFeedState = (ref: SpaceRef, deps: ChannelDeps) => {
 
 				state.attempt = undefined;
 				state.opening = false;
+				state.onSettled();
 			});
 
 			return entry.promise;

@@ -2,6 +2,7 @@ import type { SpaceRef } from "@colibri-social/sdk";
 import type { ChannelData } from "../types";
 import { createFeedControl } from "./controls";
 import type { ChannelDeps } from "./deps";
+import { createFeedHistory } from "./history";
 import { createFeedLive } from "./live";
 import { createMessageTools } from "./message-tools";
 import { createFeedPaging } from "./paging";
@@ -29,6 +30,7 @@ export const createChannelFeeds = (deps: ChannelDeps) => {
 		const window = createFeedWindow(state, deps, pending.upsert, read);
 		const painted = window.paintFromMemory();
 		const paging = createFeedPaging(state, deps);
+		const history = createFeedHistory(state, deps);
 		const live = createFeedLive(state, deps, pending, read);
 
 		live.listenOutbox();
@@ -76,9 +78,15 @@ export const createChannelFeeds = (deps: ChannelDeps) => {
 
 		deps.writes.typingStops.set(ref, live.stopTyping);
 		channels.set(ref, data);
-		feedControls.set(ref, createFeedControl(state, deps, window, read));
+		state.onSettled = () => void history.applyIfShown();
 
-		if (painted !== "continuous") window.openFeed();
+		feedControls.set(
+			ref,
+			createFeedControl(state, deps, window, read, history),
+		);
+
+		if (painted === "continuous") void history.apply();
+		else window.openFeed();
 
 		return data;
 	};

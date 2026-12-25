@@ -55,6 +55,14 @@ describe("toLiveEvents", () => {
 		]);
 	});
 
+	it("reports the range of messages a bridge imported", () => {
+		const range = { channel: GENERAL, oldest: "3kaaa", newest: "3kzzz" };
+
+		expect(toLiveEvents(frame("historyEvent", range))).toEqual([
+			{ $type: "historyEvent", ...range },
+		]);
+	});
+
 	it("takes the record key of a deleted message from its subject", () => {
 		expect(
 			toLiveEvents(
