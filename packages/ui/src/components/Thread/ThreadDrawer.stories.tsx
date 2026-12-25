@@ -73,6 +73,7 @@ const ThreadDrawerDemo = (props: {
 	closed?: boolean;
 	locked?: boolean;
 	notFollowing?: boolean;
+	anchored?: boolean;
 }) => {
 	const [open, setOpen] = createSignal(false);
 	const [name, setName] = createSignal(props.name ?? "Crow whispering");
@@ -95,6 +96,7 @@ const ThreadDrawerDemo = (props: {
 				onOpenChange={setOpen}
 				name={name()}
 				channelName={LONG_CHANNEL}
+				anchored={props.anchored}
 				onFollow={props.notFollowing ? spy.follow : undefined}
 				onLeave={props.notFollowing ? undefined : spy.leave}
 				muted={muted()}
@@ -464,7 +466,7 @@ export const RenameFailure: Story = {
 };
 
 export const MoveToChannel: Story = {
-	render: () => <ThreadDrawerDemo manage />,
+	render: () => <ThreadDrawerDemo manage anchored />,
 	play: async ({ canvasElement }) => {
 		resetSpies();
 
@@ -480,6 +482,11 @@ export const MoveToChannel: Story = {
 
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await expectNoLayoutIssues(dialog);
+
+		await expect(dialog).toHaveTextContent(
+			"stops showing under the message it was opened from",
+		);
+
 		await userEvent.click(within(group).getByText("#dev"));
 
 		await userEvent.click(
@@ -488,6 +495,34 @@ export const MoveToChannel: Story = {
 
 		await expect(spy.move).toHaveBeenCalledWith("dev");
 		await waitForDrawerClosed("Crow whispering");
+	},
+};
+
+export const MoveWithoutMessage: Story = {
+	render: () => <ThreadDrawerDemo manage />,
+	play: async ({ canvasElement }) => {
+		resetSpies();
+
+		const dialog = await openDrawer(canvasElement, "Crow whispering");
+
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Move to channel" }),
+		);
+
+		await within(dialog).findByRole("radiogroup", {
+			name: "Destination channel",
+		});
+
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await expectNoLayoutIssues(dialog);
+
+		await expect(dialog).toHaveTextContent(
+			"changes who can read everything in it.",
+		);
+
+		await expect(dialog).not.toHaveTextContent(
+			"the message it was opened from",
+		);
 	},
 };
 

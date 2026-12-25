@@ -12,6 +12,7 @@ import { MobileShell } from "../../shell/MobileShell";
 const HQ = "did:plc:colibrihqspace2a4b6c8d";
 const TEXT = "social.colibri.beta.channel.text";
 const DEV = `/app/c/${HQ}/${TEXT}/dev`;
+const GENERAL_REF = `at:space/${HQ}/${TEXT}/general` as SpaceRef;
 const DEV_REF = `at:space/${HQ}/${TEXT}/dev` as SpaceRef;
 
 const until = async (check: () => boolean, timeout = 8000) => {
@@ -153,6 +154,59 @@ describe("conversation start", () => {
 		expect(labels).toContain("Forward");
 		expect(labels).not.toContain("Delete message");
 		expect(labels).not.toContain("Hide message");
+	});
+
+	it("reacts to a parent message that was moved to another channel", async () => {
+		const store = createStore();
+		const dev = store.channel(DEV_REF);
+		const general = store.channel(GENERAL_REF);
+
+		await until(() => dev.ready() && general.ready() && !!dev.threads.value());
+
+		const spring = dev.threads
+			.value()
+			?.find((thread) => thread.name === "Spring tuning");
+
+		const parent = dev
+			.messages()
+			.find((message) => message.rkey === spring?.anchor?.rkey);
+
+		if (!spring || !parent) throw new Error("thread missing");
+
+		await store.moveMessages({
+			source: DEV_REF,
+			destination: GENERAL_REF,
+			messages: [parent],
+		});
+
+		const reacted = () => {
+			return !!general
+				.messages()
+				.find((message) => message.rkey === parent.rkey)
+				?.reactions.some((reaction) => reaction.emoji === "🦉");
+		};
+
+		await until(() =>
+			general.messages().some((message) => message.rkey === parent.rkey),
+		);
+
+		await general.react(parent.rkey, "🦉", true);
+		await until(reacted);
+
+		const root = mount(
+			`/app/c/${HQ}/${TEXT}/general/t/${skeyOf(spring.space)}`,
+			store,
+		);
+
+		const chip = () => {
+			return root.querySelector<HTMLElement>(
+				'[data-thread-anchor] [data-reaction="🦉"]',
+			);
+		};
+
+		await until(() => !!chip());
+		chip()?.click();
+		await until(() => !reacted() && !chip());
 	});
 
 	it("shows only the start indicator for a thread without a parent", async () => {

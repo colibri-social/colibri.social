@@ -232,6 +232,72 @@ describe("thread draft", () => {
 		await until(() => settled(root, 1));
 	});
 
+	it("starts a thread from a message that was moved into the channel", async () => {
+		const { store, root } = await mount(GENERAL);
+
+		await until(() => !!generalRef(store));
+
+		const ref = generalRef(store);
+		const hq = store.communities.value()?.find((entry) => entry.did === HQ);
+		const dev = hq && store.space(hq).channelBySlug("dev")?.space;
+
+		if (!ref || !dev) throw new Error("channels missing");
+
+		const origin = store.channel(dev);
+
+		await until(() => origin.ready() && !!origin.threads.value());
+		await until(() => store.channel(ref).ready());
+
+		const taken = new Set(
+			(origin.threads.value() ?? []).map((thread) => thread.anchor?.rkey),
+		);
+
+		const moving = origin
+			.messages()
+			.find((message) => !!message.text && !taken.has(message.rkey));
+
+		if (!moving) throw new Error("no message without a thread");
+
+		await store.moveMessages({
+			source: dev,
+			destination: ref,
+			messages: [moving],
+		});
+
+		const rowSelector = `[data-message-key="${CSS.escape(moving.rkey)}"]`;
+
+		await until(() => !!pane(root, 1)?.querySelector(rowSelector));
+		await wait(500);
+
+		const row = pane(root, 1)?.querySelector<HTMLElement>(
+			rowSelector,
+		) as HTMLElement;
+
+		await press(row);
+		await until(() => !!button(document, "Open thread"));
+		await userEvent.click(button(document, "Open thread") as HTMLElement);
+		await until(() => settled(root, 2));
+		await typeAndSend(pane(root, 2) as HTMLElement, "Picking this up here");
+		await until(() => !!threadOf(store, moving));
+
+		const thread = threadOf(store, moving);
+
+		expect(thread?.channel).toBe(ref);
+
+		expect(thread?.anchor).toMatchObject({
+			space: dev,
+			did: moving.author.did,
+			rkey: moving.rkey,
+		});
+
+		await until(
+			() =>
+				pane(root, 1)
+					?.querySelector(`${rowSelector} [data-thread-name]`)
+					?.textContent?.trim() === thread?.name,
+		);
+	});
+
 	it("keeps the draft pane open when a message arrives in the parent channel", async () => {
 		const { store, source, root } = await mount(GENERAL);
 

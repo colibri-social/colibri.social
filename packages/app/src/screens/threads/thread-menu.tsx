@@ -16,6 +16,7 @@ import {
 	ThreadContextMenu,
 	ThreadDrawer,
 	type ThreadMoveTarget,
+	threadMoveDescription,
 	toast,
 } from "@colibri-social/ui";
 import {
@@ -336,7 +337,10 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 						<Show when={dialog() === "move"}>
 							<ModalContent
 								title="Move to channel"
-								description={`Who can read this thread follows the channel it belongs to, so moving it out of #${channelName() ?? "this channel"} changes who can read everything in it. The thread stops showing under the message it was opened from.`}
+								description={threadMoveDescription(
+									channelName(),
+									!!view().anchor,
+								)}
 								footer={
 									<>
 										<Button
@@ -475,6 +479,7 @@ export const createThreadMenu = (options: ThreadMenuOptions) => {
 								onOpenChange={setOpen}
 								name={view().name}
 								channelName={channelName()}
+								anchored={!!view().anchor}
 								muted={data.isMuted(view().space)}
 								onMutedChange={(muted) => data.setMuted(view().space, muted)}
 								onMarkAsRead={

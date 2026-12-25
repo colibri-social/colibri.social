@@ -125,6 +125,57 @@ describe("mock message moves", () => {
 		expect(after).toEqual(before);
 	});
 
+	it("takes a thread along on every move of its message", async () => {
+		const { mock, dev, general, spring, list } = await setup();
+		const anchor = spring.anchor as { rkey: string };
+
+		const move = async (source: SpaceRef, destination: SpaceRef) => {
+			const moving = (await list(source)).filter(
+				(message) => message.rkey === anchor.rkey,
+			);
+
+			await mock.moveMessages({
+				source,
+				destination,
+				subjects: subjects(moving),
+			});
+
+			return mock.getThread(spring.space);
+		};
+
+		const away = await move(dev.space, general.space);
+
+		expect(away.channel).toBe(general.space);
+		expect(away.anchor).toEqual(spring.anchor);
+		expect((await move(general.space, dev.space)).channel).toBe(dev.space);
+	});
+
+	it("leaves a thread that was moved on its own where it is", async () => {
+		const { mock, dev, general, spring, list } = await setup();
+		const anchor = spring.anchor as { rkey: string };
+
+		const other = (await mock.listChannels(HQ as never)).find(
+			(entry) =>
+				entry.type === dev.type &&
+				entry.space !== dev.space &&
+				entry.space !== general.space,
+		) as ChannelView;
+
+		await mock.repoint({ thread: spring.space, channel: other.space });
+
+		await mock.moveMessages({
+			source: dev.space,
+			destination: general.space,
+			subjects: subjects(
+				(await list(dev.space)).filter(
+					(message) => message.rkey === anchor.rkey,
+				),
+			),
+		});
+
+		expect((await mock.getThread(spring.space)).channel).toBe(other.space);
+	});
+
 	it("points a ping at the place its message moved to", async () => {
 		const { mock, dev, general, spring } = await setup();
 		const { items } = await mock.listNotifications({ limit: 100 });

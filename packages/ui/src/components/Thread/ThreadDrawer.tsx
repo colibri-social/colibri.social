@@ -43,6 +43,17 @@ import { TextField } from "../TextField/TextField";
 
 export const THREAD_NAME_MAX_LENGTH = 128;
 
+export const threadMoveDescription = (
+	channelName: string | undefined,
+	anchored: boolean,
+) => {
+	const audience = `Who can read this thread follows the channel it belongs to, so moving it out of #${channelName ?? "this channel"} changes who can read everything in it.`;
+
+	return anchored
+		? `${audience} The thread stops showing under the message it was opened from.`
+		: audience;
+};
+
 export type ThreadDrawerView = "actions" | "rename" | "move";
 
 export type ThreadMoveTarget = { id: string; name: string };
@@ -55,6 +66,7 @@ export type ThreadDrawerProps = Omit<
 	onOpenChange: (open: boolean) => void;
 	name: string;
 	channelName?: string;
+	anchored?: boolean;
 	onRename?: (name: string) => Promise<void> | void;
 	moveTargets?: ThreadMoveTarget[];
 	onMove?: (target: string) => Promise<void> | void;
@@ -294,7 +306,7 @@ export const ThreadDrawer = (props: ThreadDrawerProps) => {
 					<Match when={view() === "move"}>
 						<div data-thread-move="" class="flex flex-col gap-4">
 							<p class="m-0 text-sm text-muted-foreground">
-								{`Who can read this thread follows the channel it belongs to, so moving it out of #${props.channelName ?? "this channel"} changes who can read everything in it. The thread stops showing under the message it was opened from.`}
+								{threadMoveDescription(props.channelName, !!props.anchored)}
 							</p>
 							<RadioRowGroup
 								aria-label="Destination channel"

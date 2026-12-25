@@ -1238,26 +1238,35 @@ export const createMockSource = (
 
 				const rkeys = new Set(moved.map((message) => message.rkey));
 
-				if (channelRecord(input.destination)) {
-					for (const record of space.threads) {
-						const anchor = record.view.anchor;
+				const channelHolding = (ref: SpaceRef) => {
+					return threadRecord(ref)?.view.channel ?? ref;
+				};
 
-						if (anchor?.space !== input.source || !rkeys.has(anchor.rkey)) {
-							continue;
-						}
+				const origin = channelHolding(input.source);
+				const target = channelHolding(input.destination);
 
-						record.view = {
-							...record.view,
-							channel: input.destination,
-							anchor: { ...anchor, space: input.destination },
-						} as ThreadView;
+				for (const record of space.threads) {
+					const anchor = record.view.anchor;
 
-						emit({
-							$type: "threadEvent",
-							event: "update",
-							thread: record.view,
-						});
-					}
+					const follows =
+						origin !== target &&
+						record.view.channel === origin &&
+						moved.some(
+							(message) =>
+								message.channel === anchor?.space &&
+								message.author.did === anchor.did &&
+								message.rkey === anchor.rkey,
+						);
+
+					if (!follows) continue;
+
+					record.view = { ...record.view, channel: target };
+
+					emit({
+						$type: "threadEvent",
+						event: "update",
+						thread: record.view,
+					});
 				}
 
 				if (notifications) {
@@ -1399,17 +1408,24 @@ export const createMockSource = (
 				if (input.anchor) {
 					const anchor = world
 						.messagesOf(channel)
-						.find((message) => message.rkey === input.anchor?.rkey);
+						.find(
+							(message) =>
+								message.rkey === input.anchor?.rkey &&
+								message.author.did === input.anchor.did &&
+								message.channel === input.anchor.space,
+						);
 
-					if (anchor) {
-						const { parent: _parent, ...rest } = anchor;
+					if (!anchor) {
+						throw new ColibriError({ code: "MessageNotFound", method: "mock" });
+					}
 
-						view.anchor = input.anchor;
-						view.anchorMessage = { ...rest, $type: MESSAGE_VIEW } as never;
+					const { parent: _parent, ...rest } = anchor;
 
-						if (!view.participants.includes(anchor.author.did)) {
-							view.participants = [...view.participants, anchor.author.did];
-						}
+					view.anchor = input.anchor;
+					view.anchorMessage = { ...rest, $type: MESSAGE_VIEW } as never;
+
+					if (!view.participants.includes(anchor.author.did)) {
+						view.participants = [...view.participants, anchor.author.did];
 					}
 				}
 

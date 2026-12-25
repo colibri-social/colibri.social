@@ -174,7 +174,11 @@ export const threadDraft = defineContract({
 			const message = anchorMessage();
 
 			const anchor: ThreadAnchor | undefined = message
-				? { space: ref, did: message.author.did, rkey: message.rkey }
+				? {
+						space: message.channel,
+						did: message.author.did,
+						rkey: message.rkey,
+					}
 				: undefined;
 
 			const showPreviews = showLinkPreviews();
