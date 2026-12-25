@@ -14,6 +14,8 @@ import {
 } from "./attachment-draft";
 import { reencodeAsServable, videoThumbnail } from "./attachment-prepare";
 
+const VIDEO_DECODE_TIMEOUT_MS = 10_000;
+
 const file = (name: string, size = 10, type = "text/plain") => {
 	return new File([new Uint8Array(size)], name, { type });
 };
@@ -72,8 +74,10 @@ const pngBlob = () => {
 	});
 };
 
-const until = async (check: () => boolean) => {
-	for (let round = 0; round < 50 && !check(); round++) {
+const until = async (check: () => boolean, timeoutMs = 500) => {
+	const deadline = Date.now() + timeoutMs;
+
+	while (Date.now() < deadline && !check()) {
 		await new Promise((resolve) => setTimeout(resolve, 10));
 	}
 };
@@ -187,7 +191,11 @@ describe("video thumbnails", () => {
 		const stop = render(() => <draft.Tray />, host);
 
 		draft.addFiles([await videoFile()]);
-		await until(() => !!host.querySelector("img")?.naturalWidth);
+
+		await until(
+			() => !!host.querySelector("img")?.naturalWidth,
+			VIDEO_DECODE_TIMEOUT_MS,
+		);
 
 		const image = host.querySelector("img");
 

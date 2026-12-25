@@ -19,14 +19,21 @@ type Pending = {
 const MEGABYTE = 1024 * 1024;
 
 let dispose: (() => void) | undefined;
+let finishJobs: (() => void) | undefined;
 
 afterEach(() => {
 	dispose?.();
+	finishJobs?.();
+	finishJobs = undefined;
 	setOptimizer(optimizeMedia);
 });
 
 const controlledOptimizer = () => {
 	const pending: Pending[] = [];
+
+	finishJobs = () => {
+		for (const { file, resolve } of pending) resolve(file);
+	};
 
 	setOptimizer(
 		(file, options) =>

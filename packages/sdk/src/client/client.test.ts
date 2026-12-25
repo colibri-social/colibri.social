@@ -19,6 +19,10 @@ const CHANNELS = "social.colibri.beta.community.listChannels";
 const MESSAGES = "social.colibri.beta.channel.listMessages";
 const GET_CHANNEL = "social.colibri.beta.channel.getChannel";
 const CREATE = "com.atproto.space.createRecord";
+const GET_RECORD = "com.atproto.space.getRecord";
+const PUT = "com.atproto.space.putRecord";
+const LINK = "https://example.com/";
+const OTHER_LINK = "https://example.org/";
 const NOW = Date.parse("2026-12-07T12:00:00.000Z");
 
 let sockets: FakeSocket[];
@@ -295,6 +299,70 @@ describe("ColibriClient", () => {
 
 		expect((created?.body as { rkey: string }).rkey).toBe(message.rkey);
 		expect(client.outbox.entries()).toEqual([]);
+		client.close();
+	});
+
+	it("sends and replies with suppressed link previews", async () => {
+		const { fake, client } = setup();
+		const channel = client.channel(GENERAL);
+		const input = { text: LINK, suppressedEmbeds: [LINK] };
+
+		const sent = Promise.all([
+			channel.send(input),
+			channel.message("3abc", ALICE).reply(input),
+		]);
+
+		await flush();
+		await sent;
+
+		const records = fake.callsTo(CREATE).map((call) => {
+			return (call.body as { record: Record<string, unknown> }).record;
+		});
+
+		expect(records).toHaveLength(2);
+
+		for (const record of records) {
+			expect(record.suppressedEmbeds).toEqual([LINK]);
+		}
+
+		client.close();
+	});
+
+	it.each([
+		{ name: "keeps", input: undefined, expected: [LINK] },
+		{ name: "replaces", input: [OTHER_LINK], expected: [OTHER_LINK] },
+		{ name: "clears", input: [], expected: undefined },
+	])("$name suppressed link previews on edit", async ({ input, expected }) => {
+		const { fake, client } = setup();
+
+		fake.on(
+			GET_RECORD,
+			json({
+				uri: "at://x",
+				cid: "bafy",
+				value: {
+					text: "before",
+					createdAt: new Date(NOW).toISOString(),
+					suppressedEmbeds: [LINK],
+				},
+			}),
+		);
+
+		fake.on(PUT, json({ uri: "at://x", cid: "bafy" }));
+
+		const edited = client
+			.channel(GENERAL)
+			.message("3abc")
+			.edit({ text: "after", suppressedEmbeds: input });
+
+		await flush();
+		await edited;
+
+		const [put] = fake.callsTo(PUT);
+		const { record } = put?.body as { record: Record<string, unknown> };
+
+		expect(record.text).toBe("after");
+		expect(record.suppressedEmbeds).toEqual(expected);
 		client.close();
 	});
 

@@ -4,12 +4,23 @@ import type { Did, Facet, SpaceRef } from "../types.js";
 import type { ClientContext } from "./context.js";
 
 /**
- * Message text, or text with facets and files.
- * Files are uploaded before the message is sent.
+ * Message text, or text with facets, files and suppressed link previews.
  */
 export type MessageInput =
 	| string
-	| { text: string; facets?: Facet[]; files?: File[] };
+	| {
+			text: string;
+			facets?: Facet[];
+			/**
+			 * Files to attach. They are uploaded before the message is sent.
+			 */
+			files?: File[];
+			/**
+			 * Links whose previews stay hidden. Each entry has to match the `uri` of
+			 * a link facet in the message.
+			 */
+			suppressedEmbeds?: string[];
+	  };
 
 export type RecordRef = { did: string; rkey: string };
 
@@ -52,7 +63,7 @@ export const sendMessage = async (
 	input: MessageInput,
 	parent?: RecordRef,
 ): Promise<string> => {
-	const { text, facets, files } = contentOf(input);
+	const { text, facets, files, suppressedEmbeds } = contentOf(input);
 	const rkey = nextTid();
 
 	await write(context, {
@@ -63,6 +74,7 @@ export const sendMessage = async (
 		...(facets?.length ? { facets } : {}),
 		...(parent ? { parent: parent.rkey, parentAuthor: parent.did as Did } : {}),
 		files: (files ?? []).map((file) => ({ file })),
+		...(suppressedEmbeds?.length ? { suppressedEmbeds } : {}),
 	});
 
 	return rkey;
@@ -74,7 +86,7 @@ export const editMessage = async (
 	rkey: string,
 	input: MessageInput,
 ): Promise<void> => {
-	const { text, facets } = contentOf(input);
+	const { text, facets, suppressedEmbeds } = contentOf(input);
 
 	await write(context, {
 		t: "edit",
@@ -82,5 +94,6 @@ export const editMessage = async (
 		rkey,
 		text,
 		...(facets?.length ? { facets } : {}),
+		...(suppressedEmbeds ? { suppressedEmbeds } : {}),
 	});
 };

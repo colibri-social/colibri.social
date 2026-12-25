@@ -110,6 +110,27 @@ const image = new File([await readFile("chart.png")], "chart.png", {
 await channel.send({ text: "Today's numbers", files: [image] });
 ```
 
+To send a link without its preview, list its URL in `suppressedEmbeds`. The URL has to match the `uri` of a link facet in the message:
+
+```ts
+const url = "https://example.com";
+
+await channel.send({
+	text: url,
+	facets: [
+		{
+			index: { byteStart: 0, byteEnd: Buffer.byteLength(url) },
+			features: [
+				{ $type: "social.colibri.beta.richtext.facet#link", uri: url },
+			],
+		},
+	],
+	suppressedEmbeds: [url],
+});
+```
+
+`message.reply()` and `sent.edit()` accept `suppressedEmbeds` too. An edit without it keeps the previews that are already hidden, and an empty array shows them all again.
+
 ## Channels and Spaces
 
 `client.channel(ref)` returns a channel by its `at:space/...` reference, and `client.space(did)` returns a Space by its DID.

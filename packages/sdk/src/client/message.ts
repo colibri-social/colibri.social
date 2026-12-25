@@ -95,6 +95,9 @@ export class MessageRef {
 	/**
 	 * Replaces the text and facets, through the outbox. Files are ignored.
 	 *
+	 * Without `suppressedEmbeds`, the message keeps the link previews it already
+	 * hides. An empty array shows them all again.
+	 *
 	 * @throws `ColibriError` with code `Forbidden` for someone else's message.
 	 */
 	edit = async (input: MessageInput): Promise<void> => {
