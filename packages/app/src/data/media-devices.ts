@@ -6,7 +6,7 @@ import {
 
 const log = createLogger("settings/devices");
 
-type MediaDeviceOption = { id: string; label: string };
+export type MediaDeviceOption = { id: string; label: string };
 
 export type MediaDeviceLists = {
 	microphones: MediaDeviceOption[];

@@ -84,6 +84,7 @@ const stubDevices = (
 };
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	cleanup();
 	deviceListeners.clear();
 	voiceSettings().update({ microphone: undefined, speaker: undefined });
@@ -365,4 +366,53 @@ it("keeps the speaker volume where the speaker can't be picked", async () => {
 			Object.defineProperty(HTMLMediaElement.prototype, "setSinkId", setSinkId);
 		}
 	}
+});
+
+const androidRoutes = [
+	{ deviceId: "default", kind: "audioinput", label: "" },
+	{ deviceId: "speaker", kind: "audioinput", label: "Speakerphone" },
+	{ deviceId: "earpiece", kind: "audioinput", label: "Headset earpiece" },
+	{ deviceId: "bluetooth", kind: "audioinput", label: "Bluetooth headset" },
+];
+
+it("lists each microphone once on Android", async () => {
+	stubDevices();
+
+	Object.assign(navigator.mediaDevices, {
+		enumerateDevices: async () => androidRoutes,
+	});
+
+	vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+		"Mozilla/5.0 (Linux; Android 15) Chrome/150.0 Mobile",
+	);
+
+	voiceSettings().update({ microphone: "earpiece" });
+	await mountDesktop();
+
+	const microphone = page.getByRole("button", { name: /^Microphone/ });
+
+	await expect.element(microphone).toMatchTextContent("Phone microphone");
+	await microphone.click();
+
+	await expect
+		.poll(() =>
+			page
+				.getByRole("option")
+				.elements()
+				.map((option) => option.textContent?.trim()),
+		)
+		.toEqual(["System default", "Phone microphone", "Bluetooth microphone"]);
+
+	await page.getByRole("option", { name: "Bluetooth microphone" }).click();
+
+	await expect
+		.poll(() => voiceSettings().settings().microphone)
+		.toBe("bluetooth");
+
+	await microphone.click();
+	await page.getByRole("option", { name: "Phone microphone" }).click();
+
+	await expect
+		.poll(() => voiceSettings().settings().microphone)
+		.toBe("speaker");
 });

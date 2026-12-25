@@ -6,6 +6,10 @@ import {
 } from "@colibri-social/ui";
 import { createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import {
+	androidMicrophones,
+	selectedMicrophone,
+} from "../../../data/android-microphones";
+import {
 	canPickSpeaker,
 	canSetPlaybackVolume,
 	listMediaDevices,
@@ -23,6 +27,7 @@ import { useData } from "../../../data/store";
 import { loudnessGain } from "../../../data/voice/volumes";
 import { voiceSettings } from "../../../data/voice-settings";
 import type { Platform } from "../../../screen/platform";
+import { isAndroid } from "../../channel/message/media-names";
 import {
 	changeScreenShareSettings,
 	screenShareAvailable,
@@ -48,6 +53,12 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 	const [devices, setDevices] = createSignal<MediaDeviceLists>(NO_DEVICES);
 	const [unlocking, setUnlocking] = createSignal(false);
 	let disposed = false;
+
+	const microphones = () => {
+		const listed = devices().microphones;
+
+		return isAndroid() ? androidMicrophones(listed) : listed;
+	};
 
 	const refresh = () => {
 		return void listMediaDevices().then(setDevices);
@@ -209,8 +220,11 @@ export default function VoiceVideoPage(props: { platform: Platform }) {
 			devicesLocked={devices().microphoneLocked}
 			devicesUnlocking={unlocking()}
 			onUnlockDevices={() => void unlockDevices()}
-			microphones={devices().microphones}
-			microphone={voice.settings().microphone}
+			microphones={microphones()}
+			microphone={selectedMicrophone(
+				microphones(),
+				voice.settings().microphone,
+			)}
 			onMicrophoneChange={(id) => {
 				voice.update({ microphone: id });
 				restartTest();
