@@ -1,4 +1,5 @@
 import "../../../app.css";
+import { ColibriError } from "@colibri-social/lib";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { expectNoLayoutIssues } from "../../../../../ui/src/foundations/layout-test";
@@ -558,6 +559,33 @@ describe("roles", () => {
 
 		expect(buttonNamed(activeScreen(root), "Delete role")).toBeTruthy();
 		store.setControls({ developerMode: false });
+	});
+
+	it("offers another try when a role's members don't load", async () => {
+		let refused = true;
+
+		const { root } = await mount(`/app/c/${HQ}/manage/role/bots`, (source) => {
+			const { listMembers } = source;
+
+			source.listMembers = async (community, paging) => {
+				if (refused) throw new ColibriError({ code: "NetworkFailed" });
+
+				return listMembers(community, paging);
+			};
+		});
+
+		await until(() => !!buttonNamed(activeScreen(root), /^Members/));
+		buttonNamed(activeScreen(root), /^Members/)?.click();
+
+		await until(
+			() => !!activeScreen(root).textContent?.includes("Couldn't load members"),
+		);
+
+		expect(activeScreen(root).textContent).not.toContain("No one has");
+		await settled(root);
+		refused = false;
+		buttonNamed(activeScreen(root), "Try again")?.click();
+		await until(() => sheetMembers().length === 2);
 	});
 
 	it("adds and removes members from a role", async () => {

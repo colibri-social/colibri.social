@@ -114,7 +114,7 @@ export const createLoad = <T>(
 			return running ?? Promise.resolve();
 		}
 
-		return untrack(value) === undefined ? Promise.resolve() : run(true);
+		return run(untrack(value) !== undefined);
 	};
 
 	return { value, loading, error, retry, update, refresh };

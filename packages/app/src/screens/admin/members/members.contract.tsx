@@ -56,6 +56,7 @@ const MEMBERS_COPY = {
 	dismissed: "Dismissed requests",
 	bans: "Banned users",
 	members: "Members",
+	membersFailed: "Couldn't load members",
 	noMatches: (query: string) => `No members match "${query}".`,
 	moreMembers: (shown: number, total: number) =>
 		`Showing ${shown} of ${total}. Search to find someone else.`,
@@ -176,6 +177,12 @@ export const members = defineContract({
 			);
 		});
 
+		const membersFailed = () => {
+			const load = space()?.members;
+
+			return !!load?.error() && !load.value();
+		};
+
 		const shown = () => {
 			return matching().slice(0, MEMBER_LIMIT);
 		};
@@ -246,6 +253,7 @@ export const members = defineContract({
 			setQuery,
 			identity,
 			matching,
+			membersFailed,
 			shown,
 			openMember: (did: Did) => memberMenu.open(did, args.space),
 			memberDropdown: (did: Did, row: JSX.Element) =>
@@ -396,6 +404,12 @@ export const members = defineContract({
 					onChange={m.setQuery}
 				/>
 				<Switch>
+					<Match when={m.membersFailed()}>
+						<LoadFailed
+							title={MEMBERS_COPY.membersFailed}
+							onRetry={() => void m.space()?.members.retry()}
+						/>
+					</Match>
 					<Match when={!m.space()?.members.value()}>
 						<RowsSkeleton rows={4} label="Loading members" />
 					</Match>

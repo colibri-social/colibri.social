@@ -1,4 +1,5 @@
 import "../../../app.css";
+import { ColibriError } from "@colibri-social/lib";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { expectNoLayoutIssues } from "../../../../../ui/src/foundations/layout-test";
@@ -151,6 +152,35 @@ const pressConfirm = async (label: string) => {
 };
 
 describe("members page", () => {
+	it("offers another try when the members don't load", async () => {
+		let refused = true;
+
+		const { root } = await mount(`/app/c/${HQ}/manage/members`, (source) => {
+			const { listMembers } = source;
+
+			source.listMembers = async (community, paging) => {
+				if (refused) throw new ColibriError({ code: "NetworkFailed" });
+
+				return listMembers(community, paging);
+			};
+		});
+
+		await until(
+			() => !!topPane(root).textContent?.includes("Couldn't load members"),
+		);
+
+		await wait(400);
+		await expectNoLayoutIssues(topPane(root));
+		refused = false;
+		buttonNamed(topPane(root), "Try again")?.click();
+
+		await until(
+			() =>
+				!!topPane(root).querySelector("button[data-member-action-row]") &&
+				!topPane(root).textContent?.includes("Couldn't load members"),
+		);
+	});
+
 	it("counts pending join requests and follows changes from other devices", async () => {
 		const { root, source } = await mount(`/app/c/${HQ}`);
 

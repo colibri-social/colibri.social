@@ -1,14 +1,17 @@
+import type { MemberView } from "@colibri-social/sdk";
 import {
 	type MemberIdentityData,
 	RoleMembers,
 	RolePermissionList,
 } from "@colibri-social/ui";
-import { createMemo, onMount, Show } from "solid-js";
+import { createMemo, Match, onMount, Show, Switch } from "solid-js";
+import type { Load } from "../../../data/store/types";
 import { defineContract, slot } from "../../../screen/define";
 import { usePlatform } from "../../../screen/platform";
 import type { AdminArgs } from "../../../shell/registry";
 import { type Navigator, useStack } from "../../../shell/stack";
 import { UnsavedBar, type UnsavedForm } from "../../settings/unsaved-form";
+import { LoadFailed, RowsSkeleton } from "../access-shared";
 import { adminDraft, adminDraftKey, provideAdminDraft } from "../admin-draft";
 import { AdminNavHeader } from "../desktop/page-header";
 
@@ -18,6 +21,7 @@ export type RoleDraft = {
 	setPermissions: (value: string[]) => void;
 	canGrant: (permission: string) => boolean;
 	disabled: () => boolean;
+	membersLoad: () => Load<MemberView[]> | undefined;
 	holders: () => readonly MemberIdentityData[];
 	candidates: () => readonly MemberIdentityData[];
 	canManage: () => boolean;
@@ -104,16 +108,26 @@ export const adminRoleMembers = defineContract({
 		Body: slot((m) => (
 			<Show when={m.draft()}>
 				{(draft) => (
-					<RoleMembers
-						platform={usePlatform()()}
-						roleName={draft().name()}
-						members={draft().holders()}
-						candidates={draft().candidates()}
-						canManage={draft().canManage()}
-						onAdd={draft().addHolders}
-						onRemove={(member) => draft().removeHolder(member.id)}
-						canRemove={(member) => draft().canRemoveHolder(member.id)}
-					/>
+					<Switch fallback={<RowsSkeleton rows={4} label="Loading members" />}>
+						<Match when={draft().membersLoad()?.value()}>
+							<RoleMembers
+								platform={usePlatform()()}
+								roleName={draft().name()}
+								members={draft().holders()}
+								candidates={draft().candidates()}
+								canManage={draft().canManage()}
+								onAdd={draft().addHolders}
+								onRemove={(member) => draft().removeHolder(member.id)}
+								canRemove={(member) => draft().canRemoveHolder(member.id)}
+							/>
+						</Match>
+						<Match when={draft().membersLoad()?.error()}>
+							<LoadFailed
+								title="Couldn't load members"
+								onRetry={() => void draft().membersLoad()?.retry()}
+							/>
+						</Match>
+					</Switch>
 				)}
 			</Show>
 		)),

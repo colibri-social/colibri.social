@@ -1,4 +1,5 @@
 import "../../app.css";
+import { ColibriError } from "@colibri-social/lib";
 import type { SpaceRef } from "@colibri-social/sdk";
 import { render } from "solid-js/web";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -74,6 +75,7 @@ const mount = async (
 		starterLayoutDelayMs?: number;
 		adoptedMembershipDelayMs?: number;
 		store?: DataStoreOptions;
+		prepare?: (source: MockSource) => void;
 	} = {},
 ) => {
 	setLatency(0);
@@ -91,6 +93,8 @@ const mount = async (
 	if (options.memberships !== undefined) {
 		keepMemberships(source, options.memberships);
 	}
+
+	options.prepare?.(source);
 
 	const store = createDataStore(source, options.store);
 
@@ -534,6 +538,64 @@ describe("slow Space setup", () => {
 				(patch) => patch.community === did && !!patch.channels?.length,
 			),
 		);
+	});
+
+	it("lists the owner once a new Space stops refusing its people", async () => {
+		const refusals = { members: 0, roles: 0 };
+
+		const { root, store } = await mount("/app/new", {
+			store: { spaceSetup: { waitMs: 6000, pollMs: 250 } },
+			prepare: (source) => {
+				const { listMembers, listRoles } = source;
+
+				const known = new Set(
+					source.world.spaces.map((space) => space.view.did),
+				);
+
+				source.listMembers = async (community, paging) => {
+					if (!known.has(community) && refusals.members < 2) {
+						refusals.members += 1;
+
+						throw new ColibriError({ code: "Forbidden" });
+					}
+
+					return listMembers(community, paging);
+				};
+
+				source.listRoles = async (community) => {
+					if (!known.has(community) && refusals.roles < 1) {
+						refusals.roles += 1;
+
+						throw new ColibriError({ code: "Forbidden" });
+					}
+
+					return listRoles(community);
+				};
+			},
+		});
+
+		await until(() => !!screen(root));
+
+		const view = screen(root) as HTMLElement;
+
+		typeInto(fieldLabelled(view, "Space name"), "Owl Watch");
+		await until(() => !buttonNamed(view, "Create Space")?.matches(":disabled"));
+		buttonNamed(view, "Create Space")?.click();
+		await until(() => location.pathname.startsWith("/app/c/did:plc:"));
+
+		const created = store.spaceByKey(location.pathname.split("/")[3] ?? "");
+
+		if (!created) throw new Error("the created Space is missing");
+
+		const space = store.space(created);
+
+		await until(() => !!space.members.value() && !!space.roles.value());
+
+		expect(refusals).toEqual({ members: 2, roles: 1 });
+
+		expect(space.members.value()?.map((member) => member.actor.did)).toEqual([
+			store.viewer.did,
+		]);
 	});
 
 	it("lands on the Space when membership arrives after the wait", async () => {

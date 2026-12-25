@@ -67,6 +67,32 @@ const setup = async (
 	return { store, channel, hq, source };
 };
 
+describe("refreshing a failed load", () => {
+	it("loads the members after the first request failed", async () => {
+		const base = createMockSource({ live: false });
+		let refused = true;
+
+		const source: DataSource = {
+			...base,
+			listMembers: async (community, paging) => {
+				if (refused) throw new ColibriError({ code: "Forbidden" });
+
+				return base.listMembers(community, paging);
+			},
+		};
+
+		const { store, hq } = await setup({ source });
+		const { members } = store.space(hq);
+
+		await until(() => !!members.error());
+		refused = false;
+		store.catchUp();
+		await until(() => !!members.value()?.length);
+		expect(members.error()).toBeUndefined();
+		store.dispose();
+	});
+});
+
 describe("upload on send", () => {
 	it("uploads attached files only when the message is sent", async () => {
 		const { channel } = await setup();

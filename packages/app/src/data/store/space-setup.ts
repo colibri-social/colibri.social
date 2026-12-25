@@ -37,10 +37,9 @@ export const createSpaceSetup = (core: StoreCore, deps: SpaceSetupDeps) => {
 		for (const load of [
 			channelLoads.get(community),
 			core.categoryLoads.get(community),
+			core.memberLoads.get(community),
 		]) {
-			if (!load) continue;
-
-			void (untrack(load.error) ? load.retry() : load.refresh());
+			void load?.refresh();
 		}
 
 		void deps.refetchCommunity(community);
@@ -60,6 +59,13 @@ export const createSpaceSetup = (core: StoreCore, deps: SpaceSetupDeps) => {
 	const viewerIsMember = (community: Did) => {
 		return !!deps.communities.value()?.find((view) => view.did === community)
 			?.viewer.isMember;
+	};
+
+	const peopleLoaded = (community: Did) => {
+		return (
+			!!core.roleLoads.get(community)?.value() &&
+			!!core.memberLoads.get(community)?.value()
+		);
 	};
 
 	const reloadFailedFeeds = (community: Did) => {
@@ -125,9 +131,11 @@ export const createSpaceSetup = (core: StoreCore, deps: SpaceSetupDeps) => {
 					if (!coreReady.get(did)?.() || !hasTextChannel(did)) return;
 					if (!viewerIsMember(did)) return;
 
+					clearTimeout(waited);
 					settle(true);
 					reloadFailedFeeds(did);
-					queueMicrotask(stop);
+
+					if (peopleLoaded(did)) queueMicrotask(stop);
 				});
 			});
 		});

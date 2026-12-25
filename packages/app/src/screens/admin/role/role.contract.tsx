@@ -413,6 +413,7 @@ export const adminRole = defineContract({
 			setPermissions: (value) => setForm("permissions", value),
 			canGrant: access.canGrant,
 			disabled: () => !editable() || saving(),
+			membersLoad: () => access.space()?.members,
 			holders,
 			candidates,
 			canManage: () => editable() && !isDefault(),
@@ -474,6 +475,7 @@ export const adminRole = defineContract({
 			deleteOpen,
 			setDeleteOpen,
 			remove,
+			membersLoaded: () => !!access.space()?.members.value(),
 			holders,
 			candidates,
 			addHolders: (ids: string[]) => setHolding(ids, true),
@@ -645,7 +647,7 @@ export const adminRole = defineContract({
 					<Show when={!m.isNew && m.role()}>
 						<NavRow
 							label="Members"
-							value={String(m.holders().length)}
+							value={m.membersLoaded() ? String(m.holders().length) : undefined}
 							onClick={m.openMembers}
 						/>
 					</Show>
