@@ -402,6 +402,7 @@ export const ChannelListHeader = (props: ChannelListHeaderProps) => {
 	return (
 		<div
 			data-channel-list-header=""
+			data-media-play-host=""
 			data-platform={desktop() ? "desktop" : "mobile"}
 			data-banner-flush={desktop() && hasSpaceBanner(props) ? "" : undefined}
 			class={cx(desktop() ? "contents" : "flex w-full flex-col", props.class)}

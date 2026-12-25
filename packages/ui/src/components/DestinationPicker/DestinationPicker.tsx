@@ -135,7 +135,10 @@ export const DestinationSpace = (props: DestinationSpaceProps) => {
 			aria-labelledby={heading}
 			class={cx("flex min-w-0 flex-col gap-1", props.class)}
 		>
-			<div class="flex h-7 min-w-0 items-center gap-2 px-2">
+			<div
+				data-media-play-host=""
+				class="flex h-7 min-w-0 items-center gap-2 px-2"
+			>
 				<SpaceIcon name={props.name} src={props.iconSrc} size={20} />
 				<h3
 					id={heading}

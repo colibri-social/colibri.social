@@ -3,6 +3,8 @@ import { CloudCrossIcon } from "@solar-icons/solid/bold/cloud-cross";
 import { CompassIcon } from "@solar-icons/solid/bold/compass";
 import { LockKeyholeMinimalisticIcon } from "@solar-icons/solid/bold/lock-keyhole-minimalistic";
 import { RefreshIcon } from "@solar-icons/solid/bold/refresh";
+import { ScreencastIcon } from "@solar-icons/solid/bold/screencast";
+import { VolumeLoudIcon } from "@solar-icons/solid/bold/volume-loud";
 import {
 	type Accessor,
 	createContext,
@@ -736,6 +738,8 @@ export const SpaceRailAction = (props: SpaceRailActionProps) => {
 	);
 };
 
+export type SpaceRailVoice = "voice" | "screen";
+
 export type SpaceRailItemProps = {
 	id?: string;
 	name: string;
@@ -746,6 +750,7 @@ export type SpaceRailItemProps = {
 	locked?: "waiting" | "moving";
 	unavailable?: boolean;
 	attention?: boolean;
+	voice?: SpaceRailVoice;
 	onSelect?: () => void;
 	onMenu?: (event: Event) => void;
 	class?: string;
@@ -773,6 +778,11 @@ const itemLabel = (props: SpaceRailItemProps) => {
 			`${props.mentions} ${props.mentions === 1 ? "mention" : "mentions"}`,
 		);
 	} else if (props.unread) parts.push("unread");
+
+	if (!props.locked) {
+		if (props.voice === "screen") parts.push("someone is sharing their screen");
+		else if (props.voice) parts.push("people in voice");
+	}
 
 	return parts.join(", ");
 };
@@ -877,6 +887,7 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 						type="button"
 						tabIndex={props.active ? 0 : -1}
 						data-rail-focusable=""
+						data-media-play-host=""
 						aria-current={props.active ? "page" : undefined}
 						aria-describedby={sortable() ? rail?.instructionsId : undefined}
 						aria-keyshortcuts={
@@ -951,6 +962,22 @@ export const SpaceRailItem = (props: SpaceRailItemProps) => {
 							>
 								<CloudCrossIcon />
 							</span>
+						</Show>
+						<Show when={!props.locked && !props.unavailable && props.voice}>
+							{(activity) => (
+								<span
+									aria-hidden="true"
+									data-rail-voice={activity()}
+									class="absolute top-0 -right-1 flex size-5 items-center justify-center rounded-full bg-muted text-foreground shadow-[0_0_0_3px_var(--background)] [&_svg]:size-3"
+								>
+									<Show
+										when={activity() === "screen"}
+										fallback={<VolumeLoudIcon />}
+									>
+										<ScreencastIcon />
+									</Show>
+								</span>
+							)}
 						</Show>
 						<Show when={props.attention && !props.locked && !props.unavailable}>
 							<span

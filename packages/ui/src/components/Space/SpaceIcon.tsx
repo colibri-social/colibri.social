@@ -51,6 +51,7 @@ export const SpaceIcon = (props: SpaceIconProps) => {
 					<AnimatedImage
 						src={props.src}
 						animated={!isStaticSource(props.src)}
+						playback="demand"
 						data-space-icon-attempt={key}
 						alt=""
 						decoding="async"

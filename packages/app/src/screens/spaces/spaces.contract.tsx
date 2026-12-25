@@ -1127,6 +1127,17 @@ export const spaces = defineContract({
 								);
 							};
 
+							const voiceActivity = createMemo(() => {
+								const channels =
+									m.data.space(community()).channels.value() ?? [];
+
+								return voice.activityIn(
+									channels
+										.filter(isVoiceChannel)
+										.map((channel) => channel.space),
+								);
+							});
+
 							const item = () => {
 								return (
 									<SpaceRailItem
@@ -1137,6 +1148,7 @@ export const spaces = defineContract({
 										unread={totals().hasUnread}
 										mentions={totals().mentions || undefined}
 										attention={!!m.hostAttention(community())}
+										voice={voiceActivity()}
 										onSelect={() => m.selectSpace(community())}
 										onMenu={handlerWhen(!desktop(), () =>
 											m.holdSpace(community()),

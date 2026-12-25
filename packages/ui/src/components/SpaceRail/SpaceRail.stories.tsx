@@ -257,6 +257,88 @@ export const States: Story = {
 	},
 };
 
+const VoiceRail = (props: { platform?: SpaceRailPlatform }) => {
+	return (
+		<div class="flex h-dvh bg-background">
+			<SpaceRail platform={props.platform}>
+				<SpaceRailItem
+					name="Colibri Social Flock"
+					iconSrc={storyImages.violetIcon()}
+					mentions={2}
+					active
+				/>
+				<SpaceRailItem
+					name="Bird watchers"
+					iconSrc={storyImages.tealIcon()}
+					voice="voice"
+					mentions={3}
+				/>
+				<SpaceRailItem
+					name="Canal walks"
+					iconSrc={storyImages.amberIcon()}
+					voice="screen"
+				/>
+				<SpaceRailItem name="Night Owls" locked="waiting" voice="voice" />
+				<SpaceRailItem name="Finch Club" unavailable voice="voice" />
+			</SpaceRail>
+			<div
+				class={`${props.platform === "desktop" ? spaceRailPanelClass : spaceRailMobilePanelClass} min-w-0 flex-1`}
+			/>
+		</div>
+	);
+};
+
+const expectVoiceBadges = async (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+
+	const talking = canvas.getByRole("button", {
+		name: "Bird watchers, 3 mentions, people in voice",
+	});
+
+	const sharing = canvas.getByRole("button", {
+		name: "Canal walks, someone is sharing their screen",
+	});
+
+	await expect(
+		talking.querySelector('[data-rail-voice="voice"]'),
+	).not.toBeNull();
+
+	await expect(
+		sharing.querySelector('[data-rail-voice="screen"]'),
+	).not.toBeNull();
+
+	await expect(
+		canvasElement.querySelectorAll("[data-rail-voice]"),
+	).toHaveLength(2);
+
+	const badges = Array.from(
+		canvasElement.querySelectorAll("[data-rail-voice], [data-rail-mentions]"),
+	)
+		.map(rectOf)
+		.sort((a, b) => a.top - b.top);
+
+	const ring = 3;
+
+	for (const [index, badge] of badges.entries()) {
+		const next = badges[index + 1];
+
+		if (next) {
+			await expect(next.top - badge.bottom).toBeGreaterThanOrEqual(ring);
+		}
+	}
+};
+
+export const VoiceActivity: Story = {
+	render: () => <VoiceRail />,
+	play: async ({ canvasElement }) => expectVoiceBadges(canvasElement),
+};
+
+export const VoiceActivityDesktop: Story = {
+	parameters: { viewport: { defaultViewport: "desktop" } },
+	render: () => <VoiceRail platform="desktop" />,
+	play: async ({ canvasElement }) => expectVoiceBadges(canvasElement),
+};
+
 const onLockedSelect = fn();
 
 const LockedRail = (props: { platform?: SpaceRailPlatform }) => {

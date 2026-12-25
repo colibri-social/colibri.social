@@ -21,7 +21,7 @@ export const InboxGroupCard = (props: InboxGroupCardProps) => {
 
 	return (
 		<Card tone="card" class={cx("flex flex-col", props.class)}>
-			<div class="flex items-center gap-3 p-3">
+			<div data-media-play-host="" class="flex items-center gap-3 p-3">
 				<SpaceIcon name={props.name} src={props.iconSrc} />
 				<div class="flex min-w-0 flex-1 flex-col">
 					<h2 class="truncate text-xl leading-[26px] font-bold text-foreground">

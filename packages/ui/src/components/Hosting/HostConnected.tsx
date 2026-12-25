@@ -38,7 +38,10 @@ export const HostConnected = (props: HostConnectedProps) => {
 				</h1>
 			</div>
 			<Show when={props.account}>
-				<div class="flex items-center gap-3 rounded-control bg-secondary p-3">
+				<div
+					data-media-play-host=""
+					class="flex items-center gap-3 rounded-control bg-secondary p-3"
+				>
 					<SpaceIcon
 						name={props.spaceName ?? props.account ?? ""}
 						src={props.iconSrc}

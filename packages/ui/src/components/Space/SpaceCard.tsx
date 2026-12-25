@@ -35,6 +35,7 @@ export const SpaceCard = (props: SpaceCardProps) => {
 	return (
 		<Card
 			{...rest}
+			data-media-play-host=""
 			tone="card"
 			class={cx("flex flex-col justify-start", local.class)}
 		>

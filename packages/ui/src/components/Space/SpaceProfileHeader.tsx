@@ -37,6 +37,7 @@ export const SpaceProfileHeader = (props: SpaceProfileHeaderProps) => {
 	return (
 		<div
 			data-space-profile-header=""
+			data-media-play-host=""
 			data-banner={hasSpaceBanner(props) ? "" : undefined}
 			class={cx("flex flex-col", props.class)}
 		>

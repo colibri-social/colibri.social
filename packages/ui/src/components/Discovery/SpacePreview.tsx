@@ -208,7 +208,10 @@ export const SpacePreview = (props: SpacePreviewProps) => {
 					{props.backLabel ?? "Back to Spaces"}
 				</Button>
 			</div>
-			<article class="overflow-hidden rounded-surface border border-border bg-card">
+			<article
+				data-media-play-host=""
+				class="overflow-hidden rounded-surface border border-border bg-card"
+			>
 				<Show when={hasSpaceBanner(props.space)}>
 					<Banner
 						src={props.space.bannerSrc}

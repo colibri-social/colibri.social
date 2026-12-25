@@ -218,6 +218,7 @@ export const overview = defineContract({
 				{(community) => (
 					<div
 						data-space-settings-summary=""
+						data-media-play-host=""
 						class={
 							p.platform === "desktop"
 								? "flex min-w-0 items-center gap-3 rounded-control p-2"

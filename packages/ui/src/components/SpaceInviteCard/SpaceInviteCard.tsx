@@ -249,6 +249,7 @@ export const SpaceInviteCard = (props: SpaceInviteCardProps) => {
 						aria-labelledby={nameId}
 						data-invite-card=""
 						data-invite-state="ready"
+						data-media-play-host=""
 						data-url={props.url}
 						class={cx(surfaceClass, props.class)}
 					>

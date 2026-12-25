@@ -1,6 +1,6 @@
 import { spaceAuthority } from "@colibri-social/lib";
 import type { Did, SpaceRef } from "@colibri-social/sdk";
-import type { VoiceParticipant } from "@colibri-social/ui";
+import type { SpaceRailVoice, VoiceParticipant } from "@colibri-social/ui";
 import {
 	type Accessor,
 	batch,
@@ -43,6 +43,7 @@ export type VoiceGuestChannel = { community: string } & VoiceMoveDestination;
 export type VoiceController = {
 	current: Accessor<VoiceCall | undefined>;
 	participants: (channelUri: string) => VoiceParticipant[];
+	activityIn: (channelUris: readonly string[]) => SpaceRailVoice | undefined;
 	muted: Accessor<boolean>;
 	deafened: Accessor<boolean>;
 	camera: Accessor<boolean>;
@@ -271,6 +272,29 @@ export const createVoice = (
 
 			link().setMuted?.(muted());
 			link().setDeafened?.(deafened());
+		};
+
+		const activityIn = (
+			channelUris: readonly string[],
+		): SpaceRailVoice | undefined => {
+			const data = store();
+
+			if (!data) return undefined;
+
+			let occupied = false;
+
+			for (const channelUri of channelUris) {
+				for (const did of data.inVoice(channelUri)) {
+					const sharing =
+						!!data.presenceOf(did)?.voice?.screen || sharingIn(channelUri, did);
+
+					if (sharing) return "screen";
+
+					occupied = true;
+				}
+			}
+
+			return occupied ? "voice" : undefined;
 		};
 
 		const participants = (channelUri: string): VoiceParticipant[] => {
@@ -513,6 +537,7 @@ export const createVoice = (
 		const controller: VoiceController = {
 			current,
 			participants,
+			activityIn,
 			muted,
 			deafened,
 			camera,

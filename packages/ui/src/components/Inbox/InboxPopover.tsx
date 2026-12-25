@@ -243,6 +243,7 @@ const SidebarItem = (props: {
 				type="button"
 				data-inbox-cell=""
 				data-inbox-view=""
+				data-media-play-host=""
 				tabIndex={-1}
 				aria-current={props.current ? "true" : undefined}
 				onClick={() => props.onSelect()}

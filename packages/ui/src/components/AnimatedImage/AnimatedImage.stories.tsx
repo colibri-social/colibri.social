@@ -9,7 +9,9 @@ import { Banner } from "../Banner/Banner";
 import { Lightbox } from "../Lightbox/Lightbox";
 import { MemberRow } from "../Members/MemberRow";
 import { MessageRow } from "../Message/MessageRow";
+import { SpaceCard } from "../Space/SpaceCard";
 import { SpaceIcon } from "../Space/SpaceIcon";
+import { SpaceRail, SpaceRailItem } from "../SpaceRail/SpaceRail";
 import { StatusText } from "../StatusField/StatusText";
 import { AnimatedImage } from "./AnimatedImage";
 import { bouncingDotGif, bouncingDotWebp } from "./fixtures";
@@ -488,6 +490,76 @@ export const BannerAndSpaceIconFollowAutoplay: Story = {
 				timeout: 3000,
 			});
 		}
+	},
+};
+
+const expectMediaState = (root: HTMLElement, state: string) => {
+	return waitFor(() => expect(mediaState(root)).toBe(state), {
+		timeout: 3000,
+	});
+};
+
+export const SpaceImagesPlayOnHover: Story = {
+	render: () => (
+		<div class="w-72">
+			<SpaceCard
+				name="Night Owls"
+				iconSrc={bouncingDotWebpBlobUrl}
+				bannerSrc={bouncingDotBlobUrl}
+				memberCount={12}
+			/>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const name = canvas.getByText("Night Owls");
+
+		const images = ["[data-banner]", "[data-space-icon]"].map((selector) => {
+			return canvasElement.querySelector(selector) as HTMLElement;
+		});
+
+		for (const image of images) await expectMediaState(image, "paused");
+
+		await userEvent.hover(name);
+
+		for (const image of images) await expectMediaState(image, "playing");
+
+		await userEvent.unhover(name);
+
+		for (const image of images) await expectMediaState(image, "paused");
+	},
+};
+
+export const RailIconPlaysOnHover: Story = {
+	render: () => (
+		<div class="h-60">
+			<SpaceRail platform="desktop">
+				<SpaceRailItem name="Night Owls" iconSrc={bouncingDotWebpBlobUrl} />
+			</SpaceRail>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const button = within(canvasElement).getByRole("button", {
+			name: "Night Owls",
+		});
+
+		await expectMediaState(button, "paused");
+		await userEvent.hover(button);
+		await expectMediaState(button, "playing");
+		await userEvent.unhover(button);
+		await expectMediaState(button, "paused");
+	},
+};
+
+export const UserBannerAutoplays: Story = {
+	render: () => (
+		<div class="w-72">
+			<Banner ratio="user" src={bouncingDotWebpBlobUrl} />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		await loaded(canvasElement);
+		await expectMediaState(canvasElement, "playing");
 	},
 };
 

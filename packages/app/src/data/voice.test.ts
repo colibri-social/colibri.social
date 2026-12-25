@@ -2,6 +2,7 @@ import type {
 	ChannelView,
 	Did,
 	Presence,
+	SpaceRef,
 	VoiceState,
 } from "@colibri-social/sdk";
 import { createSignal } from "solid-js";
@@ -89,6 +90,31 @@ const setup = (theme?: ProfileTheme, systemMuteTone = false) => {
 
 	return { voice: controller, sent, setVoice, played, setPresence };
 };
+
+describe("voice activity", () => {
+	it("reports whether anyone is in the given channels", () => {
+		const { voice, setPresence } = setup();
+
+		expect(voice.activityIn([LOUNGE, STANDUP])).toBeUndefined();
+		setPresence(VIEWER, { channel: STANDUP as SpaceRef });
+		expect(voice.activityIn([LOUNGE])).toBeUndefined();
+		expect(voice.activityIn([LOUNGE, STANDUP])).toBe("voice");
+	});
+
+	it("reports a screen share in any of the given channels", () => {
+		const { voice, setPresence } = setup();
+
+		setPresence(VIEWER, { channel: LOUNGE as SpaceRef });
+
+		setPresence("did:plc:sharer" as Did, {
+			channel: STANDUP as SpaceRef,
+			screen: true,
+		});
+
+		expect(voice.activityIn([LOUNGE])).toBe("voice");
+		expect(voice.activityIn([LOUNGE, STANDUP])).toBe("screen");
+	});
+});
 
 describe("voice", () => {
 	it("joins expanded and publishes the viewer's voice state", () => {
@@ -534,6 +560,22 @@ describe("voice with a media engine", () => {
 		expect(voice.participants(LOUNGE)[0]?.streaming).toBe(true);
 		voice.leave();
 		expect(voice.participants(LOUNGE)).toEqual([]);
+	});
+
+	it("counts the viewer's own share as screen activity", async () => {
+		const { voice, fake } = setupWithMonitor();
+
+		voice.join({ space: SPACE, channel: LOUNGE });
+		await Promise.resolve();
+		expect(voice.activityIn([LOUNGE])).toBe("voice");
+
+		fake.setVideos([
+			{ did: VIEWER, source: "screen", stream: {} as MediaStream },
+		]);
+
+		expect(voice.activityIn([LOUNGE])).toBe("screen");
+		voice.leave();
+		expect(voice.activityIn([LOUNGE])).toBeUndefined();
 	});
 
 	it("keeps the viewer muted while a moderator has them muted", () => {

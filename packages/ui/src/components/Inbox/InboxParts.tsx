@@ -269,6 +269,7 @@ export const InboxRow = (props: InboxRowProps) => {
 		<li
 			ref={row}
 			data-inbox-row=""
+			data-media-play-host=""
 			data-inbox-id={props.notification.id}
 			data-inbox-kind={props.notification.kind}
 			data-read={props.notification.read ? "" : undefined}

@@ -217,7 +217,10 @@ export const DeleteAccount = (props: DeleteAccountProps) => {
 					<ul class="m-0 flex list-none flex-col gap-3 p-0">
 						<For each={spaces()}>
 							{(space) => (
-								<li class="flex min-w-0 items-center gap-3">
+								<li
+									data-media-play-host=""
+									class="flex min-w-0 items-center gap-3"
+								>
 									<SpaceIcon name={space.name} src={space.picture} size={32} />
 									<div class="flex min-w-0 flex-col">
 										<span class="truncate text-sm font-semibold text-foreground">

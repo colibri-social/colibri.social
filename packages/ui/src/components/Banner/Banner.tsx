@@ -47,6 +47,10 @@ const fadeClass =
 	"animate-[ui-fade-in_calc(240ms*var(--motion-scale))_var(--ease-out-quick)_both] reduced-motion:animate-none";
 
 export const Banner = (props: BannerProps) => {
+	const ratio = () => {
+		return props.ratio ?? "space";
+	};
+
 	const children = createSlot(() => props.children);
 
 	const src = createMemo(() => props.src, undefined, {
@@ -133,7 +137,7 @@ export const Banner = (props: BannerProps) => {
 			data-fill={fill()}
 			class={cx(
 				"relative block w-full shrink-0 overflow-hidden bg-muted",
-				ratioClass[props.ratio ?? "space"],
+				ratioClass[ratio()],
 				props.class,
 			)}
 		>
@@ -153,6 +157,7 @@ export const Banner = (props: BannerProps) => {
 					<AnimatedImage
 						src={current}
 						animated={!isStaticSource(current)}
+						playback={ratio() === "space" ? "demand" : "auto"}
 						alt={props.alt ?? ""}
 						decoding="async"
 						draggable={false}
