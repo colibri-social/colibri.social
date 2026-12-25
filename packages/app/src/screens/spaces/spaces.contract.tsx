@@ -1623,11 +1623,11 @@ export const spaces = defineContract({
 
 			return (
 				<>
-					<Show when={listError()}>
+					<Show when={listError()} keyed>
 						{(error) => (
 							<LoadErrorState
 								variant="inline"
-								error={error()}
+								error={error}
 								onRetry={retryList}
 							/>
 						)}

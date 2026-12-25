@@ -347,6 +347,7 @@ export const members = defineContract({
 				return (
 					<Show
 						when={m.loadError()}
+						keyed
 						fallback={
 							<Show
 								when={desktop()}
@@ -370,7 +371,7 @@ export const members = defineContract({
 							<LoadErrorState
 								variant="inline"
 								title="Members didn't load"
-								error={error()}
+								error={error}
 								onRetry={m.retryMembers}
 							/>
 						)}
