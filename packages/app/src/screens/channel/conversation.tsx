@@ -809,7 +809,7 @@ export const createConversation = (options: ConversationOptions) => {
 
 	const [atBottom, setAtBottom] = createSignal(false);
 
-	createEffect(() => {
+	const readableFeed = () => {
 		const current = feed();
 
 		if (
@@ -820,15 +820,25 @@ export const createConversation = (options: ConversationOptions) => {
 			activeFeed() !== current ||
 			modalOpen() ||
 			!appVisible() ||
-			!current?.ready()
+			!current?.ready() ||
+			current.messages().length === 0
 		) {
-			return;
+			return undefined;
 		}
 
-		if (current.messages().length === 0) return;
+		return current;
+	};
 
-		untrack(() => current.markRead());
-	});
+	createEffect(
+		on(
+			() => {
+				const current = readableFeed();
+
+				return { current, confirmed: current?.confirmed() };
+			},
+			({ current }) => current?.markRead(),
+		),
+	);
 
 	const threadSlug = () => {
 		const ref = options.target();
