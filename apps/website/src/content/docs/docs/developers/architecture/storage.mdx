@@ -5,51 +5,29 @@ sidebar:
   order: 5
 ---
 
-The AppView keeps everything it knows in one SQL database. The schema, the
-migrations and the connection code live in `packages/db` of the
-[AppView repository](https://github.com/colibri-social/api), built on
-[Drizzle](https://orm.drizzle.team).
+The AppView stores its data in one SQL database. The schema, the migrations and the connection code are in `packages/db` of the [AppView repository](https://github.com/colibri-social/api), built on [Drizzle](https://orm.drizzle.team).
 
-Blobs are the one exception. The AppView proxies a member's attachments from
-that member's PDS, and it keeps the blobs of
-[polyfill-hosted](/docs/developers/architecture/hosting#the-spaces-polyfill)
-members in an S3-compatible bucket.
+Blobs are stored elsewhere. The AppView loads a member's attachments from their PDS, and keeps the blobs of [polyfill-hosted](/docs/developers/architecture/hosting#the-spaces-polyfill) members in an S3-compatible bucket.
 
 ## libSQL and Postgres
 
-`DATABASE_URL` selects the database. A URL that starts with `postgres://` or
-`postgresql://` opens Postgres. Any other value opens libSQL, and the default is
-the local file `file:./data/colibri.db`. `DATABASE_AUTH_TOKEN` authenticates
-against a remote libSQL server, and `DATABASE_MAX_CONNECTIONS` (20 by default)
-sizes the Postgres connection pool.
+Set the database with `DATABASE_URL`. A URL that starts with `postgres://` or `postgresql://` opens Postgres, and any other value opens libSQL. The default is the local file `file:./data/colibri.db`. For a remote libSQL server, set its token in `DATABASE_AUTH_TOKEN`. `DATABASE_MAX_CONNECTIONS` (20 by default) sets the size of the Postgres connection pool.
 
-Both dialects hold the same tables. The schema is written once, in
-`packages/db/src/schema/sqlite.ts`. Building the package generates
-`src/schema/pg.ts` from it, and a test compares the tables, columns, keys and
-indexes of the two. Each dialect has its own migration folder,
-`packages/db/migrations/sqlite` and `packages/db/migrations/pg`.
+Both databases have the same tables, defined in `packages/db/src/schema/sqlite.ts`. Building the package generates `src/schema/pg.ts` from that file, and a test compares the tables, columns, keys and indexes of the two. The migrations are in `packages/db/migrations/sqlite` and `packages/db/migrations/pg`.
 
-The AppView applies pending migrations when it starts. On Postgres it takes an
-advisory lock first, so several nodes starting together run each migration
-once.
+Pending migrations are applied when the AppView starts. On Postgres it takes an advisory lock first, so each migration only runs once when several nodes start together.
 
-A single AppView runs on either database. A cluster of several AppView nodes
-runs on Postgres.
+A single AppView can use either database. A cluster needs Postgres.
 
 ### Read replica
 
-`DATABASE_READ_URL` names a Postgres read replica. With it set, plain reads go
-to the replica, and writes and transactions go to `DATABASE_URL`. The variable
-has no effect on libSQL.
+Set `DATABASE_READ_URL` to use a Postgres read replica. Plain reads then go to the replica, while writes and transactions go to `DATABASE_URL`. The variable has no effect on libSQL.
 
-A node that receives a live event from another node waits for the replica to
-replay the write behind that event, up to a short timeout, before it delivers
-the event. A client that reads in response then sees the new row.
+A replica can be slightly behind the primary. When a node receives a live event from another node, it waits for the replica to catch up before it delivers the event, up to a short timeout. Clients that load data in response to the event then get the new row.
 
 ## The record store
 
-The record store is the synced copy of every ATproto space the AppView
-serves.
+The record store contains the synced copy of every ATproto space the AppView serves:
 
 | Table | Contents |
 | --- | --- |
@@ -57,21 +35,13 @@ serves.
 | `space_repos` | One row per repository in a space: the applied revision, the running set hash, the sync state, and the failure count and retry time |
 | `records` | Every record, keyed by space, author, collection and record key, with its CID and value |
 
-`space_credentials` and `notify_registrations` hold what sync needs to reach a
-space. `space_credentials`
-stores the current space credential and the key it is bound to, and
-`notify_registrations` stores the notification token the AppView issued for
-each space.
+Two more tables contain what the AppView needs for syncing. `space_credentials` stores the current credential for each space and the key it's bound to. `notify_registrations` stores the notification token the AppView issued for each space.
 
-[Sync](/docs/developers/architecture/sync) applies one pull in a single
-transaction. The records, the projections derived from them and the
-`space_repos` cursor change together, so the cursor never points past records
-the database does not hold.
+Each [sync](/docs/developers/architecture/sync) pull is a single transaction that updates the records, the projections and the cursor in `space_repos`. The cursor therefore never points past records that are missing from the database.
 
 ## Projections
 
-A projection is a typed table derived from `records`. The XRPC read methods for
-Spaces, channels and messages query projections.
+A projection is a typed table derived from `records`. The XRPC methods that read Spaces, channels and messages query these tables.
 
 | Table | Derived from |
 | --- | --- |
@@ -84,20 +54,15 @@ Spaces, channels and messages query projections.
 | `mutes`, `blocks`, `actor_settings`, `space_notifications`, `space_moderations`, `read_cursors`, `emoji_follows` | The records of each user's preferences space |
 | `bridge_registrations` | `bridge.registration` records |
 
-## What can be rebuilt
+## Rebuilding data
 
-Where a lost copy comes back from depends on the kind of data.
+Some of the data can be restored without a backup.
 
-**Projections come back from `records`.** The `rebuildProjections` function
-exported by `packages/projections` empties the projection tables, except
-`bridge_registrations`, and replays every stored record through the same code
-that applies a synced write.
+**Projections** are rebuilt from `records`. The `rebuildProjections` function in `packages/projections` empties the projection tables, except for `bridge_registrations`, and processes every stored record again, with the same code that handles synced writes.
 
-**Records come back from the repo hosts.** A repository with no applied
-revision and no set hash is fetched whole with `com.atproto.space.getRepo` on
-its next pull. This holds for every repository that lives on a PDS.
+**Records** are fetched again from the repo hosts, for every repository that's stored on a PDS. If a repository has no applied revision and no set hash, its next pull downloads all of it with `com.atproto.space.getRepo`.
 
-**Everything else exists only in this database.** Back up these tables:
+**Everything else** only exists in this database. Back up these tables:
 
 | Tables | Contents |
 | --- | --- |
@@ -111,12 +76,11 @@ its next pull. This holds for every repository that lives on a PDS.
 | `community_migrations`, `legacy_records` | The progress of moves from legacy communities, and the legacy records served as read-only history |
 | `nodes`, `node_join_tokens`, `cluster_config`, `cluster_state` | The cluster's nodes and its shared configuration |
 
-`CREDENTIAL_ENCRYPTION_KEY` encrypts the stored passwords and OAuth sessions.
-A database backup is unusable for those rows without it.
+Also back up `CREDENTIAL_ENCRYPTION_KEY`. Without it, you can't decrypt the stored passwords and OAuth sessions.
 
-## Caches and transient state
+## Caches and temporary data
 
-The AppView refills these tables on its own.
+The AppView fills these tables again by itself:
 
 | Tables | Contents |
 | --- | --- |
@@ -135,4 +99,4 @@ The AppView refills these tables on its own.
 
 - [Sync](/docs/developers/architecture/sync): how records reach the record store.
 - [Hosting](/docs/developers/architecture/hosting): the repositories and blobs the AppView hosts itself.
-- [Self-hosting](/docs/developers/self-hosting/getting-started): configuring the database for your own AppView.
+- [Self-hosting](/docs/developers/self-hosting/getting-started): how to configure the database for your own AppView.

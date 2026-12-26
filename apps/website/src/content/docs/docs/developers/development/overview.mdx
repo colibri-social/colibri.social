@@ -20,20 +20,20 @@ Colibri is split across two repositories, and local development normally involve
 
 The AppView stores its data in a libSQL file by default, so it starts with no database service. You'll need two more things:
 
-- **A PDS with spaces support**, which hosts the account of every Space you create. `PDS_URL` is required. [Snowglobe](#start-a-local-network-with-snowglobe) runs one together with test accounts, and the AppView repository ships a [compose overlay](#start-a-local-pds) that runs one on its own.
+- **A PDS with spaces support**, which hosts the account of every Space you create. `PDS_URL` is required. [Snowglobe](#start-a-local-network-with-snowglobe) runs one together with test accounts, and the AppView repository has a [compose overlay](/docs/developers/development/pds#the-compose-overlay) that runs one on its own.
 - **Postgres**, which is optional. An overlay switches the AppView to it. See [AppView development](/docs/developers/development/appview#storage).
 
-To work on the client's interface alone, skip the AppView. `VITE_COLIBRI_MOCK=1 pnpm dev:app` runs the client on built-in mock data with no sign-in.
+If you only want to work on the client's interface, you don't need the AppView. Run `VITE_COLIBRI_MOCK=1 pnpm dev:app` to use built-in mock data without signing in.
 
 ## Prerequisites
 
 - **Node.js** `>=24.22.3`, which the AppView repository requires.
-- **pnpm** through `corepack enable`. Both repositories pin `12.21.0` in `packageManager`.
+- **pnpm** through `corepack enable`. Each repository pins its version in `packageManager`.
 - **Docker** and **Docker Compose**, for the local network and Postgres.
 
 ## Start a local network with Snowglobe
 
-[Snowglobe](https://snowglobe.at) runs a private AT Protocol network on your machine: a PDS, a PLC directory, Jetstream, and test accounts. Every service gets an `https://*.local.snowglobe.at` name and a certificate from a local certificate authority. Snowglobe contains no AppView, so the Colibri AppView runs next to it and joins the network as an app.
+[Snowglobe](https://snowglobe.at) runs a private AT Protocol network on your machine: a PDS, a PLC directory, Jetstream, and test accounts. Every service gets an `https://*.local.snowglobe.at` name and a certificate from a local certificate authority. It doesn't include an AppView. The Colibri AppView runs next to it and joins the network as an app.
 
 Snowglobe runs on Linux, on Windows under WSL 2, and on macOS with Docker Desktop, Apple silicon included.
 
@@ -98,13 +98,13 @@ The AppView repository includes everything Snowglobe needs. `snowglobe.yml` in i
 ### Troubleshooting sign-in
 
 - **The sign-in request to `plc.directory` fails.** The client looks up accounts in the public PLC directory unless `VITE_COLIBRI_PLC_URL` names the network's own.
-- **`/oauth/par` answers `invalid_scope` with "Unable to resolve Lexicon schema social.colibri.beta.permissionAccount".** The PDS found no published lexicon. Run `pnpm snowglobe:up` again. The PDS stores a failed lookup for five minutes. **A restart does not fix this.** Wait five minutes, or run `pnpm exec snowglobe down -v` and `pnpm snowglobe:up` to start from an empty network.
+- **`/oauth/par` answers `invalid_scope` with "Unable to resolve Lexicon schema social.colibri.beta.permissionAccount".** The PDS found no published lexicon. Run `pnpm snowglobe:up` again. The PDS stores a failed lookup for five minutes. **A restart doesn't fix this.** Wait five minutes, or run `pnpm exec snowglobe down -v` and `pnpm snowglobe:up` to start from an empty network.
 - **The browser rejects the certificate.** Run `pnpm exec snowglobe trust` and restart the browser, or import the certificate authority by hand in a Firefox-based browser.
 - **Creating a Space fails with `UpstreamFailure`.** The PDS in `snowglobe.yml` has no spaces support. Set its `image` to `ghcr.io/bluesky-social/pds:0.4.600` or later.
 
 `pnpm snowglobe:down` stops the network and keeps its data. `pnpm exec snowglobe down -v` deletes the data as well. `pnpm exec snowglobe account carol CAROL` adds another account.
 
-The next two sections set up the same pieces with the compose overlay from the AppView repository, as an alternative to Snowglobe.
+If you don't want to use Snowglobe, set up a PDS with the [compose overlay](/docs/developers/development/pds#the-compose-overlay).
 
 ## Where to go next
 

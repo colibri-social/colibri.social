@@ -8,7 +8,7 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
-`@colibri-social/sdk` is the data layer of the Colibri client, packaged for bots and integrations! You can use it to sign in with an Atmosphere account, open a connection to an AppView, and listen various events. It runs in Node 22 and later.
+`@colibri-social/sdk` is the data layer of the Colibri client, packaged for bots and integrations! You can use it to sign in with an Atmosphere account, open a connection to an AppView, and listen to various events. It runs in Node 22 and later.
 
 :::caution
 The SDK is experimental. Until 1.0, minor versions can contain breaking changes.
@@ -34,7 +34,7 @@ Install the SDK:
 npm install @colibri-social/sdk
 ```
 
-The example below answers `!ping` in every Space the bot belongs to. It has to use the account's main password, as spaces do not support app passwords.
+The example below answers `!ping` in every Space the bot belongs to. It has to use the account's main password, as spaces don't support app passwords.
 
 ```ts title="bot.ts"
 import { ColibriClient } from "@colibri-social/sdk";

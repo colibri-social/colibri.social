@@ -35,7 +35,7 @@ Start the whole stack, AppView included, in containers:
 docker compose -f docker-compose.yml -f docker-compose.pds.yml up
 ```
 
-Or start the PDS and its PLC directory alone, and run the AppView from source with `pnpm dev`:
+To run only the PDS and its PLC directory in containers, start them alone and run the AppView from source with `pnpm dev`:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.pds.yml up -d pds
@@ -84,7 +84,7 @@ openssl ecparam -name secp256k1 -genkey -noout -outform DER \
 
 The overlay gives the directory a Postgres database, `plc-db`, so its operation log survives a restart. With no `DATABASE_URL`, as in the integration stack, the log lives in memory and starts empty on every run.
 
-A DID minted on this directory exists nowhere else. Services outside your stack cannot resolve it.
+DIDs minted on this directory only exist there, so services outside your stack can't resolve them.
 
 ## Verifying
 
@@ -97,7 +97,7 @@ Both answer `200` once the containers are healthy.
 
 ## See also
 
-- [Spaces](/docs/developers/architecture/spaces): what a space is and how access to one is decided.
-- [Communities](/docs/developers/architecture/communities): the spaces a Space is made of.
+- [Spaces](/docs/developers/architecture/spaces): what a space is and how access to it works.
+- [Communities](/docs/developers/architecture/communities): the spaces a Space consists of.
 - [Hosting](/docs/developers/architecture/hosting): member repos on a stock PDS, and Spaces on an account you bring yourself.
 - [Self-Hosting](/docs/developers/self-hosting/getting-started): running a PDS for real users, with TLS and DNS.

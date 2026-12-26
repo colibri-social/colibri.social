@@ -1,6 +1,6 @@
 ---
 title: Colibri Spaces
-description: How a Colibri Space is put together out of ATproto spaces.
+description: Which ATproto spaces and records a Colibri Space consists of.
 sidebar:
   order: 2
 ---
@@ -8,31 +8,23 @@ sidebar:
 import { Steps } from "@astrojs/starlight/components";
 import CommunityRecordsDiagram from "../../../../../components/docs/CommunityRecordsDiagram.astro";
 
-A **Space** is where people gather into categories and channels to talk. In
-Colibri, a Space is itself an AT Protocol identity with its own DID.
+In a **Space**, people talk in channels that are grouped into categories. Each Space is an AT Protocol identity with its own DID.
 
-A Space is a set of gated [**ATproto spaces**](/docs/developers/architecture/spaces)
-whose authority is the Space's DID. Each member's messages live in that member's
-own repository, and a reader reaches them through the ATproto space that
-holds them.
+A Space consists of several [**ATproto spaces**](/docs/developers/architecture/spaces) whose authority is the Space's DID. Messages live in the repository of the member who wrote them, and other members read them through the ATproto space of the channel.
 
 :::note[Space and community]
-The protocol and the lexicons call a Colibri Space a **community**, as in
-`social.colibri.beta.community.*`. These docs write "Space" with a capital
-letter for the product concept, "ATproto space" or lowercase "space" for
-the protocol primitive, and keep `community` wherever an identifier uses it.
+The protocol and the lexicons call a Colibri Space a **community**, as in `social.colibri.beta.community.*`. In these docs, "Space" with a capital letter is the Colibri feature, and "ATproto space" or lowercase "space" is the protocol primitive. Identifiers keep the word `community`.
 :::
 
 <CommunityRecordsDiagram />
 
 ## Space types
 
-Colibri declares eight space types. Seven of them have the Space's DID as
-their authority.
+Colibri declares eight space types. For seven of them, the authority is the Space's DID:
 
 | Space type | Key | Holds | Who can read |
 | --- | --- | --- | --- |
-| `social.colibri.beta.community.profile` | `self` | the community record | anyone |
+| `social.colibri.beta.community.profile` | `self` | the community record | members |
 | `social.colibri.beta.community.configuration` | `self` | settings, categories, bridge registrations, labels | members |
 | `social.colibri.beta.community.members` | `self` | members, roles, labels | members |
 | `social.colibri.beta.community.moderation` | `self` | the moderation log | holders of `moderation.viewLog` |
@@ -40,50 +32,35 @@ their authority.
 | `social.colibri.beta.channel.voice` | `tid` | the channel record, and the messages of the voice channel's chat | per channel |
 | `social.colibri.beta.channel.thread` | `tid` | thread, thread follows, messages, reactions, labels | per thread |
 
-The first four are created once, when the Space is created. The last three are
-space *types*, and a Space has one ATproto space of that type per channel
-or thread.
+The first four exist once per Space and are created together with it. The channel and thread types are used once for every channel or thread.
 
-The eighth type, `social.colibri.beta.actor.preferences`, belongs to a user.
-See [the personal space](#the-personal-space).
+The eighth type, `social.colibri.beta.actor.preferences`, belongs to a user. See [the personal space](#the-personal-space).
 
-### A channel is its space
+### Channels
 
-The ATproto space **is** the channel. Its key is the channel's identity,
-and the channel's own configuration lives at record key `self` inside it.
+Every channel has its own ATproto space. The key of the space identifies the channel, and the channel's configuration is stored inside it, in a record with the key `self`.
 
-Creating a channel creates an ATproto space, and deleting one deletes it.
+Creating a channel creates its space, and deleting the channel deletes the space with it.
 
-### A thread is its space
+### Threads
 
-A thread works the same way. Its configuration is the
-`social.colibri.beta.thread` record at key `self` in its own
-`social.colibri.beta.channel.thread` space. That record names the text channel
-the thread belongs to, and only the Space writes it.
+Threads work the same way. Each one has a `social.colibri.beta.channel.thread` space, with its configuration in the `social.colibri.beta.thread` record at key `self`. The record names the text channel the thread belongs to, and only the Space can write it.
 
-A thread is readable by everyone who can read its parent channel, unless its
-record lists `visibleToRoles` or `visibleToMembers`.
+Everyone who can read the parent channel can read the thread, unless its record lists `visibleToRoles` or `visibleToMembers`.
 
 ### The personal space
 
-Each user also has one ATproto space of their own,
-`social.colibri.beta.actor.preferences`, whose authority is the user's own DID.
-It holds their mutes, blocks, settings, read cursors and emoji follows.
+Every user has an ATproto space of type `social.colibri.beta.actor.preferences`, with their own DID as the authority. It stores their mutes, blocks, settings, read cursors and emoji follows.
 
-Its policy is a member list with no members. The space host authorizes the
-owner before it consults the policy, so the owner is the only reader. The owner
-grants the AppView access with
-`social.colibri.beta.actor.grantSpaceAccess`.
+The policy of this space is a member list without any members, so only the owner can read it. The client gives the AppView access with `social.colibri.beta.actor.grantSpaceAccess`.
 
 ## Where records live
 
-The repository a record is written to identifies who is accountable for it.
+Some records are written by the Space and others by its members. Each one is stored in the repository of its author.
 
 ### Written by the Space
 
-The AppView holds the Space's credentials and writes these on its behalf.
-They are the Space's structure and its authoritative state. The AppView indexes
-one of these records only when the Space's own DID is its author.
+These records define the structure of the Space. The AppView writes them with the Space's credentials, and only indexes them if the Space's own DID is the author.
 
 | Record | What it is |
 | --- | --- |
@@ -97,19 +74,13 @@ one of these records only when the Space's own DID is its author.
 | `social.colibri.beta.bridge.registration` | A bridge the Space has paired with, and the channels it relays. In the configuration space. |
 | `social.colibri.beta.moderation` | The append-only log of bans, unbans and kicks. |
 
-`social.colibri.beta.member` is keyed by the subject's DID, so looking someone up
-is a direct fetch, and a Space cannot hold two member records for the same
-person.
+The key of a `social.colibri.beta.member` record is the member's DID. You can fetch a member directly, and nobody can have two records in the same Space.
 
-A bridge writes messages, reactions and threads through the AppView as the
-Space. Those records live in the Space's repository and carry a `bridged`
-attribution. See
-[Building a Bridge](/docs/developers/bridges/building-a-bridge).
+Bridges also write messages, reactions and threads as the Space, through the AppView. Those records are stored in the Space's repository and have a `bridged` field that names the original author. See [Building a Bridge](/docs/developers/bridges/building-a-bridge).
 
 ### Written by each member
 
-A member writes these to their own repository, and readers reach them through
-the ATproto space.
+Members write these records to their own repository, inside the space listed in the table:
 
 | Record | Space | What it is |
 | --- | --- | --- |
@@ -127,53 +98,36 @@ the ATproto space.
 | `social.colibri.beta.channel.read` | preferences | Read cursors, one record per Space. |
 | `social.colibri.beta.emoji.follow` | preferences | A followed custom emoji pack or emoji. |
 
-`social.colibri.beta.actor.profile` is the one public record. It lives in the
-user's ordinary repository, outside any ATproto space.
+`social.colibri.beta.actor.profile` is the only public record. It's stored in the user's regular repository, outside of any ATproto space.
 
-Your messages are stored in your own repository. You own them, they travel with
-your atproto identity, and deleting one is an ordinary record deletion. A reader
-needs a credential for the channel's space to see them.
+Since your messages are in your own repository, they belong to your atproto identity, and you can delete them like any other record. Reading them requires a credential for the channel's space.
 
-A member whose PDS cannot hold space repositories has them hosted by the
-AppView. See [Hosting](/docs/developers/architecture/hosting).
+If a member's PDS can't store space repositories, the AppView stores them. See [Hosting](/docs/developers/architecture/hosting).
 
 ## Joining
 
-Joining is the `social.colibri.beta.community.join` procedure, documented in
-the [AppView specification](/docs/developers/specification/appview). The AppView
-refuses a banned caller, checks the invitation when one is given, and then either
-writes the `member` record or stores a pending application for a Space that
-requires approval. An invitation created with `skipApproval` writes the `member`
-record even in a Space that requires approval. Setting `skipApproval` in
-`social.colibri.beta.community.createInvitation` needs the `approval.manage`
-permission. A new member receives every role marked `default`.
+Clients join a Space with the `social.colibri.beta.community.join` procedure, documented in the [AppView specification](/docs/developers/specification/appview). The AppView refuses banned accounts and checks the invitation, if there is one. It then writes the `member` record, and the new member receives every role marked `default`.
 
-From then on, the AppView answers `read: true` when the Space's PDS asks whether
-you may read that Space's ATproto spaces.
+If the Space requires approval, the AppView stores a pending application first. An invitation created with `skipApproval` lets people in right away. Setting `skipApproval` in `social.colibri.beta.community.createInvitation` needs the `approval.manage` permission.
 
-## What creating a Space does
+Once you're a member, the AppView answers `read: true` when the Space's PDS asks whether you can read the Space.
 
-`social.colibri.beta.community.create` runs these steps.
+## Creating a Space
+
+`social.colibri.beta.community.create` runs these steps:
 
 <Steps>
 
-1. Creates an account on the AppView's configured PDS and stores its password,
-   encrypted.
-2. Creates the profile, configuration, members and moderation spaces.
-3. Writes the community record, an Owner role holding every permission, a
-   Members role marked `default`, and a member record for the creator holding
-   both roles.
-4. Seeds a layout: a `general` text channel and a `General` voice
-   channel, each in its own space, grouped into a "Text channels" and a "Voice
-   channels" category, plus the settings record.
+1. It creates an account on the AppView's configured PDS and stores the password, encrypted.
+2. It creates the profile, configuration, members and moderation spaces.
+3. It writes the community record, an Owner role with every permission, a Members role marked `default`, and a member record that gives the creator both roles.
+4. It writes the settings record and creates a `general` text channel and a `General` voice channel, each in its own space. They're grouped into the categories "Text channels" and "Voice channels".
 
 </Steps>
 
-A channel's space is created before the record that describes it, so a failure
-part way through leaves an empty space behind.
+A channel's space is created before its record. If something fails in between, an empty space is left behind.
 
-A Space can also live on an account that already exists on another PDS. See
-[Hosting](/docs/developers/architecture/hosting#bring-your-own-hosting).
+You can also create a Space on an account that already exists on another PDS. See [Hosting](/docs/developers/architecture/hosting#bring-your-own-hosting).
 
 ## See also
 

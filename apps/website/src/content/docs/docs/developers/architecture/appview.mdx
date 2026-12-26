@@ -1,83 +1,52 @@
 ---
 title: AppView
-description: What the Colibri AppView is, what it runs on, and what it is responsible for.
+description: What the AppView does, how clients authenticate with it, and why a Space's PDS has to reach it.
 sidebar:
   order: 3
 ---
 
 import AppViewDiagram from "../../../../../components/docs/AppViewDiagram.astro";
 
-Colibri's AppView is what a conventional full-stack application calls the
-backend. It serves the XRPC API and the event socket, holds each Space's
-credentials and writes records on its behalf, keeps a synced copy of every
-ATproto space it serves, sends push notifications, and hosts the voice
-SFU.
+The AppView is Colibri's backend. It serves the XRPC API and the event socket, stores a synced copy of every ATproto space it serves, and sends push notifications. It also holds the credentials of each Space, writes records for it, and runs the SFU for voice calls.
 
 :::note
-This page describes the [reference implementation](https://github.com/colibri-social/api).
-For the interface it implements, see the
-[specification](/docs/developers/specification/appview).
+This page describes the [reference implementation](https://github.com/colibri-social/api). For the interface it implements, see the [specification](/docs/developers/specification/appview).
 :::
 
-## What the AppView is
+## Where the data comes from
 
-A typical atproto AppView subscribes to a relay, consumes a firehose of public
-records, and indexes what it cares about. Colibri's data lives in
-[ATproto spaces](/docs/developers/architecture/spaces), and there is no relay for
-permissioned data.
+Most atproto AppViews subscribe to a relay and index the public records they need from its firehose. Colibri's data is in [ATproto spaces](/docs/developers/architecture/spaces), which relays don't carry.
 
-The AppView pulls each member's repository from that member's own host, holding
-a credential the Space issued it. [Sync](/docs/developers/architecture/sync) covers how
-that works.
+The AppView pulls each member's repository from the member's own host, with a credential issued by the Space. See [Sync](/docs/developers/architecture/sync).
 
-Some data reaches the AppView another way. Public records such as
-profiles and custom emoji arrive over
-[Jetstream](/docs/developers/architecture/sync#jetstream). The space repositories
-of a member whose PDS cannot hold them are written to the AppView directly, as
-[Hosting](/docs/developers/architecture/hosting) describes.
+Public records, such as profiles and custom emoji, arrive over [Jetstream](/docs/developers/architecture/sync#jetstream). If a member's PDS can't store space repositories, the client writes their records to the AppView directly. See [Hosting](/docs/developers/architecture/hosting).
 
 <AppViewDiagram />
 
-## Reachability is a hard requirement
+## Reachability
 
-Every ATproto space of a Colibri Space except its public profile space
-uses a managed-space policy naming the AppView, so the Space's PDS calls
-`com.atproto.managedspace.checkAccess` before it issues a credential for one.
+The PDS of a Space must be able to reach the AppView at all times. Every ATproto space in a Colibri Space has a managed-space policy that names the AppView, so the PDS calls `com.atproto.managedspace.checkAccess` before it issues a credential.
 
-When the AppView cannot be reached from wherever the Space's PDS runs, its
-Spaces are unreadable while the PDS itself is healthy. The PDS answers
-`UpstreamFailure` for the duration, and writes made during the outage enter the
-[writer set](/docs/developers/architecture/sync#the-writer-set) once their host
-retries them after the AppView is back.
+If the PDS can't reach the AppView, it answers with `UpstreamFailure`, and nobody can read the Space. Writes from that time are added to the [writer set](/docs/developers/architecture/sync#the-writer-set) after the AppView is back, once their host retries them.
 
 We are considering changing this in the future.
 
 ## Authentication
 
-Clients authenticate with an atproto service auth JWT that their own PDS minted
-for one specific method, sent in the `Authorization` header. The usual way to
-get one is to call the AppView *through* the user's PDS with an `atproto-proxy`
-header, which makes the PDS mint and attach the token.
+Clients authenticate with an atproto service auth JWT in the `Authorization` header. The user's PDS mints the token for one specific method. Usually, the client sends its request to the PDS with an `atproto-proxy` header, and the PDS adds the token and passes the request on to the AppView.
 
-On top of the standard checks, the AppView enforces a **maximum token
-lifetime**, 300 seconds by default (`SERVICE_AUTH_MAX_LIFETIME_SECONDS`). It
-rejects a token whose issuer set an expiry further ahead than that.
+The AppView also limits how long a token can be valid. If a token expires more than 300 seconds in the future, it's rejected. You can change the limit with `SERVICE_AUTH_MAX_LIFETIME_SECONDS`.
 
 ## Voice
 
-Voice and video run on a [mediasoup](https://mediasoup.org) SFU inside the
-AppView, on nodes that hold the `voice` role. Session setup and control happen
-over the `social.colibri.beta.voice.subscribeSignals` subscription, a WebSocket
-that carries JSON frames. Media flows over the WebRTC transports negotiated
-there. Acting on someone else in a call is the
-`social.colibri.beta.voice.moderate` procedure.
+Voice and video calls use a [mediasoup](https://mediasoup.org) SFU, which runs inside the AppView on nodes with the `voice` role. Clients set up and control a call over `social.colibri.beta.voice.subscribeSignals`, a WebSocket with JSON frames. Audio and video use the WebRTC transports negotiated there. To mute, move or disconnect someone else, clients call the `social.colibri.beta.voice.moderate` procedure.
 
 ## See also
 
-- [ATproto Spaces](/docs/developers/architecture/spaces): the primitive the AppView builds on.
-- [Colibri Spaces](/docs/developers/architecture/communities): what a Space is made of.
-- [Sync](/docs/developers/architecture/sync): keeping a copy of an ATproto space current without a relay.
-- [Storage](/docs/developers/architecture/storage): what lands in the database and what can be rebuilt.
+- [ATproto Spaces](/docs/developers/architecture/spaces): what ATproto spaces are and how access works.
+- [Colibri Spaces](/docs/developers/architecture/communities): what a Space consists of.
+- [Sync](/docs/developers/architecture/sync): how the AppView keeps its copies up to date.
+- [Storage](/docs/developers/architecture/storage): what's in the database and what can be rebuilt.
 - [Hosting](/docs/developers/architecture/hosting): the spaces polyfill and bring-your-own hosting.
 - [Specification](/docs/developers/specification/appview): the endpoint and event reference.
-- [Self-hosting](/docs/developers/self-hosting/getting-started): running one.
+- [Self-hosting](/docs/developers/self-hosting/getting-started): how to run your own AppView.

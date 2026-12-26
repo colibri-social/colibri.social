@@ -1,6 +1,6 @@
 ---
 title: Testing
-description: "What is tested where, how to run it locally, and what CI runs on a pull request."
+description: "How the AppView is tested, how to run the tests locally, and what CI runs on a pull request."
 sidebar:
   order: 5
 ---
@@ -65,7 +65,7 @@ The suite reads `PDS_URL`, `PDS_ADMIN_PASSWORD` and `PLC_URL`, which default to 
 - **A personal space.** It syncs the owner's own preferences.
 - **Moderation.** It removes a banned member and records the ban.
 
-This suite exercises the credential and sync path end to end against a PDS. The unit tests cover the same code through injected fakes.
+These tests run the credential exchange and sync against a PDS. The unit tests cover the same code with fakes.
 
 The Integration workflow runs it every night at 04:00 UTC. Pull requests don't run it.
 

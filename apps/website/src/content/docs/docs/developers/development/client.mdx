@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps, FileTree } from "@astrojs/starlight/components";
 
-Everything a user sees lives in the [colibri-social/colibri.social](https://github.com/colibri-social/colibri.social) monorepo: the client, its component library, the website that hosts it, the native shell, and these docs. It's a [pnpm](https://pnpm.io) workspace.
+Everything users see is in the [colibri-social/colibri.social](https://github.com/colibri-social/colibri.social) monorepo: the client, its component library, the website that hosts it, the native shell, and these docs. It's a [pnpm](https://pnpm.io) workspace.
 
 <FileTree>
 - apps
@@ -35,7 +35,7 @@ The website serves the client's Vite build at `/app`, and the native shell bundl
    pnpm install
    ```
 
-2. Optionally, create `packages/app/.env` from `packages/app/.env.example`. Every variable in it is optional:
+2. Optionally, create `packages/app/.env` from `packages/app/.env.example`. All of its variables are optional:
 
    | Variable | Purpose |
    | --- | --- |
@@ -62,7 +62,7 @@ To work against [a local AppView](/docs/developers/development/appview), set `VI
 
 Sign-in uses an Atmosphere account through OAuth, against the PDS that account lives on. On a loopback address the client ID takes the [localhost development form](https://atproto.com/specs/oauth#localhost-client-development), `http://localhost?scope=...&redirect_uri=http://127.0.0.1:<port>/app/login`. Scopes are built from the AppView's `did:web`, which the client derives from the host of `VITE_COLIBRI_APPVIEW_URL`.
 
-On any other origin, the client ID is a client metadata document served by the website: `/oauth-client-metadata.json` for the default AppView, and `/c/<appview host>/oauth-client-metadata.json` for any other. [The development overview](/docs/developers/development/overview#how-local-sign-in-works) explains which accounts can reach a local AppView.
+On any other origin, the client ID is a client metadata document served by the website: `/oauth-client-metadata.json` for the default AppView, and `/c/<appview host>/oauth-client-metadata.json` for any other. To sign in against a local AppView, use one of the test accounts from the [local network](/docs/developers/development/overview#start-a-local-network-with-snowglobe).
 
 ## Tests
 
@@ -91,7 +91,7 @@ pnpm lexicons:export
 
 Tests are [Vitest](https://vitest.dev) files configured by a `vitest.config.ts` in each tested package. The client defines two [projects](https://vitest.dev/guide/projects). `unit` covers `src/**/*.test.ts` and runs in Node. `browser` covers `src/**/*.browser.test.tsx` and runs in headless Chromium through Playwright.
 
-[Knip](https://knip.dev) reports unused files, exports, and dependencies across the workspace. A file nothing imports fails CI, so delete code once its last caller is gone.
+[Knip](https://knip.dev) reports unused files, exports, and dependencies across the workspace. Unused files fail CI, so delete code once nothing imports it.
 
 See [Testing](/docs/developers/development/testing) for what belongs where, and how the AppView is kept in sync.
 
@@ -160,7 +160,7 @@ The client has a "What's New" settings page with the last five releases. Its con
 pnpm changeset:feature
 ```
 
-It asks whether to announce the change (defaulting to yes for a `minor` or `major` bump and no for a `patch`), whether it is a feature or a fix, then a title, a body, an icon, and which platforms it applies to, defaulting to all of them. The icon step is a live search over the bold weight of [Solar](https://solar-icons.vercel.app) that narrows as you type, and it renders each match inline if your terminal supports the Kitty graphics protocol, as Ghostty, Kitty and WezTerm do. Set `COLIBRI_NO_ICON_PREVIEW=1` to fall back to names only.
+It asks whether to announce the change (defaulting to yes for a `minor` or `major` bump and no for a `patch`), whether it's a feature or a fix, then a title, a body, an icon, and which platforms it applies to, defaulting to all of them. The icon step is a live search over the bold weight of [Solar](https://solar-icons.vercel.app) that narrows as you type, and it renders each match inline if your terminal supports the Kitty graphics protocol, as Ghostty, Kitty and WezTerm do. Set `COLIBRI_NO_ICON_PREVIEW=1` to fall back to names only.
 
 To see your entry in the running app before it ships:
 
@@ -209,6 +209,6 @@ The generated files under `packages/app/src/data/release-notes/` are written by 
 ## See also
 
 - [Client Architecture](/docs/developers/architecture/client): how the client talks to an AppView.
-- [Development Overview](/docs/developers/development/overview): the dev-mode shortcuts in full.
+- [Development Overview](/docs/developers/development/overview): how to run the whole stack locally.
 - [Facets](/docs/developers/specification/facets): how rich text is encoded and rendered.
 - [Testing native builds](/docs/developers/development/native): building and testing the native shell on each platform.

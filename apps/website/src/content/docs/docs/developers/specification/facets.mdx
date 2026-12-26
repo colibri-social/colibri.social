@@ -1,19 +1,19 @@
 ---
 title: Facets
-description: How Colibri rich-text facets are encoded, rendered, and which take precedence.
+description: How rich text is stored in Colibri messages and how clients render it.
 ---
 
-Colibri messages store their text as plain UTF-8. All formatting is carried separately as a list of **facets**: annotations that each apply one or more features to a byte range of that text.
+The text of a Colibri message is plain UTF-8. Formatting is stored separately, in a list of **facets**. Each facet applies one or more features, such as bold or a link, to a range of bytes in the text.
 
-Keeping formatting out of the text itself means the raw message stays readable and searchable, and a client that doesn't understand a given feature can always fall back to rendering the plain text.
+If your client doesn't support a feature, render the plain text.
 
 :::note
-The AppView stores facets as written and does not render them. It reads two kinds of feature when it indexes a message: [`mention`](#mention) and [`role`](#role) features produce notifications. When it serves a message, it removes [`customEmoji`](#customemoji) features that the Space's `customEmoji` setting disallows. Rendering is the client's job, and the rest of this page describes the rules a client follows. Colibri's own renderer lives in `packages/ui/src/components/RichText`.
+This page describes how clients render facets. Colibri's own renderer is in `packages/ui/src/components/RichText`. The AppView stores facets without rendering them, and only uses some of their features. It creates notifications for [`mention`](#mention) and [`role`](#role), and removes [`customEmoji`](#customemoji) features that the Space's `customEmoji` setting doesn't allow.
 :::
 
-## The facet shape
+## Structure
 
-A facet is an `index` (the byte range it covers) plus a list of `features` (what to do with that range):
+A facet has an `index`, which is the byte range it covers, and a list of `features` that apply to that range:
 
 ```ts title="social.colibri.beta.richtext.facet"
 {
@@ -25,46 +25,46 @@ A facet is an `index` (the byte range it covers) plus a list of `features` (what
 }
 ```
 
-- **Offsets are byte offsets into the UTF-8 encoded text.** A multi-byte character (an emoji, an accented letter) advances the index by its byte length. A renderer slices the encoded bytes. Slicing a JavaScript string by these offsets makes ranges drift on non-ASCII text.
-- `byteStart` is inclusive, `byteEnd` is exclusive, both zero-based.
-- A single facet may carry **multiple features** over the same range (e.g. bold *and* italic).
+- The offsets count bytes in the UTF-8 encoded text, and characters such as emoji or accented letters take up more than one byte. Slice the encoded bytes to get the right range. JavaScript strings use a different encoding, so slicing them with these offsets gives wrong results for non-ASCII text.
+- Both offsets start at zero. `byteStart` is inclusive and `byteEnd` is exclusive.
+- A facet can have multiple features for the same range (e.g. bold *and* italic).
 
 ## Feature types
 
-Features fall into two groups that are rendered very differently:
+There are two groups of features:
 
 | Group | Features | Rendered as |
 | --- | --- | --- |
 | **Inline** | `bold`, `italic`, `underline`, `strikethrough`, `code`, `spoiler`, `mention`, `bridgedMention`, `role`, `link`, `channel`, `time`, `customEmoji` | Wrappers/elements *within* a line of text |
 | **Block** | `codeblock`, `quote`, `heading`, `list`, `subtext` | Block-level elements that own their whole range |
 
-The distinction drives the whole [resolution algorithm](#precedence-and-resolution): block features define the document's structure, and inline features decorate the text inside it.
+Block features define the structure of the message, and inline features format the text inside it. See [Precedence and resolution](#precedence-and-resolution) for how they're combined.
 
 ### Inline features
 
 #### `bold`, `italic`, `underline`, `strikethrough`
 
-The basic text marks. No properties. Rendered as `<strong>`, `<em>`, `<u>` and `<s>` respectively. They combine freely (see [combining marks](#combining-inline-marks)).
+These features have no properties. They're rendered as `<strong>`, `<em>`, `<u>` and `<s>`, and can be combined with each other (see [combining marks](#5-combining-inline-marks)).
 
 #### `code`
 
-Inline monospace code. No properties. Rendered as an inline `<code>` element. The text inside is shown literally, other inline marks may still be applied around it.
+Inline monospace code, rendered as a `<code>` element. It has no properties. The text inside is shown as written, and other inline marks can still be applied around it.
 
 #### `spoiler`
 
-Click-to-reveal text. No properties. Rendered hidden (text and background masked) until the reader clicks it or reveals it with the keyboard.
+Text that's hidden until the reader reveals it with a click or the keyboard. It has no properties. Hide both the text and its background.
 
 #### `mention`
 
-A reference to a user.
+A mention of a user.
 
 ```ts title="#mention"
 { did: string } // DID of the mentioned user
 ```
 
-The facet's covered text is the visible label (e.g. `@alice`). The renderer resolves `did` against the Space's members. A known member renders as an interactive mention with a profile popover, and an unknown DID renders as a styled mention without navigation.
+The covered text is the label (e.g. `@alice`). The renderer looks up `did` in the members of the Space. A member is shown as an interactive mention with a profile popover, and an unknown DID as a styled mention without a link.
 
-The AppView reads this feature when it indexes the message and creates a mention notification for that user.
+The AppView creates a mention notification for that user when it indexes the message.
 
 #### `bridgedMention`
 
@@ -78,55 +78,55 @@ A mention of someone on another service, whose messages a [bridge](/docs/develop
 }
 ```
 
-`registration` is the record key of the bridge registration the person is reached through, `platform` names the service they are on, and `remoteId` is their id on that service.
+`registration` is the record key of the registration of the bridge that connects this person. `platform` is the name of the other service, and `remoteId` is the person's id there.
 
-The renderer resolves the person's current name through the bridge and shows it as a mention chip marked with the platform. When it cannot resolve the person, it shows the covered text as the label.
+The renderer gets the person's current name through the bridge and shows a mention chip marked with the platform. If it can't find the person, it shows the covered text.
 
 #### `role`
 
-A reference to a role in the same Space.
+A mention of a role in the same Space.
 
 ```ts title="#role"
 { role: string } // record key of the referenced role
 ```
 
-A bare record key is unambiguous here. Roles are only ever written by the Space itself, and a channel space's authority *is* its Space.
+The record key is enough to identify the role, because only the Space itself can write roles.
 
-The covered text is the visible label (for example `@Moderators`). Resolved against the Space's roles and rendered as a coloured chip using the role's `color`. An unresolved key renders as a styled `@Unknown Role` chip.
+The covered text is the label (e.g. `@Moderators`). The renderer looks up the role and shows a chip in the role's `color`. If the role doesn't exist, it shows a styled `@Unknown Role` chip.
 
-Unlike a user mention, a role mention fans out at index time: the AppView notifies every member holding the role. Whether the ping fires is gated. A role is pingable by anyone when its record's `mentionable` flag is set, roles not marked mentionable can only be pinged by authors holding the `mention.roles` permission. The chip renders for everyone regardless, the gate only governs the notification.
+When the AppView indexes the message, it notifies every member with the role. This only happens if the role's record has `mentionable` set, or if the author has the `mention.roles` permission. The chip is shown in both cases.
 
 #### `channel`
 
-A reference to a channel in the same Space.
+A link to a channel in the same Space.
 
 ```ts title="#channel"
 { channel: string } // space key of the referenced channel
 ```
 
-A [channel is its space](/docs/developers/architecture/communities#a-channel-is-its-space), so the reference is that space's key. As with a role, the key alone is unambiguous, because the Space that is the authority of the message's channel space is the same Space the referenced channel belongs to.
+Every [channel has its own ATproto space](/docs/developers/architecture/communities#channels), and `channel` is the key of that space. The key is enough to identify the channel, because it's always in the same Space as the message.
 
-Rendered as `#name`, linking to the channel. The name is resolved at render time, so renaming a channel updates every existing reference to it. An unresolved key still renders styled but non-navigable.
+It's rendered as `#name` and links to the channel. The renderer looks up the current name, so existing references change when a channel is renamed. If the channel can't be found, the reference is styled but doesn't link anywhere.
 
-:::note[No references into another Space]
-A `#channel` feature can only name a channel in the message's own Space. A Space's data lives in [ATproto spaces](/docs/developers/architecture/spaces) and a reader needs a credential per space, so a reference into a Space the reader has no credential for resolves to nothing. A link into another Space is an ordinary `#link`.
+:::note[Linking to another Space]
+A `#channel` feature only works for channels in the same Space as the message. Readers need a credential for every [ATproto space](/docs/developers/architecture/spaces) they read, so they might not have access to a channel in a different Space. Use a `#link` for those.
 :::
 
-A channel URL pasted into the composer is upgraded to a `#channel` feature, and a reader that encounters a channel URL inside a plain `#link` feature renders it the same way.
+If you paste a channel URL into the composer, it's turned into a `#channel` feature. Clients also render a channel URL in a `#link` feature this way.
 
 #### `link`
 
-A hyperlink.
+A link to a website.
 
 ```ts title="#link"
 { uri: string } // the link target
 ```
 
-Rendered as an `<a>` opening in a new tab. The covered text is the link label. When the label text matches `uri` (a "bare" URL), the client may rewrite the displayed href, for example, rewriting a Bluesky URL to the reader's preferred Bluesky client.
+It's rendered as an `<a>` that opens in a new tab, with the covered text as the label. If the label is the same as `uri`, the client can change where the link goes. For example, it can open a Bluesky URL in the reader's preferred Bluesky client.
 
 #### `time`
 
-A timestamp, rendered in the reader's locale and timezone.
+A timestamp, shown in the reader's language and timezone.
 
 ```ts title="#time"
 {
@@ -136,7 +136,7 @@ A timestamp, rendered in the reader's locale and timezone.
 }
 ```
 
-`relative` renders a live "in 5 minutes" / "2 hours ago" label. The covered text is replaced by the formatted timestamp.
+The formatted timestamp replaces the covered text. With `relative`, it's a label that updates over time, such as "in 5 minutes" or "2 hours ago".
 
 #### `customEmoji`
 
@@ -149,15 +149,15 @@ A custom emoji.
 }
 ```
 
-`uri` is the AT URI of the emoji record. Its collection identifies the emoji lexicon, for example `blue.moji.collection.item`. `cid` is the version of the record the message was written against.
+`uri` is the AT URI of the emoji record. Its collection tells you which emoji lexicon it uses, for example `blue.moji.collection.item`. `cid` is the version of the record at the time the message was written.
 
-The covered text is the emoji's fallback: a Unicode alternative when the emoji has one, otherwise its `:name:` shortcode. The renderer replaces the covered text with the emoji's image. It shows the fallback text when the emoji cannot be resolved, and inside a `code` or `link` range.
+The covered text is the fallback for the emoji: a similar Unicode emoji if there is one, or its `:name:` shortcode. The renderer replaces it with the image of the emoji. It keeps the fallback if the emoji can't be found, or if it's inside a `code` or `link` range.
 
-The Space's `customEmoji` setting decides which emoji render there. `all` allows custom emoji from any source, `local` only the Space's own emoji, and `none` disables them. The AppView strips the disallowed features before it serves a message, so the fallback text shows.
+The Space's `customEmoji` setting controls which emoji are allowed. `all` allows custom emoji from any source, `local` only allows the Space's own emoji, and `none` turns them off. The AppView removes features that aren't allowed before it serves a message, so readers see the fallback text.
 
 ### Block features
 
-Each block feature covers a whole line (or, for `codeblock`, a whole multi-line region). Inline features may still apply *inside* a block's range.
+A block feature covers a whole line, or several lines for a `codeblock`. Except in a `codeblock`, inline features also work inside of it.
 
 #### `heading`
 
@@ -165,7 +165,7 @@ Each block feature covers a whole line (or, for `codeblock`, a whole multi-line 
 { level: 1 | 2 | 3 }
 ```
 
-Rendered as `<h1>`, `<h2>`, or `<h3>`. Levels are clamped: `1` (or lower) = `<h1>`, `2` = `<h2>`, `3` (or higher) = `<h3>`.
+It's rendered as `<h1>`, `<h2>` or `<h3>`. Values below `1` are treated as `1`, and values above `3` as `3`.
 
 #### `list`
 
@@ -176,52 +176,54 @@ Rendered as `<h1>`, `<h2>`, or `<h3>`. Levels are clamped: `1` (or lower) = `<h1
 }
 ```
 
-Each `list` facet is one list item. Consecutive list facets are grouped into a single list when the text between them is whitespace holding a single newline. A blank line, or any intervening content, ends the list and starts a new one.
+Each `list` facet is one item. Items belong to the same list if there's only whitespace with a single newline between them. A blank line or other content ends the list.
 
-Within a group, `indent` decides the nesting. An item deeper than the one before it opens a new `<ul>`/`<ol>` inside that item, and a shallower one closes levels until it fits. `indent` is capped at `10` and may be omitted at the outermost level. The item's own indentation is still part of `text`, so an item at depth 1 keeps the spaces that put it there. When no item in a message carries `indent`, the depths come from those indent widths instead.
+`indent` sets the nesting of an item. If an item is deeper than the one before it, it starts a new `<ul>` or `<ol>` inside that item. If it's less deep, it closes levels until it fits. The maximum is `10`, and you can leave `indent` out for the outermost level.
 
-Each level takes `ordered` from its first item, so a bulleted list nests inside a numbered one.
+The spaces in front of an item stay in `text`. If no item in a message has an `indent`, the renderer uses the width of those spaces to work out the nesting.
+
+The first item in each level decides whether that level is `ordered`, so you can have a bulleted list inside a numbered one.
 
 #### `quote`
 
-A block quote. No properties. Rendered as a `<blockquote>`.
+A quote, rendered as a `<blockquote>`. It has no properties.
 
 #### `subtext`
 
-Small, muted text. No properties. Rendered as a block-level element in a smaller, dimmed style.
+Small, muted text, rendered as a block-level element. It has no properties.
 
 #### `codeblock`
 
-A multi-line, preformatted code block.
+A code block with multiple lines.
 
 ```ts title="#codeblock"
 { lang?: string } // optional language hint for syntax highlighting
 ```
 
-Rendered as `<pre><code>`. Unlike every other feature, the text inside a `codeblock` is emitted **verbatim**. Inline facets are not applied within it, so markup characters show literally.
+It's rendered as `<pre><code>`. Inline features don't apply inside a `codeblock`, and markup characters are shown as written.
 
 ## Precedence and resolution
 
-Because features can overlap and even conflict, rendering follows a defined order. A conformant renderer should reproduce these results.
+Features can overlap or conflict with each other. To get the same result as other clients, render them in this order.
 
-### 1. Normalize first
+### 1. Normalization
 
-Before rendering, facets are normalized:
+First, the facets are merged and sorted:
 
-- Facets that share the **exact same byte range** are merged into one, and duplicate features within a range are removed. A `quote` facet is the exception: it is kept apart from a same-range facet carrying another block feature, so that the block it contains survives the merge and can be [nested inside it](#3-one-block-wrapper-per-range).
-- Facets are sorted by `byteStart`, then `byteEnd`.
+- Facets with the same byte range are merged into one, and duplicate features in a range are removed. A `quote` facet stays separate from other block features with the same range, so they can be [nested inside it](#3-one-block-wrapper-per-range).
+- Facets are sorted by `byteStart`, and then by `byteEnd`.
 
-### 2. Block structure wins the outer layer
+### 2. Block features
 
-Block features are extracted first and define the top-level structure of the message. The text is walked as an alternating sequence of block regions and the inline runs between them.
+Block features split the message into blocks, with inline text between them.
 
-Inline features are still rendered **inside** a block's range (a heading can contain bold text, a bare link, etc.), but block features are ignored during the inline pass. Newlines that merely separate blocks are consumed and not rendered as blank lines.
+Inline features are then rendered inside each block. For example, a heading can contain bold text or a link. Newlines that only separate two blocks aren't rendered as blank lines.
 
 ### 3. One block wrapper per range
 
-A `quote` **wraps**. A quote is rendered as the `<blockquote>` and any block sharing its range is rendered inside it, so `> # title` is a blockquote containing an `<h1>`.
+A `quote` is always the outer element, and other blocks with the same range are rendered inside it. For example, `> # title` is a `<blockquote>` with an `<h1>`.
 
-If a single range carries more than one of the remaining block features, one wins, in this order:
+If a range has more than one of the other block features, only the first one in this order is rendered:
 
 <div class="not-content">
 
@@ -229,11 +231,9 @@ If a single range carries more than one of the remaining block features, one win
 
 </div>
 
-The highest-precedence block feature present is rendered, the others on that range are dropped.
+### 4. Mentions, channels and timestamps
 
-### 4. Inline entities are terminal
-
-Within an inline segment, five features take over the entire segment and suppress any other inline marks on it. If more than one is present, they win in this order:
+Some inline features replace all other formatting on their text. If there's more than one of them, only the first one in this order is rendered:
 
 <div class="not-content">
 
@@ -241,23 +241,23 @@ Within an inline segment, five features take over the entire segment and suppres
 
 </div>
 
-A segment that is both a `mention` and `bold` renders as a mention only. These entity features produce a single leaf element and never nest other marks.
+For example, text that's both a `mention` and `bold` is rendered as a normal mention.
 
 ### 5. Combining inline marks
 
-If no entity feature is present, the remaining marks (`bold`, `italic`, `underline`, `strikethrough`, `code`, `spoiler`, `link`) are applied as nested wrappers around the text, so they compose: a range that is bold *and* italic renders as bold italic text.
+In all other cases, `bold`, `italic`, `underline`, `strikethrough`, `code`, `spoiler` and `link` are applied as nested elements around the text. A range that's bold *and* italic is rendered as bold italic text.
 
-Marks nest by rank. `bold`, `italic`, `underline`, `strikethrough` and `code` sit innermost, in the order the facets list them. `link` wraps them, and `spoiler` wraps everything, so a spoiler hides a link inside it.
+`bold`, `italic`, `underline`, `strikethrough` and `code` are the innermost elements, in the order they appear in the facets. `link` goes around them, and `spoiler` goes around everything, so it also hides links.
 
-A [`customEmoji`](#customemoji) feature on the segment swaps the text for the emoji's image before the marks are applied, unless the segment also carries `code` or `link`.
+If the text has a [`customEmoji`](#customemoji) feature, it's replaced with the image before the marks are applied, unless it also has `code` or `link`.
 
-### 6. Overlapping ranges are split
+### 6. Overlapping ranges
 
-Partially overlapping facets (as opposed to identical ranges, which were merged in step 1) are resolved by splitting the text at every facet boundary. Each resulting segment is rendered with the features of every facet that fully covers it. For example, if `bold` covers bytes `0` to `6` and `italic` covers `3` to `9`, the result is three segments: `0` to `3` bold, `3` to `6` bold and italic, `6` to `9` italic.
+If two facets only overlap in part, the text is split wherever a facet starts or ends. Each segment gets the features of every facet that covers it. For example, if `bold` covers bytes `0` to `6` and `italic` covers `3` to `9`, there are three segments: `0` to `3` is bold, `3` to `6` is bold and italic, and `6` to `9` is italic.
 
-## Worked example
+## Example
 
-Text: `Hello world` with `Hello` bold and `world` a mention.
+In the text `Hello world`, `Hello` is bold and `world` is a mention:
 
 ```ts
 {
@@ -269,9 +269,9 @@ Text: `Hello world` with `Hello` bold and `world` a mention.
 }
 ```
 
-Renders as **Hello** (bold) followed by a mention chip for `world`. If the mention facet also carried `bold`, the mention would still render as a plain mention chip, because [inline entities are terminal](#4-inline-entities-are-terminal).
+This is rendered as **Hello**, followed by a mention chip for `world`. If the mention also had a `bold` feature, it would look the same, because [mentions replace other formatting](#4-mentions-channels-and-timestamps).
 
 ## See also
 
-- [Lexicons](/docs/developers/specification/lexicons): the full lexicon schemas, including `social.colibri.beta.richtext.facet`.
-- [AppView Specification](/docs/developers/specification/appview): messages and the `facets` field on the wire.
+- [Lexicons](/docs/developers/specification/lexicons): the full schemas, including `social.colibri.beta.richtext.facet`.
+- [AppView Specification](/docs/developers/specification/appview): the methods that return messages and their `facets`.

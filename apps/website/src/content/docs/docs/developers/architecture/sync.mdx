@@ -1,53 +1,34 @@
 ---
 title: Sync
-description: How the AppView keeps a local copy of an ATproto space current without a relay.
+description: How the AppView keeps its copy of an ATproto space up to date.
 sidebar:
   order: 4
 ---
 
-There is no relay for permissioned data, so there is no firehose to consume. The
-AppView pulls each member's repository from that member's own host, holding a
-[space credential](/docs/developers/architecture/spaces#getting-a-credential) that
-authorizes it.
+Relays don't carry the data in ATproto spaces, so the AppView can't read it from a firehose. It pulls each member's repository from the member's own host, using a [space credential](/docs/developers/architecture/spaces#getting-a-credential).
 
-The sync engine skips a repository the AppView hosts itself. See
-[Hosting](/docs/developers/architecture/hosting).
+Repositories that the AppView hosts itself don't need to be synced. See [Hosting](/docs/developers/architecture/hosting).
 
-## Correctness rests on a set hash
+## Checking a copy
 
-Each repository carries a **signed commit** whose digest is an
-[LtHash](https://engineering.fb.com/2019/03/01/security/homomorphic-hashing/)
-over the records it holds. The AppView keeps its own running hash over its own
-copy.
+The commit of a repository contains a hash of all the records in it, signed by the host. The AppView calculates the same hash over its own copy and compares the two. The hash is an [LtHash](https://engineering.fb.com/2019/03/01/security/homomorphic-hashing/), which can be updated one record at a time and doesn't depend on the order of the records.
 
-To advance, it calls `com.atproto.space.listRepoOps` with the revision it last
-applied, applies each operation, and updates its hash as it goes. Every page
-carries the repository's current commit. Once a page comes back without a
-`cursor`, the AppView compares that page's commit with its running hash.
+To fetch changes, the AppView calls `com.atproto.space.listRepoOps` with the last revision it applied. It applies each operation and updates its hash. Every page contains the current commit of the repository, and after the last page, the one without a `cursor`, the AppView compares that commit with its hash:
 
-- **They agree.** The copy is correct, and the commit's signature says so.
-- **They disagree.** Something was missed or corrupted. The AppView falls back
-  to `com.atproto.space.getRepo`, verifies the repository archive as it streams,
-  and replaces its copy of that repository.
+- If the hashes match, the copy is up to date.
+- If they don't, an operation was missed or a record is corrupted. The AppView downloads the whole repository with `com.atproto.space.getRepo`, verifies it while it streams, and replaces its copy.
 
-A dropped operation is detected on the next pull and healed, so the local copy
-ends up correct without any single step of the pipeline being reliable.
+A missed operation is therefore found and repaired on the next pull.
 
-An LtHash is homomorphic and order independent. Applying one operation is an
-addition and a subtraction, and two copies holding the same records always
-agree on the hash, whatever order the records arrived in.
+## Notifications and sweeps
 
-## Push for latency, sweep for correctness
+The AppView finds out about new writes through notifications from the space host, and through a sweep that runs at a fixed interval.
 
-Push and sweep run at the same time.
+### Notifications
 
-**Push.** The AppView registers for notifications each time it calls
-`com.atproto.space.authorizeSpaceSync`, by including
-`notify: { endpoint, token }`. When a member writes, their host sends
-`com.atproto.space.notifyRepoUpdate` to the space authority, and the authority
-sends `com.atproto.space.notifySpaceUpdate` to every registered syncer.
+The AppView registers for notifications by adding `notify: { endpoint, token }` to its `com.atproto.space.authorizeSpaceSync` calls. When a member writes something, their host sends `com.atproto.space.notifyRepoUpdate` to the space authority. The authority then sends `com.atproto.space.notifySpaceUpdate` to everyone who registered.
 
-The `update` in that call says what changed:
+The `update` in that call describes the change:
 
 | `update.$type` | What the AppView does |
 | --- | --- |
@@ -56,118 +37,71 @@ The `update` in that call says what changed:
 | `com.atproto.space.notifySpaceUpdate#spaceDeleted` | Reauthorizes, and drops the space only if the authority answers `SpaceDeleted` |
 | `com.atproto.space.notifySpaceUpdate#registrationExpired` | Reauthorizes with `notify` and catches up through `listWriters` |
 
-**Sweep.** Every sync interval (`SYNC_SWEEP_SECONDS`, 300 by default),
-`com.atproto.space.listWriters` returns the authority's view of the writer set.
-Each entry is either a `repoWrite` with the repository's current revision or a
-`repoRemoved`. Anything ahead of the local cursor is enqueued, and anything
-removed is dropped.
+### Sweeps
 
-The sweep is the correctness guarantee and push provides latency. An AppView
-that never receives a single notification still converges on the sweep
-interval.
+Every `SYNC_SWEEP_SECONDS` (300 by default), the AppView calls `com.atproto.space.listWriters` to get the authority's current list of writers. An entry is either a `repoWrite` with the current revision of a repository, or a `repoRemoved`. The AppView queues every repository that's ahead of its copy, and drops the ones that were removed.
 
-A bounded worker pool (`SYNC_WORKERS`, 16 by default) drains the queue with one
-pull at a time per repository, so a burst of notifications about the same
-repository collapses into a single pull.
+Notifications make new messages show up quickly, and the sweep catches anything they missed. If no notification ever arrives, the AppView still picks up every change at the next sweep.
 
-A thread's space leaves the sweep once the thread has been idle for
-`THREAD_IDLE_SECONDS`. Notifications still reach it.
+Queued repositories are pulled by a pool of workers (`SYNC_WORKERS`, 16 by default). Each repository is only pulled once at a time, so several notifications about the same repository result in a single pull.
+
+Threads leave the sweep after they've been idle for `THREAD_IDLE_SECONDS`. They still receive notifications.
 
 ### Notification registration
 
-A registration consists of an `endpoint` and a `token`. `endpoint` is the
-AppView's public base URL, and
-the space host calls XRPC methods against it, so the host must be able to reach
-it. `token` is a random secret the AppView generates per space, stores, and
-keeps stable across authorizations. Calls to `notifySpaceUpdate` carry no service
-auth. The token in the body authenticates them, and the AppView rejects any token
-it did not issue for that space.
+A registration consists of an `endpoint` and a `token`. The `endpoint` is the AppView's public base URL, which the space host uses for its XRPC calls and must be able to reach. The `token` is a random secret that the AppView generates once per space and stores. `notifySpaceUpdate` calls don't use service auth. The AppView checks the token in the body, and rejects tokens it didn't issue for that space.
 
-Before accepting a new registration, the space host calls
-`com.atproto.space.confirmRegistration` on the endpoint with
-`{ space, token, challenge }`. The AppView checks the token and echoes
-`{ challenge }` back.
+Before it accepts a new registration, the space host calls `com.atproto.space.confirmRegistration` on the endpoint with `{ space, token, challenge }`. The AppView checks the token and returns `{ challenge }`.
 
-A registration lasts as long as the credential from its latest authorization.
-The AppView reauthorizes before that expires, even for a space with no new
-records to read.
+A registration expires together with the credential from the latest authorization. The AppView renews it before that happens, even if there are no new records in the space.
 
-When the space host cannot reach `PUBLIC_URL`, it cannot confirm the
-registration, and sync falls back to the sweep interval.
+If the space host can't reach `PUBLIC_URL`, it can't confirm the registration, and changes only arrive with the sweep.
 
 ## The writer set
 
-The writer set belongs to the space authority. The AppView reads it and does
-not maintain it.
+The writer set lists the repositories that have written to a space. It's maintained by the space authority, and the AppView reads it with `listWriters`.
 
-A member enters it when their host sends the authority a `notifyRepoUpdate`
-**and the authority accepts that notification**. Under a managed-space policy,
-accepting means asking the managing app, with
-`com.atproto.managedspace.checkAccess`, whether that member may write. A refusal
-there keeps the write out of the writer set. When the managing app is
-unreachable, the authority answers `UpstreamFailure`, and the member's host
-retries the notification.
+A member is added when their host sends a `notifyRepoUpdate` and the authority accepts it. For a managed space, the authority first calls `com.atproto.managedspace.checkAccess` on the managing app to find out whether the member can write. If the managing app refuses, the write isn't added to the writer set. If it can't be reached, the authority answers `UpstreamFailure`, and the member's host tries again later.
 
-A member leaves it when the authority removes their write access. The authority
-announces that with a `repoRemoved` notification, and `listWriters` lists the
-repository as removed until it writes again.
+A member is removed when the authority takes away their write access. The authority sends a `repoRemoved` notification, and `listWriters` lists the repository as removed until it writes again.
 
-The sweep also looks beyond the writer set. For a channel's space, the AppView
-enqueues the Space's own repository and the repository of every member that
-`listWriters` did not list. For a thread's space, it enqueues the Space's own
-repository and every repository it already tracks there.
+The sweep also covers some repositories outside the writer set. For a channel, the AppView queues the Space's own repository and the repositories of all members that `listWriters` didn't list. For a thread, it queues the Space's own repository and every repository it already tracks there.
 
 :::caution[Outages]
-A self-hosted AppView that goes down refuses credentials for the duration, and
-writes made while it was unreachable wait on their host's retries before they
-enter the writer set.
+While your AppView is down, nobody can get a credential for the Spaces it manages. Writes from that time are added to the writer set once the members' hosts retry them.
 
-Your `APPVIEW_DID` must resolve, and its service endpoint must answer, from
-wherever the Space's PDS runs.
+The Space's PDS must be able to resolve your `APPVIEW_DID` and reach its service endpoint.
 :::
 
 ## When a pull fails
 
-A repository that fails records a consecutive failure count and a retry time,
-backing off exponentially to an hour. The sweep skips a repository that is still
-backing off.
+When a pull fails, the AppView waits before it tries that repository again. The wait gets longer with every failure in a row, up to an hour, and the sweep skips the repository in the meantime.
 
-The response depends on what failed.
+What happens next depends on the error:
 
 | What happened | What the AppView does |
 | --- | --- |
-| The host cannot serve operations from the revision the AppView asked to resume from | Full recovery through `getRepo` |
+| The host can't serve operations from the revision the AppView asked to resume from | Full recovery through `getRepo` |
 | The set hash disagrees with a verified commit | Full recovery through `getRepo` |
 | The host answers `RepoTakendown`, `RepoSuspended` or `RepoDeactivated` | Drops the repository |
 | The author's DID document names no PDS | Drops the repository |
 | The authority answers `SpaceDeleted` to `authorizeSpaceSync` or `listWriters` | Drops the space and forgets the credential |
-| The host's answer shows it does not serve spaces | Checks the host again and moves the member's repositories to the [polyfill](/docs/developers/architecture/hosting#the-spaces-polyfill) |
+| The host's answer shows it doesn't serve spaces | Checks the host again and moves the member's repositories to the [polyfill](/docs/developers/architecture/hosting#the-spaces-polyfill) |
 | Anything else | Backs off and retries, keeping the copy |
 
-## Writes the AppView makes itself
+## Writes for a Space
 
-When the AppView writes a record on a Space's behalf, the syncer delivers that
-same record back a moment later. The writer also applies the change to the
-local record store and projections directly, so the person who asked for the
-write sees it at once.
+When the AppView writes a record for a Space, it updates its local copy and the projections right away, so the person who made the change sees it immediately.
 
-The record store is keyed by space, author, collection and record key, so the
-syncer's later delivery of the same record overwrites an identical row.
+The same record arrives again through sync a moment later. Records are stored by space, author, collection and record key, so the second copy overwrites an identical row.
 
 ## Personal spaces
 
-A user's [preferences space](/docs/developers/architecture/communities#the-personal-space)
-syncs through the same engine, with one repository in it.
+A user's [preferences space](/docs/developers/architecture/communities#the-personal-space) is synced the same way, and contains a single repository.
 
-The AppView has no session of its own on the user's PDS, so it cannot mint a
-delegation token for a personal space. The client mints one and hands it over
-with `social.colibri.beta.actor.grantSpaceAccess`, and repeats that before the
-resulting credential expires. When no client is online and the credential
-lapses, the AppView parks the space, leaves it out of the sweep, and serves its
-last synced copy. The next `grantSpaceAccess` wakes it.
+The AppView has no session on the user's PDS, so it can't mint a delegation token for this space. The client mints one, sends it with `social.colibri.beta.actor.grantSpaceAccess`, and repeats this before the credential expires. If the credential runs out while no client is online, the AppView leaves the space out of the sweep and serves the last synced copy until the next `grantSpaceAccess`.
 
-The client also pushes each change over XRPC after writing the record, so the
-change takes effect immediately:
+After writing a record, the client also sends the change to the AppView over XRPC, so it applies without waiting for the next sync:
 
 | Method | What it pushes |
 | --- | --- |
@@ -181,28 +115,20 @@ change takes effect immediately:
 
 ## Jetstream
 
-The AppView also consumes public atproto data from
-[Jetstream](https://bsky.network/docs/jetstream) v2. It requests
-`identity`, `account` and `commit` events, with commits limited to these
-collections:
+Public atproto data comes from [Jetstream](https://bsky.network/docs/jetstream) v2. The AppView subscribes to `identity`, `account` and `commit` events, with commits limited to these collections:
 
 - `social.colibri.beta.actor.profile` and `app.bsky.actor.profile`
-- the activity status collections `fm.teal.actor.status`,
-  `fm.teal.alpha.actor.status`, `app.rocksky.actor.status`,
-  `fm.atradio.actor.status` and `games.atmosphere.status`
-- the custom emoji collections `blue.moji.collection.item`,
-  `blue.moji.packs.pack` and `blue.moji.packs.packitem`
+- the activity status collections `fm.teal.actor.status`, `fm.teal.alpha.actor.status`, `app.rocksky.actor.status`, `fm.atradio.actor.status` and `games.atmosphere.status`
+- the custom emoji collections `blue.moji.collection.item`, `blue.moji.packs.pack` and `blue.moji.packs.packitem`
 
-An `identity` event drops the account's cached identity and profile. When the
-account hosts a Space, the AppView also checks whether it moved to another PDS.
-A profile commit refreshes the cached profile and announces the change to the
-Spaces that person belongs to. An activity commit updates the shown activity of a
-person who shares it. An emoji commit updates the emoji index for owners the
-AppView tracks.
+Each kind of event updates a different part of the AppView:
 
-The AppView stores its Jetstream cursor and resumes from it after a restart.
-Setting `JETSTREAM_ENABLED=false` turns the consumer off, and identity changes
-then resolve on demand.
+- An `identity` event clears the account's cached identity and profile. If the account hosts a Space, the AppView also checks whether it moved to another PDS.
+- A profile commit refreshes the cached profile and announces the change to the Spaces that person is in.
+- An activity commit updates the activity shown for a person who shares it.
+- An emoji commit updates the emoji index, for owners the AppView tracks.
+
+The AppView stores its position in the stream and continues from there after a restart. To turn Jetstream off, set `JETSTREAM_ENABLED=false`. Identity changes are then resolved on demand.
 
 ## See also
 

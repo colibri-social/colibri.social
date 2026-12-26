@@ -13,8 +13,8 @@ Colibri's code lives in two repositories under [colibri-social](https://github.c
 
 | Repository | Contains | pnpm |
 | --- | --- | --- |
-| [colibri-social/colibri.social](https://github.com/colibri-social/colibri.social) | The client, its component library, the website, the native shell, and this documentation | `11.17.0` |
-| [colibri-social/api](https://github.com/colibri-social/api) | The AppView, the lexicons, and the bridge packages | `10.33.3` |
+| [colibri-social/colibri.social](https://github.com/colibri-social/colibri.social) | The client, its component library, the website, the native shell, and this documentation | `12.21.0` |
+| [colibri-social/api](https://github.com/colibri-social/api) | The AppView, the lexicons, and the bridge packages | `12.30.1` |
 
 Both are pnpm workspaces formatted and linted with [Biome](https://biomejs.dev), tested with [Vitest](https://vitest.dev), and released with [Changesets](https://github.com/changesets/changesets).
 
@@ -98,7 +98,7 @@ In the AppView repository, run:
 pnpm changeset
 ```
 
-A change to `packages/lexicons` is a protocol change. Give it a minor bump at least.
+Changes to `packages/lexicons` change the protocol, so give them at least a minor bump.
 
 In the client repository, run:
 
@@ -122,8 +122,8 @@ Both repositories release from `main`. After a pull request with a changeset lan
 
 ## Reviewing
 
-Reviewing open pull requests and commenting on issues helps as much as code does, and it is a good way to learn a repository.
+You can also help by reviewing open pull requests and commenting on issues. It's a good way to get to know a repository.
 
 ## Getting help
 
-Ask in the issue you are working on, or mention [@colibri.social](https://bsky.app/profile/colibri.social) on Bluesky!
+Ask in the issue you're working on, or mention [@colibri.social](https://bsky.app/profile/colibri.social) on Bluesky!

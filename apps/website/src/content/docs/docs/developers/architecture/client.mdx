@@ -1,16 +1,13 @@
 ---
 title: Client
-description: The frontend that talks to an AppView, how it is packaged, and how it reaches the AppView.
+description: How the Colibri client is built and how it talks to an AppView.
 sidebar:
   order: 7
 ---
 
-Colibri's client is the frontend that connects to an AppView. It is a private
-[Vite](https://vite.dev) app written in [SolidJS](https://solidjs.com), and it
-lives in `packages/app` of the
-[colibri.social repository](https://github.com/colibri-social/colibri.social).
+The client is the app people use to chat on Colibri. It's a private [Vite](https://vite.dev) app written in [SolidJS](https://solidjs.com), and lives in `packages/app` of the [colibri.social repository](https://github.com/colibri-social/colibri.social).
 
-The client is split across three workspace packages:
+It's split across three workspace packages:
 
 | Package | Contents |
 | --- | --- |
@@ -18,67 +15,40 @@ The client is split across three workspace packages:
 | `packages/ui` | The component library the screens are built from |
 | `packages/lib` | Shared protocol code: lexicon bindings, error classification, OAuth scopes |
 
-## Usage on different platforms
+## Platforms
 
-Every platform runs the same build of `packages/app`. The website is an
-[Astro](https://astro.build) app that serves that build at `/app`. The desktop
-and mobile apps are a [Tauri](https://tauri.app) shell in `packages/wrapper`
-that bundles the same build.
+Every platform uses the same build of `packages/app`. The website, an [Astro](https://astro.build) app, serves it at `/app`. The desktop and mobile apps bundle it in a [Tauri](https://tauri.app) shell, which lives in `packages/wrapper`.
 
 ## Requests
 
-When you sign in with your atproto account, the client opens an OAuth session
-with your PDS. From that point, it sends each AppView request to your PDS with
-an `atproto-proxy` header naming the AppView. The PDS mints a service auth token
-for that one method and forwards the request.
+When you sign in with your atproto account, the client opens an OAuth session with your PDS. It then sends its AppView requests to your PDS, with an `atproto-proxy` header that names the AppView. For each request, the PDS mints a service auth token for that method and forwards the request.
 
-Where a space record is written depends on your PDS. The client asks the AppView for
-`social.colibri.beta.polyfill.getStatus` and writes messages, reactions and
-preferences to your PDS when it can host space repositories, or to the AppView
-when it cannot. See [Hosting](/docs/developers/architecture/hosting).
+Messages, reactions and preferences are written to your PDS if it can store space repositories, and to the AppView if it can't. The client finds out with `social.colibri.beta.polyfill.getStatus`. See [Hosting](/docs/developers/architecture/hosting).
 
 ## Live events
 
-Alongside the proxied HTTP requests, the client holds a long-lived
-[`subscribeEvents`](/docs/developers/specification/appview#the-events-socket)
-WebSocket open to the AppView. New messages, membership changes, typing
-indicators, and profile updates arrive as events pushed over this socket.
+The client also keeps a [`subscribeEvents`](/docs/developers/specification/appview#the-events-socket) WebSocket open. New messages, membership changes, typing indicators and profile updates arrive over this socket.
 
-This socket is the one connection that goes to the AppView directly. Browsers
-can't attach service-proxy headers to a `WebSocket`, so the client requests a
-service auth token from your PDS with `com.atproto.server.getServiceAuth` and
-passes it as a WebSocket subprotocol. The client keeps the connection alive with
-periodic heartbeat frames.
+The socket connects to the AppView directly, because browsers can't add service-proxy headers to a `WebSocket`. The client requests a service auth token from your PDS with `com.atproto.server.getServiceAuth` and passes it as a WebSocket subprotocol. It sends regular heartbeat frames to keep the connection open.
 
-The client opens one more socket for each other AppView that manages a Space it
-watches, addressed to that AppView's `#colibri_appview` service. Presence and
-activity frames go to every open socket. Every other frame goes to the socket of
-the AppView that manages its Space. Voice calls connect to the managing
-AppView's voice nodes the same way. See
-[Federation](/docs/developers/architecture/federation#sockets-and-voice).
+If you're in Spaces managed by other AppViews, the client opens one more socket to each of them, addressed to the AppView's `#colibri_appview` service. Presence and activity frames go to every open socket, and all other frames go to the AppView that manages the Space. Voice calls connect to the managing AppView's voice nodes in the same way. See [Federation](/docs/developers/architecture/federation#sockets-and-voice).
 
 ## Choosing an AppView
 
-The client reads its built-in AppView from `VITE_COLIBRI_APPVIEW_URL` in
-`packages/app/.env` at build time:
+The default AppView is set at build time with `VITE_COLIBRI_APPVIEW_URL` in `packages/app/.env`:
 
 ```sh title="packages/app/.env"
 VITE_COLIBRI_APPVIEW_URL=https://appview.example.com
 ```
 
-When the variable is empty or not a valid URL, the client uses
-`https://api.colibri.social`.
+If the variable is empty or isn't a valid URL, the client uses `https://api.colibri.social`.
 
-A user can pick another AppView under **Settings** > **Advanced** > **Server**.
-The client checks the address with `social.colibri.beta.server.describeServer`
-before it switches, stores the choice on the device, signs the user out and
-reloads. A stored choice wins over the built-in AppView.
+You can choose a different AppView in the app under **Settings** > **Advanced** > **Server**. The client checks the address with `social.colibri.beta.server.describeServer`, stores your choice on the device, signs you out and reloads. This choice takes priority over the default.
 
-The client derives the AppView's `did:web` from the host of its URL, so the
-AppView's `APPVIEW_DID` must match it.
+The client creates the AppView's `did:web` from the host of its URL, so the `APPVIEW_DID` of the AppView must match that host.
 
 ## See also
 
 - [AppView](/docs/developers/architecture/appview): the backend the client talks to.
 - [AppView Specification](/docs/developers/specification/appview): the XRPC endpoints and event types the client consumes.
-- [Client development](/docs/developers/development/client): running and building the client locally.
+- [Client development](/docs/developers/development/client): how to run and build the client locally.

@@ -8,272 +8,186 @@ import XRPCFrames from "@/components/docs/XRPCFrames.astro";
 import XRPCMethods from "@/components/docs/XRPCMethods.astro";
 import { XRPC_PREFIXES } from "@/components/docs/xrpc-methods.ts";
 
-The Colibri AppView serves an assembled view of Spaces that live in
-[ATproto spaces](/docs/developers/architecture/spaces). It holds each
-Space's credentials and writes the records a Space authors. The Space's PDS asks
-it whether an account may read or write before issuing a credential.
+The AppView gives clients access to Spaces, whose data is stored in [ATproto spaces](/docs/developers/architecture/spaces). It holds the credentials of each Space and writes records for it. It also tells the Space's PDS whether an account can read or write, before the PDS issues a credential.
 
-This page describes the interface.
-[AppView Architecture](/docs/developers/architecture/appview) describes the
-implementation.
+This page describes the interface. For the implementation, see [AppView Architecture](/docs/developers/architecture/appview).
 
-Every method lives under `/xrpc/`. The method reference under each namespace
-heading is generated from the published
-[lexicons](/docs/developers/specification/lexicons), and each type name in it
-links to its definition on that page.
+All methods are served under `/xrpc/`. The method lists on this page are generated from the published [lexicons](/docs/developers/specification/lexicons), and each type links to its definition there.
 
 ## Service identity
 
-Proxy requests through the user's own PDS and address the AppView by its service
-reference. The hosted AppView is:
+Send your requests through the user's own PDS, and address the AppView by its service reference. For the AppView at colibri.social, that's:
 
 ```
 did:web:api.colibri.social#colibri_appview
 ```
 
-Push registration targets the notification service:
+For push registration, use the notification service:
 
 ```
 did:web:api.colibri.social#colibri_notifs
 ```
 
-Both references resolve to the same endpoint. A self-hosted AppView uses its own
-`did:web` with the same two fragments.
+Both references lead to the same endpoint. For a self-hosted AppView, use its own `did:web` with the same two fragments.
 
 ## Authentication
 
-A method marked `service auth` needs an
-[atproto service auth](https://atproto.com/specs/xrpc#inter-service-authentication-jwt)
-token. The token is a JWT signed by the caller's repo signing key. Its `aud` is
-the AppView's DID or one of its service references, and its `lxm` is the NSID of
-the method being called. A method carries that mark when its lexicon declares
-the `AuthRequired` error.
+Methods marked `service auth` need an [atproto service auth](https://atproto.com/specs/xrpc#inter-service-authentication-jwt) token. This is a JWT signed with the repo signing key of the caller. Its `aud` is the AppView's DID or one of its service references, and its `lxm` is the NSID of the method. A method has this mark if its lexicon declares the `AuthRequired` error.
 
-Let the PDS mint the token. Send the request to the user's PDS with an
-`atproto-proxy: did:web:api.colibri.social#colibri_appview` header, and
-the PDS attaches `Authorization: Bearer <jwt>` to the proxied request.
+The PDS can mint the token for you. Send the request to the user's PDS with an `atproto-proxy: did:web:api.colibri.social#colibri_appview` header, and the PDS adds `Authorization: Bearer <jwt>` when it forwards the request.
 
-A method marked `no service auth` answers without a token.
-`social.colibri.beta.community.getInvitation` reads a token when the request
-carries one.
+Methods marked `no service auth` work without a token. `social.colibri.beta.community.getInvitation` still uses one if you send it.
 
 :::danger[Tokens have a maximum lifetime]
-The AppView refuses a token whose `exp` is more than
-`SERVICE_AUTH_MAX_LIFETIME_SECONDS` in the future. The default is 300 seconds.
-It checks the expiry before it resolves the issuer's signing key.
+The AppView rejects tokens with an `exp` more than `SERVICE_AUTH_MAX_LIFETIME_SECONDS` in the future, 300 seconds by default. It checks this before it looks up the issuer's signing key.
 
-Mint tokens with a short expiry. One minute is enough.
+Use a short expiry for your tokens. One minute is enough.
 :::
 
-Both WebSockets accept the same token in one of three places:
+You can send the token to both WebSockets in one of three ways:
 
 - an `Authorization: Bearer <jwt>` header
 - the `colibri.auth.bearer` WebSocket subprotocol, followed by the token as the next subprotocol value
 - an `auth` query parameter
 
-A request without a valid token is answered with HTTP 401 before the WebSocket
-opens.
+Without a valid token, the request fails with HTTP 401 before the WebSocket opens.
 
-Three kinds of URL carry their own signature and need no token:
-[media links](#media-links) for blobs, the image and video URLs inside an embed
-view, and the `readToken` a push notification hands to
-`social.colibri.beta.notification.markReadFromNotification`.
+Some URLs are already signed and don't need a token: [media links](#media-links) for blobs, and the image and video URLs in an embed view. The `readToken` in a push notification works the same way for `social.colibri.beta.notification.markReadFromNotification`.
 
 ## Errors
 
-Every method declares its errors in its lexicon. The AppView returns them in the
-standard XRPC error shape:
+Each method declares its errors in its lexicon. The AppView returns them in the standard XRPC format:
 
 ```json
 { "error": "Forbidden", "message": "this action requires member.ban" }
 ```
 
-Read the `error` field to tell errors apart. Most named errors share HTTP status
-400.
+Use the `error` field to tell errors apart, since most of them share HTTP status 400.
 
-These errors appear on most methods:
+Most methods can return these errors:
 
 | Error | Meaning |
 | --- | --- |
-| `AuthRequired` | The request has no token, or a token this AppView does not accept |
-| `Forbidden` | The caller is banned, is not a member, or lacks the permission or the rank |
+| `AuthRequired` | The request has no token, or a token this AppView doesn't accept |
+| `Forbidden` | The caller is banned, isn't a member, or lacks the permission or the rank |
 | `CommunityNotFound` | No Space matches the given DID |
 | `CredentialsUnavailable` | The AppView's stored credentials for the Space are missing or unusable |
 | `UpstreamFailure` | A PDS or third-party call the AppView depends on failed |
 
-A node that cannot take writes answers a procedure with HTTP 503 and the error
-`ReadOnly`. The events socket reports the same state in its `writeState` frame.
+If a node can't take writes, procedures fail with HTTP 503 and the error `ReadOnly`. On the events socket, the `writeState` frame reports the same state.
 
 ## Writing records
 
-A user's own records live in the user's own repo inside a space. That covers
-messages, reactions, read cursors and preferences. Where the repo lives decides
-which method writes to it, and `social.colibri.beta.polyfill.getStatus` reports
-it as a `mode`:
+Users store their own messages, reactions, read cursors and preferences in their own repo inside a space. The method you use to write them depends on where that repo is hosted. Call `social.colibri.beta.polyfill.getStatus` to get the `mode`:
 
-- **`native`**: the user's PDS hosts the repo. Write with `com.atproto.space.createRecord`, `putRecord` and `deleteRecord` on the PDS, naming the channel's space.
+- **`native`**: the user's PDS hosts the repo. Write with `com.atproto.space.createRecord`, `putRecord` and `deleteRecord` on the PDS, with the channel's space.
 - **`polyfill`** and **`migrating`**: the AppView hosts the repo. Write with [`social.colibri.beta.polyfill.applyWrites`](#socialcolibribetapolyfillapplywrites).
 
-A bridge sends a message with
-[`social.colibri.beta.bridge.postMessage`](#socialcolibribetabridgepostmessage).
-The Space writes that message and attributes it to the person on the other
-service.
+Bridges send messages with [`social.colibri.beta.bridge.postMessage`](#socialcolibribetabridgepostmessage). The Space is the author of these messages, and they name the person on the other service who sent them.
 
-Records a Space authors go through the procedures on this page. That covers its
-profile, settings, roles, categories, channels, members and moderation log. The
-AppView checks the caller's permission, authenticates as the Space and makes the
-write.
+To change the Space itself, use the procedures on this page. They cover its profile, settings, roles, categories, channels, members and moderation log. The AppView checks the caller's permission and writes the record as the Space.
 
 ## Server
 
-`social.colibri.beta.server.describeServer` identifies a host as a Colibri
-AppView and lists the optional features it has turned on. `features` holds
-`embeds` and `emoji` on every deployment. `voice`, `push`, `gifs` and `nodes`
-appear when the deployment has them configured. `federation` appears unless the
-deployment turned federation off.
+Call `social.colibri.beta.server.describeServer` to check whether a host is a Colibri AppView and which optional features it supports. `features` always contains `embeds`, `emoji` and `federation`. It also contains `voice`, `push`, `gifs` and `nodes` if they're configured.
 
 <XRPCMethods prefix={XRPC_PREFIXES.server} />
 
 ## Spaces
 
-The `social.colibri.beta.community` namespace covers a Space's lifecycle,
-membership, invitations, moderation, hosting and reads. See
-[Communities](/docs/developers/architecture/communities) for how a Space's
-spaces fit together, [Moderation](/docs/developers/architecture/moderation) for
-the permission model, and
-[Hosting](/docs/developers/architecture/hosting) for `adopt`, `authorizeHost`
-and `handOverHost`.
+The `social.colibri.beta.community` namespace contains the methods for creating and managing Spaces, their members, invitations, moderation and hosting. See [Communities](/docs/developers/architecture/communities) for the ATproto spaces a Space consists of, [Moderation](/docs/developers/architecture/moderation) for permissions, and [Hosting](/docs/developers/architecture/hosting) for `adopt`, `authorizeHost` and `handOverHost`.
 
-An action against another member requires the caller to outrank the target. The
-AppView compares each side's highest role position, and equal positions do not
-outrank. The owner outranks everyone. A failed check answers `RoleHierarchy`.
+To act on another member, the caller must outrank them. The AppView compares the positions of their highest roles, and if they're equal, neither outranks the other. The owner outranks everyone. If the check fails, the method returns `RoleHierarchy`.
 
 <XRPCMethods prefix={XRPC_PREFIXES.community} />
 
 ## Categories
 
-Categories group a Space's channels for display. The Space's
-`social.colibri.beta.community.settings` record holds `categoryOrder`, and each
-category record holds `channelOrder` for the channels inside it.
+Categories group the channels of a Space. Their order is stored as `categoryOrder` in the Space's `social.colibri.beta.community.settings` record, and each category record stores the order of its channels as `channelOrder`.
 
 <XRPCMethods prefix={XRPC_PREFIXES.category} />
 
 ## Channels
 
-A channel is an ATproto space of its own. The space key is the channel's
-identity, and its configuration is the `social.colibri.beta.channel` record at
-key `self` inside that space.
+Each channel is an ATproto space. The space key identifies the channel, and its configuration is the `social.colibri.beta.channel` record at key `self` in that space.
 
-A channel the caller may not read is absent from every listing.
-`social.colibri.beta.channel.getChannel` and
-`social.colibri.beta.channel.listMessages` answer `Forbidden` for it.
+Channels the caller can't read are left out of every list. For those channels, `social.colibri.beta.channel.getChannel` and `social.colibri.beta.channel.listMessages` return `Forbidden`.
 
 <XRPCMethods prefix={XRPC_PREFIXES.channel}>
 	<Fragment slot="listMessages">
-		A message that carries a `hidden` label from a labeler the Space honours is
-		withheld, so a page can hold fewer than `limit` messages. Keep following
-		`cursor` until it is absent. Members who hold `label.apply` and the
-		message's own author receive hidden messages in full, with the label
-		attached.
+		Messages with a `hidden` label from a labeler the Space honours are left
+		out, so a page can contain fewer than `limit` messages. Keep requesting
+		pages until there's no `cursor`. The author of a hidden message and
+		members with `label.apply` still receive it, with the label attached.
 	</Fragment>
 </XRPCMethods>
 
 ## Threads
 
-A thread is an ATproto space opened beside a text channel. Its messages are read
-with `social.colibri.beta.channel.listMessages`, which takes a thread's space
-reference in `channel`.
+A thread is an ATproto space that belongs to a text channel. To read its messages, call `social.colibri.beta.channel.listMessages` with the thread's space reference as `channel`.
 
 <XRPCMethods prefix={XRPC_PREFIXES.thread} />
 
 ## Roles
 
-Role procedures follow the same hierarchy rule as member actions. A caller
-creates, edits and deletes only roles below their own highest role position.
+The hierarchy for member actions also applies to roles. Callers can only create, edit and delete roles below their own highest role.
 
 <XRPCMethods prefix={XRPC_PREFIXES.role} />
 
 ## Actors and preferences
 
-Every user has one ATproto space of type
-`social.colibri.beta.actor.preferences`, which holds their settings, mutes,
-blocks and read state. The client writes a record to that space first and then
-pushes the same data with the matching `put` procedure, so the change applies
-before the next sync. `social.colibri.beta.actor.getPreferences` returns the
-AppView's synced copy.
+Each user has an ATproto space of type `social.colibri.beta.actor.preferences` for their settings, mutes, blocks and read state. When a preference changes, the client writes the record to that space, and then sends the same data to the matching `put` procedure so it applies before the next sync. `social.colibri.beta.actor.getPreferences` returns the AppView's synced copy.
 
-`social.colibri.beta.actor.grantSpaceAccess` hands the AppView a delegation
-token for that space. Call it again before the returned `expiresAt`.
+The AppView needs a delegation token to read that space. Send one with `social.colibri.beta.actor.grantSpaceAccess`, and call it again before the returned `expiresAt`.
 
 <XRPCMethods prefix={XRPC_PREFIXES.actor} />
 
 ## Notifications
 
-A notification's `kind` is `mention`, `reply` or `message`. Push delivery is registered per device with `registerPush` and
-`unregisterPush`, which target the `#colibri_notifs` service reference.
+The `kind` of a notification is `mention`, `reply` or `message`. To receive push notifications on a device, register it with `registerPush`, and remove it with `unregisterPush`. Both use the `#colibri_notifs` service reference.
 
 <XRPCMethods prefix={XRPC_PREFIXES.notification} />
 
 ## Emoji
 
-The emoji methods manage a user's emoji library and a Space's custom emoji and
-packs. `putFollow` pushes a follow of another owner's emoji to the AppView.
+Use these methods to manage a user's emoji library and the custom emoji and packs of a Space. `putFollow` tells the AppView that a user follows someone else's emoji.
 
 <XRPCMethods prefix={XRPC_PREFIXES.emoji} />
 
 ## Embeds and GIFs
 
-`getMetadata` builds a link preview, and `searchGifs`, `trendingGifs` and
-`gifCategories` back the GIF picker. The AppView fetches every link itself, so
-the previewed site never sees the client's address. `getImage` and `getVideo`
-serve the signed URLs found inside an embed view.
+`getMetadata` creates a link preview, and `searchGifs`, `trendingGifs` and `gifCategories` are used for the GIF picker. The AppView loads links itself, so websites don't see the client's IP address. `getImage` and `getVideo` serve the signed URLs in an embed view.
 
 <XRPCMethods prefix={XRPC_PREFIXES.embed} />
 
 ## Blobs
 
-`social.colibri.beta.blob.get` serves a blob from an ATproto space. The
-response is the raw bytes.
+`social.colibri.beta.blob.get` returns the raw bytes of a blob in an ATproto space.
 
 <XRPCMethods prefix={XRPC_PREFIXES.blob} />
 
 ### Media links
 
-An `<img>` or `<video>` element cannot send an `Authorization` header, so a blob
-in an ATproto space is also reachable through a media link. A media link is
-the same URL with `viewer`, `exp` and `sig` added. The AppView mints one for
-every attachment it puts in a view. Use the URL as it arrives.
+An `<img>` or `<video>` element can't send an `Authorization` header. The AppView therefore adds a media link to every attachment in a view, which is the same URL with `viewer`, `exp` and `sig`. Use the URL without changing it.
 
-`sig` is an HMAC over `did`, `cid`, `space`, `viewer` and `exp`. The AppView
-resolves the named viewer's access to the space on every request, so a viewer
-who loses read access loses the link before `exp` passes.
+`sig` is an HMAC over `did`, `cid`, `space`, `viewer` and `exp`. The AppView checks the viewer's access to the space on every request, so the link stops working before `exp` if they lose access.
 
-A link's expiry falls on a 15-minute boundary, which gives the same blob one
-cacheable URL for that window. A fresh link lasts between 60 and 75 minutes.
-Past `exp` the AppView answers `AuthRequired`. Read the view again to get a new
-link.
+Links are valid for 60 to 75 minutes. The expiry is rounded to 15 minutes, so the URL of a blob stays the same during that time and can be cached. After `exp`, the AppView returns `AuthRequired`. Load the view again to get a new link.
 
-A caller that sends a service auth token for `social.colibri.beta.blob.get`
-leaves `viewer`, `exp` and `sig` off.
+If you call `social.colibri.beta.blob.get` with a service auth token, leave out `viewer`, `exp` and `sig`.
 
 ## Voice
 
-`social.colibri.beta.voice.moderate` mutes, deafens, moves or disconnects
-someone in a voice channel. Everything else about a call runs over
-[the voice socket](#the-voice-socket).
+`social.colibri.beta.voice.moderate` mutes, deafens, moves or disconnects someone in a voice channel. Everything else in a call uses [the voice socket](#the-voice-socket).
 
 <XRPCMethods prefix={XRPC_PREFIXES.voice} />
 
 ## The voice socket
 
-`social.colibri.beta.voice.subscribeSignals` is a WebSocket that carries
-[mediasoup](https://mediasoup.org) client signalling. Frames are JSON objects
-tagged with a `$type` from `social.colibri.beta.voice.defs`.
+`social.colibri.beta.voice.subscribeSignals` is a WebSocket for [mediasoup](https://mediasoup.org) client signalling. Its frames are JSON objects with a `$type` from `social.colibri.beta.voice.defs`.
 
 :::caution[Join first]
-A connection must send `join` before any other frame. Any other frame is
-answered with a `NotJoined` error. A second `join` on the same connection leaves
-the first channel.
+Send `join` before any other frame. Otherwise, the AppView answers with a `NotJoined` error. If you send a second `join` on the same connection, you leave the first channel.
 :::
 
 The client sends these frames:
@@ -299,20 +213,15 @@ The client sends these frames:
 	]}
 />
 
-The frames the server sends are listed under
-[`subscribeSignals`](#socialcolibribetavoicesubscribesignals).
+For the frames the server sends, see [`subscribeSignals`](#socialcolibribetavoicesubscribesignals).
 
-A `moderationChanged` frame with `serverMuted` or `serverDeafened` set reports a
-state that `setSelfState` cannot lift.
+If a `moderationChanged` frame has `serverMuted` or `serverDeafened` set, a moderator muted or deafened the user, and `setSelfState` can't undo it.
 
 ## The events socket
 
-`social.colibri.beta.sync.subscribeEvents` is a WebSocket that carries
-everything that happens while a client is connected: messages, reactions,
-structure changes, presence, typing, notifications and voice participation.
+`social.colibri.beta.sync.subscribeEvents` is a WebSocket for live updates: messages, reactions, changes to channels and roles, presence, typing, notifications and voice participants.
 
-Frames are JSON objects in both directions. Each one is tagged with a `$type`
-that names a definition in `social.colibri.beta.sync.defs`:
+Frames are JSON objects in both directions. Their `$type` names a definition in `social.colibri.beta.sync.defs`:
 
 ```json
 { "$type": "social.colibri.beta.sync.defs#heartbeat" }
@@ -322,20 +231,13 @@ that names a definition in `social.colibri.beta.sync.defs`:
 
 ### Subscriptions
 
-A connection receives events only for the Spaces and channels it subscribed to.
-Events addressed to the connected user, such as notifications, arrive without a
-subscription. A new connection first receives a `writeState` frame.
+Your connection only receives events for Spaces and channels it's subscribed to. Events for the connected user, such as notifications, arrive without a subscription. The first frame on a new connection is `writeState`.
 
-Send a `subscribe` frame that names Spaces in `communities` and channels or
-threads in `channels`. The server answers with `subscribed`, which lists what
-the connection now receives. Entries the user may not read are absent from that
-list, so compare it against what was requested.
+To subscribe, send a `subscribe` frame with Spaces in `communities` and channels or threads in `channels`. The server answers with `subscribed`, which lists everything the connection now receives. Anything the user can't read is missing from that list, so compare it with your request.
 
-Subscribing to a Space also subscribes the connection to every channel in it
-that the user may read. When the user's access changes, the server revises the
-channel topics and sends a new `subscribed` frame.
+Subscribing to a Space includes every channel in it that the user can read. If the user's access changes, the server updates the list and sends a new `subscribed` frame.
 
-`unsubscribe` removes topics, and removing a Space removes its channels.
+To stop receiving events, send `unsubscribe`. Removing a Space also removes its channels.
 
 ### Client frames
 
@@ -353,60 +255,39 @@ channel topics and sends a new `subscribed` frame.
 	]}
 />
 
-A frame that is not valid JSON, has an unknown `$type` or fails its lexicon is
-answered with an `error` frame named `InvalidFrame`. More than 20 `wroteTo`
-frames in 10 seconds are answered with `RateLimited`.
+If a frame isn't valid JSON, has an unknown `$type` or doesn't match its lexicon, the server answers with an `error` frame named `InvalidFrame`. Sending more than 20 `wroteTo` frames in 10 seconds results in `RateLimited`.
 
-The server pings every 30 seconds and closes a connection that did not answer
-the previous ping.
+The server sends a ping every 30 seconds, and closes the connection if the previous ping wasn't answered.
 
 ## Bridges
 
-A bridge is an account that links channels in a Space to rooms on another
-service. Bridge methods take a service auth token signed by the bridge's own
-account. See [Building a bridge](/docs/developers/bridges/building-a-bridge) and
-the [Bridge reference](/docs/developers/bridges/reference).
+A bridge connects channels in a Space to another service. It has its own DID, and bridge methods need a service auth token signed with its key. See [Building a bridge](/docs/developers/bridges/building-a-bridge) and the [Bridge reference](/docs/developers/bridges/reference).
 
 <XRPCMethods prefix={XRPC_PREFIXES.bridge} />
 
 ## Hosted space repos
 
-The AppView hosts a member's space repos while the member's PDS cannot host
-spaces. The `social.colibri.beta.polyfill` methods read and write those repos
-and move them to the PDS once it supports spaces. See
-[Hosting](/docs/developers/architecture/hosting).
+If a member's PDS can't host spaces, the AppView hosts their space repos. Use the `social.colibri.beta.polyfill` methods to read and write those repos, and to move them to the PDS once it supports spaces. See [Hosting](/docs/developers/architecture/hosting).
 
 <XRPCMethods prefix={XRPC_PREFIXES.polyfill} />
 
 ## Federation
 
-AppViews call the `social.colibri.beta.federation` methods on each other to keep
-a user's own AppView in step with the AppView that manages a Space:
-notifications, reads and retractions. Each call carries service auth minted by
-the calling AppView. See [Federation](/docs/developers/architecture/federation)
-for routing, forwarding and the checks each method runs.
+AppViews call the `social.colibri.beta.federation` methods on each other. They tell a user's own AppView about notifications, reads and retractions from Spaces on other AppViews. Each call uses service auth from the calling AppView. See [Federation](/docs/developers/architecture/federation) for routing, forwarding and the checks for each method.
 
 <XRPCMethods prefix={XRPC_PREFIXES.federation} />
 
 ## Protocol callbacks
 
-A Space's PDS calls three methods on the AppView.
-`com.atproto.managedspace.checkAccess` takes service auth from the space
-authority. The two notification methods take the `token` the AppView registered
-for the space.
+The PDS of a Space calls three methods on the AppView. `com.atproto.managedspace.checkAccess` uses service auth from the space authority. The two notification methods use the `token` the AppView registered for the space.
 
 ### `com.atproto.managedspace.checkAccess`
 
-Answers whether an account may read or write a space. The Space's PDS calls it
-before minting a credential, so bans, membership and channel visibility are
-enforced here.
+Returns whether an account can read or write a space. The Space's PDS calls it before it mints a credential, which is how bans, membership and channel visibility are enforced.
 
-`repo` is the account asking, and `clientId` is the attested OAuth client when
-the request carried a client attestation.
+`repo` is the requesting account. `clientId` is the attested OAuth client, if the request had a client attestation.
 
-The AppView answers `read: false` and `write: false` when `repo` is absent, when
-the Space is unknown, and when the caller is not the authority of the space it
-asks about.
+The AppView answers `read: false` and `write: false` if `repo` is missing, if it doesn't know the Space, or if the caller isn't the authority of the space.
 
 <XRPCEndpointCard
 	method="GET"
@@ -425,12 +306,7 @@ asks about.
 
 ### `com.atproto.space.confirmRegistration`
 
-Confirms a notification registration. The AppView registers by sending
-`notify: { endpoint, token }` with `com.atproto.space.authorizeSpaceSync`, where
-`endpoint` is its `PUBLIC_URL` and `token` is a random secret it keeps per
-space. The space host calls this method on that endpoint before it accepts the
-registration. The AppView checks that it issued `token` for `space` and echoes
-`challenge` back.
+Confirms a notification registration. The AppView registers by sending `notify: { endpoint, token }` with `com.atproto.space.authorizeSpaceSync`. `endpoint` is its `PUBLIC_URL`, and `token` is a random secret it stores for each space. Before the space host accepts the registration, it calls this method on the endpoint. The AppView checks that it issued `token` for `space`, and returns the `challenge`.
 
 <XRPCEndpointCard
 	method="POST"
@@ -448,10 +324,7 @@ registration. The AppView checks that it issued `token` for `space` and echoes
 
 ### `com.atproto.space.notifySpaceUpdate`
 
-Tells the AppView that something changed in a space. The AppView answers
-`InvalidRequest` for a `token` it did not issue for that `space`. See
-[Sync](/docs/developers/architecture/sync) for how notifications and the
-periodic sweep work together.
+Tells the AppView that something changed in a space. If the AppView didn't issue the `token` for that `space`, it returns `InvalidRequest`. See [Sync](/docs/developers/architecture/sync) for how it uses these notifications.
 
 <XRPCEndpointCard
 	method="POST"
@@ -464,7 +337,7 @@ periodic sweep work together.
 	authenticated={false}
 />
 
-`update.$type` names one of four updates:
+`update.$type` is one of these:
 
 | `$type` | Fields | What the AppView does |
 | --- | --- | --- |
@@ -475,6 +348,6 @@ periodic sweep work together.
 
 ## See also
 
-- [AppView Architecture](/docs/developers/architecture/appview): what implements this.
+- [AppView Architecture](/docs/developers/architecture/appview): how the reference implementation works.
 - [Lexicons](/docs/developers/specification/lexicons): the record and method schemas.
 - [Facets](/docs/developers/specification/facets): how rich text is encoded.

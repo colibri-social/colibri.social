@@ -11,71 +11,50 @@ import { Steps } from "@astrojs/starlight/components";
 Federation is a new feature and largely untested. We'd appreciate you trying it out and letting us know if you run into issues!
 :::
 
-Every Colibri Space has one [managing AppView](/docs/developers/architecture/spaces#the-managing-appview).
-Federation lets a user whose client talks to a different AppView use that Space
-anyway. This page describes the records, headers and methods involved, for
-anyone building an AppView that federates with the
-[reference implementation](https://github.com/colibri-social/api).
+Every Colibri Space has one [managing AppView](/docs/developers/architecture/spaces#the-managing-appview). With federation, people whose client talks to a different AppView can use that Space too. This page is for anyone building an AppView that federates with the [reference implementation](https://github.com/colibri-social/api), and describes the records, headers and methods it needs.
 
-Two roles appear throughout:
+These docs use two names for the AppViews involved:
 
 - The **home AppView** is the one the user's client talks to.
 - The **managing AppView** is the one named in the Space's `managingApp`.
 
-The home AppView forwards requests about a Space it doesn't manage to the managing AppView, acting for the user.
-The managing AppView delivers the user's notifications back to the home AppView. The client opens its event
-socket and its voice connection to the managing AppView directly.
+If the home AppView doesn't manage a Space, it forwards requests about it to the managing AppView, acting for the user. The managing AppView delivers the user's notifications back to the home AppView. For the event socket and voice calls, the client connects to the managing AppView directly.
 
 ## Requirements
 
-A federating AppView needs:
+To federate, your AppView needs:
 
-- A `did:web` identity. The reference implementation only federates with `did:web` AppViews. `colibri-admin federation block` accepts only `did:web`.
-- A `#colibri_appview` service in its DID document. Other AppViews send requests to that endpoint.
-- Its XRPC API and event socket served at the host of its `did:web`. The client derives the origin of a managing AppView from its DID, without reading the DID document.
-- `federation` in the `features` of `social.colibri.beta.server.describeServer`. The client shows a warning when a server lacks it.
-- CORS headers that allow browser origins on `/.well-known/did.json` and `social.colibri.beta.server.describeServer`. The client's server picker reads both from the browser.
+- A `did:web` identity. The reference implementation doesn't federate with other DID methods, and `colibri-admin federation block` only accepts `did:web`.
+- A `#colibri_appview` service in its DID document. Other AppViews send their requests to that endpoint.
+- Its XRPC API and event socket at the host of its `did:web`. The client gets the address of a managing AppView from its DID, without reading the DID document.
+- `federation` in the `features` of `social.colibri.beta.server.describeServer`. The client shows a warning if it's missing.
+- CORS headers that allow browsers to read `/.well-known/did.json` and `social.colibri.beta.server.describeServer`. The server picker in the client uses both.
 
 ## Records
 
-Three records describe who manages what and who may act for whom.
+Three records describe which AppView manages a Space, and which AppViews can act for a user.
 
 ### `social.colibri.beta.community.host`
 
-Lives in the Space account's public repository with the record key `self`.
-`managingApp` is the DID of the managing AppView without a service fragment,
-and `updatedAt` is when it last changed.
+This record names the managing AppView of a Space. It's stored in the Space account's public repository with the record key `self`. `managingApp` is the DID of the managing AppView without a service fragment, and `updatedAt` is the time of the last change.
 
-The managing AppView writes it when it creates or adopts a Space. The reference implementation
-also checks it on startup for every Space it holds credentials for, and rewrites
-it when it names a different AppView, as long as the Space is still managed by it.
+The managing AppView writes the record when it creates or adopts a Space. When the reference implementation starts, it also checks the record of every Space it has credentials for. If it still manages the Space and the record names a different AppView, it corrects the record.
 
 ### `social.colibri.beta.actor.appview`
 
-Lives in the user's public repository with the record key `self`. `appviews`
-lists between one and eight AppView DIDs, without service fragments, in the
-order the user added them.
+This record lists the AppViews a user trusts. It's stored in the user's public repository with the record key `self`. `appviews` contains one to eight AppView DIDs without service fragments, in the order the user added them.
 
-The record grants two things. The managing AppView accepts a request forwarded for the user only
-from an AppView in the list, and the managing AppView delivers the user's notifications to every
-AppView in the list except itself.
+The managing AppView uses the list for two things. It only accepts requests forwarded for the user from an AppView in the list, and it delivers the user's notifications to every AppView in the list except itself.
 
-The client adds its home AppView after sign-in when the list lacks it, and
-keeps the eight most recent entries.
+After sign-in, the client adds its home AppView if it's missing, and keeps the eight most recent entries.
 
 ### `social.colibri.beta.actor.remoteSpace`
 
-Lives in the user's preferences space, with the Space's DID as the record key.
-`managingApp` is the AppView that managed the Space when the user joined, and
-`joinedAt` is when they joined. Where the two differ, the Space's
-`community.host` record wins.
+These records list the Spaces a user has joined. They're stored in the user's preferences space, with the Space's DID as the record key. `managingApp` is the AppView that managed the Space when the user joined, and `joinedAt` is the time they joined. If `managingApp` differs from the Space's `community.host` record, use the `community.host` record.
 
-The client writes one for every Space the user joins, whichever AppView
-manages it, and adds one for any Space the user belongs to that has none, so
-a user who changes AppViews keeps every Space. It deletes the record when the
-user leaves, and when the Space reports the user as neither a member nor an
-applicant. An AppView skips the records of Spaces it manages itself. Every
-AppView with access to the preferences space can read the list.
+The client writes a record for every Space the user joins, no matter which AppView manages it. It also adds missing records for Spaces the user is already in, so the user keeps all of their Spaces when they switch to another AppView. The record is deleted when the user leaves, or when the Space reports that they're neither a member nor an applicant.
+
+Every AppView with access to the preferences space can read the list. It skips the records of Spaces it manages itself.
 
 ## Finding the managing AppView
 
@@ -89,34 +68,26 @@ AppView with access to the preferences space can read the list.
 
 </Steps>
 
-A Space the home AppView manages itself never leaves the home AppView. The reference implementation caches an
-answer for 10 minutes, and a missing record or endpoint for one minute.
+Requests for Spaces the home AppView manages itself stay on the home AppView. The reference implementation caches the result of a lookup for 10 minutes, or for one minute if the record or the endpoint is missing.
 
 ## Routing a request
 
-The home AppView decides per method whether a request concerns a Space, and which Space:
+For each method, the home AppView checks whether the request is about a Space, and which one:
 
-- A `community` parameter or body field holds the Space's DID.
-- A `channel`, `thread` or `space` parameter or body field holds a space reference. Its authority is the Space's DID.
-- `social.colibri.beta.thread.moveMessages` routes by its `source` field.
-- A method without one of these keys runs on the home AppView (e.g. `notification.*`, `federation.*`, `bridge.*`, `community.create`, and both WebSocket subscriptions).
+- A `community` parameter or body field contains the Space's DID.
+- A `channel`, `thread` or `space` parameter or body field contains a space reference. Its authority is the Space's DID.
+- `social.colibri.beta.thread.moveMessages` uses its `source` field.
+- All other methods run on the home AppView (e.g. `notification.*`, `federation.*`, `bridge.*`, `community.create`, and both WebSocket subscriptions).
 
-The home AppView reads the query string first and the JSON body second. A request whose Space
-the home AppView manages, or whose Space has no published managing AppView, runs on the home AppView.
-A space reference to one of the user's own spaces, such as their preferences
-space, also runs on the home AppView, with no lookup.
+The home AppView checks the query string first, and then the JSON body. If it manages the Space itself, or if the Space has no published managing AppView, it handles the request. The same applies to references to one of the user's own spaces, such as their preferences space, which don't need a lookup.
 
-`social.colibri.beta.actor.grantSpaceAccess` routes by its optional `community`.
-`social.colibri.beta.polyfill.uploadBlob` and `getBlob` route by their optional
-`space` parameter, so a blob is stored next to the repository that references it.
+In some methods, the field is optional. `social.colibri.beta.actor.grantSpaceAccess` is routed by `community`. `social.colibri.beta.polyfill.uploadBlob` and `getBlob` are routed by `space`, so blobs are stored next to the repository that uses them.
 
-The route table of the reference implementation lives in
-`apps/appview/src/federation/route-table.ts`.
+You can find the route table of the reference implementation in `apps/appview/src/federation/route-table.ts`.
 
 ## Forwarding
 
-When the request carries a user token, the home AppView verifies it like any other request.
-The home AppView then mints a service auth JWT of its own:
+If the request has a user token, the home AppView verifies it like any other request. It then mints its own service auth JWT:
 
 | Claim | Value |
 | --- | --- |
@@ -125,7 +96,7 @@ The home AppView then mints a service auth JWT of its own:
 | `lxm` | The NSID of the method |
 | `exp` | 60 seconds after minting |
 
-The home AppView sends the request to the managing AppView's endpoint with the same method, path and body, and these headers:
+It sends the request to the endpoint of the managing AppView with the same method, path and body, and adds these headers:
 
 | Header | Value |
 | --- | --- |
@@ -133,27 +104,20 @@ The home AppView sends the request to the managing AppView's endpoint with the s
 | `colibri-acting-for` | The user's DID |
 | `colibri-forwarded` | `1` |
 
-The home AppView passes `content-type`, `content-encoding`, `accept` and `accept-language` on
-from the client. A request without a user token, such as an invitation preview,
-goes out with `colibri-forwarded` only and no token.
+The client's `content-type`, `content-encoding`, `accept` and `accept-language` headers are passed on. If the request has no user token, as for an invitation preview, the home AppView only adds `colibri-forwarded` and sends no token.
 
-The home AppView relays the managing AppView's status and body to the client, along with `content-type`,
-`content-encoding`, `cache-control` and the `ratelimit-*` headers. The reference
-implementation waits 30 seconds for an answer, refuses redirects, and caps
-answers at 32 MB, or at the blob size limit for `polyfill.getBlob` (75 MB) and
-`blob.get` (100 MB). It forwards the same request sizes it accepts for its own handlers: JSON bodies up to 1 MB, `polyfill.uploadBlob` bodies up to 75 MB, and other bodies up to 20 MB.
-When the managing AppView doesn't answer, the home AppView responds `502 UpstreamFailure`.
+The client receives the status and body from the managing AppView, along with the `content-type`, `content-encoding`, `cache-control` and `ratelimit-*` headers. If the managing AppView doesn't answer, the home AppView responds with `502 UpstreamFailure`.
 
-Outside development, the reference implementation refuses endpoints on private,
-loopback and link-local addresses, and answers those requests with
-`502 UpstreamFailure` too.
+The reference implementation waits up to 30 seconds for an answer and refuses redirects. Its size limits are:
+
+- **Answers:** 32 MB, or the blob size limit for `polyfill.getBlob` (75 MB) and `blob.get` (100 MB).
+- **Requests:** 1 MB for JSON bodies, 75 MB for `polyfill.uploadBlob`, and 20 MB for other bodies. These are the same limits as for its own methods.
+
+Outside of development, it also refuses endpoints on private, loopback and link-local addresses, and responds with `502 UpstreamFailure`.
 
 ## Accepting a forwarded request
 
-The managing AppView treats a request with both `colibri-acting-for` and a bearer token as
-forwarded. It accepts one only for a method the route table sends by Space, plus
-`social.colibri.beta.polyfill.beginMigration`. Any other method answers
-`403 ActingForNotAllowed`. It then checks the request in this order:
+A request is treated as forwarded if it has both a `colibri-acting-for` header and a bearer token. The managing AppView only accepts these for methods that the route table routes by Space, and for `social.colibri.beta.polyfill.beginMigration`. Other methods fail with `403 ActingForNotAllowed`. It then checks the request in this order:
 
 <Steps>
 
@@ -163,7 +127,7 @@ forwarded. It accepts one only for a method the route table sends by Space, plus
 
 3. The token is valid service auth for the managing AppView and the method. Its `iss` is the calling AppView, called the peer. Otherwise `401 AuthRequired`.
 
-4. The peer is not on the managing AppView's blocklist. Otherwise `403 PeerBlocked`.
+4. The peer isn't on the managing AppView's blocklist. Otherwise `403 PeerBlocked`.
 
 5. The peer is within its rate limit. Otherwise `429 RateLimitExceeded`.
 
@@ -171,20 +135,13 @@ forwarded. It accepts one only for a method the route table sends by Space, plus
 
 </Steps>
 
-The request then runs as the user named in `colibri-acting-for`.
+If all checks pass, the request runs as the user in `colibri-acting-for`.
 
-The rate limit is a token bucket per peer. It refills at `FEDERATION_PEER_RATE`
-requests per second, 20 by default, and holds up to `FEDERATION_PEER_BURST`
-requests, 200 by default. The reference implementation caches a user's
-`actor.appview` record for 10 minutes and fetches it again after one minute when
-the peer is missing from it.
+Each peer has its own rate limit. The limit is a token bucket that holds up to `FEDERATION_PEER_BURST` requests (200 by default) and refills at `FEDERATION_PEER_RATE` requests per second (20 by default). The reference implementation caches a user's `actor.appview` record for 10 minutes. If the peer isn't in the cached list, it fetches the record again after one minute.
 
 ### Loop guard
 
-The managing AppView never forwards a forwarded request. When a request with
-`colibri-forwarded` or `colibri-acting-for` concerns a Space the managing AppView doesn't manage,
-the managing AppView answers `400 NotManagingApp` with the AppView it found in a `managingApp`
-field:
+A forwarded request is never forwarded again. If a request with `colibri-forwarded` or `colibri-acting-for` is about a Space the AppView doesn't manage, it answers with `400 NotManagingApp` and names the AppView it found in `managingApp`:
 
 ```json
 {
@@ -194,45 +151,27 @@ field:
 }
 ```
 
-The home AppView then drops its cached answer, looks the managing AppView up again, and retries
-once when the answer changed.
+The home AppView then clears its cache and looks up the managing AppView again. If the result is different, it retries the request once.
 
 ## Listing Spaces
 
-`social.colibri.beta.actor.listCommunities` on the home AppView merges the Spaces the home AppView manages
-with the user's `actor.remoteSpace` records. The home AppView resolves each remote Space with a
-forwarded `social.colibri.beta.community.getCommunity`, in parallel, waiting up
-to 3 seconds. It caches each answer for 30 seconds per user and Space.
+`social.colibri.beta.actor.listCommunities` returns the Spaces the home AppView manages together with the ones in the user's `actor.remoteSpace` records. For each remote Space, the home AppView forwards a `social.colibri.beta.community.getCommunity` request. The requests run in parallel and can take up to 3 seconds. Each answer is cached for 30 seconds per user and Space.
 
-A Space whose managing AppView fails or doesn't answer in time appears in
-`unavailable`, with its `did` and `managingApp`. The client keeps it in the list
-and shows that it can't be reached. A Space that answers `CommunityNotFound` is
-left out.
+If a managing AppView fails or takes too long, its Space is listed in `unavailable` with its `did` and `managingApp`. The client keeps it in the list and shows that it can't be reached. If the answer is `CommunityNotFound`, the Space is left out.
 
 ## Preferences access
 
-The managing AppView needs to read the user's preferences space, for example for read cursors and
-notification levels. The client mints a delegation token for the preferences
-space and calls `social.colibri.beta.actor.grantSpaceAccess` on the home AppView with the
-Space's DID in `community`. The home AppView forwards the call to the managing AppView, which exchanges the token.
+The managing AppView needs access to the user's preferences space, for example to read their read cursors and notification levels. The client mints a delegation token for it and calls `social.colibri.beta.actor.grantSpaceAccess` on the home AppView, with the Space's DID in `community`. The home AppView forwards the call, and the managing AppView exchanges the token for a credential.
 
-`viewer.preferencesAccessUntil` in the managing AppView's `getCommunity` answer says when the managing AppView's
-access ends. It is missing when the managing AppView holds no access, and the client grants it
-again.
+The managing AppView returns the end of its access in `viewer.preferencesAccessUntil` when the client calls `getCommunity`. If the field is missing, it has no access, and the client grants it again.
 
 ## Invitations
 
-Invitation codes are unique only within the AppView that issued them, so an
-invite link carries the Space's DID: `/invite/<Space DID>/<code>`. The client
-passes the DID as `community` to `social.colibri.beta.community.getInvitation`,
-and the home AppView routes the call to the managing AppView.
+Invitation codes are only unique within one AppView, so invite links also contain the Space's DID: `/invite/<Space DID>/<code>`. The client sends the DID as `community` with `social.colibri.beta.community.getInvitation`, and the home AppView forwards the call to the managing AppView.
 
 ## Notifications
 
-The managing AppView stores and pushes a notification as usual, and also delivers it to every
-AppView in the recipient's `actor.appview` record other than itself. Each
-delivery is a procedure call with service auth minted by the managing AppView, with `aud` set to
-`<receiver's DID>#colibri_appview` and no `colibri-acting-for` header.
+The managing AppView stores and pushes notifications as usual. It also delivers them to every other AppView in the recipient's `actor.appview` record. Each delivery is a procedure call with service auth from the managing AppView. `aud` is `<receiver's DID>#colibri_appview`, and there's no `colibri-acting-for` header.
 
 | Method | Body | Sent when |
 | --- | --- | --- |
@@ -240,65 +179,39 @@ delivery is a procedure call with service auth minted by the managing AppView, w
 | `social.colibri.beta.federation.deliverRead` | `recipient`, `channel`, optional `thread`, `through` | The user reads a channel or thread past an unseen notification |
 | `social.colibri.beta.federation.retract` | `recipient`, `message` | A message behind a notification is deleted or hidden |
 
-`notification` is a `social.colibri.beta.notification.defs#notificationView`
-rendered for the recipient. `spaceName` and `channelName` label the push banner.
-`through` is the record key of the last message read.
+`notification` is a `social.colibri.beta.notification.defs#notificationView`, rendered for the recipient. `spaceName` and `channelName` are used in the push banner. `through` is the record key of the last message the user read.
 
-The receiver runs steps 1, 3, 4 and 5 from
-[accepting a forwarded request](#accepting-a-forwarded-request). It then checks, in this order:
+The receiver runs steps 1, 3, 4 and 5 from [accepting a forwarded request](#accepting-a-forwarded-request), and then checks in this order:
 
-- The recipient's `actor.appview` record lists one of the receiver's DIDs. Otherwise `403 NotDeclared`.
+- The recipient's `actor.appview` record contains one of the receiver's DIDs. Otherwise `403 NotDeclared`.
 - The recipient's `actor.remoteSpace` records include the Space. Otherwise `403 NotJoined`.
-- The caller manages the Space the call is about. Otherwise `400 NotManagingApp`.
+- The caller manages the Space in question. Otherwise `400 NotManagingApp`.
 
-For `deliverNotification`, the `channel` and `thread` must belong to the
-notification's Space. When a lookup for these checks fails, the receiver answers
-`502 UpstreamFailure`.
+For `deliverNotification`, the `channel` and `thread` must also belong to the notification's Space. If one of the lookups fails, the receiver answers with `502 UpstreamFailure`.
 
-The receiver drops a notification without an error when the recipient blocked
-its author, or muted the author, the Space, the channel or the thread. It ignores
-a notification it already holds for the same message.
+If the recipient blocked the author, or muted the author, the Space, the channel or the thread, the receiver drops the notification without an error. It also ignores notifications for a message it already has one for.
 
 ### Delivery queue
 
-The reference implementation queues each delivery and retries it after 30
-seconds, 2 minutes, 10 minutes and 30 minutes, then hourly. A delivery that
-hasn't arrived 24 hours after it was queued is dropped.
+In the reference implementation, deliveries go through a queue. If one fails, it's retried after 30 seconds, 2 minutes, 10 minutes and 30 minutes, and then every hour. After 24 hours, it's dropped. Each attempt can take up to 10 seconds.
 
-A network failure, a `429`, a `5xx`, `AuthRequired`, `RateLimitExceeded`,
-`NotDeclared` and `NotJoined` count as temporary. The last two cover a receiver
-whose cached records are behind the sender's. Any other refusal drops the
-delivery right away, and so does an endpoint on a private address. Each attempt
-waits up to 10 seconds.
+Only temporary errors are retried: network failures, `429`, `5xx`, `AuthRequired`, `RateLimitExceeded`, `NotDeclared` and `NotJoined`. The last two can happen when the receiver's cached records are older than the sender's. For any other error, or an endpoint on a private address, the delivery is dropped immediately.
 
 ## Sockets and voice
 
-The client opens one `social.colibri.beta.sync.subscribeEvents` socket to its
-home AppView and one more to each managing AppView of a Space it watches. It
-authenticates to the managing AppView with a token its own PDS mints for
-`<managing AppView DID>#colibri_appview`, the same way it authenticates to the home AppView.
+The client opens a `social.colibri.beta.sync.subscribeEvents` socket to its home AppView, and another one to each managing AppView of a Space it watches. For each socket, it uses a token from the user's own PDS, minted for `<managing AppView DID>#colibri_appview` or for the home AppView.
 
-Voice calls in a Space on the managing AppView connect to the managing AppView's voice nodes through
-`social.colibri.beta.voice.subscribeSignals`. The managing AppView's `social.colibri.beta.server.listNodes`
-tells the client which node to use.
+Voice calls connect to the voice nodes of the managing AppView through `social.colibri.beta.voice.subscribeSignals`. The client picks a node from the managing AppView's `social.colibri.beta.server.listNodes`.
 
 ## Hosted repositories
 
-A member whose PDS doesn't serve spaces has their
-[space repositories hosted](/docs/developers/architecture/hosting) by an AppView.
-For a Space managed by another AppView, the managing AppView hosts the member's
-repository for it. The home AppView forwards the `polyfill.*` calls that name
-that Space to the managing AppView.
+If a member's PDS doesn't serve spaces, an AppView [hosts their space repositories](/docs/developers/architecture/hosting). The repository for a Space is always hosted by the AppView that manages the Space, so the home AppView forwards `polyfill.*` calls for that Space to it.
 
-When the member's PDS gains spaces support,
-`social.colibri.beta.polyfill.beginMigration` on the home AppView also calls `beginMigration`
-on each AppView named in the member's `actor.remoteSpace` records, acting for
-the member, and returns their spaces with its own. The managing AppView doesn't pass a forwarded
-`beginMigration` on to further AppViews.
+Once the member's PDS serves spaces, the client calls `social.colibri.beta.polyfill.beginMigration` on the home AppView. The home AppView then calls `beginMigration` on every AppView in the member's `actor.remoteSpace` records, acting for the member, and returns their spaces together with its own. An AppView that receives a forwarded `beginMigration` doesn't pass it on.
 
 ## Turning federation off
 
-`FEDERATION_ENABLED=false` closes an AppView to other AppViews' users, for example on a private AppView for a group of friends. Its own users still join and use Spaces on other AppViews. With the flag off, the reference implementation:
+Set `FEDERATION_ENABLED=false` to close your AppView to users of other AppViews, for example if it's only for a group of friends. Your own users can still join and use Spaces on other AppViews. With federation turned off, the reference implementation:
 
 - answers requests forwarded with `colibri-acting-for` with `403 FederationDisabled`, so users of other AppViews can't join or read the Spaces it manages
 - sends no notification deliveries for the Spaces it manages
@@ -306,7 +219,7 @@ the member, and returns their spaces with its own. The managing AppView doesn't 
 - accepts `federation.*` deliveries for its own users' remote Spaces
 - lists `federation` in the `describeServer` features
 
-It still writes `community.host` records for the Spaces it manages.
+It also keeps writing `community.host` records for the Spaces it manages.
 
 ## Errors
 

@@ -7,11 +7,11 @@ sidebar:
 
 import { Steps, FileTree } from "@astrojs/starlight/components";
 
-The AppView lives in [colibri-social/api](https://github.com/colibri-social/api). It's a Node.js and TypeScript pnpm workspace, built on [`@atproto/xrpc-server`](https://github.com/bluesky-social/atproto) and [Drizzle](https://orm.drizzle.team). See the [architecture page](/docs/developers/architecture/appview) for how the pieces fit together, and the [specification](/docs/developers/specification/appview) for what the endpoints have to do.
+The AppView lives in [colibri-social/api](https://github.com/colibri-social/api). It's a Node.js and TypeScript pnpm workspace, built on [`@atproto/xrpc-server`](https://github.com/bluesky-social/atproto) and [Drizzle](https://orm.drizzle.team). See the [architecture page](/docs/developers/architecture/appview) for how it works, and the [specification](/docs/developers/specification/appview) for its endpoints.
 
 ## Running it
 
-The workspace needs Node.js `>=24.22.3` and pnpm `12.21.0`. Run `corepack enable` to get the pinned pnpm version.
+The workspace needs Node.js `>=24.22.3` and pnpm `12.30.1`. Run `corepack enable` to get the pinned pnpm version.
 
 <Steps>
 
@@ -70,8 +70,8 @@ Editing a workspace package restarts the AppView too. Every package declares a `
 }
 ```
 
-:::caution[tsx does not typecheck]
-tsx strips types and runs. A type error surfaces as whatever happens at runtime.
+:::caution[tsx doesn't typecheck]
+tsx removes the types without checking them, so type errors only show up when the code runs.
 
 Run `pnpm typecheck` before you push. `pnpm start` in `apps/appview` runs the compiled output and needs `pnpm build` first.
 :::
@@ -92,7 +92,7 @@ The second command returns the DID document derived from `APPVIEW_DID` and `SIGN
 | Status | Body | Meaning |
 | --- | --- | --- |
 | `200` | `{"status":"ok","did":"...","database":"up"}` | The node is up and its database answers |
-| `503` | `{"status":"degraded","did":"...","database":"down"}` | The database does not answer a ping |
+| `503` | `{"status":"degraded","did":"...","database":"down"}` | The database doesn't answer a ping |
 | `503` | `{"status":"draining","did":"...","deadline":"..."}` | The node is draining and stops at `deadline` |
 | `503` | `{"status":"maintenance","did":"..."}` | The node is parked for maintenance. Every other path answers `503` with `"error":"NodeParked"`. |
 
@@ -100,7 +100,7 @@ The image's health check and the compose health check both call this endpoint.
 
 ## Browser origins
 
-The AppView answers `/xrpc` with CORS headers for the origins named in `CORS_ORIGINS`, a comma-separated list. `*` allows any origin. Every request carries its own service-auth token in an `Authorization` header, and no request is authenticated by a cookie.
+The AppView answers `/xrpc` with CORS headers for the origins named in `CORS_ORIGINS`, a comma-separated list. `*` allows any origin. Requests are authenticated with a service-auth token in the `Authorization` header, and never with a cookie.
 
 With `CORS_ORIGINS` unset, development allows `http://localhost:4321` and `http://127.0.0.1:4321`, where the website's dev server runs, and production allows no origin. The client's own dev server runs on port `5173`, so name it when you use `pnpm dev:app`:
 
@@ -119,7 +119,7 @@ The headers go on error responses too, so a `401` reaches the browser as the err
 
 A preflight is answered with a `204`. A cluster node sets `colibri-node` to its `NODE_ID` and `colibri-node-region` to its `NODE_REGION` on every response.
 
-The WebSocket endpoints are unaffected. A browser applies no CORS check to a WebSocket handshake, and the AppView does not check `Origin` on one.
+This doesn't apply to the WebSocket endpoints. Browsers don't use CORS for WebSockets, and the AppView doesn't check their `Origin`.
 
 ## Storage
 
@@ -260,12 +260,12 @@ Five packages are published to npm from this repository:
 - `@colibri-social/bridge-core`
 - `@colibri-social/bridge-discord`
 
-A change to the lexicons is a protocol change, so treat it as a minor bump at least.
+Changes to the lexicons change the protocol, so give them at least a minor bump.
 
-Private packages are versioned and get no tag, set by `privatePackages` in `.changeset/config.json`. A single changeset can therefore name a private package and a published one together.
+Private packages also get versions, but no tags. This is set by `privatePackages` in `.changeset/config.json`. You can name private and published packages in the same changeset.
 
 ## See also
 
-- [AppView Architecture](/docs/developers/architecture/appview): services and how they fit together.
-- [AppView Specification](/docs/developers/specification/appview): what every endpoint and event must do.
+- [AppView Architecture](/docs/developers/architecture/appview): how the AppView works.
+- [AppView Specification](/docs/developers/specification/appview): every endpoint and event.
 - [Self-Hosting](/docs/developers/self-hosting/getting-started): running an instance for real users, with the full configuration reference.

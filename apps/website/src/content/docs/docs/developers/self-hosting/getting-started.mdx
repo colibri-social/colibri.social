@@ -11,10 +11,10 @@ This guide covers running your own Colibri **AppView**. Deploying the colibri.so
 
 The AppView lives in [colibri-social/api](https://github.com/colibri-social/api). To work on its code, read [AppView development](/docs/developers/development/appview).
 
-Colibri stores the data of a Space in [ATproto spaces](/docs/developers/architecture/spaces), which puts two requirements on an instance:
+Colibri stores the data of a Space in [ATproto spaces](/docs/developers/architecture/spaces). This has two consequences for your instance:
 
-1. **Your AppView must be reachable from the PDS of every Space it manages.** Apart from the public profile space, the spaces of a Space name your AppView in a `managing-app` policy, so the PDS calls your AppView before it issues a credential. While your AppView is unreachable, its Spaces are unreadable. See [Sync](/docs/developers/architecture/sync).
-2. **A Space lives on the AppView that manages it.** Only that AppView holds the Space's credentials and indexes it. Users of other AppViews reach the Space through [federation](#federation).
+1. **Your AppView must be reachable from the PDS of every Space it manages.** The PDS asks your AppView before it gives anyone access to a Space, so nobody can read your Spaces while your AppView is down. See [Sync](/docs/developers/architecture/sync).
+2. **Each Space belongs to the AppView that manages it.** Only that AppView has the Space's credentials and indexes it. Users of other AppViews reach the Space through [federation](#federation).
 
 ## What you'll run
 
@@ -84,7 +84,7 @@ Storage defaults to libSQL in a file on the `appview-data` volume. Postgres is a
 
 </Steps>
 
-The AppView registers `PUBLIC_URL` as its notification endpoint when it calls `com.atproto.space.authorizeSpaceSync`. The PDS calls `com.atproto.space.confirmRegistration` and `com.atproto.space.notifySpaceUpdate` on it, and only accepts an HTTPS URL on a public address. When the PDS cannot reach it, write notifications never arrive and every Space on your instance falls back to the sweep interval, `SYNC_SWEEP_SECONDS`.
+The AppView registers `PUBLIC_URL` as its notification endpoint when it calls `com.atproto.space.authorizeSpaceSync`. The PDS calls `com.atproto.space.confirmRegistration` and `com.atproto.space.notifySpaceUpdate` on it, and only accepts an HTTPS URL on a public address. When the PDS can't reach it, write notifications never arrive and every Space on your instance falls back to the sweep interval, `SYNC_SWEEP_SECONDS`.
 
 ## The image
 
@@ -142,7 +142,7 @@ The updater pulls the image named by `IMAGE` every six hours and restarts the Ap
 
 ### File storage for members on a stock PDS
 
-The `blobs` profile runs the bucket that holds uploads from members whose PDS cannot host space files. Set the profile, a bucket name and both keys in `.env`, and leave `POLYFILL_S3_ENDPOINT` unset:
+The `blobs` profile runs the bucket that holds uploads from members whose PDS can't host space files. Set the profile, a bucket name and both keys in `.env`, and leave `POLYFILL_S3_ENDPOINT` unset:
 
 ```ini title=".env"
 COMPOSE_PROFILES=blobs
@@ -192,7 +192,7 @@ The libSQL file stays in the data volume. Starting `docker-compose.yml` again ru
 
 Voice runs on a [mediasoup](https://mediasoup.org) SFU inside the AppView process. WebRTC media flows directly between clients and the host, outside your reverse proxy.
 
-- **Announced IP.** Set `SFU_ANNOUNCED_IP` to the public IP of the host. It is required behind NAT, which covers most cloud hosts.
+- **Announced IP.** Set `SFU_ANNOUNCED_IP` to the public IP of the host. It's required behind NAT, which covers most cloud hosts.
 - **Media ports.** Each SFU worker listens on one port for both UDP and TCP, counting up from `SFU_RTC_PORT` (default `40000`). `SFU_WORKER_COUNT` defaults to the number of CPUs. Open `SFU_RTC_PORT` through `SFU_RTC_PORT + SFU_WORKER_COUNT - 1` for UDP and TCP. The compose files publish `40000` through `40031`.
 - **TURN for restrictive networks.** `SFU_ICE_SERVERS` takes a JSON array of [`RTCIceServer`](https://developer.mozilla.org/en-US/docs/Web/API/RTCIceServer) objects that clients receive. With `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` set, every transport also gets its own Cloudflare TURN credentials, valid for 24 hours.
 
@@ -364,7 +364,7 @@ The AppView reads its configuration from environment variables, parsed in `apps/
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PDS_ADMIN_PASSWORD` | unset | The admin password of the PDS at `PDS_URL`. Without it the AppView serves reads and cannot create a Space or repair one whose password stopped working. |
+| `PDS_ADMIN_PASSWORD` | unset | The admin password of the PDS at `PDS_URL`. Without it the AppView serves reads and can't create a Space or repair one whose password stopped working. |
 | `PDS_REQUIRES_INVITE` | `false` | Set to `true` when the PDS requires an invite code to create an account |
 | `COMMUNITY_EMAIL_DOMAIN` | unset | The domain of the email addresses given to Space accounts |
 | `HOST_OAUTH_PRIVATE_KEY` | unset | An ES256 private key in PKCS#8 PEM or JWK form. It turns on the host sign-in behind `community.authorizeHost`. Newlines may be written as `\n`. |
@@ -525,16 +525,16 @@ Compose reads these from `.env` to configure the services.
 | `POSTGRES_PASSWORD` | `colibri` in the Postgres overlay | The password of the `colibri` database user. `docker-compose.scaled.yml` requires it. |
 
 :::danger[What to back up]
-`CREDENTIAL_ENCRYPTION_KEY` decrypts the password of every Space account you hold. After losing it, every Space needs its password reset through the PDS admin API.
+`CREDENTIAL_ENCRYPTION_KEY` decrypts the password of every Space account you hold. If you lose it, you have to reset the password of every Space through the PDS admin API.
 
-If you run the PDS yourself, its PLC rotation key can update the DID document of every Space on it. Losing that key is unrecoverable.
+If you run the PDS yourself, its PLC rotation key can update the DID document of every Space on it. If you lose that key, you can't get it back.
 :::
 
 ## See also
 
-- [AppView Architecture](/docs/developers/architecture/appview): what you are running.
+- [AppView Architecture](/docs/developers/architecture/appview): how the AppView works.
 - [Hosting](/docs/developers/architecture/hosting): member repos on a stock PDS, and Spaces on an account you bring yourself.
 - [Federation](/docs/developers/architecture/federation): how your AppView works with other AppViews.
-- [ATproto Spaces](/docs/developers/architecture/spaces): the credential exchange that makes reachability a requirement.
+- [ATproto Spaces](/docs/developers/architecture/spaces): how a PDS uses your AppView to control access to a Space.
 - [Sync](/docs/developers/architecture/sync): what the sweep interval controls.
 - [Development](/docs/developers/development/overview): running the stack to work on it.

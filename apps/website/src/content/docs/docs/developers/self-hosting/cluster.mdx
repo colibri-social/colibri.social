@@ -92,7 +92,7 @@ colibri-admin node shutdown eu-2 --retire
 colibri-admin node remove eu-2
 ```
 
-A shutdown drains the node for `--grace`, or for `DRAIN_GRACE_MINUTES` without it. It keeps the quorum floor unless you pass `--force`. A node in maintenance answers every request with `503` until it is resumed.
+A shutdown drains the node for `--grace`, or for `DRAIN_GRACE_MINUTES` without it. It keeps the quorum floor unless you pass `--force`. A node in maintenance answers every request with `503` until it's resumed.
 
 `node remove` deletes the stack and its volumes from a retired node and forgets it. `node recover eu-2` restarts a node's stack.
 
@@ -103,7 +103,7 @@ colibri-admin network down --grace 15m
 colibri-admin network up
 ```
 
-`network down` drains every node for `--grace`, or for `DRAIN_GRACE_MINUTES` without it, and then parks it. No node takes the clients over, so every request gets a `503` until `network up`. The main node keeps the main role while parked, so it still runs `colibri-admin` orders, and it stops Jetstream and its background jobs. A node that restarts while the network is down stays parked.
+`network down` drains every node for `--grace`, or for `DRAIN_GRACE_MINUTES` without it, and then parks it. Clients can't move to another node, and every request gets a `503` until `network up`. The main node keeps the main role while parked, so it still runs `colibri-admin` orders, and it stops Jetstream and its background jobs. A node that restarts while the network is down stays parked.
 
 `network up` restarts the nodes that `network down` parked, the main node last. A node that was already in maintenance before `network down` stays there until `node resume`.
 
@@ -124,9 +124,9 @@ It refuses to run until `network down` is in effect and every node with a recent
 
 ## Updates
 
-The main node checks the `NODE_IMAGE` tag every `UPDATE_POLL_MINUTES`. When nodes run an older version than the image's `org.opencontainers.image.version` label, it updates them one at a time: sub nodes first, then the failover node, then itself. When the image carries database migrations that are not applied yet, the main node updates first.
+The main node checks the `NODE_IMAGE` tag every `UPDATE_POLL_MINUTES`. When nodes run an older version than the image's `org.opencontainers.image.version` label, it updates them one at a time: sub nodes first, then the failover node, then itself. When the image carries database migrations that aren't applied yet, the main node updates first.
 
-Each node pulls the image pinned by digest, drains for up to `DRAIN_GRACE_MINUTES` while the quorum floor holds, restarts, and must report the new version within 10 minutes. A failed step pauses rollouts until you run `colibri-admin rollout resume`. A node that drained for an update and is not restarted within 15 minutes restarts on its current image.
+Each node pulls the image pinned by digest, drains for up to `DRAIN_GRACE_MINUTES` while the quorum floor holds, restarts, and must report the new version within 10 minutes. A failed step pauses rollouts until you run `colibri-admin rollout resume`. A node that drained for an update and isn't restarted within 15 minutes restarts on its current image.
 
 Setting `UPDATE_POLL_MINUTES` to `0` turns the check off. `colibri-admin rollout pause` stops rollouts until you resume them.
 
@@ -152,19 +152,19 @@ Without a failover node on the new version, the main node restarts in place and 
 
 ## The main role
 
-The main role belongs to whichever node holds a lock on the Postgres primary. A node with the `main` role always tries for it.
+The main role is held by the node with a lock on the Postgres primary. Nodes with the `main` role always try to get this lock.
 
 A node with the `failover` role asks every `main` node at `/cluster/alive` on `CLUSTER_PORT` before each try, and stays back while one of them is up and not draining. It takes the lock in three cases:
 
 - No `main` node answers, or every one of them is draining. With the Postgres primary up, that takes a few seconds.
 - The main node hands the role over before an update.
-- A `main` node is up and has not claimed the role for 30 seconds.
+- A `main` node is up and hasn't claimed the role for 30 seconds.
 
-A failover node holding the main role hands it back once a node with the `main` role has been active on the same or a newer version for two minutes. A node that does not hold the main role forwards writes to the one that does.
+A failover node holding the main role hands it back once a node with the `main` role has been active on the same or a newer version for two minutes. A node that doesn't hold the main role forwards writes to the one that does.
 
 ## Cloudflare
 
-With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` set, `node add --ip` creates an A record for the node's public host and `node remove` deletes it. The record is DNS only, and its comment names the node. Records the main node did not create are left alone, and `node add` refuses to replace one.
+With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` set, `node add --ip` creates an A record for the node's public host and `node remove` deletes it. The record is DNS only, and its comment names the node. Records the main node didn't create are left alone, and `node add` refuses to replace one.
 
 Add `CLOUDFLARE_ACCOUNT_ID` and the ID of an existing load balancer on the API host as `CLOUDFLARE_LB_ID`. The main node then keeps the load balancer in step with the node registry every minute:
 
@@ -197,7 +197,7 @@ On a fresh Uptime Kuma, the main node creates the account from `KUMA_USERNAME` a
 
 Once `KUMA_URL` is set, the main node keeps Uptime Kuma in step with the node registry every minute:
 
-- It keeps an HTTP monitor for the API host and one for each node that is not retired, all on `/health`. Monitors of nodes in maintenance or draining are paused, and monitors of retired nodes are deleted. Monitors the main node did not create are left alone.
+- It keeps an HTTP monitor for the API host and one for each node that isn't retired, all on `/health`. Monitors of nodes in maintenance or draining are paused, and monitors of retired nodes are deleted. Monitors the main node didn't create are left alone.
 - Each node's monitor is named after its location, such as `Helsinki, Finland`, or after its ID when it has none. Set the location with `node add --location` or `colibri-admin node location <id> <text>`. A changed location renames the monitor in place and keeps its history.
 - The status page is titled "Colibri status" and carries the logo from `deploy/uptime-kuma/logo.png` unless a logo was uploaded in Uptime Kuma. It refreshes every 60 seconds, follows the visitor's light or dark theme, and is styled with `deploy/uptime-kuma/status.css`.
 - The page at the `KUMA_STATUS_SLUG` slug lists the API first, then one group per area in the order Europe, North America, South America, Asia, Oceania, Middle East and Africa. Region IDs such as `eu`, `us-central`, `jp` or `au` map to their area, and any other region gets a group under its own ID.
@@ -269,12 +269,12 @@ Grafana sends these alerts to `ALERT_WEBHOOK_URL`:
 
 | Alert | Fires when |
 | --- | --- |
-| Node missing | A node has not reported for 2 minutes |
+| Node missing | A node hasn't reported for 2 minutes |
 | Replication lag | A replica is over 30 seconds behind for 2 minutes |
 | Backup too old | The last backup finished over 26 hours ago |
 | Disk almost full | A filesystem is over 85% full for 10 minutes |
 | XRPC errors | Over 2% of a node's XRPC requests fail with a 5xx for 5 minutes |
-| Read-only mode | A node refuses writes because it cannot reach the main node |
+| Read-only mode | A node refuses writes because it can't reach the main node |
 
 ## Database failover
 
@@ -297,7 +297,7 @@ The failover node promotes its own Postgres when two conditions hold:
 
 Each node answers `GET /cluster/alive` on `CLUSTER_PORT` with the time it lost the primary. Promotion raises the cluster epoch and creates replication slots for the other nodes, and the failover node's AppView takes the main role.
 
-Without a node to confirm the outage, nothing is promoted on its own. Run `colibri-admin db promote` inside the failover node's AppView container to promote by hand. It refuses while any host still accepts writes.
+If no other node can confirm the outage, the failover node isn't promoted automatically. Run `colibri-admin db promote` inside the failover node's AppView container to promote by hand. It refuses while any host still accepts writes.
 
 ### Fencing
 
@@ -305,16 +305,16 @@ A primary that comes back with a lower epoch is fenced: it turns read-only and d
 
 ### Moving the primary by hand
 
-`colibri-admin db status` shows each node with the `main` or `failover` role: whether its Postgres is the primary, a replica or fenced, its epoch, whether it streams, how far it is behind, and whether every active node lists it in `DATABASE_URL`. It ends with the nodes that are ready to take the primary, and what holds back the others.
+`colibri-admin db status` shows each node with the `main` or `failover` role: whether its Postgres is the primary, a replica or fenced, its epoch, whether it streams, how far it's behind, and whether every active node lists it in `DATABASE_URL`. It ends with the nodes that are ready to take the primary, and what holds back the others.
 
 `colibri-admin db switchover <node>` moves the primary to another node with the `main` or `failover` role, for example before maintenance on the main node's host. `colibri-admin db failback` moves it to the node with the `main` role.
 
 Both commands run these checks first and print each one:
 
-- The target can hold the main role, is not the primary already, and its Postgres streams from the primary.
+- The target can hold the main role, isn't the primary already, and its Postgres streams from the primary.
 - The target is active, sends heartbeats and runs the same version as the main node.
 - The target is less than 16 MB behind.
-- Every active node lists the target's host in `DATABASE_URL`. Nodes report the list in their heartbeat. A node that does not list it needs `colibri-admin node recover <id>` to read the current `.env`.
+- Every active node lists the target's host in `DATABASE_URL`. Nodes report the list in their heartbeat. A node that doesn't list it needs `colibri-admin node recover <id>` to read the current `.env`.
 - No rollout, backup or other switchover is running.
 
 A `FAIL` line stops the switchover. A `WARN` line stops it unless you pass `--force`.
@@ -337,7 +337,7 @@ A failover node keeps the main role while its own Postgres is the primary.
 
 ## Confirmations
 
-Commands that interrupt clients or delete data are marked in `colibri-admin --help`. Each one prints what it is about to do before it runs.
+Commands that interrupt clients or delete data are marked in `colibri-admin --help`. Each one prints what it's about to do before it runs.
 
 | Kind | Commands | Question | Flag that skips it |
 | --- | --- | --- | --- |
@@ -387,7 +387,7 @@ Run it on the main node. It takes a full backup unless you pass `diff` or `incr`
 
 <Steps>
 
-1. Start the Postgres image on an empty data volume with the same `PGBACKREST_*` settings. Leave `BACKUP_REPO_HOST` unset so the copy does not archive into the repository.
+1. Start the Postgres image on an empty data volume with the same `PGBACKREST_*` settings. Leave `BACKUP_REPO_HOST` unset so the copy doesn't archive into the repository.
 
 2. Run `pgbackrest restore` as the `postgres` user before starting Postgres. To stop at a point in time, add a target:
 

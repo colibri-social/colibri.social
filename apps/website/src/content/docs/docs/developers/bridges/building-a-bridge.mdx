@@ -8,7 +8,7 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
-`@colibri-social/bridge-core` does the Colibri half of a bridge. It signs requests, follows the channels admins link or open to it, maps messages between the two services, retries failed writes, and skips its own echoes. You write a **connector**, which does the other service's half.
+`@colibri-social/bridge-core` handles the Colibri side of a bridge. It signs requests, follows the channels admins link or open to it, maps messages between the two services, retries failed writes, and skips its own echoes. You write a **connector**, which handles the other service.
 
 The Colibri bridge for Discord is built this way. Its connector lives in [`packages/bridge-discord`](https://github.com/colibri-social/api/tree/main/packages/bridge-discord) and makes a good reference for a full implementation.
 
@@ -383,7 +383,7 @@ await bridge.start();
 process.once("SIGTERM", () => bridge.stop());
 ```
 
-The store maps message ids between the two services and remembers uploaded avatars. Keep its file on persistent storage. A bridge that loses it cannot edit or delete the messages it relayed before.
+The store maps message ids between the two services and remembers uploaded avatars. Keep its file on persistent storage. A bridge that loses it can't edit or delete the messages it relayed before.
 
 A connector that relays rooms needs a store, and the `Bridge` constructor throws without one. A command-driven connector that only implements `OpenChannelConnector` receives Colibri record keys in every event and keeps its own ids, so it can leave out `store`. The bridge then caches avatars in memory until it stops.
 
