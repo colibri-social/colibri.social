@@ -13,7 +13,9 @@
 			"entry": [
 				"scripts/*.{mjs,ts}",
 				"src/scripts/landing.ts",
-				"src/lib/og/docs-route-data.ts"
+				"src/lib/og/docs-route-data.ts",
+				"src/lib/blog/feed.ts",
+				"src/components/public/blog/PostCard.astro"
 			],
 			"ignoreDependencies": [
 				"@colibri-social/lexicons",
@@ -71,6 +73,9 @@
 		}
 	},
 	"ignoreIssues": {
+		"apps/website/src/lib/blog/config.ts": [
+			"exports"
+		],
 		"apps/website/src/**/*.astro": [
 			"types"
 		]
