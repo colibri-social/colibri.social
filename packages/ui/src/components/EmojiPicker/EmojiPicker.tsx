@@ -24,6 +24,7 @@ import {
 	onMount,
 	Show,
 	Switch,
+	untrack,
 } from "solid-js";
 import { cx } from "../../utils/cx";
 import {
@@ -225,6 +226,8 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 		return props.skinTone ?? 0;
 	};
 
+	const usage = untrack(() => props.usage) ?? {};
+
 	const [query, setQuery] = createSignal("");
 	const [columns, setColumns] = createSignal<number>(metrics.desktop.columns);
 	const [active, setActive] = createSignal(0);
@@ -273,7 +276,7 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 			return item ? uri : undefined;
 		};
 
-		const ranked = topEmoji(props.usage ?? {}, FREQUENT_COUNT, resolveCustom);
+		const ranked = topEmoji(usage, FREQUENT_COUNT, resolveCustom);
 
 		for (const char of ranked) {
 			const custom = isCustomEmojiKey(char) ? customs.get(char) : undefined;
@@ -360,7 +363,7 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 			.sort((a, b) => a.rank - b.rank)
 			.map((entry) => entry.item);
 
-		for (const result of searchEmojis(folded, SEARCH_LIMIT, props.usage)) {
+		for (const result of searchEmojis(folded, SEARCH_LIMIT, usage)) {
 			const meta = metaFor(result.emoji);
 
 			if (meta) items.push(unicodeItem(meta, tone()));
