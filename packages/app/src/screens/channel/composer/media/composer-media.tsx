@@ -28,6 +28,7 @@ export type ComposerMediaOptions = {
 	gifs: GifData;
 	onInsertEmoji: (emoji: string, options?: InsertOptions) => void;
 	onInsertCustomEmoji?: (emoji: CustomEmoji, options?: InsertOptions) => void;
+	onBackspace?: () => void;
 	packs?: () => EmojiPack[];
 	customEmoji?: (uri: string) => CustomEmoji | undefined;
 	onSendGif: (gif: GifView) => void;
@@ -247,6 +248,9 @@ export const createComposerMedia = (
 					reservation?.setStacked(searching ? MEDIA_PANEL_SEARCH_STRIP : 0)
 				}
 				emoji={{
+					get onBackspace() {
+						return mobile() ? options.onBackspace : undefined;
+					},
 					get usage() {
 						return session.usage();
 					},

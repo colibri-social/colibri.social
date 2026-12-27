@@ -764,6 +764,48 @@ export const CustomEmojiInline: Story = {
 	},
 };
 
+let backspaceHandle: RichEditorHandle | undefined;
+
+export const DeleteBackward: Story = {
+	render: () => (
+		<Harness
+			platform="mobile"
+			onReady={(handle) => {
+				backspaceHandle = handle;
+			}}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const handle = backspaceHandle as RichEditorHandle;
+
+		const text = () => {
+			return handle.getValue().text;
+		};
+
+		handle.insertText("a\nb👍🏽👨‍👩‍👧", { focus: false });
+
+		handle.insertCustomEmoji(
+			{ id: "at://did:plc:a/blue.moji.collection.item/a", name: "a", src: "" },
+			{ focus: false },
+		);
+
+		for (const expected of [
+			"a\nb👍🏽👨‍👩‍👧",
+			"a\nb👍🏽",
+			"a\nb",
+			"a\n",
+			"a",
+			"",
+			"",
+		]) {
+			handle.deleteBackward();
+			await expect(text().trimEnd()).toBe(expected.trimEnd());
+		}
+
+		await expect(within(canvasElement).getByRole("textbox")).not.toHaveFocus();
+	},
+};
+
 export const TimestampPicker: Story = {
 	render: () => <Harness platform="desktop" />,
 	play: async ({ canvasElement }) => {
