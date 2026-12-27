@@ -139,9 +139,9 @@ function downloadLabels() {
 }
 
 const MONTHLY_BADGES: Record<number, { label: string; color: string }> = {
-	5: { label: "$5 BACKER", color: "#22d3ee" },
-	10: { label: "$10 SUPPORTER", color: "#e870df" },
-	25: { label: "$25 SPONSOR", color: "#60a5fa" },
+	5: { label: "BACKER", color: "#22d3ee" },
+	10: { label: "SUPPORTER", color: "#e870df" },
+	25: { label: "SPONSOR", color: "#60a5fa" },
 };
 
 const ONE_TIME_BADGE_COLOR = "#2dd4bf";

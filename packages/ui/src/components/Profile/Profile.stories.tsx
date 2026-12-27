@@ -2084,7 +2084,7 @@ export const IconBadges: Story = {
 		await expect(icons).toHaveLength(3);
 
 		await expect(
-			within(meta).getByRole("button", { name: "$5 BACKER" }),
+			within(meta).getByRole("button", { name: "BACKER" }),
 		).toBeVisible();
 
 		const money = meta.querySelectorAll<SVGElement>(

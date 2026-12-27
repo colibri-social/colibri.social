@@ -67,7 +67,7 @@ export const FALLBACK_BADGE_DEFINITIONS: readonly BadgeDefinition[] = [
 	},
 	{
 		identifier: "sponsor-twenty-five",
-		name: "$25 SPONSOR",
+		name: "SPONSOR",
 		description: "Sponsors Colibri with a $25 monthly donation",
 		precedence: 3,
 		appearance: {
@@ -78,7 +78,7 @@ export const FALLBACK_BADGE_DEFINITIONS: readonly BadgeDefinition[] = [
 	},
 	{
 		identifier: "supporter-ten",
-		name: "$10 SUPPORTER",
+		name: "SUPPORTER",
 		description: "Supports Colibri with a $10 monthly donation",
 		precedence: 4,
 		appearance: {
@@ -89,7 +89,7 @@ export const FALLBACK_BADGE_DEFINITIONS: readonly BadgeDefinition[] = [
 	},
 	{
 		identifier: "backer-five",
-		name: "$5 BACKER",
+		name: "BACKER",
 		description: "Backs Colibri with a $5 monthly donation",
 		precedence: 5,
 		appearance: {

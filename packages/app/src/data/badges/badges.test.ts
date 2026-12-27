@@ -288,7 +288,7 @@ describe("createBadgeStore", () => {
 			async () => [
 				{
 					identifier: "backer-five",
-					name: "$5 BACKER",
+					name: "BACKER",
 					description: "Backs Colibri",
 					precedence: 4,
 				},
@@ -300,7 +300,7 @@ describe("createBadgeStore", () => {
 		store.all({ did: "did:a" });
 		await vi.advanceTimersByTimeAsync(FLUSH_WINDOW_MS);
 		await store.ensureDefinitions();
-		expect(store.primary({ did: "did:a" })?.name).toBe("$5 BACKER");
+		expect(store.primary({ did: "did:a" })?.name).toBe("BACKER");
 	});
 
 	it("lets the published team colour win over the built-in token", async () => {
