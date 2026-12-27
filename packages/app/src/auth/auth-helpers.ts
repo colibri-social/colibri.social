@@ -165,6 +165,12 @@ export const refreshPending = async (oauth: OAuthSession) => {
 	}
 };
 
+export const BADGE_DOCS_PATH = "/docs/users/account/badges#claim-your-badge";
+
+export const isDocsReturnPath = (path: string) => {
+	return path === BADGE_DOCS_PATH;
+};
+
 export const isReturnablePath = (path: string) => {
 	return path.startsWith("/app") && !path.startsWith(SIGN_IN_PATH);
 };

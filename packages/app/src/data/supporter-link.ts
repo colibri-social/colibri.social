@@ -130,8 +130,10 @@ type UnlinkResult = {
 	negatedLabelVals: string[];
 };
 
+type LinkReturnTarget = "app" | "docs";
+
 export type SupporterLinkTransport = {
-	start: () => Promise<string>;
+	start: (returnTo?: LinkReturnTarget) => Promise<string>;
 	unlink: () => Promise<UnlinkResult>;
 };
 
@@ -188,10 +190,14 @@ export const createSupporterLinkTransport = (options: {
 	};
 
 	return {
-		start: async () => {
+		start: async (returnTo) => {
 			const { authorizeUrl } = await call<{ authorizeUrl?: unknown }>(
 				LINK_METHOD,
-				{ platform: OPEN_COLLECTIVE_PLATFORM, native: options.native() },
+				{
+					platform: OPEN_COLLECTIVE_PLATFORM,
+					native: options.native(),
+					...(returnTo ? { returnTo } : {}),
+				},
 			);
 
 			if (typeof authorizeUrl !== "string" || !authorizeUrl) {

@@ -42,6 +42,7 @@ import {
 	GRANT_REFRESH_AFTER_MS,
 	HANDLED_LINK_KEY,
 	hostOf,
+	isDocsReturnPath,
 	isNearExpiry,
 	isReturnablePath,
 	LAST_HANDLE_KEY,
@@ -115,6 +116,9 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 	const navigate =
 		options.navigate ??
 		((path: string) => window.history.replaceState(null, "", path));
+
+	const leave =
+		options.leave ?? ((path: string) => window.location.assign(path));
 
 	const openBrowser =
 		options.openBrowser ??
@@ -467,7 +471,11 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		);
 	};
 
-	const adopt = async (oauth: OAuthSession, fresh: boolean) => {
+	const adopt = async (
+		oauth: OAuthSession,
+		fresh: boolean,
+		status: "signedIn" | "completing" = "signedIn",
+	) => {
 		const reused =
 			!fresh && offlineAgent?.agent.did === oauth.did
 				? offlineAgent
@@ -511,7 +519,7 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			setAccountHost(host);
 			setAccountIssuer(issuer);
 			setDismissedMethods(new Set<string>());
-			setBase("signedIn");
+			setBase(status);
 		});
 
 		const refreshable = () => {
@@ -538,6 +546,16 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 			onWake: health.noteResume,
 			environment: options.resumeEnvironment,
 		});
+	};
+
+	const takeDocsReturn = () => {
+		const target = session.get(RETURN_KEY);
+
+		if (native || !target || !isDocsReturnPath(target)) return undefined;
+
+		session.remove(RETURN_KEY);
+
+		return target;
 	};
 
 	const returnAfterSignIn = () => {
@@ -611,9 +629,13 @@ export const createAuth = (options: AuthOptions = {}): Auth => {
 		try {
 			const { session: oauth } = await active.callback(params);
 
-			await adopt(oauth, true);
+			const docs = takeDocsReturn();
+
+			await adopt(oauth, true, docs ? "completing" : "signedIn");
 			setPhase(undefined);
-			returnAfterSignIn();
+
+			if (docs) leave(docs);
+			else returnAfterSignIn();
 
 			return true;
 		} catch (err) {

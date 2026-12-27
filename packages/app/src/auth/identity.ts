@@ -244,6 +244,7 @@ export const searchAccounts = async (
 };
 
 type DidDocument = {
+	alsoKnownAs?: string[];
 	service?: Array<{ id?: string; type?: string; serviceEndpoint?: string }>;
 };
 
@@ -259,23 +260,45 @@ const didDocumentUrl = (did: string): string | undefined => {
 	return undefined;
 };
 
-export const resolvePdsHost = async (
+const fetchDidDocument = async (
 	did: string,
-): Promise<string | undefined> => {
+): Promise<DidDocument | undefined> => {
 	const url = didDocumentUrl(did);
 
 	if (!url) return undefined;
 
+	const res = await fetch(url, {
+		signal: AbortSignal.timeout(DID_DOC_TIMEOUT_MS),
+	});
+
+	return res.ok ? ((await res.json()) as DidDocument) : undefined;
+};
+
+export const resolveDidToHandle = async (
+	did: string,
+): Promise<string | undefined> => {
 	try {
-		const res = await fetch(url, {
-			signal: AbortSignal.timeout(DID_DOC_TIMEOUT_MS),
+		const doc = await fetchDidDocument(did);
+
+		return doc?.alsoKnownAs
+			?.find((alias) => alias.startsWith("at://"))
+			?.slice("at://".length);
+	} catch (err) {
+		log.warn("resolving the account's handle failed", {
+			code: classifyThrown(err).code,
 		});
 
-		if (!res.ok) return undefined;
+		return undefined;
+	}
+};
 
-		const doc = (await res.json()) as DidDocument;
+export const resolvePdsHost = async (
+	did: string,
+): Promise<string | undefined> => {
+	try {
+		const doc = await fetchDidDocument(did);
 
-		const service = doc.service?.find(
+		const service = doc?.service?.find(
 			(entry) =>
 				entry.id === "#atproto_pds" ||
 				entry.id?.endsWith("#atproto_pds") ||

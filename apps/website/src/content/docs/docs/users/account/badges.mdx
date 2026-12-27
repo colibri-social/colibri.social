@@ -1,0 +1,97 @@
+---
+title: Badges
+description: See the Colibri badges, how to get them, and how claim your supporter badge with or without the app.
+sidebar:
+  order: 5
+---
+
+import { Steps, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import { BadgeChip } from "@/components/docs/badges/BadgeChip";
+import { ClaimCardPlaceholder } from "@/components/docs/badges/card-parts";
+import ClaimCard from "@/components/docs/badges/ClaimCard";
+
+A badge is a small label next to your name in Colibri. It shows that you support the project, helped test it, or work on it! Badges belong to your account, so they look the same in every Space.
+
+If you have more than one badge, you can [pick which one is shown](/docs/users/account/profile#pick-your-profile-colors-and-badge).
+
+## All badges
+
+| Badge | Who gets it |
+| --- | --- |
+| <BadgeChip identifier="sponsor-twenty-five" /> | Supporters who give $25 or more a month |
+| <BadgeChip identifier="supporter-ten" /> | Supporters who give $10 or more a month |
+| <BadgeChip identifier="backer-five" /> | Supporters who give $5 or more a month |
+| <BadgeChip identifier="donator" /> | Everyone who made a one-time contribution |
+| <BadgeChip identifier="team" /> | People who maintain Colibri |
+| <BadgeChip identifier="contributor" /> | People who made a meaningful contribution to Colibri |
+| <BadgeChip identifier="play-store-tester" /> | People who tested the Android app for its Play Store release |
+| <BadgeChip identifier="bot" /> | Accounts that say they're automated |
+
+You claim the first four yourself. The Colibri team hands out the **TEAM**, **CONTRIBUTOR** and **PLAY STORE TESTER** badges. The **BOT** badge appears on its own.
+
+## Get a supporter badge
+
+Supporter badges are for contributions to [Colibri on Open Collective](https://opencollective.com/colibri-social), the service that handles donations to the project. Contribute there first, then connect your Open Collective account to Colibri. You can connect it in the app or [on this page](#claim-your-badge).
+
+If you contributed as a guest, [sign in to Open Collective](https://opencollective.com/signin) with the email address you used for the contribution. This turns your guest profile into an account that you can connect.
+
+### In the app
+
+<Steps>
+
+1. Open **Settings** and select **Support Colibri**.
+
+2. Select **Connect Open Collective**.
+
+3. Sign in to Open Collective and allow the connection.
+
+</Steps>
+
+Apps installed from an app store don't have the **Support Colibri** page. Use the card on this page instead.
+
+### Without the app
+
+<Steps>
+
+1. Go to [Claim your badge](#claim-your-badge) and select **Sign in**.
+
+2. Sign in with the account that should get the badge. You then return to this page.
+
+3. Select **Connect Open Collective**, sign in there and allow the connection.
+
+</Steps>
+
+Your badge appears in the card, and next to your name in Colibri within 15 minutes!
+
+## How your contribution counts
+
+- Active monthly and yearly contributions are added up. A yearly contribution counts as 1/12th of its amount per month.
+- You get the badge for the highest amount you reach.
+- Only contributions in US dollars count.
+
+If you change or cancel your contribution, your badge follows within about 15 minutes. The **DONATOR** badge stays.
+
+## What others can see
+
+Connecting creates a public record that links your Colibri account to your Open Collective account. **Disconnect** removes the record and your supporter badges, including **DONATOR**. You can connect again at any time.
+
+## Claim your badge
+
+<ClaimCard client:only="solid-js">
+  <ClaimCardPlaceholder slot="fallback" />
+</ClaimCard>
+
+## Related articles
+
+<CardGrid>
+  <LinkCard
+    title="Edit Your Profile"
+    description="Pick which badge is shown next to your name."
+    href="/docs/users/account/profile"
+  />
+  <LinkCard
+    title="Sign In"
+    description="Use your Atmosphere account in Colibri."
+    href="/docs/users/getting-started/sign-in"
+  />
+</CardGrid>

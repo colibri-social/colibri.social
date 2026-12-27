@@ -6,6 +6,14 @@
 	"description": "The Colibri Social client, built on the component library.",
 	"license": "MIT",
 	"exports": {
+		"./badges": {
+			"types": "./src/badges.ts",
+			"default": "./src/badges.ts"
+		},
+		"./supporter": {
+			"types": "./src/supporter.ts",
+			"default": "./src/supporter.ts"
+		},
 		"./dist/*": "./dist/*"
 	},
 	"scripts": {

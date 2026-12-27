@@ -66,6 +66,7 @@ export type AuthOptions = {
 		"hostname" | "host" | "port" | "pathname" | "search" | "hash"
 	>;
 	navigate?: (path: string) => void;
+	leave?: (path: string) => void;
 	openBrowser?: (url: string) => void;
 	webAuth?: (url: string, scheme: string) => Promise<string>;
 	cancelWebAuth?: () => Promise<void>;

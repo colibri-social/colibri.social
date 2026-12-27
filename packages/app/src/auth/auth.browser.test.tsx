@@ -134,6 +134,56 @@ describe("createAuth", () => {
 		expect(session.getItem("colibri:return-to")).toBeNull();
 	});
 
+	it("leaves for the badge docs without opening the app", async () => {
+		const session = memoryStorage({
+			"colibri:return-to": "/docs/users/account/badges#claim-your-badge",
+		});
+
+		const leave = vi.fn<(path: string) => void>();
+
+		const { auth, navigate, storage } = setup(
+			{ callbackSession: fakeSession(DID) },
+			{
+				session,
+				leave,
+				location: fakeLocation("/app/login", { hash: "#state=s&code=c&iss=x" }),
+			},
+		);
+
+		await auth.init();
+
+		expect(leave).toHaveBeenCalledExactlyOnceWith(
+			"/docs/users/account/badges#claim-your-badge",
+		);
+
+		expect(auth.status()).toBe("completing");
+		expect(navigate).not.toHaveBeenCalledWith("/app");
+		expect(storage.getItem("sub")).toBe(DID);
+		expect(session.getItem("colibri:return-to")).toBeNull();
+	});
+
+	it.each([
+		"/docs/users/voice",
+		"/docs/users/account/badges/../voice",
+		"//evil.example/docs/users/account/badges#claim-your-badge",
+		"https://evil.example",
+	])("ignores the return target %s", async (target) => {
+		const leave = vi.fn<(path: string) => void>();
+
+		const { auth, navigate } = setup(
+			{ callbackSession: fakeSession(DID) },
+			{
+				session: memoryStorage({ "colibri:return-to": target }),
+				leave,
+				location: fakeLocation("/app/login", { hash: "#state=s&code=c&iss=x" }),
+			},
+		);
+
+		await auth.init();
+		expect(leave).not.toHaveBeenCalled();
+		expect(navigate).toHaveBeenLastCalledWith("/app");
+	});
+
 	it("treats a declined sign-in as no error", async () => {
 		const { auth } = setup(
 			{},

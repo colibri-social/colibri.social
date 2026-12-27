@@ -65,6 +65,22 @@ describe("createSupporterLinkTransport", () => {
 		});
 	});
 
+	it("names the docs as the return target", async () => {
+		const fetcher = vi.fn(async () =>
+			respond({ authorizeUrl: "https://opencollective.com/oauth" }),
+		);
+
+		await transportWith(fetcher).transport.start("docs");
+
+		const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+
+		expect(JSON.parse(String(init.body))).toEqual({
+			platform: "opencollective",
+			native: false,
+			returnTo: "docs",
+		});
+	});
+
 	it("rejects a start response without a URL", async () => {
 		const { transport } = transportWith(vi.fn(async () => respond({})));
 

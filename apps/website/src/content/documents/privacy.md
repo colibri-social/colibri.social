@@ -5,7 +5,7 @@ description: "Which personal data Colibri processes, where it is stored, who can
 
 **Effective date:** 1 December 2026
 
-**Last updated:** 22 November 2026
+**Last updated:** 27 December 2026
 
 This Privacy Policy explains how personal data is processed when you use the hosted Colibri service at
 [colibri.social](https://colibri.social). The service consists of the website, the web app, the desktop and mobile
@@ -239,6 +239,8 @@ This storage is strictly necessary to provide the app you asked for, so it needs
 set no advertising or tracking identifiers and no cookies for tracking. Logging out removes the session and the
 account-specific cache.
 
+The badges page of the documentation uses the same sign-in session as the app. Signing in there stores the session in your browser in the same way.
+
 ### 3.15 Logs, metrics and error reports
 
 **Server logs.** The AppView writes operational logs that can contain DIDs, handles, identifiers of Spaces and
@@ -263,11 +265,11 @@ The legal basis for this section is Art. 6(1)(f) GDPR.
 Donations to Colibri run through **Open Collective**, which processes your payment under its own privacy policy. We
 receive no payment details.
 
-To get a supporter badge, you can connect your Open Collective account in the app. You sign in at Open Collective,
-and the badge service learns which Open Collective account you control. It discards the access token immediately. It
-then publishes a public record that links your DID to that Open Collective account, reads the public list of
-contributions to the Colibri collective at regular intervals, and issues or withdraws the badge that matches your
-contribution. Disconnecting removes the record and the badge.
+To get a supporter badge, you can connect your Open Collective account in the app or on the badges page of the
+documentation. You sign in at Open Collective, and the badge service learns which Open Collective account you control.
+It discards the access token immediately. It then publishes a public record that links your DID to that Open Collective
+account, reads the public list of contributions to the Colibri collective at regular intervals, and issues or withdraws
+the badge that matches your contribution. Disconnecting removes the record and the badge.
 
 ### 3.17 Website analytics
 
