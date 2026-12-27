@@ -1,3 +1,4 @@
+import { BackspaceIcon } from "@solar-icons/solid/bold/backspace";
 import { BasketballIcon } from "@solar-icons/solid/bold/basketball";
 import { BusIcon } from "@solar-icons/solid/bold/bus";
 import { ClockCircleIcon } from "@solar-icons/solid/bold/clock-circle";
@@ -74,6 +75,7 @@ export type EmojiPick =
 export type EmojiPickerProps = {
 	platform?: EmojiPickerPlatform;
 	onPick: (pick: EmojiPick, event: MouseEvent) => void;
+	onBackspace?: () => void;
 	usage?: Record<string, EmojiUsage>;
 	packs?: EmojiPack[];
 	customEmoji?: (id: string) => CustomEmoji | undefined;
@@ -800,6 +802,23 @@ export const EmojiPicker = (props: EmojiPickerProps) => {
 						{applySkinTone(SKIN_TONE_SAMPLE, tone())}
 					</span>
 				</button>
+				<Show when={props.onBackspace}>
+					<button
+						onClick={() => props.onBackspace?.()}
+						aria-label="Backspace"
+						type="button"
+						class="
+							flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control
+							border border-border bg-secondary outline-none hover:bg-secondary-highlight
+							focus-ring [&_svg]:size-5
+						"
+						onPointerDown={(event) => {
+							if (event.pointerType !== "mouse") event.preventDefault();
+						}}
+					>
+						<BackspaceIcon />
+					</button>
+				</Show>
 				<Show when={toneOpen()}>
 					<fieldset
 						id={toneListId}

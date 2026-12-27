@@ -101,7 +101,10 @@ const PanelHarness = () => {
 				open={open()}
 				onOpenChange={setOpen}
 				panelHeight={PANEL_HEIGHT}
-				emoji={{ usage: fixtureUsage() }}
+				emoji={{
+					onBackspace: () => editor?.deleteBackward(),
+					usage: fixtureUsage(),
+				}}
 				gif={{
 					source: createFakeGifSource({ delay: 60 }),
 					attribution: "Powered by KLIPY",
@@ -169,6 +172,12 @@ export const MobilePanel: Story = {
 		);
 
 		await expect(editor).toHaveTextContent("🔥");
+
+		await userEvent.click(
+			within(panel).getByRole("button", { name: "Backspace" }),
+		);
+
+		await expect(editor).not.toHaveTextContent("🔥");
 		await expect(editor).not.toHaveFocus();
 		await expect(await findPanel()).toBe(panel);
 

@@ -27,6 +27,7 @@ import {
 } from "solid-js";
 import { Portal } from "solid-js/web";
 import { cx } from "../../utils/cx";
+import { graphemes } from "../../utils/emoji";
 import { appActive } from "../../utils/playback";
 import {
 	isWebUrl,
@@ -116,6 +117,7 @@ export type RichEditorHandle = {
 		emoji: CustomEmojiSuggestion,
 		options?: RichEditorInsertOptions,
 	) => void;
+	deleteBackward: () => void;
 	submit: () => void;
 	element: () => HTMLElement | undefined;
 };
@@ -1297,6 +1299,32 @@ export const RichEditor = (props: RichEditorProps) => {
 			chain
 				.insertContent({ type: "mention", attrs: customEmojiAttrs(emoji) })
 				.run();
+		},
+		deleteBackward: () => {
+			const instance = editor();
+
+			if (!instance) return;
+
+			const { empty, $from } = instance.state.selection;
+			const before = $from.nodeBefore;
+
+			if (!empty || !before) {
+				instance.commands.first(({ commands }) => [
+					() => commands.deleteSelection(),
+					() => commands.joinBackward(),
+				]);
+
+				return;
+			}
+
+			const size = before.isText
+				? (graphemes(before.text ?? "").at(-1)?.length ?? 0)
+				: before.nodeSize;
+
+			instance.commands.deleteRange({
+				from: $from.pos - size,
+				to: $from.pos,
+			});
 		},
 		submit,
 		element: () => editor()?.view.dom,

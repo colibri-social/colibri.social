@@ -278,6 +278,7 @@ export const createConversation = (options: ConversationOptions) => {
 
 			if (focus) keepEditorFocus();
 		},
+		onBackspace: () => editor?.deleteBackward(),
 		onSendGif: (gif) => {
 			const current = feed();
 
