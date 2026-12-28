@@ -96,6 +96,7 @@ describe("forward targets", () => {
 		expect(group?.channels.map((entry) => entry.target.channel.name)).toEqual([
 			"general",
 			"design",
+			"Lounge",
 		]);
 
 		const design = group?.channels[1];
@@ -174,7 +175,7 @@ describe("forward targets", () => {
 
 		const bySpace = filterForwardGroups(groups, "hq");
 
-		expect(bySpace[0]?.channels).toHaveLength(2);
+		expect(bySpace[0]?.channels).toHaveLength(3);
 		expect(filterForwardGroups(groups, "old plans")).toEqual([]);
 		expect(filterForwardGroups(groups, "  ")).toEqual(groups);
 	});
@@ -199,6 +200,13 @@ describe("forward targets", () => {
 		expect(forwardDestinationNoun([channelTarget, threadTarget])).toBe(
 			"2 places",
 		);
+	});
+
+	it("lists voice channels without the # prefix", () => {
+		const [group] = forwardGroups(loaded);
+		const lounge = group?.channels[2]?.target as ForwardTarget;
+
+		expect(forwardChannelList([lounge])).toBe("Lounge");
 	});
 
 	it("leaves out channels that can't take files when the message has them", () => {

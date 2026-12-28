@@ -469,6 +469,7 @@ describe("forward picker", () => {
 		expect(channelNames()).toEqual([
 			"general",
 			"design",
+			"Lounge",
 			LONG_NAME,
 			"showcase",
 		]);

@@ -13,6 +13,7 @@ import {
 	type RoleView,
 	type SpaceRef,
 	type ThreadView,
+	VOICE_CHANNEL,
 } from "@colibri-social/sdk";
 import {
 	Button,
@@ -304,6 +305,8 @@ export const createConversation = (options: ConversationOptions) => {
 			channel: target.channel,
 			channelType: target.channelType,
 		};
+
+		if (target.channelType === VOICE_CHANNEL) shell?.setVoiceChatOpen(true);
 
 		if (target.space !== options.space) {
 			stack.setRoot({ tab: "spaces", space: target.space });

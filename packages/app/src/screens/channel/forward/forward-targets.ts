@@ -50,7 +50,6 @@ const isForwardable = (
 	channel: ChannelView,
 	carriesFiles: boolean,
 ) => {
-	if (isVoiceChannel(channel)) return false;
 	if (channel.viewer.canRead === false) return false;
 	if (channel.viewer.canPost === false) return false;
 
@@ -172,7 +171,11 @@ export const filterForwardGroups = (
 };
 
 export const forwardTargetName = (target: ForwardTarget) => {
-	return target.thread ? target.thread.name : `#${target.channel.name}`;
+	if (target.thread) return target.thread.name;
+
+	return isVoiceChannel(target.channel)
+		? target.channel.name
+		: `#${target.channel.name}`;
 };
 
 export const forwardDestinationNoun = (

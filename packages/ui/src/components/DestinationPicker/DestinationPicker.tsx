@@ -296,6 +296,7 @@ const RowMain = (props: RowMainProps) => {
 };
 
 export type DestinationChannelProps = SelectableProps & {
+	icon?: JSX.Element;
 	name: JSX.Element;
 	hint?: JSX.Element;
 	meta?: JSX.Element;
@@ -332,7 +333,7 @@ export const DestinationChannel = (props: DestinationChannelProps) => {
 					onToggle={toggle}
 					body={{
 						kind: "channel",
-						icon: <ChatSquareDotsIcon />,
+						icon: props.icon ?? <ChatSquareDotsIcon />,
 						name: props.name,
 						hint: props.hint,
 						meta: props.meta,

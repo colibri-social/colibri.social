@@ -1,8 +1,9 @@
 import { isThreadSpace, spaceAuthority } from "@colibri-social/lib";
-import type {
-	ChannelView,
-	CommunityView,
-	ForwardView,
+import {
+	type ChannelView,
+	type CommunityView,
+	type ForwardView,
+	VOICE_CHANNEL,
 } from "@colibri-social/sdk";
 import type { ForwardSource } from "@colibri-social/ui";
 import { skeyOf, spaceKey } from "../ids";
@@ -94,6 +95,7 @@ export const toForwardDisplay = (
 		createdAt: forward.createdAt,
 		source: {
 			channel,
+			voice: spaceTypeOf(space) === VOICE_CHANNEL || undefined,
 			space: foreign?.name,
 			spaceIconSrc: foreign?.picture,
 		},
