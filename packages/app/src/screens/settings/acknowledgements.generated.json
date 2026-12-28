@@ -52,43 +52,37 @@
 		{
 			"name": "@atproto-labs/did-resolver",
 			"version": "0.4.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto-labs/did-resolver",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto-labs/fetch",
 			"version": "0.5.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto-labs/fetch",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto-labs/fetch-node",
 			"version": "0.6.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto-labs/fetch-node",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto-labs/handle-resolver",
 			"version": "0.4.12",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto-labs/handle-resolver",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto-labs/handle-resolver-node",
 			"version": "0.2.22",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto-labs/handle-resolver-node",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto-labs/identity-resolver",
 			"version": "0.5.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto-labs/identity-resolver",
 			"ecosystem": "npm"
 		},
 		{
@@ -115,197 +109,169 @@
 		{
 			"name": "@atproto/api",
 			"version": "0.34.2",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/api",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/car",
 			"version": "0.1.2",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/car",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/common-web",
 			"version": "0.5.23",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/common-web",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/crypto",
 			"version": "0.5.9",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/crypto",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/did",
 			"version": "0.5.7",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/did",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/jwk",
 			"version": "0.9.0",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/jwk",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/jwk-jose",
 			"version": "0.3.0",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/jwk-jose",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/jwk-webcrypto",
 			"version": "0.4.0",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/jwk-webcrypto",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex",
 			"version": "0.8.4",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-builder",
 			"version": "0.1.26",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-builder",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-cbor",
 			"version": "0.1.13",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-cbor",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-client",
 			"version": "0.7.5",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-client",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-data",
 			"version": "0.1.13",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-data",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-document",
 			"version": "0.2.2",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-document",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-installer",
 			"version": "0.2.20",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-installer",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-json",
 			"version": "0.2.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-json",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-resolver",
 			"version": "0.4.16",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-resolver",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-rpc",
 			"version": "0.3.5",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-rpc",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lex-schema",
 			"version": "0.4.2",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lex-schema",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/lexicon",
 			"version": "0.7.25",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/lexicon",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/oauth-client",
 			"version": "0.11.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/oauth-client",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/oauth-client-browser",
 			"version": "0.6.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/oauth-client-browser",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/oauth-resolver",
 			"version": "0.0.8",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/oauth-resolver",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/oauth-types",
 			"version": "0.9.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/oauth-types",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/repo",
 			"version": "0.13.0",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/repo",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/syntax",
 			"version": "0.8.0",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/syntax",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/ws-client",
 			"version": "0.2.4",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/ws-client",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@atproto/xrpc",
 			"version": "0.9.1",
-			"license": "MIT",
-			"href": "https://github.com/bluesky-social/atproto",
+			"href": "https://www.npmjs.com/package/@atproto/xrpc",
 			"ecosystem": "npm"
 		},
 		{
@@ -339,15 +305,13 @@
 		{
 			"name": "@dasl/tile-lexicon",
 			"version": "4.2.0",
-			"license": "Apache-2.0",
-			"href": "https://tangled.org/robin.berjon.com/dasl-tiles",
+			"href": "https://www.npmjs.com/package/@dasl/tile-lexicon",
 			"ecosystem": "npm"
 		},
 		{
 			"name": "@dasl/tile-loader",
 			"version": "5.3.0",
-			"license": "Apache-2.0",
-			"href": "https://tangled.org/robin.berjon.com/dasl-tiles",
+			"href": "https://www.npmjs.com/package/@dasl/tile-loader",
 			"ecosystem": "npm"
 		},
 		{
@@ -1662,8 +1626,7 @@
 		{
 			"name": "unicode-segmenter",
 			"version": "0.17.3",
-			"license": "MIT",
-			"href": "https://github.com/cometkim/unicode-segmenter",
+			"href": "https://www.npmjs.com/package/unicode-segmenter",
 			"ecosystem": "npm"
 		},
 		{
@@ -1965,6 +1928,13 @@
 			"version": "1.4.2",
 			"license": "MIT OR Apache-2.0",
 			"href": "https://github.com/rust-fuzz/arbitrary/",
+			"ecosystem": "rust"
+		},
+		{
+			"name": "arc-swap",
+			"version": "1.9.5",
+			"license": "MIT OR Apache-2.0",
+			"href": "https://github.com/vorner/arc-swap",
 			"ecosystem": "rust"
 		},
 		{
@@ -2523,6 +2493,13 @@
 		{
 			"name": "crossbeam-channel",
 			"version": "0.5.16",
+			"license": "MIT OR Apache-2.0",
+			"href": "https://github.com/crossbeam-rs/crossbeam",
+			"ecosystem": "rust"
+		},
+		{
+			"name": "crossbeam-queue",
+			"version": "0.3.14",
 			"license": "MIT OR Apache-2.0",
 			"href": "https://github.com/crossbeam-rs/crossbeam",
 			"ecosystem": "rust"
@@ -3648,6 +3625,13 @@
 			"ecosystem": "rust"
 		},
 		{
+			"name": "ksni",
+			"version": "0.3.7",
+			"license": "Unlicense",
+			"href": "https://github.com/iovxw/ksni",
+			"ecosystem": "rust"
+		},
+		{
 			"name": "kuchikiki",
 			"version": "0.8.8-speedreader",
 			"license": "MIT",
@@ -4324,6 +4308,13 @@
 			"version": "0.9.12",
 			"license": "MIT OR Apache-2.0",
 			"href": "https://github.com/Amanieu/parking_lot",
+			"ecosystem": "rust"
+		},
+		{
+			"name": "pastey",
+			"version": "0.2.3",
+			"license": "MIT OR Apache-2.0",
+			"href": "https://github.com/as1100k/pastey",
 			"ecosystem": "rust"
 		},
 		{
@@ -5444,6 +5435,13 @@
 			"version": "0.4.46",
 			"license": "MIT OR Apache-2.0",
 			"href": "https://github.com/composefs/tar-rs",
+			"ecosystem": "rust"
+		},
+		{
+			"name": "task-local",
+			"version": "0.1.1",
+			"license": "MIT OR Apache-2.0",
+			"href": "https://github.com/BugenZhao/task-local",
 			"ecosystem": "rust"
 		},
 		{
