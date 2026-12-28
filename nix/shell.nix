@@ -6,6 +6,8 @@
   pnpm,
   typescript,
   playwright-driver,
+  corefonts,
+  makeFontsConf,
   git,
   python3,
   clippy,
@@ -40,6 +42,10 @@ mkShell (
   '';
 }
 // lib.optionalAttrs stdenv.hostPlatform.isLinux {
+  # Browser tests use Arial as the metric-adjusted webfont fallback.
+  FONTCONFIG_FILE = makeFontsConf {
+    fontDirectories = [ corefonts ];
+  };
   PLAYWRIGHT_CHROMIUM_EXECUTABLE = "${playwright-driver.components.chromium-headless-shell}/chrome-headless-shell-linux64/chrome-headless-shell";
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
   PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
