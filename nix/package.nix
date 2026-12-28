@@ -24,7 +24,6 @@
   glib,
   pipewire,
   libGL,
-  libayatana-appindicator,
 }:
 
 let
@@ -116,7 +115,6 @@ rustPlatform.buildRustPackage (
       libsoup_3
       glib
       pipewire.dev
-      libayatana-appindicator
     ];
 
     env = lib.optionalAttrs stdenv.hostPlatform.isLinux { CEF_PATH = "${cefDir}"; };
@@ -210,12 +208,6 @@ rustPlatform.buildRustPackage (
         ]
       } \
         $out/lib/colibri-social/libcef.so
-      patchelf --add-rpath ${
-        lib.makeLibraryPath [
-          libayatana-appindicator
-        ]
-      } \
-        $out/bin/.colibri-social-wrapped
     '';
   }
 )
