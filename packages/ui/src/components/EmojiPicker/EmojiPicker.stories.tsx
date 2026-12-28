@@ -2,6 +2,7 @@ import { SmileCircleIcon } from "@solar-icons/solid/bold/smile-circle";
 import { createSignal } from "solid-js";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import type { EmojiUsage } from "../../utils/emoji-usage";
 import { IconButton } from "../IconButton/IconButton";
 import { type EmojiPick, EmojiPicker } from "./EmojiPicker";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
@@ -196,6 +197,64 @@ export const FrequentCustomEmoji: Story = {
 			}),
 			expect.anything(),
 		);
+	},
+};
+
+export const StableOrder: Story = {
+	render: () => {
+		const [usage, setUsage] = createSignal<Record<string, EmojiUsage>>({
+			"🔥": { count: 2, lastUsed: Date.now() },
+			"🎉": { count: 1, lastUsed: Date.now() },
+		});
+
+		return (
+			<Surface>
+				<EmojiPicker
+					platform="mobile"
+					usage={usage()}
+					onPick={(pick) => {
+						const key = describePick(pick);
+
+						setUsage((current) => ({
+							...current,
+							[key]: {
+								count: (current[key]?.count ?? 0) + 1,
+								lastUsed: Date.now(),
+							},
+						}));
+					}}
+				/>
+			</Surface>
+		);
+	},
+	play: async ({ canvasElement }) => {
+		const labels = () => {
+			return Array.from(canvasElement.querySelectorAll("[data-cell]"), (cell) =>
+				cell.getAttribute("aria-label"),
+			);
+		};
+
+		const spamSecond = async () => {
+			const before = labels();
+
+			for (let press = 0; press < 3; press++) {
+				await userEvent.click(
+					canvasElement.querySelector("[data-cell='1']") as HTMLElement,
+				);
+			}
+
+			await expect(labels()).toEqual(before);
+		};
+
+		await expect(labels().slice(0, 2)).toEqual(["fire", "party popper"]);
+		await spamSecond();
+
+		await userEvent.type(
+			within(canvasElement).getByRole("searchbox", { name: "Search emoji" }),
+			"heart",
+		);
+
+		await spamSecond();
 	},
 };
 
