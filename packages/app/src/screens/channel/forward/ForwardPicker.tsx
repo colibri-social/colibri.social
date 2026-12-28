@@ -28,6 +28,7 @@ import {
 	toast,
 } from "@colibri-social/ui";
 import { DangerTriangleIcon } from "@solar-icons/solid/bold/danger-triangle";
+import { VolumeSmallIcon } from "@solar-icons/solid/bold/volume-small";
 import {
 	type Component,
 	createEffect,
@@ -47,7 +48,7 @@ import {
 } from "../../../data/adapters/facets";
 import type { ForwardTarget as ForwardPlace } from "../../../data/adapters/forward";
 import { formatAge } from "../../../data/adapters/time";
-import { skeyOf } from "../../../data/ids";
+import { isVoiceChannel, skeyOf } from "../../../data/ids";
 import { useData } from "../../../data/store";
 import { usePlatform } from "../../../screen/platform";
 import { mediaSession } from "../composer/media/session";
@@ -730,6 +731,11 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 														{(entry) => (
 															<DestinationChannel
 																value={ref}
+																icon={
+																	isVoiceChannel(entry().target.channel) ? (
+																		<VolumeSmallIcon />
+																	) : undefined
+																}
 																name={
 																	<span data-forward-channel="">
 																		{entry().target.channel.name}
@@ -758,7 +764,7 @@ export const createForwardPicker = (options: ForwardPickerOptions = {}) => {
 																	toggle(entry().target, checked)
 																}
 																disabled={entry().target.current || sending()}
-																toggleLabel={`Threads in #${entry().target.channel.name}`}
+																toggleLabel={`Threads in ${forwardTargetName(entry().target)}`}
 															>
 																<ThreadRows did={did} channel={ref} />
 															</DestinationChannel>

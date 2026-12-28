@@ -8,6 +8,7 @@ import { createPressRipple, pressSurface } from "./shared";
 
 export type ForwardSource = {
 	channel?: string;
+	voice?: boolean;
 	space?: string;
 	spaceIconSrc?: string;
 	href?: string;
@@ -22,9 +23,9 @@ export type ForwardedMessageProps = {
 };
 
 const sourceLabel = (source: ForwardSource) => {
-	return source.space
-		? `#${source.channel} in ${source.space}`
-		: `#${source.channel}`;
+	const channel = source.voice ? source.channel : `#${source.channel}`;
+
+	return source.space ? `${channel} in ${source.space}` : channel;
 };
 
 const chipClass =
