@@ -31,6 +31,14 @@ import { LinkFacet } from "./LinkFacet";
 
 const ANCHOR_KINDS = ["channel", "mention", "bridgedMention", "role", "time"];
 
+const ANCHOR_MARK_KINDS = new Set([
+	"bold",
+	"italic",
+	"underline",
+	"strikethrough",
+	"spoiler",
+]);
+
 const WRAP_RANK: Record<string, number> = { link: 1, spoiler: 2 };
 
 const wrapRank = (kind: string) => {
@@ -59,13 +67,16 @@ const wrapMark = (
 			);
 		case "underline":
 			return (
-				<u data-facet-type="underline" class="underline">
+				<u data-facet-type="underline" class="underline [&_button]:underline">
 					{inner}
 				</u>
 			);
 		case "strikethrough":
 			return (
-				<s data-facet-type="strikethrough" class="line-through">
+				<s
+					data-facet-type="strikethrough"
+					class="line-through [&_button]:line-through"
+				>
 					{inner}
 				</s>
 			);
@@ -94,6 +105,23 @@ const wrapMark = (
 		default:
 			return inner;
 	}
+};
+
+const wrapMarks = (
+	features: Feature[],
+	segment: string,
+	inner: JSX.Element,
+	ctx: RichTextResolvers,
+	spoiler?: SpoilerReveal,
+): JSX.Element => {
+	const ordered = [...features].sort(
+		(a, b) => wrapRank(kindOf(a)) - wrapRank(kindOf(b)),
+	);
+
+	return ordered.reduce(
+		(element, feature) => wrapMark(feature, segment, element, ctx, spoiler),
+		inner,
+	);
 };
 
 const renderAnchor = (
@@ -233,16 +261,18 @@ export const renderInlineRange = (
 			features.find((feature) => kindOf(feature) === kind),
 		).find(Boolean);
 
-		const spoiler = features.find((feature) => kindOf(feature) === "spoiler");
+		const spoiler = features.some((feature) => kindOf(feature) === "spoiler")
+			? spoilerFor(start, end)
+			: undefined;
 
 		if (anchor) {
 			const chip = renderAnchor(anchor, segment, ctx);
 
-			result.push(
-				spoiler
-					? wrapMark(spoiler, segment, chip, ctx, spoilerFor(start, end))
-					: chip,
+			const marks = features.filter((feature) =>
+				ANCHOR_MARK_KINDS.has(kindOf(feature)),
 			);
+
+			result.push(wrapMarks(marks, segment, chip, ctx, spoiler));
 
 			continue;
 		}
@@ -253,7 +283,7 @@ export const renderInlineRange = (
 
 		const foreign = plain ? undefined : foreignEmoji(features, ctx);
 
-		let element: JSX.Element = foreign
+		const element: JSX.Element = foreign
 			? foreign.pending
 				? customEmojiSkeleton(segment)
 				: customEmojiImage(foreign, ctx)
@@ -263,17 +293,7 @@ export const renderInlineRange = (
 					? customEmojiText(segment, ctx)
 					: emojiText(start, end, segment);
 
-		const ordered = [...features].sort(
-			(a, b) => wrapRank(kindOf(a)) - wrapRank(kindOf(b)),
-		);
-
-		const state = spoiler ? spoilerFor(start, end) : undefined;
-
-		for (const feature of ordered) {
-			element = wrapMark(feature, segment, element, ctx, state);
-		}
-
-		result.push(element);
+		result.push(wrapMarks(features, segment, element, ctx, spoiler));
 	}
 
 	return result;

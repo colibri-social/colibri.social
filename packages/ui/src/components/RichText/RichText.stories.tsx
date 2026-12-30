@@ -179,6 +179,66 @@ export const MentionsAndChips: Story = {
 	},
 };
 
+const MARKED_TIME = f.time("2026-10-07T09:00:00.000Z", "date-long");
+
+const MARKED_CHIPS = build([
+	mark("This maintenance will start ", f.strike),
+	mark("t", f.strike, MARKED_TIME),
+	mark("!", f.strike),
+	"\n",
+	mark("@Lou", f.strike, f.mention("did:plc:lou")),
+	mark(" ", f.strike),
+	mark("@Mods", f.strike, f.role("mods")),
+	mark(" ", f.strike),
+	mark("#general", f.strike, f.channel("general")),
+	mark(" ", f.strike),
+	mark("#secret", f.strike, f.channel("secret")),
+	"\n",
+	mark("t", f.bold, f.italic, MARKED_TIME),
+	" and ",
+	mark("#secret", f.underline, f.channel("secret")),
+	"\nHidden: ",
+	mark("t", f.spoiler, f.strike, MARKED_TIME),
+]);
+
+export const MarkedChips: Story = {
+	render: () => <Frame value={MARKED_CHIPS} />,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		for (const chip of [
+			"time",
+			"[data-did='did:plc:lou']",
+			"[data-role='mods']",
+			"[data-channel='general']",
+			"[data-channel='secret']",
+		]) {
+			await expect(canvasElement.querySelector(`s ${chip}`)).not.toBeNull();
+		}
+
+		const lineOf = (selector: string) => {
+			const element = canvasElement.querySelector(selector);
+
+			return element && getComputedStyle(element).textDecorationLine;
+		};
+
+		await expect(lineOf("s button[data-locked]")).toBe("line-through");
+		await expect(lineOf("u button[data-locked]")).toBe("underline");
+		await expect(canvasElement.querySelector("em strong time")).not.toBeNull();
+
+		const spoiler = canvas.getByRole("button", {
+			name: "Spoiler, press to reveal",
+		});
+
+		await expect(spoiler.querySelector("s time")).not.toBeNull();
+		await userEvent.click(spoiler);
+
+		await expect(
+			canvasElement.querySelector("[data-revealed='true'] s time"),
+		).not.toBeNull();
+	},
+};
+
 const SPOILER = build([
 	"The ending: ",
 	mark("the bird ", f.spoiler),
