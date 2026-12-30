@@ -8,6 +8,8 @@ const EXEMPT_EXACT = new Set([
 ]);
 
 const EXEMPT_PREFIXES = [
+	"/policy/",
+	"/tos/",
 	"/.well-known/",
 	"/c/",
 	"/darwin/",

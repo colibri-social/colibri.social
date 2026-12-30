@@ -41,13 +41,22 @@ docker compose -f docker-compose.scaled.yml exec appview colibri-admin --help
 
    `REPLICATION_SLOT` is the node's ID with underscores. It lets the main node's Postgres be rebuilt as a replica.
 
-4. Start it with Caddy in front, which takes ports 80 and 443:
+4. Let Docker publish ports on the tailnet address before Tailscale is up. Without this setting, Postgres and the AppView can stay down after a reboot:
+
+   ```sh
+   echo 'net.ipv4.ip_nonlocal_bind = 1' | sudo tee /etc/sysctl.d/60-colibri.conf
+   sudo sysctl -p /etc/sysctl.d/60-colibri.conf
+   ```
+
+   The playbooks apply it to every node they provision or update.
+
+5. Start it with Caddy in front, which takes ports 80 and 443:
 
    ```sh
    docker compose -f docker-compose.scaled.yml --profile caddy up -d
    ```
 
-5. Store the settings every node shares:
+6. Store the settings every node shares:
 
    ```sh
    docker compose -f docker-compose.scaled.yml exec -T appview colibri-admin config import - < .env

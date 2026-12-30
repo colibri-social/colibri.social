@@ -1,0 +1,112 @@
+---
+import { getEntry } from "astro:content";
+import ProsePage from "@/components/public/prose/ProsePage.astro";
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import { diffDocuments } from "@/lib/legal/diff";
+import type { LegalDocument } from "@/lib/legal/documents";
+import { ogImageFor } from "@/lib/og/url";
+import LegalNotice from "./LegalNotice.astro";
+
+interface Props {
+	document: LegalDocument;
+}
+
+const { document } = Astro.props;
+const current = await getEntry("documents", document.id)!;
+const upcoming = await getEntry("documents", `${document.id}-upcoming`)!;
+const sections = diffDocuments(current.body ?? "", upcoming.body ?? "");
+const description = `What changes in the ${document.name}, section by section.`;
+
+const headings = [
+	{ depth: 2, slug: "summary", text: "Summary" },
+	...sections.map((section) => ({
+		depth: 2,
+		slug: section.slug,
+		text: section.title,
+	})),
+];
+
+const labels = { added: "Added", removed: "Removed", changed: "Changed" };
+---
+
+<PublicLayout
+	title={`Changes to the ${document.name}`}
+	description={description}
+	image={ogImageFor({ kind: "document", id: document.id }, Astro.site)}
+	starry
+>
+	<ProsePage
+		title={`Changes to the ${document.name}`}
+		description={description}
+		headings={headings}
+	>
+		<LegalNotice slot="notice" document={document} view="changes" />
+		<h2 id="summary">Summary</h2>
+		<ul>
+			{document.summary.map((item) => <li>{item}</li>)}
+		</ul>
+		<p>
+			The sections below show every change to the text. <ins>Added text is
+			underlined</ins> and <del>removed text is crossed out</del>. Sections
+			without changes, links and formatting are left out.
+		</p>
+		{
+			sections.map((section) => (
+				<section>
+					<h2 id={section.slug}>{section.title}</h2>
+					{section.changes.map((change) => (
+						<div class="change">
+							<span class="change-label">{labels[change.kind]}</span>
+							<p>
+								{change.parts.map((part) => (
+									<>
+										{part.kind === "added" && <ins>{part.text}</ins>}
+										{part.kind === "removed" && <del>{part.text}</del>}
+										{part.kind === "same" && part.text}{" "}
+									</>
+								))}
+							</p>
+						</div>
+					))}
+				</section>
+			))
+		}
+	</ProsePage>
+</PublicLayout>
+
+<style>
+	.change {
+		margin: 0 0 20px;
+	}
+
+	.change p {
+		margin: 0;
+	}
+
+	.change-label {
+		font-size: 14px;
+		font-weight: 700;
+		color: #a3a3a3;
+	}
+
+	ins,
+	del {
+		padding: 1px 3px;
+		border-radius: 4px;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
+
+	ins {
+		background: #12391f;
+		color: #b5f2c6;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	del {
+		background: #451a1f;
+		color: #ffc2c7;
+		text-decoration: line-through;
+	}
+</style>

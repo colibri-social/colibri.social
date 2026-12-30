@@ -77,7 +77,7 @@ Procedure. Posts a message into a linked or open channel, written by the Space a
 - **Input:** `community`, `registration`, `channel`, `author` ([`remoteAuthor`](#remoteauthor)), `text`, `facets`, `parent`, `parentUri`, `attachments`, `forward`, `remoteMessage`, `createdAt`
 - **Output:** `rkey`
 
-`channel` is a linked or open channel, or a thread beside one. `parent` is the `did` and `rkey` of the message being replied to. `parentUri` names the same message as a record URI in the channel, and the AppView prefers it over `parent` when it's valid. `createdAt` is when the message was sent on the other service, and defaults to now. `forward` has the shape of the `forward` field on `social.colibri.beta.message`. `remoteMessage` is the message's id on the other service, stored in the attribution.
+`channel` is a linked or open channel, or a thread beside one. `parent` is the `did` and `rkey` of the message being replied to. `parentUri` names the same message as a record URI in the channel, and the AppView prefers it over `parent` when it's valid. `createdAt` is when the message was sent on the other service, and defaults to now. `forward` has the shape of the `forward` field on `social.colibri.beta.message`. `remoteMessage` is the message's id on the other service, stored in the attribution. When `remoteMessage` is set and `createdAt` lies within the last 23 hours, the record key comes from both, so sending the same message again overwrites it. Give each part its own `remoteMessage` when you split one message into several.
 
 ### `editMessage`
 

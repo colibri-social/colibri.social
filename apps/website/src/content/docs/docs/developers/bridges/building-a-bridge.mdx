@@ -383,13 +383,15 @@ await bridge.start();
 process.once("SIGTERM", () => bridge.stop());
 ```
 
-The store maps message ids between the two services and remembers uploaded avatars. Keep its file on persistent storage. A bridge that loses it can't edit or delete the messages it relayed before.
+The store maps message ids between the two services, remembers uploaded avatars, and holds events that still have to reach Colibri. Keep its file on persistent storage. A bridge that loses it can't edit or delete the messages it relayed before.
 
 A connector that relays rooms needs a store, and the `Bridge` constructor throws without one. A command-driven connector that only implements `OpenChannelConnector` receives Colibri record keys in every event and keeps its own ids, so it can leave out `store`. The bridge then caches avatars in memory until it stops.
 
 Pass a `log` option to receive structured log lines. The bridge is silent without one.
 
 The bridge opens its event socket on the fastest Colibri node and moves to another node when that one goes offline for an update. While the network is read-only, it holds writes and sends them once Colibri takes writes again. See [Nodes](/docs/developers/bridges/reference#nodes) for the details.
+
+When Colibri can't be reached, the bridge saves incoming events in its store and sends them in order once Colibri is back, even after a restart. After its event socket reconnects, it reads the linked channels and threads again and relays the messages, edits, deletions and reactions it missed. Events and messages older than 24 hours are skipped, and so are changes to messages sent more than a minute before the connection dropped.
 
 ## Example: a console connector
 

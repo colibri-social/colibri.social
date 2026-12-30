@@ -1,7 +1,9 @@
 ---
 import { getEntry, render } from "astro:content";
+import LegalNotice from "@/components/public/legal/LegalNotice.astro";
 import ProsePage from "@/components/public/prose/ProsePage.astro";
 import PublicLayout from "@/layouts/PublicLayout.astro";
+import { TERMS_OF_SERVICE } from "@/lib/legal/documents";
 
 const data = await getEntry("documents", "tos")!;
 
@@ -21,6 +23,7 @@ import { ogImageFor } from "@/lib/og/url";
 		description={data.data.description}
 		headings={headings}
 	>
+		<LegalNotice slot="notice" document={TERMS_OF_SERVICE} view="current" />
 		<Content />
 	</ProsePage>
 </PublicLayout>

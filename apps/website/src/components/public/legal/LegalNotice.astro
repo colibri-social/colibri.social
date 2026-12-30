@@ -1,0 +1,72 @@
+---
+import type { LegalDocument } from "@/lib/legal/documents";
+import { UPCOMING_EFFECTIVE_DATE } from "@/lib/legal/documents";
+
+interface Props {
+	document: LegalDocument;
+	view: "current" | "upcoming" | "changes";
+}
+
+const { document, view } = Astro.props;
+
+const messages = {
+	current: `A new version of the ${document.name} takes effect on ${UPCOMING_EFFECTIVE_DATE}. Until then, the version on this page applies.`,
+	upcoming: `This version of the ${document.name} takes effect on ${UPCOMING_EFFECTIVE_DATE}. Until then, the current version applies.`,
+	changes: `This page compares the current ${document.name} with the version that takes effect on ${UPCOMING_EFFECTIVE_DATE}.`,
+};
+
+const links = [
+	{
+		view: "changes",
+		text: "See what changes",
+		href: `${document.path}/changes`,
+	},
+	{
+		view: "upcoming",
+		text: "Read the new version",
+		href: `${document.path}/upcoming`,
+	},
+	{ view: "current", text: "Read the current version", href: document.path },
+].filter((link) => link.view !== view);
+---
+
+<aside class="legal-notice" aria-label="Upcoming changes">
+	<p>{messages[view]}</p>
+	<div class="legal-notice-links">
+		{links.map((link) => <a href={link.href}>{link.text}</a>)}
+	</div>
+</aside>
+
+<style>
+	.legal-notice {
+		max-width: 68ch;
+		margin-bottom: 32px;
+		padding: 18px 20px;
+		border-radius: 12px;
+		background: var(--site-secondary);
+		font-size: 16px;
+		line-height: 1.5;
+		color: #fff;
+	}
+
+	.legal-notice p {
+		margin: 0 0 10px;
+	}
+
+	.legal-notice-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 20px;
+	}
+
+	.legal-notice a {
+		color: #c4a6ff;
+		font-weight: 500;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.legal-notice a:hover {
+		color: #fff;
+	}
+</style>
