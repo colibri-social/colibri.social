@@ -145,6 +145,10 @@ export const isChannelLayer = (
 	return !!layer && CHANNEL_KINDS.includes(layer.kind);
 };
 
+export const conversationStart = (layers: readonly Layer[]) => {
+	return layers.findLastIndex((layer) => !isChannelLayer(layer)) + 1;
+};
+
 const OVERLAY_KINDS: readonly Layer["kind"][] = [
 	"createSpace",
 	"legacySpace",

@@ -33,6 +33,7 @@ import {
 	type HistoryPort,
 } from "./history-sync";
 import {
+	conversationStart,
 	isSheetLayer,
 	type Layer,
 	layerPath,
@@ -614,6 +615,27 @@ export const createStack = (options: StackOptions) => {
 		return performance.now() - basePressAt < BASE_ORIGIN_MS;
 	};
 
+	const replacesConversation = (layer: Layer) => {
+		return (
+			layer.kind === "chat" &&
+			conversationStart(mounted().slice(0, target)) < target
+		);
+	};
+
+	const openChat = (layer: Layer) => {
+		const list = mounted();
+		const start = conversationStart(list.slice(0, target));
+
+		if (sameLayer(list[start], layer)) {
+			animateTo(start + 1, 0);
+
+			return;
+		}
+
+		setMounted([...list.slice(0, start), layer]);
+		jump(start + 1);
+	};
+
 	const push = (layer: Layer) => {
 		if (pushedFromBase()) {
 			basePressAt = Number.NEGATIVE_INFINITY;
@@ -627,6 +649,12 @@ export const createStack = (options: StackOptions) => {
 		const top = list[target - 1];
 
 		if (sameLayer(top, layer)) return;
+
+		if (replacesConversation(layer)) {
+			openChat(layer);
+
+			return;
+		}
 
 		const existing = list[target];
 		const reused = parkable(existing) && sameLayer(existing, layer);
@@ -664,6 +692,12 @@ export const createStack = (options: StackOptions) => {
 	const replaceTop = (layer: Layer) => {
 		if (target === 0) {
 			push(layer);
+
+			return;
+		}
+
+		if (replacesConversation(layer)) {
+			openChat(layer);
 
 			return;
 		}

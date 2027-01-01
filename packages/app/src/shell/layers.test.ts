@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DISCOVERY_ENABLED } from "./features";
 import {
+	conversationStart,
 	messagePath,
 	messageTargetOf,
 	parsePath,
@@ -401,5 +402,17 @@ describe("route roots", () => {
 		});
 
 		expect(routeRoot(parsePath("/app"))).toEqual({ tab: "spaces" });
+	});
+});
+
+describe("conversationStart", () => {
+	it("finds where the trailing channel layers begin", () => {
+		const { layers } = parsePath(`/app/c/${DID}/${TEXT}/general/t/t1/members`);
+		const admin = parsePath(`/app/c/${DID}/manage/roles`).layers;
+
+		expect(conversationStart([])).toBe(0);
+		expect(conversationStart(layers)).toBe(0);
+		expect(conversationStart(admin)).toBe(2);
+		expect(conversationStart([...admin, ...layers])).toBe(2);
 	});
 });
