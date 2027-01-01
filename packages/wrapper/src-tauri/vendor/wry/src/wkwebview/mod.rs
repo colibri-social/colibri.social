@@ -218,6 +218,15 @@ impl InnerWebView {
       #[cfg(target_os = "ios")]
       let config = WKWebViewConfiguration::new(mtm);
 
+      if let Some(user_agent) = &attributes.user_agent {
+        let application_name = match config.applicationNameForUserAgent() {
+          Some(default) if !default.is_empty() => format!("{default} {user_agent}"),
+          _ => user_agent.clone(),
+        };
+
+        config.setApplicationNameForUserAgent(Some(&NSString::from_str(&application_name)));
+      }
+
       // Incognito mode
       let (os_major_version, _, _) = util::operating_system_version();
       #[cfg(target_os = "macos")]
@@ -647,11 +656,6 @@ impl InnerWebView {
         w.init(&init_script.script, init_script.for_main_frame_only);
       }
 
-      // Set user agent
-      if let Some(user_agent) = attributes.user_agent {
-        w.set_user_agent(user_agent.as_str())
-      }
-
       // Navigation
       if let Some(url) = attributes.url {
         w.navigate_to_url(url.as_str(), attributes.headers)?;
@@ -865,14 +869,6 @@ impl InnerWebView {
       self
         .webview
         .loadHTMLString_baseURL(&NSString::from_str(html), None);
-    }
-  }
-
-  fn set_user_agent(&self, user_agent: &str) {
-    unsafe {
-      self
-        .webview
-        .setCustomUserAgent(Some(&NSString::from_str(user_agent)));
     }
   }
 

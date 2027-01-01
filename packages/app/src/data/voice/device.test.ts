@@ -19,6 +19,12 @@ const IOS_WKWEBVIEW =
 const CHROME_DESKTOP =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+const EDGE_WINDOWS =
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+
+const COLIBRI_LINUX =
+	"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Colibri/0.8.0 Safari/537.36";
+
 const ANDROID_WEBVIEW =
 	"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36";
 
@@ -45,7 +51,15 @@ describe("pickVoiceHandler", () => {
 		["an unrecognised user agent", "SomeCrawler/1.0", undefined],
 	];
 
-	for (const [label, userAgent, expected] of cases) {
+	const nativeApps: typeof cases = [
+		["the macOS app", `${TAURI_MACOS} Colibri/0.8.0`, "Safari12"],
+		["the iOS app", `${IOS_WKWEBVIEW} Colibri/0.8.0`, "Safari12"],
+		["the Android app", `${ANDROID_WEBVIEW} Colibri/0.8.0`, "Chrome111"],
+		["the Windows app", `${EDGE_WINDOWS} Colibri/0.8.0`, "Chrome111"],
+		["the Linux app", COLIBRI_LINUX, "Chrome111"],
+	];
+
+	for (const [label, userAgent, expected] of [...cases, ...nativeApps]) {
 		it(`resolves ${label} to ${expected ?? "undefined"}`, () => {
 			expect(pickVoiceHandler(userAgent, undefined)).toBe(expected);
 		});

@@ -216,7 +216,18 @@ impl<'a> MainPipe<'a> {
         )?;
         // set user-agent
         if let Some(user_agent) = user_agent {
-          let user_agent = self.env.new_string(user_agent)?;
+          let default: JString = self
+            .env
+            .call_method(
+              &web_settings,
+              "getUserAgentString",
+              "()Ljava/lang/String;",
+              &[],
+            )?
+            .l()?
+            .into();
+          let default: String = self.env.get_string(&default)?.into();
+          let user_agent = self.env.new_string(format!("{default} {user_agent}"))?;
           self.env.call_method(
             &web_settings,
             "setUserAgentString",

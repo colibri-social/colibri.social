@@ -15,7 +15,22 @@ fn xcode_clang() -> Option<std::path::PathBuf> {
     }
 }
 
+fn app_version() -> String {
+    println!("cargo:rerun-if-changed=../package.json");
+
+    let package = std::fs::read_to_string("../package.json").expect("package.json is missing");
+    let package: serde_json::Value =
+        serde_json::from_str(&package).expect("package.json is invalid");
+
+    package["version"]
+        .as_str()
+        .expect("package.json has no version")
+        .to_string()
+}
+
 fn main() {
+    println!("cargo:rustc-env=COLIBRI_VERSION={}", app_version());
+
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     if target_os == "macos" || target_os == "ios" {
         let mut build = cc::Build::new();

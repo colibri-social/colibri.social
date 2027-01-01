@@ -109,6 +109,7 @@ pub fn bootstrap() -> Launch {
         deep_link_schemes: DEEP_LINK_SCHEMES.map(String::from).to_vec(),
         command_line_args,
         cache_path,
+        user_agent_suffix: Some(crate::USER_AGENT.into()),
         ..Default::default()
     });
 

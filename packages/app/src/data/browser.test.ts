@@ -40,6 +40,11 @@ describe("isChromium", () => {
 		expect(isChromium(FIREFOX, {})).toBe(false);
 	});
 
+	it("ignores the product token of the native app", () => {
+		expect(isChromium(`${EDGE_WINDOWS} Colibri/0.8.0`, {})).toBe(true);
+		expect(isChromium(`${TAURI_MACOS} Colibri/0.8.0`, {})).toBe(false);
+	});
+
 	it("is false with an empty user agent", () => {
 		expect(isChromium("", {})).toBe(false);
 	});

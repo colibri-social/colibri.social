@@ -543,7 +543,7 @@ struct WebViewAttributes<'a> {
   #[allow(unused)]
   pub context: Option<&'a mut WebContext>,
 
-  /// Whether the WebView should have a custom user-agent.
+  /// Product token appended to the default user-agent of the WebView.
   pub user_agent: Option<String>,
 
   /// Whether the WebView window should be visible.
@@ -1260,7 +1260,7 @@ impl<'a> WebViewBuilder<'a> {
     self
   }
 
-  /// Set a custom [user-agent](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/User-Agent) for the WebView.
+  /// Append a product token to the default [user-agent](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/User-Agent) of the WebView.
   ///
   /// ## Platform-specific
   ///

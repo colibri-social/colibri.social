@@ -26,6 +26,14 @@ describe("window chrome", () => {
 		expect(chromeModeFor(MAC, true, 0)).toBe("macos");
 	});
 
+	it("reads the system past the product token of the native app", () => {
+		const modes = [MAC, WINDOWS, LINUX, ANDROID].map((agent) =>
+			chromeModeFor(`${agent} Colibri/0.8.0`, true),
+		);
+
+		expect(modes).toEqual(["macos", "windows", "linux", "none"]);
+	});
+
 	it("titles the window with the channel and Space", () => {
 		expect(composeWindowTitle("Colibri HQ", "general")).toBe(
 			"general · Colibri HQ",

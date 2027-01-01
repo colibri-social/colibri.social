@@ -1695,7 +1695,14 @@ impl<T: UserEvent> CefRuntime<T> {
     )))]
     const EXTERNAL_MESSAGE_PUMP: i32 = 1;
 
+    let user_agent_product = cef_config
+      .user_agent_suffix
+      .as_ref()
+      .map(|suffix| format!("Chrome/{}.0.0.0 {suffix}", cef::sys::CHROME_VERSION_MAJOR))
+      .unwrap_or_default();
+
     let settings = cef::Settings {
+      user_agent_product: user_agent_product.as_str().into(),
       no_sandbox: !cfg!(feature = "sandbox") as i32,
       cache_path: cache_path.to_string_lossy().to_string().as_str().into(),
       external_message_pump: EXTERNAL_MESSAGE_PUMP,

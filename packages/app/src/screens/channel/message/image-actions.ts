@@ -1,6 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
 import { type ToastId, toast } from "@colibri-social/ui";
 import { describeError } from "../../../data/error-copy";
+import { nativeFetch } from "../../../native/native-fetch";
 import { isNativeShell } from "../../../shell/desktop/window-chrome";
 import {
 	type DownloadProgressHandler,
@@ -29,12 +30,6 @@ type MediaAction = "copy" | "download";
 export type ContextMedia = MediaTarget & { kind: "image" | "video" };
 
 const FALLBACK_TYPE = "application/octet-stream";
-
-const nativeFetch = async (src: string) => {
-	const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
-
-	return tauriFetch(src, { method: "GET" });
-};
 
 const fetchResponse = async (src: string) => {
 	try {

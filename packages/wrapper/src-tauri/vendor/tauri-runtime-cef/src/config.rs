@@ -55,6 +55,7 @@ pub struct CefConfig {
   /// by default, so `document.cookie` and `Set-Cookie` are inert on custom
   /// schemes not listed here. The http/https defaults are preserved.
   pub cookieable_schemes: Vec<String>,
+  pub user_agent_suffix: Option<String>,
   /// Linux window system. Ignored on other platforms.
   pub linux_windowing: LinuxWindowing,
 }
@@ -71,6 +72,7 @@ impl Default for CefConfig {
       deep_link_schemes: Vec::new(),
       custom_schemes: vec!["tauri".into(), "ipc".into(), "asset".into()],
       cookieable_schemes: Vec::new(),
+      user_agent_suffix: None,
       linux_windowing: LinuxWindowing::X11,
     }
   }

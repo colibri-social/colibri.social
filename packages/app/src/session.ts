@@ -50,6 +50,7 @@ import { createDataStore, type DataStore } from "./data/store";
 import { installVoiceEngine } from "./data/voice/install";
 import { installBadge } from "./native/badge";
 import { installNativeCall } from "./native/call";
+import { nativeFetch } from "./native/native-fetch";
 import { deviceNotifications } from "./native/notifications/device";
 import { osNotifier } from "./native/notifications/index";
 import {
@@ -73,12 +74,6 @@ import { isNativeShell } from "./shell/desktop/window-chrome";
 const log = createLogger("session");
 
 const SESSION_START_TIMEOUT_MS = 30_000;
-
-const nativeFetch: typeof fetch = async (input, init) => {
-	const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
-
-	return tauriFetch(input, init);
-};
 
 const SIGN_OUT_DRAIN_MS = 2_500;
 

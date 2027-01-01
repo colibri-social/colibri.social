@@ -195,7 +195,10 @@ async fn download_reporting(
     target: &Path,
     mut report: impl FnMut(usize, Option<u64>),
 ) -> Result<Option<String>, NativeError> {
-    let mut response = reqwest::Client::new()
+    let mut response = reqwest::Client::builder()
+        .user_agent(crate::USER_AGENT)
+        .build()
+        .map_err(failed)?
         .get(url)
         .send()
         .await

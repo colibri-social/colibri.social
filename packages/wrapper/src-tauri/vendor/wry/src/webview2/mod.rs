@@ -643,7 +643,10 @@ impl InnerWebView {
 
     if let Some(user_agent) = &attributes.user_agent {
       if let Ok(settings2) = settings.cast::<ICoreWebView2Settings2>() {
-        settings2.SetUserAgent(&HSTRING::from(user_agent))?;
+        let mut default = PWSTR::null();
+        settings2.UserAgent(&mut default)?;
+        let default = take_pwstr(default);
+        settings2.SetUserAgent(&HSTRING::from(format!("{default} {user_agent}")))?;
       }
     }
 

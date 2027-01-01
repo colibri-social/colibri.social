@@ -55,6 +55,8 @@ pub type AppRuntime = tauri_runtime_cef::CefRuntime<tauri::EventLoopMessage>;
 #[cfg(not(target_os = "linux"))]
 pub type AppRuntime = tauri::Wry;
 
+const USER_AGENT: &str = concat!("Colibri/", env!("COLIBRI_VERSION"));
+
 fn build_main_window(app: &tauri::AppHandle<AppRuntime>) -> tauri::Result<()> {
     let Some(config) = app
         .config()
@@ -67,7 +69,7 @@ fn build_main_window(app: &tauri::AppHandle<AppRuntime>) -> tauri::Result<()> {
         return Ok(());
     };
 
-    let builder = tauri::WebviewWindowBuilder::from_config(app, &config)?;
+    let builder = tauri::WebviewWindowBuilder::from_config(app, &config)?.user_agent(USER_AGENT);
 
     #[cfg(all(desktop, not(target_os = "linux")))]
     let builder = popout::attach(builder, app);

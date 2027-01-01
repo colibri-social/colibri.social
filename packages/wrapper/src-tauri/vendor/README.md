@@ -15,6 +15,8 @@
 - Microphone, camera and notification requests from `tauri.localhost` are allowed without the Edge permission prompt.
 - `window.close()` posts `WM_CLOSE` to the top-level window, so tauri closes the whole window. Upstream destroys only wry's container window, which leaves a popout as an empty, unresponsive frame.
 
+The `user_agent` attribute is a product token that wry appends to the webview's default user agent, so engine and OS detection keep working. `src/wkwebview/mod.rs` adds it to `applicationNameForUserAgent`. `src/webview2/mod.rs` and `src/android/main_pipe.rs` read the default user agent and set it again with the token at the end.
+
 To update wry, copy the new release from the cargo registry into `wry/`, reapply these changes, and bump the version here and in `Cargo.lock`.
 
 ## tauri-runtime-cef
@@ -41,6 +43,8 @@ On X11, `src/window.rs` calls `AppWindow::release_pointer_grab` from `src/platfo
 `src/popup.rs` adopts opener-linked popups into tauri windows. A window built with the URL `about:blank#<label>`, where `<label>` is its own label, starts without a browser and registers as a popup target. When the page calls `window.open` with that URL, `on_before_popup` in `src/cef_impl/client/life_span.rs` hands the popup a client for the waiting window. On X11 the popup is created as a child of that window. On Wayland, `on_popup_browser_view_created` in `src/wayland/window.rs` places the popup's browser view in a new top-level window. Chromium creates the popup itself, so the opener can script its document. `on_after_created` reports the popup browser, and `Message::PopupReady` attaches it to the window and registers its scheme handlers. The Wayland backend in `src/wayland/mod.rs` holds a list of windows and counts live browsers, so popout windows can exist next to the main window. Closing a popout window's browser closes its window, on both backends.
 
 The fork also implements the tauri-runtime 2.12 traits: `RuntimeHandle` returns a `Result` from `primary_monitor`, `monitor_from_point` and `available_monitors`, `WindowDispatch::set_fullscreen_on_monitor` moves the window to the given position and makes it fullscreen, and `WindowBuilder::no_redirection_bitmap` does nothing.
+
+`CefConfig::user_agent_suffix` adds a product token to the user agent of every webview. `src/runtime.rs` passes it to CEF as `user_agent_product`, after `Chrome/<major>.0.0.0`.
 
 The Chrome command IDs come from Chromium's `chrome/app/chrome_command_ids.h`. Check them against the Chromium version of a new CEF release.
 
