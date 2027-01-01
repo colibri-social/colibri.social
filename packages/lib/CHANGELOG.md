@@ -1,5 +1,11 @@
 # @colibri-social/lib
 
+## 0.4.1
+
+### Patch Changes
+
+- 158b1f8: Animated AVIF files now play in chat and follow the GIF autoplay and loop settings
+
 ## 0.4.0
 
 ### Minor Changes

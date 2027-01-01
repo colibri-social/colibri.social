@@ -1,5 +1,29 @@
 # @colibri-social/wrapper
 
+## 0.10.1
+
+### Patch Changes
+
+- 1b47f23: The desktop and mobile apps now identify themselves as `Colibri/<version>` in their user agent
+- 8a5f783: Use ksni backend for systray for left-click tray behavior
+- 2255744: The Windows taskbar icon now shows how many unread pings you have
+- Updated dependencies [270254d]
+- Updated dependencies [afd8a38]
+- Updated dependencies [82c0b8b]
+- Updated dependencies [011c91b]
+- Updated dependencies [1b47f23]
+- Updated dependencies [a51a91e]
+- Updated dependencies [b0f70f6]
+- Updated dependencies [b14face]
+- Updated dependencies [9905da4]
+- Updated dependencies [38a98d2]
+- Updated dependencies [2255744]
+- Updated dependencies [30b5a1e]
+- Updated dependencies [8e49616]
+- Updated dependencies [4381426]
+- Updated dependencies [158b1f8]
+  - @colibri-social/app@0.5.1
+
 ## 0.10.0
 
 ### Minor Changes
