@@ -5,6 +5,7 @@ import { isUnreadPing, spaceNotificationPrefs } from "../data/notifications";
 import { currentReleasePlatform } from "../data/release-notes";
 import type { DataStore } from "../data/store";
 import { resolveChromeMode } from "../shell/desktop/window-chrome";
+import { setTaskbarBadge } from "./taskbar-badge";
 
 const BADGE_DELAY_MS = 250;
 
@@ -28,6 +29,12 @@ const setPlatformBadge = async (count: number): Promise<void> => {
 		const { getCurrentWindow } = await import("@tauri-apps/api/window");
 
 		await getCurrentWindow().setBadgeCount(count > 0 ? count : undefined);
+
+		return;
+	}
+
+	if (mode === "windows") {
+		await setTaskbarBadge(count);
 
 		return;
 	}

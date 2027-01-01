@@ -8,6 +8,7 @@
     "window-state:default",
     "dialog:allow-ask",
     "core:window:allow-set-badge-count",
+    "core:window:allow-set-overlay-icon",
     "dialog:allow-message",
     "dialog:allow-confirm"
   ]
