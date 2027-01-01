@@ -1,5 +1,13 @@
 import { isEditableElement, KEYBOARD_INSET_EVENT } from "@colibri-social/ui";
 
+const releaseFocus = (field: HTMLElement) => {
+	const dialog = field.closest<HTMLElement>("[role='dialog']");
+
+	dialog?.focus({ preventScroll: true });
+
+	if (document.activeElement === field) field.blur();
+};
+
 export const installKeyboardBlur = () => {
 	let previous = 0;
 
@@ -16,7 +24,7 @@ export const installKeyboardBlur = () => {
 
 		const active = document.activeElement;
 
-		if (isEditableElement(active)) active.blur();
+		if (isEditableElement(active)) releaseFocus(active);
 	};
 
 	window.addEventListener(KEYBOARD_INSET_EVENT, onInset);

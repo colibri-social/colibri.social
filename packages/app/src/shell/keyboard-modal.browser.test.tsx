@@ -2,6 +2,7 @@ import "../app.css";
 import { AttachmentAltDialog } from "@colibri-social/ui";
 import { render } from "solid-js/web";
 import { afterEach, expect, it } from "vitest";
+import { installKeyboardBlur } from "./keyboard-blur";
 import { installKeyboardInset } from "./keyboard-inset";
 
 const TALL_IMAGE = `data:image/svg+xml,${encodeURIComponent(
@@ -123,4 +124,37 @@ it("scrolls the dialog and keeps the preview size when space is short", async ()
 	expect(preview().getBoundingClientRect().height).toBe(height);
 	expect(dialog().scrollHeight).toBeGreaterThan(dialog().clientHeight);
 	expectFieldAboveKeyboard(inset);
+});
+
+it("leaves the field unfocused after the keyboard closes", async () => {
+	await mount();
+
+	const removeInset = teardown;
+	const removeBlur = installKeyboardBlur();
+
+	teardown = () => {
+		removeBlur();
+		removeInset?.();
+	};
+
+	commit(300);
+	await settle();
+
+	const field = textarea() as HTMLTextAreaElement;
+	let refocused = 0;
+
+	field.addEventListener("focusin", () => {
+		refocused += 1;
+	});
+
+	expect(document.activeElement).toBe(field);
+
+	commit(0);
+	await settle();
+	expect(refocused).toBe(0);
+	expect(document.activeElement).toBe(dialog());
+
+	field.focus();
+	await settle();
+	expect(document.activeElement).toBe(field);
 });

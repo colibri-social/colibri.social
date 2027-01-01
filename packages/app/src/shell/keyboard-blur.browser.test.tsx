@@ -72,6 +72,44 @@ it("keeps focus on elements that are not editable", () => {
 	expect(document.activeElement).toBe(button);
 });
 
+const mountInDialog = (focusable: boolean) => {
+	const dialog = document.createElement("div");
+	const field = document.createElement("textarea");
+
+	dialog.setAttribute("role", "dialog");
+
+	if (focusable) dialog.tabIndex = -1;
+
+	dialog.append(field);
+	document.body.append(dialog);
+	field.focus();
+	element = dialog;
+
+	return { dialog, field };
+};
+
+it("moves focus to the dialog around the field", () => {
+	teardown = installKeyboardBlur();
+
+	const { dialog } = mountInDialog(true);
+
+	dispatch(300);
+	dispatch(0);
+
+	expect(document.activeElement).toBe(dialog);
+});
+
+it("blurs the field when the dialog cannot take focus", () => {
+	teardown = installKeyboardBlur();
+
+	const { field } = mountInDialog(false);
+
+	dispatch(300);
+	dispatch(0);
+
+	expect(document.activeElement).not.toBe(field);
+});
+
 it("stops listening after cleanup", () => {
 	installKeyboardBlur()();
 
