@@ -216,6 +216,15 @@ const MIC_CODEC_OPTIONS = {
 	opusStereo: false,
 	opusFec: true,
 	opusDtx: false,
+	opusMaxAverageBitrate: 64_000,
+	opusPtime: 10,
+} as const;
+
+const SCREEN_AUDIO_CODEC_OPTIONS = {
+	opusStereo: true,
+	opusFec: true,
+	opusDtx: false,
+	opusMaxAverageBitrate: 128_000,
 } as const;
 
 const OPEN = 1;
@@ -3064,6 +3073,7 @@ export const createVoiceEngine = (options: VoiceEngineOptions): VoiceEngine => {
 				const audio = await transport.produce({
 					track: capture.audio,
 					appData: { source: "screen" },
+					codecOptions: SCREEN_AUDIO_CODEC_OPTIONS,
 				});
 
 				if (!live()) {
