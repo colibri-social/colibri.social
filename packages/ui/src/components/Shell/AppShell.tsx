@@ -48,9 +48,6 @@ export const clampSidebarWidth = (value: unknown) => {
 		: DEFAULT_CHANNEL_SIDEBAR_WIDTH;
 };
 
-const squareFlushCorner =
-	"[[data-app-shell]>:not([data-window-bar-rounded]+*)_&:has([data-banner-flush])]:rounded-tl-none";
-
 const squareChromelessCorner = "[[data-chrome=none]_&]:rounded-tl-none";
 
 const squareSystemFrameCorner =
@@ -157,7 +154,6 @@ export const AppShell = (props: AppShellProps) => {
 							hidden={props.sidebarHidden}
 							class={cx(
 								"rail-join relative flex h-full w-(--channel-sidebar-width) min-w-(--channel-sidebar-width) flex-col rounded-tl-sheet border-t border-l border-muted bg-background",
-								squareFlushCorner,
 								squareChromelessCorner,
 								squareSystemFrameCorner,
 								flushSystemFrameTop,
@@ -168,7 +164,6 @@ export const AppShell = (props: AppShellProps) => {
 								data-shell-sidebar-content=""
 								class={cx(
 									"isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-tl-[calc(var(--radius-sheet)-1px)]",
-									squareFlushCorner,
 									squareChromelessCorner,
 									squareSystemFrameCorner,
 								)}
@@ -209,7 +204,6 @@ export const AppShell = (props: AppShellProps) => {
 						flushChromelessTop,
 						props.sidebarHidden && [
 							"overflow-hidden rounded-tl-sheet",
-							squareFlushCorner,
 							squareChromelessCorner,
 							squareSystemFrameCorner,
 						],

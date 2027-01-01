@@ -178,7 +178,6 @@ export const WindowChrome = (props: {
 				title={props.title}
 				iconSrc={props.iconSrc}
 				macInset={mode() === "macos" && !fullscreen()}
-				roundedCorners={mode() === "macos"}
 				onContextMenu={onContextMenu}
 				leading={
 					<>

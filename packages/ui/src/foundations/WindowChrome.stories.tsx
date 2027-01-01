@@ -27,12 +27,7 @@ type Story = StoryObj;
 const Chrome = (props: { children: JSX.Element }) => {
 	return (
 		<div class="flex h-dvh flex-col bg-background text-foreground">
-			<WindowBar
-				macInset
-				roundedCorners
-				title="Colibri"
-				class="[--titlebar-height:36px]"
-			/>
+			<WindowBar macInset title="Colibri" class="[--titlebar-height:36px]" />
 			<div class="min-h-0 flex-1 p-4">{props.children}</div>
 		</div>
 	);

@@ -123,7 +123,6 @@ export type WindowBarProps = {
 	leading?: JSX.Element;
 	controls?: JSX.Element;
 	macInset?: boolean;
-	roundedCorners?: boolean;
 	dragRegion?: boolean;
 	onContextMenu?: (event: MouseEvent) => void;
 	class?: string;
@@ -188,7 +187,6 @@ export const WindowBar = (props: WindowBarProps) => {
 			ref={bar}
 			data-window-bar=""
 			data-window-chrome=""
-			data-window-bar-rounded={props.roundedCorners ? "" : undefined}
 			data-tauri-drag-region={props.dragRegion ? "deep" : undefined}
 			onContextMenu={(event) => props.onContextMenu?.(event)}
 			class={cx(

@@ -675,7 +675,7 @@ const FlushBannerShell = () => {
 	);
 
 	return (
-		<div class="flex flex-col gap-2">
+		<div class="flex flex-col gap-2" data-chrome={chrome()}>
 			<div class="flex gap-2">
 				<button
 					type="button"
@@ -700,7 +700,6 @@ const FlushBannerShell = () => {
 							<WindowBar
 								title="Colibri Social Flock"
 								macInset={chrome() === "macos"}
-								roundedCorners={chrome() === "macos"}
 							/>
 						)
 					}
@@ -738,11 +737,7 @@ export const FlushBannerCorner: Story = {
 			within(canvasElement).getByRole("button", { name: "Windows window bar" }),
 		);
 
-		await waitFor(() =>
-			expect(canvasElement.querySelector("[data-window-bar]")).not.toBeNull(),
-		);
-
-		await expect(corner()).toEqual(["0px", "0px"]);
+		await waitFor(() => expect(corner()).toEqual(["16px", "15px"]));
 
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Mac window bar" }),
@@ -750,7 +745,7 @@ export const FlushBannerCorner: Story = {
 
 		await waitFor(() =>
 			expect(
-				canvasElement.querySelector("[data-window-bar-rounded]"),
+				canvasElement.querySelector("[data-traffic-light-inset]"),
 			).not.toBeNull(),
 		);
 
