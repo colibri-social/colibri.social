@@ -16,6 +16,7 @@ import {
 	sniffLoopDuration,
 } from "../../utils/animation-sniff";
 import { useGifAutoplay, useGifLoopLimit } from "../../utils/gif-loops";
+import { createOnScreen } from "../../utils/on-screen";
 import { bindPlayDemand } from "../../utils/play-demand";
 import {
 	appActive,
@@ -23,6 +24,7 @@ import {
 	reducedMotionActive,
 } from "../../utils/playback";
 import { drawFrame } from "./animated-frame";
+import { createLoopTimer } from "./loop-timer";
 
 export type PlayOnDemand = "hover" | "none";
 
@@ -204,24 +206,31 @@ export const AnimatedImage = (props: AnimatedImageProps) => {
 		return paused() && src && loadedSrc() === shownSrc() ? src : undefined;
 	};
 
+	const wantsPlay = () => {
+		return !!local.play || demand();
+	};
+
+	const onScreen = createOnScreen(() => {
+		return maxLoops() && candidate() ? image() : undefined;
+	});
+
+	const loopTimer = createLoopTimer(() => {
+		setExhausted(true);
+		local.onLoopsEnd?.();
+	});
+
 	createEffect(() => {
 		const ms = loopMs();
 		const limit = maxLoops();
 
-		if (!ms || !limit || exhausted() || paused()) return;
+		loopTimer.enterRound([shownSrc(), ms, limit, demandOnly() && wantsPlay()]);
+
+		if (!ms || !limit || exhausted() || paused() || !onScreen()) return;
 		if (loadedSrc() !== shownSrc()) return;
 
-		const timer = setTimeout(() => {
-			setExhausted(true);
-			local.onLoopsEnd?.();
-		}, ms * limit);
-
-		onCleanup(() => clearTimeout(timer));
+		loopTimer.run(ms * limit);
+		onCleanup(loopTimer.hold);
 	});
-
-	const wantsPlay = () => {
-		return !!local.play || demand();
-	};
 
 	createEffect(
 		on(

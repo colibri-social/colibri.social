@@ -1,6 +1,7 @@
 import { createSignal, Show } from "solid-js";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { sniffLoopDuration } from "../../utils/animation-sniff";
 import { GifAutoplayContext, GifLoopContext } from "../../utils/gif-loops";
 import { setAppActive } from "../../utils/playback";
 import { MediaGrid } from "../Attachments/MediaGrid";
@@ -319,6 +320,42 @@ export const ChatGifLoopLimit: Story = {
 		await waitFor(() => expect(mediaState(limited)).toBe("playing"));
 		await userEvent.unhover(tile);
 		await waitFor(() => expect(mediaState(limited)).toBe("paused"));
+	},
+};
+
+export const ChatGifLimitWaitsForScroll: Story = {
+	render: () => (
+		<div data-scroller="" class="h-80 w-80 overflow-y-auto">
+			<div class="h-[200vh]" />
+			<GifLoopContext.Provider value={() => 1}>
+				{dotGrid("Limited dot")}
+			</GifLoopContext.Provider>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const scroller =
+			canvasElement.querySelector<HTMLElement>("[data-scroller]");
+
+		if (!scroller) throw new Error("Missing scroller");
+
+		await loaded(canvasElement);
+
+		const loopMs = await sniffLoopDuration(bouncingDotGif);
+
+		if (!loopMs) throw new Error("Missing loop duration");
+
+		await new Promise((resolve) => setTimeout(resolve, loopMs + 300));
+		await expect(mediaState(canvasElement)).toBe("playing");
+
+		const revealedAt = performance.now();
+
+		scroller.scrollTop = scroller.scrollHeight;
+
+		await waitFor(() => expect(mediaState(canvasElement)).toBe("paused"), {
+			timeout: loopMs + 3000,
+		});
+
+		await expect(performance.now() - revealedAt).toBeGreaterThanOrEqual(loopMs);
 	},
 };
 
