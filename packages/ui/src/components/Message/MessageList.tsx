@@ -694,16 +694,21 @@ export const MessageList = <T extends GroupableMessage>(
 
 		openedUnread = firstUnread;
 
+		const openAtLateMarker = () => {
+			if (!markerArrived || !canOpenAtLateMarker()) return;
+
+			jump.queue({ key: firstUnread, options: OPEN_AT_UNREAD });
+			setPinned(false);
+		};
+
 		if (change === "none") {
 			resumeFrom(firstUnread);
-
-			if (markerArrived && canOpenAtLateMarker()) {
-				jump.queue({ key: firstUnread, options: OPEN_AT_UNREAD });
-				setPinned(false);
-			}
+			openAtLateMarker();
 
 			return;
 		}
+
+		if (change === "append" || change === "mixed") openAtLateMarker();
 
 		if (awaitingUnread && firstUnread !== undefined) {
 			awaitingUnread = false;

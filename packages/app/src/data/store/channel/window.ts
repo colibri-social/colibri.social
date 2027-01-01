@@ -183,7 +183,13 @@ export const createFeedWindow = (
 			(message) => !knownBefore.has(message.rkey),
 		);
 
-		if (read.hasMissed(arrived, sentWhileAway)) {
+		const wasMissed = (sentAt: number) => {
+			return state.unresolvedEntry || sentWhileAway(sentAt);
+		};
+
+		const keepsWindow = keepPlace || state.unresolvedEntry;
+
+		if (read.hasMissed(arrived, wasMissed)) {
 			await unread.awaitFresh(community);
 		}
 
@@ -223,7 +229,7 @@ export const createFeedWindow = (
 					cursor: merged.cursor,
 				});
 
-				read.markMissed(arrived, sentWhileAway);
+				read.markMissed(arrived, wasMissed);
 			});
 
 			state.remember();
@@ -234,7 +240,7 @@ export const createFeedWindow = (
 		const last = untrack(messages).at(-1);
 		const newest = last && placementOf(last);
 
-		if (keepPlace && newest && isBehind(newest, page)) {
+		if (keepsWindow && newest && isBehind(newest, page)) {
 			batch(() => {
 				state.setGap({
 					after: newest,
@@ -242,7 +248,7 @@ export const createFeedWindow = (
 					cursor: page.cursor,
 				});
 
-				read.markMissed(arrived, sentWhileAway);
+				read.markMissed(arrived, wasMissed);
 			});
 
 			state.remember();
@@ -256,7 +262,7 @@ export const createFeedWindow = (
 		batch(() => {
 			state.setCursor(merged.cursor);
 			state.setMessages(keepArrived(live, merged.messages));
-			read.markMissed(arrived, sentWhileAway);
+			read.markMissed(arrived, wasMissed);
 		});
 	};
 
@@ -368,6 +374,13 @@ export const createFeedWindow = (
 	const confirm = (epoch: string | undefined) => {
 		state.confirmedEpoch = epoch;
 		state.setConfirmed(true);
+
+		const opensAtMarker =
+			state.unresolvedEntry && !core.scrollPositions.has(ref);
+
+		state.unresolvedEntry = false;
+
+		if (opensAtMarker && core.onScreen(ref)) read.markRead();
 	};
 
 	const openFeed = (keepError = false): Promise<void> => {

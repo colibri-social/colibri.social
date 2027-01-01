@@ -1,4 +1,4 @@
-import { batch, createSignal } from "solid-js";
+import { batch, createSignal, onCleanup, onMount } from "solid-js";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { Button } from "../Button/Button";
@@ -329,5 +329,48 @@ export const FollowsWhileMissedMessagesFit: Story = {
 		);
 
 		await waitFor(() => expect(distanceOf(scroller)).toBeLessThanOrEqual(1));
+	},
+};
+
+const LateUnreadChannel = () => {
+	const channel = createChannel();
+	const [unreadAfter, setUnreadAfter] = createSignal<string>();
+
+	onMount(() => {
+		const frame = requestAnimationFrame(() => {
+			batch(() => {
+				setUnreadAfter(channel.messages().at(-1)?.id);
+
+				for (let index = 0; index < 30; index++) channel.receive();
+			});
+		});
+
+		onCleanup(() => cancelAnimationFrame(frame));
+	});
+
+	return (
+		<ChannelView
+			channel={channel}
+			height="700px"
+			listProps={{
+				get unreadAfter() {
+					return unreadAfter();
+				},
+			}}
+		/>
+	);
+};
+
+export const OpensAtUnreadThatArrivesLate: Story = {
+	render: () => <LateUnreadChannel />,
+	play: async ({ canvasElement }) => {
+		await settled(canvasElement);
+
+		const scroller = scrollerOf(canvasElement);
+
+		await waitFor(() => expectDividerAtTop(canvasElement, scroller, "m9999"));
+		await frames(30);
+		expectDividerAtTop(canvasElement, scroller, "m9999");
+		await expect(distanceOf(scroller)).toBeGreaterThan(200);
 	},
 };

@@ -76,16 +76,19 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 	const enter = (fresh: boolean) => {
 		deps.touchFeed(ref);
 
-		if (!ready()) return undefined;
-
 		const current = unread.unread[community]?.[skeyOf(ref)];
+		const hasUnread = !!current?.hasUnread || state.unresolvedEntry;
+
+		state.unresolvedEntry = !ready() && hasUnread;
+
+		if (!ready()) return undefined;
 
 		const through = newerCursor(
 			state.readThrough,
 			unread.knownReadState(ref)?.cursor,
 		);
 
-		if (!current?.hasUnread || !through) {
+		if (!hasUnread || !through) {
 			if (fresh) state.setUnreadAfter(undefined);
 
 			return undefined;
@@ -95,6 +98,8 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 
 		if (!found) {
 			if (fresh) state.setUnreadAfter(undefined);
+
+			state.unresolvedEntry = true;
 
 			return undefined;
 		}
@@ -133,6 +138,10 @@ export const createFeedRead = (state: FeedState, deps: ChannelDeps) => {
 
 		const current = unread.unread[community]?.[skeyOf(ref)];
 		const caughtUp = !behind && untrack(state.confirmed);
+
+		if (caughtUp && state.confirmedEpoch === core.currentEpoch()) {
+			state.unresolvedEntry = false;
+		}
 
 		if (caughtUp && (current?.hasUnread || current?.mentions)) {
 			unread.setUnread(community, skeyOf(ref), {

@@ -72,6 +72,7 @@ export const createFeedState = (ref: SpaceRef, deps: ChannelDeps) => {
 		confirmedEpoch: undefined as string | undefined,
 		provisionalFrom: undefined as string | undefined,
 		predecessor: undefined as string | undefined,
+		unresolvedEntry: false,
 		onSettled: () => {},
 		threads: deps.threads.threadsOf(ref),
 		track: (

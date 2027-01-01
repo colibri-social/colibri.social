@@ -110,6 +110,7 @@ export const createFeedControl = (
 		state.confirmedEpoch = undefined;
 		state.provisionalFrom = undefined;
 		state.predecessor = undefined;
+		state.unresolvedEntry = false;
 
 		batch(() => {
 			state.setGap(undefined);
