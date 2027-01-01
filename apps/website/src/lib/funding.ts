@@ -4,7 +4,7 @@ const OPEN_COLLECTIVE_SLUG = "colibri-social";
 const GITHUB_SPONSORS_LOGIN = "colibri-social";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8000;
-const PARTIAL_CACHE_TTL_MS = 60 * 1000;
+const RETRY_AFTER_MS = 5 * 60 * 1000;
 
 const MONTHLY_GOAL_CENTS = 350_00;
 
@@ -36,7 +36,12 @@ type GithubSponsorsResponse = {
 	};
 };
 
-let cached: { funding: Funding; fetchedAt: number; ttl: number } | null = null;
+type SourceState = {
+	latest: Source | null;
+	refreshAt: number;
+	refreshing: boolean;
+	load: () => Promise<Source | null>;
+};
 
 type GraphqlErrors = { errors?: Array<{ type?: string; message?: string }> };
 
@@ -138,36 +143,47 @@ const fetchGithubSponsors = async (): Promise<Source | null> => {
 	};
 };
 
-export const getFunding = async (): Promise<Funding | null> => {
-	if (cached && Date.now() - cached.fetchedAt < cached.ttl) {
-		return cached.funding;
+const createSource = (load: SourceState["load"]): SourceState => {
+	return { latest: null, refreshAt: 0, refreshing: false, load };
+};
+
+const sources = [
+	createSource(fetchOpenCollective),
+	createSource(fetchGithubSponsors),
+];
+
+const refresh = async (source: SourceState) => {
+	if (source.refreshing || Date.now() < source.refreshAt) return;
+
+	source.refreshing = true;
+
+	try {
+		const loaded = await source.load();
+
+		if (loaded) source.latest = loaded;
+
+		source.refreshAt = Date.now() + (loaded ? CACHE_TTL_MS : RETRY_AFTER_MS);
+	} catch (err) {
+		console.warn("[funding] could not read a response", err);
+
+		source.refreshAt = Date.now() + RETRY_AFTER_MS;
+	} finally {
+		source.refreshing = false;
 	}
+};
 
-	const results = await Promise.all([
-		fetchOpenCollective(),
-		fetchGithubSponsors(),
-	]);
+export const getFunding = (): Funding | null => {
+	for (const source of sources) void refresh(source);
 
-	const sources = results.filter((s): s is Source => s !== null);
+	const loaded = sources
+		.map((source) => source.latest)
+		.filter((latest): latest is Source => latest !== null);
 
-	const funding =
-		sources.length === 0
-			? null
-			: {
-					monthlyCents: sources.reduce((sum, s) => sum + s.monthlyCents, 0),
-					contributors: sources.reduce((sum, s) => sum + s.contributors, 0),
-					goalCents: MONTHLY_GOAL_CENTS,
-				};
+	if (loaded.length === 0) return null;
 
-	if (funding) {
-		const complete = sources.length === results.length;
-
-		cached = {
-			funding,
-			fetchedAt: Date.now(),
-			ttl: complete ? CACHE_TTL_MS : PARTIAL_CACHE_TTL_MS,
-		};
-	}
-
-	return funding;
+	return {
+		monthlyCents: loaded.reduce((sum, s) => sum + s.monthlyCents, 0),
+		contributors: loaded.reduce((sum, s) => sum + s.contributors, 0),
+		goalCents: MONTHLY_GOAL_CENTS,
+	};
 };

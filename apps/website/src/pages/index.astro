@@ -24,7 +24,7 @@ import { ogImageFor } from "@/lib/og/url";
 const faq = (await getCollection("faq")).sort((a, b) =>
 	a.id.localeCompare(b.id),
 );
-const funding = await getFunding();
+const funding = getFunding();
 
 const dollars = (cents: number) =>
 	`$${Math.round(cents / 100).toLocaleString("en-US")}`;
