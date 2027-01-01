@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+	bouncingDotAvif,
+	stillDotAvif,
+} from "../components/AnimatedImage/fixtures";
 import { animationLoopMs, isAnimatedImageData } from "./animation-sniff";
 
 const bytes = (...parts: (string | number[])[]) => {
@@ -16,6 +20,10 @@ const u32 = (value: number) => {
 		(value >>> 8) & 0xff,
 		value & 0xff,
 	];
+};
+
+const bytesOfDataUrl = (url: string) => {
+	return Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0));
 };
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -88,6 +96,11 @@ describe("isAnimatedImageData", () => {
 	it("counts GIF frames", () => {
 		expect(isAnimatedImageData(gif(2))).toBe(true);
 		expect(isAnimatedImageData(gif(1))).toBe(false);
+	});
+
+	it("tells an animated AVIF from a still one", () => {
+		expect(isAnimatedImageData(bytesOfDataUrl(bouncingDotAvif))).toBe(true);
+		expect(isAnimatedImageData(bytesOfDataUrl(stillDotAvif))).toBe(false);
 	});
 
 	it("treats JPEG and short data as still", () => {
@@ -172,6 +185,13 @@ describe("animationLoopMs", () => {
 				),
 			),
 		).toBe(80);
+	});
+
+	it("reads the AVIF track duration", () => {
+		expect(animationLoopMs(bytesOfDataUrl(bouncingDotAvif))).toBeCloseTo(
+			720,
+			-1,
+		);
 	});
 
 	it("has no loop for still images", () => {

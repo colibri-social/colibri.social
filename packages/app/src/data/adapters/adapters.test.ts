@@ -998,6 +998,17 @@ describe("inline media embeds", () => {
 		).toMatchObject({ kind: "video", src: "https://appview.test/video" });
 	});
 
+	it("names the type of an AVIF link, which might be animated", () => {
+		expect(
+			inlineMediaOf(
+				embed({
+					uri: "https://media.test/cat.avif?x=1",
+					image: { url: proxied },
+				}),
+			),
+		).toMatchObject({ kind: "image", mimeType: "image/avif" });
+	});
+
 	it("shows a link the server reports as an image inline whatever its URL ends in", () => {
 		expect(
 			inlineMediaOf(
@@ -1015,7 +1026,13 @@ describe("inline media embeds", () => {
 					],
 				}),
 			),
-		).toEqual({ src: proxied, kind: "image", width: 640, height: 480 });
+		).toEqual({
+			src: proxied,
+			kind: "image",
+			mimeType: "image/png",
+			width: 640,
+			height: 480,
+		});
 
 		expect(
 			inlineMediaOf(
@@ -1028,6 +1045,7 @@ describe("inline media embeds", () => {
 		).toEqual({
 			src: proxied,
 			kind: "image",
+			mimeType: "image/svg+xml",
 			width: undefined,
 			height: undefined,
 		});

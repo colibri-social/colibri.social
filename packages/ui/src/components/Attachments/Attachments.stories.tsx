@@ -5,8 +5,10 @@ import { expectFocusRingVisible } from "../../foundations/focus-ring-test";
 import { expectNoLayoutIssues } from "../../foundations/layout-test";
 import { GifAutoplayContext, GifLoopContext } from "../../utils/gif-loops";
 import {
+	bouncingDotAvif,
 	bouncingDotGif,
 	bouncingDotWebp,
+	stillDotAvif,
 	stillDotWebp,
 } from "../AnimatedImage/fixtures";
 import { paintImage } from "../Banner/story-images";
@@ -1758,85 +1760,103 @@ const blobUrlOf = (dataUrl: string) => {
 	return URL.createObjectURL(new Blob([bytes], { type }));
 };
 
-export const WebpFollowsGifSettings: Story = {
-	render: () => {
-		const animated = blobUrlOf(bouncingDotWebp);
-		const still = blobUrlOf(stillDotWebp);
+const followsGifSettings = (
+	animatedUrl: string,
+	stillUrl: string,
+	extension: "webp" | "avif",
+): Story => {
+	return {
+		render: () => {
+			const animated = blobUrlOf(animatedUrl);
+			const still = blobUrlOf(stillUrl);
 
-		onCleanup(() => {
-			URL.revokeObjectURL(animated);
-			URL.revokeObjectURL(still);
-		});
+			onCleanup(() => {
+				URL.revokeObjectURL(animated);
+				URL.revokeObjectURL(still);
+			});
 
-		return (
-			<Screen>
-				<GifLoopContext.Provider value={() => 1}>
-					<GifAutoplayContext.Provider value={() => false}>
-						<Message
-							text="Two WebPs"
-							attachments={
-								<MediaGrid
-									items={[
-										{
-											src: animated,
-											kind: "image",
-											mimeType: "image/webp",
-											width: 64,
-											height: 64,
-											name: "dot.webp",
-										},
-										{
-											src: still,
-											kind: "image",
-											mimeType: "image/webp",
-											width: 64,
-											height: 64,
-											name: "still.webp",
-										},
-									]}
-								/>
-							}
-						/>
-					</GifAutoplayContext.Provider>
-				</GifLoopContext.Provider>
-			</Screen>
-		);
-	},
-	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
+			return (
+				<Screen>
+					<GifLoopContext.Provider value={() => 1}>
+						<GifAutoplayContext.Provider value={() => false}>
+							<Message
+								text={`Two ${extension} files`}
+								attachments={
+									<MediaGrid
+										items={[
+											{
+												src: animated,
+												kind: "image",
+												mimeType: `image/${extension}`,
+												width: 64,
+												height: 64,
+												name: `dot.${extension}`,
+											},
+											{
+												src: still,
+												kind: "image",
+												mimeType: `image/${extension}`,
+												width: 64,
+												height: 64,
+												name: `still.${extension}`,
+											},
+										]}
+									/>
+								}
+							/>
+						</GifAutoplayContext.Provider>
+					</GifLoopContext.Provider>
+				</Screen>
+			);
+		},
+		play: async ({ canvasElement }) => {
+			const canvas = within(canvasElement);
 
-		const tileState = (index: number) => {
-			return canvasElement
-				.querySelector(`[data-media-tile][data-index="${index}"]`)
-				?.querySelector(
-					"[data-animated-image]:not([data-animated-image=hidden])",
-				)
-				?.getAttribute("data-animated-image");
-		};
+			const tileState = (index: number) => {
+				return canvasElement
+					.querySelector(`[data-media-tile][data-index="${index}"]`)
+					?.querySelector(
+						"[data-animated-image]:not([data-animated-image=hidden])",
+					)
+					?.getAttribute("data-animated-image");
+			};
 
-		await waitFor(() => expect(tileState(0)).toBe("paused"), {
-			timeout: 3000,
-		});
+			await waitFor(() => expect(tileState(0)).toBe("paused"), {
+				timeout: 3000,
+			});
 
-		await waitFor(() =>
-			expect(
-				canvas.getAllByRole("button", { name: "Play animation" }),
-			).toHaveLength(1),
-		);
+			await waitFor(() =>
+				expect(
+					canvas.getAllByRole("button", { name: "Play animation" }),
+				).toHaveLength(1),
+			);
 
-		await waitFor(() => expect(tileState(1)).toBeUndefined());
+			await waitFor(() => expect(tileState(1)).toBeUndefined());
 
-		await userEvent.click(
-			canvas.getByRole("button", { name: "Play animation" }),
-		);
+			await userEvent.click(
+				canvas.getByRole("button", { name: "Play animation" }),
+			);
 
-		await waitFor(() => expect(tileState(0)).toBe("playing"));
+			await waitFor(() => expect(tileState(0)).toBe("playing"));
 
-		await waitFor(() => expect(tileState(0)).toBe("paused"), {
-			timeout: 3000,
-		});
-	},
+			await waitFor(() => expect(tileState(0)).toBe("paused"), {
+				timeout: 3000,
+			});
+		},
+	};
 };
+
+export const WebpFollowsGifSettings: Story = followsGifSettings(
+	bouncingDotWebp,
+	stillDotWebp,
+	"webp",
+);
+
+export const AvifFollowsGifSettings: Story = followsGifSettings(
+	bouncingDotAvif,
+	stillDotAvif,
+	"avif",
+);
 
 const storyGif = (url: string): Gif => {
 	return { id: url, url, previewUrl: url, width: 480, height: 270 };

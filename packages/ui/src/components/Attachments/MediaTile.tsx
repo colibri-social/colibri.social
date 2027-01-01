@@ -49,7 +49,11 @@ const isVideoMime = (mimeType: string | undefined) => {
 	return !!mimeType?.startsWith("video/");
 };
 
-const ANIMATABLE_IMAGE_TYPES = new Set(["image/webp", "image/apng"]);
+const ANIMATABLE_IMAGE_TYPES = new Set([
+	"image/webp",
+	"image/apng",
+	"image/avif",
+]);
 
 export const MediaTile = (props: MediaTileProps) => {
 	const [revealed, setRevealed] = createSignal(false);

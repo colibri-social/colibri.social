@@ -1,3 +1,5 @@
+import { avifAnimation } from "@colibri-social/lib/isobmff";
+
 const ascii = (bytes: Uint8Array, start: number, length: number) => {
 	return String.fromCharCode(...bytes.subarray(start, start + length));
 };
@@ -88,6 +90,7 @@ export const isAnimatedImageData = (bytes: Uint8Array): boolean => {
 	}
 
 	if (ascii(bytes, 0, 3) === "GIF") return gifIsAnimated(bytes);
+	if (ascii(bytes, 4, 4) === "ftyp") return avifAnimation(bytes) !== undefined;
 
 	return false;
 };
@@ -211,6 +214,7 @@ export const animationLoopMs = (bytes: Uint8Array): number | undefined => {
 	}
 
 	if (ascii(bytes, 0, 3) === "GIF") return gifLoopMs(bytes);
+	if (ascii(bytes, 4, 4) === "ftyp") return avifAnimation(bytes)?.loopMs;
 
 	return undefined;
 };

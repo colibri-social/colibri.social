@@ -19,6 +19,7 @@ const STRIPPABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
 	"image/png",
 	"image/gif",
 	"image/webp",
+	"image/avif",
 ]);
 
 const LOSSLESS_IMAGE_TYPES: ReadonlySet<string> = new Set([

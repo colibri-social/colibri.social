@@ -1,3 +1,5 @@
+import { avifAnimation, stripAvifMetadata } from "@colibri-social/lib/isobmff";
+
 type ImageTraits = { animated: boolean; rotated: boolean };
 
 type Parsed = { traits: ImageTraits; stripped: Uint8Array };
@@ -252,10 +254,21 @@ const parseGif = (bytes: Uint8Array): Parsed | undefined => {
 	return undefined;
 };
 
+const parseAvif = (bytes: Uint8Array): Parsed | undefined => {
+	if (!avifAnimation(bytes)) return undefined;
+
+	const stripped = stripAvifMetadata(bytes);
+
+	return stripped
+		? { traits: { animated: true, rotated: false }, stripped }
+		: undefined;
+};
+
 export const parseImage = (bytes: Uint8Array, type: string) => {
 	if (type === "image/png") return parsePng(bytes);
 	if (type === "image/webp") return parseWebp(bytes);
 	if (type === "image/gif") return parseGif(bytes);
+	if (type === "image/avif") return parseAvif(bytes);
 
 	return undefined;
 };

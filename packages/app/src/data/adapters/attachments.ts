@@ -205,6 +205,7 @@ export const gifOfAttachments = (
 const GIF_HOSTS = ["tenor.com", "giphy.com", "klipy.com"];
 const ANIMATED_IMAGE_PATH = /\.(gif|webp)$/i;
 const STILL_IMAGE_PATH = /\.(png|jpe?g|avif)$/i;
+const AVIF_PATH = /\.avif$/i;
 const VIDEO_PATH = /\.(mp4|m4v|webm)$/i;
 
 const parseUrl = (uri: string) => {
@@ -265,6 +266,7 @@ const inlineMediaBase = (embed: LinkEmbed): MediaItem | undefined => {
 		return {
 			src: direct.url,
 			kind: direct.mimeType?.toLowerCase() === "image/gif" ? "gif" : "image",
+			mimeType: direct.mimeType,
 			width: direct.width,
 			height: direct.height,
 		};
@@ -274,6 +276,7 @@ const inlineMediaBase = (embed: LinkEmbed): MediaItem | undefined => {
 		return {
 			src: embed.image.url,
 			kind: "image",
+			...(AVIF_PATH.test(url.pathname) ? { mimeType: "image/avif" } : {}),
 			width: embed.image.width,
 			height: embed.image.height,
 		};
