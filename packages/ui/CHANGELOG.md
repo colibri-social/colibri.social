@@ -1,5 +1,23 @@
 # @colibri-social/ui
 
+## 0.4.1
+
+### Patch Changes
+
+- 270254d: Strikethrough, bold, italic and underline now apply to times, mentions, roles and channels in messages
+- afd8a38: GIFs with a play limit no longer use up their plays while they are scrolled out of view
+- 82c0b8b: Messages can now be forwarded to voice channels
+- 011c91b: Adds a backspace button to the emoji picker on mobile
+- b0f70f6: Channels and threads now open at the first unread message after you switch Spaces
+- b14face: Channel sidebar keeps its rounded corner on Windows and Linux when a Space has a banner
+- 9905da4: Supporter badges no longer show a dollar amount in their label
+- 30b5a1e: Voice channels only light up for mentions and replies. Mentions, replies and new messages in threads you joined now show on the Space, and threads with unread mentions always stay in the channel list
+- b066f0d: Fixes frequently used emojis jumping around as they rank up
+- 8e49616: Signing in from the badges docs page returns you to that page
+- 158b1f8: Animated AVIF files now play in chat and follow the GIF autoplay and loop settings
+- Updated dependencies [158b1f8]
+  - @colibri-social/lib@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

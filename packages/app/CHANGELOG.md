@@ -1,5 +1,38 @@
 # @colibri-social/app
 
+## 0.5.1
+
+### Patch Changes
+
+- 270254d: Strikethrough, bold, italic and underline now apply to times, mentions, roles and channels in messages
+- afd8a38: GIFs with a play limit no longer use up their plays while they are scrolled out of view
+- 82c0b8b: Messages can now be forwarded to voice channels
+- 011c91b: Adds a backspace button to the emoji picker on mobile
+- 1b47f23: The desktop and mobile apps now identify themselves as `Colibri/<version>` in their user agent
+- a51a91e: Fixes the keyboard reopening on Android when closing it in a dialog
+- b0f70f6: Channels and threads now open at the first unread message after you switch Spaces
+- b14face: Channel sidebar keeps its rounded corner on Windows and Linux when a Space has a banner
+- 9905da4: Supporter badges no longer show a dollar amount in their label
+- 38a98d2: Microphones and screen share audio now send at a higher quality, and screen share audio is in stereo
+- 2255744: The Windows taskbar icon now shows how many unread pings you have
+- 30b5a1e: Voice channels only light up for mentions and replies. Mentions, replies and new messages in threads you joined now show on the Space, and threads with unread mentions always stay in the channel list
+- 8e49616: Signing in from the badges docs page returns you to that page
+- 4381426: Opening a channel link from a thread on mobile no longer leaves the old thread behind it
+- 158b1f8: Animated AVIF files now play in chat and follow the GIF autoplay and loop settings
+- Updated dependencies [270254d]
+- Updated dependencies [afd8a38]
+- Updated dependencies [82c0b8b]
+- Updated dependencies [011c91b]
+- Updated dependencies [b0f70f6]
+- Updated dependencies [b14face]
+- Updated dependencies [9905da4]
+- Updated dependencies [30b5a1e]
+- Updated dependencies [b066f0d]
+- Updated dependencies [8e49616]
+- Updated dependencies [158b1f8]
+  - @colibri-social/ui@0.4.1
+  - @colibri-social/lib@0.4.1
+
 ## 0.5.0
 
 ### Minor Changes
