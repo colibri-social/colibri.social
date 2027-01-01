@@ -1,4 +1,8 @@
-import { classifyThrown, createLogger } from "@colibri-social/lib";
+import {
+	classifyThrown,
+	createLogger,
+	isThreadSpace,
+} from "@colibri-social/lib";
 import {
 	type Did,
 	type MessageView,
@@ -47,6 +51,18 @@ export const createUnread = (
 	const loadEpochs = new Map<Did, string | undefined>();
 	const freshEpochs = new Map<Did, string | undefined>();
 
+	const forgetReadThreads = (
+		community: Did,
+		next: Record<string, UnreadState>,
+	) => {
+		for (const [slug, state] of Object.entries(unread[community] ?? {})) {
+			const key = readKey(community, slug);
+
+			if (!state.thread || next[slug]) continue;
+			if (readStates.get(key)?.hasUnread) readStates.delete(key);
+		}
+	};
+
 	const loadUnread = (community: Did): Promise<void> => {
 		const epoch = core.currentEpoch();
 
@@ -79,7 +95,7 @@ export const createUnread = (
 						hasUnread: readLocally ? false : status.hasUnread,
 					});
 
-					entries[slug] = onScreen(status.channel)
+					const next = onScreen(status.channel)
 						? {
 								hasUnread: false,
 								mentions: unread[community]?.[slug]?.mentions ?? 0,
@@ -90,8 +106,13 @@ export const createUnread = (
 									hasUnread: status.hasUnread,
 									mentions: status.unreadMentions,
 								};
+
+					entries[slug] = isThreadSpace(status.channel)
+						? { ...next, thread: "joined" }
+						: next;
 				}
 
+				forgetReadThreads(community, entries);
 				unreadStates.put(community, entries);
 				freshEpochs.set(community, epoch);
 			},
@@ -176,7 +197,19 @@ export const createUnread = (
 		return Object.keys(reads).length > 0 ? reads : undefined;
 	};
 
-	const markChannelUnread = (ref: SpaceRef, mentions = 0) => {
+	const threadStateOf = (
+		ref: SpaceRef,
+		current: UnreadState | undefined,
+		notified: boolean,
+	): Pick<UnreadState, "thread"> => {
+		if (!isThreadSpace(ref)) return {};
+
+		return {
+			thread: notified || current?.thread === "joined" ? "joined" : "other",
+		};
+	};
+
+	const markChannelUnread = (ref: SpaceRef, mentions = 0, notified = false) => {
 		const community = communityOfRef(ref);
 		const slug = skeyOf(ref);
 
@@ -188,6 +221,7 @@ export const createUnread = (
 		setUnread(community, slug, {
 			hasUnread: true,
 			mentions: current.mentions + mentions,
+			...threadStateOf(ref, current, notified),
 		});
 
 		const key = readKey(community, slug);
@@ -220,23 +254,24 @@ export const createUnread = (
 			counted.add(view.id);
 
 			const ref = view.channel as SpaceRef;
-			const mentions = !view.thread && isPingNotification(view) ? 1 : 0;
+			const mentions = isPingNotification(view) ? 1 : 0;
 			const target = (view.thread as SpaceRef | undefined) ?? ref;
 
 			if (!isViewing(target)) {
-				markChannelUnread(target, mentions);
+				markChannelUnread(target, mentions, true);
 
 				return;
 			}
 
-			const community = communityOfRef(ref);
-			const slug = skeyOf(ref);
+			const community = communityOfRef(target);
+			const slug = skeyOf(target);
 			const state = unread[community]?.[slug];
 
 			if (mentions) {
 				setUnread(community, slug, {
 					hasUnread: !!state?.hasUnread,
 					mentions: (state?.mentions ?? 0) + mentions,
+					...threadStateOf(target, state, true),
 				});
 			}
 

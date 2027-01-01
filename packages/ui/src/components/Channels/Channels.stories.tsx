@@ -2812,23 +2812,20 @@ const VoicePingRows = (props: { platform: "mobile" | "desktop" }) => {
 			class="flex flex-col gap-1 px-2"
 		>
 			<VoiceChannelRow name="read" platform={props.platform} />
-			<VoiceChannelRow name="unread" platform={props.platform} unread />
 			<VoiceChannelRow
-				name="unread-muted"
+				name="muted-pings"
 				platform={props.platform}
-				unread
+				mentions={1}
 				muted
 			/>
 			<VoiceChannelRow
 				name="three-pings"
 				platform={props.platform}
-				unread
 				mentions={3}
 			/>
 			<VoiceChannelRow
 				name="many-pings"
 				platform={props.platform}
-				unread
 				mentions={12}
 				density="compact"
 			/>
@@ -2836,7 +2833,6 @@ const VoicePingRows = (props: { platform: "mobile" | "desktop" }) => {
 				name="a-joined-voice-channel-with-a-long-name"
 				platform={props.platform}
 				joined
-				unread
 				mentions={2}
 				participants={[lis]}
 				onOpenChat={() => {}}
@@ -2861,16 +2857,8 @@ const checkVoicePings = async (canvasElement: HTMLElement) => {
 		return rowNamed(name).querySelector("[data-channel-mentions]");
 	};
 
-	const pillOf = (name: string) => {
-		return rowNamed(name).querySelector("[data-unread-pill]");
-	};
-
 	await expect(badgeOf("read")).toBeNull();
-	await expect(pillOf("read")).toBeNull();
-	await expect(pillOf("unread")).not.toBeNull();
-	await expect(rowNamed("unread").textContent).toContain(", unread");
-	await expect(pillOf("unread-muted")).toBeNull();
-	await expect(pillOf("three-pings")).not.toBeNull();
+	await expect(badgeOf("muted-pings")?.textContent).toBe("1");
 	await expect(badgeOf("three-pings")?.textContent).toBe("3");
 	await expect(rowNamed("three-pings").textContent).toContain(", 3 mentions");
 	await expect(badgeOf("many-pings")?.textContent).toBe("9+");
@@ -2888,22 +2876,7 @@ const checkVoicePings = async (canvasElement: HTMLElement) => {
 		).toBeLessThanOrEqual(chat.getBoundingClientRect().left);
 	}
 
-	for (const row of rows) {
-		const pill = row.querySelector("[data-unread-pill]");
-		const name = row.querySelector("[data-channel-name]") as HTMLElement;
-
-		if (!pill) continue;
-
-		const pillBox = pill.getBoundingClientRect();
-		const nameBox = name.getBoundingClientRect();
-
-		await expect(
-			Math.abs(
-				pillBox.top + pillBox.height / 2 - (nameBox.top + nameBox.height / 2),
-			),
-		).toBeLessThanOrEqual(0.5);
-	}
-
+	await expect(canvasElement.querySelector("[data-unread-pill]")).toBeNull();
 	await expectNoLayoutIssues(canvasElement);
 };
 

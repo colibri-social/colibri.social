@@ -4,10 +4,10 @@ import type {
 	ThreadView,
 } from "@colibri-social/sdk";
 import { describe, expect, it } from "vitest";
+import { isJoinedThread } from "../../data/thread-relevance";
 import {
 	belongsInSidebar,
 	capKeepingPinned,
-	isJoinedThread,
 	lightsThreadsDot,
 	repliedThreads,
 	SIDEBAR_STALE_MS,
@@ -93,13 +93,6 @@ describe("sidebar threads", () => {
 
 		expect(belongsInSidebar(followed(SIDEBAR_STALE_MS - 1), at())).toBe(true);
 		expect(belongsInSidebar(followed(SIDEBAR_STALE_MS), at())).toBe(false);
-
-		expect(
-			belongsInSidebar(
-				threadAt("pinged", SIDEBAR_STALE_MS),
-				at({ mentions: 3 }),
-			),
-		).toBe(false);
 	});
 
 	it("leaves out unfollowed threads that are only unread or recently active", () => {
@@ -115,10 +108,6 @@ describe("sidebar threads", () => {
 		const mentioned = threadAt("mentioned", DAY);
 
 		expect(belongsInSidebar(mentioned, at({ mentions: 1 }))).toBe(true);
-
-		const closed = withViewer(mentioned, {}, { closedAt });
-
-		expect(belongsInSidebar(closed, at({ mentions: 2 }))).toBe(false);
 	});
 
 	it("keeps an unfollowed thread where someone replied to you", () => {
@@ -242,6 +231,36 @@ describe("sidebar threads", () => {
 			...listed.slice(0, SIDEBAR_THREAD_LIMIT - 1).map((s) => s.thread.name),
 			pinned,
 		]);
+	});
+
+	it("keeps a thread with pings when it is stale or closed", () => {
+		const stale = threadAt("stale", SIDEBAR_STALE_MS + DAY);
+		const closed = withViewer(threadAt("closed", DAY), {}, { closedAt });
+
+		expect(belongsInSidebar(stale, at({ mentions: 1 }))).toBe(true);
+		expect(belongsInSidebar(closed, at({ mentions: 1 }))).toBe(true);
+	});
+
+	it("keeps every thread with pings past the row limit", () => {
+		const listed = Array.from(
+			{ length: SIDEBAR_THREAD_LIMIT + 3 },
+			(_, index) => ({
+				thread: threadAt(`t${index}`, index * 1000),
+				mentions: index >= SIDEBAR_THREAD_LIMIT ? 1 : 0,
+			}),
+		);
+
+		expect(capKeepingPinned(listed).map((state) => state.thread.name)).toEqual([
+			"t0",
+			"t1",
+			"t5",
+			"t6",
+			"t7",
+		]);
+
+		const pinged = listed.map((state) => ({ ...state, mentions: 1 }));
+
+		expect(capKeepingPinned(pinged)).toEqual(pinged);
 	});
 
 	it("leaves the order alone when the pinned thread already fits", () => {

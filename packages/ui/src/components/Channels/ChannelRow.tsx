@@ -549,7 +549,6 @@ export type VoiceChannelRowProps = RowEvents & {
 	href?: string;
 	joined?: boolean;
 	active?: boolean;
-	unread?: boolean;
 	mentions?: number;
 	muted?: boolean;
 	private?: boolean;
@@ -577,15 +576,6 @@ export const voiceIconState = (props: {
 			: "empty";
 };
 
-const voicePillOffset = (props: {
-	density?: ChannelRowDensity;
-	platform?: ChannelPlatform;
-}) => {
-	if (props.density !== "compact") return "top-3";
-
-	return props.platform === "desktop" ? "top-4" : "top-[18px]";
-};
-
 const joinedHighlight =
 	"linear-gradient(90deg, color-mix(in srgb, var(--primary) 32%, transparent), color-mix(in srgb, var(--primary) 6%, transparent))";
 
@@ -605,7 +595,7 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 	};
 
 	const lit = () => {
-		return !!props.joined || mentions() > 0 || (!!props.unread && !props.muted);
+		return !!props.joined || mentions() > 0;
 	};
 
 	const desktop = () => {
@@ -628,15 +618,10 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 			data-density={compact() ? "compact" : "default"}
 			data-state={state()}
 			data-joined={props.joined || undefined}
-			data-unread={
-				mentions() > 0 ? "mentions" : props.unread ? "unread" : undefined
-			}
+			data-unread={mentions() > 0 ? "mentions" : undefined}
 			data-muted={props.muted || undefined}
 			class={cx("group/channel relative flex w-full flex-col", props.class)}
 		>
-			<Show when={showsUnreadPill(props)}>
-				<UnreadPill class={voicePillOffset(props)} />
-			</Show>
 			<Dynamic
 				component={props.href ? "a" : "button"}
 				ref={bindGestures(props, ripple)}
@@ -704,9 +689,6 @@ export const VoiceChannelRow = (props: VoiceChannelRowProps) => {
 						max={9}
 					/>
 					<span class="sr-only">{`, ${pluralMentions(mentions())}`}</span>
-				</Show>
-				<Show when={!mentions() && props.unread}>
-					<span class="sr-only">, unread</span>
 				</Show>
 				<Show when={props.joined}>
 					<span class="sr-only">, connected</span>

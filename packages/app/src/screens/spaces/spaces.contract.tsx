@@ -1273,8 +1273,8 @@ export const spaces = defineContract({
 			};
 
 			const voiceRow = (channel: ChannelView) => {
-				const unread = () => {
-					return m.space()?.unread(channelSlug(channel));
+				const mentions = () => {
+					return m.space()?.unread(channelSlug(channel)).mentions || undefined;
 				};
 
 				return (
@@ -1283,8 +1283,7 @@ export const spaces = defineContract({
 						platform={platform()}
 						density={density()}
 						private={channel.private}
-						unread={unread()?.hasUnread}
-						mentions={unread()?.mentions || undefined}
+						mentions={mentions()}
 						muted={m.data.isMuted(channel.space)}
 						joined={m.joinedVoice(channel)}
 						active={desktop() && m.activeChannel() === channelSlug(channel)}

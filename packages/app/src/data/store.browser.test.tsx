@@ -8,6 +8,7 @@ import type {
 	NotificationView,
 	RoleView,
 	SpaceRef,
+	ThreadView,
 } from "@colibri-social/sdk";
 import type { OutboxOp } from "@colibri-social/sdk/outbox";
 import { setAppActive } from "@colibri-social/ui";
@@ -15,7 +16,7 @@ import { createEffect, createRoot } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { sidebarThreadsFor } from "../screens/spaces/sidebar-threads";
 import { sameChannel } from "./channel-layout";
-import { channelSlug, isVoiceChannel, skeyOf } from "./ids";
+import { channelSlug, isVoiceChannel, skeyOf, threadRef } from "./ids";
 import type { MessageCache } from "./message-cache";
 import { createMockSource, setLatency } from "./mock/source";
 import { createOutboxQueue } from "./outbox/queue";
@@ -2122,7 +2123,7 @@ describe("read state", () => {
 
 		const space = store.space(community);
 
-		expect(space.totals()).toEqual({ hasUnread: true, mentions: 0 });
+		expect(space.totals()).toEqual({ hasUnread: true, mentions: 1 });
 
 		store.setMuted(loaded.thread as SpaceRef, true);
 		await store.preferences.settled();
@@ -2133,6 +2134,237 @@ describe("read state", () => {
 
 		await store.notifications.markRead([loaded.id]);
 		expect(space.totals().hasUnread).toBe(false);
+		store.dispose();
+	});
+
+	const unreadThreadIn = async (
+		options: { closedAt?: ThreadView["closedAt"]; mentions?: number } = {},
+	) => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const marked: SpaceRef[] = [];
+
+		const record = base.world.spaces
+			.flatMap((entry) => entry.channels)
+			.find(({ view }) => view.name === "critique");
+
+		if (!record) throw new Error("critique missing");
+
+		const [thread] = await base.listThreads(record.view.space);
+
+		if (!thread) throw new Error("thread missing");
+
+		const statuses = [
+			{
+				channel: thread.space,
+				hasUnread: true,
+				unreadMentions: options.mentions ?? 0,
+			},
+		];
+
+		const store = createDataStore({
+			...base,
+			listUnreadStatus: async () => statuses,
+			listNotifications: async () => ({ items: [] }),
+			listThreads: async () => [
+				{
+					...thread,
+					closedAt: options.closedAt,
+					viewer: { ...thread.viewer, hasUnread: true },
+				},
+			],
+			markRead: async (ref) => {
+				marked.push(ref);
+			},
+		});
+
+		await until(() => !!store.communities.value());
+
+		const community = store.communities
+			.value()
+			?.find((entry) => entry.did === thread.community);
+
+		if (!community) throw new Error("community missing");
+
+		const space = store.space(community);
+
+		return { store, space, community, thread, marked };
+	};
+
+	it("lights the Space for a joined thread until it is muted or left", async () => {
+		const { store, space, thread } = await unreadThreadIn();
+
+		await until(() => space.totals().hasUnread);
+		expect(space.totals().mentions).toBe(0);
+
+		store.setMuted(thread.space, true);
+		await store.preferences.settled();
+		expect(space.totals().hasUnread).toBe(false);
+
+		store.setMuted(thread.space, false);
+		await store.preferences.settled();
+		expect(space.totals().hasUnread).toBe(true);
+
+		await store.source.preferences.setLeft(thread.space, true);
+		expect(space.totals().hasUnread).toBe(false);
+		store.dispose();
+	});
+
+	it("leaves a closed thread out of the Space totals", async () => {
+		const { store, space, thread } = await unreadThreadIn({
+			closedAt: new Date().toISOString() as ThreadView["closedAt"],
+		});
+
+		await until(() => space.totals().hasUnread);
+
+		const list = store.threadsOf(thread.channel);
+
+		await until(() => !!list.value()?.length);
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 0 });
+		store.dispose();
+	});
+
+	it("clears thread pings from the Space totals once the thread is read", async () => {
+		const { store, space, thread } = await unreadThreadIn({ mentions: 2 });
+
+		await until(() => space.totals().mentions === 2);
+
+		const feed = store.channel(thread.space);
+
+		await until(() => feed.ready());
+		feed.markRead();
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 0 });
+		store.dispose();
+	});
+
+	it("marks joined threads read along with their Space", async () => {
+		const { store, space, community, thread, marked } = await unreadThreadIn();
+
+		await until(() => space.totals().hasUnread);
+		await store.community.markRead(community.did);
+
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 0 });
+		expect(marked).toContain(thread.space);
+		store.dispose();
+	});
+
+	it("adds a pinged thread that the loaded list is missing", async () => {
+		setLatency(0);
+
+		const base = createMockSource({ live: false });
+		const listeners = new Set<(event: LiveEvent) => void>();
+
+		const record = base.world.spaces
+			.flatMap((entry) => entry.channels)
+			.find(({ view }) => view.name === "critique");
+
+		if (!record) throw new Error("critique missing");
+
+		const [thread] = await base.listThreads(record.view.space);
+
+		if (!thread) throw new Error("thread missing");
+
+		const store = createDataStore({
+			...base,
+			listNotifications: async () => ({ items: [] }),
+			listThreads: async () => [],
+			getThread: async () => ({
+				...thread,
+				viewer: { ...thread.viewer, following: true },
+			}),
+			subscribe: (listener) => {
+				listeners.add(listener);
+
+				return () => listeners.delete(listener);
+			},
+		});
+
+		const list = store.threadsOf(record.view.space);
+
+		await until(() => list.value()?.length === 0);
+
+		for (const listener of [...listeners]) {
+			listener({
+				$type: "notificationEvent",
+				notification: {
+					id: "unlisted-thread-ping",
+					kind: "mention",
+					author: { did: "did:plc:maya", handle: "maya.test" },
+					channel: thread.channel,
+					thread: thread.space,
+					community: thread.community,
+					indexedAt: new Date().toISOString(),
+				} as never,
+			});
+		}
+
+		await until(() => list.value()?.[0]?.space === thread.space);
+		store.dispose();
+	});
+
+	it("keeps messages in threads you haven't joined out of the Space totals", async () => {
+		const { store, space, hq, emit } = await setupWithEvents();
+		const dev = space.channelBySlug("dev");
+
+		if (!dev) throw new Error("dev missing");
+
+		const parent = store.channel(dev.space);
+
+		await until(() => parent.ready());
+		await until(() => (parent.threads.value()?.length ?? 0) > 0);
+		await store.community.markRead(hq.did);
+
+		const last = parent
+			.messages()
+			.findLast((entry) => entry.author.did !== store.viewer.did);
+
+		const ref = threadRef(hq.did, "unjoined");
+
+		if (!last) throw new Error("message missing");
+
+		emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: ref,
+			message: { ...last, rkey: `${last.rkey}t`, channel: ref },
+		});
+
+		expect(space.unread("unjoined").hasUnread).toBe(true);
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 0 });
+		store.dispose();
+	});
+
+	it("counts a live thread ping until it is seen", async () => {
+		const { store, space, hq, emit } = await setupWithEvents();
+
+		await until(() => store.notifications.status() === "ready");
+
+		const dev = space.channelBySlug("dev");
+
+		if (!dev) throw new Error("dev missing");
+
+		await store.community.markRead(hq.did);
+		expect(space.totals()).toEqual({ hasUnread: false, mentions: 0 });
+
+		emit({
+			$type: "notificationEvent",
+			notification: {
+				id: "rail-thread-ping",
+				kind: "mention",
+				author: { did: "did:plc:maya", handle: "maya.test" },
+				channel: dev.space,
+				thread: threadRef(hq.did, "pinged"),
+				community: hq.did,
+				indexedAt: new Date().toISOString(),
+			} as never,
+		});
+
+		expect(space.totals()).toEqual({ hasUnread: true, mentions: 1 });
+		expect(space.unread("dev").mentions).toBe(0);
+
+		await store.notifications.markRead(["rail-thread-ping"]);
+		expect(space.totals().mentions).toBe(0);
 		store.dispose();
 	});
 

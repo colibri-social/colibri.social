@@ -12,7 +12,7 @@ import { createEmojiStore } from "../emoji-store";
 import { skeyOf, spaceKey } from "../ids";
 import { createJumpRequests } from "../jump";
 import { createLegacyCommunities } from "../legacy-communities";
-import { isPingNotification } from "../notification-alerts";
+import { isPingNotification, notificationTarget } from "../notification-alerts";
 import {
 	createNotificationStore,
 	createSpaceNotificationPrefs,
@@ -98,9 +98,11 @@ export const createDataStore = (
 			const counts = new Map<SpaceRef, number>();
 
 			for (const view of views) {
-				if (view.thread || !isPingNotification(view)) continue;
+				if (!isPingNotification(view)) continue;
 
-				counts.set(view.channel, (counts.get(view.channel) ?? 0) + 1);
+				const ref = notificationTarget(view) as SpaceRef;
+
+				counts.set(ref, (counts.get(ref) ?? 0) + 1);
 			}
 
 			batch(() => {
@@ -162,6 +164,7 @@ export const createDataStore = (
 			unread,
 			presence,
 			notifications,
+			markThreadSeen: threads.markThreadSeen,
 			invalidate: invalidation.invalidate,
 		});
 

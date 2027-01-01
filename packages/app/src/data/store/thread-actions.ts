@@ -154,11 +154,13 @@ export const createThreadActions = (
 		const resolved = known ? Promise.resolve(known) : source.getThread(ref);
 
 		void resolved
-			.then((thread) =>
-				thread.viewer.following
+			.then((thread) => {
+				if (!known) upsertThread(thread);
+
+				return thread.viewer.following
 					? undefined
-					: threadActions.follow(thread, true),
-			)
+					: threadActions.follow(thread, true);
+			})
 			.catch((thrown: unknown) => {
 				const failure = classifyThrown(thrown, {
 					method: "thread.autoFollow",

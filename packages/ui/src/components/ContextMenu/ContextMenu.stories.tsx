@@ -570,7 +570,6 @@ const Sidebar = (props: {
 							name="Birdwatch call"
 							platform="desktop"
 							joined={connected()}
-							unread
 							mentions={2}
 							muted={voiceMuted()}
 							onOpenSettings={manage()}

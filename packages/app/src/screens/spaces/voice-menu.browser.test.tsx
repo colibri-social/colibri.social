@@ -236,6 +236,27 @@ describe("voice channel menu", () => {
 		expect(loungeRow()?.dataset.unread).toBeUndefined();
 	});
 
+	it("leaves the row unlit for a message without a ping", async () => {
+		const { source, store, lounge } = await mount();
+		const { message } = ping(lounge, "voice-chat-1");
+
+		source.emit({
+			$type: "messageEvent",
+			event: "create",
+			channel: lounge,
+			message,
+		} as never);
+
+		const hq = store.communities.value()?.find((entry) => entry.did === HQ);
+
+		if (!hq) throw new Error("hq missing");
+
+		await until(() => store.space(hq).unread("lounge").hasUnread);
+		await wait(100);
+		expect(loungeRow()?.dataset.unread).toBeUndefined();
+		expect(loungeRow()?.querySelector("[data-unread-pill]")).toBeNull();
+	});
+
 	it("clears a voice channel ping with the category Mark as read", async () => {
 		const { source, lounge } = await mount();
 

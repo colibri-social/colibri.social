@@ -327,7 +327,11 @@ export const watchLiveFeed = (core: StoreCore, deps: LiveFeedDeps) => {
 
 				return;
 			case "seenEvent":
-				if (event.channel) deps.threads.markThreadSeen(event.channel);
+				if (event.channel) {
+					deps.threads.markThreadSeen(event.channel, {
+						keepMentions: true,
+					});
+				}
 
 				return;
 			case "notificationEvent":

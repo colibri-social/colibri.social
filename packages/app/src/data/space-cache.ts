@@ -31,7 +31,11 @@ import type {
 import type { ChannelSummary } from "./channel-summary";
 import { prepareNamespace, SPACES_STORE, sharedStore } from "./message-cache";
 
-type CachedUnread = { hasUnread: boolean; mentions: number };
+type CachedUnread = {
+	hasUnread: boolean;
+	mentions: number;
+	thread?: "joined" | "other";
+};
 
 type CachedRead = { cursor?: string; hasUnread: boolean };
 

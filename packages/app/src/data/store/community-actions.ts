@@ -1,7 +1,7 @@
 import { classifyThrown, createLogger } from "@colibri-social/lib";
-import type { Did } from "@colibri-social/sdk";
+import type { Did, SpaceRef } from "@colibri-social/sdk";
 import { batch, untrack } from "solid-js";
-import { skeyOf } from "../ids";
+import { skeyOf, threadRef } from "../ids";
 import type { createNotificationStore } from "../notifications";
 import type { CommunityImageKind, UpdateCommunityInput } from "../source";
 import type { Communities } from "./communities";
@@ -9,6 +9,7 @@ import type { StoreCore } from "./core";
 import { communityOfRef } from "./helpers";
 import type { PresenceState } from "./presence";
 import type { Summaries } from "./summaries";
+import type { Threads } from "./threads";
 import type { Invalidation } from "./types";
 import type { UnreadStore } from "./unread";
 
@@ -28,6 +29,7 @@ type CommunityActionDeps = {
 	unread: UnreadStore;
 	presence: PresenceState;
 	notifications: ReturnType<typeof createNotificationStore>;
+	markThreadSeen: Threads["markThreadSeen"];
 	invalidate: (community: Did, scope: keyof Invalidation) => void;
 };
 
@@ -46,6 +48,30 @@ export const createCommunityActions = (
 				(entry) => !entry.seenAt && communityOfRef(entry.channel) === community,
 			)
 			.map((entry) => entry.id);
+	};
+
+	const unreadThreads = (community: Did) => {
+		const refs = new Set<SpaceRef>();
+
+		for (const [slug, entry] of Object.entries(
+			unread.unread[community] ?? {},
+		)) {
+			if (entry.thread === "joined" && (entry.hasUnread || entry.mentions)) {
+				refs.add(threadRef(community, slug));
+			}
+		}
+
+		for (const load of core.threadLoads.values()) {
+			for (const { space, viewer } of load.peek?.() ?? []) {
+				if (communityOfRef(space) !== community) continue;
+
+				if ((viewer.following && viewer.hasUnread) || viewer.unreadMentions) {
+					refs.add(space);
+				}
+			}
+		}
+
+		return refs;
 	};
 
 	const dropCommunity = (community: Did) => {
@@ -266,6 +292,17 @@ export const createCommunityActions = (
 				}
 
 				void source.markRead(view.space).catch(() => {});
+			}
+
+			for (const ref of untrack(() => unreadThreads(community))) {
+				const feed = channels.get(ref);
+
+				feed?.markRead();
+				feed?.clearUnreadMarker();
+				unread.noteRead(ref);
+				deps.markThreadSeen(ref);
+
+				void source.markRead(ref).catch(() => {});
 			}
 
 			const ids = unseenInCommunity(community);

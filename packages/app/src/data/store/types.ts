@@ -49,7 +49,11 @@ export type MutableLoad<T> = Load<T> & {
 
 export type LoadOptions = { replay?: boolean };
 
-export type UnreadState = { hasUnread: boolean; mentions: number };
+export type UnreadState = {
+	hasUnread: boolean;
+	mentions: number;
+	thread?: "joined" | "other";
+};
 
 export type RememberedPane =
 	| {

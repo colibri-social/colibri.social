@@ -80,18 +80,32 @@ export const createThreads = (core: StoreCore, unread: UnreadStore) => {
 		return created;
 	};
 
-	const markThreadSeen = (space: SpaceRef) => {
+	const markThreadSeen = (
+		space: SpaceRef,
+		options: { keepMentions?: boolean } = {},
+	) => {
 		const community = communityOfRef(space);
 		const slug = skeyOf(space);
 		const live = unread.unread[community]?.[slug];
 
-		if (live?.hasUnread) {
-			unread.setUnread(community, slug, { ...live, hasUnread: false });
+		if (live?.hasUnread || live?.mentions) {
+			unread.setUnread(community, slug, {
+				...live,
+				hasUnread: false,
+				mentions: options.keepMentions ? live.mentions : 0,
+			});
 		}
+
+		const isUnread = (entry: ThreadView) => {
+			return (
+				entry.space === space &&
+				(entry.viewer.hasUnread || !!entry.viewer.unreadMentions)
+			);
+		};
 
 		for (const load of threadLoads.values()) {
 			load.update((list) =>
-				list.some((entry) => entry.space === space && entry.viewer.hasUnread)
+				list.some(isUnread)
 					? list.map((entry) =>
 							entry.space === space
 								? {

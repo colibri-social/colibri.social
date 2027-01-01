@@ -9,6 +9,11 @@ import { skeyOf } from "../../data/ids";
 import { isPingNotification } from "../../data/notification-alerts";
 import { spaceNotificationPrefs } from "../../data/notifications";
 import type { DataStore, SpaceData } from "../../data/store";
+import type { UnreadState } from "../../data/store/types";
+import {
+	isJoinedThread,
+	type ThreadRelevance,
+} from "../../data/thread-relevance";
 
 export const SIDEBAR_THREAD_LIMIT = 5;
 export const SIDEBAR_STALE_MS = 3 * 24 * 60 * 60 * 1000;
@@ -30,13 +35,6 @@ const newestFirst = (a: ThreadView, b: ThreadView, now: number) => {
 	return aAt < bAt ? 1 : -1;
 };
 
-export type ThreadRelevance = {
-	mentions: number;
-	repliedTo: boolean;
-	viewer?: string;
-	left?: boolean;
-};
-
 export type SidebarThreadContext = ThreadRelevance & {
 	now: number;
 	activeThread?: string;
@@ -53,28 +51,6 @@ const isStale = (thread: ThreadView, now: number) => {
 	return !Number.isNaN(at) && now - at >= SIDEBAR_STALE_MS;
 };
 
-const anchorAuthorOf = (thread: ThreadView): string | undefined => {
-	const message = thread.anchorMessage;
-
-	if (message && "author" in message) return message.author.did;
-
-	return thread.anchor?.did;
-};
-
-export const isJoinedThread = (
-	thread: ThreadView,
-	relevance: ThreadRelevance,
-) => {
-	if (relevance.left && !thread.viewer.following) return false;
-
-	return (
-		!!thread.viewer.following ||
-		relevance.mentions > 0 ||
-		relevance.repliedTo ||
-		(!!relevance.viewer && anchorAuthorOf(thread) === relevance.viewer)
-	);
-};
-
 const isRelevantThread = (thread: ThreadView, relevance: ThreadRelevance) => {
 	return !thread.closedAt && isJoinedThread(thread, relevance);
 };
@@ -84,6 +60,7 @@ export const belongsInSidebar = (
 	context: SidebarThreadContext,
 ) => {
 	if (context.activeThread === skeyOf(thread.space)) return true;
+	if (context.mentions > 0) return isJoinedThread(thread, context);
 	if (isStale(thread, context.now)) return false;
 
 	return isRelevantThread(thread, context);
@@ -93,20 +70,20 @@ export const lightsThreadsDot = (thread: ThreadView, state: ThreadDotState) => {
 	return state.unread && !state.muted && isRelevantThread(thread, state);
 };
 
-export const capKeepingPinned = <T extends { thread: ThreadView }>(
+export const capKeepingPinned = <
+	T extends { thread: ThreadView; mentions?: number },
+>(
 	listed: T[],
 	pinnedThread?: string,
 	limit = SIDEBAR_THREAD_LIMIT,
 ): T[] => {
-	const shown = listed.slice(0, limit);
+	const isKept = (state: T) => {
+		return !!state.mentions || skeyOf(state.thread.space) === pinnedThread;
+	};
 
-	const pinned = listed.find(
-		(state) => skeyOf(state.thread.space) === pinnedThread,
-	);
+	let room = limit - listed.filter(isKept).length;
 
-	if (pinned && !shown.includes(pinned)) shown[shown.length - 1] = pinned;
-
-	return shown;
+	return listed.filter((state) => isKept(state) || room-- > 0);
 };
 
 export const unseenThreadPings = (
@@ -160,6 +137,7 @@ const relevanceOf = (
 	notifications: readonly NotificationView[],
 	unseen: readonly NotificationView[],
 	replied: ReadonlySet<string>,
+	live?: UnreadState,
 ) => {
 	const leftAt = data.threads.leftAt(thread.space);
 
@@ -171,7 +149,7 @@ const relevanceOf = (
 	const mentions = sinceLeft
 		? sinceLeft.filter((entry) => !entry.seenAt).length
 		: Math.max(
-				thread.viewer.unreadMentions ?? 0,
+				live?.thread ? live.mentions : (thread.viewer.unreadMentions ?? 0),
 				unseen.filter((entry) => entry.thread === thread.space).length,
 			);
 
@@ -214,7 +192,14 @@ const threadStatesFor = (
 	return sidebarThreads(data, channel).map((thread) => {
 		const live = space?.unread(skeyOf(thread.space));
 
-		const relevance = relevanceOf(data, thread, notifications, unseen, replied);
+		const relevance = relevanceOf(
+			data,
+			thread,
+			notifications,
+			unseen,
+			replied,
+			live,
+		);
 
 		return {
 			thread,
